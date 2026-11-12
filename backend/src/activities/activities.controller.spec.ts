@@ -1,5 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import {
+  UnauthorizedException,
+  ForbiddenException,
+  INestApplication,
+  ValidationPipe,
+} from '@nestjs/common';
 import { ActivitiesController } from './activities.controller';
 import { ActivitiesParticipationController } from './activities-participation.controller';
 import { ActivitiesSessionsController } from './activities-sessions.controller';
@@ -13,6 +18,45 @@ import { ActivitiesSportsFacadeService } from './activities-sports-facade.servic
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import request from 'supertest';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+import { ActivitiesRecordsController } from './activities-records.controller';
+import { ActivitiesEventScheduleController } from './activities-event-schedule.controller';
+import { ActivitiesResultsController } from './activities-results.controller';
+import { ActivitiesLeafScopeService } from './activities-leaf-scope.service';
+import { ActivitiesRecordsService } from './activities-records.service';
+import { ActivitiesEventsService } from './activities-events.service';
+import { ActivitiesResultsService } from './activities-results.service';
+import { ActivitiesResultCorrectionService } from './activities-result-correction.service';
+import { ActivityOperationGuard } from './activities-operation.guard';
+import {
+  ACTIVITY_CAPABILITY_GRANTS,
+  ACTIVITY_OPERATION_CAPABILITY,
+} from './activities-capability-grants.port';
+import { ACTIVITY_FACTS_PORT } from './activities-facts.port';
+import {
+  ACTIVITY_ENABLED_OPERATIONS,
+  ACTIVITY_OPERATION_KEY,
+  EFFECT_CARDINALITY_KEY,
+  ENABLED_ACTIVITY_OPERATIONS,
+  type ActivityOperationId,
+} from './activities-operations';
+import {
+  EnrolParticipationDto,
+  RecordResultDto,
+  ScheduleEventDto,
+} from './dto/activity-records.dto';
+import {
+  ACTOR as D4_ACTOR,
+  SCOPE as D4_SCOPE,
+} from './testing/activities-behaviour.fixtures';
+import {
+  FOREIGN_AUTHORITY_MODELS as D4_FOREIGN_AUTHORITY_MODELS,
+  inMemoryActivityStore as d4InMemoryActivityStore,
+  programmableFacts as d4ProgrammableFacts,
+} from './testing/activities-us-acceptance.fixtures';
 
 describe('ActivitiesController', () => {
   // Proxy controller that merges all sub-controllers — tests reference `controller.*`
@@ -2496,5 +2540,408 @@ describe('ActivitiesController', () => {
         );
       } catch {}
     });
+  });
+});
+
+/**
+ * BPA-ACTIVITIES D4 anchors (features/feature-03-activities.md, Test Coverage
+ * Map) for the backend half of the joined journey. Each anchor proves the route
+ * contract of one operation on the real controller, guard, leaf-scope resolver,
+ * DTO and FR service (over the in-memory store): class guards, operation id,
+ * capability, release admission (RELEASE.OPERATION.DISABLED), validation with
+ * the production ValidationPipe options (app-setup.ts), and replay binding.
+ *
+ * Gap recorded, not fixed (implementation is out of this task's write scope):
+ * these routes bind replay to the DTO-required body field `intent_id` (FR-009)
+ * and declare @EffectCardinality('ZERO_OR_ONE'); they do not use the shared
+ * IdempotencyInterceptor / Idempotency-Key header. The anchors therefore prove
+ * the intent_id binding and that an Idempotency-Key header alone is refused.
+ */
+describe('BPA-ACTIVITIES D4', () => {
+  const ALLOW = { canActivate: () => true };
+  const ACTIVITY_UUID = '22222222-2222-4222-8222-222222222222';
+  const LEARNER_UUID = '33333333-3333-4333-8333-333333333333';
+  const EVENT_UUID = '44444444-4444-4444-8444-444444444444';
+  const PARTICIPATION_UUID = '55555555-5555-4555-8555-555555555555';
+  const OTHER_PARTICIPATION_UUID = '66666666-6666-4666-8666-666666666666';
+  const ALL_ADMITTED = new Set<ActivityOperationId>([
+    'ACTIVITY_EVENT_SCHEDULE',
+    'ACTIVITY_PARTICIPATION_RECORD',
+    'ACTIVITY_RESULT_RECORD',
+  ]);
+
+  function seed() {
+    const leaf = {
+      tenant_id: D4_SCOPE.tenantId,
+      organization_id: D4_SCOPE.organizationId,
+    };
+    return d4InMemoryActivityStore({
+      extra_curricular_activities: [{ id: ACTIVITY_UUID, ...leaf }],
+      activity_events: [
+        {
+          id: EVENT_UUID,
+          ...leaf,
+          activity_id: ACTIVITY_UUID,
+          current_version: 1,
+          status: 'scheduled',
+        },
+      ],
+      activity_participation_records: [
+        {
+          id: PARTICIPATION_UUID,
+          ...leaf,
+          activity_id: ACTIVITY_UUID,
+          learner_id: 'learner-seeded-1',
+          period_id: 'term-1',
+          status: 'enrolled',
+          intent_id: 'seed-intent-1',
+        },
+        {
+          id: OTHER_PARTICIPATION_UUID,
+          ...leaf,
+          activity_id: ACTIVITY_UUID,
+          learner_id: 'learner-seeded-2',
+          period_id: 'term-1',
+          status: 'enrolled',
+          intent_id: 'seed-intent-2',
+        },
+      ],
+    });
+  }
+
+  async function routeApp(enabled: ReadonlySet<ActivityOperationId>) {
+    const store = seed();
+    const facts = d4ProgrammableFacts();
+    const grant = { granted: true };
+    const grants = {
+      grantedOrganizationId: jest.fn(() =>
+        Promise.resolve(grant.granted ? D4_SCOPE.organizationId : null),
+      ),
+    };
+    const moduleRef = await Test.createTestingModule({
+      controllers: [
+        ActivitiesRecordsController,
+        ActivitiesEventScheduleController,
+        ActivitiesResultsController,
+      ],
+      providers: [
+        ActivityOperationGuard,
+        ActivitiesLeafScopeService,
+        ActivitiesRecordsService,
+        ActivitiesEventsService,
+        ActivitiesResultsService,
+        ActivitiesResultCorrectionService,
+        { provide: PrismaService, useValue: store.prisma },
+        { provide: ACTIVITY_FACTS_PORT, useValue: facts.port },
+        { provide: ACTIVITY_CAPABILITY_GRANTS, useValue: grants },
+        { provide: ACTIVITY_ENABLED_OPERATIONS, useValue: enabled },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue(ALLOW)
+      .compile();
+    const app: INestApplication = moduleRef.createNestApplication();
+    app.use((req: { user?: unknown }, _res: unknown, next: () => void) => {
+      req.user = { sub: D4_ACTOR, tenant_id: D4_SCOPE.tenantId };
+      next();
+    });
+    // Same options as the global pipe in app-setup.ts.
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    await app.init();
+    return { app, store, facts, grant, grants };
+  }
+
+  function expectRouteMetadata(
+    controller: new (...args: never[]) => unknown,
+    handlerName: string,
+    operation: ActivityOperationId,
+    capability: string,
+    dto: unknown,
+  ) {
+    const proto = controller.prototype as Record<string, unknown>;
+    const handler = proto[handlerName] as object;
+    expect(Reflect.getMetadata(GUARDS_METADATA, controller)).toEqual([
+      SupabaseGuard,
+      ActivityOperationGuard,
+    ]);
+    expect(Reflect.getMetadata(ACTIVITY_OPERATION_KEY, handler)).toBe(
+      operation,
+    );
+    expect(Reflect.getMetadata(EFFECT_CARDINALITY_KEY, controller)).toBe(
+      'ZERO_OR_ONE',
+    );
+    expect(Reflect.getMetadata(ROLES_KEY, controller)).toBeUndefined();
+    expect(Reflect.getMetadata(ROLES_KEY, handler)).toBeUndefined();
+    expect(ACTIVITY_OPERATION_CAPABILITY[operation]).toBe(capability);
+    const paramTypes = Reflect.getMetadata(
+      'design:paramtypes',
+      controller.prototype as object,
+      handlerName,
+    ) as unknown[];
+    expect(paramTypes).toContain(dto);
+    // Shipped profile admits nothing (FIRST_SCHOOL_PORTAL_V1).
+    expect(ENABLED_ACTIVITY_OPERATIONS.has(operation)).toBe(false);
+  }
+
+  /** Release admission and capability both refuse before any domain write. */
+  async function expectAdmissionAndCapability(
+    method: 'post' | 'put',
+    path: string,
+    body: Record<string, unknown>,
+    capability: string,
+  ) {
+    const disabled = await routeApp(ENABLED_ACTIVITY_OPERATIONS);
+    const off = await request(disabled.app.getHttpServer())
+      [method](path)
+      .send(body);
+    expect(off.status).toBe(404);
+    expect(off.body).toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+    expect(disabled.grants.grantedOrganizationId).not.toHaveBeenCalled();
+    expect(disabled.store.writes).toEqual([]);
+    await disabled.app.close();
+
+    const admitted = await routeApp(ALL_ADMITTED);
+    admitted.grant.granted = false;
+    const denied = await request(admitted.app.getHttpServer())
+      [method](path)
+      .send(body);
+    expect(denied.status).toBe(403);
+    expect(denied.body).toMatchObject({
+      code: 'ACTIVITY.CAPABILITY.NOT_GRANTED',
+    });
+    expect(admitted.grants.grantedOrganizationId).toHaveBeenCalledWith(
+      D4_SCOPE.tenantId,
+      D4_ACTOR,
+      capability,
+    );
+    expect(admitted.store.writes).toEqual([]);
+    await admitted.app.close();
+  }
+
+  /** Validation refuses before the service: no intent, header-only key, extra field. */
+  async function expectValidation(
+    method: 'post' | 'put',
+    path: string,
+    body: Record<string, unknown>,
+    smuggled: Record<string, unknown>,
+  ) {
+    const { app, store } = await routeApp(ALL_ADMITTED);
+    const { intent_id: _omitted, ...withoutIntent } = body;
+    const headerOnly = await request(app.getHttpServer())
+      [method](path)
+      .set('Idempotency-Key', 'header-key-1')
+      .send(withoutIntent);
+    expect(headerOnly.status).toBe(400);
+    const smuggledResponse = await request(app.getHttpServer())
+      [method](path)
+      .send({ ...body, ...smuggled });
+    expect(smuggledResponse.status).toBe(400);
+    expect(store.writes).toEqual([]);
+    await app.close();
+  }
+
+  it('BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label', async () => {
+    expectRouteMetadata(
+      ActivitiesResultsController,
+      'recordResult',
+      'ACTIVITY_RESULT_RECORD',
+      'activity.result.record',
+      RecordResultDto,
+    );
+    const path = `/activities/events/${EVENT_UUID}/results`;
+    const body = {
+      participation_id: PARTICIPATION_UUID,
+      value: 'Won the round-robin',
+      source_ref: 'coach-sheet-7',
+      intent_id: 'intent-route-result-01',
+    };
+    await expectAdmissionAndCapability(
+      'post',
+      path,
+      body,
+      'activity.result.record',
+    );
+    await expectValidation('post', path, body, {
+      merit_label: 'excellent',
+      recognition: 'PUBLISHED',
+    });
+
+    const { app, store } = await routeApp(ALL_ADMITTED);
+    const first = await request(app.getHttpServer()).post(path).send(body);
+    const replay = await request(app.getHttpServer()).post(path).send(body);
+    const conflict = await request(app.getHttpServer())
+      .post(path)
+      .send({ ...body, participation_id: OTHER_PARTICIPATION_UUID });
+
+    expect(first.status).toBe(201);
+    expect(first.body).toEqual({
+      result_id: expect.any(String),
+      version: 1,
+      recognition: 'WITHHELD',
+    });
+    expect(replay.status).toBe(201);
+    expect(replay.body).toEqual(first.body);
+    expect(conflict.status).toBe(409);
+    expect(conflict.body).toMatchObject({ code: 'ACTIVITY.INTENT.CONFLICT' });
+    expect(store.rows('activity_results')).toHaveLength(1);
+    expect(store.rows('activity_result_versions')).toHaveLength(1);
+    expect(store.rows('activity_recognitions')).toEqual([]);
+    expect(store.rows('activity_media_publications')).toEqual([]);
+    expect(store.writtenModels()).toEqual([
+      'activity_result_versions',
+      'activity_results',
+      'audit_logs',
+    ]);
+    await app.close();
+  });
+
+  it('BP-ACTIVITY-EVENT-SCHEDULE-AC-001: Event schedule: scheduling an event does not enroll learners, authorize transport, collect media consent or publish', async () => {
+    expectRouteMetadata(
+      ActivitiesEventScheduleController,
+      'schedule',
+      'ACTIVITY_EVENT_SCHEDULE',
+      'activity.event.schedule',
+      ScheduleEventDto,
+    );
+    const path = `/activities/${ACTIVITY_UUID}/events`;
+    const body = {
+      intent_id: 'intent-route-schedule-01',
+      starts_at: '2026-11-20T14:00:00Z',
+      ends_at: '2026-11-20T15:00:00Z',
+      location: 'Hall A',
+    };
+    await expectAdmissionAndCapability(
+      'post',
+      path,
+      body,
+      'activity.event.schedule',
+    );
+    await expectValidation('post', path, body, {
+      learner_ids: [LEARNER_UUID],
+      transport_route_id: 'route-1',
+      media_consent: true,
+      publish: true,
+    });
+
+    const { app, store, facts } = await routeApp(ALL_ADMITTED);
+    const first = await request(app.getHttpServer()).post(path).send(body);
+    const replay = await request(app.getHttpServer()).post(path).send(body);
+    const conflict = await request(app.getHttpServer())
+      .post(path)
+      .send({ ...body, location: 'Field B' });
+
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({
+      event_id: expect.any(String),
+      version: 1,
+    });
+    expect(replay.status).toBe(201);
+    expect(replay.body).toEqual(first.body);
+    expect(conflict.status).toBe(409);
+    expect(conflict.body).toMatchObject({ code: 'ACTIVITY.INTENT.CONFLICT' });
+    expect(store.writtenModels()).toEqual([
+      'activity_event_versions',
+      'activity_events',
+      'audit_logs',
+    ]);
+    expect(store.rows('activity_participation_records')).toHaveLength(2);
+    for (const model of [
+      'activity_recognitions',
+      'activity_media_publications',
+      ...D4_FOREIGN_AUTHORITY_MODELS,
+    ]) {
+      expect(store.rows(model)).toEqual([]);
+    }
+    for (const read of Object.values(facts.port)) {
+      expect(read).not.toHaveBeenCalled();
+    }
+    await app.close();
+  });
+
+  it('BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation', async () => {
+    expectRouteMetadata(
+      ActivitiesRecordsController,
+      'enrol',
+      'ACTIVITY_PARTICIPATION_RECORD',
+      'activity.participation.record',
+      EnrolParticipationDto,
+    );
+    const path = `/activities/${ACTIVITY_UUID}/participations`;
+    const body = {
+      learner_id: LEARNER_UUID,
+      period_id: 'term-2',
+      intent_id: 'intent-route-enrol-01',
+    };
+    await expectAdmissionAndCapability(
+      'post',
+      path,
+      body,
+      'activity.participation.record',
+    );
+    await expectValidation('post', path, body, {
+      consent_ref: 'forged-consent',
+      custody_ref: 'forged-custody',
+    });
+
+    const { app, store, facts } = await routeApp(ALL_ADMITTED);
+    const refusals: Array<[() => void, string]> = [
+      [
+        () => facts.setConsent(LEARNER_UUID, 'activity_participation', 'MISSING'),
+        'ACTIVITY.PARTICIPATION.CONSENT_MISSING',
+      ],
+      [
+        () => {
+          facts.setConsent(LEARNER_UUID, 'activity_participation', 'GRANTED');
+          facts.setCustody(LEARNER_UUID, 'UNRESOLVED');
+        },
+        'ACTIVITY.PARTICIPATION.CUSTODY_UNRESOLVED',
+      ],
+      [
+        () => {
+          facts.setCustody(LEARNER_UUID, 'RESOLVED');
+          facts.setEligible(LEARNER_UUID, false);
+        },
+        'ACTIVITY.PARTICIPATION.NOT_ELIGIBLE',
+      ],
+    ];
+    for (const [arrange, code] of refusals) {
+      arrange();
+      const refused = await request(app.getHttpServer()).post(path).send(body);
+      expect(refused.status).toBe(422);
+      expect(refused.body).toMatchObject({ code });
+    }
+    expect(
+      store
+        .rows('activity_participation_records')
+        .filter((r) => r.learner_id === LEARNER_UUID),
+    ).toEqual([]);
+    expect(store.writtenModels()).toEqual(['audit_logs']);
+
+    facts.setEligible(LEARNER_UUID, true);
+    const first = await request(app.getHttpServer()).post(path).send(body);
+    const replay = await request(app.getHttpServer()).post(path).send(body);
+    expect(first.status).toBe(201);
+    expect(replay.status).toBe(201);
+    expect(replay.body.id).toBe(first.body.id);
+    expect(
+      store
+        .rows('activity_participation_records')
+        .filter((r) => r.learner_id === LEARNER_UUID),
+    ).toEqual([
+      expect.objectContaining({
+        id: first.body.id,
+        status: 'enrolled',
+        intent_id: body.intent_id,
+        tenant_id: D4_SCOPE.tenantId,
+        organization_id: D4_SCOPE.organizationId,
+      }),
+    ]);
+    await app.close();
   });
 });

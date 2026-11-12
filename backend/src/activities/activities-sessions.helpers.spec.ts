@@ -4,6 +4,22 @@ import {
   durationMinutes,
   toSessionResponse,
 } from './activities-sessions.helpers';
+import { BadRequestException } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  ACTIVITY_ID,
+  ACTOR,
+  CHANGE_INTENT,
+  SCHEDULE_INTENT,
+  SCOPE,
+} from './testing/activities-behaviour.fixtures';
+import {
+  FOREIGN_AUTHORITY_MODELS,
+  buildActivityServices,
+  programmableFacts,
+  seededStore,
+} from './testing/activities-us-acceptance.fixtures';
 
 describe('activities-sessions.helpers', () => {
   describe('toSessionDate', () => {
@@ -112,5 +128,113 @@ describe('activities-sessions.helpers', () => {
       expect(out.start_time).toBe('14:00');
       expect(out.end_time).toBeNull();
     });
+  });
+});
+
+/**
+ * BPA-ACTIVITIES D3 anchor (features/feature-03-activities.md, Test Coverage
+ * Map). Drives the real FR-003 schedule primitive (ActivitiesEventsService,
+ * which owns event versions; the legacy session helpers above format the old
+ * activity_sessions rows) over the in-memory store. Scheduling and changing an
+ * event may write only event rows and their audit facts.
+ */
+describe('BPA-ACTIVITIES D3', () => {
+  /** Everything a schedule must never create, enrol, authorize or publish. */
+  const NEVER_BY_SCHEDULE = [
+    'activity_participation_records',
+    'activity_participation',
+    'activity_sessions',
+    'activity_session_attendance',
+    'activity_results',
+    'activity_result_versions',
+    'activity_recognitions',
+    'activity_media_publications',
+    ...FOREIGN_AUTHORITY_MODELS,
+  ];
+
+  it('BP-ACTIVITY-EVENT-SCHEDULE-AC-001: Event schedule: scheduling an event does not enroll learners, authorize transport, collect media consent or publish', async () => {
+    const store = seededStore();
+    const facts = programmableFacts();
+    const services = await buildActivityServices(store, facts);
+    const window = {
+      intent_id: SCHEDULE_INTENT,
+      starts_at: '2026-11-20T14:00:00Z',
+      ends_at: '2026-11-20T15:00:00Z',
+      location: 'Hall A',
+    };
+
+    const created = await services.events.scheduleEvent(
+      SCOPE,
+      ACTOR,
+      ACTIVITY_ID,
+      window,
+    );
+    const replay = await services.events.scheduleEvent(
+      SCOPE,
+      ACTOR,
+      ACTIVITY_ID,
+      window,
+    );
+    const changed = await services.events.changeEvent(
+      SCOPE,
+      ACTOR,
+      created.event_id,
+      { ...window, intent_id: CHANGE_INTENT, base_version: 1, location: 'Field B' },
+    );
+    const stale = await services.events
+      .changeEvent(SCOPE, ACTOR, created.event_id, {
+        ...window,
+        intent_id: 'intent-change-stale',
+        base_version: 1,
+        location: 'Room C',
+      })
+      .catch((error: unknown) => error);
+    await expect(
+      services.events.scheduleEvent(SCOPE, ACTOR, ACTIVITY_ID, {
+        ...window,
+        intent_id: 'intent-schedule-inverted',
+        ends_at: '2026-11-20T13:00:00Z',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(created).toMatchObject({ version: 1 });
+    expect(replay).toMatchObject({ event_id: created.event_id, version: 1 });
+    expect(changed).toMatchObject({ event_id: created.event_id, version: 2 });
+    expect((stale as DomainException).code).toBe(
+      ErrorCode.ACTIVITY_STALE_BASE_VERSION,
+    );
+    expect(store.rows('activity_events')).toEqual([
+      expect.objectContaining({
+        id: created.event_id,
+        current_version: 2,
+        status: 'scheduled',
+        tenant_id: SCOPE.tenantId,
+        organization_id: SCOPE.organizationId,
+      }),
+    ]);
+    expect(
+      store.rows('activity_event_versions').map((v) => [v.version, v.location]),
+    ).toEqual([
+      [1, 'Hall A'],
+      [2, 'Field B'],
+    ]);
+
+    // Only event rows and audit facts were written.
+    expect(store.writtenModels()).toEqual([
+      'activity_event_versions',
+      'activity_events',
+      'audit_logs',
+    ]);
+    for (const model of NEVER_BY_SCHEDULE) {
+      expect(store.rows(model)).toEqual([]);
+      expect(store.accessed.has(model)).toBe(false);
+    }
+    // No consent, custody, eligibility or scan fact was read or collected.
+    for (const read of Object.values(facts.port)) {
+      expect(read).not.toHaveBeenCalled();
+    }
+    for (const audit of store.rows('audit_logs')) {
+      expect(String(audit.action)).toMatch(/^activity\.event\./);
+    }
   });
 });

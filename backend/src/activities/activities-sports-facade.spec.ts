@@ -5,6 +5,26 @@ import { ActivitiesHousePointsService } from './activities-house-points.service'
 import { ActivitiesSportsService } from './activities-sports.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BadRequestException } from '@nestjs/common';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  ACTIVITY_ID as D3_ACTIVITY_ID,
+  ACTOR as D3_ACTOR,
+  CORRECT_INTENT as D3_CORRECT_INTENT,
+  ENROL_INTENT as D3_ENROL_INTENT,
+  LEARNER_ID as D3_LEARNER_ID,
+  PERIOD_ID as D3_PERIOD_ID,
+  RESULT_INTENT as D3_RESULT_INTENT,
+  SCHEDULE_INTENT as D3_SCHEDULE_INTENT,
+  SCOPE as D3_SCOPE,
+} from './testing/activities-behaviour.fixtures';
+import {
+  FOREIGN_AUTHORITY_MODELS as D3_FOREIGN_AUTHORITY_MODELS,
+  JUDGMENT_KEY as D3_JUDGMENT_KEY,
+  buildActivityServices as d3BuildActivityServices,
+  domainCodeOf as d3DomainCodeOf,
+  programmableFacts as d3ProgrammableFacts,
+  seededStore as d3SeededStore,
+} from './testing/activities-us-acceptance.fixtures';
 
 describe('ActivitiesSportsFacadeService', () => {
   let facade: ActivitiesSportsFacadeService;
@@ -1018,5 +1038,140 @@ describe('ActivitiesSportsFacadeService', () => {
         /* guard */
       }
     });
+  });
+});
+
+/**
+ * BPA-ACTIVITIES D3 anchor (features/feature-03-activities.md, Test Coverage
+ * Map). Drives the real FR-004 result primitives (ActivitiesResultsService and
+ * ActivitiesResultCorrectionService) over the in-memory store and proves that
+ * recording or correcting a result reaches neither a public projection nor the
+ * legacy merit ledgers this sports facade owns (houses, house points).
+ */
+describe('BPA-ACTIVITIES D3', () => {
+  /** Legacy merit-style ledgers owned by ActivitiesSportsFacadeService. */
+  const MERIT_LEDGERS = [
+    'houses',
+    'house_points',
+    'student_house_assignments',
+    'sports_teams',
+    'sports_events',
+  ];
+
+  it('BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label', async () => {
+    const store = d3SeededStore();
+    const facts = d3ProgrammableFacts();
+    const services = await d3BuildActivityServices(store, facts);
+    const participation = (await services.records.enrolLearner(
+      D3_SCOPE,
+      D3_ACTOR,
+      D3_ACTIVITY_ID,
+      {
+        learner_id: D3_LEARNER_ID,
+        period_id: D3_PERIOD_ID,
+        intent_id: D3_ENROL_INTENT,
+      },
+    )) as { id: string };
+    const event = await services.events.scheduleEvent(
+      D3_SCOPE,
+      D3_ACTOR,
+      D3_ACTIVITY_ID,
+      {
+        intent_id: D3_SCHEDULE_INTENT,
+        starts_at: '2026-11-20T14:00:00Z',
+        ends_at: '2026-11-20T15:00:00Z',
+      },
+    );
+    const writesBefore = store.writes.length;
+
+    const result = await services.results.recordResult(
+      D3_SCOPE,
+      D3_ACTOR,
+      event.event_id,
+      {
+        participation_id: participation.id,
+        value: 'Gold, 100m under-14',
+        source_ref: 'meet-sheet-3',
+        intent_id: D3_RESULT_INTENT,
+      },
+    );
+
+    // Private and attributable: version 1, recognition withheld.
+    expect(result).toEqual({
+      result_id: expect.any(String),
+      version: 1,
+      recognition: 'WITHHELD',
+    });
+    expect(store.rows('activity_result_versions')).toEqual([
+      expect.objectContaining({
+        result_id: result.result_id,
+        version: 1,
+        value: 'Gold, 100m under-14',
+        source_ref: 'meet-sheet-3',
+        recorded_by: D3_ACTOR,
+        tenant_id: D3_SCOPE.tenantId,
+        organization_id: D3_SCOPE.organizationId,
+      }),
+    ]);
+    // The record effect is exactly result rows plus its audit fact.
+    expect(
+      [...new Set(store.writes.slice(writesBefore).map((w) => w.model))].sort(),
+    ).toEqual(['activity_result_versions', 'activity_results', 'audit_logs']);
+    expect(store.rows('activity_recognitions')).toEqual([]);
+    expect(store.rows('activity_media_publications')).toEqual([]);
+    for (const model of [...MERIT_LEDGERS, ...D3_FOREIGN_AUTHORITY_MODELS]) {
+      expect(store.accessed.has(model)).toBe(false);
+    }
+    for (const model of [
+      'activity_results',
+      'activity_result_versions',
+      'activity_participation_records',
+    ]) {
+      for (const row of store.rows(model)) {
+        expect(Object.keys(row).filter((k) => D3_JUDGMENT_KEY.test(k))).toEqual(
+          [],
+        );
+      }
+    }
+    expect(store.rows('audit_logs').at(-1)).toMatchObject({
+      action: 'activity.result.recorded',
+      status: 'success',
+      user_id: D3_ACTOR,
+    });
+
+    // Correction is not a back door to a label or a recognition either: with no
+    // configured corrector it is refused; with one it appends version 2 only.
+    expect(
+      await d3DomainCodeOf(
+        services.corrections.correctResult(D3_SCOPE, D3_ACTOR, result.result_id, {
+          base_version: 1,
+          value: 'Silver, 100m under-14',
+          source_ref: 'meet-sheet-4',
+          reason: 'Photo-finish review',
+          intent_id: 'intent-correct-unset',
+        }),
+      ),
+    ).toBe(ErrorCode.ACTIVITY_CORRECTOR_REQUIRED);
+    facts.setCorrector(D3_ACTOR);
+    const v1 = store.snapshot('activity_result_versions')[0];
+    await services.corrections.correctResult(
+      D3_SCOPE,
+      D3_ACTOR,
+      result.result_id,
+      {
+        base_version: 1,
+        value: 'Silver, 100m under-14',
+        source_ref: 'meet-sheet-4',
+        reason: 'Photo-finish review',
+        intent_id: D3_CORRECT_INTENT,
+      },
+    );
+    const versions = store.snapshot('activity_result_versions');
+    expect(versions.map((v) => v.version)).toEqual([1, 2]);
+    expect(versions[0]).toEqual(v1);
+    expect(store.rows('activity_recognitions')).toEqual([]);
+    for (const model of MERIT_LEDGERS) {
+      expect(store.accessed.has(model)).toBe(false);
+    }
   });
 });

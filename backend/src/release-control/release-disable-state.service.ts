@@ -1,0 +1,50 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { STATE_ROW_ID } from './release-control.helper';
+
+/**
+ * Feature 39 (FR-015 edge case): the emergency-disable state.
+ *
+ * The pre-admitted LOCAL policy takes effect first and needs no key registry,
+ * throttler store or manifest store; the durable row then carries it to other
+ * instances. A read failure keeps the last known state (never flips to
+ * enabled because the store is unreachable).
+ */
+@Injectable()
+export class ReleaseDisableStateService {
+  private readonly logger = new Logger(ReleaseDisableStateService.name);
+  private localDisabled = false;
+  private cachedDisabled = false;
+  private fetchedAt = 0;
+  static readonly REFRESH_MS = 5_000;
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  disableLocally(): void {
+    this.localDisabled = true;
+  }
+
+  /** Cleared only by a committed activation (release-control.service). */
+  clearLocal(): void {
+    this.localDisabled = false;
+    this.cachedDisabled = false;
+    this.fetchedAt = 0;
+  }
+
+  async isDisabled(now = Date.now()): Promise<boolean> {
+    if (this.localDisabled) return true;
+    if (now - this.fetchedAt < ReleaseDisableStateService.REFRESH_MS) return this.cachedDisabled;
+    try {
+      const row = await this.prisma.release_control_state.findUnique({
+        where: { id: STATE_ROW_ID },
+        select: { emergency_disabled: true },
+      });
+      this.cachedDisabled = row?.emergency_disabled === true;
+    } catch {
+      // Keep the last known state; an outage must not re-enable operations.
+      this.logger.warn('release_control_state unreadable; keeping last known disable state');
+    }
+    this.fetchedAt = now;
+    return this.cachedDisabled;
+  }
+}

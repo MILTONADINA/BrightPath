@@ -12,7 +12,8 @@ import '../services/file_upload_service.dart'
         FileUploadReplay,
         FileUploadNonRetryableException,
         fileUploadServiceProvider;
-import 'sync_attendance_commit.dart';
+import '../../offline/legacy_replay_gate.dart';
+import '../../offline/typed_outbox_drain.dart';
 import 'sync_dio_failure_helper.dart';
 import 'sync_create_preflight.dart';
 import 'sync_queue.dart';
@@ -41,6 +42,10 @@ class SyncService {
   final bool _allowLegacyUnownedOperations;
   final FileUploadReplay? _uploadReplay; // R4-05: replays queued file uploads
   final MessageReplay? _messageReplay; // replays queued offline chat messages
+  // Feature 39 FR-003: generic table writes run only if the admitted profile
+  // enables them (none does); typed records drain through POST /sync/operations.
+  final Set<String> _enabledLegacy;
+  final TypedOutboxDrain? _typedDrain;
   Timer? _periodicSync;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   bool _isSyncing = false;
@@ -54,13 +59,17 @@ class SyncService {
     bool allowLegacyUnownedOperations = true,
     FileUploadReplay? uploadReplay,
     MessageReplay? messageReplay,
+    Set<String> enabledLegacyOperations = const <String>{},
+    TypedOutboxDrain? typedDrain,
   })  : _api = api,
         _queue = queue,
         _currentUserId = currentUserId,
         _currentTenantId = currentTenantId,
         _allowLegacyUnownedOperations = allowLegacyUnownedOperations,
         _uploadReplay = uploadReplay,
-        _messageReplay = messageReplay;
+        _messageReplay = messageReplay,
+        _enabledLegacy = enabledLegacyOperations,
+        _typedDrain = typedDrain;
 
   void startPeriodicSync() {
     _periodicSync?.cancel();
@@ -147,8 +156,12 @@ class SyncService {
         }
         try {
           await runInSyncReplayScope(op, () async {
+            ensureLegacyReplayAllowed(op, _enabledLegacy); // before any request
             if (await createReplayAlreadyCommitted(_api, op)) return;
-            await _executeOperation(op);
+            await executeLegacyOperation(_api, op,
+                enabledLegacy: _enabledLegacy,
+                uploadReplay: _uploadReplay,
+                messageReplay: _messageReplay);
           });
           if (requiresReadModelHandoff(op)) {
             await _queue.markCommitted(op.id);
@@ -158,6 +171,9 @@ class SyncService {
           processed++;
         } on DioException catch (e) {
           if (await handleSyncDioFailure(_queue, op, e)) break;
+        } on LegacyGenericReplayLocked catch (e) {
+          // Locked with recovery (copy/ask admin); kept, never silently dropped.
+          await _queue.markFailed(op.id, e.reason, permanent: true);
         } on CreateReplayConflict catch (e) {
           await _queue.markConflicted(op.id, e.message);
         } on FileUploadNonRetryableException catch (e) {
@@ -167,33 +183,12 @@ class SyncService {
           await _queue.markFailed(op.id, e.toString());
         }
       }
+      processed += await _typedDrain?.drain() ?? 0;
     } finally {
       _isSyncing = false;
     }
 
     return processed;
-  }
-
-  Future<void> _executeOperation(SyncOperation op) async {
-    if (op.table == 'file_uploads') return _uploadReplay!(op); // R4-05
-    if (op.table == 'messages') return _messageReplay!(op); // offline chat send
-    if (isConfiguredCommit(op)) return replayConfiguredCommit(_api, op);
-    if (op.table == 'clinic_visits' &&
-        op.type == SyncOperationType.create &&
-        !op.data.containsKey('_base_updated_at')) {
-      await _api.post<void>('/clinic-visits', data: op.data);
-      return;
-    }
-    switch (op.type) {
-      case SyncOperationType.create:
-        await _api.post<void>('/sync/record/${op.table}', data: op.data);
-      case SyncOperationType.update:
-        final id = op.data['id'];
-        await _api.patch<void>('/sync/record/${op.table}/$id', data: op.data);
-      case SyncOperationType.delete:
-        final id = op.data['id'];
-        await _api.delete<void>('/sync/record/${op.table}/$id');
-    }
   }
 
   void dispose() => stopPeriodicSync();

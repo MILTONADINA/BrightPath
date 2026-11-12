@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../offline/envelope_admission.dart';
+import '../../offline/offline_envelope_contract.dart';
 import 'connectivity_monitor.dart';
+
+export '../../offline/native_operation_gate.dart' show NativeOperationGate;
 
 /// Native offline boundary (feature 27 FR-003, FR-004, US-27.4;
 /// BP-NATIVE-OFFLINE-BOUNDARY-001).
@@ -11,6 +15,10 @@ import 'connectivity_monitor.dart';
 /// admitted set comes only from the release profile. FIRST_SCHOOL_PORTAL_V1
 /// does not include the native apps (profile section 4), so it admits no
 /// operation and every gated entry is absent online and offline.
+///
+/// Feature 39 FR-001/FR-002 (US-39.1): an operation is offline-capable only
+/// when an admitted, complete [OfflineEnvelope] in the same profile names it.
+/// Operation-level `offline: true` without such an envelope promises nothing.
 
 /// Catalogue operation id of the payment-settlement initiation. Working label
 /// until LB-09 assigns catalogue ids.
@@ -35,7 +43,7 @@ class NativeAdmittedOperation {
 }
 
 /// Availability of one operation on this device right now.
-enum NativeOperationState { absent, ready, needsConnection }
+enum NativeOperationState { absent, ready, needsConnection, locked }
 
 /// Status shown for an admitted operation in the Offline section.
 enum OfflineEntryStatus { ready, queued, needsAttention, needsConnection }
@@ -45,6 +53,7 @@ class NativeOfflineBoundary {
   const NativeOfflineBoundary({
     required this.profileId,
     required this.operations,
+    this.envelopes = const <OfflineEnvelope>[],
   });
 
   /// Native is not part of FIRST_SCHOOL_PORTAL_V1: nothing is admitted.
@@ -56,6 +65,9 @@ class NativeOfflineBoundary {
   final String profileId;
   final List<NativeAdmittedOperation> operations;
 
+  /// Offline envelopes the profile carries; only admitted ones count.
+  final List<OfflineEnvelope> envelopes;
+
   NativeAdmittedOperation? _find(String operationId) {
     for (final op in operations) {
       if (op.catalogueOperationId == operationId) return op;
@@ -63,30 +75,70 @@ class NativeOfflineBoundary {
     return null;
   }
 
+  /// Admitted envelope naming [operationId], or null (explicit offline).
+  OfflineEnvelope? envelopeFor(String operationId) =>
+      admittedEnvelopeFor(envelopes, operationId);
+
+  bool _offlineAdmitted(NativeAdmittedOperation op) =>
+      op.offline &&
+      !op.effectfulProvider &&
+      envelopeFor(op.catalogueOperationId) != null;
+
   /// FR-003 / FR-004: unadmitted is absent online and offline; an admitted
-  /// provider effect or an operation without offline evidence needs a
-  /// connection when offline.
-  NativeOperationState stateOf(String operationId, {required bool online}) {
+  /// provider effect, or an operation outside an admitted offline envelope,
+  /// needs a connection when offline. A revoked principal is locked.
+  NativeOperationState stateOf(
+    String operationId, {
+    required bool online,
+    bool revoked = false,
+  }) {
     final op = _find(operationId);
     if (op == null) return NativeOperationState.absent;
+    if (revoked) return NativeOperationState.locked;
     if (online) return NativeOperationState.ready;
-    return op.offline && !op.effectfulProvider
+    return _offlineAdmitted(op)
         ? NativeOperationState.ready
         : NativeOperationState.needsConnection;
   }
 
-  /// FR-003 / FR-005: only an admitted, offline-proven, non-provider
-  /// operation may queue a record. A settlement is never queued as done.
+  /// Feature 39 FR-002: after disconnect only the envelope's named portion is
+  /// local/pending; stale or revoked is locked; everything else is the
+  /// explicit offline state.
+  OfflineAvailability availabilityOffline(
+    String operationId, {
+    required DateTime now,
+    required DateTime preloadedAt,
+    required bool revoked,
+  }) {
+    final op = _find(operationId);
+    if (op == null || op.effectfulProvider || !op.offline) {
+      return OfflineAvailability.explicitOffline;
+    }
+    return availabilityAfterDisconnect(
+      envelopeFor(operationId),
+      operationId,
+      now: now,
+      preloadedAt: preloadedAt,
+      revoked: revoked,
+    );
+  }
+
+  /// Device-loss RPO wording for [operationId]'s envelope, when admitted.
+  String? deviceLossRpoFor(String operationId) =>
+      envelopeFor(operationId)?.deviceLossRpoStatement;
+
+  /// FR-003 / FR-005: only an admitted operation inside an admitted offline
+  /// envelope may queue a record. A settlement is never queued as done.
   bool mayQueue(String operationId) {
     final op = _find(operationId);
-    return op != null && op.offline && !op.effectfulProvider;
+    return op != null && _offlineAdmitted(op);
   }
 
   /// SC-004: offline-enabled operations equal the admitted offline set.
   List<String> offlineOperationIds() {
     final ids = [
       for (final op in operations)
-        if (op.offline && !op.effectfulProvider) op.catalogueOperationId,
+        if (_offlineAdmitted(op)) op.catalogueOperationId,
     ]..sort();
     return ids;
   }
@@ -100,6 +152,9 @@ class NativeOfflineBoundary {
   }) {
     final state = stateOf(operationId, online: online);
     if (state == NativeOperationState.absent) return null;
+    if (state == NativeOperationState.locked) {
+      return OfflineEntryStatus.needsAttention;
+    }
     if (attention > 0) return OfflineEntryStatus.needsAttention;
     if (state == NativeOperationState.needsConnection) {
       return OfflineEntryStatus.needsConnection;
@@ -122,42 +177,3 @@ final nativeOperationStateProvider =
           .watch(nativeOfflineBoundaryProvider)
           .stateOf(operationId, online: online);
     });
-
-/// Renders [child] only when [operationId] is ready. An unadmitted operation
-/// shows the unavailable notice; an admitted one that needs a connection says
-/// so and never says "saved".
-class NativeOperationGate extends ConsumerWidget {
-  const NativeOperationGate({
-    super.key,
-    required this.operationId,
-    required this.child,
-  });
-
-  final String operationId;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(nativeOperationStateProvider(operationId));
-    if (state == NativeOperationState.ready) return child;
-    final message = state == NativeOperationState.needsConnection
-        ? 'Needs a connection to finish.'
-        : 'This is not available in this release.';
-    return Scaffold(
-      appBar: AppBar(),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              message,
-              key: Key('native-operation-gate-${state.name}'),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

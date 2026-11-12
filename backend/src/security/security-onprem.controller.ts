@@ -15,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -27,6 +28,7 @@ import {
   ListGatePassesDto,
   ListIncidentsDto,
 } from './dto/security-onprem.dto';
+import { SecuritySettingsResponseDto } from './dto/security-settings-response.dto';
 import { securityOrganizationScope } from './security-tenantwide-authority.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
@@ -92,6 +94,7 @@ export class SecurityOnpremController {
   @Get('settings')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
   @ApiOperation({ summary: 'Get tenant security settings' })
+  @ApiOkResponse({ type: SecuritySettingsResponseDto })
   getSettings(@Req() req: Request) {
     return this.settings.getSettings(sub(req));
   }

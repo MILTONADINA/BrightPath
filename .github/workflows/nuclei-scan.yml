@@ -123,7 +123,7 @@ jobs:
             exit 1
           fi
 
-          CRITICAL_HIGH=$(grep -iE '\[critical\]|\[high\]' nuclei-report.txt | wc -l || true)
+          CRITICAL_HIGH=$(grep -iE '\[critical\]|\[high\]' nuclei-report.txt | wc -l)
 
           if [ "$CRITICAL_HIGH" -gt 0 ]; then
             echo "::error::Found $CRITICAL_HIGH critical/high severity findings!"

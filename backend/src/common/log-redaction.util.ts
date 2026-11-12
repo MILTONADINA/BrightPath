@@ -8,6 +8,8 @@
  */
 
 import { scrubPhoneNumbers } from './pii-mask.util';
+import { redactSecrets } from './security-secret-hygiene.helper';
+import { configuredSecretValues } from '../config/validated-secrets';
 
 const BEARER_CREDENTIAL = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const JWT_SHAPED = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
@@ -19,8 +21,9 @@ const URL_SECRET_PARAM =
   /([?&#;])(access_token|refresh_token|id_token|code_verifier|client_secret|api_key|apikey|token|code|state|otp|key|secret|signature|sig|password)=[^&#\s"'<>]*/gi;
 
 export function scrubLogText(text: string): string {
+  // FR-020: configured secret values (and encodings) and secret shapes first.
   return scrubPhoneNumbers(
-    text
+    redactSecrets(text, configuredSecretValues())
       .replace(URL_SECRET_PARAM, '$1$2=[redacted]')
       .replace(BEARER_CREDENTIAL, 'Bearer [redacted]')
       .replace(JWT_SHAPED, '[redacted-jwt]')

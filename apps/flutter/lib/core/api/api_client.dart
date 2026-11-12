@@ -3,7 +3,9 @@ import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../auth/app_secure_storage.dart';
+import '../security/transport_trust_interceptor.dart';
 import 'api_endpoint.dart';
 import 'auth_interceptor.dart';
 
@@ -15,12 +17,20 @@ import 'auth_interceptor.dart';
 /// hostname and validity period accepted by the device trust store. Optional
 /// pinning has no runtime activation path until a separately accepted
 /// transport-trust ADR supplies rotation and recovery evidence.
+///
+/// [TransportTrustInterceptor] only classifies what the platform decided into
+/// typed unavailable/indeterminate outcomes (feature 80 FR-015); it never
+/// changes how a chain or hostname is verified.
 class ApiClient {
   late final Dio _dio;
   final FlutterSecureStorage _storage;
+  final TransportTrustMonitor trustMonitor;
 
-  ApiClient({FlutterSecureStorage? storage})
-      : _storage = storage ?? appSecureStorage {
+  ApiClient({
+    FlutterSecureStorage? storage,
+    TransportTrustMonitor? trustMonitor,
+  }) : _storage = storage ?? appSecureStorage,
+       trustMonitor = trustMonitor ?? TransportTrustMonitor() {
     _dio = Dio(
       BaseOptions(
         baseUrl: configuredApiBaseUrl(),
@@ -33,6 +43,9 @@ class ApiClient {
       ),
     );
 
+    // First, so every failure (including auth-refresh retries that re-enter
+    // this Dio) is classified before any other interceptor reacts to it.
+    _dio.interceptors.add(TransportTrustInterceptor(this.trustMonitor));
     _dio.interceptors.add(AuthInterceptor(_storage, _dio));
   }
 
@@ -41,8 +54,7 @@ class ApiClient {
   Future<Response<T>> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
-  }) =>
-      _dio.get<T>(path, queryParameters: queryParameters);
+  }) => _dio.get<T>(path, queryParameters: queryParameters);
 
   /// [headers] carries per-request headers such as `Idempotency-Key`.
   Future<Response<T>> post<T>(
@@ -67,11 +79,10 @@ class ApiClient {
   Future<Response<EventsControllerList200Response>> listDurableEvents({
     String? after,
     int limit = 25,
-  }) =>
-      EventsApi(_dio, standardSerializers).eventsControllerList(
-        after: after,
-        limit: limit,
-      );
+  }) => EventsApi(
+    _dio,
+    standardSerializers,
+  ).eventsControllerList(after: after, limit: limit);
 
   Future<Response<T>> patch<T>(String path, {dynamic data}) =>
       _dio.patch<T>(path, data: data);

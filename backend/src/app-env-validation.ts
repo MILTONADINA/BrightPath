@@ -1,11 +1,14 @@
 import * as Joi from 'joi';
 import { supabaseVerificationConfig } from './auth/supabase-verification-config.helper';
 import { bffEnvConfig, loadBffConfig } from './auth/bff-config.helper';
+import { jwksValidationEnvConfig } from './auth/jwks-validation-flag.helper';
+import { captureValidatedSecrets } from './config/validated-secrets';
 
 const schema = Joi.object<Record<string, unknown>>({
   DATABASE_URL: Joi.string().required(),
   ...supabaseVerificationConfig,
   ...bffEnvConfig,
+  ...jwksValidationEnvConfig,
   SUPABASE_SERVICE_ROLE_KEY: Joi.string().required(),
   ENCRYPTION_KEY: Joi.string().required(),
   FRONTEND_URL: Joi.string().required(),
@@ -33,5 +36,7 @@ export function validateAppEnv(
   const value = result.value;
   // Only strings can reach here from process.env; loadBffConfig reads BFF names.
   loadBffConfig(env as Record<string, string | undefined>);
+  // FR-020: helpers read secrets only through this validated capture.
+  captureValidatedSecrets(value);
   return value;
 }

@@ -92,6 +92,7 @@ import { HodModule } from './hod/hod.module';
 import { OwnerModule } from './owner/owner.module';
 import { FinancialModule } from './financial/financial.module';
 import { SecurityModule } from './security/security.module';
+import { SecurityKeysSupplyChainModule } from './auth/security-keys-supply-chain.module';
 import { ParentsModule } from './parents/parents.module';
 import { EnrollmentsModule } from './enrollments/enrollments.module';
 import { GdprModule } from './gdpr/gdpr.module';
@@ -262,6 +263,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     IntegrationsModule,
     FinancialModule,
     SecurityModule,
+    SecurityKeysSupplyChainModule,
     ParentsModule,
     // Misc owns the literal /enrollments/batch-operations route. It must be
     // inserted before EnrollmentsModule, whose GET /enrollments/:id would

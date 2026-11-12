@@ -18688,3 +18688,111 @@ model sanitizer_policies {
 
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// Feature 80 (BPB-SECURITY-KEYS-SUPPLY-CHAIN): key versions, rotation requests,
+// secret inventory, release evidence, security exceptions and client claims.
+// Mirrors supabase/migrations/20261110184452_80_security_keys_supply_chain.sql.
+// No column holds key material or a secret value.
+// ---------------------------------------------------------------------------
+
+/// PLATFORM_CONTROL_PLANE: key version metadata by purpose (FR-003). No material.
+model encryption_key_versions {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  purpose            String
+  key_id             String
+  state              String
+  fingerprint_prefix String    @db.Char(12)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  rotated_at         DateTime? @db.Timestamptz(6)
+  retire_after       DateTime? @db.Timestamptz(6)
+
+  @@unique([purpose, key_id], map: "encryption_key_versions_purpose_key_id_key")
+  @@schema("public")
+}
+
+/// PLATFORM_CONTROL_PLANE: two-person rotation requests, idempotent per (purpose, requested_key_id).
+model key_rotation_requests {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  intent_id          String    @db.Uuid
+  purpose            String
+  requested_key_id   String
+  fingerprint_prefix String    @db.Char(12)
+  status             String
+  requested_by       String    @db.Uuid
+  requested_at       DateTime  @default(now()) @db.Timestamptz(6)
+  approved_by        String?   @db.Uuid
+  approved_at        DateTime? @db.Timestamptz(6)
+
+  @@unique([purpose, requested_key_id], map: "key_rotation_requests_purpose_key_key")
+  @@unique([intent_id], map: "key_rotation_requests_intent_key")
+  @@schema("public")
+}
+
+/// PLATFORM_CONTROL_PLANE: secret inventory (FR-008). Fingerprint prefix only, never values.
+model secret_inventory {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                 String
+  purpose              String
+  environment          String
+  owner                String
+  consumers            String[]
+  store                String
+  custody_class        String
+  rotation_procedure   String
+  revocation_procedure String
+  break_glass          String
+  compromise_recovery  String
+  rotation_limit_days  Int?
+  last_rotated_at      DateTime? @db.Timestamptz(6)
+  fingerprint_prefix   String?   @db.Char(12)
+  updated_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([name, environment], map: "secret_inventory_name_environment_key")
+  @@schema("public")
+}
+
+/// PLATFORM_CONTROL_PLANE: append-only release evidence (FR-012, FR-013, FR-022).
+model release_evidence {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  artifact_digest  String   @db.Char(64)
+  surface          String
+  tree_hash        String   @db.Char(40)
+  catalogue_digest String   @db.Char(64)
+  kind             String
+  result           String
+  population_count Int
+  detail           Json?
+  captured_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([surface, captured_at(sort: Desc)], map: "release_evidence_surface_captured_idx")
+  @@index([artifact_digest], map: "release_evidence_artifact_idx")
+  @@schema("public")
+}
+
+/// PLATFORM_CONTROL_PLANE: time-bound security exceptions (FR-011); expired rows count as failing.
+model security_exceptions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  finding_id   String
+  owner        String
+  compensation String
+  expires_at   DateTime @db.Timestamptz(6)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([finding_id], map: "security_exceptions_finding_key")
+  @@schema("public")
+}
+
+/// Telemetry class (FR-019): native client assertions; never joined into an authorization decision.
+model client_claims {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  device_ref      String
+  claim_kind      String
+  value           String
+  received_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, received_at(sort: Desc)], map: "client_claims_scope_received_idx")
+  @@schema("public")
+}

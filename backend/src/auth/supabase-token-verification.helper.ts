@@ -3,10 +3,14 @@ import { UnauthorizedException } from '@nestjs/common';
 import { decode, verify, type JwtPayload } from 'jsonwebtoken';
 
 import { supabaseJwksCache } from './supabase-jwks.helper';
+import { admittedLegacyHs256Secret } from './jwks-validation-flag.helper';
 
 /** One immutable verification configuration for native Passport and BFF intake. */
 export function supabaseTokenSettings() {
-  const secretOrKey = process.env.SUPABASE_JWT_SECRET;
+  // FR-009: the shared HS256 secret is admitted only in the dual-validation window.
+  const secretOrKey = admittedLegacyHs256Secret(
+    process.env.SUPABASE_JWT_SECRET,
+  );
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   if (!url)
     throw new UnauthorizedException(

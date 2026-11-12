@@ -18,9 +18,11 @@ import { EventsService } from './events.service';
       useFactory: (config: ConfigService) =>
         new EventFeedCursorService(
           new ConfigService({
+            // FR-005 / O-26-1: the dedicated cursor MAC key wins; the provider
+            // JWT secret is only a fallback until every environment sets it.
             SUPABASE_JWT_SECRET:
-              config.get<string>('SUPABASE_JWT_SECRET') ??
-              config.get<string>('EVENT_FEED_CURSOR_SECRET'),
+              config.get<string>('EVENT_FEED_CURSOR_SECRET') ??
+              config.get<string>('SUPABASE_JWT_SECRET'),
           }),
         ),
     },

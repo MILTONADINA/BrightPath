@@ -3,6 +3,10 @@ import { AlumniService } from './alumni.service';
 import { AlumniRecordsService } from './alumni-records.service';
 import { AlumniEventsService } from './alumni-events.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  donationStatsView,
+  ledgerDonationTotals,
+} from './alumni-donation-totals.helper';
 import { ALUMNI_EVENT_REGISTRATION_LIVE_SELECT } from './alumni-registration.helper';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -112,6 +116,11 @@ describe('AlumniService', () => {
       aggregate: jest.fn(),
       groupBy: jest.fn(),
       count: jest.fn(),
+    },
+    // FR-006: dashboard totals read the contribution-family finance index.
+    alumni_contribution_families: {
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(0),
     },
     alumni_events: {
       findMany: jest.fn(),
@@ -235,9 +244,6 @@ describe('AlumniService', () => {
       mockPrismaService.alumni.count
         .mockResolvedValueOnce(100)
         .mockResolvedValueOnce(75);
-      mockPrismaService.alumni_contributions.groupBy.mockResolvedValue([
-        { currency: 'KES', _sum: { amount: 50000 }, _count: { _all: 30 } },
-      ]);
       mockPrismaService.alumni_events.count.mockResolvedValue(5);
       mockPrismaService.alumni.groupBy.mockResolvedValue([]);
 
@@ -245,6 +251,8 @@ describe('AlumniService', () => {
 
       expect(result.totalAlumni).toBe(100);
       expect(result.activeAlumni).toBe(75);
+      expect(result.upcomingEvents).toBe(5);
+      expect(result.totalContributions).toBe(0);
     });
   });
 
@@ -1058,7 +1066,6 @@ describe('AlumniService', () => {
       const data = {
         alumni_id: 'alumni-1',
         tenant_id: 'tenant-1',
-        amount: 1000,
         contribution_type: 'donation',
         contribution_date: new Date(),
       };
@@ -1114,7 +1121,6 @@ describe('AlumniService', () => {
       const data = {
         alumni_id: 'alumni-1',
         tenant_id: 'tenant-1',
-        amount: 1000,
         contribution_type: 'donation',
         contribution_date: new Date(),
       };
@@ -1127,9 +1133,18 @@ describe('AlumniService', () => {
       const result = await service.addContribution(data as any);
 
       expect(result.id).toBe('cont-prior');
-      expect(
-        mockPrismaService.alumni_contributions.findFirst,
-      ).toHaveBeenCalled();
+      // The natural-key lookup is tenant- and donor-scoped and bounded to the
+      // recent window (feature 44 FR-002 retired the amount column).
+      const where =
+        mockPrismaService.alumni_contributions.findFirst.mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        tenant_id: 'tenant-1',
+        alumni_id: 'alumni-1',
+        contribution_type: 'donation',
+        contribution_date: data.contribution_date,
+      });
+      expect(where).not.toHaveProperty('amount');
+      expect(where.created_at.gte).toBeInstanceOf(Date);
       expect(
         mockPrismaService.alumni_contributions.create,
       ).not.toHaveBeenCalled();
@@ -1332,12 +1347,21 @@ describe('AlumniService', () => {
   // =========================================================================
   // getAlumniStats — additional assertions
   // =========================================================================
+  // Feature 44 FR-006 / US-44.3 / SC-003: totals come only from proved
+  // finance-ledger settlements, per currency, never typed amounts.
   describe('getAlumniStats — contribution totals', () => {
+    const financeRow = (id: string, settlement: string) => ({
+      id,
+      finance_settlement_id: settlement,
+      restricted_allocation_id: null,
+      mandate_id: null,
+      correction_id: null,
+    });
+
     it('should return zero contribution amount when no contributions', async () => {
       mockPrismaService.alumni.count
         .mockResolvedValueOnce(50)
         .mockResolvedValueOnce(40);
-      mockPrismaService.alumni_contributions.groupBy.mockResolvedValue([]);
       mockPrismaService.alumni_events.count.mockResolvedValue(0);
       mockPrismaService.alumni.groupBy.mockResolvedValue([]);
 
@@ -1345,53 +1369,95 @@ describe('AlumniService', () => {
 
       expect(result.totalContributionAmount).toBe('0.00');
       expect(result.totalContributions).toBe(0);
+      expect(result.contributionUnprovedCount).toBe(0);
     });
 
     it('returns tagged contribution amounts by currency instead of a fictitious scalar', async () => {
       mockPrismaService.alumni.count
         .mockResolvedValueOnce(50)
         .mockResolvedValueOnce(40);
-      mockPrismaService.alumni_contributions.groupBy.mockResolvedValue([
-        { currency: 'USD', _sum: { amount: 100 }, _count: { _all: 1 } },
-        { currency: 'KES', _sum: { amount: 100 }, _count: { _all: 1 } },
-      ]);
+      mockPrismaService.alumni_contribution_families.findMany.mockResolvedValueOnce(
+        [financeRow('f-1', 's-usd'), financeRow('f-2', 's-kes')],
+      );
       mockPrismaService.alumni_events.count.mockResolvedValue(0);
       mockPrismaService.alumni.groupBy.mockResolvedValue([]);
 
       const result = await service.getAlumniStats('tenant-1');
 
-      expect(result.contributionAmountsByCurrency.length).toBeGreaterThan(0);
-      expect(result.contributionAmountsByCurrency).toEqual([
+      // The finance port is unconfigured in this build: the two settled
+      // claims are unproved, so nothing is tagged or summed and no scalar is
+      // fabricated from them.
+      expect(result.contributionAmountsByCurrency).toEqual([]);
+      expect(result.totalContributions).toBe(0);
+      expect(result.mixedCurrency).toBe(false);
+      expect(result.contributionCurrency).toBeNull();
+      expect(result.contributionUnprovedCount).toBe(2);
+
+      // With the ledger resolving them, each currency is its own tagged bucket
+      // and the compatibility scalar is null.
+      const totals = await ledgerDonationTotals(
+        {
+          alumni_contribution_families: {
+            findMany: jest
+              .fn()
+              .mockResolvedValueOnce([
+                financeRow('f-1', 's-usd'),
+                financeRow('f-2', 's-kes'),
+              ]),
+            count: jest.fn().mockResolvedValue(0),
+          },
+        } as never,
+        { tenantId: 'tenant-1', scope: TENANT_WIDE },
+        {
+          financeSettlement: async (_t, id) => ({
+            currency: id === 's-usd' ? 'USD' : 'KES',
+            status: 'settled',
+            amount: '100',
+            settled_at: new Date('2026-01-05T00:00:00.000Z'),
+          }),
+          financeReference: async () => null,
+        },
+      );
+      const view = donationStatsView(totals);
+      expect(view.amountsByCurrency).toEqual([
         { currency: 'KES', amount: '100.00', count: 1 },
         { currency: 'USD', amount: '100.00', count: 1 },
       ]);
-      expect(result.totalContributionAmount).toBeNull();
-      expect(result.mixedCurrency).toBe(true);
+      expect(view.totalAmount).toBeNull();
+      expect(view.mixedCurrency).toBe(true);
     });
 
     it('preserves Decimal contribution aggregates as exact transport strings', async () => {
-      mockPrismaService.alumni.count
-        .mockResolvedValueOnce(50)
-        .mockResolvedValueOnce(40);
-      mockPrismaService.alumni_contributions.groupBy.mockResolvedValue([
+      const totals = await ledgerDonationTotals(
         {
-          currency: 'KES',
-          _sum: { amount: '9007199254740991.01' },
-          _count: { _all: 1 },
-        },
-      ]);
-      mockPrismaService.alumni_events.count.mockResolvedValue(0);
-      mockPrismaService.alumni.groupBy.mockResolvedValue([]);
-
-      const result = await service.getAlumniStats('tenant-1');
-
-      expect(result.totalContributionAmount).toBe('9007199254740991.01');
-      expect(result.contributionAmountsByCurrency).toEqual([
+          alumni_contribution_families: {
+            findMany: jest
+              .fn()
+              .mockResolvedValueOnce([
+                financeRow('f-1', 's-1'),
+                financeRow('f-2', 's-2'),
+              ]),
+            count: jest.fn().mockResolvedValue(0),
+          },
+        } as never,
+        { tenantId: 'tenant-1', scope: TENANT_WIDE },
         {
-          currency: 'KES',
-          amount: '9007199254740991.01',
-          count: 1,
+          financeSettlement: async (_t, id) => ({
+            currency: 'KES',
+            status: 'settled',
+            amount: id === 's-1' ? '9007199254740991.01' : '0.0001',
+            settled_at: new Date('2026-01-05T00:00:00.000Z'),
+          }),
+          financeReference: async () => null,
         },
+      );
+      // Beyond Number.MAX_SAFE_INTEGER and at the ledger's 4-decimal precision:
+      // a float sum would lose both.
+      expect(donationStatsView(totals).totalAmount).toBe(
+        '9007199254740991.0101',
+      );
+      expect(totals.amountsByCurrency).toEqual([
+        { currency: 'KES', amount: '9007199254740991.0101', count: 2 },
       ]);
     });
   });

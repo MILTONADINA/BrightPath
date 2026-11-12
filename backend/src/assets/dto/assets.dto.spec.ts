@@ -5,6 +5,7 @@ import {
   AssetTransferItemDto,
   CreateAssetDto,
   CreateAssetCategoryDto,
+  UpdateAssetCategoryDto,
   CreateInventoryItemDto,
   TransferAssetsDto,
   UpdateAssetDto,
@@ -166,48 +167,202 @@ describe('UpdateInventoryItemDto numeric bounds (R14-07)', () => {
 });
 
 describe('CreateAssetDto money bounds (R14-07 sweep)', () => {
-  it('rejects negative purchase_price and current_value', async () => {
+  it('rejects negative purchase_price', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
       purchase_price: '-100',
-      current_value: '-1',
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
-    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
   });
 
   // Money columns are @db.Decimal(12,2) — reject sub-cent precision so a value
   // like 12.345 cannot silently round on persist.
-  it('rejects sub-cent purchase_price and current_value (>2 decimals)', async () => {
+  it('rejects sub-cent purchase_price (>2 decimals)', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
       purchase_price: '12.345',
-      current_value: '9.999',
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
-    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
   });
 
-  it('accepts purchase_price/current_value with exactly 2 decimals', async () => {
+  it('accepts purchase_price with exactly 2 decimals', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
       purchase_price: '12.34',
-      current_value: '9.50',
+      purchase_currency: 'USD',
     });
     expect(await validate(dto)).toHaveLength(0);
   });
 
-  it('rejects float purchase_price/current_value (money is a decimal string)', async () => {
+  it('rejects float purchase_price (money is a decimal string)', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
       purchase_price: 12.34,
-      current_value: 9.5,
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
-    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
+  });
+});
+
+// FR-005 (BP-BLUEPRINT-0751-001): carrying value is derived from transactions
+// and evidence is a private file reference. The DTOs must refuse client-written
+// `current_value` and `photo_url` (and the other derived keys) as unknown
+// properties under the global whitelist + forbidNonWhitelisted pipe.
+describe('FR-005 BP-BLUEPRINT-0751-001: client cannot write current_value or photo_url', () => {
+  const strict = { whitelist: true, forbidNonWhitelisted: true };
+  const refused = (errors: { property: string }[], property: string) =>
+    errors.some((e) => e.property === property);
+
+  it('CreateAssetDto refuses current_value and photo_url', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      current_value: '1.00',
+      photo_url: 'https://example.com/p.jpg',
+    });
+    const errors = await validate(dto, strict);
+    expect(refused(errors, 'current_value')).toBe(true);
+    expect(refused(errors, 'photo_url')).toBe(true);
+  });
+
+  it('UpdateAssetDto refuses current_value and photo_url', async () => {
+    const dto = plainToInstance(UpdateAssetDto, {
+      current_value: '1.00',
+      photo_url: 'https://example.com/p.jpg',
+    });
+    const errors = await validate(dto, strict);
+    expect(refused(errors, 'current_value')).toBe(true);
+    expect(refused(errors, 'photo_url')).toBe(true);
+  });
+
+  it('UpdateAssetDto still accepts a valid update without derived fields', async () => {
+    const dto = plainToInstance(UpdateAssetDto, { location: 'Room 201' });
+    expect(await validate(dto, strict)).toHaveLength(0);
+  });
+});
+
+// FR-001 (BP-BLUEPRINT-0749-001): a category's class is drawn from the closed
+// vocabulary; anything else is refused before the service runs.
+describe('FR-001 BP-BLUEPRINT-0749-001: category asset_class_code is a closed vocabulary', () => {
+  it('accepts a class from the closed vocabulary', async () => {
+    const dto = plainToInstance(CreateAssetCategoryDto, {
+      category_name: 'Chairs',
+      asset_class_code: 'ORDINARY_FURNITURE',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('refuses a class outside the closed vocabulary', async () => {
+    const dto = plainToInstance(CreateAssetCategoryDto, {
+      category_name: 'Mystery',
+      asset_class_code: 'ANYTHING',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'asset_class_code')).toBe(true);
+  });
+});
+
+// FR-003 (BP-BLUEPRINT-0750-001): the category policy fields are validated at
+// the ValidationPipe; the currency is canonical ISO-4217 and never defaulted.
+describe('FR-003 BP-BLUEPRINT-0750-001: category policy fields are validated', () => {
+  it('accepts a complete policy on create', async () => {
+    const dto = plainToInstance(CreateAssetCategoryDto, {
+      category_name: 'Chairs',
+      measure_unit: 'each',
+      valuation_currency: 'ZAR',
+      maintenance_rule: 'annual-inspection',
+      data_class: 'business-record',
+      effective_from: '2026-01-01',
+      effective_to: '2027-01-01',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('refuses a non-ISO-4217 valuation currency', async () => {
+    const dto = plainToInstance(CreateAssetCategoryDto, {
+      category_name: 'Chairs',
+      valuation_currency: 'zar',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'valuation_currency')).toBe(true);
+  });
+
+  it('refuses a malformed effective window date on update', async () => {
+    const dto = plainToInstance(UpdateAssetCategoryDto, {
+      effective_from: 'not-a-date',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'effective_from')).toBe(true);
+  });
+});
+
+// FR-004 (BP-BLUEPRINT-0751-001): barcode is a bounded school-scoped identity
+// string accepted on create and update.
+describe('FR-004 BP-BLUEPRINT-0751-001: barcode is a bounded identity string', () => {
+  it('accepts a barcode on create and on update', async () => {
+    const created = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      barcode: 'BC-100',
+    });
+    const updated = plainToInstance(UpdateAssetDto, { barcode: 'BC-100' });
+    expect(await validate(created)).toHaveLength(0);
+    expect(await validate(updated)).toHaveLength(0);
+  });
+
+  it('refuses a barcode longer than 255 characters', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      barcode: 'B'.repeat(256),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'barcode')).toBe(true);
+  });
+});
+
+// FR-015 (BP-BLUEPRINT-0751-001): a purchase price carries its own ISO-4217
+// currency on the same request; a price without one is refused, never defaulted.
+describe('FR-015 BP-BLUEPRINT-0751-001: purchase price carries its currency', () => {
+  it('refuses a purchase_price with no purchase_currency', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      purchase_price: '12.34',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'purchase_currency')).toBe(true);
+  });
+
+  it.each(['usd', 'US', 'USDX', 'U5D'])(
+    'refuses a non-canonical purchase_currency %s',
+    async (code) => {
+      const dto = plainToInstance(CreateAssetDto, {
+        asset_name: 'Projector',
+        purchase_price: '12.34',
+        purchase_currency: code,
+      });
+      const errors = await validate(dto);
+      expect(errors.some((e) => e.property === 'purchase_currency')).toBe(true);
+    },
+  );
+
+  it('accepts a canonical ISO-4217 code with a price', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      purchase_price: '12.34',
+      purchase_currency: 'ZAR',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('accepts a register entry with no money at all', async () => {
+    const dto = plainToInstance(CreateAssetDto, { asset_name: 'Projector' });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('UpdateAssetDto refuses a price update without a currency', async () => {
+    const dto = plainToInstance(UpdateAssetDto, { purchase_price: '5.00' });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'purchase_currency')).toBe(true);
   });
 });
 
@@ -249,14 +404,12 @@ describe('AssetTransferItemDto.to_user is a UUID', () => {
 });
 
 describe('UpdateAssetDto money bounds', () => {
-  it('rejects sub-cent purchase_price and current_value (>2 decimals)', async () => {
+  it('rejects sub-cent purchase_price (>2 decimals)', async () => {
     const dto = plainToInstance(UpdateAssetDto, {
       purchase_price: 100.001,
-      current_value: 50.555,
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
-    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
   });
 
   it('accepts an empty (no-op) update', async () => {

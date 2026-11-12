@@ -5,27 +5,34 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  resolveTenantTimezone,
-  tenantDayStartUtc,
-} from '../common/tenant-timezone.util';
-import {
   CreateMaintenanceRequestDto,
   UpdateMaintenanceRequestDto,
   ListRequestsQueryDto,
 } from './dto/maintenance.dto';
 import { updateMaintenanceRequestGuarded } from './maintenance-request-update.helper';
 import {
+  assertPatchDoesNotComplete,
+  completeWorkOrderAtomic,
+} from './maintenance-completion.helper';
+import {
+  MAINTENANCE_MANAGE_ROLES,
+  MAINTENANCE_REPORT_ROLES,
+  maintenanceScopeWhere,
+  resolveMaintenanceActor,
+  resolveMaintenanceOrganizationId,
+} from './maintenance-scope.helper';
+import {
+  computeMaintenanceStats,
+  type MaintenanceStats,
+} from './maintenance-stats.helper';
+import { CompleteWorkOrderDto } from './dto/maintenance-completion.dto';
+import {
   createdAtCursorArgs,
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 
-export interface MaintenanceStats {
-  pending: number;
-  inProgress: number;
-  completedThisMonth: number;
-  urgent: number;
-}
+export type { MaintenanceStats } from './maintenance-stats.helper';
 
 /**
  * Maintenance work-orders (portal MaintenanceRequest). Tenant is resolved from
@@ -37,71 +44,29 @@ export interface MaintenanceStats {
 export class MaintenanceRequestsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
+  private actor(userId: string, roles: readonly string[]) {
+    return resolveMaintenanceActor(this.prisma, userId, roles);
   }
 
   async stats(userId: string): Promise<MaintenanceStats> {
-    const empty: MaintenanceStats = {
-      pending: 0,
-      inProgress: 0,
-      completedThisMonth: 0,
-      urgent: 0,
-    };
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return empty;
-
-    // TENANT-LOCAL month boundary — a server-UTC month start would exclude
-    // completions in the first hours of the tenant-local month for east-of-UTC
-    // tenants (undercounting completedThisMonth). completed_at is a UTC instant,
-    // so resolve the UTC moment of the tenant-local 1st-of-month. (noon-UTC on
-    // the 1st is safely within the local 1st for the platform's tz range.)
-    const tz = await resolveTenantTimezone(this.prisma, tenantId);
-    const localMonth = new Intl.DateTimeFormat('en-CA', { timeZone: tz })
-      .format(new Date())
-      .slice(0, 7); // YYYY-MM
-    const monthStart = tenantDayStartUtc(
-      tz,
-      new Date(`${localMonth}-01T12:00:00Z`),
+    const ctx = await this.actor(userId, MAINTENANCE_MANAGE_ROLES);
+    if (!ctx) {
+      return { pending: 0, inProgress: 0, completedThisMonth: 0, urgent: 0 };
+    }
+    return computeMaintenanceStats(
+      this.prisma,
+      ctx.tenantId,
+      maintenanceScopeWhere(ctx),
     );
-    const [pending, inProgress, completedThisMonth, urgent] = await Promise.all(
-      [
-        this.prisma.maintenance_requests.count({
-          where: { tenant_id: tenantId, status: 'pending' },
-        }),
-        this.prisma.maintenance_requests.count({
-          where: { tenant_id: tenantId, status: 'in_progress' },
-        }),
-        this.prisma.maintenance_requests.count({
-          where: {
-            tenant_id: tenantId,
-            status: 'completed',
-            completed_at: { gte: monthStart },
-          },
-        }),
-        this.prisma.maintenance_requests.count({
-          where: {
-            tenant_id: tenantId,
-            priority: 'urgent',
-            status: { notIn: ['completed', 'cancelled'] },
-          },
-        }),
-      ],
-    );
-    return { pending, inProgress, completedThisMonth, urgent };
   }
 
   async list(userId: string, queryOrLimit: ListRequestsQueryDto | number = {}) {
     const query =
       typeof queryOrLimit === 'number' ? { limit: queryOrLimit } : queryOrLimit;
-    const tenantId = await this.tenant(userId);
+    const ctx = await this.actor(userId, MAINTENANCE_MANAGE_ROLES);
     const limit = Math.min(Math.max(query.limit ?? 30, 1), 100);
-    if (!tenantId) return toCursorPage([], limit, 0);
-    const where = { tenant_id: tenantId };
+    if (!ctx) return toCursorPage([], limit, 0);
+    const where = maintenanceScopeWhere(ctx);
     const [rows, total] = await Promise.all([
       this.prisma.maintenance_requests.findMany({
         where,
@@ -115,10 +80,10 @@ export class MaintenanceRequestsService {
   }
 
   async findOne(userId: string, id: string) {
-    const tenantId = await this.tenant(userId);
-    const row = tenantId
+    const ctx = await this.actor(userId, MAINTENANCE_MANAGE_ROLES);
+    const row = ctx
       ? await this.prisma.maintenance_requests.findFirst({
-          where: { id, tenant_id: tenantId },
+          where: { id, ...maintenanceScopeWhere(ctx) },
         })
       : null;
     if (!row) throw new NotFoundException('Maintenance request not found');
@@ -126,11 +91,17 @@ export class MaintenanceRequestsService {
   }
 
   async create(userId: string, dto: CreateMaintenanceRequestDto) {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
+    const ctx = await this.actor(userId, MAINTENANCE_REPORT_ROLES);
+    if (!ctx) throw new NotFoundException('No tenant for user');
+    const organizationId = await resolveMaintenanceOrganizationId(
+      this.prisma,
+      ctx,
+      dto.organization_id,
+    );
     return this.prisma.maintenance_requests.create({
       data: {
-        tenant_id: tenantId,
+        tenant_id: ctx.tenantId,
+        organization_id: organizationId,
         title: dto.title,
         description: dto.description ?? null,
         category: dto.category,
@@ -142,9 +113,12 @@ export class MaintenanceRequestsService {
   }
 
   async update(userId: string, id: string, dto: UpdateMaintenanceRequestDto) {
+    // FR-006: completion is only through the inspected completion endpoint.
+    assertPatchDoesNotComplete(dto);
     // Re-assert tenant ownership of the request before mutating.
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('Maintenance request not found');
+    const ctx = await this.actor(userId, MAINTENANCE_MANAGE_ROLES);
+    if (!ctx) throw new NotFoundException('Maintenance request not found');
+    const tenantId = ctx.tenantId;
     const existing = await this.findOne(userId, id);
 
     // Terminal state-machine guard: `completed`/`cancelled` are terminal. A bare
@@ -178,8 +152,16 @@ export class MaintenanceRequestsService {
       this.prisma,
       id,
       tenantId,
+      existing.organization_id,
       existing.status,
       dto,
     );
+  }
+
+  /** FR-006: complete a work order only from an inspected completion record. */
+  async complete(userId: string, id: string, dto: CompleteWorkOrderDto) {
+    const ctx = await this.actor(userId, MAINTENANCE_MANAGE_ROLES);
+    if (!ctx) throw new NotFoundException('Maintenance request not found');
+    return completeWorkOrderAtomic(this.prisma, ctx, id, userId, dto);
   }
 }

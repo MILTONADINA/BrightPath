@@ -16,6 +16,8 @@ import {
 import { ASSET_ADMIN_ROLES } from './assets-policy.roles';
 import { AssetsReadsService } from './assets-reads.service';
 import { executeAssetTransfers } from './assets-transfer-execution.helper';
+import { withAssetIdentityGuard } from './assets-identity.helper';
+import { assertCategoryOperable } from './asset-category-policy.helper';
 
 export async function createScopedAsset(
   prisma: PrismaService,
@@ -44,28 +46,50 @@ export async function createScopedAsset(
     ASSET_ADMIN_ROLES,
     'that asset school',
   );
-  return prisma.assets.create({
-    data: {
-      asset_name: data.asset_name,
-      description: data.description,
-      asset_code:
-        data.asset_code ||
-        `AST-${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 6)}`,
+  // FR-001 + FR-003 (BP-BLUEPRINT-0749/0750-001): an asset is registered only
+  // under an enabled class with a complete, in-window category policy.
+  await assertCategoryOperable(
+    prisma,
+    tenantId,
+    fks.asset_category_id,
+    fks.organization_id,
+  );
+  return withAssetIdentityGuard(
+    prisma,
+    tenantId,
+    fks.organization_id,
+    {
+      barcode: assetData.barcode as string | undefined,
       serial_number: data.serial_number,
-      manufacturer: data.manufacturer,
-      model: data.model,
-      purchase_date: data.purchase_date,
-      purchase_price: purchasePrice,
-      current_value: data.current_value,
-      supplier: (assetData.supplier as string | undefined) ?? undefined,
-      location: data.location,
-      status: data.status || 'available',
-      condition,
-      asset_category_id: fks.asset_category_id,
-      organization_id: fks.organization_id,
-      tenant_id: tenantId,
     },
-  });
+    () =>
+      prisma.assets.create({
+        data: {
+          asset_name: data.asset_name,
+          description: data.description,
+          asset_code:
+            data.asset_code ||
+            `AST-${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 6)}`,
+          serial_number: data.serial_number,
+          barcode: assetData.barcode as string | undefined,
+          manufacturer: data.manufacturer,
+          model: data.model,
+          purchase_date: data.purchase_date,
+          purchase_price: purchasePrice,
+          purchase_currency:
+            (assetData.purchase_currency as string | undefined) ?? null,
+          supplier: (assetData.supplier as string | undefined) ?? undefined,
+          location: data.location,
+          status: data.status || 'available',
+          condition,
+          asset_category_id: fks.asset_category_id,
+          organization_id: fks.organization_id,
+          // FR-008: the registering leaf is the legal owner; custody moves later never do.
+          legal_owner_organization_id: fks.organization_id,
+          tenant_id: tenantId,
+        },
+      }),
+  );
 }
 
 export async function updateScopedAsset(
@@ -97,14 +121,39 @@ export async function updateScopedAsset(
       'that destination asset school',
     );
   }
-  return prisma.assets.update({
-    where: {
-      id,
-      tenant_id: tenantId,
-      organization_id: existing.organization_id,
+  return withAssetIdentityGuard(
+    prisma,
+    tenantId,
+    existing.organization_id,
+    {
+      asset_code: fk.asset_code as string | undefined,
+      barcode: fk.barcode as string | undefined,
+      serial_number: fk.serial_number as string | undefined,
     },
-    data: { ...data, updated_at: new Date() },
-  });
+    () =>
+      prisma.assets.update({
+        where: {
+          id,
+          tenant_id: tenantId,
+          organization_id: existing.organization_id,
+        },
+        data: { ...withoutDerivedAssetFields(data), updated_at: new Date() },
+      }),
+    existing.id,
+  );
+}
+
+/**
+ * FR-005 (BP-BLUEPRINT-0751-001): carrying value and evidence are never client
+ * writable. The DTOs already refuse these keys (forbidNonWhitelisted); this
+ * strips them again at the persistence boundary so no other caller can write
+ * `current_value` or `photo_url` through the generic update spread.
+ */
+export function withoutDerivedAssetFields(
+  data: Prisma.assetsUpdateInput,
+): Prisma.assetsUpdateInput {
+  const { current_value: _value, photo_url: _photo, ...writable } = data;
+  return writable;
 }
 
 export async function removeScopedAsset(

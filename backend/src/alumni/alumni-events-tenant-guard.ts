@@ -94,9 +94,8 @@ const CONTRIBUTION_INPUT_COLUMNS: ReadonlySet<string> = new Set([
   'currency',
   'purpose',
   'payment_method',
-  // FR-012: always `false` (withoutImplicitRecognition), so it never splits
-  // a retry from its original; listed so the dedup still runs.
-  'public_acknowledgment',
+  // FR-012: no recognition flag is written (feature 44 retired the
+  // `public_acknowledgment` column; withoutImplicitRecognition strips it).
 ]);
 
 /**

@@ -24,7 +24,13 @@ export const UX_NEXT_ACTIONS = [
 ] as const;
 export type UxNextAction = (typeof UX_NEXT_ACTIONS)[number];
 
-const NEXT_ACTION: Record<ErrorCode, UxNextAction> = {
+/**
+ * Reviewed next actions. Codes registered by later features have no reviewed
+ * mapping yet; they project UNMAPPED_NEXT_ACTION, which never offers a retry
+ * (FR-010: an unknown outcome must not invite a charge-again) and only points
+ * to the administrator, until each one gets a reviewed entry here.
+ */
+const NEXT_ACTION: Partial<Record<ErrorCode, UxNextAction>> = {
   [ErrorCode.AUTH_TOKEN_EXPIRED]: 'SIGN_IN_AGAIN',
   [ErrorCode.AUTH_TOKEN_INVALID]: 'SIGN_IN_AGAIN',
   [ErrorCode.AUTH_ROLE_INSUFFICIENT]: 'REQUEST_ACCESS',
@@ -140,6 +146,9 @@ export function nextActionCopy(action: UxNextAction): string {
 /** Registered user keys: lower-case dotted identifiers, never prose. */
 export const UX_USER_KEY_SHAPE = /^errors\.[a-z0-9_]+(?:\.[a-z0-9_]+)*$/;
 
+/** Conservative projection for a registered code without a reviewed entry. */
+export const UNMAPPED_NEXT_ACTION: UxNextAction = 'CONTACT_ADMINISTRATOR';
+
 export interface UxErrorProjection {
   code: ErrorCode;
   http_status: number;
@@ -163,7 +172,7 @@ export function projectErrorCode(code: ErrorCode): UxErrorProjection {
     code,
     http_status: ERROR_STATUS_MAP[code],
     user_key: userKeyFor(code),
-    next_action: NEXT_ACTION[code],
+    next_action: NEXT_ACTION[code] ?? UNMAPPED_NEXT_ACTION,
   };
 }
 

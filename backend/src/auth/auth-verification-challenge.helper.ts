@@ -1,6 +1,7 @@
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
 import type { AuthFactorAdmissionService } from './auth-factor-admission.service';
@@ -119,16 +120,17 @@ export async function mintVerificationChallenge(
  * BLUEPRINT 4.8: SMS/email codes need an explicit decision before
  * activation). Ask for admission at the provider effect point, BEFORE a
  * challenge is minted, and only when a real provider send would happen
- * (`emailService.resend` set); simulated development delivery has no provider
+ * (any runtime other than an explicit development/test one, where
+ * EmailSenderService simulates delivery); simulated delivery has no provider
  * effect. This signup flow is pre-tenant, so no tenant-scoped decision can
  * match and a real send is denied until the pre-tenant scoping question is
  * answered (deny by default). Password sign-in never passes through here.
  */
 export async function verificationDeliveryDenied(
   admission: AuthFactorAdmissionService,
-  emailService: EmailService,
+  _emailService: EmailService,
 ): Promise<boolean> {
-  if (!emailService.resend) return false;
+  if (isExplicitDevelopmentOrTest()) return false;
   const outcome = await admission.admitFactorEffect({
     factor: 'email_otp',
     tenantId: null,

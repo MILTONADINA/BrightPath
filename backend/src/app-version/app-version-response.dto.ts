@@ -98,13 +98,7 @@ export class VersionCheckErrorDetailDto {
 
   @ApiProperty({ example: 'show_field_errors' })
   client_transition!: string;
-
-  @ApiPropertyOptional({
-    type: Object,
-    description: 'Registry-allowlisted safe details, e.g. { fields: [path] }',
-    example: { fields: ['platform'] },
-  })
-  details?: Record<string, unknown>;
+  // `details` (registry-allowlisted safe details) is declared once above.
 }
 
 /** `meta` member of the standard failure envelope (HttpExceptionFilter). */

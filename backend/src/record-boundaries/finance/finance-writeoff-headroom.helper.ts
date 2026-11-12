@@ -2,11 +2,10 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
-import { DEFAULT_CURRENCY } from '../../finance/currency-default';
+import { requireExplicitCurrency } from '../../finance/currency-default';
 import { decimalFromUnknown } from '../../finance/exact-decimal.helper';
 import { lockAndAssertInvoiceRelations } from '../../finance/finance-exact-relation-guard.helper';
 import { invoiceOrganizationWhere } from '../../finance/finance-organization-scope.helper';
-import { normalizeCurrencyCode } from '../../common/iso-currency';
 import {
   recordNotFound,
   scopeNamesLeaf,
@@ -81,7 +80,7 @@ export async function lockWriteoffObligation(
     invoiceId: fresh.id,
     studentId: fresh.student_id,
     organizationId,
-    currency: normalizeCurrencyCode(fresh.currency ?? DEFAULT_CURRENCY),
+    currency: requireExplicitCurrency(fresh.currency, 'invoice'),
     totalAmount: decimalFromUnknown(fresh.total_amount),
     amountPaid: decimalFromUnknown(fresh.amount_paid ?? 0),
     status: fresh.status,

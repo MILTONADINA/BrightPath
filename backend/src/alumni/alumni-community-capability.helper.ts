@@ -182,16 +182,19 @@ export function assertNoImplicitAlumniEnrolmentUpdate(
 type RecognitionData = { public_acknowledgment?: unknown };
 
 /**
- * Contribution path: recognition/publication needs its own consent. The DB
- * default (`true`) is overridden to `false`; an explicit `true` is refused.
+ * Contribution path: recognition/publication needs its own consent. Feature 44
+ * retired the legacy `public_acknowledgment` column (it defaulted to `true`),
+ * so no recognition is ever written here: an explicit `true` is refused and
+ * any supplied flag is stripped before the row is created.
  */
-export function withoutImplicitRecognition<T extends RecognitionData>(
+export function withoutImplicitRecognition<T extends object>(
   data: T,
-): T & { public_acknowledgment: false } {
-  if (data.public_acknowledgment === true) {
+): Omit<T, 'public_acknowledgment'> {
+  const { public_acknowledgment, ...rest } = data as T & RecognitionData;
+  if (public_acknowledgment === true) {
     throw communityRefusal('no_current_consent', 'recognition');
   }
-  return { ...data, public_acknowledgment: false };
+  return rest as Omit<T, 'public_acknowledgment'>;
 }
 
 /** Read path: strip every phone-like field from one alumni row. */
@@ -199,9 +202,12 @@ export function redactAlumniContact<T extends object>(row: T): Partial<T> {
   return redactContactRow(row as Record<string, unknown>) as Partial<T>;
 }
 
-/** Read path: strip phone-like fields from every row of a page. */
-export function redactAlumniContactPage<T extends object>(
+/**
+ * Read path: strip phone-like fields from every row of a page. The row `id`
+ * is never phone-like, so it survives and the disclosure step can key on it.
+ */
+export function redactAlumniContactPage<T extends { id: string }>(
   rows: readonly T[],
-): Partial<T>[] {
-  return rows.map((row) => redactAlumniContact(row));
+): Array<Partial<T> & Pick<T, 'id'>> {
+  return rows.map((row) => ({ ...redactAlumniContact(row), id: row.id }));
 }

@@ -2,8 +2,7 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
-import { normalizeCurrencyCode } from '../../common/iso-currency';
-import { DEFAULT_CURRENCY } from '../../finance/currency-default';
+import { requireExplicitCurrency } from '../../finance/currency-default';
 import { lockAndAssertPaymentRelations } from '../../finance/finance-exact-relation-guard.helper';
 import { paymentOrganizationWhere } from '../../finance/finance-organization-scope.helper';
 import {
@@ -102,7 +101,7 @@ function settlementBody(
     student_id: payment.student_id,
     invoice_id: payment.invoice_id ?? null,
     amount: moneyString(payment.amount),
-    currency: normalizeCurrencyCode(payment.currency ?? DEFAULT_CURRENCY),
+    currency: requireExplicitCurrency(payment.currency, 'payment'),
     payment_date: payment.payment_date.toISOString().slice(0, 10),
     settlement_evidence_ref: evidence.evidenceRef,
   };

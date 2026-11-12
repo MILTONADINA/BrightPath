@@ -124,15 +124,13 @@ export class OfflinePacksService {
       actorUserId,
       'offline.pack.create',
     );
-    const organizationId = resolveOfflinePackOrganization(
-      ctx,
-      organizationId,
-    );
+    // Feature 69 verified the school; feature 28 requires it to be admitted.
+    const schoolId = resolveOfflinePackOrganization(ctx, organizationId);
     const manifest = stampOfflinePackManifest(
       {
         ...(dto.manifest ?? {}),
         description: dto.description ?? null,
-        school_id: organizationId,
+        school_id: schoolId,
         course_id: dto.course_id ?? null,
         department_id: dto.department_id ?? null,
         class_id: dto.class_id ?? null,
@@ -147,7 +145,7 @@ export class OfflinePacksService {
         (tenant_id, organization_id, name, version, pack_type,
          data_size_bytes, manifest, is_current,
          profile_id, profile_generation)
-      VALUES (${tenantId}::uuid, ${organizationId}::uuid, ${dto.name}, '1',
+      VALUES (${tenantId}::uuid, ${schoolId}::uuid, ${dto.name}, '1',
               'content', ${dto.size_bytes ?? null}::bigint,
               ${JSON.stringify(manifest)}::jsonb, ${dto.is_published ?? false},
               ${ctx.stamp.profile_id}, ${ctx.stamp.profile_generation}::int)

@@ -14,13 +14,23 @@ import {
 import { completionDigest } from './maintenance-completion-digest.helper';
 import { UpdateMaintenanceRequestDto } from './dto/maintenance.dto';
 import { intentReusedWithDifferentRequest } from '../assets/asset-intent-conflict.helper';
+import { recordAssetModelSignal } from '../assets/asset-model-signals.helper';
 
 /**
  * FR-006: a PATCH may not set a work order to completed. Completion is only the
  * inspected completion endpoint, which records the acceptance first.
  */
-export function assertPatchDoesNotComplete(dto: UpdateMaintenanceRequestDto) {
+export function assertPatchDoesNotComplete(
+  dto: UpdateMaintenanceRequestDto,
+  requestId?: string,
+) {
   if (dto.status === 'completed') {
+    // FR-016 AC-011: redacted maintenance_acceptance_missing_total signal.
+    recordAssetModelSignal(
+      'maintenance_acceptance_missing_total',
+      'maintenance.request.update',
+      requestId,
+    );
     throw new UnprocessableEntityException({
       code: 'MAINTENANCE.ACCEPTANCE.MISSING',
       message:
@@ -51,6 +61,12 @@ export async function completeWorkOrderAtomic(
   const tenantId = ctx.tenantId;
   const scopeWhere = maintenanceScopeWhere(ctx);
   if (!dto.inspectionAccepted) {
+    // FR-016 AC-011: redacted maintenance_acceptance_missing_total signal.
+    recordAssetModelSignal(
+      'maintenance_acceptance_missing_total',
+      'maintenance.work_order.complete',
+      requestId,
+    );
     throw new UnprocessableEntityException({
       code: 'MAINTENANCE.ACCEPTANCE.MISSING',
       message: 'No accepted inspection; the work order stays in progress.',

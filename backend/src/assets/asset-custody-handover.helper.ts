@@ -4,9 +4,18 @@ import { CustodyHandoverDto } from './dto/asset-custody.dto';
 import { custodyHandoverDigest } from './asset-intent-digest.helper';
 import { assertAssetIdentityAvailable } from './assets-identity.helper';
 import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
+import { recordAssetModelSignal } from './asset-model-signals.helper';
 
-/** Typed stale refusal: the caller's base version or source leaf no longer holds. */
-function staleCustody(): ConflictException {
+/**
+ * Typed stale refusal: the caller's base version or source leaf no longer holds.
+ * FR-016 AC-011: every refusal emits a redacted asset_custody_conflict_total.
+ */
+function staleCustody(assetId: string): ConflictException {
+  recordAssetModelSignal(
+    'asset_custody_conflict_total',
+    'asset.custody.handover',
+    assetId,
+  );
   return new ConflictException({
     code: 'ASSET.CUSTODY.STALE',
     message:
@@ -62,7 +71,7 @@ export async function executeCustodyHandover(
       asset.organization_id !== dto.sourceOrganizationId ||
       asset.custody_version !== dto.baseCustodyVersion
     ) {
-      throw staleCustody();
+      throw staleCustody(dto.assetId);
     }
     // FR-004: identity is unique per school leaf, so arriving at the
     // destination must not collide with an asset that already holds the same
@@ -90,7 +99,7 @@ export async function executeCustodyHandover(
         updated_at: new Date(),
       },
     });
-    if (count !== 1) throw staleCustody();
+    if (count !== 1) throw staleCustody(dto.assetId);
 
     const handover = await tx.asset_custody_handovers.create({
       data: {

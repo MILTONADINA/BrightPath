@@ -7,6 +7,14 @@ import {
 import { AssetsStoresService } from './assets-stores.service';
 import { storeTransactionDigest } from './assets-stores-transaction.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import { AssetStockCountsService } from './asset-stock-counts.service';
+import { AssetStockLedgerService } from './asset-stock-ledger.service';
+import { createLedgerFake } from './asset-stock-ledger.fake';
+import {
+  AssetStockCountDto,
+  AssetStockMovementDto,
+} from './dto/asset-stock-ledger.dto';
 
 const STOCK_INTENT = 'a2222222-2222-4333-8444-555555555555';
 
@@ -457,5 +465,120 @@ describe('AssetsStoresService (R5-04)', () => {
     await expect(
       service.processRequisition('user-1', 'req-1', 'approved'),
     ).rejects.toThrow(ConflictException);
+  });
+});
+
+// ===================================================================
+// Feature 59 D3 anchor (FR-016). TOP-LEVEL so the Jest fullName equals the
+// Test Coverage Map anchor. A count is recorded through the real count
+// service against a stateful ledger double, and the legacy stores service
+// refuses to overwrite the balance.
+// ===================================================================
+
+it('BP-BLUEPRINT-0755-001 BP-BLUEPRINT-0755-AC-001: Counts and variances never overwrite the ledger', async () => {
+  const TENANT = '10000000-0000-4000-8000-000000000001';
+  const SCHOOL = '20000000-0000-4000-8000-000000000001';
+  const ITEM = '30000000-0000-4000-8000-000000000001';
+  const KEEPER = '40000000-0000-4000-8000-000000000001';
+  const db = createLedgerFake({
+    id: ITEM,
+    organization_id: SCHOOL,
+    unit: 'box',
+    asset_class_code: 'ORDINARY_FURNITURE',
+    is_active: true,
+  });
+  db.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+  db.user_roles.findMany.mockResolvedValue([
+    { role: 'store_keeper', organization_id: SCHOOL },
+  ]);
+  const prisma = db as unknown as PrismaService;
+  const ledger = new AssetStockLedgerService(prisma);
+  const counts = new AssetStockCountsService(prisma);
+
+  // Ledger balance of 10.
+  await ledger.appendMovement(
+    KEEPER,
+    Object.assign(new AssetStockMovementDto(), {
+      intent_id: '50000000-0000-4000-8000-000000000001',
+      itemId: ITEM,
+      type: 'RECEIPT',
+      quantity: '10',
+      unit: 'box',
+      reason: 'delivery',
+    }),
+  );
+  const movementsBefore = db.stock_movements.rows.length;
+  const executeBefore = db.$executeRaw.mock.calls.length;
+
+  // A physical count of 12 is recorded and opens a +2 variance.
+  const count = Object.assign(new AssetStockCountDto(), {
+    intent_id: '50000000-0000-4000-8000-000000000002',
+    itemId: ITEM,
+    countedQuantity: '12',
+    unit: 'box',
+  });
+  const recorded = await counts.recordCount(KEEPER, count);
+  expect(recorded.replayed).toBe(false);
+  expect(recorded.count).toMatchObject({
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    item_id: ITEM,
+    unit: 'box',
+  });
+  expect(
+    (recorded.count.counted_quantity as Prisma.Decimal).toString(),
+  ).toBe('12');
+  expect(
+    (recorded.count.expected_on_hand as Prisma.Decimal).toString(),
+  ).toBe('10');
+  expect(
+    (recorded.variance?.variance_quantity as Prisma.Decimal).toString(),
+  ).toBe('2');
+
+  // ...without touching the ledger or any stored balance.
+  expect(db.stock_movements.rows).toHaveLength(movementsBefore);
+  expect(db.$executeRaw.mock.calls.length).toBe(executeBefore);
+  expect(db.stock_corrections.rows).toHaveLength(0);
+  await expect(ledger.getBalance(KEEPER, ITEM)).resolves.toMatchObject({
+    on_hand: '10',
+    available: '10',
+  });
+
+  // A replay returns the same count and variance; nothing new is opened.
+  await expect(counts.recordCount(KEEPER, count)).resolves.toMatchObject({
+    replayed: true,
+  });
+  expect(db.stock_counts.rows).toHaveLength(1);
+  expect(db.stock_variances.rows).toHaveLength(1);
+
+  // A count in an incompatible unit is refused and records nothing.
+  await expect(
+    counts.recordCount(
+      KEEPER,
+      Object.assign(new AssetStockCountDto(), {
+        intent_id: '50000000-0000-4000-8000-000000000003',
+        itemId: ITEM,
+        countedQuantity: '12',
+        unit: 'kg',
+      }),
+    ),
+  ).rejects.toMatchObject({ response: { code: 'STOCK.UNIT.MISMATCH' } });
+  expect(db.stock_counts.rows).toHaveLength(1);
+
+  // The legacy stores service refuses to overwrite the balance with a count,
+  // before any read.
+  const stores = new AssetsStoresService(prisma);
+  db.$queryRaw.mockClear();
+  expect(() => stores.refuseBalanceOverwrite()).toThrow();
+  try {
+    stores.refuseBalanceOverwrite();
+  } catch (err) {
+    expect(err).toMatchObject({
+      response: { code: 'STOCK.PROJECTION.READ_ONLY' },
+    });
+  }
+  expect(db.$queryRaw).not.toHaveBeenCalled();
+  await expect(ledger.getBalance(KEEPER, ITEM)).resolves.toMatchObject({
+    on_hand: '10',
   });
 });

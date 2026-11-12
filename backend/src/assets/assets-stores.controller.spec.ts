@@ -6,6 +6,20 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import type { AppRole } from '../auth/app-roles';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { AssetStockLedgerController } from './asset-stock-ledger.controller';
+import { AssetStockLedgerService } from './asset-stock-ledger.service';
+import { AssetStockCountsController } from './asset-stock-counts.controller';
+import { AssetStockCountsService } from './asset-stock-counts.service';
+import { createLedgerFake } from './asset-stock-ledger.fake';
+import {
+  AssetStockBalanceDto,
+  AssetStockCountDto,
+  AssetStockMovementDto,
+  AssetStockReservationDto,
+} from './dto/asset-stock-ledger.dto';
+import { UpdateStoreItemDto } from './dto/stores.dto';
 
 describe('AssetsStoresController', () => {
   let controller: AssetsStoresController;
@@ -128,4 +142,196 @@ describe('AssetsStoresController', () => {
       },
     );
   });
+});
+
+// ===================================================================
+// Feature 59 D4 anchors (FR-016). TOP-LEVEL so each Jest fullName equals the
+// Test Coverage Map anchor: the real global ValidationPipe config over the
+// stock DTOs, then the real stores controllers -> services over a stateful
+// ledger double.
+// ===================================================================
+
+const S4_TENANT = '10000000-0000-4000-8000-000000000001';
+const S4_SCHOOL = '20000000-0000-4000-8000-000000000001';
+const S4_ITEM = '30000000-0000-4000-8000-000000000001';
+const S4_KEEPER = '40000000-0000-4000-8000-000000000001';
+const S4_REQ = { user: { sub: S4_KEEPER } };
+const s4Pipe = new ValidationPipe({
+  whitelist: true,
+  forbidNonWhitelisted: true,
+  transform: true,
+});
+const s4Body = <T>(metatype: new () => T, value: Record<string, unknown>) =>
+  s4Pipe.transform(value, { type: 'body', metatype }) as Promise<T>;
+
+function s4Ledger() {
+  const db = createLedgerFake({
+    id: S4_ITEM,
+    organization_id: S4_SCHOOL,
+    unit: 'box',
+    asset_class_code: 'ORDINARY_FURNITURE',
+    is_active: true,
+  });
+  db.profiles.findUnique.mockResolvedValue({ tenant_id: S4_TENANT });
+  db.user_roles.findMany.mockResolvedValue([
+    { role: 'store_keeper', organization_id: S4_SCHOOL },
+  ]);
+  const prisma = db as unknown as PrismaService;
+  return {
+    db,
+    prisma,
+    ledger: new AssetStockLedgerController(new AssetStockLedgerService(prisma)),
+  };
+}
+
+let s4Seq = 0;
+const s4Intent = () =>
+  `50000000-0000-4000-8000-${String(++s4Seq).padStart(12, '0')}`;
+
+const s4Movement = (type: string, quantity: string) =>
+  s4Body(AssetStockMovementDto, {
+    intent_id: s4Intent(),
+    itemId: S4_ITEM,
+    type,
+    quantity,
+    unit: 'box',
+    reason: 'store work',
+  });
+
+it('BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0754-AC-001: On-hand and available stock derive from signed movements', async () => {
+  // DTO: a movement is an exact signed decimal string in a closed type
+  // vocabulary; a balance, tenant or school cannot be posted.
+  const base = {
+    intent_id: s4Intent(),
+    itemId: S4_ITEM,
+    type: 'RECEIPT',
+    quantity: '10',
+    unit: 'box',
+    reason: 'delivery',
+  };
+  for (const bad of [
+    { quantity: 10 },
+    { quantity: '1e3' },
+    { type: 'ADJUSTMENT' },
+    { current_stock: '50' },
+    { tenant_id: S4_TENANT },
+    { organization_id: S4_SCHOOL },
+  ]) {
+    await expect(
+      s4Body(AssetStockMovementDto, { ...base, ...bad }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  }
+
+  const { db, ledger } = s4Ledger();
+  await ledger.appendMovement(S4_REQ, await s4Movement('RECEIPT', '10'));
+  const receipt = db.stock_movements.rows.length;
+  // A sign that contradicts the type is refused by the service (422).
+  await expect(
+    ledger.appendMovement(S4_REQ, await s4Movement('ISSUE', '3')),
+  ).rejects.toMatchObject({
+    response: { code: 'STOCK.MOVEMENT.SIGN_INVALID' },
+  });
+  expect(db.stock_movements.rows).toHaveLength(receipt);
+
+  await ledger.appendMovement(S4_REQ, await s4Movement('ISSUE', '-3'));
+  await ledger.applyReservation(
+    S4_REQ,
+    await s4Body(AssetStockReservationDto, {
+      intent_id: s4Intent(),
+      action: 'HOLD',
+      itemId: S4_ITEM,
+      quantity: '2',
+      unit: 'box',
+      reason: 'class set',
+    }),
+  );
+
+  // GET balance: on_hand is the signed sum, available subtracts the hold.
+  await expect(ledger.getBalance(S4_REQ, S4_ITEM)).resolves.toMatchObject({
+    item_id: S4_ITEM,
+    unit: 'box',
+    on_hand: '7',
+    in_transit: '0',
+    quarantined: '0',
+    committed: '2',
+    available: '5',
+  });
+
+  // Contract: the balance is documented with its typed DTO.
+  const responses = Reflect.getMetadata(
+    'swagger/apiResponse',
+    AssetStockLedgerController.prototype.getBalance,
+  ) as Record<string, { type?: unknown }>;
+  expect(responses['200']?.type).toBe(AssetStockBalanceDto);
+});
+
+it('BP-BLUEPRINT-0755-001 BP-BLUEPRINT-0755-AC-001: Counts and variances never overwrite the ledger', async () => {
+  // DTO: a count is a non-negative exact decimal in the item's unit; it
+  // cannot carry a stored balance.
+  const count = {
+    intent_id: s4Intent(),
+    itemId: S4_ITEM,
+    countedQuantity: '12',
+    unit: 'box',
+  };
+  for (const bad of [
+    { countedQuantity: '-1' },
+    { countedQuantity: 12 },
+    { current_stock: '12' },
+    { current_quantity: '12' },
+  ]) {
+    await expect(
+      s4Body(AssetStockCountDto, { ...count, ...bad }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  }
+
+  const { db, prisma, ledger } = s4Ledger();
+  await ledger.appendMovement(S4_REQ, await s4Movement('RECEIPT', '10'));
+  const movements = db.stock_movements.rows.length;
+  const executed = db.$executeRaw.mock.calls.length;
+
+  // POST /assets/stores/counts records the count and opens a variance only.
+  const counts = new AssetStockCountsController(
+    new AssetStockCountsService(prisma),
+  );
+  const recorded = await counts.recordCount(
+    S4_REQ,
+    await s4Body(AssetStockCountDto, count),
+  );
+  expect(recorded.variance).not.toBeNull();
+  expect(String(recorded.variance?.variance_quantity)).toBe('2');
+  expect(db.stock_movements.rows).toHaveLength(movements);
+  expect(db.stock_corrections.rows).toHaveLength(0);
+  expect(db.$executeRaw.mock.calls.length).toBe(executed);
+  await expect(ledger.getBalance(S4_REQ, S4_ITEM)).resolves.toMatchObject({
+    on_hand: '10',
+  });
+
+  // PATCH /assets/stores/items/:id can no longer write the count over the
+  // balance: refused with the typed read-only reason before any read.
+  const stores = new AssetsStoresController(new AssetsStoresService(prisma));
+  db.$queryRaw.mockClear();
+  const patch = Object.assign(new UpdateStoreItemDto(), {
+    current_quantity: 12,
+  });
+  let refusal: unknown;
+  try {
+    stores.updateItem(S4_ITEM, patch);
+  } catch (err) {
+    refusal = err;
+  }
+  expect(refusal).toMatchObject({
+    response: { code: 'STOCK.PROJECTION.READ_ONLY' },
+  });
+  expect(db.$queryRaw).not.toHaveBeenCalled();
+  await expect(ledger.getBalance(S4_REQ, S4_ITEM)).resolves.toMatchObject({
+    on_hand: '10',
+  });
+
+  // The count route is documented as never editing on-hand.
+  const op = Reflect.getMetadata(
+    'swagger/apiOperation',
+    AssetStockCountsController.prototype.recordCount,
+  ) as { summary?: string };
+  expect(op.summary).toMatch(/never edits on-hand/);
 });

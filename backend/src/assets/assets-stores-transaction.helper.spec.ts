@@ -6,6 +6,12 @@ import {
   StoreTransactionInput,
 } from './assets-stores-transaction.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { AssetStockLedgerService } from './asset-stock-ledger.service';
+import { createLedgerFake } from './asset-stock-ledger.fake';
+import {
+  AssetStockMovementDto,
+  AssetStockReservationDto,
+} from './dto/asset-stock-ledger.dto';
 
 /**
  * FR-010 (BP-BLUEPRINT-0754-001): a store movement is identified by a stable
@@ -139,5 +145,128 @@ describe('createStoreTransactionAtomic — FR-010 intent identity', () => {
       tenantWideScope,
     );
     expect(valuesOf(1)).toContain('tenant-1');
+  });
+});
+
+// ===================================================================
+// Feature 59 D3 anchor (FR-016). TOP-LEVEL so the Jest fullName equals the
+// Test Coverage Map anchor. Both the legacy store path
+// (createStoreTransactionAtomic) and the ledger service run against one
+// stateful ledger double; on-hand and available are then read back.
+// ===================================================================
+
+it('BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0754-AC-001: On-hand and available stock derive from signed movements', async () => {
+  const TENANT = '10000000-0000-4000-8000-000000000001';
+  const SCHOOL = '20000000-0000-4000-8000-000000000001';
+  const ITEM = '30000000-0000-4000-8000-000000000001';
+  const KEEPER = '40000000-0000-4000-8000-000000000001';
+  const item = {
+    id: ITEM,
+    organization_id: SCHOOL,
+    unit: 'box',
+    asset_class_code: 'ORDINARY_FURNITURE',
+    is_active: true,
+  };
+  const db = createLedgerFake(item);
+  db.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+  db.user_roles.findMany.mockResolvedValue([
+    { role: 'store_keeper', organization_id: SCHOOL },
+  ]);
+  // Raw SQL router: the legacy store_transactions table is held in memory;
+  // every other raw read is the item lock.
+  const legacyRows: Array<Record<string, unknown>> = [];
+  (db.$queryRaw as jest.Mock).mockImplementation((sql: Prisma.Sql) => {
+    const text = sql.sql;
+    if (text.includes('INSERT INTO public.store_transactions')) {
+      const row = {
+        id: `txn-${legacyRows.length + 1}`,
+        intent_id: sql.values[7],
+        intent_digest: sql.values[8],
+      };
+      legacyRows.push(row);
+      return Promise.resolve([row]);
+    }
+    if (text.includes('FROM public.store_transactions')) {
+      return Promise.resolve(
+        legacyRows.filter((r) => sql.values.includes(r.intent_id)),
+      );
+    }
+    return Promise.resolve([item]);
+  });
+  const scope = { tenantWide: false, organizationIds: [SCHOOL] };
+  const prisma = db as unknown as PrismaService;
+  const ledger = new AssetStockLedgerService(prisma);
+  const legacy = (intent: string, type: string, quantity: number) =>
+    createStoreTransactionAtomic(
+      prisma,
+      TENANT,
+      KEEPER,
+      { intent_id: intent, item_id: ITEM, type, quantity, reference: 'R-1' },
+      scope,
+    );
+
+  await ledger.appendMovement(
+    KEEPER,
+    Object.assign(new AssetStockMovementDto(), {
+      intent_id: '50000000-0000-4000-8000-000000000001',
+      itemId: ITEM,
+      type: 'RECEIPT',
+      quantity: '10',
+      unit: 'box',
+      reason: 'delivery',
+    }),
+  );
+  await legacy('50000000-0000-4000-8000-000000000002', 'stock_in', 5);
+  await ledger.applyReservation(
+    KEEPER,
+    Object.assign(new AssetStockReservationDto(), {
+      intent_id: '50000000-0000-4000-8000-000000000003',
+      action: 'HOLD',
+      itemId: ITEM,
+      quantity: '4',
+      unit: 'box',
+      reason: 'class set',
+    }),
+  );
+  const issue = '50000000-0000-4000-8000-000000000004';
+  await legacy(issue, 'stock_out', 3);
+  // A replay of the same intent returns the first movement and appends nothing.
+  await legacy(issue, 'stock_out', 3);
+
+  // Signed ledger: +10, +5, -3 in ON_HAND. No stored quantity is adjusted in
+  // place; the projection is recomputed from the ledger sum.
+  expect(
+    db.stock_movements.rows.map((r) => [
+      r.movement_type,
+      (r.quantity as Prisma.Decimal).toString(),
+      r.bucket,
+    ]),
+  ).toEqual([
+    ['RECEIPT', '10', 'ON_HAND'],
+    ['RECEIPT', '5', 'ON_HAND'],
+    ['ISSUE', '-3', 'ON_HAND'],
+  ]);
+  const executed = db.$executeRaw.mock.calls.map(
+    (c: unknown[]) => (c[0] as Prisma.Sql).sql,
+  );
+  for (const text of executed) {
+    expect(text).not.toMatch(/current_quantity\s*[-+]/);
+  }
+
+  // on_hand = sum(signed ON_HAND movements); available = on_hand - HELD.
+  await expect(ledger.getBalance(KEEPER, ITEM)).resolves.toMatchObject({
+    on_hand: '12',
+    committed: '4',
+    available: '8',
+  });
+
+  // An issue that would eat into held stock is refused and appends nothing.
+  await expect(
+    legacy('50000000-0000-4000-8000-000000000005', 'stock_out', 9),
+  ).rejects.toMatchObject({ response: { code: 'STOCK.BALANCE.NEGATIVE' } });
+  expect(db.stock_movements.rows).toHaveLength(3);
+  await expect(ledger.getBalance(KEEPER, ITEM)).resolves.toMatchObject({
+    on_hand: '12',
+    available: '8',
   });
 });

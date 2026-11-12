@@ -3,6 +3,16 @@ import { AssetCategoriesController } from './asset-categories.controller';
 import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+import { AssetCategoriesService } from './asset-categories.service';
+import { AssetsReadsService } from './assets-reads.service';
+import { AssetPolicyVersionsController } from './asset-policy-versions.controller';
+import { AssetPolicyVersionsService } from './asset-policy-versions.service';
+import { AssetCategoryPolicyStatusDto } from './dto/asset-category-policy-status.dto';
+import { AssetPolicyVersionDto } from './dto/asset-policy-versions.dto';
 
 describe('AssetCategoriesController', () => {
   let controller: AssetCategoriesController;
@@ -87,4 +97,123 @@ describe('AssetCategoriesController', () => {
       expect(result).toEqual({ deleted: true });
     });
   });
+});
+
+// ===================================================================
+// Feature 59 D4 anchor (FR-016). TOP-LEVEL so the Jest fullName equals the
+// Test Coverage Map anchor: the real global ValidationPipe config over the
+// policy-version DTO, then the real category controller -> service path.
+// ===================================================================
+
+it('BP-BLUEPRINT-0750-001 BP-BLUEPRINT-0750-AC-001: Valuation uses approved policy versions, not a category label', async () => {
+  const TENANT = '10000000-0000-4000-8000-000000000001';
+  const SCHOOL = '20000000-0000-4000-8000-000000000001';
+  const ACTOR = '40000000-0000-4000-8000-000000000001';
+  const CATEGORY = '90000000-0000-4000-8000-000000000001';
+  const pipe = new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  });
+  const version = {
+    intent_id: '50000000-0000-4000-8000-000000000001',
+    organizationId: SCHOOL,
+    measureUnit: 'each',
+    valuationCurrency: 'ZAR',
+    maintenanceRule: 'annual-inspection',
+    dataClass: 'business-record',
+    accountingPolicyRef: 'ACC-POLICY-2026-1',
+    effectiveFrom: '2026-01-01',
+  };
+  const asVersion = (value: Record<string, unknown>) =>
+    pipe.transform(value, { type: 'body', metatype: AssetPolicyVersionDto });
+
+  // A version is complete or it is not a version: no currency, no accounting
+  // policy, or a category-label-only body are 400s; nothing is defaulted.
+  await expect(asVersion(version)).resolves.toBeInstanceOf(
+    AssetPolicyVersionDto,
+  );
+  for (const missing of ['valuationCurrency', 'accountingPolicyRef', 'effectiveFrom']) {
+    const body: Record<string, unknown> = { ...version };
+    delete body[missing];
+    await expect(asVersion(body)).rejects.toBeInstanceOf(BadRequestException);
+  }
+  await expect(
+    asVersion({ ...version, depreciation_rate: '10' }),
+  ).rejects.toBeInstanceOf(BadRequestException);
+  await expect(
+    asVersion({ category_name: 'Furniture', asset_class_code: 'ORDINARY_FURNITURE' }),
+  ).rejects.toBeInstanceOf(BadRequestException);
+
+  // GET /assets/categories/:id/policy-status: a category that carries only a
+  // class label (no unit, currency, rule or window) is not operable, and the
+  // answer names what is missing.
+  const db = {
+    profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }) },
+    asset_categories: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: CATEGORY,
+        asset_class_code: 'ORDINARY_FURNITURE',
+        measure_unit: null,
+        valuation_currency: null,
+        maintenance_rule: null,
+        data_class: null,
+        effective_from: null,
+        effective_to: null,
+      }),
+    },
+  } as unknown as PrismaService;
+  const categories = new AssetCategoriesService(db);
+  const controller = new AssetCategoriesController(
+    new AssetsService(db, categories, new AssetsReadsService(db, categories)),
+  );
+  const status = await controller.getCategoryPolicyStatus(CATEGORY, {
+    user: { sub: ACTOR },
+  });
+  expect(status).toMatchObject({
+    category_id: CATEGORY,
+    asset_class_code: 'ORDINARY_FURNITURE',
+    class_enabled: true,
+    operable: false,
+  });
+  expect(status.missing).toEqual(
+    expect.arrayContaining([
+      'measure_unit',
+      'valuation_currency',
+      'maintenance_rule',
+      'data_class',
+      'effective_window',
+    ]),
+  );
+  expect(
+    (db as unknown as { asset_categories: { findFirst: jest.Mock } })
+      .asset_categories.findFirst.mock.calls[0][0].where,
+  ).toEqual({ id: CATEGORY, tenant_id: TENANT });
+
+  // Contract: the status answer is documented with its typed DTO, and the
+  // policy version is published only through the administrator route.
+  const responses = Reflect.getMetadata(
+    'swagger/apiResponse',
+    AssetCategoriesController.prototype.getCategoryPolicyStatus,
+  ) as Record<string, { type?: unknown }>;
+  expect(responses['200']?.type).toBe(AssetCategoryPolicyStatusDto);
+  expect(
+    new Reflector().get(
+      ROLES_KEY,
+      AssetPolicyVersionsController.prototype.publishVersion,
+    ),
+  ).toEqual([UserRole.ADMIN]);
+
+  // POST /assets/categories/:id/policy-versions forwards the validated version
+  // to the service unchanged.
+  const service = {
+    publishVersion: jest.fn().mockResolvedValue({ id: 'v-1' }),
+  } as unknown as AssetPolicyVersionsService;
+  const body = (await asVersion(version)) as AssetPolicyVersionDto;
+  await new AssetPolicyVersionsController(service).publishVersion(
+    { user: { sub: ACTOR } },
+    CATEGORY,
+    body,
+  );
+  expect(service.publishVersion).toHaveBeenCalledWith(ACTOR, CATEGORY, body);
 });

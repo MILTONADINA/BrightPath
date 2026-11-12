@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertAssetClassEnabled } from './asset-class-enablement.helper';
 import { policyInForce } from './asset-policy-in-force.helper';
 import { type AssetLeafContext } from './asset-stock-model.helper';
+import { recordAssetModelSignal } from './asset-model-signals.helper';
 
 export type ValuationMissingReason =
   'UNVERSIONED' | 'NO_VERSION_IN_FORCE' | 'ACCOUNTING_POLICY_UNAVAILABLE';
@@ -90,6 +91,13 @@ export async function valueAsset(
         status: 'denied',
       },
     });
+    // FR-016 AC-011: redacted asset_policy_missing_total signal (typed reason).
+    recordAssetModelSignal(
+      'asset_policy_missing_total',
+      'asset.valuation.read',
+      asset.id,
+      reason,
+    );
     return {
       status: 'POLICY_MISSING' as const,
       reason,

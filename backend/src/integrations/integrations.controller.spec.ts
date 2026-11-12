@@ -200,6 +200,11 @@ const MPESA = {
   environment: 'sandbox',
   currency: 'KES',
 };
+import { CanActivate, UnauthorizedException } from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { InboundProviderCallbackSeparationGuard } from './inbound-provider-callback-separation.guard';
+import { buildSignedHeaders } from '../common/graph-provider-webhook-delivery-policy-helper';
+import { MobileMoneySettlementController } from '../finance/mobile-money-settlement.controller';
 
 describe('IntegrationsController', () => {
   let controller: IntegrationsController;
@@ -813,5 +818,62 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     // Only the approved academic rule and an authorized human correction can
     // turn evidence into attendance: this journey touched none.
     for (const fn of Object.values(attendance)) expect(fn).not.toHaveBeenCalled();
+  });
+});
+
+  // Feature 76 US-76.3 (BP-BLUEPRINT-0461-AC-001, D4 anchor): the inbound
+  // settlement endpoint runs the separation guard FIRST, so a tenant webhook
+  // signature is refused with an identity-opaque 401 before the provider
+  // machine credential is checked and before any settlement effect.
+  it('rejects a tenant webhook signature presented to an inbound settlement endpoint', async () => {
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      MobileMoneySettlementController,
+    ) as Array<new () => CanActivate>;
+    expect(guards[0]).toBe(InboundProviderCallbackSeparationGuard);
+
+    const settle = jest.fn();
+    const settlementController = new MobileMoneySettlementController({
+      settle,
+    } as never);
+    const body = {
+      reference: 'MM-REF-1',
+      tenant_id: 'tenant-victim',
+      amount: '100.00',
+      currency: 'KES',
+    };
+    const tenantSecret = `bpwhsec_${Buffer.alloc(32, 4).toString('base64')}`;
+    const headers = {
+      ...buildSignedHeaders('evt-tenant-1', 1_800_000_000, JSON.stringify(body), [
+        tenantSecret,
+      ]),
+      authorization: 'Bearer provider-machine-credential',
+    };
+    const ctx = {
+      switchToHttp: () => ({ getRequest: () => ({ headers, body }) }),
+    } as unknown as ExecutionContext;
+
+    // Run the controller's declared guard chain in order, then the handler.
+    const invoke = async () => {
+      for (const Guard of guards) {
+        if (!(await new Guard().canActivate(ctx))) return undefined;
+      }
+      return settlementController.settle(body as never);
+    };
+
+    let refused: unknown;
+    try {
+      await invoke();
+    } catch (err) {
+      refused = err;
+    }
+    expect(refused).toBeInstanceOf(UnauthorizedException);
+    const response = (refused as UnauthorizedException).getResponse();
+    expect((refused as UnauthorizedException).getStatus()).toBe(401);
+    expect(response).toEqual({ statusCode: 401, message: 'Unauthorized' });
+    expect(JSON.stringify(response)).not.toMatch(
+      /tenant-victim|MM-REF-1|evt-tenant-1|webhook|signature/i,
+    );
+    expect(settle).not.toHaveBeenCalled();
   });
 });

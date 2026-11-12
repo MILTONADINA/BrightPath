@@ -1,7 +1,11 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createHmac, randomUUID } from 'node:crypto';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
-import { assertSafeFetchUrl } from '../common/ssrf-guard';
+import {
+  pinnedHttpsPost,
+  resolveAndVet,
+  systemWebhookResolver,
+} from '../queues/provider-webhook-delivery.helper';
 
 /** One configured outgoing webhook (mirrors the portal WebhookConfig shape). */
 interface WebhookConfig {
@@ -25,6 +29,8 @@ export interface WebhookTestResult {
   status?: number;
   latencyMs: number;
   error?: string;
+  /** Feature 76 FR-007: a timeout is indeterminate, never a definite failure. */
+  indeterminate?: boolean;
 }
 
 const WEBHOOK_TEST_TIMEOUT_MS = 5000;
@@ -76,14 +82,19 @@ export class PlatformWebhookTestService {
     return result;
   }
 
-  /** Perform the SSRF-guarded, timed, signed POST and report the real outcome. */
+  /**
+   * Perform the SSRF-guarded, timed, signed POST and report the real outcome.
+   * Feature 76 FR-004: the host is resolved and vetted for this probe, and the
+   * connection is pinned to the vetted address (no re-resolution, so no
+   * DNS-rebinding window); redirects are never followed. A timeout is
+   * reported as indeterminate, not as a definite failure (FR-007).
+   */
   private async probe(webhook: WebhookConfig): Promise<WebhookTestResult> {
     const startedAt = Date.now();
-    try {
-      await assertSafeFetchUrl(webhook.url);
-    } catch (err: unknown) {
+    const decision = await resolveAndVet(webhook.url, systemWebhookResolver, false);
+    if (!decision.allow) {
       this.logger.warn(
-        `Webhook ${webhook.id} URL rejected (SSRF guard): ${(err as Error).message}`,
+        `Webhook ${webhook.id} URL rejected (SSRF guard): ${decision.reason}`,
       );
       return {
         ok: false,
@@ -108,34 +119,35 @@ export class PlatformWebhookTestService {
         `sha256=${createHmac('sha256', webhook.secret).update(body).digest('hex')}`;
     }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), WEBHOOK_TEST_TIMEOUT_MS);
-    try {
-      const response = await fetch(webhook.url, {
-        method: 'POST',
-        headers,
-        body,
-        redirect: 'manual', // do not follow redirects (SSRF re-target defence)
-        signal: controller.signal,
-      });
+    const result = await pinnedHttpsPost({
+      url: new URL(webhook.url),
+      vettedAddress: decision.vettedAddress,
+      family: decision.family,
+      headers,
+      body,
+      timeoutMs: WEBHOOK_TEST_TIMEOUT_MS,
+    });
+    const latencyMs = Date.now() - startedAt;
+    if (result.kind === 'response') {
+      const ok = result.status >= 200 && result.status < 300;
       return {
-        ok: response.ok,
-        status: response.status,
-        latencyMs: Date.now() - startedAt,
-        error: response.ok
-          ? undefined
-          : `Webhook responded with ${response.status}`,
+        ok,
+        status: result.status,
+        latencyMs,
+        error: ok ? undefined : `Webhook responded with ${result.status}`,
       };
-    } catch (err: unknown) {
-      const message =
-        (err as Error)?.name === 'AbortError'
-          ? `No response within ${WEBHOOK_TEST_TIMEOUT_MS}ms`
-          : 'Connection failed: unable to reach webhook URL';
-      this.logger.warn(`Webhook ${webhook.id} test failed: ${message}`);
-      return { ok: false, latencyMs: Date.now() - startedAt, error: message };
-    } finally {
-      clearTimeout(timer);
     }
+    const message =
+      result.kind === 'timeout'
+        ? `No response within ${WEBHOOK_TEST_TIMEOUT_MS}ms (outcome indeterminate)`
+        : 'Connection failed: unable to reach webhook URL';
+    this.logger.warn(`Webhook ${webhook.id} test failed: ${message}`);
+    return {
+      ok: false,
+      latencyMs,
+      error: message,
+      ...(result.kind === 'timeout' ? { indeterminate: true } : {}),
+    };
   }
 
   /** Persist last_status / last_triggered_at and bump failure_count on failure. */

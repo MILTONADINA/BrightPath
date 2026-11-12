@@ -17,6 +17,11 @@ import {
   EMPTY_PROVIDER_OAUTH_ADAPTERS,
   PROVIDER_OAUTH_ADAPTERS,
 } from './provider-custody.helper';
+import { IntegrationsWebhooksController } from './integrations-webhooks.controller';
+import { IntegrationsWebhooksService } from './integrations-webhooks.service';
+import { IntegrationsWebhooksKeysService } from './integrations-webhooks-keys.service';
+import { WebhookAdmissionGuard } from './webhook-admission.guard';
+import { WebhookCapabilityGuard } from './webhook-capability.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ProviderCallbackService } from './provider-callback.service';
 import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
@@ -35,6 +40,7 @@ import { ConfigModule } from '@nestjs/config';
     ProviderCallbackController,
     ProviderCustodyController,
     ProviderDecisionsController,
+    IntegrationsWebhooksController,
   ],
   providers: [
     IntegrationsService,
@@ -53,6 +59,10 @@ import { ConfigModule } from '@nestjs/config';
       provide: PROVIDER_OAUTH_ADAPTERS,
       useValue: EMPTY_PROVIDER_OAUTH_ADAPTERS,
     },
+    IntegrationsWebhooksService,
+    IntegrationsWebhooksKeysService,
+    WebhookAdmissionGuard,
+    WebhookCapabilityGuard,
   ],
   exports: [IntegrationsService, ProviderDecisionsService],
 })

@@ -9,6 +9,14 @@ import { FinancePdfService } from './finance-pdf.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { EncryptionService } from '../common/encryption.service';
+import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+import { createProviderOperationFakePrisma } from '../common/fixtures/provider-operation-fake-prisma';
+import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
+import { ProviderMoneyMessagesIdentityController } from './provider-money-messages-identity.controller';
+import type { ProviderMandateCreateDto } from './dto/provider-money-messages-identity.dto';
 
 const req = { user: { sub: 'u-1' } } as unknown as Request;
 
@@ -132,4 +140,118 @@ describe('FinanceSubscriptionsController', () => {
       ]);
     },
   );
+});
+
+/**
+ * Feature 75 D4 anchor (BP-BLUEPRINT-0450-MANDATE-AC-001, FR-001, FR-009):
+ * a recurring mandate is its own exactly admitted MANDATE operation on the
+ * real route path (POST /finance/mandates through
+ * ProviderMoneyMessagesIdentityController). A wrong provider, account,
+ * tenant/school scope or a stale authority denies before effect: no intent
+ * row and zero FixtureProvider calls (SC-002).
+ */
+describe('FinanceSubscriptionsController', () => {
+  const f75T = 'a5a5a5a5-a5a5-4a5a-8a5a-a5a5a5a5a5a5';
+  const f75OtherT = 'b5b5b5b5-b5b5-4b5b-8b5b-b5b5b5b5b5b5';
+  const f75S = 'c5c5c5c5-c5c5-4c5c-8c5c-c5c5c5c5c5c5';
+  const f75OtherS = 'd5d5d5d5-d5d5-4d5d-8d5d-d5d5d5d5d5d5';
+  const f75Payer = 'e5e5e5e5-e5e5-4e5e-8e5e-e5e5e5e5e5e5';
+  const f75Actor = 'f5f5f5f5-f5f5-4f5f-8f5f-f5f5f5f5f5f5';
+  let f75Seq = 0;
+  const f75Uuid = (): string => {
+    f75Seq += 1;
+    return `05050505-0505-4505-8505-${f75Seq.toString(16).padStart(12, '0')}`;
+  };
+
+  function f75Setup(operation: string, over: Record<string, unknown> = {}) {
+    const db = createProviderOperationFakePrisma();
+    const now = Date.now();
+    db.provider_operation_decisions.rows.push({
+      id: `dec-${operation}-${f75Uuid()}`,
+      tenant_id: f75T,
+      organization_id: f75S,
+      family: 'MONEY',
+      operation,
+      provider: 'fixture',
+      product_version: 'fixture-1',
+      account_ref: 'acct-1',
+      environment: 'SANDBOX',
+      country: 'KE',
+      currency: 'KES',
+      evidence_digest: 'fixture',
+      valid_from: new Date(now - 86_400_000),
+      valid_to: new Date(now + 86_400_000),
+      revoked_at: null,
+      ...over,
+    });
+    const fixture = new FixtureProvider({ MANDATE: 'SUCCEEDED' });
+    const service = new ProviderMoneyMessagesIdentityService(
+      db as unknown as PrismaService,
+      { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService,
+      fixture,
+      { 'finance.mandate.create': ['finance'] },
+    );
+    return { db, fixture, controller: new ProviderMoneyMessagesIdentityController(service) };
+  }
+
+  const f75Req = (tenantId = f75T): RoleScopedRequest =>
+    ({
+      user: { sub: f75Actor, tenant_id: tenantId },
+      tenantId,
+      roleRows: [{ role: 'finance', organization_id: null }],
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    }) as unknown as RoleScopedRequest;
+
+  const f75Dto = (over: Partial<ProviderMandateCreateDto> = {}): ProviderMandateCreateDto => ({
+    intent_id: f75Uuid(),
+    organization_id: f75S,
+    provider: 'fixture',
+    account_ref: 'acct-1',
+    environment: 'SANDBOX',
+    country: 'KE',
+    amount_minor: '250000',
+    currency: 'KES',
+    payer_id: f75Payer,
+    ...over,
+  });
+
+  it('rejects a recurring mandate request for a wrong provider, account, scope or stale authority', async () => {
+    // Control: the exact request on its own MANDATE decision is admitted.
+    const ok = f75Setup('MANDATE');
+    await expect(ok.controller.createMandate(f75Req(), f75Dto())).resolves.toMatchObject({
+      operation: 'MANDATE',
+    });
+    expect(ok.fixture.dispatchCount('MANDATE')).toBe(1);
+
+    const past = new Date(Date.now() - 3_600_000);
+    const cases: Array<{
+      label: string;
+      tenantId?: string;
+      dto?: Partial<ProviderMandateCreateDto>;
+      decisionOp?: string;
+      decision?: Record<string, unknown>;
+      code: string;
+      status: number;
+    }> = [
+      { label: 'wrong provider', dto: { provider: 'other-psp' }, code: 'PROVIDER.ACCOUNT.MISMATCH', status: 403 },
+      { label: 'wrong account', dto: { account_ref: 'acct-9' }, code: 'PROVIDER.ACCOUNT.MISMATCH', status: 403 },
+      { label: 'other school', dto: { organization_id: f75OtherS }, code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 },
+      { label: 'other tenant', tenantId: f75OtherT, code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 },
+      { label: 'collection-only', decisionOp: 'COLLECTION', code: 'PROVIDER.OPERATION.NOT_ADMITTED', status: 403 },
+      { label: 'expired authority', decision: { valid_to: past }, code: 'PROVIDER.AUTHORITY.STALE', status: 409 },
+      { label: 'revoked authority', decision: { revoked_at: past }, code: 'PROVIDER.AUTHORITY.STALE', status: 409 },
+    ];
+    for (const c of cases) {
+      const { db, fixture, controller } = f75Setup(c.decisionOp ?? 'MANDATE', c.decision);
+      await expect(
+        controller.createMandate(f75Req(c.tenantId), f75Dto(c.dto)),
+      ).rejects.toMatchObject({ code: c.code, status: c.status });
+      expect({ label: c.label, calls: fixture.calls.length }).toEqual({ label: c.label, calls: 0 });
+      expect({ label: c.label, intents: db.operation_intents.rows.length }).toEqual({
+        label: c.label,
+        intents: 0,
+      });
+      expect(db.mandates.rows).toHaveLength(0);
+    }
+  });
 });

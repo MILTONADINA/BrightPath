@@ -34,13 +34,28 @@ export class EnrolmentExitView {
   @ApiPropertyOptional({ type: String, nullable: true })
   reason_text!: string | null;
 
+  @ApiProperty({
+    enum: ['VOLUNTARY_WITHDRAWAL'],
+    description:
+      'Kind of exit; a voluntary withdrawal never becomes an involuntary exclusion',
+  })
+  exit_kind!: 'VOLUNTARY_WITHDRAWAL';
+
+  @ApiProperty({
+    type: [String],
+    description:
+      'Progression decisions this withdrawal implies; always empty (no probation, standing or deferral is created)',
+  })
+  implied_decisions!: string[];
+
   @ApiProperty({ type: [EnrolmentExitClosedMembershipView] })
   closed_memberships!: EnrolmentExitClosedMembershipView[];
 
   @ApiProperty({
     enum: RETAINED_HISTORY_CLASSES,
     isArray: true,
-    description: 'History classes the withdrawal left untouched',
+    description:
+      'History classes the withdrawal left untouched: invoices, payments and settlements (financial), published grades (academic), audit facts and open obligations such as library loans; no transcript is issued',
   })
   retained_history!: string[];
 

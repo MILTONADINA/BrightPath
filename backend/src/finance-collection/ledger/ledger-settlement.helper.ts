@@ -102,6 +102,8 @@ export async function recordManualLedgerSettlement(
 /** Authenticated, account-bound conclusive provider outcome. */
 export interface AuthenticatedProviderSettlementOutcome {
   readonly tenantId: string;
+  /** School the admitted merchant account routes to (FR-001 leaf scope). */
+  readonly organizationId: string;
   readonly settlementId: string;
   readonly providerAccountRef: string;
   readonly providerEventId: string;
@@ -139,6 +141,7 @@ export async function applyProviderSettlementOutcome(
     where: {
       id: outcome.settlementId,
       tenant_id: outcome.tenantId,
+      organization_id: outcome.organizationId,
       origin: 'provider',
       provider_account_ref: outcome.providerAccountRef,
     },

@@ -200,7 +200,18 @@ export class QuizWorld {
           return true;
         });
       }
-      return (args.take ? rows.slice(0, args.take) : rows).map((r) => ({ ...r }));
+      // Honour `select` like Prisma: a read returns only the selected columns,
+      // so a column the code never selected (e.g. a BigInt monotonic clock)
+      // can never leak into a projection through the fake.
+      const project = (r: Row): Row =>
+        args.select
+          ? Object.fromEntries(
+              Object.entries(args.select as Row)
+                .filter(([, picked]) => picked)
+                .map(([field]) => [field, r[field]]),
+            )
+          : { ...r };
+      return (args.take ? rows.slice(0, args.take) : rows).map(project);
     };
     const assertMutable = () => {
       if (APPEND_ONLY.has(name)) throw new Error(`${name} is append-only`);

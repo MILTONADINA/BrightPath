@@ -248,9 +248,14 @@ describe('FR-001 every feature-19 query is tenant and school predicated', () => 
 
   function resolved(src: string, arg: string): string {
     let text = arg;
-    for (const ref of arg.matchAll(/(?:\.\.\.|\bwhere\s*[,}\n])\s*([A-Za-z_]\w*)?/g)) {
+    // `...name` / `...name(` spread a local object or a local scope helper;
+    // a bare `where,` shorthand refers to a local `const where`. The shorthand
+    // never captures the NEXT property name (e.g. `where,\n _sum`).
+    for (const ref of arg.matchAll(/\.\.\.\s*([A-Za-z_]\w*)|\bwhere\s*[,}\n]/g)) {
       const name = ref[1] ?? 'where';
-      const def = new RegExp(`const\\s+${name}\\s*(?::[^=]+)?=\\s*\\{([\\s\\S]{0,400}?)\\};`).exec(src);
+      const def =
+        new RegExp(`const\\s+${name}\\s*(?::[^=]+)?=\\s*\\{([\\s\\S]{0,400}?)\\};`).exec(src) ??
+        new RegExp(`function\\s+${name}\\s*\\([^)]*\\)[^{]*\\{\\s*return\\s*\\{([\\s\\S]{0,400}?)\\};`).exec(src);
       if (def) text += def[1];
     }
     return text;

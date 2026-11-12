@@ -10,8 +10,43 @@ describe('QueueStatusService', () => {
 
   const count = jest.fn();
   const findMany = jest.fn();
-  const mockPrisma = { job_queue: { count, findMany } };
-  const tenantWide = { tenantWide: true, organizationIds: [] };
+  // FR-011 (feature 95): authority comes from the caller's persisted
+  // user_roles ROWS for jobs.queue_status.read, never from role labels.
+  interface RoleRow {
+    user_id: string;
+    role: string;
+    tenant_id: string | null;
+    organization_id: string | null;
+  }
+  let roleRows: RoleRow[] = [];
+  const roleFindMany = jest.fn(
+    async (args: {
+      where: {
+        user_id: string;
+        tenant_id: string | null;
+        organization_id?: string | null;
+      };
+    }) =>
+      roleRows
+        .filter(
+          (r) =>
+            r.user_id === args.where.user_id &&
+            r.tenant_id === args.where.tenant_id &&
+            (!('organization_id' in args.where) ||
+              r.organization_id === args.where.organization_id),
+        )
+        .map(({ role, organization_id }) => ({ role, organization_id })),
+  );
+  const mockPrisma = {
+    job_queue: { count, findMany },
+    user_roles: { findMany: roleFindMany },
+  };
+  const grant = (
+    user_id: string,
+    role: string,
+    tenant_id: string | null,
+    organization_id: string | null = null,
+  ) => roleRows.push({ user_id, role, tenant_id, organization_id });
 
   const failures = [
     {
@@ -26,11 +61,13 @@ describe('QueueStatusService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    // pending, processing, failed counts in Promise.all order
+    roleRows = [];
+    // pending, processing, failed, blocked counts in Promise.all order
     count
       .mockResolvedValueOnce(5)
       .mockResolvedValueOnce(2)
-      .mockResolvedValueOnce(1);
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(4);
     findMany.mockResolvedValue(failures);
 
     const module: TestingModule = await Test.createTestingModule({
@@ -47,30 +84,31 @@ describe('QueueStatusService', () => {
     expect(service).toBeDefined();
   });
 
-  it('returns pending/processing/failed counts + recent failures', async () => {
+  it('returns pending/processing/failed/blocked counts + recent failures', async () => {
+    grant('u1', APP_ROLES.ADMIN, 'tenant-1');
     const result = await service.getStatus({
       tenantId: 'tenant-1',
-      organizationScope: tenantWide,
+      userId: 'u1',
     });
     expect(result).toEqual({
       pending: 5,
       processing: 2,
       failed: 1,
+      blocked: 4,
       recentFailures: [
-        {
+        expect.objectContaining({
           ...failures[0],
           last_error: PUBLIC_QUEUE_FAILURE_MESSAGE,
-        },
+        }),
       ],
     });
     expect(JSON.stringify(result)).not.toContain('pdf engine down');
   });
 
   it('scopes every query by tenant_id when a tenant is given', async () => {
-    await service.getStatus({
-      tenantId: 'tenant-1',
-      organizationScope: tenantWide,
-    });
+    grant('u1', APP_ROLES.ADMIN, 'tenant-1');
+    await service.getStatus({ tenantId: 'tenant-1', userId: 'u1' });
+    expect(count).toHaveBeenCalledTimes(4);
     for (const call of count.mock.calls) {
       expect(call[0].where).toEqual(
         expect.objectContaining({ tenant_id: 'tenant-1' }),
@@ -82,11 +120,9 @@ describe('QueueStatusService', () => {
   });
 
   it('tenant scope wins even for a platform admin who has a tenant', async () => {
-    await service.getStatus({
-      tenantId: 'tenant-1',
-      roles: [APP_ROLES.PLATFORM_ADMIN],
-      organizationScope: tenantWide,
-    });
+    grant('u-platform', APP_ROLES.PLATFORM_ADMIN, 'tenant-1');
+    grant('u-platform', APP_ROLES.PLATFORM_ADMIN, null);
+    await service.getStatus({ tenantId: 'tenant-1', userId: 'u-platform' });
     expect(count).toHaveBeenCalled();
     for (const call of count.mock.calls) {
       expect(call[0].where).toEqual(
@@ -95,27 +131,24 @@ describe('QueueStatusService', () => {
     }
   });
 
-  // Global scope is granted by the PLATFORM_ADMIN role, never by the mere
-  // absence of a tenant id.
-  it('omits tenant scoping for a platform admin with no tenant', async () => {
-    await service.getStatus({
-      roles: [APP_ROLES.PLATFORM_ADMIN],
-      userId: 'u-platform',
-      organizationScope: tenantWide,
-    });
-    expect(count).toHaveBeenCalledTimes(3);
+  // Global scope is granted by a GLOBAL platform-admin capability row, never
+  // by the mere absence of a tenant id; it is control-plane counts only.
+  it('omits tenant scoping for a platform admin with no tenant (counts only)', async () => {
+    grant('u-platform', APP_ROLES.PLATFORM_ADMIN, null);
+    const result = await service.getStatus({ userId: 'u-platform' });
+    expect(count).toHaveBeenCalledTimes(4);
     for (const call of count.mock.calls) {
       expect(call[0].where).not.toHaveProperty('tenant_id');
     }
-    expect(findMany.mock.calls[0][0].where).not.toHaveProperty('tenant_id');
+    // No per-job rows or error details from any tenant leave the control plane.
+    expect(findMany).not.toHaveBeenCalled();
+    expect(result.recentFailures).toEqual([]);
   });
 
   it('accepts the super_admin alias as platform admin (role normalization)', async () => {
-    await service.getStatus({
-      roles: ['super_admin'],
-      organizationScope: tenantWide,
-    });
-    expect(count).toHaveBeenCalledTimes(3);
+    grant('u-super', 'super_admin', null);
+    await service.getStatus({ userId: 'u-super' });
+    expect(count).toHaveBeenCalledTimes(4);
     for (const call of count.mock.calls) {
       expect(call[0].where).not.toHaveProperty('tenant_id');
     }
@@ -124,24 +157,18 @@ describe('QueueStatusService', () => {
   // REGRESSION GUARD (fail-closed): a tenant-less, non-platform-admin caller
   // used to receive the unscoped, ALL-TENANTS queue view.
   it('DENIES a tenant-less ADMIN instead of returning the global view', async () => {
+    grant('u-admin', APP_ROLES.ADMIN, null);
     await expect(
-      service.getStatus({
-        roles: [APP_ROLES.ADMIN],
-        userId: 'u-admin',
-        organizationScope: tenantWide,
-      }),
+      service.getStatus({ userId: 'u-admin' }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(count).not.toHaveBeenCalled();
     expect(findMany).not.toHaveBeenCalled();
   });
 
   it('DENIES a tenant-less OWNER and a caller with no roles at all', async () => {
+    grant('u-owner', APP_ROLES.OWNER, null);
     await expect(
-      service.getStatus({
-        roles: [APP_ROLES.OWNER],
-        userId: 'u-owner',
-        organizationScope: tenantWide,
-      }),
+      service.getStatus({ userId: 'u-owner' }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(service.getStatus({})).rejects.toBeInstanceOf(
       ForbiddenException,
@@ -149,6 +176,15 @@ describe('QueueStatusService', () => {
     await expect(service.getStatus()).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+    expect(count).not.toHaveBeenCalled();
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('DENIES a tenant caller holding no capability row (a role label is not authority)', async () => {
+    grant('u-teacher', APP_ROLES.TEACHER, 'tenant-1');
+    await expect(
+      service.getStatus({ tenantId: 'tenant-1', userId: 'u-teacher' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(count).not.toHaveBeenCalled();
     expect(findMany).not.toHaveBeenCalled();
   });
@@ -161,13 +197,10 @@ describe('QueueStatusService', () => {
         'warn',
       )
       .mockImplementation(() => undefined);
+    grant('u-admin', APP_ROLES.ADMIN, null);
 
     await expect(
-      service.getStatus({
-        roles: [APP_ROLES.ADMIN],
-        userId: 'u-admin',
-        organizationScope: tenantWide,
-      }),
+      service.getStatus({ userId: 'u-admin' }),
     ).rejects.toBeInstanceOf(ForbiddenException);
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('u-admin'));
@@ -178,35 +211,31 @@ describe('QueueStatusService', () => {
   });
 
   it('clamps the failure limit to [1, 100]', async () => {
-    await service.getStatus(
-      { tenantId: 'tenant-1', organizationScope: tenantWide },
-      500,
-    );
+    grant('u1', APP_ROLES.ADMIN, 'tenant-1');
+    await service.getStatus({ tenantId: 'tenant-1', userId: 'u1' }, 500);
     expect(findMany.mock.calls[0][0].take).toBe(100);
 
     jest.clearAllMocks();
     count.mockResolvedValue(0);
     findMany.mockResolvedValue([]);
-    await service.getStatus(
-      { tenantId: 'tenant-1', organizationScope: tenantWide },
-      0,
-    );
+    await service.getStatus({ tenantId: 'tenant-1', userId: 'u1' }, 0);
     expect(findMany.mock.calls[0][0].take).toBe(1);
   });
 
-  it('DENIES a school-scoped admin because jobs have no school ownership key', async () => {
-    await expect(
-      service.getStatus({
-        tenantId: 'tenant-1',
-        roles: [APP_ROLES.ADMIN],
-        userId: 'school-admin',
-        organizationScope: {
-          tenantWide: false,
-          organizationIds: ['school-a'],
-        },
-      }),
-    ).rejects.toThrow('tenant-wide organization authority');
-    expect(count).not.toHaveBeenCalled();
-    expect(findMany).not.toHaveBeenCalled();
+  // FR-011: a school-scoped capability row sees only its schools' jobs -
+  // every query carries the tenant AND the leaf-school predicate.
+  it('predicates tenant AND leaf school for a school-scoped admin', async () => {
+    grant('school-admin', APP_ROLES.ADMIN, 'tenant-1', 'school-a');
+    await service.getStatus({ tenantId: 'tenant-1', userId: 'school-admin' });
+    const leaf = {
+      tenant_id: 'tenant-1',
+      organization_id: { in: ['school-a'] },
+    };
+    for (const call of count.mock.calls) {
+      expect(call[0].where).toEqual(expect.objectContaining(leaf));
+    }
+    expect(findMany.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({ ...leaf, status: 'failed' }),
+    );
   });
 });

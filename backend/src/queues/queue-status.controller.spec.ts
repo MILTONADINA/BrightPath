@@ -64,17 +64,22 @@ describe('QueueStatusController', () => {
       organizationScope: { tenantWide: true, organizationIds: [] },
     } as never;
     const result = await controller.getStatus(req);
+    // FR-011 (feature 95): only the signed identity is forwarded; the
+    // guard-derived role labels and organization scope are never authority.
     expect(getStatus).toHaveBeenCalledWith({
       tenantId: 'tenant-1',
-      roles: [APP_ROLES.ADMIN],
       userId: 'u1',
-      organizationScope: { tenantWide: true, organizationIds: [] },
     });
+    expect(Object.keys(getStatus.mock.calls[0][0]).sort()).toEqual([
+      'tenantId',
+      'userId',
+    ]);
     expect(result).toBe(snapshot);
   });
 
   // The controller must NOT collapse a tenant-less caller into "global scope".
-  // It forwards the roles so the service can deny a non-platform-admin.
+  // The service resolves the caller's capability rows and denies a caller
+  // without a global control-plane row (FR-011).
   it('forwards the caller roles for a tenant-less caller', async () => {
     const req = {
       user: { sub: 'u1' },
@@ -82,12 +87,16 @@ describe('QueueStatusController', () => {
       organizationScope: { tenantWide: true, organizationIds: [] },
     } as never;
     await controller.getStatus(req);
+    // FR-011 (feature 95): only the signed identity is forwarded; the
+    // guard-derived role labels and organization scope are never authority.
     expect(getStatus).toHaveBeenCalledWith({
       tenantId: undefined,
-      roles: [APP_ROLES.ADMIN],
       userId: 'u1',
-      organizationScope: { tenantWide: true, organizationIds: [] },
     });
+    expect(Object.keys(getStatus.mock.calls[0][0]).sort()).toEqual([
+      'tenantId',
+      'userId',
+    ]);
   });
 
   it('forwards platform_admin for the legitimate global-view caller', async () => {
@@ -97,12 +106,16 @@ describe('QueueStatusController', () => {
       organizationScope: { tenantWide: true, organizationIds: [] },
     } as never;
     await controller.getStatus(req);
+    // FR-011 (feature 95): only the signed identity is forwarded; the
+    // guard-derived role labels and organization scope are never authority.
     expect(getStatus).toHaveBeenCalledWith({
       tenantId: undefined,
-      roles: [APP_ROLES.PLATFORM_ADMIN],
       userId: 'u-platform',
-      organizationScope: { tenantWide: true, organizationIds: [] },
     });
+    expect(Object.keys(getStatus.mock.calls[0][0]).sort()).toEqual([
+      'tenantId',
+      'userId',
+    ]);
   });
 
   it('never invents a role set when RolesGuard attached none', async () => {

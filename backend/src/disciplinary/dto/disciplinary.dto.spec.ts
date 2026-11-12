@@ -176,8 +176,10 @@ describe('disciplinary free-text @MaxLength bounds', () => {
 
 type DtoConstructor = new () => object;
 
-// INV-CONTRACT-007 / INV-VERIFY-013: these are all 19 DTO writers for the nine
+// INV-CONTRACT-007 / INV-VERIFY-013: these are all the DTO writers for the
 // disciplinary classifier columns that are VARCHAR(50) in the applied schema.
+// Feature 60 FR-003 removed the incident status, hearing decision and sanction
+// status writers; NON_WRITERS below proves they stay removed.
 const CLASSIFIER_WRITERS: ReadonlyArray<
   readonly [string, DtoConstructor, string]
 > = [
@@ -185,16 +187,11 @@ const CLASSIFIER_WRITERS: ReadonlyArray<
   ['create incident severity', DisciplinaryCreateIncidentDto, 'severity'],
   ['update incident type', UpdateIncidentDto, 'incident_type'],
   ['update incident severity', UpdateIncidentDto, 'severity'],
-  ['update incident status', UpdateIncidentDto, 'status'],
   ['create action type', CreateActionDto, 'action_type'],
   ['update action type', UpdateActionDto, 'action_type'],
-  ['create hearing decision', CreateHearingDto, 'decision'],
-  ['update hearing decision', UpdateHearingDto, 'decision'],
   ['record hearing decision', RecordHearingOutcomeDto, 'decision'],
   ['create sanction type', CreateSanctionDto, 'sanction_type'],
-  ['create sanction status', CreateSanctionDto, 'status'],
   ['update sanction type', UpdateSanctionDto, 'sanction_type'],
-  ['update sanction status', UpdateSanctionDto, 'status'],
   ['create counseling type', CreateCounselingSessionDto, 'session_type'],
   ['create counseling status', CreateCounselingSessionDto, 'status'],
   ['update counseling type', UpdateCounselingSessionDto, 'session_type'],
@@ -216,6 +213,35 @@ describe('disciplinary VARCHAR(50) classifier contracts', () => {
 
       expect(await errorsFor(50)).toHaveLength(0);
       expect((await errorsFor(51))[0]?.constraints).toHaveProperty('maxLength');
+    },
+  );
+});
+
+// Feature 60 FR-003: case meaning (incident status, hearing decision, sanction
+// status) moves only through the recorded outcome / decision operations. These
+// former writers are no longer DTO properties, so the global whitelist +
+// forbidNonWhitelisted pipe rejects a client that sends any of them.
+const NON_WRITERS: ReadonlyArray<readonly [string, DtoConstructor, string]> = [
+  ['update incident status', UpdateIncidentDto, 'status'],
+  ['create hearing decision', CreateHearingDto, 'decision'],
+  ['update hearing decision', UpdateHearingDto, 'decision'],
+  ['create sanction status', CreateSanctionDto, 'status'],
+  ['update sanction status', UpdateSanctionDto, 'status'],
+];
+
+describe('FR-003 retired status/finding writers', () => {
+  it.each(NON_WRITERS)(
+    '%s is refused by the whitelist pipe',
+    async (_label, Dto, field) => {
+      const errors = (
+        await validate(plainToInstance(Dto, { [field]: 'x' }), {
+          whitelist: true,
+          forbidNonWhitelisted: true,
+        })
+      ).filter((error) => error.property === field);
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0].constraints).toHaveProperty('whitelistValidation');
     },
   );
 });

@@ -10,7 +10,9 @@ import {
   APPROVER,
   INVOICE_A,
   INVOICE_B,
+  OTHER_SCHOOL,
   PREPARER,
+  SCHOOL,
   SETTLEMENT,
   TENANT,
   ledgerStore,
@@ -154,6 +156,7 @@ describe('FR-028 ledger reversals', () => {
     await expect(
       recordProviderReversal(store.prisma as never, {
         tenantId: TENANT,
+        organizationId: SCHOOL,
         settlementId: SETTLEMENT,
         providerAccountRef: 'acct-1',
         providerEventId: 'evt-1',
@@ -173,6 +176,7 @@ describe('FR-028 ledger reversals', () => {
     });
     const evidence = mintAuthenticatedProviderReversalEvidence({
       tenantId: TENANT,
+      organizationId: SCHOOL,
       settlementId: SETTLEMENT,
       providerAccountRef: 'acct-1',
       providerEventId: 'evt-9',
@@ -191,5 +195,14 @@ describe('FR-028 ledger reversals', () => {
     await expect(recordProviderReversal(store.prisma as never, wrongAccount)).rejects.toMatchObject({
       code: 'FINANCE.PROVIDER_EVIDENCE.REQUIRED',
     });
+    // FR-001: evidence routed to another school never reaches this settlement.
+    const otherSchool = mintAuthenticatedProviderReversalEvidence({
+      ...evidence,
+      organizationId: OTHER_SCHOOL,
+      providerEventId: 'evt-11',
+    });
+    await expect(recordProviderReversal(store.prisma as never, otherSchool)).rejects.toThrow(
+      'Settlement not found',
+    );
   });
 });

@@ -30,7 +30,9 @@ import type {
 export class FinanceFeeItemService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(
+  // async: a scope or input refusal is a rejected promise, never a
+  // synchronous throw escaping the caller's await chain.
+  async create(
     tenantId: string,
     scope: ActorOrganizationScope,
     actorId: string,
@@ -51,7 +53,7 @@ export class FinanceFeeItemService {
     );
   }
 
-  supersede(
+  async supersede(
     id: string,
     tenantId: string,
     scope: ActorOrganizationScope,

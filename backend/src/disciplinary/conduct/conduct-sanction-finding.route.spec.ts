@@ -16,20 +16,26 @@ const TENANT = 'tenant-1';
 const HEARING = 'hearing-1';
 const ORG = 'org-1';
 
-function sanctionData(overrides: Record<string, unknown> = {}) {
+// FR-020: the service takes the server-derived actor (the executor, a
+// tenant-wide admin here) and the named approval separately from the body.
+const EXECUTOR = { tenantId: TENANT, actorId: 'executor-1' };
+const APPROVAL = { approvalReference: 'approval-7', approverId: 'approver-1' };
+
+function sanctionData(overrides: Record<string, string | undefined> = {}) {
   return {
-    tenant_id: TENANT,
     incident_id: 'incident-1',
     student_id: 'student-1',
     hearing_id: HEARING,
     sanction_type: 'suspension',
-    start_date: new Date('2026-11-12T00:00:00Z'),
-    approval_reference: 'approval-7',
-    approved_by: 'approver-1',
-    imposed_by: 'executor-1',
+    start_date: '2026-11-12',
     ...overrides,
   };
 }
+
+const createSanction = (
+  service: DisciplinaryHearingsService,
+  overrides: Record<string, string | undefined> = {},
+) => service.createSanction(EXECUTOR, sanctionData(overrides), APPROVAL);
 
 function prismaWith(opts: {
   hearing?: object | null;
@@ -43,7 +49,18 @@ function prismaWith(opts: {
   /** Policy in force for the school; null means none is configured. */
   policy?: object | null;
 }) {
-  return {
+  const prisma = {
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    $transaction: jest.fn(),
+    // FR-017: no receipts, no safeguarding escalation on this case.
+    conduct_hearing_receipts: { findMany: jest.fn().mockResolvedValue([]) },
+    conduct_allegations: { findFirst: jest.fn().mockResolvedValue(null) },
+    conduct_protective_measures: { findFirst: jest.fn() },
     // FR-007 / FR-015: the policy in force names the permitted sanction types.
     conduct_policy_versions: {
       findFirst: jest
@@ -68,7 +85,9 @@ function prismaWith(opts: {
       findFirst: jest.fn().mockResolvedValue(opts.decision ?? null),
     },
     behavior_incidents: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'incident-1' }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'incident-1', student_id: 'student-1' }),
     },
     students: {
       findFirst: jest
@@ -101,6 +120,10 @@ function prismaWith(opts: {
       create: jest.fn().mockResolvedValue({ id: 'sanction-1' }),
     },
   };
+  prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) =>
+    cb(prisma),
+  );
+  return prisma;
 }
 
 async function build(prisma: object): Promise<DisciplinaryHearingsService> {
@@ -120,7 +143,7 @@ describe('US-60.5 / FR-012 sanction applies only to a valid, unstayed finding', 
     });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toThrow(
+    await expect(createSanction(service)).rejects.toThrow(
       UnprocessableEntityException,
     );
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -132,7 +155,7 @@ describe('US-60.5 / FR-012 sanction applies only to a valid, unstayed finding', 
     });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toThrow(
+    await expect(createSanction(service)).rejects.toThrow(
       UnprocessableEntityException,
     );
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -145,7 +168,7 @@ describe('US-60.5 / FR-012 sanction applies only to a valid, unstayed finding', 
     });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toThrow(
+    await expect(createSanction(service)).rejects.toThrow(
       UnprocessableEntityException,
     );
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -155,7 +178,7 @@ describe('US-60.5 / FR-012 sanction applies only to a valid, unstayed finding', 
     const prisma = prismaWith({ appeals: [{ id: 'appeal-1' }], decisions: [] });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toThrow(
+    await expect(createSanction(service)).rejects.toThrow(
       UnprocessableEntityException,
     );
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -168,7 +191,7 @@ describe('US-60.5 / FR-012 sanction applies only to a valid, unstayed finding', 
     });
     const service = await build(prisma);
 
-    await service.createSanction(sanctionData());
+    await createSanction(service);
 
     expect(prisma.disciplinary_sanctions.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -184,9 +207,7 @@ describe('US-60.5 / FR-012 sanction applies only to a valid, unstayed finding', 
     prisma.disciplinary_hearings.findFirst.mockResolvedValueOnce(null);
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(createSanction(service)).rejects.toThrow(NotFoundException);
     expect(prisma.conduct_appeals.findMany).not.toHaveBeenCalled();
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
   });
@@ -198,7 +219,7 @@ describe('US-60.5 / FR-007 fail closed: a sanction needs a finding', () => {
     const service = await build(prisma);
 
     await expect(
-      service.createSanction(sanctionData({ hearing_id: undefined })),
+      createSanction(service, { hearing_id: undefined }),
     ).rejects.toThrow(UnprocessableEntityException);
     expect(prisma.disciplinary_hearings.findFirst).not.toHaveBeenCalled();
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -208,9 +229,9 @@ describe('US-60.5 / FR-007 fail closed: a sanction needs a finding', () => {
     const prisma = prismaWith({});
     const service = await build(prisma);
 
-    await expect(
-      service.createSanction(sanctionData({ hearing_id: '  ' })),
-    ).rejects.toThrow(UnprocessableEntityException);
+    await expect(createSanction(service, { hearing_id: '  ' })).rejects.toThrow(
+      UnprocessableEntityException,
+    );
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
   });
 });
@@ -220,7 +241,7 @@ describe('US-60.5 / FR-012 approver must be a current, active user of the school
     const prisma = prismaWith({ approver: null });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toThrow(
+    await expect(createSanction(service)).rejects.toThrow(
       UnprocessableEntityException,
     );
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -230,7 +251,7 @@ describe('US-60.5 / FR-012 approver must be a current, active user of the school
     const prisma = prismaWith({});
     const service = await build(prisma);
 
-    await service.createSanction(sanctionData());
+    await createSanction(service);
 
     expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
       where: {
@@ -247,7 +268,7 @@ describe('US-60.5 / FR-012 approver must be a current, active user of the school
     const prisma = prismaWith({});
     const service = await build(prisma);
 
-    await service.createSanction(sanctionData());
+    await createSanction(service);
 
     const stored = prisma.disciplinary_sanctions.create.mock.calls[0][0].data;
     expect(stored.approved_by).toBe('approver-1');
@@ -260,7 +281,7 @@ describe('FR-009 / FR-012 executor must hold a current conflict check', () => {
     const prisma = prismaWith({ conflictCheck: null });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+    await expect(createSanction(service)).rejects.toMatchObject({
       response: { code: 'CONFLICT_UNDECLARED' },
     });
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -270,7 +291,7 @@ describe('FR-009 / FR-012 executor must hold a current conflict check', () => {
     const prisma = prismaWith({ conflictCheck: { conflict_declared: true } });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+    await expect(createSanction(service)).rejects.toMatchObject({
       response: { code: 'CONFLICT_DECLARED' },
     });
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -280,7 +301,7 @@ describe('FR-009 / FR-012 executor must hold a current conflict check', () => {
     const prisma = prismaWith({});
     const service = await build(prisma);
 
-    await service.createSanction(sanctionData());
+    await createSanction(service);
 
     expect(prisma.conduct_conflict_checks.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -298,7 +319,7 @@ describe('FR-009 / FR-012 executor must hold a current conflict check', () => {
     const prisma = prismaWith({ decision: { id: 'dec-1' } });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+    await expect(createSanction(service)).rejects.toMatchObject({
       response: { code: 'SEPARATION_VIOLATION' },
     });
     expect(
@@ -321,7 +342,7 @@ describe('FR-007 / FR-015 / US-60.7 a sanction type must be permitted by the sch
     const prisma = prismaWith({ policy: null });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+    await expect(createSanction(service)).rejects.toMatchObject({
       response: {
         code: 'POLICY_MISSING',
         message: 'Conduct policy does not decide: allowedOutcomeTypes',
@@ -334,7 +355,7 @@ describe('FR-007 / FR-015 / US-60.7 a sanction type must be permitted by the sch
     const prisma = prismaWith({ policy: { allowed_outcome_types: [] } });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+    await expect(createSanction(service)).rejects.toMatchObject({
       response: { code: 'POLICY_MISSING' },
     });
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -346,12 +367,12 @@ describe('FR-007 / FR-015 / US-60.7 a sanction type must be permitted by the sch
     });
     const service = await build(prisma);
 
-    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+    await expect(createSanction(service)).rejects.toMatchObject({
       response: { code: 'OUTCOME_NOT_PERMITTED' },
     });
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
 
-    await service.createSanction(sanctionData({ sanction_type: 'detention' }));
+    await createSanction(service, { sanction_type: 'detention' });
     expect(prisma.disciplinary_sanctions.create).toHaveBeenCalledTimes(1);
   });
 
@@ -359,7 +380,7 @@ describe('FR-007 / FR-015 / US-60.7 a sanction type must be permitted by the sch
     const prisma = prismaWith({});
     const service = await build(prisma);
 
-    await service.createSanction(sanctionData());
+    await createSanction(service);
 
     expect(prisma.conduct_policy_versions.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({

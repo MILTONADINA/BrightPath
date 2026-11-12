@@ -10,6 +10,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AttendancePolicyService } from './attendance-policy.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { WorkflowTransitionService } from '../common/workflow-contract/workflow-transition.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
 import { policyConfigurationPlain } from './attendance-policy.helper';
@@ -70,6 +71,12 @@ describe('FR-011 attendance policy is one published version', () => {
     attendance_sessions: { update: jest.fn(), updateMany: jest.fn() },
     attendance_commits: { update: jest.fn(), updateMany: jest.fn() },
     $executeRaw: jest.fn(),
+    // Feature 94 (US-94.3): publish and its TransitionRecord share one transaction.
+    transition_records: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: 'transition-record-1' }),
+    },
+    $transaction: jest.fn(),
   };
   let service: AttendancePolicyService;
 
@@ -79,8 +86,12 @@ describe('FR-011 attendance policy is one published version', () => {
       providers: [
         AttendancePolicyService,
         { provide: PrismaService, useValue: prisma },
+        WorkflowTransitionService,
       ],
     }).compile();
+    prisma.$transaction.mockImplementation(
+      (fn: (tx: typeof prisma) => Promise<unknown>) => fn(prisma),
+    );
     service = module.get(AttendancePolicyService);
     (resolveAttendanceScope as jest.Mock).mockResolvedValue({
       tenantId: TENANT,

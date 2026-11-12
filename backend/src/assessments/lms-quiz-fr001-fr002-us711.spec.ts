@@ -124,8 +124,11 @@ describe('FR-001 / US-71.1 quiz anchor', () => {
       title: 'Quiz 1', assessment_category_version: 'cat/v1' };
     prisma.lms_quizzes.findFirst.mockResolvedValue(stored);
     await expect(service(prisma, X, 1).create(USER, anchored)).resolves.toMatchObject({ id: 'quiz-1' });
+    // A reused intent with different content answers the shared registered
+    // idempotency-reuse code (feature 71 FR-001, intentReused()).
     await expect(service(prisma, X, 1).create(USER, { ...anchored, title: 'Other' })).rejects.toMatchObject({
-      code: ErrorCode.QUIZ_INTENT_CONFLICT,
+      status: 409,
+      response: { code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST },
     });
     expect(prisma.lms_quizzes.create).not.toHaveBeenCalled();
   });

@@ -72,9 +72,19 @@ describe('configureApp — shared bootstrap across both entries', () => {
       expect(fake.useGlobalPipes).toHaveBeenCalledWith(
         expect.any(ValidationPipe),
       );
-      // helmet + no-store cache-control + video webhook raw + per-route body
-      // cap (feature 79 FR-015) + express.json + express.urlencoded
-      expect(fake.use).toHaveBeenCalledTimes(6);
+      // helmet + no-store cache-control + provider-callback raw (feature 55
+      // FR-002) + payment-provider raw (feature 19 FR-023) + video webhook raw
+      // (feature 72 FR-003) + per-route body cap (feature 79 FR-015) +
+      // express.json + express.urlencoded
+      expect(fake.use).toHaveBeenCalledTimes(8);
+      // Each signed-callback prefix keeps its exact raw bytes: mounted on its
+      // own path, before the global JSON parser.
+      const mounts = fake.use.mock.calls.map((call: unknown[]) => call[0]);
+      expect(mounts.slice(2, 5)).toEqual([
+        '/api/v1/integrations/callbacks',
+        '/api/v1/payments/providers',
+        '/api/v1/integrations/video/webhooks',
+      ]);
       expect(fake.trustProxySet).toHaveBeenCalledWith('trust proxy', 1);
     }
     expect(server.use.mock.calls.length).toBe(serverless.use.mock.calls.length);

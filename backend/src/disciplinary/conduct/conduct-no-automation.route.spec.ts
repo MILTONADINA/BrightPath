@@ -196,12 +196,21 @@ describe('FR-016 no automatic conduct effect (route level)', () => {
         requestFor('tenant-1', 'user-1'),
       );
       expect(createSanction).toHaveBeenCalledTimes(1);
-      const persisted = createSanction.mock.calls[0][0];
-      // Validated and persisted, not discarded: the column carries the reference.
-      expect(persisted.approval_reference).toBe('approval-7');
-      expect(persisted.approved_by).toBe(APPROVER_ID);
-      expect(persisted.imposed_by).toBe('user-1');
-      expect(persisted.tenant_id).toBe('tenant-1');
+      // FR-020: the service receives the server-derived actor (tenant +
+      // executor), the sanction fields and the named approval separately; the
+      // service writes approval_reference / approved_by / imposed_by from them
+      // (row composition: disciplinary-hearings.service.spec).
+      const [actor, sanction, approval] = createSanction.mock.calls[0];
+      expect(actor).toEqual({ tenantId: 'tenant-1', actorId: 'user-1' });
+      // Validated and passed on, not discarded.
+      expect(approval).toEqual({
+        approvalReference: 'approval-7',
+        approverId: APPROVER_ID,
+      });
+      // The body cannot smuggle the approval or tenant into the row itself.
+      expect(sanction).not.toHaveProperty('approval_reference');
+      expect(sanction).not.toHaveProperty('approver_user_id');
+      expect(sanction).not.toHaveProperty('tenant_id');
     });
   });
 });

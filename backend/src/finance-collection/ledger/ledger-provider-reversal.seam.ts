@@ -28,6 +28,8 @@ import {
  */
 export interface AuthenticatedProviderReversalEvidence {
   readonly tenantId: string;
+  /** School the admitted merchant account routes to (FR-001 leaf scope). */
+  readonly organizationId: string;
   readonly settlementId: string;
   readonly providerAccountRef: string;
   readonly providerEventId: string;
@@ -108,7 +110,11 @@ export async function recordProviderReversal(
     return await prisma.$transaction(async (tx) => {
       await lockFinanceTenantWriter(tx, evidence.tenantId);
       const replay = await tx.ledger_adjustments.findFirst({
-        where: { tenant_id: evidence.tenantId, intent_id: intentId },
+        where: {
+          tenant_id: evidence.tenantId,
+          organization_id: evidence.organizationId,
+          intent_id: intentId,
+        },
       });
       if (replay) {
         assertSameIntent(replay.semantic_digest, digest);
@@ -117,7 +123,7 @@ export async function recordProviderReversal(
       const settlement = await loadLedgerSettlement(tx, {
         tenantId: evidence.tenantId,
         settlementId: evidence.settlementId,
-        scope: { tenantWide: true, organizationIds: [] },
+        scope: { tenantWide: false, organizationIds: [evidence.organizationId] },
       });
       if (
         settlement.origin !== 'provider' ||

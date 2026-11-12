@@ -58,7 +58,15 @@ describe('queue durable-result edge contracts', () => {
           status: 'completed',
           payload: null,
           last_error: null,
+          organization_id: null,
         }),
+      },
+      // FR-011: the caller holds a tenant-wide jobs.report_result.read row, so
+      // the request reaches the persisted job and its missing class scope.
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
       },
     } as unknown as PrismaService;
     await expect(

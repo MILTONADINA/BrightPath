@@ -83,7 +83,11 @@ function table(rows: Row[]) {
         decision_intent_id: null,
         decision_digest: null,
         ...data,
-        amount: new Prisma.Decimal(data.amount as Prisma.Decimal.Value),
+        // Money tables carry an exact amount; an amount-less fact table
+        // (e.g. finance_payment_dispute_events) stores none.
+        ...(data.amount === undefined
+          ? {}
+          : { amount: new Prisma.Decimal(data.amount as Prisma.Decimal.Value) }),
       };
       const dup = rows.find(
         (r) =>

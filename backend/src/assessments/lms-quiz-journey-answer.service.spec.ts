@@ -54,13 +54,14 @@ const save = (sequence: number, extra: Record<string, unknown> = {}) => ({
 
 describe('FR-002 durable, sequence-checked answers and idempotent submission', () => {
   it('FR-002: accepts the next sequence before the deadline and records client time as evidence only', async () => {
-    const { answers, p, state } = setup();
+    const attempt = attemptRow();
+    const { answers, p, state } = setup(attempt);
     const ack = await answers.save(LEARNER_USER, ATTEMPT, Q1, save(4, { client_elapsed_ms: 999_999_999 }), SCOPE, TENANT);
     expect(ack.outcome).toBe('saved');
     expect(p.answers.save).toHaveBeenCalledTimes(1);
     expect(state().last_sequence).toBe(4);
     // The skewed client value changed nothing about the deadline.
-    expect(ack.deadline_at).toBe((attemptRow().server_deadline_at as Date).toISOString());
+    expect(ack.deadline_at).toBe((attempt.server_deadline_at as Date).toISOString());
   });
 
   it('FR-002: a replayed sequence returns the stored outcome; a different body under it conflicts', async () => {

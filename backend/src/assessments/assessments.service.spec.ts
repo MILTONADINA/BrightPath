@@ -1674,8 +1674,10 @@ describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
         expect.objectContaining({ learner_id: 'learner-2', organization_id: quiz.SCHOOL }),
       ],
     });
-    const created = ok.tx.lms_quiz_publications.create.mock.calls[0][0].data as Record<string, unknown>;
-    ok.tx.lms_quiz_publications.findFirst.mockResolvedValueOnce({ ...quiz.publicationRow(), ...created, id: 'pub-1' });
+    // The replay reads back the STORED row (same id and created_at), not a
+    // freshly-built fixture whose clock differs by a millisecond.
+    const stored = (await ok.tx.lms_quiz_publications.create.mock.results[0].value) as Record<string, unknown>;
+    ok.tx.lms_quiz_publications.findFirst.mockResolvedValueOnce(stored);
     const replay = await ok.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT);
     expect(replay).toEqual(published);
     expect(ok.tx.lms_quiz_publications.create).toHaveBeenCalledTimes(1);

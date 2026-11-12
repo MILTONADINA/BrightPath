@@ -164,7 +164,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
   it('filters the grade-write parent lock', async () => {
     const queryRaw = jest
       .fn()
-      .mockResolvedValue([{ id: 'a1', status: 'draft', max_marks: 100 }]);
+      .mockResolvedValue([{ id: 'a1', status: 'draft', max_marks: 100, max_marks_exact: '100' }]);
     await assertAssessmentsAcceptGradeWrites(
       { $queryRaw: queryRaw } as Prisma.TransactionClient,
       't1',

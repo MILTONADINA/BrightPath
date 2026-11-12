@@ -22,20 +22,64 @@ interface Row {
 describe('JobDrainService', () => {
   let service: JobDrainService;
 
+  // FR-002 / US-95.1: the drain claims through compare-and-set leases. The
+  // test double routes each raw statement by its SQL shape:
+  //   - the due-row scan (SELECT ... FOR UPDATE SKIP LOCKED) reads `queryRaw`,
+  //     the rows the test makes claimable;
+  //   - the lease UPDATE ... RETURNING returns those rows with a fresh lease
+  //     (recorded on `claimUpdate`);
+  //   - the per-write lease check (assertLeaseInTx) finds the live lease.
   const queryRaw = jest.fn();
+  const claimUpdate = jest.fn();
   const executeRaw = jest.fn();
   const update = jest.fn();
   const count = jest.fn();
   const reclaimOrphaned = jest.fn(); // JobReaperService collaborator
+  let scanned: Row[] = [];
+
+  const txQueryRaw = jest.fn(async (q: { sql: string }): Promise<unknown> => {
+    if (q.sql.includes('SELECT id, tenant_id')) {
+      scanned = ((await queryRaw()) as Row[] | undefined) ?? [];
+      return scanned.map((r) => ({ id: r.id, tenant_id: r.tenant_id ?? null }));
+    }
+    if (q.sql.includes('RETURNING id, queue')) {
+      claimUpdate();
+      return scanned.map((r) => ({
+        tenant_id: null,
+        organization_id: null,
+        actor_user_id: null,
+        effect_id: `effect-${r.id}`,
+        schedule_run_id: null,
+        lease_token: `lease-${r.id}`,
+        lease_expires_at: new Date(Date.now() + 60_000),
+        ...r,
+      }));
+    }
+    // assertLeaseInTx: the claimant still holds its lease.
+    return [{ id: 'held' }];
+  });
 
   // $transaction(cb) immediately runs cb with a tx exposing the raw helpers.
   const transaction = jest.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
-    cb({ $queryRaw: queryRaw, $executeRaw: executeRaw }),
+    cb({
+      $queryRaw: txQueryRaw,
+      $executeRaw: executeRaw,
+      job_queue: { update },
+    }),
   );
 
   const mockPrisma = {
     // FR-011 archive gate: no lifecycle transition => tenant not archived.
     tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    // FR-009: no versioned `job-drain` policy row => pre-feature drain behaviour.
+    job_schedule_policies: { findFirst: jest.fn().mockResolvedValue(null) },
+    // FR-004 gate recheck: the tenant exists and its entitlement is open.
+    tenants: { findFirst: jest.fn().mockResolvedValue({ id: 'tenant-1' }) },
+    tenant_subscription: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ status: 'active', current_period_end: null }),
+    },
     $transaction: transaction,
     job_queue: { update, count },
   };
@@ -91,7 +135,7 @@ describe('JobDrainService', () => {
   it('returns zeros and skips work when nothing is pending', async () => {
     queryRaw.mockResolvedValue([]);
     const result = await service.drain();
-    expect(result).toEqual({ processed: 0, failed: 0, remaining: 0 });
+    expect(result).toEqual({ processed: 0, failed: 0, remaining: 0, blocked: 0 });
     expect(executeRaw).not.toHaveBeenCalled();
     expect(email.process).not.toHaveBeenCalled();
   });
@@ -102,8 +146,8 @@ describe('JobDrainService', () => {
 
     const result = await service.drain();
 
-    // claim flips status to processing (executeRaw) inside the tx
-    expect(executeRaw).toHaveBeenCalledTimes(1);
+    // claim leases the row (one UPDATE ... RETURNING) inside the tx
+    expect(claimUpdate).toHaveBeenCalledTimes(1);
     // dispatched with a shim {id,name,data}
     expect(email.process).toHaveBeenCalledWith({
       id: 'job-1',
@@ -159,7 +203,7 @@ describe('JobDrainService', () => {
         payload: { ...payload, result: delivery },
       }),
     });
-    expect(result).toEqual({ processed: 1, failed: 0, remaining: 0 });
+    expect(result).toEqual({ processed: 1, failed: 0, remaining: 0, blocked: 0 });
   });
 
   it('preserves a genuinely empty report job as a completed zero-result manifest', async () => {
@@ -217,7 +261,7 @@ describe('JobDrainService', () => {
         payload: { ...payload, result: processorResult },
       }),
     });
-    expect(result).toEqual({ processed: 1, failed: 0, remaining: 0 });
+    expect(result).toEqual({ processed: 1, failed: 0, remaining: 0, blocked: 0 });
   });
 
   it('does not complete a bulk report job when URL signing rejects', async () => {
@@ -247,7 +291,7 @@ describe('JobDrainService', () => {
         last_error: 'report-card signing failed R101',
       }),
     });
-    expect(result).toEqual({ processed: 0, failed: 0, remaining: 0 });
+    expect(result).toEqual({ processed: 0, failed: 0, remaining: 0, blocked: 0 });
   });
 
   it('routes each queue to its processor', async () => {
@@ -426,7 +470,7 @@ describe('JobDrainService', () => {
     expect(
       update.mock.calls.some((call) => call[0].data.status === 'pending'),
     ).toBe(false);
-    expect(result).toEqual({ processed: 0, failed: 1, remaining: 0 });
+    expect(result).toEqual({ processed: 0, failed: 1, remaining: 0, blocked: 0 });
   });
 
   it('reports remaining pending count from the table', async () => {
@@ -450,7 +494,7 @@ describe('JobDrainService', () => {
       const result = await service.drain();
 
       expect(reclaimOrphaned).toHaveBeenCalledTimes(1);
-      expect(result).toEqual({ processed: 0, failed: 0, remaining: 0 });
+      expect(result).toEqual({ processed: 0, failed: 0, remaining: 0, blocked: 0 });
     });
 
     it('runs the reaper even on a normal drain with no orphans', async () => {

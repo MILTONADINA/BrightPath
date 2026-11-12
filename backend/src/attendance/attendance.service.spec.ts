@@ -137,12 +137,17 @@ describe('AttendanceService', () => {
     },
     $transaction: jest.fn(),
   };
-  mockPrismaService.$transaction.mockImplementation(
-    (work: (tx: unknown) => unknown) =>
-      Promise.resolve(work(mockPrismaService)),
-  );
+  const defaultTransaction = (work: (tx: unknown) => unknown) =>
+    Promise.resolve(work(mockPrismaService));
+  mockPrismaService.$transaction.mockImplementation(defaultTransaction);
+  // Several specs swap a whole delegate (or $transaction) for their own case;
+  // restore the shared defaults before every test so no swap leaks into a
+  // later spec (the FR-014 projection reads policy + counts via $transaction).
+  const pristineDelegates = { ...mockPrismaService };
 
   beforeEach(async () => {
+    Object.assign(mockPrismaService, pristineDelegates);
+    mockPrismaService.$transaction.mockImplementation(defaultTransaction);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AttendanceService,

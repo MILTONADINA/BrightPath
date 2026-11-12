@@ -56,8 +56,14 @@ describe('JobReaperService', () => {
     expect(queryRaw).toHaveBeenCalledTimes(1);
     expect(reclaimed).toBe(2);
     const sql = queryRaw.mock.calls[0][0] as { strings: string[] };
-    expect(sql.strings.join('')).toContain("WHERE status = 'processing'");
-    expect(sql.strings.join('')).not.toContain("status = 'dispatching'");
+    // FR-003 (feature 95): expired leases in processing AND dispatching are
+    // reclaimed, but a dispatching row is never re-run: it stays dispatching
+    // and is marked indeterminate for reconciliation by effect id.
+    const text = sql.strings.join('');
+    expect(text).toContain("WHERE status IN ('processing', 'dispatching')");
+    expect(text).toContain("WHEN j.status = 'dispatching' THEN 'dispatching'");
+    expect(text).toContain("WHEN j.status = 'dispatching' THEN 'indeterminate'");
+    expect(text).not.toMatch(/dispatching'\s+THEN 'pending'/);
   });
 
   it('returns 0 and raises no alert when there are no orphaned jobs', async () => {
@@ -89,7 +95,8 @@ describe('JobReaperService', () => {
       Error,
       Record<string, unknown>,
     ];
-    expect(ctx.last_error).toContain('orphaned');
+    // FR-003: the reclaim reason is the lease-expiry error class.
+    expect(ctx.last_error).toBe('JOB.LEASE.EXPIRED');
   });
 
   it('passes a cutoff ~15 minutes in the past as the query parameter', async () => {

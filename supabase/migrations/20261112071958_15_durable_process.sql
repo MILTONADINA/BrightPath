@@ -683,4 +683,196 @@ REVOKE ALL ON public.file_cleanup_attempts FROM service_role;
 GRANT SELECT, INSERT, UPDATE ON public.file_attachments TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.file_cleanup_attempts TO service_role;
 
+-- ====================================================================
+-- Section: g1-audit-jobs
+-- ====================================================================
+-- Feature 15 (BPA-DURABLE-PROCESS) FR-002 BP-AUDIT-INTEGRITY-001,
+-- FR-003 BP-AUDIT-WRITE-001, FR-005 BP-DURABLE-JOB-EFFECT-001; US-15.1, US-15.2.
+--
+-- Expand step (1) of the feature-15 rollout: add audit_facts and
+-- audit_preattempts, and the feature-95-owned lease columns on job_queue.
+-- Legacy audit_logs is untouched and stays readable; legacy rows are never
+-- promoted into the chain (they remain LEGACY_UNCHAINED by construction).
+--
+-- Preconditions: public.tenants, public.organizations (tenant_id, id) unique
+-- key, public.job_queue exist.
+-- Validation: SELECT count(*) FROM public.audit_facts;  -- 0 after apply
+--   and \d public.job_queue shows lease_token, lease_expires_at, effect_id.
+-- Restore path: the tables are additive and dormant until code writes them;
+--   rollback = redeploy the prior artifact. Dropping them is a reviewed,
+--   separate contract migration (audit facts are retained evidence).
+-- ---------------------------------------------------------------------------
+-- audit_facts: append-only, per-tenant sequenced, hash-chained.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.audit_facts (
+  audit_event_id          uuid         NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+  tenant_id               uuid         NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  -- ADR-006 leaf school; NULL only for a tenant-level fact, never a wildcard.
+  organization_id         uuid,
+  sequence                bigint       NOT NULL CHECK (sequence >= 1),
+  fact_class              varchar(32)  NOT NULL CHECK (fact_class IN (
+    'MUTATION', 'READ', 'DISCLOSURE', 'EFFECT_PREATTEMPT', 'EFFECT_OUTCOME',
+    'ACCESS_AUDIT', 'CORRECTION')),
+  catalogue_operation_id  varchar(128) NOT NULL,
+  intent_id               varchar(128),
+  outcome_version         integer      NOT NULL DEFAULT 1 CHECK (outcome_version >= 1),
+  principal_type          varchar(32)  NOT NULL CHECK (principal_type IN ('USER', 'SERVICE', 'OPERATOR', 'SYSTEM')),
+  principal_id            varchar(128),
+  decision                varchar(16)  NOT NULL CHECK (decision IN ('ALLOWED', 'DENIED')),
+  reason_category         varchar(64)  NOT NULL,
+  purpose                 varchar(64),
+  policy_version          varchar(64),
+  target_ref              varchar(256),
+  corrects_id             uuid,
+  occurred_at             timestamptz  NOT NULL DEFAULT now(),
+  prev_hash               char(64)     NOT NULL CHECK (prev_hash ~ '^[0-9a-f]{64}$'),
+  hash                    char(64)     NOT NULL CHECK (hash ~ '^[0-9a-f]{64}$'),
+  CONSTRAINT audit_facts_tenant_sequence_key UNIQUE (tenant_id, sequence),
+  CONSTRAINT audit_facts_tenant_event_key UNIQUE (tenant_id, audit_event_id),
+  CONSTRAINT audit_facts_organization_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT,
+  -- Correction = a new fact linked to an original of the SAME tenant.
+  CONSTRAINT audit_facts_corrects_fk FOREIGN KEY (tenant_id, corrects_id)
+    REFERENCES public.audit_facts (tenant_id, audit_event_id) ON DELETE RESTRICT,
+  CONSTRAINT audit_facts_correction_link_chk CHECK (
+    (fact_class = 'CORRECTION') = (corrects_id IS NOT NULL))
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_facts_tenant_org_seq
+  ON public.audit_facts (tenant_id, organization_id, sequence DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_facts_tenant_occurred
+  ON public.audit_facts (tenant_id, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_facts_tenant_intent
+  ON public.audit_facts (tenant_id, intent_id);
+
+-- Append-only guard: no UPDATE, DELETE or TRUNCATE, for any role (including
+-- the backend's service_role, which bypasses RLS but not triggers).
+CREATE OR REPLACE FUNCTION public.bp_audit_facts_append_only_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  RAISE EXCEPTION 'audit.facts_append_only'
+    USING ERRCODE = 'check_violation';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS audit_facts_append_only ON public.audit_facts;
+CREATE TRIGGER audit_facts_append_only
+  BEFORE UPDATE OR DELETE ON public.audit_facts
+  FOR EACH ROW EXECUTE FUNCTION public.bp_audit_facts_append_only_guard();
+
+DROP TRIGGER IF EXISTS audit_facts_no_truncate ON public.audit_facts;
+CREATE TRIGGER audit_facts_no_truncate
+  BEFORE TRUNCATE ON public.audit_facts
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_audit_facts_append_only_guard();
+
+ALTER TABLE public.audit_facts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS audit_facts_deny_direct ON public.audit_facts;
+CREATE POLICY audit_facts_deny_direct ON public.audit_facts
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
+REVOKE ALL ON TABLE public.audit_facts FROM anon, authenticated;
+-- No UPDATE/DELETE/TRUNCATE grant for the backend either: insert and read only.
+REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.audit_facts FROM service_role;
+GRANT SELECT, INSERT ON TABLE public.audit_facts TO service_role;
+
+-- ---------------------------------------------------------------------------
+-- audit_preattempts: durable pre-attempt fact before an external effect.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.audit_preattempts (
+  id               uuid         NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+  tenant_id        uuid         NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  organization_id  uuid,
+  effect_id        uuid         NOT NULL,
+  intent_id        varchar(128) NOT NULL,
+  operation        varchar(128) NOT NULL,
+  -- No ROLLED_BACK state exists: rollback of an external effect is never fabricated.
+  state            varchar(24)  NOT NULL DEFAULT 'PENDING'
+    CHECK (state IN ('PENDING', 'SUCCEEDED', 'FAILED', 'INDETERMINATE')),
+  provider_ref     varchar(256),
+  created_at       timestamptz  NOT NULL DEFAULT now(),
+  updated_at       timestamptz  NOT NULL DEFAULT now(),
+  reconciled_at    timestamptz,
+  CONSTRAINT audit_preattempts_effect_key UNIQUE (effect_id),
+  CONSTRAINT audit_preattempts_organization_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_preattempts_scope_state
+  ON public.audit_preattempts (tenant_id, organization_id, state);
+
+-- Identity is immutable and the only allowed state edges are
+-- PENDING -> {SUCCEEDED, FAILED, INDETERMINATE} and INDETERMINATE ->
+-- {SUCCEEDED, FAILED}; terminal states never change; rows are never deleted.
+CREATE OR REPLACE FUNCTION public.bp_audit_preattempts_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' OR TG_OP = 'TRUNCATE' THEN
+    RAISE EXCEPTION 'audit.preattempt_retained' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
+     OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
+     OR NEW.effect_id IS DISTINCT FROM OLD.effect_id
+     OR NEW.intent_id IS DISTINCT FROM OLD.intent_id
+     OR NEW.operation IS DISTINCT FROM OLD.operation
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'audit.preattempt_identity_immutable' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.state IS DISTINCT FROM OLD.state AND NOT (
+       (OLD.state = 'PENDING' AND NEW.state IN ('SUCCEEDED', 'FAILED', 'INDETERMINATE'))
+    OR (OLD.state = 'INDETERMINATE' AND NEW.state IN ('SUCCEEDED', 'FAILED'))) THEN
+    RAISE EXCEPTION 'audit.preattempt_forbidden_edge' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS audit_preattempts_guard ON public.audit_preattempts;
+CREATE TRIGGER audit_preattempts_guard
+  BEFORE UPDATE OR DELETE ON public.audit_preattempts
+  FOR EACH ROW EXECUTE FUNCTION public.bp_audit_preattempts_guard();
+
+DROP TRIGGER IF EXISTS audit_preattempts_no_truncate ON public.audit_preattempts;
+CREATE TRIGGER audit_preattempts_no_truncate
+  BEFORE TRUNCATE ON public.audit_preattempts
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_audit_preattempts_guard();
+
+ALTER TABLE public.audit_preattempts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS audit_preattempts_deny_direct ON public.audit_preattempts;
+CREATE POLICY audit_preattempts_deny_direct ON public.audit_preattempts
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
+REVOKE ALL ON TABLE public.audit_preattempts FROM anon, authenticated;
+REVOKE DELETE, TRUNCATE ON TABLE public.audit_preattempts FROM service_role;
+
+-- ---------------------------------------------------------------------------
+-- job_queue: lease / fencing / effect identity (column names owned by
+-- feature 95; IF NOT EXISTS so either feature's migration may land first).
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS lease_token uuid;
+ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS lease_expires_at timestamptz;
+ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS claimed_by text;
+ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS effect_id uuid;
+ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS organization_id uuid;
+
+CREATE INDEX IF NOT EXISTS idx_job_queue_status_lease_expires
+  ON public.job_queue (status, lease_expires_at);
+CREATE INDEX IF NOT EXISTS idx_job_queue_effect_id
+  ON public.job_queue (effect_id);
+
+-- job_queue already has RLS enabled and job_queue_deny_direct
+-- (20261018040100); restated statically so this migration is self-contained.
+ALTER TABLE public.job_queue ENABLE ROW LEVEL SECURITY;
+
 COMMIT;

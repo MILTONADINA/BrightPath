@@ -16,6 +16,7 @@ import {
   ApiBadRequestResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { AuditService } from './audit.service';
@@ -31,10 +32,17 @@ import { CrossTenantResourceTarget } from '../auth/cross-tenant-resource-target.
 import { normalizeRole } from '../auth/app-roles';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
+import { DomainException, ErrorCode } from '../common/errors';
+import {
+  DURABLE_PROCESS_AUDIT_CAPABILITIES,
+  holdsDurableProcessAuditCapability,
+} from '../common/capabilities/durable-process-audit.capabilities';
 
 /**
- * Write endpoint for client-recorded audit entries (e.g. "void invoice",
- * "suspend school" performed from the admin portal). Reads of audit logs live
+ * Legacy write endpoint for client-reported entries (e.g. "void invoice",
+ * "suspend school" from the admin portal) — DISABLED by feature 15 FR-002
+ * until a catalogued client-telemetry class is granted; it never writes
+ * audit_facts. Reads of audit logs live
  * in SettingsAdminController / SecurityController. tenant_id and user_id are
  * always taken from the authenticated caller's JWT, never the request body.
  */
@@ -64,7 +72,26 @@ export class AuditController {
     description: 'The persisted audit_logs row for the client-reported entry.',
     type: AuditLogRecordResponseDto,
   })
-  async create(@Body() dto: CreateAuditLogDto, @Req() req: Request) {
+  @ApiNotFoundResponse({
+    description:
+      'RELEASE.OPERATION.DISABLED: client telemetry is not a catalogued class yet (feature 15 FR-002)',
+  })
+  async create(
+    @Body() dto: CreateAuditLogDto,
+    @Req() req: Request & RoleScopedRequest,
+  ) {
+    // Feature 15 FR-002: never audit evidence; deny by default (OWNER-GRANT-001).
+    if (
+      !holdsDurableProcessAuditCapability(
+        DURABLE_PROCESS_AUDIT_CAPABILITIES.CLIENT_TELEMETRY_RECORD,
+        req.authorizedRoleRows ?? [],
+      )
+    ) {
+      throw new DomainException(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+        'This operation is not enabled',
+      );
+    }
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
     return this.auditService.record({
       tenantId: requireTenantId(caller?.tenant_id),
@@ -78,11 +105,7 @@ export class AuditController {
     });
   }
 
-  /**
-   * Search audit facts. Platform operator: control-plane facts only, across
-   * tenants (LB-06-F09). School administrator: their tenant and school only.
-   * The route roles admit nobody else; the service enforces the scope.
-   */
+  /** Search: operator control-plane facts (LB-06-F09) or own school; service scopes. */
   @Get()
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   // tenant_id is a declared cross-tenant resource target: the guard lets it

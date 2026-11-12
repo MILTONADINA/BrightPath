@@ -9,10 +9,15 @@ import {
   writeImportOutcome,
   type ImportOutcomeParams,
 } from './import-audit-write.helper';
-import type { AuditLogParams, AuditWriteOptions } from './audit-log.types';
+import type { AuditLogParams } from './audit-log.types';
+import {
+  persistAuditWrite,
+  type AuditDualWriteOptions,
+} from './integrity/audit-dual-write.helper';
 import { MONEY_AUDIT_RESOURCE_TYPES } from './audit-money.constants';
 
 export type { AuditLogParams, AuditWriteOptions } from './audit-log.types';
+export type { AuditDualWriteOptions } from './integrity/audit-dual-write.helper';
 
 @Injectable()
 export class AuditService {
@@ -44,14 +49,14 @@ export class AuditService {
    */
   async logAwait(
     params: AuditLogParams,
-    opts: AuditWriteOptions = {},
+    opts: AuditDualWriteOptions = {},
   ): Promise<void> {
     // INV-CONC-002 / INV-VERIFY-068: a mutation of an official record passes
     // `tx` (the row commits or rolls back with the mutation) or `failClosed`
     // (a persist failure is surfaced to the caller, never acknowledged).
-    const strict = opts.failClosed === true || opts.tx !== undefined;
-    const writer: Pick<Prisma.TransactionClient, 'audit_logs'> =
-      opts.tx ?? this.prisma;
+    // A chained fact (feature 15 dual-write) is always mandatory.
+    const strict =
+      opts.failClosed === true || opts.tx !== undefined || !!opts.fact;
     const mustSurface =
       params.action === 'READ' ||
       MONEY_AUDIT_RESOURCE_TYPES.includes(params.resourceType);
@@ -85,20 +90,7 @@ export class AuditService {
       }),
     );
     try {
-      await writer.audit_logs.create({
-        data: {
-          tenant_id: params.tenantId,
-          user_id: params.userId,
-          action: params.action,
-          resource_type: params.resourceType,
-          resource_id: params.resourceId,
-          school_id: params.schoolId,
-          changes: (params.changes ?? {}) as Prisma.InputJsonValue,
-          ip_address: params.ipAddress,
-          user_agent: params.userAgent,
-          status: 'success',
-        },
-      });
+      await persistAuditWrite(this.prisma, params, opts);
     } catch (err) {
       if (mustSurface) throw err;
       if (strict) {

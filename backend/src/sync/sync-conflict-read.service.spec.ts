@@ -1,3 +1,10 @@
+import { DomainException as F25DomainException } from '../common/errors/domain.exception';
+import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
+import {
+  classifyFiltered as f25Classify,
+  filterException as f25Filter,
+} from '../common/filters/error-envelope.fixture';
+import * as f25Policy from '../common/graph-native-offline-journeys-policy-helper';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { SyncConflictReadService } from './sync-conflict-read.service';
 
@@ -68,6 +75,24 @@ describe('SyncConflictReadService', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(gradeFindFirst).toHaveBeenCalledWith({
       where: { id: 'grade-b', tenant_id: 'tenant-a' },
+    });
+  });
+});
+
+describe('feature 25 native offline journeys anchors', () => {
+  it('primitive: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent', () => {
+    for (const code of [F25ErrorCode.SYNC_CONFLICT, F25ErrorCode.AUTH_SESSION_EXPIRED]) {
+      const failure = f25Classify(f25Filter(new F25DomainException(code, 'x')));
+      const t = f25Policy.intentTransitionAfterFailure(failure, 1, 8);
+      expect(t.delete_intent).toBe(false);
+      expect(t.preserve_work).toBe(true);
+    }
+    const timeout = f25Policy.classifyClientAnswer({ status: null }, 1024);
+    const exhausted = f25Policy.intentTransitionAfterFailure(timeout, 8, 8);
+    expect(exhausted).toMatchObject({
+      state: 'attention',
+      delete_intent: false,
+      report_success: false,
     });
   });
 });

@@ -3,6 +3,7 @@ import axios, {
   type AxiosInstance,
   type InternalAxiosRequestConfig,
 } from 'axios';
+import { guardResponseShape } from './response-shape-guard';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -39,6 +40,12 @@ export interface AuthenticatedApiClientOptions {
   createRequestId?: () => string;
   coldStartRetryDelayMs?: number;
   sleep?: (milliseconds: number) => Promise<void>;
+  /**
+   * Feature 25 FR-005: reject a 2xx answer that is not JSON (captive portal,
+   * proxy HTML, empty or truncated body) with a typed unavailable outcome.
+   * Off by default; one request may opt out with `config.expectJson = false`.
+   */
+  expectJsonResponses?: boolean;
 }
 
 function defaultRequestId(): string {
@@ -108,6 +115,7 @@ export function createAuthenticatedApiClient(
 
   client.interceptors.response.use(
     (response) => {
+      guardResponseShape(response, options.expectJsonResponses ?? false);
       const serverData: unknown = response.data;
       if (
         isRecord(serverData) &&

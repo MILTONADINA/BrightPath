@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
-import 'package:uuid/uuid.dart';
 
+import '../api/error_envelope_contract.dart';
+import 'lost_response_identity.dart';
+import 'sync_attention_state.dart';
 import 'sync_queue.dart';
 import 'sync_rate_limit_bucket.dart';
 import 'sync_retry_policy.dart';
@@ -67,23 +69,14 @@ Future<bool> handleSyncDioFailure(
     return false;
   }
   if (status == 409 && _isIndeterminateIdempotencyOutcome(error)) {
-    if (op.indeterminateReconciliation) {
-      // Even the one safe fresh-key domain reconciliation lost its outcome.
-      // Never reuse that poisoned key or silently loop; retain for review.
-      await queue.markFailed(
-        op.id,
-        'Outcome remains indeterminate after domain reconciliation',
-        permanent: true,
-      );
-      return false;
-    }
-    // The domain mutations carried by this queue use a stable entity UUID (or,
-    // for uploads, a stable storage path) and their handlers are idempotent on
-    // that identity. Rotate only the request key; the next attempt therefore
-    // returns the committed effect or applies the still-missing effect.
-    await queue.beginIndeterminateReconciliation(
-      op.id,
-      const Uuid().v4(),
+    // Feature 25 FR-009: the effect may already exist. Keep the same intent
+    // and request key (a new key is prohibited), persist the identity beside
+    // the op and hold it as attention until the authenticated status read by
+    // intent (GET /sync/native-offline/intents/:intentId) resolves it.
+    await holdIndeterminateForReconciliation(
+      queue,
+      op,
+      decodeDioFailure(error),
     );
     return false;
   }
@@ -91,7 +84,7 @@ Future<bool> handleSyncDioFailure(
     final tombstoneToken = _tombstoneToken(error);
     await queue.markConflicted(
       op.id,
-      'Server value newer — conflict auto-resolved',
+      'Server value newer — review the conflict',
       dataPatch: {
         if (tombstoneToken != null) '_tombstone_token': tombstoneToken,
       },
@@ -112,8 +105,7 @@ Future<bool> handleSyncDioFailure(
     );
     return true;
   }
-  await queue.markFailed(op.id, error.toString());
-  return false;
+  return handleTypedSyncOutcome(queue, op, decodeDioFailure(error));
 }
 
 String? _tombstoneToken(DioException error) {
@@ -171,7 +163,10 @@ bool _isPendingIdempotencyReservation(DioException error) {
 
 bool _isIndeterminateIdempotencyOutcome(DioException error) {
   final code = _errorCode(error);
-  if (code == 'IDEMPOTENCY_OUTCOME_INDETERMINATE') return true;
+  if (code == 'IDEMPOTENCY_OUTCOME_INDETERMINATE' ||
+      code == 'IDEMPOTENCY.OUTCOME.INDETERMINATE') {
+    return true;
+  }
   if (code != 'CONFLICT') return false;
   final data = error.response?.data;
   if (data is! Map) return false;

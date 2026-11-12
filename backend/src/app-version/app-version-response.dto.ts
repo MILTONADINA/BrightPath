@@ -59,6 +59,36 @@ export class VersionCheckErrorDetailDto {
     },
   })
   errors?: Record<string, unknown>;
+
+  // Feature 25 (BP-ERROR-CONTRACT-001): registry binding added beside the
+  // existing members by HttpExceptionFilter on every failure.
+  @ApiProperty({ example: 'error.validation.failed' })
+  message_key!: string;
+
+  @ApiProperty({ description: 'Support lookup id; equals X-Request-Id' })
+  correlation_id!: string;
+
+  @ApiProperty({ example: 1 })
+  envelope_version!: number;
+
+  @ApiProperty()
+  retryable!: boolean;
+
+  @ApiProperty({ example: 'after_user_action' })
+  retryability!: string;
+
+  @ApiProperty({ example: 'none' })
+  reconciliation!: string;
+
+  @ApiProperty({ example: 'show_field_errors' })
+  client_transition!: string;
+
+  @ApiPropertyOptional({
+    type: Object,
+    description: 'Registry-allowlisted safe details, e.g. { fields: [path] }',
+    example: { fields: ['platform'] },
+  })
+  details?: Record<string, unknown>;
 }
 
 /** `meta` member of the standard failure envelope (HttpExceptionFilter). */

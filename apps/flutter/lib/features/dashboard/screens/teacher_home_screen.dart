@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/time/tenant_clock_provider.dart';
+import '../../../core/ux/motion_and_targets.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../domain/dashboard_clock.dart';
 import '../providers/dashboard_profile_provider.dart';
@@ -47,13 +49,15 @@ class TeacherHomeScreen extends ConsumerWidget {
           children: [
             Text(
               name.isEmpty ? greeting : '$greeting, $name',
-              style: theme.textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             Text(
-              _formatDate(now),
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              _formatDate(context, now),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 24),
 
@@ -64,8 +68,9 @@ class TeacherHomeScreen extends ConsumerWidget {
             // Today's Schedule (from /timetables/entries).
             Text(
               "Today's Schedule",
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 12),
             const TeacherScheduleStrip(),
@@ -74,8 +79,9 @@ class TeacherHomeScreen extends ConsumerWidget {
             // Quick Actions.
             Text(
               'Quick Actions',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 12),
             Row(
@@ -105,32 +111,11 @@ class TeacherHomeScreen extends ConsumerWidget {
     );
   }
 
-  String _formatDate(DateTime d) {
-    const days = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    return '${days[d.weekday - 1]}, ${months[d.month - 1]} ${d.day}';
-  }
+  // Feature 40 FR-012: weekday, month and numerals follow the active
+  // (gate-admitted) locale rather than hard-coded English names.
+  String _formatDate(BuildContext context, DateTime d) =>
+      DateFormat.MMMMEEEEd(Localizations.localeOf(context).toLanguageTag())
+          .format(d);
 }
 
 class _QuickAction extends StatelessWidget {
@@ -146,22 +131,37 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Feature 40 FR-002: one labelled button per action, >= 48 dp, growing
+    // with text scale; the icon is decorative.
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: theme.colorScheme.primary),
-              const SizedBox(height: 4),
-              Text(label, style: theme.textTheme.bodySmall),
-            ],
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: kMinTapTarget),
+            padding: const EdgeInsetsDirectional.symmetric(
+              vertical: 16,
+              horizontal: 4,
+            ),
+            decoration: BoxDecoration(
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(icon, color: theme.colorScheme.primary),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
           ),
         ),
       ),

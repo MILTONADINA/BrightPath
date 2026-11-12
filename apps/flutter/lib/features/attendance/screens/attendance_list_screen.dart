@@ -37,9 +37,8 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
     final tenantNow = ref.watch(tenantClockProvider).now;
 
     return classesAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (e, _) => _buildErrorScaffold(),
       data: (classes) => ResponsiveBuilder(
         mobile: (_) => _MobileAttendanceView(
@@ -79,7 +78,11 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+            Icon(
+              Icons.error_outline,
+              size: 48,
+              color: Theme.of(context).colorScheme.error,
+            ),
             const SizedBox(height: 16),
             Text(context.l10n.failedLoadClasses),
             const SizedBox(height: 8),
@@ -123,8 +126,9 @@ class _MobileAttendanceView extends StatelessWidget {
           context.l10n.todayDate(
             MaterialLocalizations.of(context).formatMediumDate(date),
           ),
-          style: theme.textTheme.titleMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     );

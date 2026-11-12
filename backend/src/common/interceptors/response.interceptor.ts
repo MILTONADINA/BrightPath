@@ -3,10 +3,12 @@ import {
   NestInterceptor,
   ExecutionContext,
   CallHandler,
+  Logger,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Request, Response } from 'express';
+import { stripStatusColours } from '../ux/ux-status-semantics.helper';
 
 /**
  * Standard API Response Format
@@ -35,6 +37,8 @@ export class ResponseInterceptor<T> implements NestInterceptor<
   T,
   ApiResponse<T>
 > {
+  private readonly logger = new Logger(ResponseInterceptor.name);
+
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,
@@ -43,7 +47,13 @@ export class ResponseInterceptor<T> implements NestInterceptor<
     const response = context.switchToHttp().getResponse<Response>();
 
     return next.handle().pipe(
-      map((data: T): ApiResponse<T> => {
+      map((raw: T): ApiResponse<T> => {
+        // Feature 40 FR-001 / FR-018: the API carries semantic status values,
+        // never colours. A colour-valued status or a status-colour field is a
+        // theme leak; strip it (paths only are logged, never values) so the
+        // client themes the semantic value through its own tokens.
+        const data = this.semanticOnly(raw, request);
+
         // If data is already in the expected format, return as-is
         if (data && typeof data === 'object' && 'success' in (data as object)) {
           return data as unknown as ApiResponse<T>;
@@ -92,5 +102,23 @@ export class ResponseInterceptor<T> implements NestInterceptor<
         return apiResponse;
       }),
     );
+  }
+
+  private semanticOnly(raw: T, request: Request): T {
+    const { payload, stripped } = stripStatusColours(raw);
+    if (stripped.length > 0) {
+      const route =
+        (request as Request & { route?: { path?: string } }).route?.path ??
+        request.path;
+      this.logger.warn(
+        JSON.stringify({
+          event: 'ux_status_colour_stripped',
+          method: request.method,
+          route,
+          paths: stripped.slice(0, 20).map((s) => s.path),
+        }),
+      );
+    }
+    return payload;
   }
 }

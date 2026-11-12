@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoThemeData;
 import 'package:flutter/material.dart';
 
+import '../ux/semantic_status_tokens.dart';
 import 'brightpath_semantic_tokens.dart';
 import 'brightpath_status_colors.dart';
 
@@ -42,6 +43,10 @@ class BrightPathTheme {
       fontFamily: 'Inter',
       extensions: <ThemeExtension<dynamic>>[
         BrightPathStatusColors.fromTokens(tokens),
+        // Feature 40 FR-013: semantic status tokens for native status badges.
+        tokens.brightness == Brightness.dark
+            ? BrightPathStatusTokens.dark
+            : BrightPathStatusTokens.light,
       ],
       cupertinoOverrideTheme: CupertinoThemeData(
         brightness: tokens.brightness,

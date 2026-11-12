@@ -29,6 +29,10 @@ import {
   type Guardian,
 } from "@/hooks/useGuardians";
 import { CreateGuardianDialog } from "./CreateGuardianDialog";
+import { describeFormError, type UxFormErrorView } from "@/components/ux/ux-form-errors";
+import { namePartsForWire } from "@/components/ux/ux-person-name";
+
+const GUARDIAN_FIELDS = ["first_name", "last_name", "phone_primary", "email"] as const;
 
 import Box from "@mui/material/Box";
 
@@ -47,6 +51,7 @@ export default function GuardianManagement() {
 
   const { data: guardians, isLoading, error, } = useGuardians();
   const createGuardian = useCreateGuardian();
+  const [errorView, setErrorView] = useState<UxFormErrorView | null>(null);
 
   const handleCreate = () => {
     // class-validator's @IsOptional only skips null/undefined — NOT empty
@@ -54,6 +59,8 @@ export default function GuardianManagement() {
     // optional string fields to undefined before posting.
     const payload: CreateGuardianInput = {
       ...newGuardian,
+      // FR-016: one name part is enough; the other is sent as "".
+      ...namePartsForWire(newGuardian.first_name, newGuardian.last_name),
       email: newGuardian.email?.trim() || undefined,
       phone_secondary: newGuardian.phone_secondary?.trim() || undefined,
       address: newGuardian.address?.trim() || undefined,
@@ -64,7 +71,10 @@ export default function GuardianManagement() {
       work_phone: newGuardian.work_phone?.trim() || undefined,
       national_id: newGuardian.national_id?.trim() || undefined,
     };
+    setErrorView(null);
     createGuardian.mutate(payload, {
+      // FR-009/FR-011: keep every entry and name the rejected fields.
+      onError: (error) => setErrorView(describeFormError(error, GUARDIAN_FIELDS)),
       onSuccess: () => {
         setShowCreateDialog(false);
         setNewGuardian({
@@ -203,6 +213,7 @@ export default function GuardianManagement() {
         onGuardianChange={setNewGuardian}
         onSubmit={handleCreate}
         isPending={createGuardian.isPending}
+        errorView={errorView}
       />
     </Box>
   );

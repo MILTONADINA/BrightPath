@@ -19685,3 +19685,20 @@ model release_control_state {
 
   @@schema("public")
 }
+
+/// Feature 40 CONTROL_PLANE (STRUCT-CLOSED-CLASS): release UX evidence. No tenant_id by declared class;
+/// append-only, release-tooling write only, no tenant route, no personal data.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ux_evidence_records {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  journey_id      String
+  kind            String
+  artifact_digest String
+  device          String?
+  locale          String?
+  result          String
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([journey_id, recorded_at(sort: Desc), id(sort: Desc)], map: "ux_evidence_records_journey_recorded_idx")
+  @@schema("public")
+}

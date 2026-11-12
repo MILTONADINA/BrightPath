@@ -1,7 +1,9 @@
 /**
  * i18n Translation Configuration
  *
- * Supports: English, French, Swahili, Arabic, Hausa, Yoruba, Amharic
+ * Bundled packs: English, French, Swahili, Arabic, Hausa, Yoruba, Amharic.
+ * Active locales: only those admitted by ./locale-activation-gate.ts
+ * (FIRST_SCHOOL_PORTAL_V1: English only, feature 40 FR-013).
  * Structure: Modular JSON files per language (common, onboarding, payments, errors, pages)
  *
  * Bundle strategy:
@@ -18,6 +20,12 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
+import {
+  admittedLocales,
+  decideLocale,
+  SOURCE_LOCALE,
+  type LocaleActivationDecision,
+} from './locale-activation-gate';
 
 // ── Eagerly-loaded English resources ─────────────────────────────────────────
 import enCommon from './languages/en/common.json';
@@ -114,6 +122,9 @@ const updateDocumentLanguage = (lng: string) => {
 i18n.on('languageChanged', updateDocumentLanguage);
 
 // ── i18n initialisation ───────────────────────────────────────────────────────
+/** Language packs present in the bundle; presence is not activation (FR-013). */
+export const BUNDLED_LANGUAGES = ['en', 'sw', 'fr', 'ar', 'ha', 'yo', 'am'] as const;
+
 const initialization = i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -135,7 +146,10 @@ const initialization = i18n
     fallbackNS: 'common',
     fallbackLng: 'en',
 
-    supportedLngs: ['en', 'sw', 'fr', 'ar', 'ha', 'yo', 'am'],
+    // FR-013: only locales admitted by the release-profile gate are supported.
+    // The bundled packs below stay on disk but never activate by existing.
+    supportedLngs: admittedLocales(BUNDLED_LANGUAGES),
+    nonExplicitSupportedLngs: false,
 
     // Language detection
     detection: {
@@ -177,15 +191,18 @@ async function loadLanguageResources(lng: string): Promise<void> {
  * The sole supported language transition. A selection is not active until all
  * namespace resources are present, i18next has changed language, and document
  * direction/language reflect the same value.
+ *
+ * FR-013: a locale the release-profile gate does not admit is refused; the
+ * portal falls back to English and the returned decision lists every defect.
  */
-export async function activateLanguage(lng: string): Promise<void> {
+export async function activateLanguage(lng: string): Promise<LocaleActivationDecision> {
   await initialization;
-  if (!i18n.options.supportedLngs?.includes(lng)) {
-    throw new Error(`Unsupported language: ${lng}`);
-  }
-  await loadLanguageResources(lng);
-  await i18n.changeLanguage(lng);
-  updateDocumentLanguage(lng);
+  const decision = decideLocale(lng);
+  const target = decision.admitted ? decision.language : SOURCE_LOCALE;
+  await loadLanguageResources(target);
+  await i18n.changeLanguage(target);
+  updateDocumentLanguage(target);
+  return decision;
 }
 
 // The detector may choose a lazy language during init. Finish that initial
@@ -214,14 +231,18 @@ export function getLanguageName(code: string): string {
   return names[code] || code;
 }
 
+const LANGUAGE_OPTIONS = [
+  { code: 'en', name: 'English',    flag: '🇬🇧' },
+  { code: 'sw', name: 'Kiswahili',  flag: '🇰🇪' },
+  { code: 'fr', name: 'Français',   flag: '🇫🇷' },
+  { code: 'ar', name: 'العربية',    flag: '🇸🇦' },
+  { code: 'ha', name: 'Hausa',      flag: '🇳🇬' },
+  { code: 'yo', name: 'Yorùbá',     flag: '🇳🇬' },
+  { code: 'am', name: 'አማርኛ',      flag: '🇪🇹' },
+] as const;
+
+/** FR-013: selectors offer only locales the release-profile gate admits. */
 export function getAvailableLanguages() {
-  return [
-    { code: 'en', name: 'English',    flag: '🇬🇧' },
-    { code: 'sw', name: 'Kiswahili',  flag: '🇰🇪' },
-    { code: 'fr', name: 'Français',   flag: '🇫🇷' },
-    { code: 'ar', name: 'العربية',    flag: '🇸🇦' },
-    { code: 'ha', name: 'Hausa',      flag: '🇳🇬' },
-    { code: 'yo', name: 'Yorùbá',     flag: '🇳🇬' },
-    { code: 'am', name: 'አማርኛ',      flag: '🇪🇹' },
-  ];
+  const admitted = admittedLocales(LANGUAGE_OPTIONS.map((l) => l.code));
+  return LANGUAGE_OPTIONS.filter((l) => admitted.includes(l.code));
 }

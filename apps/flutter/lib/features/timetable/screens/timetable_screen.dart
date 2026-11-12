@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/ux/motion_and_targets.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../core/time/tenant_clock_provider.dart';
 import '../providers/timetable_view_provider.dart';
@@ -86,7 +88,9 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
-          tabs: days.map((d) => Tab(text: d)).toList(),
+          // Feature 40 FR-002: a text-only Tab defaults to 46 dp; each day
+          // tab is a 48 dp target.
+          tabs: days.map((d) => Tab(height: kMinTapTarget, text: d)).toList(),
         ),
       ),
       body: timetableAsync.when(

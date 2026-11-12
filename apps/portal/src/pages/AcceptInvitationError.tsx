@@ -23,7 +23,7 @@ export function AcceptInvitationError({ error }: AcceptInvitationErrorProps) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
 

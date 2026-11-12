@@ -7,6 +7,7 @@ import { DirectionProvider } from '@/components/DirectionProvider';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AppRoutes } from '@/routes';
+import { PortalPrincipalBoundary } from '@/layouts/PortalPrincipalBoundary';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { Toaster as SonnerToaster } from '@/components/ui/sonner';
@@ -44,7 +45,9 @@ export default function AuthenticatedApplication() {
                     <AppWrapper>
                       <SplashScreen />
                       <SkipToContent />
-                      <AppRoutes />
+                      <PortalPrincipalBoundary>
+                        <AppRoutes />
+                      </PortalPrincipalBoundary>
                       <PWAInstallPrompt />
                       <UpdateNotification />
                       <OfflineIndicator />

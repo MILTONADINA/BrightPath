@@ -4,9 +4,7 @@ import SaveIcon from "@mui/icons-material/Save";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { ConflictResolutionDialog } from "@/components/attendance/ConflictResolutionDialog";
@@ -17,13 +15,14 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 import { useStableTenantDay } from "@/hooks/useStableTenantDay";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { toast } from "sonner";
-import { MarkAttendanceReadFailure } from "./MarkAttendanceLoadState";
+import { MarkAttendanceEmptyRoster, MarkAttendanceLoading, MarkAttendanceReadFailure } from "./MarkAttendanceLoadState";
 import { type AttendanceDraft, type AttendanceDraftStatus, type MarkedAttendanceStatus, isAttendanceDraftComplete } from "./attendance-marking-guard";
-import { applyBulkStatus, isAttendanceBulkMarkingApproved, unmarkedStudentIds } from "./attendance-bulk-mark";
+import { applyBulkStatus, fitsOneRegisterCommit, isAttendanceBulkMarkingApproved, unmarkedStudentIds } from "./attendance-bulk-mark";
 import { MarkAttendanceBulkControl } from "./MarkAttendanceBulkControl";
 import { draftFromRoster } from "./attendance-configured-submit";
 import { sessionVersionKey, useConfiguredAttendanceSession } from "./useConfiguredAttendanceSession";
 import { MarkAttendanceConfiguredNotice } from "./MarkAttendanceConfiguredNotice";
+import { PendingMutationStatus, StatusChip } from "@/components/ux";
 
 const MarkAttendance = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -124,18 +123,7 @@ const MarkAttendance = () => {
   };
 
   if ((tenantConfigLoading && !explicitDate) || enrollmentsLoading || configured.state === "loading") {
-    return (
-      <DashboardLayout>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite', height: '32px', width: '33%', bgcolor: 'action.hover', borderRadius: 1 }}/>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Box key={i} sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite', height: '64px', bgcolor: 'action.hover', borderRadius: 1 }}/>
-            ))}
-          </Box>
-        </Box>
-      </DashboardLayout>
-    );
+    return <MarkAttendanceLoading />;
   }
 
   if (configured.state === "error") {
@@ -159,23 +147,7 @@ const MarkAttendance = () => {
   }
 
   if (!enrollments || enrollments.length === 0) {
-    return (
-      <DashboardLayout>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Button variant="outline" onClick={() => void navigate("/attendance/tracker")}>
-            <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Back
-          </Button>
-          <Card>
-            <CardContent sx={{ py: 6, textAlign: 'center' }}>
-              <Box component="p" sx={{ color: 'text.secondary' }}>
-                No students enrolled in this class
-              </Box>
-            </CardContent>
-          </Card>
-        </Box>
-      </DashboardLayout>
-    );
+    return <MarkAttendanceEmptyRoster onBack={() => void navigate("/attendance/tracker")} />;
   }
 
   const stats = {
@@ -187,40 +159,55 @@ const MarkAttendance = () => {
   const attendanceComplete = isAttendanceDraftComplete(attendance, studentIds);
   const canSave = configured.state === "ready" && attendanceComplete && !rosterMismatch && !bulkReviewPending && isOnline;
   const unmarkedCount = studentIds.length - Object.values(stats).reduce((a, b) => a + b, 0);
+  // FR-004: the whole register commits in one save; a roster beyond the
+  // single-commit bound is refused rather than split silently.
+  const oneCommit = fitsOneRegisterCommit(studentIds.length);
+  // Feature 40 FR-015: an unconfirmed configured commit is shown as pending, never saved.
+  const savePending = configured.isSubmitting;
+  const onSave = () => {
+    Promise.resolve(handleSave()).catch((error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Failed to save attendance");
+    });
+  };
 
   return (
     <DashboardLayout>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Button variant="outline" size="icon" onClick={() => void navigate("/attendance/tracker")} aria-label="Go back to attendance">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+            <Button variant="outline" size="icon" onClick={() => void navigate("/attendance/tracker")} aria-label="Go back to attendance" sx={{ minHeight: '48px', minWidth: '48px' }}>
               <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
             </Button>
-            <div>
-              <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Mark Attendance</Box>
-              <Box component="p" sx={{ color: 'text.secondary' }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, overflowWrap: 'anywhere' }}>Mark Attendance</Box>
+              <Box component="p" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
                 {enrollments[0]?.class_sections?.name} - {formatDbDate(date, "EEEE, MMMM d, yyyy")}
               </Box>
-            </div>
+            </Box>
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            {!isOnline && (
-              <Badge variant="destructive" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <WifiOffIcon sx={{ height: 12, width: 12 }} />
-                Offline
-              </Badge>
-            )}
-            <Button onClick={() => { Promise.resolve(handleSave()).catch((error: unknown) => { toast.error(error instanceof Error ? error.message : "Failed to save attendance"); }); }} disabled={configured.isSubmitting || !canSave} sx={{ minHeight: '44px' }}>
-              <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              {configured.isSubmitting ? "Saving..." : "Save Attendance"}
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+            {!isOnline && <StatusChip tone="warning" label="Offline" />}
+            <Button onClick={onSave} disabled={savePending || !canSave || !oneCommit} sx={{ minHeight: '48px', minWidth: '48px' }}>
+              <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} aria-hidden="true" />
+              {savePending ? "Saving..." : "Save Attendance"}
             </Button>
           </Box>
         </Box>
 
+        <PendingMutationStatus phase={savePending ? "pending" : "idle"} />
+
+        {!oneCommit && (
+          <Alert>
+            <AlertDescription>
+              This register has more learners than one save can record. Ask an administrator to split the class before marking.
+            </AlertDescription>
+          </Alert>
+        )}
+
         {!isOnline && (
           <Alert>
-            <WifiOffIcon sx={{ height: 16, width: 16 }} />
+            <WifiOffIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
             <AlertDescription>
               You're currently offline. Nothing is saved until you reconnect.
             </AlertDescription>
@@ -257,6 +244,7 @@ const MarkAttendance = () => {
           onStatusChange={handleStatusChange}
           onRemarksChange={handleRemarksChange}
           enabledStatuses={configured.enabledStatuses}
+          disabled={savePending}
         />
       </Box>
 

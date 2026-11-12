@@ -817,6 +817,9 @@ export enum ErrorCode {
   POLICY_MISSING = 'POLICY.MISSING',
   STATE_CONFLICT = 'STATE.CONFLICT',
   SUBSTITUTION_DENIED = 'SUBSTITUTION.DENIED',
+  // UX recovery (feature 40, FR-008 / FR-010)
+  UX_RECONCILE_REQUIRED = 'UX.OUTCOME.RECONCILE_REQUIRED',
+  UX_CONFIRMATION_STALE = 'UX.CONFIRMATION.STALE',
 }
 
 /**
@@ -1492,4 +1495,8 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.POLICY_MISSING]: 409,
   [ErrorCode.STATE_CONFLICT]: 409,
   [ErrorCode.SUBSTITUTION_DENIED]: 403,
+  // Unknown provider outcome: 409 by default; an operation that accepted the
+  // request may answer 202 with the same code (spec API Requirements).
+  [ErrorCode.UX_RECONCILE_REQUIRED]: 409,
+  [ErrorCode.UX_CONFIRMATION_STALE]: 409,
 };

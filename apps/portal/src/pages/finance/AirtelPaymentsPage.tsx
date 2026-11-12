@@ -17,7 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { useAirtelPaymentStatus } from "@/hooks/useAirtelMoney";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
-import { ErrorState } from '@/components/shared/ErrorState';
+import { ProviderOutcomePanel } from '@/components/ux/ProviderOutcomePanel';
+import { isUnknownProviderStatus } from '@/components/ux/ux-provider-outcome';
 
 import Box from "@mui/material/Box";
 
@@ -36,15 +37,14 @@ export default function AirtelPaymentsPage() {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-  if (paymentId && statusError) {
+  // FR-010: a status that cannot be read, or a provider outcome the record
+  // calls unknown, offers check status by the original reference only.
+  if (paymentId && (statusError || isUnknownProviderStatus(payment?.status))) {
     return (
-      <ErrorState
-        error={statusError}
-        title="Payment status unavailable"
-        message="The payment may still be processing. Retry this status check before taking another action."
-        retry={() => void refetchStatus()}
-        retryLabel="Retry status"
-      />
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Airtel Payment" description={`Payment: ${paymentId}`} />
+        <ProviderOutcomePanel reference={paymentId} onConfirmed={() => void refetchStatus()} />
+      </Box>
     );
   }
 

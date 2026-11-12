@@ -289,6 +289,7 @@ const Reconciliation = () => {
           invoiceId: selectedInvoiceId,
         })}
         isPending={matchMutation.isPending}
+        matchError={matchMutation.error}
       />
     </Box>
   );

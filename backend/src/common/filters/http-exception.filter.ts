@@ -11,6 +11,14 @@ import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
+import {
+  envelopeHints,
+  isPreAuthCeremonyPath,
+  neutralizePreAuthCeremonyError,
+  toUxFieldErrors,
+  UxFieldError,
+  withoutSubmittedValues,
+} from '../ux/ux-error-recovery.helper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 
 /**
@@ -38,6 +46,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let code: string = 'INTERNAL_SERVER_ERROR';
     let details: Record<string, unknown> | null = null;
     let validationErrors: Record<string, string[]> | null = null;
+    // Feature 40 FR-009: structured `{path, code}` field errors; never values.
+    let fieldErrors: UxFieldError[] = [];
 
     const prismaMapped = mapPrismaError(exception);
 
@@ -66,7 +76,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
         } else if (responseObj.errors && Array.isArray(responseObj.errors)) {
           // Handle structured validation errors from our custom exceptionFactory
           message = (responseObj.message as string) || 'Validation failed';
-          validationErrors = { fields: responseObj.errors as string[] };
+          // Feature 40 FR-009: never echo submitted values (a raw
+          // ValidationError carries `value` and `target`).
+          validationErrors = {
+            fields: withoutSubmittedValues(responseObj.errors) as string[],
+          };
+          fieldErrors = toUxFieldErrors(responseObj.errors);
           code = 'VALIDATION.FAILED';
         } else if (
           typeof responseObj.code === 'string' &&
@@ -163,6 +178,31 @@ export class HttpExceptionFilter implements ExceptionFilter {
       details = null;
     }
 
+    // Feature 40 FR-009/FR-010: typed user_key + safe next action. Validation
+    // failures always point at the fields; the entered input stays client-side.
+    let hints: { user_key: string; next_action: string } | null =
+      code === 'VALIDATION.FAILED'
+        ? { user_key: 'errors.validation.failed', next_action: 'CORRECT_FIELDS' }
+        : envelopeHints(code);
+
+    // Feature 40 FR-009: on a pre-auth credential ceremony, an unknown
+    // account, a wrong credential and every other existence-revealing answer
+    // leave as ONE envelope (status, code, message, key, action), so the
+    // response cannot be used to learn whether an account exists.
+    const neutral =
+      code === 'VALIDATION.FAILED' || !isPreAuthCeremonyPath(requestPath)
+        ? null
+        : neutralizePreAuthCeremonyError(code, status);
+    if (neutral) {
+      status = neutral.status;
+      code = neutral.code;
+      message = neutral.message;
+      details = null;
+      validationErrors = null;
+      fieldErrors = [];
+      hints = { user_key: neutral.user_key, next_action: neutral.next_action };
+    }
+
     // justified: canonical error-envelope builder — this is the ONE place
     // success:false is correct, paired with the real HTTP status set below.
     const errorResponse = {
@@ -173,6 +213,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
         message,
         ...(details && { details }),
         ...(validationErrors && { errors: validationErrors }),
+        ...(hints && hints),
+        ...(fieldErrors.length > 0 && { fields: fieldErrors }),
       },
       meta: {
         timestamp: new Date().toISOString(),

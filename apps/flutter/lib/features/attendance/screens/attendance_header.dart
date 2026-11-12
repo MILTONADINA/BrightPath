@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/ux/motion_and_targets.dart';
+import '../../../core/ux/semantic_status_tokens.dart';
 import '../../../l10n/l10n_context.dart';
-
 import 'attendance_models.dart';
 import 'attendance_student_row.dart' show attendanceNotMarkedLabel;
 import 'attendance_summary_chip.dart';
 
-/// Header bar showing the class name, today's date, and present/absent chips.
+/// Header showing the class name, the loaded day and present/absent counts.
+///
+/// Feature 40 FR-002: the count chips sit in a [Wrap] under the title, so at
+/// 200 percent text scale on a 360 dp phone they flow onto a new line
+/// instead of overflowing; padding is directional so the header mirrors in
+/// right-to-left. FR-018: the chips are semantic status badges (icon plus
+/// text from theme tokens). The counts are a live region so a screen reader
+/// hears the change after each toggle.
 class AttendanceHeader extends StatelessWidget {
   final String className;
   final int presentCount;
@@ -31,53 +39,67 @@ class AttendanceHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      width: double.infinity,
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 16,
+        vertical: 12,
+      ),
       color: theme.colorScheme.surfaceContainerLow,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Semantics(
+            header: true,
+            child: Text(
+              className,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Text(
+            formatAttendanceDate(
+              date ?? DateTime.now(),
+              Localizations.localeOf(context),
+            ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Text(
-                  className,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                AttendanceSummaryChip(
+                  // "All present" only when nobody is absent AND nobody is unmarked.
+                  label: useAllPresentLabel &&
+                          unmarkedCount == 0 &&
+                          absentCount == 0
+                      ? context.l10n.allPresent
+                      : context.l10n.present,
+                  count: presentCount,
+                  status: SemanticStatus.success,
+                  isActive: absentCount == 0 && unmarkedCount == 0,
                 ),
-                Text(
-                  formatAttendanceDate(
-                    date ?? DateTime.now(),
-                    Localizations.localeOf(context),
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                AttendanceSummaryChip(
+                  label: context.l10n.absent,
+                  count: absentCount,
+                  status: SemanticStatus.error,
+                  isActive: absentCount > 0,
+                ),
+                AttendanceSummaryChip(
+                  label: attendanceNotMarkedLabel,
+                  count: unmarkedCount,
+                  status: SemanticStatus.neutral,
+                  isActive: unmarkedCount > 0,
                 ),
               ],
             ),
-          ),
-          AttendanceSummaryChip(
-            // "All present" only when nobody is absent AND nobody is unmarked.
-            label: useAllPresentLabel && unmarkedCount == 0 && absentCount == 0
-                ? context.l10n.allPresent
-                : context.l10n.present,
-            count: presentCount,
-            color: Colors.green,
-            isActive: absentCount == 0 && unmarkedCount == 0,
-          ),
-          const SizedBox(width: 8),
-          AttendanceSummaryChip(
-            label: context.l10n.absent,
-            count: absentCount,
-            color: Colors.red,
-            isActive: absentCount > 0,
-          ),
-          const SizedBox(width: 8),
-          AttendanceSummaryChip(
-            label: attendanceNotMarkedLabel,
-            count: unmarkedCount,
-            color: Colors.blueGrey,
-            isActive: unmarkedCount > 0,
           ),
         ],
       ),
@@ -85,7 +107,10 @@ class AttendanceHeader extends StatelessWidget {
   }
 }
 
-/// Search bar for filtering the student attendance list.
+/// Search field for filtering the learner list by name or admission number.
+///
+/// At least 48 dp tall (FR-002); the field is not dense, so it grows with
+/// text scale instead of clipping the query.
 class AttendanceSearchBar extends StatelessWidget {
   final ValueChanged<String> onChanged;
 
@@ -94,15 +119,17 @@ class AttendanceSearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(12),
-      child: TextField(
-        onChanged: onChanged,
-        decoration: InputDecoration(
-          hintText: context.l10n.searchStudents,
-          prefixIcon: const Icon(Icons.search),
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 8),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+      padding: const EdgeInsetsDirectional.all(12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinTapTarget),
+        child: TextField(
+          onChanged: onChanged,
+          decoration: InputDecoration(
+            hintText: context.l10n.searchStudents,
+            prefixIcon: const Icon(Icons.search),
+            constraints: const BoxConstraints(minHeight: kMinTapTarget),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+          ),
         ),
       ),
     );

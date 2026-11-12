@@ -118,7 +118,7 @@ export class StudentsMutationsService {
           ...(effectId ? { id: effectId } : {}),
           first_name: data.first_name,
           middle_name: data.middle_name || null,
-          last_name: data.last_name,
+          last_name: data.last_name ?? '', // FR-016: single-part name
           preferred_name: data.preferred_name || null,
           admission_number: admissionNumber,
           date_of_birth: dob,

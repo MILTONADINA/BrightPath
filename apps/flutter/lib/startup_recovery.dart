@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'i18n/locale_activation_gate.dart';
 import 'l10n/app_localizations.dart';
 
 /// The business application cannot open until critical initialization succeeds.
@@ -61,7 +62,10 @@ class _StartupRecoveryState extends State<StartupRecovery> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        supportedLocales: AppLocalizations.supportedLocales,
+        supportedLocales: kNativeLocaleGate
+            .admittedLocales(AppLocalizations.supportedLocales),
+        localeResolutionCallback: (device, supported) =>
+            kNativeLocaleGate.resolve(device, supported),
         home: Builder(
           builder: (context) {
             final strings = AppLocalizations.of(context)!;

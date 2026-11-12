@@ -106,12 +106,11 @@ void main() {
         home: Scaffold(body: LocalPendingNotice(pendingCount: 2, noun: 'attendance mark')),
       ));
       expect(
-        find.text('2 attendance marks saved on this device only, waiting to '
-            'upload'),
+        find.text('2 attendance marks waiting to upload'),
         findsOneWidget,
       );
       expect(find.text(kDeviceLossRpoStatement), findsOneWidget);
-      expect(find.textContaining('saved on the server'), findsNothing);
+      expect(find.textContaining('saved'), findsNothing);
     });
   });
 }

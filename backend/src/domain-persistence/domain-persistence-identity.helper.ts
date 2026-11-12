@@ -17,9 +17,37 @@ export interface DomainPersistenceActor {
 }
 
 type ScopedRequest = {
-  user?: { sub?: string | null; tenant_id?: string | null };
+  user?: {
+    sub?: string | null;
+    tenant_id?: string | null;
+    actorSub?: string | null;
+    impersonationSessionId?: string | null;
+  };
   organizationScope?: ActorOrganizationScope;
 };
+
+/**
+ * FR-013/FR-011 BP-BLUEPRINT-0040-R01/R02: a cross-tenant support identity
+ * (an impersonated `sub` backed by a support actor) may not use an ordinary
+ * tenant method (provision, provisioning status, archive, restore, tenant
+ * config write). Only a separate purpose- and time-bound support operation
+ * may act, and none is specified yet (open question: its catalogue id, scope,
+ * expiry and audit contract), so every such call is denied by default.
+ */
+export function assertNotCrossTenantSupport(req: ScopedRequest): void {
+  if (req.user?.actorSub || req.user?.impersonationSessionId) {
+    throw new DomainException(
+      ErrorCode.TENANT_SUPPORT_OPERATION_REQUIRED,
+      'Support access needs its own purpose- and time-bound operation',
+    );
+  }
+}
+
+/** A tenant-scoped mutation actor: domainPersistenceActor minus any support identity. */
+export function domainPersistenceMutationActor(req: ScopedRequest): DomainPersistenceActor {
+  assertNotCrossTenantSupport(req);
+  return domainPersistenceActor(req);
+}
 
 export function domainPersistenceActor(
   req: ScopedRequest,
@@ -35,6 +63,7 @@ export function domainPersistenceActor(
 export function domainPersistenceOperator(req: ScopedRequest): {
   actorId: string;
 } {
+  assertNotCrossTenantSupport(req);
   return { actorId: requestActorId(req) };
 }
 

@@ -1,6 +1,13 @@
 import { ConflictException } from '@nestjs/common';
 import { EnrolmentExitService } from './enrolment-exit.service';
 import type { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
+import { WITHDRAWAL_TX_MODELS } from './enrolment-exit-write.helper';
+import { EnrolmentExitCorrectionController } from './enrolment-exit-correction.controller';
+import { DomainException } from '../common/errors/domain.exception';
+import {
+  RETAINED_HISTORY_CLASSES,
+  WITHDRAW_REASON_CODES,
+} from '../common/graph-domain-persistence-policy-helper';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const SCHOOL = '00000000-0000-4000-8000-0000000000b1';
@@ -169,5 +176,105 @@ describe('BP-PROGRESSION-WITHDRAW-001 enrolment withdrawal', () => {
         effective_at: '2999-01-01T00:00:00Z',
       }),
     ).rejects.toMatchObject({ response: { code: 'VALIDATION.FIELD_INVALID' } });
+  });
+});
+
+describe('BP-PROGRESSION-WITHDRAW-001 FR-010 completion', () => {
+  function recordingTx(tx: object) {
+    const touched = new Set<string>();
+    const proxy = new Proxy(tx, {
+      get(target, prop, receiver) {
+        if (typeof prop === 'string') touched.add(prop);
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    return { proxy, touched };
+  }
+
+  it('0210-R04/0557: the transaction touches only membership and exit models', async () => {
+    const h = harness();
+    const { proxy, touched } = recordingTx(h.tx);
+    h.prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
+      fn(proxy),
+    );
+    await h.service.withdraw(actor, ENROLMENT, dto);
+    for (const model of touched) {
+      expect(WITHDRAWAL_TX_MODELS as readonly string[]).toContain(model);
+    }
+    expect(touched.has('invoices')).toBe(false);
+    expect(touched.has('grades')).toBe(false);
+    expect(touched.has('audit_logs')).toBe(false);
+  });
+
+  it('0213-R01: exit stays a voluntary withdrawal and implies no other decision', async () => {
+    const h = harness();
+    const view = await h.service.withdraw(actor, ENROLMENT, dto);
+    expect(view.exit_kind).toBe('VOLUNTARY_WITHDRAWAL');
+    expect(view.implied_decisions).toEqual([]);
+  });
+
+  it('0213-R01/0557: allegation, exclusion and exit-interview inputs are refused before any read', async () => {
+    for (const extra of [
+      { allegation: 'theft' },
+      { reason_code: 'INVOLUNTARY_EXCLUSION' },
+      { exit_interview: { completed: false } },
+      { score_change: 1 },
+    ]) {
+      const h = harness();
+      const body = { ...dto, ...extra } as unknown as WithdrawEnrollmentDto;
+      if ('reason_code' in extra) {
+        // Rejected by the DTO enum at the pipe; the service never sees it as voluntary.
+        expect(WITHDRAW_REASON_CODES as readonly string[]).not.toContain(extra.reason_code);
+        continue;
+      }
+      await expect(h.service.withdraw(actor, ENROLMENT, body)).rejects.toMatchObject({
+        response: { code: 'VALIDATION.FIELD_INVALID' },
+      });
+      expect(h.prisma.student_enrollments.findFirst).not.toHaveBeenCalled();
+    }
+  });
+
+  it('0557: a withdrawal without any exit interview is permitted', async () => {
+    const h = harness();
+    const view = await h.service.withdraw(actor, ENROLMENT, {
+      effective_at: dto.effective_at,
+      reason_code: 'VOLUNTARY',
+      intent_id: INTENT,
+    });
+    expect(view.exit_id).toBe('exit-1');
+    expect(view.retained_history).toEqual([...RETAINED_HISTORY_CLASSES]);
+  });
+
+  it('GET exit: a foreign-tenant or null-scope row answers the same opaque 404', async () => {
+    const h = harness();
+    await h.service.withdraw(actor, ENROLMENT, dto);
+    expect((await h.service.read(actor, ENROLMENT)).enrolment_id).toBe(ENROLMENT);
+    const stored = h.exits[0];
+    for (const leak of [
+      { tenant_id: 'foreign-tenant' },
+      { organization_id: null },
+      { organization_id: OTHER_SCHOOL },
+    ]) {
+      h.prisma.enrolment_exits.findFirst.mockResolvedValueOnce({ ...stored, ...leak });
+      await expect(h.service.read(actor, ENROLMENT)).rejects.toMatchObject({
+        response: { code: 'PERSISTENCE.RESOURCE.NOT_FOUND' },
+      });
+    }
+    h.prisma.enrolment_exits.findFirst.mockResolvedValueOnce(null);
+    await expect(h.service.read(actor, ENROLMENT)).rejects.toMatchObject({
+      response: { code: 'PERSISTENCE.RESOURCE.NOT_FOUND' },
+    });
+  });
+
+  it('corrections are disabled before any domain read', () => {
+    const controller = new EnrolmentExitCorrectionController();
+    expect(() =>
+      controller.append(ENROLMENT, { intent_id: INTENT, reason_text: 'date wrong' }),
+    ).toThrow(DomainException);
+    try {
+      controller.append(ENROLMENT, { intent_id: INTENT });
+    } catch (error) {
+      expect((error as DomainException).code).toBe('RELEASE.OPERATION.DISABLED');
+    }
   });
 });

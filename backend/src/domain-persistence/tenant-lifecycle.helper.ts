@@ -5,7 +5,7 @@ import type { TenantLifecycleState } from '../common/graph-domain-persistence-po
 import { intentReused } from './domain-persistence-identity.helper';
 import type { DomainPersistenceTenantLifecycleView } from './dto/domain-persistence-lifecycle.dto';
 
-type TransitionStore = Pick<Prisma.TransactionClient, 'tenant_lifecycle_transitions'>;
+export type TransitionStore = Pick<Prisma.TransactionClient, 'tenant_lifecycle_transitions'>;
 
 export interface TransitionRow {
   tenant_id: string;

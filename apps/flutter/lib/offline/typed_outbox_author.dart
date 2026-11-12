@@ -17,8 +17,9 @@ typedef TypedPayloadValidator = String? Function(Map<String, Object?> payload);
 class TypedEnqueueRefused implements Exception {
   const TypedEnqueueRefused(this.reason);
   final String reason;
+  /// The reason is user-facing (save services show it as the error text).
   @override
-  String toString() => 'TypedEnqueueRefused: $reason';
+  String toString() => reason;
 }
 
 final RegExp _uuid = RegExp(

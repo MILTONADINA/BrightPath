@@ -1,6 +1,12 @@
 import type { Prisma } from '@prisma/client';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
-import { RETAINED_HISTORY_CLASSES } from '../common/graph-domain-persistence-policy-helper';
+import {
+  exitKindAfterAllegation,
+  impliedDecisions,
+  RETAINED_HISTORY_CLASSES,
+  type ScopedPrincipal,
+} from '../common/graph-domain-persistence-policy-helper';
+import { discloseInScope } from '../common/domain-persistence-review/scoped-disclosure-helper';
 import {
   persistenceNotFound,
   type DomainPersistenceActor,
@@ -57,6 +63,9 @@ export async function resolveEnrolmentExitCtx(
 
 export interface StoredExit {
   id: string;
+  /** Scope columns: present on every read, used for disclosure (FR-003). */
+  tenant_id?: string | null;
+  organization_id?: string | null;
   enrolment_id: string;
   effective_at: Date;
   reason_code: string;
@@ -80,6 +89,11 @@ export function toEnrolmentExitView(
     effective_at: exit.effective_at.toISOString(),
     reason_code: exit.reason_code,
     reason_text: exit.reason_text,
+    // 0213-R01: the stored voluntary withdrawal stays voluntary; no allegation
+    // input exists, and none converts it into an involuntary exclusion.
+    exit_kind: exitKindAfterAllegation('VOLUNTARY_WITHDRAWAL', false),
+    // 0548-R04 / 0210-R04: withdrawal implies no other progression decision.
+    implied_decisions: impliedDecisions('withdrawal'),
     closed_memberships: events.map((event) => ({
       membership_kind: event.membership_kind,
       membership_id: event.membership_id,
@@ -92,6 +106,8 @@ export function toEnrolmentExitView(
 
 export const EXIT_SELECT = {
   id: true,
+  tenant_id: true,
+  organization_id: true,
   enrolment_id: true,
   effective_at: true,
   reason_code: true,
@@ -127,4 +143,37 @@ export async function readEnrolmentExit(
     take: 100,
   });
   return { ...exit, events };
+}
+
+/**
+ * FR-003 second, independent check before disclosure: the exit row is
+ * projected only when its own tenant and leaf school are inside the caller's
+ * scope. A foreign, sibling-school or null-scope row answers the same opaque
+ * not-found as a missing row, and the projection never runs for it.
+ */
+export function discloseEnrolmentExit(
+  actor: DomainPersistenceActor,
+  ctx: EnrolmentExitCtx,
+  exit: (StoredExit & { events: StoredEndEvent[] }) | null,
+): EnrolmentExitView {
+  const principal: ScopedPrincipal = {
+    tenantId: actor.tenantId,
+    // A tenant-wide grant was already checked against this leaf school by
+    // resolveEnrolmentExitCtx; it never widens beyond that one school here.
+    organizationIds: actor.scope.tenantWide
+      ? [ctx.organizationId]
+      : actor.scope.organizationIds,
+  };
+  const row = exit
+    ? {
+        tenantId: exit.tenant_id ?? null,
+        organizationId: exit.organization_id ?? null,
+        exit,
+      }
+    : null;
+  const shown = discloseInScope(principal, row, true, (r) =>
+    toEnrolmentExitView(r.exit, r.exit.events),
+  );
+  if (!shown.disclosed) throw persistenceNotFound('Enrollment exit');
+  return shown.value;
 }

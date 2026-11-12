@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n_context.dart';
+
 class SyncFailureBannerView extends StatelessWidget {
   final int failedCount;
+
+  /// How many of [failedCount] were refused as not available for the school
+  /// profile (FR-003). They keep their work; the note says it was not saved.
+  final int profileUnavailableCount;
   final VoidCallback onRetry;
   final VoidCallback onCopy;
   final VoidCallback onDiscard;
@@ -14,6 +20,7 @@ class SyncFailureBannerView extends StatelessWidget {
   const SyncFailureBannerView({
     super.key,
     required this.failedCount,
+    this.profileUnavailableCount = 0,
     required this.onRetry,
     required this.onCopy,
     required this.onDiscard,
@@ -46,13 +53,25 @@ class SyncFailureBannerView extends StatelessWidget {
                   Icon(Icons.sync_problem, color: onErrorColor, size: 20),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      '$failedCount ${failedCount == 1 ? 'change' : 'changes'}'
-                      ' couldn\'t sync.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: onErrorColor,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$failedCount ${failedCount == 1 ? 'change' : 'changes'}'
+                          ' couldn\'t sync.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: onErrorColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        if (profileUnavailableCount > 0)
+                          Text(
+                            context.l10n.syncProfileUnavailableNote,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: onErrorColor),
+                          ),
+                      ],
                     ),
                   ),
                   IconButton(

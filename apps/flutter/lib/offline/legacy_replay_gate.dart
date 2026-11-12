@@ -3,6 +3,10 @@ import '../core/offline/sync_attendance_commit.dart';
 import '../core/offline/sync_queue.dart';
 import '../core/services/file_upload_service.dart' show FileUploadReplay;
 import '../features/messaging/data/message_replay.dart' show MessageReplay;
+import '../features/security/data/observation_operation.dart'
+    show SecurityObservationOperation;
+import '../features/security/data/observation_replay.dart'
+    show SecurityObservationReplay;
 import 'offline_copy.dart';
 
 /// Feature 39 FR-003 / FR-010: the legacy generic queue may no longer replay
@@ -12,7 +16,7 @@ import 'offline_copy.dart';
 /// administrator) and kept on the device — never sent, never dropped.
 ///
 /// Typed replays that already have their own endpoint (file uploads, chat
-/// messages, clinic-visit create) keep their path.
+/// messages, security round observations, clinic-visit create) keep their path.
 
 /// Legacy catalogue id naming one generic table write, e.g.
 /// `legacy.sync.record.update.attendance`.
@@ -32,6 +36,7 @@ bool _isTypedLegacyPath(SyncOperation op) =>
     isConfiguredCommit(op) || // feature 31: one configured-session aggregate
     op.table == 'file_uploads' ||
     op.table == 'messages' ||
+    op.table == SecurityObservationOperation.table || // FR-012 typed replay
     (op.table == 'clinic_visits' &&
         op.type == SyncOperationType.create &&
         !op.data.containsKey('_base_updated_at'));
@@ -59,9 +64,13 @@ Future<void> executeLegacyOperation(
   required Set<String> enabledLegacy,
   FileUploadReplay? uploadReplay,
   MessageReplay? messageReplay,
+  SecurityObservationReplay? observationReplay,
 }) async {
   if (op.table == 'file_uploads') return uploadReplay!(op); // R4-05
   if (op.table == 'messages') return messageReplay!(op); // offline chat send
+  if (op.table == SecurityObservationOperation.table) {
+    return observationReplay!(op); // FR-012: never via /sync/record
+  }
   if (isConfiguredCommit(op)) return replayConfiguredCommit(api, op);
   if (_isTypedLegacyPath(op)) {
     await api.post<void>('/clinic-visits', data: op.data);

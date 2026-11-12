@@ -1,4 +1,4 @@
-import { ExecutionContext, Injectable, Logger } from '@nestjs/common';
+import { ExecutionContext, Injectable, Logger, Optional } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import type { Request } from 'express';
@@ -8,12 +8,18 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 import { stampCredentialChannel } from './web-credentials/credential-channel';
+import { PrismaService } from '../prisma/prisma.service';
+import { admitTenantSession } from '../domain-persistence/tenant-archive-admission.helper';
 
 @Injectable()
 export class SupabaseGuard extends AuthGuard('jwt') {
   private readonly logger = new Logger(SupabaseGuard.name);
 
-  constructor(private reflector: Reflector) {
+  constructor(
+    private reflector: Reflector,
+    // FR-011: archive admission reads the lifecycle store; absent => fail closed.
+    @Optional() private readonly prisma?: PrismaService,
+  ) {
     super();
   }
 
@@ -24,6 +30,7 @@ export class SupabaseGuard extends AuthGuard('jwt') {
     if (hasValidatedBffPrincipal(request)) {
       stampCredentialChannel(request); // Feature 42 FR-004: 'BFF_SESSION'.
       this.assertSyncReplayIdentity(context);
+      await admitTenantSession(this.prisma, context.switchToHttp().getRequest());
       return true;
     }
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
@@ -53,6 +60,7 @@ export class SupabaseGuard extends AuthGuard('jwt') {
     if (authenticated) {
       stampCredentialChannel(context.switchToHttp().getRequest()); // FR-004: 'BEARER'.
       this.assertSyncReplayIdentity(context);
+      await admitTenantSession(this.prisma, context.switchToHttp().getRequest());
     }
     return authenticated;
   }

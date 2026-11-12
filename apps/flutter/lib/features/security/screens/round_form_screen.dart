@@ -7,6 +7,7 @@ import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/security_round.dart';
 import '../providers/security_providers.dart';
 import 'round_save_service.dart';
+import '../widgets/security_outage_panel.dart';
 
 /// New patrol-round form. Route: /security/round/new.
 ///
@@ -74,6 +75,7 @@ class _RoundFormScreenState extends ConsumerState<RoundFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              const SecurityOutagePanel(),
               _CheckpointField(controller: _checkpointController),
               const SizedBox(height: 16),
               Text(

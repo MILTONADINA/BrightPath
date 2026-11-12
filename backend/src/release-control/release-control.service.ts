@@ -26,6 +26,7 @@ import {
   RELEASE_SIGNER_QUORUM,
 } from './release-control-runtime.helper';
 import { ReleaseDisableStateService } from './release-disable-state.service';
+import { evaluateActivationPreconditions } from './release-activation-preconditions.helper';
 import {
   ReleaseControlActivateDto,
   ReleaseControlAdmitManifestDto,
@@ -108,8 +109,10 @@ export class ReleaseControlService {
       state_store_consistent: state !== null && state.active_generation === dto.expected_prior_generation,
       audit_receipt_available: state !== null,
     });
-    if (!manifest || !verdict.allow) {
-      const reasons = manifest ? verdict.denials : ['UNKNOWN_MANIFEST', ...verdict.denials];
+    // FR-014 PENDING cells / AC-010 rehearsals / AC-011 signals / FR-013 TCB.
+    const pre = evaluateActivationPreconditions({ tcb });
+    if (!manifest || !verdict.allow || !pre.allow) {
+      const reasons = [...(manifest ? [] : ['UNKNOWN_MANIFEST']), ...pre.reasons, ...verdict.denials];
       const row = await writeReceipt(this.prisma, { ...base, result: 'DENIED', reasons });
       throw new DomainException(ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE, 'Activation is not available.', projectReceipt(row));
     }

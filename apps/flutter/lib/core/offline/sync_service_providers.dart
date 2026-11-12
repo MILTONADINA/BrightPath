@@ -35,7 +35,38 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     allowLegacyUnownedOperations: false,
     uploadReplay: ref.read(fileUploadServiceProvider).replayQueued, // R4-05
     messageReplay: ref.read(messageReplayProvider), // offline chat send replay
+    // FR-002: cached authority is revalidated before reconnect replay.
+    reconnectGate: ref.read(reconnectAuthorityGateProvider),
+    observationReplay: ref.read(securityObservationReplayProvider), // FR-012
   );
   ref.onDispose(() => service.dispose());
   return service;
 });
+
+/// FR-002 / US-14.3: the connectivity-restored transition. Cached role,
+/// capability and settlement flags are discarded as authority by the gate;
+/// the queued intents stay untouched in the durable queue and are handed back
+/// to the existing allowlisted replay ([SyncService.processQueue]) only when
+/// the gate allows it. The gate never sees or sends HTTP itself.
+extension _SyncServiceReconnect on SyncService {
+  Future<void> _onConnectivityRestored() async {
+    final gate = _reconnectGate;
+    if (gate != null) {
+      final intents = [
+        for (final op in _queue.pending)
+          PendingIntent<SyncOperation>(
+            intentId: op.id,
+            operation: '${op.table}.${op.type.name}',
+            payload: op,
+          ),
+      ];
+      final decision = await gate.onConnectivityRestored(intents);
+      if (!decision.replayNow) {
+        debugPrint('[SyncService] Reconnect: authority unverified, replay held');
+        return;
+      }
+    }
+    debugPrint('[SyncService] Connectivity restored — immediate sync');
+    await processQueue(connectivityRestored: true);
+  }
+}

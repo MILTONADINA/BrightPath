@@ -8332,6 +8332,7 @@ model security_audit_events {
 model visitor_logs {
   id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String    @db.Uuid
+  organization_id      String?   @db.Uuid
   visitor_name         String
   visitor_phone        String?
   visitor_email        String?
@@ -8350,7 +8351,23 @@ model visitor_logs {
   created_at           DateTime  @db.Timestamptz(6)
   updated_at           DateTime  @db.Timestamptz(6)
 
+  @@unique([id, tenant_id], map: "visitor_logs_id_tenant_key")
   @@index([tenant_id], map: "idx_visitor_logs_tenant")
+  @@index([tenant_id, organization_id, check_in_time(sort: Desc), id(sort: Desc)], map: "idx_visitor_logs_tenant_org_check_in")
+  @@schema("public")
+}
+
+model visitor_log_identity_quarantine {
+  visitor_log_id    String   @id @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String?  @db.Uuid
+  visitor_id_type   String?
+  visitor_id_number String?
+  visitor_phone     String?
+  visitor_email     String?
+  quarantined_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id], map: "idx_visitor_log_identity_quarantine_scope")
   @@schema("public")
 }
 

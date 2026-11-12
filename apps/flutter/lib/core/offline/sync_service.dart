@@ -5,8 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../auth/sync_session_fence.dart';
+import '../domain_persistence/reconnect_authority_gate.dart';
 import '../../features/messaging/data/message_replay.dart'
     show MessageReplay, messageReplayProvider;
+import '../../features/security/data/observation_replay.dart'
+    show SecurityObservationReplay, securityObservationReplayProvider;
 import '../services/file_upload_service.dart'
     show
         FileUploadReplay,
@@ -46,6 +49,8 @@ class SyncService {
   // enables them (none does); typed records drain through POST /sync/operations.
   final Set<String> _enabledLegacy;
   final TypedOutboxDrain? _typedDrain;
+  final ReconnectAuthorityGate? _reconnectGate; // FR-002 cached authority
+  final SecurityObservationReplay? _observationReplay; // FR-012 typed replay
   Timer? _periodicSync;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   bool _isSyncing = false;
@@ -61,6 +66,8 @@ class SyncService {
     MessageReplay? messageReplay,
     Set<String> enabledLegacyOperations = const <String>{},
     TypedOutboxDrain? typedDrain,
+    ReconnectAuthorityGate? reconnectGate,
+    SecurityObservationReplay? observationReplay,
   })  : _api = api,
         _queue = queue,
         _currentUserId = currentUserId,
@@ -69,7 +76,9 @@ class SyncService {
         _uploadReplay = uploadReplay,
         _messageReplay = messageReplay,
         _enabledLegacy = enabledLegacyOperations,
-        _typedDrain = typedDrain;
+        _typedDrain = typedDrain,
+        _reconnectGate = reconnectGate,
+        _observationReplay = observationReplay;
 
   void startPeriodicSync() {
     _periodicSync?.cancel();
@@ -81,10 +90,7 @@ class SyncService {
     _connectivitySub =
         Connectivity().onConnectivityChanged.listen((results) async {
       final isOnline = !results.contains(ConnectivityResult.none);
-      if (isOnline && _wasOffline) {
-        debugPrint('[SyncService] Connectivity restored — immediate sync');
-        await processQueue(connectivityRestored: true);
-      }
+      if (isOnline && _wasOffline) await _onConnectivityRestored();
       _wasOffline = !isOnline;
     });
   }
@@ -101,6 +107,7 @@ class SyncService {
     bool connectivityRestored = false,
   }) async {
     if (_isSyncing) return 0;
+    if (_reconnectGate?.replayHeld ?? false) return 0; // FR-002 fail closed
     _isSyncing = true;
     int processed = 0;
 
@@ -161,7 +168,8 @@ class SyncService {
             await executeLegacyOperation(_api, op,
                 enabledLegacy: _enabledLegacy,
                 uploadReplay: _uploadReplay,
-                messageReplay: _messageReplay);
+                messageReplay: _messageReplay,
+                observationReplay: _observationReplay);
           });
           if (requiresReadModelHandoff(op)) {
             await _queue.markCommitted(op.id);

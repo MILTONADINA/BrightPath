@@ -4,6 +4,22 @@ import 'native_offline_admission.dart';
 import 'sync_queue.dart';
 import 'sync_service.dart';
 import 'sync_operation_owner.dart';
+import '../../offline/legacy_replay_gate.dart' show isLockedLegacyOperation;
+import '../../offline/offline_copy.dart' show kExplicitOfflineMessage;
+import '../../offline/typed_outbox_author.dart' show TypedEnqueueRefused;
+
+/// Feature 39 FR-003: legacy generic table writes the admitted profile
+/// enables. None: no profile enables a generic write (FR-010, LB-18).
+const Set<String> kEnabledLegacyGenericWrites = <String>{};
+
+/// FR-003: a generic table write is refused BEFORE it is written to the
+/// device, so the user stays online-only and no generic table payload is
+/// ever queued. Typed replays with their own endpoint keep their path.
+void refuseGenericTableWrite(SyncOperation op) {
+  if (isLockedLegacyOperation(op, kEnabledLegacyGenericWrites)) {
+    throw const TypedEnqueueRefused(kExplicitOfflineMessage);
+  }
+}
 
 /// Resolves the signed-in user id. Save services read this ONCE at the start
 /// of a save, so the queued op records who actually did the work rather than
@@ -34,6 +50,7 @@ final enqueueSyncProvider = Provider<StampedEnqueue>((ref) {
       activeUserId: auth.user?.id,
       activeTenantId: auth.tenantId,
     );
+    refuseGenericTableWrite(stamped);
     final admitted = ref.read(offlineQueueGateProvider).admit(stamped);
     await ref.read(syncQueueProvider).enqueue(admitted);
   };
@@ -50,6 +67,7 @@ final enqueueSyncBatchProvider = Provider<StampedEnqueueBatch>((ref) {
           activeTenantId: auth.tenantId,
         ),
     ];
+    stamped.forEach(refuseGenericTableWrite); // all-or-nothing
     // The whole batch is refused when any record is not admitted.
     final admitted = ref.read(offlineQueueGateProvider).admitAll(stamped);
     await ref.read(syncQueueProvider).enqueueBatch(admitted);

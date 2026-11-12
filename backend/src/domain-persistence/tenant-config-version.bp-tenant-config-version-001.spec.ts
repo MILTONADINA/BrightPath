@@ -55,6 +55,7 @@ describe('BP-TENANT-CONFIG-VERSION-001 tenant configuration versions', () => {
     const h = harness();
     h.prisma.tenant_config_versions.findFirst.mockResolvedValueOnce({
       key: 'k',
+      tenant_id: TENANT,
       organization_id: SCHOOL,
       version: 1,
       schema_version: 1,

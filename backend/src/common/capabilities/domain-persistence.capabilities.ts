@@ -22,6 +22,7 @@ export const DOMAIN_PERSISTENCE_CAPABILITIES = [
   'settings.config.read',
   'settings.config.write',
   'enrolment.withdraw',
+  'enrolment.exit.correct',
   'enrolment.read',
 ] as const;
 export type DomainPersistenceCapability =
@@ -40,6 +41,9 @@ export const DOMAIN_PERSISTENCE_CAPABILITY_GRANTS: Readonly<
   'settings.config.read': SCHOOL_ADMINS,
   'settings.config.write': [],
   'enrolment.withdraw': SCHOOL_ADMINS,
+  // Correction route/table/authority are unspecified (feature 14, BLUEPRINT):
+  // no role holds it until the owner decides (OWNER-GRANT-001).
+  'enrolment.exit.correct': [],
   'enrolment.read': SCHOOL_ADMINS,
 };
 

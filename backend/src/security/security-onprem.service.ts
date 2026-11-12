@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
 import {
   resolveTenantTimezone,
   tenantDayStartUtc,
@@ -11,6 +10,14 @@ import {
   countActiveIncidentsInScope,
   listRecentIncidentsInScope,
 } from '../security-ops/security-record-scope.helper';
+import { resolveSecurityActor } from '../security-ops/security-operations.helper';
+import {
+  LEGACY_VISITOR_LIST_MAX,
+  listLegacyVisitorLogs,
+} from './security-visitor-logs.helper';
+
+/** The verified principal as SupabaseGuard attaches it. */
+export type SecurityPrincipal = { sub?: string; tenant_id?: string };
 
 /**
  * SecurityOnpremService — read-side data for the portal's on-prem security
@@ -65,32 +72,27 @@ export class SecurityOnpremService {
     return { todayCheckIns, onSite, pendingPasses, incidents };
   }
 
-  /** Visitor logs for the tenant, optionally name-filtered. */
-  async listVisitors(userId: string, search?: string, limit = 50) {
-    const tenantId = await this.tenantOf(userId);
-    if (!tenantId) return [];
-    const where: Prisma.visitor_logsWhereInput = { tenant_id: tenantId };
-    if (search) {
-      where.visitor_name = { contains: search, mode: 'insensitive' };
-    }
-    const rows = await this.prisma.visitor_logs.findMany({
-      where,
-      orderBy: { check_in_time: 'desc' },
-      take: limit,
-    });
-    return rows.map((r) => this.mapVisitor(r));
+  /**
+   * Legacy visitor logs of the caller's leaf school, optionally name-filtered
+   * (feature 33 FR-007, FR-013): bounded at 100, tenant AND school predicated,
+   * identity columns only where the school's entry procedure names them.
+   */
+  async listVisitors(
+    user: SecurityPrincipal | undefined,
+    search?: string,
+    limit = 50,
+  ) {
+    const actor = await resolveSecurityActor(this.prisma, user);
+    return listLegacyVisitorLogs(this.prisma, actor, { search, limit });
   }
 
-  /** Visitors currently on site (checked in, not yet checked out). */
-  async listCurrentVisitors(userId: string) {
-    const tenantId = await this.tenantOf(userId);
-    if (!tenantId) return [];
-    const rows = await this.prisma.visitor_logs.findMany({
-      where: { tenant_id: tenantId, status: 'checked_in' },
-      orderBy: { check_in_time: 'desc' },
-      take: 100,
+  /** Legacy visitors of the caller's school still checked in (minimised). */
+  async listCurrentVisitors(user: SecurityPrincipal | undefined) {
+    const actor = await resolveSecurityActor(this.prisma, user);
+    return listLegacyVisitorLogs(this.prisma, actor, {
+      currentOnly: true,
+      limit: LEGACY_VISITOR_LIST_MAX,
     });
-    return rows.map((r) => this.mapVisitor(r));
   }
 
   /** Gate passes for the tenant, optionally status-filtered. */
@@ -113,42 +115,5 @@ export class SecurityOnpremService {
     const tenantId = await this.tenantOf(userId);
     if (!tenantId) return [];
     return listRecentIncidentsInScope(this.prisma, tenantId, scope, limit);
-  }
-
-  /** Map a visitor_logs row to the portal VisitorLog shape. */
-  private mapVisitor(r: {
-    id: string;
-    tenant_id: string;
-    visitor_name: string;
-    visitor_phone: string | null;
-    purpose: string;
-    visiting: string;
-    badge_number: string | null;
-    check_in_time: Date;
-    check_out_time: Date | null;
-    vehicle_registration: string | null;
-    visitor_id_type: string | null;
-    visitor_id_number: string | null;
-    status: string;
-    notes: string | null;
-    created_at: Date;
-  }) {
-    return {
-      id: r.id,
-      tenant_id: r.tenant_id,
-      visitor_name: r.visitor_name,
-      visitor_phone: r.visitor_phone,
-      purpose: r.purpose,
-      visiting: r.visiting,
-      badge_number: r.badge_number,
-      check_in_time: r.check_in_time,
-      check_out_time: r.check_out_time,
-      vehicle_registration: r.vehicle_registration,
-      id_type: r.visitor_id_type,
-      id_number: r.visitor_id_number,
-      status: r.status,
-      notes: r.notes,
-      created_at: r.created_at,
-    };
   }
 }

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/time/tenant_clock_provider.dart';
 import '../../../core/ux/motion_and_targets.dart';
+import '../../offline/presentation/widgets/offline_entry_tile.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../domain/dashboard_clock.dart';
 import '../providers/dashboard_profile_provider.dart';
@@ -105,6 +106,9 @@ class TeacherHomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            // Feature 27 US-27.4: native Offline section entry.
+            const OfflineEntryTile(),
           ],
         ),
       ),

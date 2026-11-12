@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../auth/auth_service.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/identity_unavailable_screen.dart';
@@ -22,10 +23,13 @@ import '../../features/security/screens/incident_form_screen.dart';
 import '../../features/security/screens/security_log_screen.dart';
 import 'transport_routes.dart';
 import '../../features/offline_attention/offline_attention_routes.dart';
+import '../../features/security/security_routes.dart';
 import 'auth_compliance_routes.dart';
 import '../../features/security_trust/secure_connection_unavailable_view.dart';
+import '../../features/offline_outbox/offline_outbox_screen.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
+import '../offline/profile_unavailable_view.dart';
 import '../monitoring/sentry_service.dart';
 import '../capabilities/capability_admission.dart';
 import '../capabilities/capability_app_shell.dart';
@@ -63,6 +67,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       final cap = readCapabilitySnapshot(ref);
       return capabilityRedirect(state.uri, cap.projection, cap.context);
     },
+    // FR-003 / US-28.2: an unknown deep link renders the same typed
+    // unavailable screen as an operation the school profile does not admit,
+    // so a link cannot be used to probe which operations other profiles have.
+    errorBuilder: (context, _) => ProfileUnavailableView(
+      onContactSupport: () =>
+          GoRouter.of(context).go(profileUnavailableSupportRoute),
+      onGoHome: () => GoRouter.of(context).go('/home'),
+    ),
     routes: [
       GoRoute(path: '/login', builder: (context, _) => const LoginScreen()),
       GoRoute(
@@ -167,6 +179,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           ...transportRoutes,
           // Feature 25: "Needs attention", side states and their support route
           ...offlineAttentionRoutes,
+          // Feature 33: assigned rounds, observations, visitor entry
+          ...securityRoundRoutes,
+          // Feature 39: typed outbox, reached from the sync status banner.
+          GoRoute(
+            path: kOfflineOutboxRoute,
+            builder: (context, _) => const OfflineOutboxScreen(),
+          ),
         ],
       ),
     ],

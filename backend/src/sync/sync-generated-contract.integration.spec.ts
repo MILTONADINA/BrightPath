@@ -92,6 +92,10 @@ describe('generated sync client contract', () => {
 
   beforeAll(async () => {
     db = new SyncReplayFakeDb();
+    // FR-011 archive gate: no lifecycle transition => tenant not archived.
+    Object.assign(db, {
+      tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    });
     const moduleRef: TestingModule = await Test.createTestingModule({
       controllers: [SyncController],
       providers: [

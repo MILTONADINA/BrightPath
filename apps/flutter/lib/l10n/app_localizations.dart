@@ -1575,6 +1575,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'School task'**
   String get offlineOperationOther;
+
+  /// No description provided for @profileUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not available for your school profile'**
+  String get profileUnavailableTitle;
+
+  /// No description provided for @profileUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your administrator if you need it.'**
+  String get profileUnavailableBody;
+
+  /// No description provided for @profileUnavailableContactAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your administrator'**
+  String get profileUnavailableContactAdmin;
+
+  /// No description provided for @profileUnavailableGoHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to home'**
+  String get profileUnavailableGoHome;
+
+  /// No description provided for @profileUnavailableSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for your school profile'**
+  String get profileUnavailableSemantics;
+
+  /// No description provided for @syncProfileUnavailableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for your school profile. Your work is kept; it has not been saved.'**
+  String get syncProfileUnavailableNote;
+
+  /// Teacher home entry to the native Offline section (feature 27 US-27.4)
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offlineEntryLabel;
+
+  /// Screen-reader label for the Offline section entry (feature 27 US-27.4)
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Offline section'**
+  String get offlineEntrySemantics;
 }
 
 class _AppLocalizationsDelegate

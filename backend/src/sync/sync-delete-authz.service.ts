@@ -16,6 +16,7 @@ import {
 } from '../grades/hod-department-guard';
 import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
 import { GRADE_WRITE_ROLES } from '../grades/grades-access';
+import { admitTenantLocalClient } from '../domain-persistence/tenant-archive-admission.helper';
 
 /**
  * Object-level authorization for the offline-sync DELETE path
@@ -100,6 +101,7 @@ export class SyncDeleteAuthzService {
         `Your role may not delete '${table}' records`,
       );
     }
+    await admitTenantLocalClient(this.prisma, tenantId); // FR-011: archived => no replay
     // (b) tenant-scope + (c) per-record ownership per table.
     switch (table) {
       case 'grades':

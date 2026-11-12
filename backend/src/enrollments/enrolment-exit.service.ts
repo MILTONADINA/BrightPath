@@ -7,25 +7,33 @@ import { ErrorCode } from '../common/errors/error-codes';
 import {
   intentReused,
   isUniqueViolation,
-  persistenceNotFound,
   requestDigest,
   type DomainPersistenceActor,
 } from '../domain-persistence/domain-persistence-identity.helper';
 import type { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
 import type { EnrolmentExitView } from './dto/enrolment-exit-response.dto';
 import {
+  discloseEnrolmentExit,
   readEnrolmentExit,
   resolveEnrolmentExitCtx,
   toEnrolmentExitView,
   type EnrolmentExitCtx,
 } from './enrolment-exit-scope.helper';
-import { writeEnrolmentExit } from './enrolment-exit-write.helper';
+import {
+  assertMinimalWithdrawalInput,
+  writeEnrolmentExit,
+} from './enrolment-exit-write.helper';
 
 /**
  * BP-PROGRESSION-WITHDRAW-001 (feature 14): end ONE active enrolment at an
  * explicit effective time and reason. Only active operational memberships
  * close; financial, academic and audit history is retained; a replay of the
- * same intent_id returns the same body.
+ * same intent_id returns the same body. Withdrawal is only ever this explicit
+ * human request: no score, attendance or balance change reaches it (0210-R04),
+ * no allegation input exists (0213-R01), no exit interview is required (0557),
+ * and obligations, published grades and re-entry paths are left untouched.
+ * Corrections append a linked fact (enrolment-exit-correction.helper.ts;
+ * disabled pending the open route/table question).
  */
 @Injectable()
 export class EnrolmentExitService {
@@ -39,6 +47,7 @@ export class EnrolmentExitService {
     enrolmentId: string,
     dto: WithdrawEnrollmentDto,
   ): Promise<EnrolmentExitView> {
+    assertMinimalWithdrawalInput(dto);
     const ctx = await resolveEnrolmentExitCtx(this.prisma, actor, enrolmentId);
     const effectiveAt = new Date(dto.effective_at);
     const digest = requestDigest({
@@ -47,7 +56,7 @@ export class EnrolmentExitService {
       reason_code: dto.reason_code,
       reason_text: dto.reason_text ?? null,
     });
-    const replay = await this.replay(ctx, dto.intent_id, digest);
+    const replay = await this.replay(actor, ctx, dto.intent_id, digest);
     if (replay) return replay;
     const now = new Date();
     if (effectiveAt.getTime() > now.getTime()) {
@@ -77,7 +86,7 @@ export class EnrolmentExitService {
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       // A concurrent request with the same intent committed first: replay it.
-      const raced = await this.replay(ctx, dto.intent_id, digest);
+      const raced = await this.replay(actor, ctx, dto.intent_id, digest);
       if (raced) return raced;
       throw new DomainException(
         ErrorCode.ENROLMENT_EXIT_NOT_ACTIVE,
@@ -94,11 +103,12 @@ export class EnrolmentExitService {
     const exit = await readEnrolmentExit(this.prisma, ctx, {
       enrolment_id: ctx.enrolmentId,
     });
-    if (!exit) throw persistenceNotFound('Enrollment exit');
-    return toEnrolmentExitView(exit, exit.events);
+    // Same opaque 404 for a missing, foreign or null-scope exit row (FR-003).
+    return discloseEnrolmentExit(actor, ctx, exit);
   }
 
   private async replay(
+    actor: DomainPersistenceActor,
     ctx: EnrolmentExitCtx,
     intentId: string,
     digest: string,
@@ -117,6 +127,6 @@ export class EnrolmentExitService {
     }
     const exit = await readEnrolmentExit(this.prisma, ctx, { intent_id: intentId });
     if (!exit) throw intentReused();
-    return toEnrolmentExitView(exit, exit.events);
+    return discloseEnrolmentExit(actor, ctx, exit);
   }
 }

@@ -43,6 +43,14 @@ import { TenantLifecycleService } from './tenant-lifecycle.service';
 import { TenantProvisioningService } from './tenant-provisioning.service';
 
 /**
+ * FR-003: the closed class a caller admitted by the `tenant.provision`
+ * capability holds. Derived from the route guard, never from the request.
+ * The subject-owner recovery read is not wired (open question: no subject
+ * proof contract for status reads), so only operators reach it.
+ */
+const PROVISIONING_OPERATOR = Object.freeze({ catalogueClasses: ['PROVISIONING'] as const });
+
+/**
  * Feature 14 platform-operator control plane: tenant provisioning (status and
  * idempotent replay) and archive/restore. Ordinary tenant roles never hold
  * these capabilities; the target tenant is a path parameter selected by the
@@ -66,7 +74,7 @@ export class TenantPlatformLifecycleController {
   @Throttle(PROVISION_THROTTLE)
   @ApiOperation({ summary: 'Provision one standalone tenant aggregate (idempotent by intent_id)' })
   @ApiCreatedResponse({ type: DomainPersistenceProvisionResultView })
-  @ApiConflictResponse({ description: 'Subject or intent conflict' })
+  @ApiConflictResponse({ description: 'Subject or intent conflict, or the tenant is archived' })
   @ApiUnprocessableEntityResponse({ description: 'Invalid profile input' })
   provision(@Req() req: RoleScopedRequest, @Body() dto: DomainPersistenceProvisionTenantDto) {
     return this.provisioning.provision(domainPersistenceOperator(req).actorId, dto);
@@ -76,9 +84,9 @@ export class TenantPlatformLifecycleController {
   @Roles(...rolesFor('tenant.provision'))
   @ApiOperation({ summary: 'Read a provisioning intent state and recovery hint' })
   @ApiOkResponse({ type: DomainPersistenceProvisionResultView })
-  @ApiNotFoundResponse({ description: 'Unknown intent' })
+  @ApiNotFoundResponse({ description: 'Unknown intent or not disclosed to this caller' })
   status(@Param() params: DomainPersistenceProvisionIntentParamsDto) {
-    return this.provisioning.status(params.intentId);
+    return this.provisioning.status(PROVISIONING_OPERATOR, params.intentId);
   }
 
   @Post(':id/archive')
@@ -88,7 +96,7 @@ export class TenantPlatformLifecycleController {
   @ApiOperation({ summary: 'Archive an inactive tenant (reversible; deletes nothing)' })
   @ApiOkResponse({ type: DomainPersistenceTenantLifecycleView })
   @ApiNotFoundResponse({ description: 'Tenant not found' })
-  @ApiConflictResponse({ description: 'Forbidden lifecycle edge' })
+  @ApiConflictResponse({ description: 'Forbidden or undecided lifecycle edge (TENANT.LIFECYCLE.EDGE_FORBIDDEN)' })
   archive(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

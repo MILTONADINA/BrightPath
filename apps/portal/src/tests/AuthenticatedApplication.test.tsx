@@ -20,7 +20,7 @@ vi.mock('@/components/accessibility/SkipToContent', () => ({ SkipToContent: () =
 vi.mock('@/components/pwa/PWAInstallPrompt', () => ({ PWAInstallPrompt: () => null }));
 vi.mock('@/components/pwa/UpdateNotification', () => ({ UpdateNotification: () => null }));
 vi.mock('@/components/pwa/SplashScreen', () => ({ SplashScreen: () => null }));
-vi.mock('@/components/offline/OfflineIndicator', () => ({ OfflineIndicator: () => null }));
+vi.mock('@/components/offline/OfflineRetirementBanner', () => ({ OfflineRetirementBanner: () => null }));
 vi.mock('@/components/common/RealtimeToast', () => ({ RealtimeToast: () => null }));
 vi.mock('@/components/ui/toaster', () => ({
   Toaster: () => <div data-testid="legacy-toaster" />,

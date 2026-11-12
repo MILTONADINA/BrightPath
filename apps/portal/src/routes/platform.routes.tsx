@@ -14,6 +14,8 @@ const Subscriptions = lazyWithRetry(() => import("@/pages/platform/PlatformSubsc
 const Transfers = lazyWithRetry(() => import("@/pages/platform/PlatformTransfers"), "Transfers");
 const Presets = lazyWithRetry(() => import("@/pages/platform/CountryPresets"), "Presets");
 const FeatureFlags = lazyWithRetry(() => import("@/pages/platform/PlatformFeatureFlags"), "FeatureFlags");
+// Feature 28 FR-006: read-only operator view of offline-recovery admission.
+const ProfileAdmissionView = lazyWithRetry(() => import("@/pages/platform/ProfileAdmissionView"), "ProfileAdmissionView");
 const InstitutionLevelManager = lazyWithRetry(() => import("@/pages/platform/InstitutionLevelManager"), "InstitutionLevelManager");
 const PlatformRevenueDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformRevenueDashboard"), "PlatformRevenueDashboard");
 const EmailSmsConfiguration = lazyWithRetry(() => import("@/pages/platform/EmailSmsConfiguration"), "EmailSmsConfiguration");
@@ -94,6 +96,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/changelog", ChangelogManager),
   rbacRoute("/platform-admin/integrations", IntegrationStatusMonitor),
   rbacRoute("/platform-admin/audit-logs", AuditLogs),
+  rbacRoute("/platform-admin/profile-admission", ProfileAdmissionView),
   rbacRoute("/platform-admin/activity-feed", LiveActivityFeed),
   rbacRoute("/platform-admin/contracts", LicenseContractManagement),
   rbacRoute("/platform-admin/gdpr", GDPRDataExportTools),

@@ -1,4 +1,24 @@
 import { OfflinePreloadService } from './offline-preload.service';
+import { OFFLINE_RECOVERY_UNAVAILABLE } from '../common/graph-offline-recovery-policy-helper';
+import type { OfflineRecoveryIssuance } from './offline-recovery-issuance.helper';
+
+// Admitting stub for the pre-feature-28 bundle cases: the profile admission
+// itself is proven against the real policy in the feature 28 cases below.
+const STAMP = { profile_id: 'FIXTURE_PROFILE', profile_generation: 1 };
+function admittingIssuance(): OfflineRecoveryIssuance {
+  return {
+    admit: jest.fn().mockResolvedValue({
+      operation: 'offline.preload',
+      stamp: STAMP,
+      keys: [],
+      organizationIds: ['school-a'],
+    }),
+    filterOperations: jest.fn().mockReturnValue(['offline.preload']),
+    isCurrent: jest.fn().mockReturnValue(true),
+    assertCurrent: jest.fn(),
+  };
+}
+const OFFLINE_PROFILE = { ...STAMP, operations: ['offline.preload'] };
 
 const D = new Date('2026-01-01T00:00:00.000Z');
 
@@ -42,7 +62,7 @@ describe('OfflinePreloadService', () => {
       },
       messages: { findMany: jest.fn().mockResolvedValue([{ id: 'm1' }]) },
     };
-    service = new OfflinePreloadService(prisma as never);
+    service = new OfflinePreloadService(prisma as never, admittingIssuance());
   });
 
   it('returns an empty bundle when the caller has no tenant', async () => {
@@ -54,6 +74,7 @@ describe('OfflinePreloadService', () => {
       subjects: [],
       attendance: [],
       messages: [],
+      offline_profile: OFFLINE_PROFILE,
     });
     expect(prisma.students.findMany).not.toHaveBeenCalled();
     expect(prisma.attendance_entries.findMany).not.toHaveBeenCalled();
@@ -88,6 +109,7 @@ describe('OfflinePreloadService', () => {
           },
         ],
         messages: [{ id: 'm1' }],
+        offline_profile: OFFLINE_PROFILE,
       });
     });
 
@@ -203,7 +225,7 @@ describe('OfflinePreloadService', () => {
       });
     });
 
-    it('preserves the complete bundle predicates for a tenant-wide role row', async () => {
+    it('turns a tenant-wide role row into the explicit admitted school list', async () => {
       prisma.user_roles.findMany.mockResolvedValueOnce([
         { role: 'teacher', organization_id: null },
       ]);
@@ -213,13 +235,43 @@ describe('OfflinePreloadService', () => {
       expect(prisma.students.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: 't1',
         deleted_at: null,
+        organization_id: { in: ['school-a'] },
       });
       expect(prisma.classes.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: 't1',
+        organization_id: { in: ['school-a'] },
       });
+    });
+
+    it('drops a role-scoped school that the profile does not admit', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'teacher', organization_id: 'school-a' },
+        { role: 'teacher', organization_id: 'school-b' },
+      ]);
+
+      await service.preload('user-1');
+
       expect(
-        prisma.attendance_entries.findMany.mock.calls[0][0].where.students,
-      ).toEqual({ tenant_id: 't1', deleted_at: null });
+        prisma.students.findMany.mock.calls[0][0].where.organization_id,
+      ).toEqual({ in: ['school-a'] });
+    });
+  });
+
+  describe('feature 28 profile admission', () => {
+    it('denies preload under FIRST_SCHOOL_PORTAL_V1 before any domain read', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      const defaultService = new OfflinePreloadService(prisma as never);
+      const error = await defaultService.preload('user-1').then(
+        () => null,
+        (e: { code?: string; getStatus?: () => number }) => e,
+      );
+      expect(error?.code).toBe(OFFLINE_RECOVERY_UNAVAILABLE.code);
+      expect(error?.getStatus?.()).toBe(OFFLINE_RECOVERY_UNAVAILABLE.status);
+      expect(prisma.students.findMany).not.toHaveBeenCalled();
+      expect(prisma.classes.findMany).not.toHaveBeenCalled();
+      expect(prisma.subjects.findMany).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.findMany).not.toHaveBeenCalled();
+      expect(prisma.messages.findMany).not.toHaveBeenCalled();
     });
   });
 });

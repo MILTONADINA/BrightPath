@@ -407,6 +407,9 @@ export enum ErrorCode {
   // Feature 26 BP-LEGAL-001 (BP-BLUEPRINT-0214-R05 / BP-BLUEPRINT-0169-R01)
   FILE_ATTACHMENT_AUTHORIZATION_REQUIRED = 'FILE.ATTACHMENT.AUTHORIZATION_REQUIRED',
   OPERATION_PROPOSAL_REJECTED = 'OPERATION.PROPOSAL.REJECTED',
+  // Release authority (O-53-4, DC-5): a compiled operation the active release
+  // profile does not admit. Byte-identical for unknown and unadmitted
+  // operations; clients discriminate by code (retryable=false).
 }
 
 /**

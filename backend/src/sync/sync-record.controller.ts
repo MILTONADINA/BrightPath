@@ -16,6 +16,7 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
@@ -54,6 +55,7 @@ export class SyncRecordController {
 
   // Flutter sync: POST /sync/record/:table (create)
   @Post('record/:table')
+  @OfflineRecoveryOperationGate('sync.replay')
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync record (Flutter create)' })
   @ApiResponse({ status: 201, description: 'Sync record pushed' })
@@ -72,6 +74,7 @@ export class SyncRecordController {
 
   // Flutter sync: PATCH /sync/record/:table/:id (update)
   @Patch('record/:table/:id')
+  @OfflineRecoveryOperationGate('sync.replay')
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync update (Flutter update)' })
   @ApiResponse({ status: 200, description: 'Sync record updated' })
@@ -89,6 +92,7 @@ export class SyncRecordController {
 
   // Flutter sync: DELETE /sync/record/:table/:id (delete)
   @Delete('record/:table/:id')
+  @OfflineRecoveryOperationGate('sync.replay')
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync delete (Flutter delete)' })
   @ApiResponse({ status: 200, description: 'Sync record deleted' })

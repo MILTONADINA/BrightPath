@@ -57,6 +57,10 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [
+    // FR-009/FR-011: ledger, reservations, balance, counts, corrections. Its
+    // literal POST /assets/stores/reservations must precede the journey
+    // custody controller's dynamic POST /assets/:id/reservations.
+    AssetStockLedgerController,
     // Feature 58 journey controllers carry literal routes (assets/receipts,
     // assets/handovers, assets/disposals, assets/reports/*, assets/stores/
     // advisories); register them before the dynamic /assets/:id handlers.
@@ -75,8 +79,6 @@ import { PrismaModule } from '../prisma/prisma.module';
     // GET/POST/PATCH /assets/stores/* match their handlers instead of being
     // shadowed by AssetsController's GET /assets/:id (ParseUUIDPipe → 400).
     AssetsStoresController,
-    // FR-009/FR-011: ledger, reservations, balance, counts, corrections.
-    AssetStockLedgerController,
     AssetStockCountsController,
     // FR-009: POST /assets/stores/projection/reconcile, before AssetsController.
     AssetStockReconciliationController,

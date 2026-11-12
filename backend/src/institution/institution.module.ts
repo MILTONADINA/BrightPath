@@ -60,7 +60,7 @@ const INSTITUTION_CONTROLLERS = [
 
 @Module({
   imports: [PrismaModule],
-  controllers: INSTITUTION_CONTROLLERS,
+  controllers: [...INSTITUTION_CONTROLLERS],
   providers: [
     PortalCompatService,
     InstitutionStatsService,

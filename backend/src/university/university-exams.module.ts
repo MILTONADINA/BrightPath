@@ -100,7 +100,7 @@ const UNIVERSITY_EXAM_CONTROLLERS = [
  */
 @Module({
   imports: [PrismaModule],
-  controllers: UNIVERSITY_EXAM_CONTROLLERS,
+  controllers: [...UNIVERSITY_EXAM_CONTROLLERS],
   providers: [
     { provide: ExamCapabilityGrants, useClass: DenyAllExamCapabilityGrants },
     UniversityExamSlipsService,

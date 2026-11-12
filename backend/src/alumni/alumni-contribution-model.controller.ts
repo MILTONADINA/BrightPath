@@ -69,16 +69,16 @@ export class AlumniContributionModelController {
     private readonly audit: AuditService,
   ) {}
 
-  // Canonical spec path first; `contribution-offers` is a DEPRECATED alias
-  // served by the same handler and helper until clients move.
-  @Post([':alumniId/contributions/offers', ':alumniId/contribution-offers'])
+  // Canonical spec path. The DEPRECATED `contribution-offers` alias is served
+  // by AlumniContributionOfferAliasController through the same helper.
+  @Post(':alumniId/contributions/offers')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @RequiresAlumniContributionCapability(CAP.OFFER)
   @Throttle(ALUMNI_CONTRIBUTION_WRITE_THROTTLE)
   @ApiOperation({
     summary:
-      'Record an in-kind or engagement offer (OFFERED; never settled money). contribution-offers is a deprecated alias.',
+      'Record an in-kind or engagement offer (OFFERED; never settled money).',
   })
   @ApiCreatedResponse({ type: AlumniContributionOfferResponseDto })
   offer(

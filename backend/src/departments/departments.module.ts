@@ -22,7 +22,7 @@ export const DEPARTMENTS_CONTROLLERS = departmentsControllerRegistered(
 
 @Module({
   imports: [PrismaModule],
-  controllers: DEPARTMENTS_CONTROLLERS,
+  controllers: [...DEPARTMENTS_CONTROLLERS],
   // Deny-by-default (OWNER-GRANT-001): no DEPARTMENT_CAPABILITY_GRANTS source
   // is bound until Feature 30 issues grants, so every route refuses.
   // FR-004: DepartmentFamilyOperationGuard is the admission check every

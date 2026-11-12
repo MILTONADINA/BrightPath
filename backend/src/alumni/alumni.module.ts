@@ -10,6 +10,7 @@ import {
 } from './alumni-jobs-community.ports';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniContributionModelController } from './alumni-contribution-model.controller';
+import { AlumniContributionOfferAliasController } from './alumni-contribution-offer-alias.controller';
 import { AlumniContributionIndexController } from './alumni-contribution-index.controller';
 import { AlumniContributionCustodyController } from './alumni-contribution-custody.controller';
 import { AlumniContributionReadController } from './alumni-contribution-read.controller';
@@ -119,6 +120,7 @@ import { EncryptionService } from '../common/encryption.service';
     AlumniSelfProfileController,
     AlumniContributionsController,
     AlumniContributionModelController,
+    AlumniContributionOfferAliasController,
     AlumniContributionIndexController,
     AlumniContributionCustodyController,
     // After AlumniContributionsController: its static /alumni/contributions/all

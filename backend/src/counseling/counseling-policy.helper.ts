@@ -4,7 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
-  CreatePolicyDraftDto,
+  CounselingCreatePolicyDraftDto,
   PolicyVersionDto,
   PublishPolicyDraftDto,
 } from './dto/policy.dto';
@@ -12,7 +12,7 @@ import { counselingAuditFact } from './counseling-audit-fact.helper';
 import { COUNSELING_CAPABILITY } from './counseling-capability.service';
 
 /** Digest of a draft's effect-defining content; a replay with other content conflicts. */
-export function policyDraftDigest(dto: CreatePolicyDraftDto): string {
+export function policyDraftDigest(dto: CounselingCreatePolicyDraftDto): string {
   return createHash('sha256')
     .update(
       JSON.stringify([

@@ -28,7 +28,7 @@ import {
 } from './counseling-profile.guard';
 import { CounselingPolicyService } from './counseling-policy.service';
 import {
-  CreatePolicyDraftDto,
+  CounselingCreatePolicyDraftDto,
   PolicyDraftDto,
   PolicyVersionDto,
   PublishPolicyDraftDto,
@@ -56,7 +56,7 @@ export class CounselingPolicyController {
     summary: 'Draft the counseling policy values (not in force)',
   })
   createDraft(
-    @Body() dto: CreatePolicyDraftDto,
+    @Body() dto: CounselingCreatePolicyDraftDto,
     @Req() req: RoleScopedRequest,
   ): Promise<PolicyDraftDto> {
     const actor: CounselingActor = counselingActor(req);

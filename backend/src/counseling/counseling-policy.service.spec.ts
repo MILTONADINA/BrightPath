@@ -11,7 +11,7 @@ import {
   policyDraftDigest,
   policyPublishDigest,
 } from './counseling-policy.helper';
-import { CreatePolicyDraftDto, PublishPolicyDraftDto } from './dto/policy.dto';
+import { CounselingCreatePolicyDraftDto, PublishPolicyDraftDto } from './dto/policy.dto';
 
 const TENANT = 'tenant-1';
 const SCHOOL = '20000000-0000-4000-8000-0000000000c1';
@@ -30,8 +30,8 @@ const PUBLISH_CAP = 'counseling.policy.publish';
 const drafter: CounselingActor = { tenantId: TENANT, actorId: DRAFTER };
 const publisher: CounselingActor = { tenantId: TENANT, actorId: PUBLISHER };
 
-const draftBody = (over: Partial<CreatePolicyDraftDto> = {}) =>
-  plainToInstance(CreatePolicyDraftDto, {
+const draftBody = (over: Partial<CounselingCreatePolicyDraftDto> = {}) =>
+  plainToInstance(CounselingCreatePolicyDraftDto, {
     organization_id: SCHOOL,
     lawful_bases: ['statutory_duty', 'guardian_consent'],
     separation_of_duty_required: true,

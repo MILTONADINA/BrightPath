@@ -20,7 +20,7 @@ export const POLICY_APPROVAL_REF_MAX_LENGTH = 120;
  * codes the competent authority supplies; the draft carries no default and is
  * not in force until a holder of the publish capability publishes it.
  */
-export class CreatePolicyDraftDto {
+export class CounselingCreatePolicyDraftDto {
   @ApiProperty({ format: 'uuid', description: 'School the policy governs' })
   @IsUUID()
   organization_id!: string;

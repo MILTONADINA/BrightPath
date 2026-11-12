@@ -29,7 +29,7 @@ import {
 import {
   CreateConductPolicyVersionDto,
   DecideAppealDto,
-  FileAppealDto,
+  ConductFileAppealDto,
 } from '../dto/conduct-appeal.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
@@ -94,7 +94,7 @@ export class ConductAppealController {
   })
   fileAppeal(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: FileAppealDto,
+    @Body() dto: ConductFileAppealDto,
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);

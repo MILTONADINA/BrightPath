@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { FileAppealDto } from '../dto/conduct-appeal.dto';
+import { ConductFileAppealDto } from '../dto/conduct-appeal.dto';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
 import { ConductGateError } from './conduct-errors';
 import {
@@ -40,7 +40,7 @@ export class ConductAppealService {
     tenantId: string,
     actorId: string,
     hearingId: string,
-    dto: FileAppealDto,
+    dto: ConductFileAppealDto,
     now: Date = new Date(),
   ) {
     const hearing = await this.prisma.disciplinary_hearings.findFirst({

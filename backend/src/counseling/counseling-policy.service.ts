@@ -21,7 +21,7 @@ import {
   toPolicyVersionDto,
 } from './counseling-policy.helper';
 import {
-  CreatePolicyDraftDto,
+  CounselingCreatePolicyDraftDto,
   PolicyDraftDto,
   PolicyVersionDto,
   PublishPolicyDraftDto,
@@ -45,7 +45,7 @@ export class CounselingPolicyService {
 
   async createDraft(
     actor: CounselingActor,
-    dto: CreatePolicyDraftDto,
+    dto: CounselingCreatePolicyDraftDto,
   ): Promise<PolicyDraftDto> {
     const digest = policyDraftDigest(dto);
     try {
@@ -59,7 +59,7 @@ export class CounselingPolicyService {
 
   private writeDraft(
     actor: CounselingActor,
-    dto: CreatePolicyDraftDto,
+    dto: CounselingCreatePolicyDraftDto,
     digest: string,
   ): Promise<PolicyDraftDto> {
     return this.prisma.$transaction(async (tx) => {

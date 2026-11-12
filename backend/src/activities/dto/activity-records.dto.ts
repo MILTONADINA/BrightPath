@@ -88,7 +88,7 @@ export class RecordResultDto {
   intent_id!: string;
 }
 
-export class CorrectResultDto {
+export class ActivityCorrectResultDto {
   @ApiProperty({ type: 'integer', minimum: 1 })
   @IsInt()
   @Min(1)

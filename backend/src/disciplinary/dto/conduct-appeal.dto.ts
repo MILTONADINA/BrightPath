@@ -99,7 +99,7 @@ export class CreateConductPolicyVersionDto {
 }
 
 /** FR-013: one appeal of a substantiated, final hearing finding. */
-export class FileAppealDto {
+export class ConductFileAppealDto {
   @ApiProperty({
     description: 'Client-generated intent id; a replay yields one appeal',
     format: 'uuid',

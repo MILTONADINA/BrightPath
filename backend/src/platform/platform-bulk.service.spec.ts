@@ -15,6 +15,7 @@ describe('PlatformBulkService', () => {
       update: jest.Mock;
     };
     $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -28,7 +29,10 @@ describe('PlatformBulkService', () => {
         update: jest.fn(),
       },
       $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(),
     };
+    // FR-001: every tenant's job commits in one outbox transaction.
+    prisma.$transaction.mockImplementation((fn: (tx: typeof prisma) => unknown) => fn(prisma));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformBulkService,
@@ -59,6 +63,7 @@ describe('PlatformBulkService', () => {
       );
 
       expect(res).toEqual({ tenantsTargeted: 2, recipients: 3, queued: 2 });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.job_queue.create).toHaveBeenCalledTimes(2);
       const firstPayload = prisma.job_queue.create.mock.calls[0][0].data;
       expect(firstPayload.queue).toBe('email');

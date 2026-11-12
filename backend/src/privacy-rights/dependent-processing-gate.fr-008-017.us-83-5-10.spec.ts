@@ -21,6 +21,8 @@ import type { QueuedVerdict } from './consent-scope.helper';
 import type { RestrictionView } from './rights-fulfilment.helper';
 import { gateSmsRecipient } from '../communication/sms/sms-privacy-gate.helper';
 import { SmsSenderService } from '../communication/sms/sms-sender.service';
+import { SmsProviderGate } from '../communication/sms/sms-provider-decision-gate.helper';
+import { CommunicationProviderAdmissionService } from '../communication/communication-provider-admission.service';
 import type { EntitlementsService } from '../entitlements/entitlements.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -418,13 +420,51 @@ describe('FR-017 provider path: a stopped SMS recipient is skipped without touch
         },
       }),
     );
-    const prisma = {
+    // Every upstream gate admits (feature 09 FR-023 budget lock, feature 73
+    // provider decision, feature 75 FR-015 channel admission), so the only
+    // stop left is the FR-008/FR-017 privacy boundary under test.
+    const budget = {
+      version: 1,
+      max_bytes_per_message: 1120,
+      max_segments_per_message: 10,
+      period_segment_allowance: 1000,
+      period_start: new Date('2000-01-01T00:00:00.000Z'),
+      period_end: new Date('2100-01-01T00:00:00.000Z'),
+    };
+    const store: Record<string, unknown> = {
+      $queryRaw: jest.fn().mockResolvedValue([budget]),
+      communication_sms_budget_policies: {
+        findFirst: jest.fn().mockResolvedValue(budget),
+      },
+      comm_outbox: {
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _sum: { reserved_segments: 0 } }),
+      },
+      communication_provider_acceptances: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { segments: 0 } }),
+        create: jest.fn().mockResolvedValue({}),
+      },
       broadcast_logs: { create: jest.fn().mockResolvedValue({}) },
-    } as unknown as PrismaService;
+    };
+    store.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(store));
+    const prisma = store as unknown as PrismaService;
     const entitlements = {
       incrementUsage: jest.fn(),
     } as unknown as EntitlementsService;
-    const sender = new SmsSenderService(prisma, entitlements, g.gate);
+    const providerGate = {
+      admit: jest.fn().mockResolvedValue(null),
+    } as unknown as SmsProviderGate;
+    const admission = {
+      admit: jest.fn().mockResolvedValue({ admitted: true }),
+    } as unknown as CommunicationProviderAdmissionService;
+    const sender = new SmsSenderService(
+      prisma,
+      entitlements,
+      g.gate,
+      providerGate,
+      admission,
+    );
     sender.africastalking = { SMS: { send } };
 
     const results = await sender.sendSms(

@@ -1,5 +1,5 @@
 import { Reflector } from '@nestjs/core';
-import { DECORATORS } from '@nestjs/swagger/dist/constants';
+import { DECORATORS } from '@nestjs/swagger';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SKIP_IDEMPOTENCY_KEY } from '../common/skip-idempotency.decorator';

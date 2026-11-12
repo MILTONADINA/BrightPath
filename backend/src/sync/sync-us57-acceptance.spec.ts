@@ -12,6 +12,7 @@ import { SyncController } from './sync.controller';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncHelperService } from './sync-helper.service';
 import { SyncOfflineController } from './sync-offline.controller';
+import { assembleOfflinePack } from './sync-offline-pack.helper';
 import { SyncOperationBatchService } from './sync-operation-batch.service';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { SyncOperationService } from './sync-operation.service';
@@ -78,8 +79,10 @@ describe('US-57.2 retain one supported authored mutation as a typed intent', () 
   beforeEach(() => jest.clearAllMocks());
 
   it('US-57.2: arbitrary table envelopes, credentials and a transport request_id are refused before anything is saved', async () => {
+    // FR-008/FR-019 with O-53-4/DC-5: the retired generic envelope answers the single
+    // registered disabled-operation response before any body is read.
     expect(() => new SyncController().refuseTableEnvelope()).toThrow(
-      expect.objectContaining({ code: ErrorCode.SYNC_ENVELOPE_REFUSED }),
+      expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
     );
     const forged = plainToInstance(SyncOperationRecordDto, {
       ...command('attendance_records.upsert', ATTENDANCE_PAYLOAD),
@@ -260,15 +263,26 @@ describe('US-57.4 pull bounded pages and checkpoint only after commit', () => {
         .mockRejectedValueOnce(new Error('transient')),
       queryTombstonesSafe: jest.fn().mockResolvedValue([]),
     };
-    const controller = new SyncOfflineController(helper as never, cursors);
+    // Feature 27 FR-010: under FIRST_SCHOOL_PORTAL_V1 the route itself is not
+    // admitted and refuses before any read; the pull assembly it would run is
+    // proved directly.
+    const controller = new SyncOfflineController(helper as never, {} as never, cursors);
+    await expect(
+      controller.getOfflinePack(
+        { user: { sub: 'user-1', tenant_id: 'tenant-1' }, userRoles: ['admin'] } as never,
+        { tables: ['classes'], school_id: SCHOOL_A } as never,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+    expect(helper.resolvePullScope).not.toHaveBeenCalled();
 
-    const pack = (await controller.getOfflinePack(
-      {
-        user: { sub: 'user-1', tenant_id: 'tenant-1' },
-        userRoles: ['admin'],
-      } as never,
+    const pack = (await assembleOfflinePack(
+      helper as never,
+      cursors,
       { tables: ['classes', 'students'], school_id: SCHOOL_A } as never,
-    )) as Record<string, unknown>;
+      'tenant-1',
+      'user-1',
+      ['admin'] as never,
+    )) as unknown as Record<string, unknown>;
 
     expect(pack.partial).toBe(true);
     expect(pack.failedTables).toEqual(['students']);
@@ -425,11 +439,18 @@ describe('US-57.7 unproven transports stay off', () => {
         ) as { paths: Record<string, unknown> }
       ).paths,
     );
+    // Token match on path-word boundaries: a substring match flagged
+    // /staff/timesheets ("ti-mesh-eets") as a mesh transport.
     const offenders = paths.filter((p) =>
-      /peer|p2p|predictive|guaranteed|background-delivery|bluetooth|mesh/i.test(
+      /(^|[/_{}-])(peer|p2p|predictive|guaranteed|background-delivery|bluetooth|mesh)(?=$|[/_{}-])/i.test(
         p,
       ),
     );
+    expect(
+      ['/api/v1/sync/peer', '/api/v1/sync/mesh-relay', '/api/v1/p2p/{id}'].filter((p) =>
+        /(^|[/_{}-])(peer|p2p|predictive|guaranteed|background-delivery|bluetooth|mesh)(?=$|[/_{}-])/i.test(p),
+      ),
+    ).toHaveLength(3);
     expect(offenders).toEqual([]);
   });
 });

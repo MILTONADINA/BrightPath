@@ -231,8 +231,10 @@ describe('FR-006 a new route or command without a descriptor enables nothing', (
   });
 
   it('FR-006: the generic table route stays refused, so a new table cannot enter through it', () => {
+    // FR-008/FR-019 with O-53-4/DC-5: the retired generic envelope answers the single
+    // registered disabled-operation response before any body is read.
     expect(() => new SyncController().refuseTableEnvelope()).toThrow(
-      expect.objectContaining({ code: ErrorCode.SYNC_ENVELOPE_REFUSED }),
+      expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
     );
   });
 

@@ -6,6 +6,7 @@ import { StudentsCreateHelpersService } from './students-create-helpers.service'
 import { StudentsMutationsService } from './students-mutations.service';
 import { StudentsProfileService } from './students-profile.service';
 import { ChildConsentPolicyService } from './child-consent-policy.service';
+import { StudentSeatReservation } from './student-seat-reservation.helper';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -13,6 +14,13 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 import { ConflictException } from '@nestjs/common';
+
+/** Feature 36 FR-002: the creation sink reserves and commits a student seat in its transaction. */
+function seatReservation() {
+  const commit = jest.fn().mockResolvedValue(undefined);
+  return { hold: jest.fn().mockResolvedValue({ reservationId: 'seat-1', commit }), commit };
+}
+
 
 jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
   assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
@@ -28,6 +36,7 @@ const ALL_SCHOOLS = {
 
 describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments]', () => {
   let service: StudentsService;
+  let seats: ReturnType<typeof seatReservation>;
   let consent: {
     getPolicy: jest.Mock;
     enforceAtCreation: jest.Mock;
@@ -109,6 +118,7 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
       (callback: (tx: typeof mockPrismaService) => unknown) =>
         callback(mockPrismaService),
     );
+    seats = seatReservation();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         StudentsService,
@@ -116,6 +126,7 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
         StudentsCreateHelpersService,
         StudentsMutationsService,
         StudentsProfileService,
+        { provide: StudentSeatReservation, useValue: seats },
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: AuditService, useValue: { log: auditLog } },
         {
@@ -203,6 +214,9 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
 
       expect(result).toEqual(mockStudent);
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      // Feature 36 FR-002: the seat is held for the caller tenant and committed to the new row.
+      expect(seats.hold).toHaveBeenCalledWith(expect.anything(), 'tenant-1');
+      expect(seats.commit).toHaveBeenCalledWith('student-1');
     });
 
     it('audits only the committed student when a P2034 replays the create callback', async () => {

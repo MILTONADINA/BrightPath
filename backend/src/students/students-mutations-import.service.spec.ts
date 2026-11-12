@@ -3,6 +3,13 @@
  */
 import { StudentsMutationsService } from './students-mutations.service';
 
+/** Feature 36 FR-002: the creation sink reserves and commits a student seat in its transaction. */
+function seatReservation() {
+  const commit = jest.fn().mockResolvedValue(undefined);
+  return { hold: jest.fn().mockResolvedValue({ reservationId: 'seat-1', commit }), commit };
+}
+
+
 jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
   assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
 }));
@@ -56,6 +63,7 @@ describe('StudentsMutationsService import options [PENDING MIGRATION — NOT DEP
     audit as never,
     helpers as never,
     consent as never,
+    seatReservation() as never,
   );
   const dto = {
     first_name: 'Import',

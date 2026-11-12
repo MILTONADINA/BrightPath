@@ -20,6 +20,7 @@ import {
   ApiParam,
   ApiTags,
   ApiUnprocessableEntityResponse,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { RolesGuard } from '../auth/roles.guard';
@@ -44,6 +45,7 @@ const IDEMPOTENCY = { name: 'Idempotency-Key', required: true, description: 'Sam
  * and until a provider operation is admitted.
  */
 @ApiTags('Organization authority')
+@ApiBearerAuth('supabase-jwt')
 @Controller('organization/merchant-bindings')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles()

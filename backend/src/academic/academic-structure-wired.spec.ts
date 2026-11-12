@@ -37,6 +37,13 @@ function matches(row: Row, where: Where | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, value]) => {
     if (value === undefined) return true;
+    if (
+      value !== null &&
+      typeof value === 'object' &&
+      Array.isArray((value as { in?: unknown }).in)
+    ) {
+      return ((value as { in: unknown[] }).in).includes(row[key]);
+    }
     if (value !== null && typeof value === 'object') {
       // A relation filter matches the nested row; a compound unique key matches its columns.
       const nested = row[key];
@@ -56,6 +63,7 @@ interface Seed {
   policies: Row[];
   definitions: Row[];
   versions: Row[];
+  actors: Row[];
 }
 
 function seedWorld(): Seed {
@@ -114,6 +122,7 @@ function seedWorld(): Seed {
     ],
     definitions: [],
     versions: [],
+    actors: [],
   };
 }
 
@@ -143,12 +152,14 @@ function makeTx(seed: Seed) {
     ),
     create: jest.fn(async ({ data }: { data: Row }) => {
       const row = {
+        id: `version-${seed.versions.length + 1}`,
         ...data,
         max_score: new Prisma.Decimal(String(data.max_score)),
         weight: new Prisma.Decimal(String(data.weight)),
       };
       seed.versions.push(row);
       return {
+        id: row.id,
         version: row.version,
         supersedes_version: row.supersedes_version,
         policy_version_id: row.policy_version_id,
@@ -201,6 +212,14 @@ function makeTx(seed: Seed) {
 
     assessment_definitions: definitionTable,
     assessment_definition_versions: versionTable,
+    // FR-002: responsible-actor rows of each version (append-only).
+    assessment_definition_version_actors: {
+      ...table(seed.actors),
+      createMany: jest.fn(async ({ data }: { data: Row[] }) => {
+        seed.actors.push(...data);
+        return { count: data.length };
+      }),
+    },
     academic_effect_intents: {
       findUnique: jest.fn(
         async ({ where }: { where: Where }) =>
@@ -237,6 +256,7 @@ function defineDto(overrides: Partial<DefineAssessmentDto> = {}) {
     weight: '30',
     assessment_date: '2026-03-01',
     intent_id: '60000000-0000-4000-8000-000000000001',
+    responsible_actor_ids: [USER],
     ...overrides,
   } as DefineAssessmentDto;
 }
@@ -365,9 +385,25 @@ describe('FR-005', () => {
         }),
       ),
     );
+    // FR-005: the refusal retains the authored intent and the current authorized policy.
     expect(staleBody).toEqual({
       code: 'POLICY_STALE',
       message: expect.any(String),
+      details: {
+        authored_intent: expect.objectContaining({
+          operation: 'ASSESSMENT_DEFINE',
+          target_id: null,
+          effect_digest: expect.stringMatching(/^[0-9a-f]{64}$/),
+          fields: expect.objectContaining({
+            policy_version_id: '50000000-0000-4000-8000-0000000000ee',
+          }),
+        }),
+        current_version: {
+          kind: 'ASSESSMENT_POLICY_VERSION',
+          value: expect.objectContaining({ id: POLICY, organization_id: ORG, version: 1 }),
+        },
+        written: false,
+      },
     });
     expect(tx.assessment_definitions.create).not.toHaveBeenCalled();
     expect(seed.versions).toHaveLength(0);

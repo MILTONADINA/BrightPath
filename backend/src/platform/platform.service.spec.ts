@@ -5,6 +5,7 @@ import { PlatformStatsService } from './platform-stats.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
 import { PlatformTenantsService } from './platform-tenants.service';
+import { SlugClaimService } from './tenant-lifecycle/slug-claim.service';
 import { PlatformBillingService } from './platform-billing.service';
 import { PlatformSystemService } from './platform-system.service';
 import { AuditService } from '../audit/audit.service';
@@ -15,6 +16,36 @@ import { PlatformTransfersService } from './platform-transfers.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { legacySubscriptionUpsertRetired } from './platform-legacy-bypass.helper';
+import { ErrorCode } from '../common/errors/error-codes';
+
+
+/**
+ * Feature 42 FR-016 / FR-003: a principal role swap ends the source
+ * principal's tenant assurance (elevations, sessions, BFF probe) and bumps its
+ * authority generation inside the same transaction.
+ */
+function assuranceModels() {
+  return {
+    session_elevations: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    user_sessions: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      create: jest.fn(),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+  };
+}
+
+function assuranceRaw(inner: jest.Mock): jest.Mock {
+  return jest.fn((query: { strings?: readonly string[] }, ...rest: unknown[]) => {
+    const text = (query?.strings ?? []).join('?');
+    if (text.includes('authority_generations')) return Promise.resolve([{ generation: 1n }]);
+    if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
+      return Promise.resolve([{ installed: false }]);
+    }
+    return inner(query, ...rest);
+  });
+}
 
 describe('PlatformService', () => {
   let service: PlatformService;
@@ -37,6 +68,10 @@ describe('PlatformService', () => {
           useValue: { getRate: jest.fn().mockResolvedValue({ rate: null }) },
         },
         PlatformTenantsService,
+        {
+          provide: SlugClaimService,
+          useValue: { reserveInTx: jest.fn(), transitionInTx: jest.fn() },
+        },
         PlatformBillingService,
         PlatformSystemService,
         PlatformAuditJobsService,
@@ -236,7 +271,13 @@ describe('PlatformService', () => {
       const result = await service.getSecurityAuditLogs(50);
 
       expect(result).toEqual({
-        data: mockLogs,
+        // An unlabelled security_audit_events row fails safe to CLIENT_ASSERTED.
+        data: mockLogs.map((row) => ({
+          ...row,
+          assertion_class: 'CLIENT_ASSERTED',
+          evidence_label: 'CLIENT_ASSERTED',
+          client_asserted: true,
+        })),
         meta: { total: 1, limit: 50, hasMore: false, nextCursor: null },
       });
       expect(prisma.$queryRaw).toHaveBeenCalled();
@@ -1154,9 +1195,10 @@ describe('PlatformService', () => {
     });
 
     it('should approve transfer and swap roles', async () => {
-      prisma.$queryRaw = jest
-        .fn()
-        .mockResolvedValue([{ id: 'active-staff-member' }]);
+      Object.assign(prisma, assuranceModels());
+      prisma.$queryRaw = assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'active-staff-member' }]),
+      );
       prisma.principal_transfer_requests.findUnique.mockResolvedValue({
         id: 'tr1',
         status: 'pending',
@@ -1232,52 +1274,30 @@ describe('PlatformService', () => {
     });
   });
 
-  describe('upsertTenantSubscription', () => {
-    beforeEach(() => {
-      prisma.tenant_subscription = {
-        findUnique: jest.fn(),
-        update: jest.fn(),
-        create: jest.fn(),
-      };
+  /**
+   * Feature 36 US-36.2 (FR-006, FR-007, FR-011, FR-012): the direct upsert that
+   * set any status and hard-coded a 30-day period/trial is retired. Terms now
+   * activate only through SubscriptionActivationService and a trial only
+   * through TenantTrialService; the facade keeps no write path at all.
+   */
+  describe('upsertTenantSubscription (retired)', () => {
+    it('the facade exposes no direct subscription upsert', () => {
+      const surface = service as unknown as Record<string, unknown>;
+      expect(surface.upsertTenantSubscription).toBeUndefined();
     });
 
-    it('should update existing subscription', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        tenant_id: 't1',
+    it('the legacy route refusal is the typed 410 naming the catalogued operations', () => {
+      const error = legacySubscriptionUpsertRetired();
+      expect(error.code).toBe(ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED);
+      expect(error.getStatus()).toBe(410);
+      expect(error.getResponse()).toMatchObject({
+        details: {
+          replacements: [
+            'POST /platform/tenants/:tenantId/subscriptions',
+            'POST /platform/tenants/:tenantId/trials',
+          ],
+        },
       });
-      prisma.tenant_subscription.update.mockResolvedValue({
-        tenant_id: 't1',
-        plan_id: 'p2',
-      });
-
-      const result = await service.upsertTenantSubscription('t1', {
-        plan_id: 'p2',
-      });
-
-      expect(result.plan_id).toBe('p2');
-      expect(prisma.tenant_subscription.update).toHaveBeenCalled();
-    });
-
-    it('should create new subscription when none exists', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      prisma.tenant_subscription.create.mockResolvedValue({
-        tenant_id: 't1',
-        plan_id: 'p1',
-      });
-
-      await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-      });
-
-      expect(prisma.tenant_subscription.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            tenant_id: 't1',
-            plan_id: 'p1',
-            status: 'active',
-          }),
-        }),
-      );
     });
   });
 
@@ -1438,9 +1458,8 @@ describe('PlatformService', () => {
     });
   });
 
-  describe('audit log failure (line 448)', () => {
-    it('should warn but not throw when audit log insert fails', async () => {
-      // reviewTransferRequest — test audit log failure in approve path
+  describe('assurance-end failure during an approve', () => {
+    it('fails closed: a session-revocation failure aborts the role swap (feature 42 FR-016)', async () => {
       prisma.principal_transfer_requests = {
         findUnique: jest.fn().mockResolvedValue({
           id: 'tr1',
@@ -1462,26 +1481,24 @@ describe('PlatformService', () => {
           organization_id: null,
         }),
       };
-      prisma.$queryRaw = jest
-        .fn()
-        .mockResolvedValue([{ id: 'active-staff-member' }]);
+      Object.assign(prisma, assuranceModels());
+      prisma.$queryRaw = assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'active-staff-member' }]),
+      );
       prisma.$transaction = jest.fn((cb: any) =>
         cb({
           ...prisma,
           $executeRaw: jest
             .fn()
-            .mockRejectedValue(new Error('Audit table missing')),
+            .mockRejectedValue(new Error('session lock unavailable')),
         }),
       );
 
-      const result = await service.reviewTransferRequest(
-        'tr1',
-        'approve',
-        'reviewer-1',
-      );
-      // Line 447: catch (e) { this.logger.warn(...) } — caught, not rethrown
-      expect(result.success).toBe(true);
-      expect(result.status).toBe('approved');
+      await expect(
+        service.reviewTransferRequest('tr1', 'approve', 'reviewer-1'),
+      ).rejects.toThrow('session lock unavailable');
+      // The grant to the target never happens after the failed revocation.
+      expect(prisma.user_roles.create).not.toHaveBeenCalled();
     });
   });
 
@@ -1664,104 +1681,6 @@ describe('PlatformService', () => {
           }),
         }),
       );
-    });
-  });
-
-  // =========================================================================
-  // Branch coverage: upsertTenantSubscription — with status
-  // =========================================================================
-  describe('upsertTenantSubscription — with status', () => {
-    it('should use provided status for existing subscription', async () => {
-      prisma.tenant_subscription = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
-        update: jest
-          .fn()
-          .mockResolvedValue({ tenant_id: 't1', status: 'cancelled' }),
-        create: jest.fn(),
-      };
-
-      const result = await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-        status: 'cancelled',
-      });
-
-      expect(result.status).toBe('cancelled');
-    });
-
-    it('should use provided status for new subscription', async () => {
-      prisma.tenant_subscription = {
-        findUnique: jest.fn().mockResolvedValue(null),
-        update: jest.fn(),
-        create: jest
-          .fn()
-          .mockResolvedValue({ tenant_id: 't1', status: 'trial' }),
-      };
-
-      await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-        status: 'trial',
-      });
-
-      expect(prisma.tenant_subscription.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ status: 'trial' }),
-        }),
-      );
-    });
-  });
-
-  // =========================================================================
-  // R25-C: a trial/trialing subscription MUST carry trial_ends_at, or the
-  // lifecycle cron (exits trial only via trial_ends_at < now) can never expire
-  // it — the tenant would keep free paid-tier access forever.
-  // =========================================================================
-  describe('upsertTenantSubscription — trial_ends_at wedge fix', () => {
-    beforeEach(() => {
-      prisma.tenant_subscription = {
-        findUnique: jest.fn(),
-        update: jest.fn().mockResolvedValue({}),
-        create: jest.fn().mockResolvedValue({}),
-      };
-    });
-
-    it('sets trial_ends_at + current_period_end when creating a trial', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-        status: 'trial',
-      });
-      const data = prisma.tenant_subscription.create.mock.calls[0][0].data;
-      expect(data.trial_ends_at).toBeInstanceOf(Date);
-      expect(data.current_period_end).toBeInstanceOf(Date);
-    });
-
-    it('treats trialing like trial (both carry trial_ends_at)', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-        status: 'trialing',
-      });
-      const data = prisma.tenant_subscription.create.mock.calls[0][0].data;
-      expect(data.trial_ends_at).toBeInstanceOf(Date);
-    });
-
-    it('leaves trial_ends_at null for a non-trial (active) subscription', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      await service.upsertTenantSubscription('t1', { plan_id: 'p1' });
-      const data = prisma.tenant_subscription.create.mock.calls[0][0].data;
-      expect(data.trial_ends_at).toBeNull();
-    });
-
-    it('sets trial_ends_at when flipping an existing subscription to trial', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        tenant_id: 't1',
-      });
-      await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-        status: 'trial',
-      });
-      const data = prisma.tenant_subscription.update.mock.calls[0][0].data;
-      expect(data.trial_ends_at).toBeInstanceOf(Date);
     });
   });
 

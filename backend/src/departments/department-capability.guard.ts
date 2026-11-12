@@ -13,6 +13,9 @@ import type { DepartmentCapability } from '../common/capabilities/department-pol
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { DepartmentLeafScope } from './department-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { writeDepartmentDenialAudit } from './department-audit.helper';
+import { DEPARTMENT_OPERATION_KEY } from './department-release-profile.helper';
 
 export const DEPARTMENT_CAPABILITY_KEY = 'department:capability';
 export const DEPARTMENT_CAPABILITY_GRANTS = 'DEPARTMENT_CAPABILITY_GRANTS';
@@ -61,6 +64,7 @@ export class DepartmentCapabilityGuard implements CanActivate {
     @Optional()
     @Inject(DEPARTMENT_CAPABILITY_GRANTS)
     private readonly grants?: DepartmentCapabilityGrantSource,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -81,11 +85,26 @@ export class DepartmentCapabilityGuard implements CanActivate {
           )
         : [];
     if (required && tenantId && organizationIds.length > 0) {
-      request.departmentScope = { tenantId, organizationIds };
+      request.departmentScope = {
+        tenantId,
+        organizationIds,
+        actorUserId: actorId,
+      };
       return true;
     }
     const label = required ?? 'undeclared';
     this.logger.warn(`Department capability denied: ${label}`);
+    // department.access.denied: operation and reason category only.
+    await writeDepartmentDenialAudit(this.prisma, {
+      tenantId,
+      actorUserId: actorId,
+      operationId:
+        this.reflector.get<string | undefined>(
+          DEPARTMENT_OPERATION_KEY,
+          context.getHandler(),
+        ) ?? label,
+      reason: 'CAPABILITY_MISSING',
+    });
     throw new DomainException(
       ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED,
       'A department capability grant is required for this operation',

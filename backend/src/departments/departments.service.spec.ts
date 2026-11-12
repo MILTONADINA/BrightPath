@@ -23,6 +23,7 @@ describe('DepartmentsService', () => {
     departments: {
       create: jest.fn(),
       createMany: jest.fn(),
+      createManyAndReturn: jest.fn(),
       findMany: jest.fn(),
       count: jest.fn(),
       findFirst: jest.fn(),
@@ -54,6 +55,15 @@ describe('DepartmentsService', () => {
     },
     grades: {
       count: jest.fn(),
+    },
+    // Feature 13 BP-AUDIT-WRITE-001: department.* facts are written on the
+    // same transaction client as the department write.
+    audit_logs: {
+      create: jest.fn(),
+      createMany: jest.fn(),
+    },
+    schools: {
+      findMany: jest.fn(),
     },
     // The delete now runs inside deleteParentWithLockedGuard: it locks the
     // department FOR UPDATE and runs the dependency count in the SAME
@@ -95,6 +105,10 @@ describe('DepartmentsService', () => {
     mockPrismaService.subjects.count.mockResolvedValue(0);
     mockPrismaService.assessments.count.mockResolvedValue(0);
     mockPrismaService.grades.count.mockResolvedValue(0);
+    mockPrismaService.schools.findMany.mockResolvedValue([
+      { id: 'school-row-1', organization_id: 'school-1' },
+    ]);
+    mockPrismaService.audit_logs.createMany.mockResolvedValue({ count: 1 });
   });
 
   afterEach(() => {
@@ -160,7 +174,10 @@ describe('DepartmentsService', () => {
 
   describe('createBulk', () => {
     it('creates many departments forcing the caller tenant, ignoring body tenant', async () => {
-      mockPrismaService.departments.createMany.mockResolvedValue({ count: 2 });
+      mockPrismaService.departments.createManyAndReturn.mockResolvedValue([
+        { id: 'd-sci', organization_id: 'school-1' },
+        { id: 'd-art', organization_id: 'school-1' },
+      ]);
 
       const result = await service.createBulk(
         [
@@ -175,7 +192,8 @@ describe('DepartmentsService', () => {
         SCOPE,
       );
 
-      const arg = mockPrismaService.departments.createMany.mock.calls[0][0];
+      const arg =
+        mockPrismaService.departments.createManyAndReturn.mock.calls[0][0];
       expect(arg.data).toHaveLength(2);
       expect(arg.data[0]).toEqual(
         expect.objectContaining({
@@ -190,6 +208,12 @@ describe('DepartmentsService', () => {
       // body tenant_id must not leak through
       expect(arg.data[0].tenant_id).toBe('tenant-1');
       expect(result).toEqual({ success: true, created: 2 });
+      // One department.created fact per inserted row, same transaction.
+      const audit = mockPrismaService.audit_logs.createMany.mock.calls[0][0];
+      expect(audit.data.map((f: any) => f.resource_id)).toEqual([
+        'd-sci',
+        'd-art',
+      ]);
     });
 
     it('R15-02: whole-batch rejects when any item carries a cross-tenant FK', async () => {
@@ -212,7 +236,10 @@ describe('DepartmentsService', () => {
         ),
       ).rejects.toThrow('Head of department not found');
       // Whole-batch reject: nothing is written.
-      expect(mockPrismaService.departments.createMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.departments.createManyAndReturn,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.audit_logs.createMany).not.toHaveBeenCalled();
     });
   });
 
@@ -785,7 +812,9 @@ describe('DepartmentsService', () => {
         ),
       ).rejects.toThrow('school_id is required');
       expect(mockPrismaService.departments.create).not.toHaveBeenCalled();
-      expect(mockPrismaService.departments.createMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.departments.createManyAndReturn,
+      ).not.toHaveBeenCalled();
 
       // A department named after a specialist family is only a department row:
       // the write touches departments alone and enables no family effect.
@@ -808,6 +837,113 @@ describe('DepartmentsService', () => {
       expect(
         mockPrismaService.department_delegations.count,
       ).not.toHaveBeenCalled();
+    });
+
+    it('US-13.1: a department named Health, Counselling or Security has no authority effect', async () => {
+      mockPrismaService.departments.create.mockImplementation(
+        async ({ data }: any) => ({ id: `dept-${data.name}`, ...data }),
+      );
+      for (const name of ['Health', 'Counselling', 'Security']) {
+        await service.create({ name, school_id: 'school-1' } as any, SCOPE);
+      }
+      // Only the department rows and their department.created facts change.
+      expect(mockPrismaService.departments.create).toHaveBeenCalledTimes(3);
+      const facts = mockPrismaService.audit_logs.createMany.mock.calls.flatMap(
+        ([arg]: any) => arg.data,
+      );
+      expect(facts.map((f: any) => f.action)).toEqual([
+        'department.created',
+        'department.created',
+        'department.created',
+      ]);
+      // The fact names ids only, never the department name.
+      expect(JSON.stringify(facts)).not.toMatch(/Health|Counselling|Security/);
+      expect(mockPrismaService.hod_assignments.count).not.toHaveBeenCalled();
+      expect(mockPrismaService.staff_departments.count).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.department_delegations.count,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-004: HOD of department X grants nothing for department Y', async () => {
+      // The caller's scope is a leaf grant; an hod_assignments row for X is not
+      // an input at all, so a read of Y outside the leaf is a plain 404.
+      mockPrismaService.departments.findFirst.mockResolvedValue(null);
+      const hodOfX = { ...SCOPE, actorUserId: 'hod-of-x' };
+      await expect(service.findOne('dept-y', hodOfX)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(
+        service.update('dept-y', { name: 'Y' }, hodOfX),
+      ).rejects.toThrow(NotFoundException);
+      const where = mockPrismaService.departments.findFirst.mock.calls[0][0]
+        .where as Record<string, unknown>;
+      expect(Object.keys(where).sort()).toEqual([
+        'id',
+        'organization_id',
+        'tenant_id',
+      ]);
+      expect(mockPrismaService.departments.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.audit_logs.createMany).not.toHaveBeenCalled();
+    });
+
+    it('BP-AUDIT-WRITE-001: department.created, updated and deleted are written on the write transaction', async () => {
+      const tx = {
+        departments: {
+          create: jest.fn().mockResolvedValue({
+            id: 'dept-1',
+            organization_id: 'school-1',
+          }),
+          update: jest.fn().mockResolvedValue({
+            id: 'dept-1',
+            organization_id: 'school-1',
+          }),
+        },
+        audit_logs: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        schools: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 'school-row-1', organization_id: 'school-1' }]),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation((fn: any) => fn(tx));
+      await service.create({ name: 'Maths', school_id: 'school-1' } as any, {
+        ...SCOPE,
+        actorUserId: 'actor-1',
+      });
+      await service.update(
+        'dept-1',
+        { name: 'Pure Maths', budget_allocated: 10 },
+        SCOPE,
+      );
+      // The writes ran on tx, never on the root client.
+      expect(tx.departments.create).toHaveBeenCalled();
+      expect(tx.departments.update).toHaveBeenCalled();
+      expect(mockPrismaService.departments.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.departments.update).not.toHaveBeenCalled();
+      const [created, updated] = tx.audit_logs.createMany.mock.calls.map(
+        ([arg]: any) => arg.data[0],
+      );
+      expect(created).toMatchObject({
+        tenant_id: 'tenant-1',
+        user_id: 'actor-1',
+        action: 'department.created',
+        resource_type: 'department',
+        resource_id: 'dept-1',
+        school_id: 'school-row-1',
+      });
+      expect(updated).toMatchObject({
+        action: 'department.updated',
+        changes: {
+          organization_id: 'school-1',
+          changed_fields: ['budget_allocated', 'name'],
+        },
+      });
+      // A failed audit write fails the write itself (one transaction).
+      tx.audit_logs.createMany.mockRejectedValueOnce(new Error('audit down'));
+      await expect(
+        service.create({ name: 'Art', school_id: 'school-1' } as any, SCOPE),
+      ).rejects.toThrow('audit down');
     });
   });
 });

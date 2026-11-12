@@ -8,6 +8,9 @@ import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DepartmentCapabilityGrantSource } from './department-capability.guard';
 import { ErrorCode } from '../common/errors/error-codes';
+import { DomainException } from '../common/errors/domain.exception';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { DepartmentReleaseProfileGuard } from './department-release-profile.guard';
 
 describe('DepartmentsController', () => {
   let controller: DepartmentsController;
@@ -294,6 +297,7 @@ describe('department policy joined journey', () => {
     expect(service.findOne).toHaveBeenCalledWith('dept-x', {
       tenantId: 'tenant-a',
       organizationIds: ['leaf-s1'],
+      actorUserId: 'reader-1',
     });
     await expect(
       journey('reader-1', 'create', [
@@ -301,5 +305,113 @@ describe('department policy joined journey', () => {
       ]),
     ).rejects.toMatchObject({ code: ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED });
     expect(service.create).not.toHaveBeenCalled();
+  });
+
+  const HANDLERS = [
+    'create',
+    'createBulk',
+    'findAll',
+    'findOne',
+    'update',
+    'remove',
+    'getStats',
+  ] as const;
+  const proto = DepartmentsController.prototype as unknown as Record<
+    string,
+    (...args: unknown[]) => unknown
+  >;
+  const ctxOf = (handler: string, req: Record<string, unknown>) =>
+    ({
+      getHandler: () => proto[handler],
+      getClass: () => DepartmentsController,
+      switchToHttp: () => ({ getRequest: () => req }),
+    }) as unknown as ExecutionContext;
+
+  it('FR-003: a compiled-in handler in a release-restricted runtime is denied before the capability guard', async () => {
+    // Declared guard order: the release-profile check runs first.
+    const order: unknown[] =
+      Reflect.getMetadata(GUARDS_METADATA, DepartmentsController) ?? [];
+    expect(order.indexOf(DepartmentReleaseProfileGuard)).toBe(0);
+    expect(order.indexOf(DepartmentReleaseProfileGuard)).toBeLessThan(
+      order.indexOf(DepartmentCapabilityGuard),
+    );
+
+    const grantsFor = jest.fn(async () => [
+      { capability: 'department.read' as const, organization_id: 'leaf-s1' },
+      { capability: 'department.manage' as const, organization_id: 'leaf-s1' },
+    ]);
+    const release = new DepartmentReleaseProfileGuard(new Reflector(), {
+      NODE_ENV: 'production',
+    });
+    const capability = new DepartmentCapabilityGuard(new Reflector(), {
+      grantsFor,
+    });
+    const bodies = new Set<string>();
+    for (const handler of HANDLERS) {
+      const req = {
+        user: { sub: 'admin-1', tenant_id: 'tenant-a', roles: ['admin'] },
+        params: { id: 'dept-x' },
+      };
+      const ctx = ctxOf(handler, req);
+      let thrown: unknown;
+      try {
+        release.canActivate(ctx);
+        await capability.canActivate(ctx);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(DomainException);
+      const exception = thrown as DomainException;
+      expect(exception.getStatus()).toBe(404);
+      expect(exception.code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+      bodies.add(JSON.stringify(exception.getResponse()));
+      expect(req).not.toHaveProperty('departmentScope');
+    }
+    // Byte-identical for every operation, and no grant lookup (domain read).
+    expect(bodies.size).toBe(1);
+    expect(grantsFor).not.toHaveBeenCalled();
+  });
+
+  it('FR-003: development and test runtimes keep the routes behind the capability guard', () => {
+    const release = new DepartmentReleaseProfileGuard(new Reflector(), {
+      NODE_ENV: 'test',
+    });
+    for (const handler of HANDLERS) {
+      expect(release.canActivate(ctxOf(handler, {}))).toBe(true);
+    }
+  });
+
+  it('US-13.1: an HOD label, hod_assignments row, membership or delegation for a real department grants no route', async () => {
+    const service = { findOne: jest.fn(), update: jest.fn(), remove: jest.fn() };
+    const guard = new DepartmentCapabilityGuard(new Reflector(), {
+      grantsFor: async () => [],
+    });
+    const req = {
+      user: {
+        sub: 'hod-1',
+        tenant_id: 'tenant-a',
+        roles: ['hod'],
+        hod_assignments: [{ department_id: 'dept-x' }],
+        staff_departments: [{ department_id: 'dept-x' }],
+        department_delegations: [
+          { department_id: 'dept-x', is_active: true, end_date: null },
+        ],
+      },
+      params: { id: 'dept-x' },
+      body: { department_id: 'dept-x', delegation_id: 'del-1' },
+    };
+    const ctrl = new DepartmentsController(service as never);
+    for (const handler of ['findOne', 'update', 'remove'] as const) {
+      const journey = async () => {
+        await guard.canActivate(ctxOf(handler, req));
+        return proto[handler].apply(ctrl, ['dept-x', {}, req]);
+      };
+      await expect(journey()).rejects.toMatchObject({
+        code: ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED,
+      });
+    }
+    expect(service.findOne).not.toHaveBeenCalled();
+    expect(service.update).not.toHaveBeenCalled();
+    expect(service.remove).not.toHaveBeenCalled();
   });
 });

@@ -11,6 +11,17 @@ import { getDepartmentStats } from './departments-stats.helper';
 import { DEPARTMENTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { findDepartmentPage } from './departments-page.helper';
 import {
+  DEPARTMENT_AUDIT_ACTION,
+  auditedDepartmentWrite,
+  bulkCreateDepartmentsAudited,
+  deleteDepartmentAudited,
+  suppliedFieldNames,
+} from './department-audit.helper';
+import {
+  departmentCreateData,
+  departmentUpdateData,
+} from './department-write-data.helper';
+import {
   DepartmentLeafScope,
   assertDepartmentInScope,
   departmentScopeWhere,
@@ -40,21 +51,17 @@ export class DepartmentsService {
       school_id: organizationId,
     });
 
-    return this.prisma.departments.create({
-      data: {
-        tenant_id: scope.tenantId,
-        name: data.name,
-        code: data.code,
-        description: data.description,
-        head_of_department_id: data.head_of_department_id,
-        // INV-CONTRACT-008: organization_id is canonical; the legacy
-        // `school_id` mirror is not an applied column in this deployment.
-        organization_id: organizationId,
-        budget_allocated: data.budget_allocated,
-        is_active: data.is_active ?? true,
-      },
-      omit: DEPARTMENTS_UNAPPLIED_OMIT,
-    });
+    // BP-AUDIT-WRITE-001: the row and its department.created fact commit together.
+    return auditedDepartmentWrite(
+      this.prisma,
+      scope,
+      DEPARTMENT_AUDIT_ACTION.created,
+      (tx) =>
+        tx.departments.create({
+          data: departmentCreateData(scope.tenantId, organizationId, data),
+          omit: DEPARTMENTS_UNAPPLIED_OMIT,
+        }),
+    );
   }
 
   /**
@@ -71,22 +78,12 @@ export class DepartmentsService {
       });
     }
 
-    const data = items.map((d, i) => ({
-      tenant_id: scope.tenantId,
-      name: d.name,
-      code: d.code,
-      description: d.description,
-      head_of_department_id: d.head_of_department_id,
-      organization_id: leaves[i],
-      budget_allocated: d.budget_allocated,
-      is_active: d.is_active ?? true,
-    }));
-
-    const result = await this.prisma.departments.createMany({
-      data,
-      skipDuplicates: true,
-    });
-    return { success: true, created: result.count };
+    const data = items.map((d, i) =>
+      departmentCreateData(scope.tenantId, leaves[i], d),
+    );
+    // One department.created fact per inserted row, in the same transaction.
+    const created = await bulkCreateDepartmentsAudited(this.prisma, scope, data);
+    return { success: true, created };
   }
 
   async findAll(scope: DepartmentLeafScope, query: DepartmentsQueryDto = {}) {
@@ -143,29 +140,20 @@ export class DepartmentsService {
       school_id: data.school_id,
     });
 
-    // Extended unique where: the write itself carries tenant + leaf scope.
-    return this.prisma.departments.update({
-      where: { id, AND: [departmentScopeWhere(scope)] },
-      data: {
-        ...(data.name !== undefined && { name: data.name }),
-        ...(data.code !== undefined && { code: data.code }),
-        ...(data.description !== undefined && {
-          description: data.description,
+    // Extended unique where: the write itself carries tenant + leaf scope; the
+    // department.updated fact names the supplied fields, never their values.
+    return auditedDepartmentWrite(
+      this.prisma,
+      scope,
+      DEPARTMENT_AUDIT_ACTION.updated,
+      (tx) =>
+        tx.departments.update({
+          where: { id, AND: [departmentScopeWhere(scope)] },
+          data: departmentUpdateData(data),
+          omit: DEPARTMENTS_UNAPPLIED_OMIT,
         }),
-        ...(data.head_of_department_id !== undefined && {
-          head_of_department_id: data.head_of_department_id,
-        }),
-        ...(data.school_id !== undefined && {
-          organization_id: data.school_id,
-        }),
-        ...(data.budget_allocated !== undefined && {
-          budget_allocated: data.budget_allocated,
-        }),
-        ...(data.is_active !== undefined && { is_active: data.is_active }),
-        updated_at: new Date(),
-      },
-      omit: DEPARTMENTS_UNAPPLIED_OMIT,
-    });
+      suppliedFieldNames(data),
+    );
   }
 
   async remove(id: string, scope: DepartmentLeafScope) {
@@ -180,9 +168,8 @@ export class DepartmentsService {
       () => new NotFoundException('Department not found'),
       async (tx) => {
         await assertNoDepartmentDependents(tx, id, scope.tenantId);
-        return tx.departments.deleteMany({
-          where: { id, ...departmentScopeWhere(scope) },
-        });
+        // department.deleted is written on the locked transaction.
+        return deleteDepartmentAudited(tx, id, scope);
       },
     );
   }

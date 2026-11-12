@@ -17,6 +17,8 @@ export interface DepartmentLeafScope {
   tenantId: string;
   /** Non-empty list of leaves; an empty list denies. */
   organizationIds: readonly string[];
+  /** The verified subject, recorded on audit facts only; never a scope. */
+  actorUserId?: string;
 }
 
 /** Read the scope the capability guard attached; fail closed without it. */
@@ -52,7 +54,7 @@ export function narrowToLeaf(
   if (!scope.organizationIds.includes(organizationId)) {
     throw new NotFoundException('School not found');
   }
-  return { tenantId: scope.tenantId, organizationIds: [organizationId] };
+  return { ...scope, organizationIds: [organizationId] };
 }
 
 /**

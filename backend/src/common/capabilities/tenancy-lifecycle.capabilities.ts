@@ -31,6 +31,9 @@ export const TENANCY_LIFECYCLE_CAPABILITIES = [
   // FR-015 school move, FR-017 staff transfer between sibling schools.
   'school.move',
   'staff.school.transfer',
+  // FR-014 atomic leaf/profile create (group owner), FR-013 archive (leaf scope).
+  'school.create',
+  'school.archive',
   // FR-024 slug claims, FR-021 domain claims, FR-019 deletion plans.
   'tenant.slug.claim',
   'tenant.domain.claim',

@@ -1,10 +1,11 @@
 /**
- * School settings: group/school topology with the school move dialog and the
- * staff transfer form (feature 36 US-36.4, FR-015, FR-017). Desktop-first,
- * online-only. Both operations are deny-by-default on the server (LB-04): a
+ * School settings: group/school topology with the school create, rename,
+ * archive and move dialogs and the staff transfer form (feature 36 US-36.4,
+ * FR-013, FR-014, FR-015, FR-016, FR-017). Desktop-first, online-only. Every
+ * operation is deny-by-default on the server (LB-04, OWNER-GRANT-001): a
  * caller without the grant sees the neutral denied state and nothing else.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -22,35 +23,30 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import SchoolMoveDialog from './SchoolMoveDialog';
 import StaffTransferForm from './StaffTransferForm';
+import SchoolCreateDialog from './organization/SchoolCreateDialog';
+import SchoolRenameDialog from './organization/SchoolRenameDialog';
+import SchoolArchiveDialog from './organization/SchoolArchiveDialog';
+import { useOnline } from './organization/organization-screen-shared';
 import {
   DENIED_COPY,
   OFFLINE_COPY,
   isDenied,
   isGroupRoot,
   isLeafSchool,
-  isOnline,
   refusalMessage,
   type TopologyNode,
   type TopologyPage,
 } from './lifecycle-screen-shared';
 
-function useOnline(): boolean {
-  const [online, setOnline] = useState(isOnline);
-  useEffect(() => {
-    const update = () => setOnline(isOnline());
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
-  return online;
-}
-
 export default function SchoolTopologySettingsPage() {
   const online = useOnline();
   const [moving, setMoving] = useState<TopologyNode | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [renaming, setRenaming] = useState<TopologyNode | null>(null);
+  const [archiving, setArchiving] = useState<TopologyNode | null>(null);
+  // Last name version this screen saw per school (the topology read carries none).
+  const [nameVersions, setNameVersions] = useState<Record<string, number>>({});
+  const [notice, setNotice] = useState<string | null>(null);
   const topology = useInfiniteQuery({
     queryKey: ['tenancy-lifecycle', 'school-topology'],
     initialPageParam: undefined as string | undefined,
@@ -71,9 +67,23 @@ export default function SchoolTopologySettingsPage() {
 
   return (
     <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Typography variant="h4" component="h1">
-        Schools and groups
-      </Typography>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        <Typography variant="h4" component="h1">
+          Schools and groups
+        </Typography>
+        <Button
+          variant="contained"
+          disabled={!online || groups.length === 0}
+          onClick={() => setCreating(true)}
+        >
+          Add school
+        </Button>
+      </Stack>
+      {notice && (
+        <Alert severity="success" role="status" onClose={() => setNotice(null)}>
+          {notice}
+        </Alert>
+      )}
       {!online && (
         <Alert severity="warning" role="status">
           {OFFLINE_COPY}
@@ -114,15 +124,29 @@ export default function SchoolTopologySettingsPage() {
                   key={leaf.id}
                   divider
                   secondaryAction={
-                    <Button
-                      variant="outlined"
-                      size="small"
-                      disabled={!online || groups.length < 2}
-                      onClick={() => setMoving(leaf)}
-                      aria-label={`Move ${leaf.name}`}
-                    >
-                      Move
-                    </Button>
+                    <Stack direction="row" spacing={1}>
+                      <Button size="small" disabled={!online} onClick={() => setRenaming(leaf)} aria-label={`Rename ${leaf.name}`}>
+                        Rename
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        disabled={!online || groups.length < 2}
+                        onClick={() => setMoving(leaf)}
+                        aria-label={`Move ${leaf.name}`}
+                      >
+                        Move
+                      </Button>
+                      <Button
+                        size="small"
+                        color="warning"
+                        disabled={!online}
+                        onClick={() => setArchiving(leaf)}
+                        aria-label={`Archive ${leaf.name}`}
+                      >
+                        Archive
+                      </Button>
+                    </Stack>
                   }
                 >
                   <ListItemText
@@ -152,6 +176,42 @@ export default function SchoolTopologySettingsPage() {
             <StaffTransferForm nodes={nodes} />
           </Paper>
         </>
+      )}
+      <SchoolCreateDialog
+        open={creating}
+        groups={groups}
+        onClose={() => setCreating(false)}
+        onCreated={(creation) => {
+          setCreating(false);
+          setNotice(`${creation.display_name} was added.`);
+          void topology.refetch();
+        }}
+      />
+      {renaming && (
+        <SchoolRenameDialog
+          open
+          school={renaming}
+          baseVersion={nameVersions[renaming.id] ?? 0}
+          onClose={() => setRenaming(null)}
+          onRenamed={(version) => {
+            setRenaming(null);
+            setNameVersions((prev) => ({ ...prev, [version.organization_id]: version.version }));
+            setNotice(`Renamed to ${version.display_name}.`);
+            void topology.refetch();
+          }}
+        />
+      )}
+      {archiving && (
+        <SchoolArchiveDialog
+          open
+          school={archiving}
+          onClose={() => setArchiving(null)}
+          onArchived={() => {
+            setNotice(`${archiving.name} was archived. Its history is kept.`);
+            setArchiving(null);
+            void topology.refetch();
+          }}
+        />
       )}
       {moving && (
         <SchoolMoveDialog

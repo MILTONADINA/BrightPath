@@ -13,6 +13,7 @@ const OwnerDashboard = lazyWithRetry(() => import("@/pages/owner/OwnerDashboard"
 const OwnerSchools = lazyWithRetry(() => import("@/pages/owner/SchoolsDirectory"), "OwnerSchools");
 const OwnerSchoolDetail = lazyWithRetry(() => import("@/pages/owner/OwnerSchoolDetail"), "OwnerSchoolDetail");
 const SchoolTopologySettings = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/SchoolTopologySettingsPage"), "SchoolTopologySettings");
+const TenantClaims = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/TenantClaimsPage"), "TenantClaims");
 const AssignPrincipals = lazyWithRetry(() => import("@/pages/owner/AssignPrincipals"), "AssignPrincipals");
 const TransferRequests = lazyWithRetry(() => import("@/pages/owner/TransferRequests"), "TransferRequests");
 const OwnerBilling = lazyWithRetry(() => import("@/pages/owner/OrganizationBilling"), "OwnerBilling");
@@ -32,6 +33,7 @@ export const ownerRoutes: RouteObject[] = [
   rbacRoute("/owner/assign-principals", AssignPrincipals),
   rbacRoute("/owner/transfer-requests", TransferRequests),
   rbacRoute("/owner/billing", OwnerBilling),
+  rbacRoute("/owner/settings/domain", TenantClaims),
   rbacRoute("/owner/settings", OwnerSettings),
 
   // Org Admin Routes

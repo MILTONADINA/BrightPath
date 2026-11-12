@@ -23,6 +23,10 @@ import { SubscriptionActivationService } from './subscription-activation.service
 import { TenantTrialService } from './tenant-trial.service';
 import { SchoolRenameController } from './school-rename.controller';
 import { SchoolRenameService } from './school-rename.service';
+import { SchoolCreateController } from './school-create.controller';
+import { SchoolCreateService } from './school-create.service';
+import { SchoolArchiveController } from './school-archive.controller';
+import { SchoolArchiveService } from './school-archive.service';
 import { QuotaReservationService } from './quota-reservation.service';
 import { AuthorityGenerationService } from './authority-generation.service';
 import { AuthorityGenerationGuard } from './authority-generation.guard';
@@ -64,6 +68,8 @@ import { StaffTransferService } from './staff-transfer.service';
     TenantOffersController,
     TenantSubscriptionTermsController,
     SchoolRenameController,
+    SchoolCreateController,
+    SchoolArchiveController,
     EntitlementSuspensionController,
     TenantCancellationController,
     LifecycleTimelineController,
@@ -80,6 +86,8 @@ import { StaffTransferService } from './staff-transfer.service';
     SubscriptionActivationService,
     TenantTrialService,
     SchoolRenameService,
+    SchoolCreateService,
+    SchoolArchiveService,
     QuotaReservationService,
     AuthorityGenerationService,
     AuthorityGenerationGuard,

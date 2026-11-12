@@ -1,3 +1,5 @@
+import { serviceDriver } from './lms-quiz-acceptance.spec-helper';
+import { ac0649 } from './lms-quiz-acceptance-scenarios.spec-helper';
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { deleteAssessmentWithoutGrades } from './assessment-delete-guard';
@@ -81,4 +83,13 @@ describe('assessment authorization snapshot races', () => {
     expect(prisma.grades.count).not.toHaveBeenCalled();
     expect(prisma.assessments.deleteMany).not.toHaveBeenCalled();
   });
+});
+
+/**
+ * BPB-LMS-QUIZ-MODEL D3 server primitives (features/feature-71-lms-quiz-model.md, Test
+ * Coverage Map): each case drives the real lms-quiz services on mocked Prisma
+ * and asserts every sentence of its Gherkin scenario.
+ */
+describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number', () => ac0649(serviceDriver));
 });

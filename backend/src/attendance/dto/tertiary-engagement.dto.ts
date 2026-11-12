@@ -1,0 +1,41 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { TertiaryPageMetaDto, TertiaryPageQueryDto } from './tertiary-attendance-decisions.dto';
+
+export class TertiaryEngagementQueryDto extends TertiaryPageQueryDto {
+  @ApiProperty({ format: 'uuid', description: 'Approved ENGAGEMENT_MODEL rule version' })
+  @IsUUID()
+  model_rule_id!: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  cohort_key?: string;
+}
+
+export class TertiaryEngagementItemDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() cohort_key!: string;
+  @ApiProperty() cohort_size!: number;
+  @ApiProperty() source_complete!: boolean;
+  @ApiProperty({ description: 'False when suppressed; then indicator and interpretation are null' })
+  published!: boolean;
+  @ApiProperty({ nullable: true, type: 'object', additionalProperties: true })
+  indicator!: Record<string, unknown> | null;
+  @ApiProperty({ nullable: true }) interpretation!: string | null;
+  @ApiProperty({ nullable: true }) suppression!: string | null;
+  @ApiProperty() human_review!: boolean;
+  @ApiProperty() contestation_state!: string;
+}
+
+export class TertiaryEngagementPageDto {
+  @ApiProperty({ description: 'Model version and purpose the outputs rest on; null when unapproved' })
+  model!: { model_version: string; purpose: string } | null;
+  @ApiProperty({ type: [TertiaryEngagementItemDto] }) data!: TertiaryEngagementItemDto[];
+  @ApiProperty({ type: TertiaryPageMetaDto }) meta!: TertiaryPageMetaDto;
+  @ApiProperty({
+    description: 'Fixed statement: an indicator prompts human review and never decides an academic consequence',
+  })
+  decides_academic_consequence!: false;
+}

@@ -70,7 +70,8 @@ export class StaffCoreService {
       organizationId: context.organizationId,
       source: 'backend-staff-create',
       frontendUrl: process.env.FRONTEND_URL ?? '',
-      expectedResources: ['profile', 'public_user', 'role', 'staff'],
+      // FR-013: hiring creates no user_roles row, so none is a saga resource.
+      expectedResources: ['profile', 'public_user', 'staff'],
       // A fallback number is generated only after the pre-effect reservation.
       // It is not caller intent: including its randomness in the fingerprint
       // would make a retry of the same operation conflict with its own attempt.

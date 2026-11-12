@@ -6,9 +6,9 @@ import { UserRole } from '../auth/roles.decorator';
  * `attachment_coordinator` is assignable today: it is a staff role
  * (`getStaffRoles()` — NON_STAFF_ROLES excludes only vendor/platform/owner/
  * org-admin/parent/student), `create-staff.dto.ts` accepts it via
- * `@IsIn(getStaffRoles())`, and `staff-core-create.helper.ts` writes it into
- * `user_roles` verbatim; ROLE_HIERARCHY level 34 also clears a PRINCIPAL's
- * ceiling on the invitation path. It appeared in NO `@Roles(...)` anywhere in
+ * `@IsIn(getStaffRoles())` as a requested label (hiring itself writes no
+ * `user_roles` row since FR-013; a role assignment does); ROLE_HIERARCHY
+ * level 34 also clears a PRINCIPAL's ceiling on the invitation path. It appeared in NO `@Roles(...)` anywhere in
  * the API, so the portal routed the holder to /tvet/liaison/dashboard
  * (advertising manage_placements / track_attachments / create_placement) where
  * every industry-attachment call answered 403 "Insufficient permissions" —

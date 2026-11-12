@@ -15,6 +15,7 @@ import {
 } from '../graph-department-policy-policy-helper';
 import {
   catalogueBindsFamilyToDepartmentFact,
+  departmentFactKindsIn,
   familyCapabilitiesForRequest,
   withoutDepartmentFacts,
   type FamilyInvocationCarrier,
@@ -74,11 +75,22 @@ export function decideFamilyAdmission(
   if (catalogueBindsFamilyToDepartmentFact(catalogue)) {
     return { allowed: false, reason: 'DEPARTMENT_FACT_AS_AUTHORITY' };
   }
-  return decideFamilyInvocation(catalogue, {
+  const capabilities = withoutDepartmentFacts(grantedCapabilities);
+  const decision = decideFamilyInvocation(catalogue, {
     catalogueOperationId,
-    grantedCapabilities: withoutDepartmentFacts(grantedCapabilities),
+    grantedCapabilities: capabilities,
     labels,
   });
+  // A mapped capability that is missing only because a department fact was
+  // presented in its place is reported as that, by category.
+  if (
+    !decision.allowed &&
+    decision.reason === 'CAPABILITY_MISSING' &&
+    capabilities.length < grantedCapabilities.length
+  ) {
+    return { allowed: false, reason: 'DEPARTMENT_FACT_AS_AUTHORITY' };
+  }
+  return decision;
 }
 
 /**
@@ -133,6 +145,14 @@ export class DepartmentFamilyOperationGuard implements CanActivate {
         user?: { role?: unknown; roles?: unknown };
       }
     >();
+    // FR-004: department ids, memberships, HOD assignments and delegations in
+    // the request are named by kind only and never read as authority.
+    const factKinds = departmentFactKindsIn(request);
+    if (factKinds.length > 0) {
+      logger.warn(
+        `department facts ignored as authority: ${factKinds.join(',')}`,
+      );
+    }
     assertFamilyInvocationAdmitted(
       'route',
       operationId,

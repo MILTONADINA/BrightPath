@@ -131,3 +131,43 @@ export function catalogueBindsFamilyToDepartmentFact(
       isDepartmentFactShaped(entry.admission.actorCapability),
   );
 }
+
+/** The validity facts of one `department_delegations` row. */
+export interface DepartmentDelegationFacts {
+  is_active?: boolean | null;
+  start_date?: Date | null;
+  end_date?: Date | null;
+}
+
+/**
+ * Whether a delegation row is inside its validity window and not revoked
+ * (`is_active = false`). This is a descriptive fact for the HOD workflows; it
+ * is reported so that a reviewer can see that even a current delegation is
+ * not authority (see `familyAuthorityFromDelegation`).
+ */
+export function delegationIsCurrent(
+  delegation: DepartmentDelegationFacts,
+  now: Date,
+): boolean {
+  if (delegation.is_active === false) return false;
+  const starts = delegation.start_date?.getTime();
+  if (starts !== undefined && starts > now.getTime()) return false;
+  const ends = delegation.end_date?.getTime();
+  if (ends !== undefined && ends <= now.getTime()) return false;
+  return true;
+}
+
+/**
+ * The family capabilities a `department_delegations` row confers: none.
+ * An expired or revoked row is ignored outright; a current row is still a
+ * descriptive duty fact, never a grant (FR-004, Edge Cases). The result is
+ * always empty, so a delegation can never satisfy an admission mapping.
+ */
+export function familyAuthorityFromDelegation(
+  delegation: DepartmentDelegationFacts,
+  now: Date,
+): readonly string[] {
+  void delegation;
+  void now;
+  return Object.freeze([]);
+}

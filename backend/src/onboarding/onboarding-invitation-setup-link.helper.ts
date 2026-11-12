@@ -45,7 +45,7 @@ export function configuredPortalOrigin(value: string | undefined): string | null
   }
 }
 
-function withheldFor(error: unknown): SetupLinkStatus {
+function withheldFor(error: unknown): Exclude<SetupLinkStatus, 'issued'> {
   if (
     error instanceof DomainException &&
     error.code === ErrorCode.AUTH_CEREMONY_BUDGET_EXHAUSTED

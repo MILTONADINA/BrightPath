@@ -121,9 +121,8 @@ export default function TenantManagement() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    {/* GET /platform/tenants projects no country_code/currency, so no such columns. */}
                     <TableHead>Name</TableHead>
-                    <TableHead>Country</TableHead>
-                    <TableHead>Currency</TableHead>
                     <TableHead>Tier</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Created</TableHead>
@@ -139,8 +138,6 @@ export default function TenantManagement() {
                           {tenant.name}
                         </Box>
                       </TableCell>
-                      <TableCell>{tenant.country_code}</TableCell>
-                      <TableCell>{tenant.currency}</TableCell>
                       <TableCell><Badge variant="outline">{tenant.tier}</Badge></TableCell>
                       <TableCell><Badge variant={tenant.active ? "default" : "secondary"}>{tenant.active ? "Active" : "Inactive"}</Badge></TableCell>
                       <TableCell>{new Date(tenant.created_at).toLocaleDateString()}</TableCell>

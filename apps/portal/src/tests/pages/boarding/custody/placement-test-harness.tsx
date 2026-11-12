@@ -3,7 +3,7 @@
  * own hoisted `api` mock so vi.mock stays in the test file.
  */
 import type { Mock } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, type RenderResult } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import PlacementPage from '@/pages/boarding/PlacementPage';
 import { apiError, DORM_ID, LEARNER_A, page, renderAt, ROOM_ID } from './custody-test-utils';
@@ -38,7 +38,7 @@ export function routePlacementReads(
   });
 }
 
-export function renderPlacement() {
+export function renderPlacement(): RenderResult {
   return renderAt(<PlacementPage />, {
     path: '/boarding/placements',
     url: `/boarding/placements?dormitory=${DORM_ID}`,

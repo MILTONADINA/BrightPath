@@ -14,7 +14,7 @@ const Completeness = lazyWithRetry(() => import("@/pages/exam/CompletenessCheck"
 const ExamTimetable = lazyWithRetry(() => import("@/pages/exam/ExamTimetable"), "ExamTimetable");
 const ExamReports = lazyWithRetry(() => import("@/pages/exam/ExamReports"), "ExamReports");
 const ExamSessionManagement = lazyWithRetry(() => import("@/pages/exam/ExamSessionManagement"), "ExamSessionManagement");
-const ExamSeatingGenerator = lazyWithRetry(() => import("@/components/exams/ExamSeatingGenerator").then(module => ({ default: module.ExamSeatingGenerator })), "ExamSeatingGenerator");
+const ExamSeatingPage = lazyWithRetry(() => import("@/pages/exam/ExamSeatingPage"), "ExamSeatingPage");
 const InvigilatorSchedule = lazyWithRetry(() => import("@/pages/exam/InvigilatorSchedule").then(module => ({ default: module.InvigilatorSchedulePage })), "InvigilatorSchedule");
 const TertiaryExamsDashboard = lazyWithRetry(() => import("@/pages/exams/TertiaryExamsDashboard"), "TertiaryExamsDashboard");
 
@@ -25,7 +25,7 @@ export const examRoutes: RouteObject[] = [
   rbacRoute("/exam/timetable", ExamTimetable),
   rbacRoute("/exam/reports", ExamReports),
   rbacRoute("/exam/sessions", ExamSessionManagement),
-  rbacRoute("/exams/:id/seating", ExamSeatingGenerator),
+  rbacRoute("/exams/:id/seating", ExamSeatingPage),
   rbacRoute("/exams/invigilation", InvigilatorSchedule),
   rbacRoute("/exams/tertiary", TertiaryExamsDashboard),
 ];

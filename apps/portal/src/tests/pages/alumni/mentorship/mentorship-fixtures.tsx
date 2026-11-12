@@ -1,7 +1,7 @@
 // Shared fixtures for the feature 45 mentorship screen tests (FR-005,
 // FR-006, US-45.4). Not a test file itself.
 
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, type RenderResult } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import MentorshipReviewQueue from '@/pages/alumni/mentorship/MentorshipReviewQueue';
@@ -53,7 +53,7 @@ export function networkError() {
   return { isAxiosError: true, message: 'Network Error' };
 }
 
-export function renderQueue() {
+export function renderQueue(): RenderResult {
   return render(
     <MemoryRouter initialEntries={['/alumni/mentorship/review']}>
       <Routes>
@@ -63,7 +63,7 @@ export function renderQueue() {
   );
 }
 
-export function renderDetail(id: string = REL_ID, state?: unknown) {
+export function renderDetail(id: string = REL_ID, state?: unknown): RenderResult {
   return render(
     <MemoryRouter initialEntries={[{ pathname: `/alumni/mentorship/relationships/${id}`, state }]}>
       <Routes>

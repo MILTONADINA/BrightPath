@@ -4,11 +4,11 @@
  * is hoisted per file); these helpers only build envelopes and render.
  */
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
-export function renderSecurityOps(ui: ReactElement) {
+export function renderSecurityOps(ui: ReactElement): RenderResult {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });

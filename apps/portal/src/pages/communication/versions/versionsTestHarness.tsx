@@ -2,7 +2,7 @@
  * Shared render and fixture helpers for the feature 15 version tests. The
  * tests mock "@/lib/api/backendApi" themselves (vi.mock is hoisted per file).
  */
-import { render } from "@testing-library/react";
+import { render, type RenderResult } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactElement } from "react";
@@ -59,7 +59,7 @@ export function messageVersion(overrides: Record<string, unknown> = {}) {
   };
 }
 
-export function renderWithClient(ui: ReactElement) {
+export function renderWithClient(ui: ReactElement): RenderResult {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });

@@ -2,7 +2,7 @@
 // US-45.1..US-45.3). Not a test file itself. Authored, not run this round
 // (owner order 2026-11-10).
 
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { AlumniDirectorySearch } from '@/pages/alumni/directory/AlumniDirectorySearch';
 
 export const PROFILE_A = '11111111-1111-4111-8111-111111111111';
@@ -65,6 +65,6 @@ export function sentQuery(call: unknown[]): string {
   return new URLSearchParams(p as Record<string, string>).toString();
 }
 
-export function renderDirectory() {
+export function renderDirectory(): RenderResult {
   return render(<AlumniDirectorySearch />);
 }

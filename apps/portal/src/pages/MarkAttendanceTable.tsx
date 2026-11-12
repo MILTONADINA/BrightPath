@@ -25,10 +25,10 @@ import { registerPage } from "./attendance/register-paging";
 export interface Enrollment {
   student_id: string;
   students?: {
-    admission_number?: string;
-    profiles?: { full_name?: string };
-  };
-  class_sections?: { name?: string };
+    admission_number?: string | null;
+    profiles?: { full_name?: string | null } | null;
+  } | null;
+  class_sections?: { name?: string | null } | null;
 }
 
 interface AttendanceTableProps {

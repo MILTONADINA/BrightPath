@@ -5,7 +5,7 @@
  * test fails if a screen hard-codes the example vocabulary.
  */
 import type { ReactElement } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, type RenderResult } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type {
@@ -104,7 +104,7 @@ export function networkLoss() {
   return Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });
 }
 
-export function renderWithClient(ui: ReactElement) {
+export function renderWithClient(ui: ReactElement): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }

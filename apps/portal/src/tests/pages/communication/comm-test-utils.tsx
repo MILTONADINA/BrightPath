@@ -6,14 +6,14 @@
  */
 
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 export const ORG_ID = '11111111-1111-4111-8111-111111111111';
 export const UUID_RE = /^[0-9a-f-]{36}$/i;
 
-export function renderWithProviders(ui: ReactElement, opts: { path?: string; route?: string } = {}) {
+export function renderWithProviders(ui: ReactElement, opts: { path?: string; route?: string } = {}): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const route = opts.route ?? '/';
   return render(

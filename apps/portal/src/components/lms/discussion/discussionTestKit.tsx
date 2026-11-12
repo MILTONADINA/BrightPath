@@ -6,7 +6,7 @@
 
 import type { ReactElement } from 'react';
 import { expect } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { LmsContributionView, LmsThreadPage } from '@/lib/api/lms/discussion';
 import { ThreadView } from './ThreadView';
@@ -68,14 +68,14 @@ export function lostResponse(): Error {
   return Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });
 }
 
-export function withQueryClient(ui: ReactElement) {
+export function withQueryClient(ui: ReactElement): RenderResult {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
   });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-export function renderThread(topicId: string = TOPIC) {
+export function renderThread(topicId: string = TOPIC): RenderResult {
   return withQueryClient(<ThreadView topicId={topicId} />);
 }
 

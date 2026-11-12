@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import type { GradeScaleItem } from "@/lib/api/grades";
 import { letterFromScale } from "@/lib/grades/letter-from-scale";
 import type { GradeData, StudentInfo } from "./helpers";
+import type { ValidatedGradeRow } from "@/components/grades/gradeValidation";
 import { useAssessmentGradeExport } from "@/hooks/useGradeExportActions";
 import {
   buildGradeEntryEvent,
@@ -227,12 +228,7 @@ export function useGradeEntry(
   };
 
   const handleImportSuccess = (
-    importedGrades: Array<{
-      student_id: string;
-      score: number;
-      grade?: string;
-      remarks?: string;
-    }>
+    importedGrades: Array<Pick<ValidatedGradeRow, "student_id" | "score" | "remarks">>
   ) => {
     const newGrades = { ...grades };
 

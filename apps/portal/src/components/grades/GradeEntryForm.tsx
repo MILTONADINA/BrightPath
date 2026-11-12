@@ -11,9 +11,11 @@ import { STATUS_CONFIG } from "./GradeWorkflowStatusConfig";
 import { toGradeStatus } from "@/pages/grades/assessmentDetailTypes";
 
 interface Assessment {
-  workflow_status: string;
+  workflow_status?: string | null;
   course_id?: string | null;
-  courses?: { department_id?: string };
+  // ASSESSMENT_INCLUDE selects courses { id, course_name, course_code }; department_id is
+  // read only when a caller supplies it.
+  courses?: { id?: string; department_id?: string } | null;
 }
 
 interface GradeEntryFormProps {
@@ -25,7 +27,7 @@ export function GradeEntryForm({
   assessment,
   assessmentId,
 }: GradeEntryFormProps) {
-  const workflowStatus = toGradeStatus(assessment.workflow_status);
+  const workflowStatus = toGradeStatus(assessment.workflow_status ?? undefined);
   const statusConfig = STATUS_CONFIG[workflowStatus];
   const StatusIcon = statusConfig.icon;
   return (

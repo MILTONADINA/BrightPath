@@ -3,10 +3,10 @@
  * its own vi.mock calls (they are hoisted per file).
  */
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-export function renderWithQuery(ui: ReactElement) {
+export function renderWithQuery(ui: ReactElement): RenderResult {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });

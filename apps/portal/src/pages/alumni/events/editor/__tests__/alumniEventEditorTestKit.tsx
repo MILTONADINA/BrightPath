@@ -2,7 +2,7 @@
 // declares its own vi.mock calls (they are hoisted per file); this kit only
 // builds server views, axios-shaped errors and form helpers.
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { AlumniEventVersion, AlumniEventView } from '@/lib/api/alumni-event-setup';
 
@@ -84,7 +84,7 @@ export function networkError() {
   return Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' });
 }
 
-export function renderWithClient(ui: React.ReactElement) {
+export function renderWithClient(ui: React.ReactElement): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }

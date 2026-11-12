@@ -13,12 +13,9 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 
 import { LatenessFactsPanel } from './LatenessFactsPanel';
 import { LatenessReviewDialog } from './LatenessReviewDialog';
-import { ExtensionGrantDialog } from './ExtensionGrantDialog';
 import type { JourneyLatenessFactVersion } from '@/hooks/queries/useLmsAssignmentJourneyLateness';
 
 const ATTEMPT = '00000000-0000-4000-8000-00000000000c';
-const ASSIGNMENT = '00000000-0000-4000-8000-00000000000a';
-const STUDENT = '00000000-0000-4000-8000-000000000008';
 const FORBIDDEN_WORDS = /penalt|deduct|misconduct|cheat|dishonest|plagiar/i;
 
 const original: JourneyLatenessFactVersion = {
@@ -126,30 +123,10 @@ describe('US-64.4 lateness facts, typed review and extension', () => {
     expect(document.body.textContent ?? '').not.toMatch(FORBIDDEN_WORDS);
   });
 
-  it('US-64.4 extension grant sends studentRef, dueInstant and reasonCode with one idempotent intent', async () => {
-    api.post.mockResolvedValue({ status: 201, data: { extensionId: 'e1', version: 1, dueAt: '2026-11-12T12:00:00.000Z' } });
-    renderWithClient(
-      <ExtensionGrantDialog open assignmentId={ASSIGNMENT} studentRef={STUDENT} learnerName="Amina Okoro" timeZone="Africa/Nairobi" onClose={vi.fn()} />,
-    );
-    // The opaque learner reference is used on the wire but never shown.
-    expect(screen.queryByText(STUDENT)).toBeNull();
-
-    fireEvent.change(screen.getByLabelText(/New due time/), { target: { value: '2026-11-12T15:00' } });
-    fireEvent.change(screen.getByLabelText(/Reason code/), { target: { value: 'ACCOMMODATION_A' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Grant extension' }));
-
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const [url, body, config] = api.post.mock.calls[0];
-    expect(url).toBe(`/assignments/${ASSIGNMENT}/extensions`);
-    expect(body).toEqual({
-      intent_id: expect.any(String),
-      studentRef: STUDENT,
-      dueInstant: new Date('2026-11-12T15:00').toISOString(),
-      reasonCode: 'ACCOMMODATION_A',
-    });
-    expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
-    expect(await screen.findByText('Extension granted')).toBeInTheDocument();
-  });
+  // The feature-64 ExtensionGrantDialog (POST /assignments/:id/extensions) was dropped by
+  // merge a39639c17: feature 65 owns extensions as policy versions via
+  // POST /lms/assignments/:id/extensions (assignment-model/ExtensionRequestForm,
+  // covered by src/tests/lms/assignment-model/FR-002.test.tsx).
 
   it('US-64.4 offline review saves nothing', () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });

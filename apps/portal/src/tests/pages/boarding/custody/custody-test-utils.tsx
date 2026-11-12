@@ -4,11 +4,11 @@
  * hoisted per file); this module only builds providers, routes and errors.
  */
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-export function renderAt(ui: ReactElement, { path, url }: { path: string; url: string }) {
+export function renderAt(ui: ReactElement, { path, url }: { path: string; url: string }): RenderResult {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });

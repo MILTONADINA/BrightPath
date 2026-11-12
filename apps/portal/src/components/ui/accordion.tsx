@@ -7,6 +7,8 @@ import MuiAccordion from "@mui/material/Accordion";
 import MuiAccordionSummary from "@mui/material/AccordionSummary";
 import MuiAccordionDetails from "@mui/material/AccordionDetails";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 
 export interface AccordionProps {
@@ -17,6 +19,7 @@ export interface AccordionProps {
   children?: React.ReactNode;
   className?: string;
   defaultValue?: string | string[];
+  sx?: SxProps<Theme>;
 }
 
 export interface AccordionItemProps {
@@ -24,6 +27,14 @@ export interface AccordionItemProps {
   children?: React.ReactNode;
   className?: string;
   disabled?: boolean;
+  sx?: SxProps<Theme>;
+}
+
+export interface AccordionSectionProps {
+  children?: React.ReactNode;
+  className?: string;
+  sx?: SxProps<Theme>;
+  "aria-label"?: string;
 }
 
 interface AccordionContextType {
@@ -46,7 +57,7 @@ export function Accordion({
   children, 
   className,
   defaultValue,
-  ...props 
+  sx,
 }: AccordionProps) {
   const [internalExpanded, setInternalExpanded] = React.useState<string[]>(
     defaultValue ? (Array.isArray(defaultValue) ? defaultValue : [defaultValue]) : []
@@ -80,14 +91,14 @@ export function Accordion({
 
   return (
     <AccordionContext.Provider value={{ type, expanded, toggle }}>
-      <div className={className} {...props}>
+      <Box className={className} sx={sx}>
         {children}
-      </div>
+      </Box>
     </AccordionContext.Provider>
   );
 }
 
-export function AccordionItem({ value, children, className, disabled, ...props }: AccordionItemProps) {
+export function AccordionItem({ value, children, className, disabled, sx }: AccordionItemProps) {
   const { expanded, toggle } = React.useContext(AccordionContext);
   const isExpanded = expanded.includes(value);
 
@@ -97,14 +108,14 @@ export function AccordionItem({ value, children, className, disabled, ...props }
       onChange={() => toggle(value)}
       className={className}
       disabled={disabled}
-      {...props}
+      sx={sx}
     >
       <>{children}</>
     </MuiAccordion>
   );
 }
 
-export function AccordionTrigger({ children, className, ...props }: { children?: React.ReactNode; className?: string }) {
+export function AccordionTrigger({ children, className, ...props }: AccordionSectionProps) {
   return (
     <MuiAccordionSummary 
       expandIcon={<ExpandMoreIcon />}
@@ -116,7 +127,7 @@ export function AccordionTrigger({ children, className, ...props }: { children?:
   );
 }
 
-export function AccordionContent({ children, className, ...props }: { children?: React.ReactNode; className?: string }) {
+export function AccordionContent({ children, className, ...props }: AccordionSectionProps) {
   return (
     <MuiAccordionDetails className={className} {...props}>
       {children}

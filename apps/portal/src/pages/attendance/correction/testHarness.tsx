@@ -1,10 +1,10 @@
 /** Test-only render helper for the attendance pages (router + query client). */
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-export function renderAt(path: string, pattern: string, element: ReactElement) {
+export function renderAt(path: string, pattern: string, element: ReactElement): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>

@@ -1,7 +1,7 @@
 // Shared fixtures for the FR-008 / US-45.6 success-story editor tests.
 // Not a test file itself. Authored, not run (owner order 2026-11-10).
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within, type RenderResult } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import SuccessStoryEditor from '../SuccessStoryEditor';
@@ -81,7 +81,7 @@ export function happyBackend(approved: string[] = ['HEADLINE', 'BODY']): Post {
   };
 }
 
-export function renderEditor(search = `?subject=${SUBJECT_ID}`) {
+export function renderEditor(search = `?subject=${SUBJECT_ID}`): RenderResult {
   return render(
     <MemoryRouter initialEntries={[`/alumni/success-stories${search}`]}>
       <Routes>

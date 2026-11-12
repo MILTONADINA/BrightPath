@@ -23,7 +23,8 @@ const InstitutionManagement = () => {
   useAuth();
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
-  const [institutionToRemove, setInstitutionToRemove] = useState<string | null>(null);
+  // Removal is keyed by organization + member tenant (DELETE /finance/organizations/:orgId/institutions/:tenantId).
+  const [institutionToRemove, setInstitutionToRemove] = useState<{ organizationId: string; tenantId: string } | null>(null);
   const [selectedTenant, setSelectedTenant] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -137,7 +138,7 @@ const InstitutionManagement = () => {
                           variant="outline"
                           size="sm"
                           onClick={() => {
-                            setInstitutionToRemove(institution.id);
+                            setInstitutionToRemove({ organizationId: institution.organization_id, tenantId: institution.tenant_id });
                             setRemoveConfirmOpen(true);
                           }}
                         >

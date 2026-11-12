@@ -73,9 +73,11 @@ export default function BatchOperations() {
                           {op.processed_records} of {op.total_records} records processed
                           {op.failed_records > 0 && ` • ${op.failed_records} failed`}
                         </Box>
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-                          Started {formatDistanceToNow(new Date(op.created_at), { addSuffix: true })}
-                        </Box>
+                        {op.created_at && (
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                            Started {formatDistanceToNow(new Date(op.created_at), { addSuffix: true })}
+                          </Box>
+                        )}
                       </Box>
                       {(op.status === "pending" || op.status === "processing") && (
                         <Button

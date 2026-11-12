@@ -4,6 +4,7 @@
  * second house parent submitting first.
  */
 import type { Mock } from 'vitest';
+import type { RenderResult } from '@testing-library/react';
 import RollCallPage from '@/pages/boarding/RollCallPage';
 import {
   apiError,
@@ -64,7 +65,7 @@ export function routeRollCallReads(api: { get: Mock }, state: { view: unknown })
   });
 }
 
-export function renderRollCall(withId = true) {
+export function renderRollCall(withId = true): RenderResult {
   return renderAt(<RollCallPage />, {
     path: '/boarding/roll-call',
     url: `/boarding/roll-call?dormitory=${DORM_ID}${withId ? `&id=${ROLL_ID}` : ''}`,

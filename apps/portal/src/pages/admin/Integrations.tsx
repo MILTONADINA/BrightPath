@@ -32,6 +32,7 @@ import {
 } from "@/hooks/useIntegrations";
 import { MpesaConfigCard, MpesaFormState } from "./IntegrationsMpesaConfig";
 import { ApiKeysCard } from "./IntegrationsApiKeys";
+import { ProviderCallbackStatusCards } from "./provider-callbacks/ProviderCallbackStatusCards";
 import {
   EMAIL_INTEGRATION_AVAILABLE,
   SSO_INTEGRATION_AVAILABLE,
@@ -199,6 +200,8 @@ export default function Integrations() {
           );
         })}
       </Box>
+
+      <ProviderCallbackStatusCards />
 
       <MpesaConfigCard
         configRef={mpesaConfigRef}

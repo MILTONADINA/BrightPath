@@ -205,6 +205,17 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { InboundProviderCallbackSeparationGuard } from './inbound-provider-callback-separation.guard';
 import { buildSignedHeaders } from '../common/graph-provider-webhook-delivery-policy-helper';
 import { MobileMoneySettlementController } from '../finance/mobile-money-settlement.controller';
+import { AbuseBudgetGuard } from '../common/abuse-budget/abuse-budget.guard';
+import {
+  callbackHarness,
+  callbackOutcome,
+  fixtureKey,
+  PAYMENT_OP,
+  RESEND_OP,
+  signPayment,
+  signResend,
+  type SignedRequest,
+} from './provider-callback.spec-helper';
 
 describe('IntegrationsController', () => {
   let controller: IntegrationsController;
@@ -225,6 +236,8 @@ describe('IntegrationsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(AbuseBudgetGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -875,5 +888,75 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
       /tenant-victim|MM-REF-1|evt-tenant-1|webhook|signature/i,
     );
     expect(settle).not.toHaveBeenCalled();
+  });
+});
+
+describe('BPB-API-PROVIDER-OBSERVABILITY primitive', () => {
+  it('BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001 denies wrong bytes, key, account, environment, routing and invalid replay before durable acceptance and acknowledges a duplicate with its retained result', async () => {
+    const NOW = 1_800_000_000_000;
+    const TS = NOW / 1000;
+    for (const op of [PAYMENT_OP, RESEND_OP]) {
+      const { db, key, service } = callbackHarness(op);
+      const body =
+        op === PAYMENT_OP
+          ? '{"status":"settled","reference":"R-11"}'
+          : '{"type":"email.delivered","created_at":"2026-11-12"}';
+      const sign = (
+        secret: Buffer,
+        o: { ts?: number; account?: string; environment?: string } = {},
+      ): SignedRequest =>
+        op === PAYMENT_OP
+          ? signPayment(secret, body, { ts: TS, ...o })
+          : signResend(secret, body, { ts: o.ts ?? TS });
+      const genuine = sign(key.secret);
+      const wrong: SignedRequest[] = [
+        { ...genuine, rawBody: Buffer.from(`${body} `) }, // signed bytes
+        sign(fixtureKey().secret), // key
+        sign(key.secret, { ts: TS - 3600 }), // replay window
+      ];
+      if (op === PAYMENT_OP) {
+        wrong.push(sign(key.secret, { account: 'acct_other' })); // account
+        wrong.push(sign(key.secret, { environment: 'sandbox' })); // environment
+      }
+      for (const req of wrong) {
+        expect(
+          await callbackOutcome(
+            service.receive(op, req.rawBody, req.headers, NOW),
+          ),
+        ).toBe(ErrorCode.PROVIDER_CALLBACK_REJECTED);
+      }
+      // Routing: a genuine delivery sent to another operation's route.
+      const other = op === PAYMENT_OP ? RESEND_OP : PAYMENT_OP;
+      expect(
+        await callbackOutcome(
+          service.receive(other, genuine.rawBody, genuine.headers, NOW),
+        ),
+      ).not.toBe('ok');
+      expect(db.receipts).toHaveLength(0);
+      expect(db.audit).toHaveLength(0);
+
+      const first = await service.receive(
+        op,
+        genuine.rawBody,
+        genuine.headers,
+        NOW,
+      );
+      // Invalid replay: the byte-identical signed delivery again.
+      expect(
+        await callbackOutcome(
+          service.receive(op, genuine.rawBody, genuine.headers, NOW + 1_000),
+        ),
+      ).toBe(ErrorCode.PROVIDER_CALLBACK_REJECTED);
+      const retry = sign(key.secret, { ts: TS + 10 });
+      const duplicate = await service.receive(
+        op,
+        retry.rawBody,
+        retry.headers,
+        NOW + 10_000,
+      );
+      expect(duplicate).toEqual(first);
+      expect(db.receipts).toHaveLength(1);
+      expect(db.receipts[0].duplicate_count).toBe(1);
+    }
   });
 });

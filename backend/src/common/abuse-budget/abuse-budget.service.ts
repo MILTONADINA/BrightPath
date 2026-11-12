@@ -123,7 +123,11 @@ export class AbuseBudgetService {
     request: BudgetRequest,
     nowMs: number,
   ): BudgetVerdict {
-    const key = budgetKeyHash(request.operation, 'origin', [request.origin]);
+    // FR-007: an authenticated caller is capped per principal even when
+    // degraded, so one school NAT never shares a single fallback cap.
+    const key = request.principalId
+      ? budgetKeyHash(request.operation, 'principal', [request.principalId])
+      : budgetKeyHash(request.operation, 'origin', [request.origin]);
     const start = windowStart(nowMs, 60);
     const entry = this.degraded.get(key);
     const count = entry && entry.start === start ? entry.count + 1 : 1;

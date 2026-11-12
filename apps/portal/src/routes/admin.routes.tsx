@@ -33,6 +33,7 @@ const AcademicStructure = lazyWithRetry(() => import("@/pages/admin/AcademicStru
 const Enrollment = lazyWithRetry(() => import("@/pages/admin/Enrollment"), "Enrollment");
 const Integrations = lazyWithRetry(() => import("@/pages/admin/Integrations"), "Integrations");
 const VideoProviderProfile = lazyWithRetry(() => import("@/pages/integrations/VideoProviderProfile"), "VideoProviderProfile");
+const ProviderCallbackReceipts = lazyWithRetry(() => import("@/pages/admin/provider-callbacks/ProviderCallbackReceipts"), "ProviderCallbackReceipts");
 const CommunicationsPolicies = lazyWithRetry(() => import("@/pages/admin/CommunicationsPolicies"), "CommunicationsPolicies");
 const DataTools = lazyWithRetry(() => import("@/pages/admin/DataTools"), "DataTools");
 const SecurityEvents = lazyWithRetry(() => import("@/pages/security/SecurityEvents"), "SecurityEvents");
@@ -140,6 +141,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/enrollment", Enrollment),
   rbacRoute("/admin/integrations", Integrations),
   rbacRoute("/admin/integrations/video", VideoProviderProfile),
+  rbacRoute("/admin/integrations/callbacks", ProviderCallbackReceipts),
   rbacRoute("/admin/communications-policies", CommunicationsPolicies),
   rbacRoute("/admin/data-tools", DataTools),
   rbacRoute("/admin/automation", AutomationWorkflows),

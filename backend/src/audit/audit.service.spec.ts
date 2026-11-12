@@ -13,6 +13,17 @@ import type { SecurityAuditCreateExportDto } from './dto/security-audit.dto';
 import type { AuditExportManifest } from '../common/graph-security-audit-policy-helper';
 import { authorizeAuditDisclosure } from './audit-disclosure.helper';
 import { resolveSecurityAuditActor } from './security-audit-actor.helper';
+import {
+  evaluateCompletionChain,
+  evaluateCompletionIgnoringClaims,
+  evaluateOperationEvidence,
+} from './api-provider-observability.helper';
+import {
+  CURRENT,
+  OP,
+  passingTrace,
+  STALE,
+} from './api-provider-observability.spec-helper';
 
 describe('AuditService', () => {
   let service: AuditService;
@@ -740,5 +751,67 @@ describe('AuditService', () => {
     expect(denials).toHaveLength(2);
     expect(prisma.db.audit_disclosure_receipts.filter((r) => r.kind === 'READ')).toHaveLength(0);
     for (const d of denials) expect(JSON.stringify(d)).not.toMatch(/secret-payload|invoice/);
+  });
+});
+
+describe('BPB-API-PROVIDER-OBSERVABILITY primitive', () => {
+  const claims = {
+    controllerReturned200: true,
+    ciGreen: true,
+    taskMarkedDone: true,
+  };
+
+  it('BP-BLUEPRINT-0414-AC-001 keeps acceptance incomplete when an authorization mutation or the artifact binding is removed from operation evidence', () => {
+    expect(evaluateOperationEvidence(OP, passingTrace(), CURRENT)).toMatchObject(
+      { acceptance: 'accepted', reasons: [] },
+    );
+    const noMutation = passingTrace().filter(
+      (l) => l.evidenceKind !== 'authorization_mutation',
+    );
+    const withoutMutation = evaluateCompletionIgnoringClaims(
+      OP,
+      noMutation,
+      CURRENT,
+      claims,
+    );
+    expect(withoutMutation.acceptance).toBe('incomplete');
+    expect(withoutMutation.evidence.authorization_mutation).toBe('missing');
+    expect(withoutMutation.reasons).toContain(
+      'evidence_missing:authorization_mutation',
+    );
+    const unbound = passingTrace().map((l) => ({ ...l, artifactDigest: null }));
+    expect(evaluateOperationEvidence(OP, unbound, CURRENT).acceptance).toBe(
+      'incomplete',
+    );
+    const noCurrentBinding = evaluateCompletionIgnoringClaims(
+      OP,
+      passingTrace(),
+      null,
+      claims,
+    );
+    expect(noCurrentBinding.acceptance).toBe('incomplete');
+    expect(noCurrentBinding.reasons).toContain('artifact_binding_missing');
+    expect(evaluateOperationEvidence(OP, passingTrace(STALE), CURRENT)).toMatchObject(
+      { acceptance: 'incomplete' },
+    );
+  });
+
+  it('BP-BLUEPRINT-0415-AC-001 refuses completion when only the production signal or only the recovery link is missing', () => {
+    expect(evaluateCompletionChain(OP, passingTrace(), CURRENT)).toMatchObject({
+      completion: 'complete',
+      reasons: [],
+    });
+    for (const kind of ['signal', 'recovery'] as const) {
+      const verdict = evaluateCompletionIgnoringClaims(
+        OP,
+        passingTrace().filter((l) => l.linkKind !== kind),
+        CURRENT,
+        claims,
+      );
+      expect(verdict.completion).toBe('incomplete');
+      expect(verdict.acceptance).toBe('accepted');
+      expect(verdict.links[kind]).toBe('missing');
+      expect(verdict.reasons).toEqual([`chain_missing:${kind}`]);
+    }
   });
 });

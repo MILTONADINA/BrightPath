@@ -22,17 +22,17 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('Popover', () => {
   it('renders Popover without crashing', () => {
-    const { container } = wrap(<Popover />);
+    const { container } = wrap(<Popover><span>content</span></Popover>);
     expect(container).toBeTruthy();
   });
 
   it('renders PopoverTrigger without crashing', () => {
-    const { container } = wrap(<PopoverTrigger />);
+    const { container } = wrap(<PopoverTrigger><span>content</span></PopoverTrigger>);
     expect(container).toBeTruthy();
   });
 
   it('renders PopoverContent without crashing', () => {
-    const { container } = wrap(<PopoverContent />);
+    const { container } = wrap(<PopoverContent><span>content</span></PopoverContent>);
     expect(container).toBeTruthy();
   });
 });

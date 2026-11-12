@@ -26,7 +26,7 @@ vi.mock('@/components/ui/chart', () => ({
       revenue: { label: 'Revenue', color: '#2563eb' },
     },
   }),
-  getPayloadConfigFromPayload: (_config: any, item: any, key: string) => ({
+  getPayloadConfigFromPayload: (_config: any, _item: any, key: string) => ({
     label: key,
     color: '#2563eb',
   }),

@@ -30,7 +30,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('ResponsiveCard', () => {
   it('renders ResponsiveCard without crashing', () => {
-    const { container } = wrap(<ResponsiveCard title="test" description="test" headerAction={undefined as any} className="" />);
+    const { container } = wrap(<ResponsiveCard title="test" description="test" className=""><span>content</span></ResponsiveCard>);
     expect(container).toBeTruthy();
   });
 });

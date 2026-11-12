@@ -64,6 +64,7 @@ import { LmsForumTopicController } from './lms-forum-topic.controller';
 import { LmsForumTopicModerationController } from './lms-forum-topic-moderation.controller';
 import { LmsForumReplyController } from './lms-forum-reply.controller';
 import { LmsForumTopicService } from './lms-forum-topic.service';
+import {
   LMS_FORUM_CAPABILITY_GRANTS,
   LMS_FORUM_GRANTS,
 } from '../common/capabilities/lms-forum.capabilities';

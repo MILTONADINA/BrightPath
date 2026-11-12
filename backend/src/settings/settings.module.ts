@@ -5,12 +5,14 @@ import { SettingsIntegrationsController } from './settings-integrations.controll
 import { SettingsIntegrationsExtController } from './settings-integrations-ext.controller';
 import { SettingsSystemController } from './settings-system.controller';
 import { SettingsDataPrivacyController } from './settings-data-privacy.controller';
+import { CountryProfilesController } from './country-profiles.controller';
 import { SettingsService } from './settings.service';
 import { SettingsAiService } from './settings-ai.service';
 import { SettingsCommsService } from './settings-comms.service';
 import { SettingsIntegrationsExtService } from './settings-integrations-ext.service';
 import { SettingsSystemService } from './settings-system.service';
 import { SettingsDataPrivacyService } from './settings-data-privacy.service';
+import { CountryProfilesService } from './country-profiles.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CommonModule } from '../common/common.module';
 
@@ -23,6 +25,7 @@ import { CommonModule } from '../common/common.module';
     SettingsIntegrationsExtController,
     SettingsSystemController,
     SettingsDataPrivacyController,
+    CountryProfilesController,
   ],
   providers: [
     SettingsService,
@@ -31,6 +34,7 @@ import { CommonModule } from '../common/common.module';
     SettingsIntegrationsExtService,
     SettingsSystemService,
     SettingsDataPrivacyService,
+    CountryProfilesService,
   ],
   exports: [SettingsService],
 })

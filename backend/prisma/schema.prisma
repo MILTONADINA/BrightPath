@@ -8849,3 +8849,101 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+// Feature 11 country profiles (catalogue, selection, label sets).
+// Migration: supabase/migrations/20261112070725_11_country_profiles.sql
+// Relations to tenants/organizations are enforced by SQL FKs only (no back-relation
+// fields are added to the shared tenants/organizations models).
+
+/// PLATFORM_CATALOGUE closed class: no tenant_id. Immutable once EVIDENCED (trigger).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model country_profile_versions {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  country_code        String    @db.Char(2)
+  version             Int
+  status              String    @default("PROPOSAL")
+  institution_types   String[]  @default([])
+  locales             String[]  @default([])
+  scripts             String[]  @default([])
+  direction           String    @default("LTR")
+  timezone_policy     Json      @default("{}")
+  calendar_policy     Json      @default("{}")
+  rules               Json
+  currencies          String[]  @default([])
+  device_envelope_ref String?
+  evidence_refs       Json      @default("{}")
+  created_by_operator String    @db.Uuid
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime  @default(now()) @db.Timestamptz(6)
+  evidenced_at        DateTime? @db.Timestamptz(6)
+  retired_at          DateTime? @db.Timestamptz(6)
+
+  selections tenant_country_profile_selections[]
+  events     country_profile_catalogue_events[]
+
+  @@unique([country_code, version], map: "country_profile_versions_code_version_key")
+  @@index([status, country_code, version], map: "idx_country_profile_versions_status_code")
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE closed class: append-only publication receipts.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model country_profile_catalogue_events {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  country_code  String   @db.Char(2)
+  version       Int
+  event         String
+  from_status   String?
+  to_status     String
+  actor_user_id String   @db.Uuid
+  intent_id     String   @unique(map: "country_profile_catalogue_events_intent_key") @db.Uuid
+  evidence_refs Json     @default("{}")
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  profile country_profile_versions @relation(fields: [country_code, version], references: [country_code, version], onDelete: Restrict, onUpdate: NoAction, map: "country_profile_catalogue_events_version_fk")
+
+  @@index([country_code, version, created_at(sort: Desc)], map: "idx_country_profile_catalogue_events_version")
+  @@schema("public")
+}
+
+/// Tenant + leaf-school scoped selection history (append-only).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model tenant_country_profile_selections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  country_code    String   @db.Char(2)
+  version         Int
+  effective_from  DateTime @default(now()) @db.Timestamptz(6)
+  selected_by     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  profile country_profile_versions @relation(fields: [country_code, version], references: [country_code, version], onDelete: Restrict, onUpdate: NoAction, map: "tenant_country_profile_selections_profile_fk")
+
+  @@unique([tenant_id, organization_id, effective_from], map: "tenant_country_profile_selections_effective_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "tenant_country_profile_selections_intent_key")
+  @@index([tenant_id, organization_id, effective_from(sort: Desc)], map: "idx_tenant_country_profile_selections_current")
+  @@schema("public")
+}
+
+/// Tenant + leaf-school scoped, purpose-bound, versioned label sets (append-only).
+/// This model contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model tenant_label_sets {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  label_set       String
+  values          Json
+  purpose_ref     String
+  version         Int
+  intent_id       String   @db.Uuid
+  updated_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, label_set, version], map: "tenant_label_sets_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "tenant_label_sets_intent_key")
+  @@index([tenant_id, organization_id, label_set, version(sort: Desc)], map: "idx_tenant_label_sets_current")
+  @@schema("public")
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import '../../offline/local_pending_notice.dart';
+import '../../features/offline_outbox/offline_outbox_entry.dart';
 import '../auth/auth_service.dart';
 import '../auth/sync_session_fence.dart';
 import 'sync_failed_operations_copy.dart';
@@ -86,6 +87,7 @@ class SyncStatusBanner extends ConsumerWidget {
       children: [
         // Feature 39 FR-002: local intent is local/pending, with device-loss RPO.
         LocalPendingNotice(pendingCount: syncState.pendingCount),
+        const OfflineOutboxEntry(), // feature 39: typed outbox list
         if (showBanner)
           SyncFailureBannerView(
             failedCount: syncState.failedCount,

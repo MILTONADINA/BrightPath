@@ -12,6 +12,7 @@ import 'core/offline/sync_queue.dart';
 import 'core/offline/sync_service.dart';
 import 'core/offline/background_sync.dart';
 import 'core/performance/performance_monitor.dart';
+import 'offline/envelope_bootstrap.dart';
 
 // Keep the testing/public import surface after extracting standalone replays.
 export 'app_bootstrap_replays.dart'
@@ -22,6 +23,7 @@ export 'app_bootstrap_replays.dart'
 /// sequence.
 Future<void> initCritical() async {
   markSyncSessionFenceHydrating();
+  bootstrapOfflineEnvelopes(); // feature 39 FR-001: admitted envelopes only
   // Lock orientation to portrait on supported mobile targets — saves layout
   // recalculation cost on low-end devices.
   if (defaultTargetPlatform == TargetPlatform.android ||

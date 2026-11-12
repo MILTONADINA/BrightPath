@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../offline/envelope_admission.dart';
+import '../../offline/envelope_bootstrap.dart' show admittedOfflineBoundary;
 import '../../offline/offline_envelope_contract.dart';
 import 'connectivity_monitor.dart';
 
@@ -166,7 +167,7 @@ class NativeOfflineBoundary {
 /// The active boundary. Overridden only by a signed release profile; never by
 /// install, role or build flag.
 final nativeOfflineBoundaryProvider = Provider<NativeOfflineBoundary>(
-  (ref) => NativeOfflineBoundary.firstSchoolPortalV1,
+  (ref) => admittedOfflineBoundary(), // feature 39: admitted envelopes only
 );
 
 /// Availability of one operation, combining the boundary with connectivity.

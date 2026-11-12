@@ -18,10 +18,11 @@ const String kLockedMessage =
     'Locked. Reconnect and sign in again; this change was kept on this device '
     'and was not sent.';
 
-/// "2 changes waiting to upload" — never "saved".
+/// "2 attendance marks waiting to upload" — local intent is pending, never
+/// "saved" (Screen Requirements).
 String pendingUploadLabel(int count, {String noun = 'change'}) {
   final plural = count == 1 ? noun : '${noun}s';
-  return '$count $plural saved on this device only, waiting to upload';
+  return '$count $plural waiting to upload';
 }
 
 /// Lock reason recorded on a generic table operation that no admitted profile

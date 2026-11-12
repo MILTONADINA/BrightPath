@@ -42,6 +42,7 @@ import {
   AddStudentGuardianFields,
   AddStudentMedicalAndEnrollmentFields,
 } from './AddStudentGuardianFields';
+import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 
 interface AddStudentDialogProps {
   open: boolean;
@@ -284,9 +285,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isCreating || isChecking}>
+              <OfflineFormBoundary workflowId="students.add" dataClass="learner_record"><Button type="submit" disabled={isCreating || isChecking}>
                 {isChecking ? 'Checking quota...' : isCreating ? 'Adding...' : 'Add Student'}
-              </Button>
+              </Button></OfflineFormBoundary>
             </Box>
           </Box>
         </Form>

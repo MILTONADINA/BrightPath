@@ -29,6 +29,7 @@ import {
 import type { ClassSectionWithProgram, CourseWithRelations } from "@/types/database";
 import type { Assessment } from "@/lib/api/grades";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 
 interface CreateAssessmentDialogProps {
   open: boolean;
@@ -285,12 +286,12 @@ export function CreateAssessmentDialog({
             >
               Cancel
             </Button>
-            <Button
+            <OfflineFormBoundary workflowId="grades.assessment.save" dataClass="assessment_record"><Button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending || lookupsLoading || !!lookupError}
             >
               {assessment ? "Update" : "Create"} Assessment
-            </Button>
+            </Button></OfflineFormBoundary>
           </DialogFooter>
         </Box>
       </DialogContent>

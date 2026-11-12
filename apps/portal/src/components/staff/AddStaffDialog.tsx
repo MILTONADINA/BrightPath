@@ -20,6 +20,7 @@ import { staffSchema, type StaffFormData } from "./addStaffSchema";
 import { AddStaffFormFields } from "./AddStaffFormFields";
 import { staffInvitationSuccessDescription } from "./invitation-delivery-copy";
 import { getGrantableStaffRoleOptions } from "@/lib/constants/roles";
+import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 
 interface AddStaffDialogProps {
   open: boolean;
@@ -158,7 +159,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               >
                 Cancel
               </Button>
-              <Button
+              <OfflineFormBoundary workflowId="staff.create" dataClass="staff_record"><Button
                 type="submit"
                 disabled={form.formState.isSubmitting || isChecking}
                 size="sm"
@@ -169,7 +170,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                   : form.formState.isSubmitting
                     ? "Creating..."
                     : "Create & Invite"}
-              </Button>
+              </Button></OfflineFormBoundary>
             </Box>
           </Box>
         </Form>

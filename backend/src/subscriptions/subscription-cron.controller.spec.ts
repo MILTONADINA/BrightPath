@@ -8,6 +8,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
+import { CronOperationAdmissionGuard } from '../common/guards/cron-operation-admission.guard';
 import { DomainException } from '../common/errors/domain.exception';
 import { makeTx, SUB_ID } from './lifecycle/saas-lifecycle-fixture.spec-helper';
 import { SaasRenewalService } from './lifecycle/saas-renewal.service';
@@ -82,7 +83,7 @@ describe('SubscriptionCronController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('US-93.2 / FR-003 is bound to its own catalogue operation behind the cron secret then the release gate', () => {
+  it('US-93.2 / FR-003 is bound to its own catalogue operation behind the cron secret, the release gate, then the F95 cron admission', () => {
     expect(
       Reflect.getMetadata(
         CATALOGUE_OPERATION_KEY,
@@ -91,7 +92,12 @@ describe('SubscriptionCronController', () => {
     ).toBe('saas.subscription.lifecycle_cron');
     expect(
       Reflect.getMetadata(GUARDS_METADATA, SubscriptionCronController),
-    ).toEqual([CronSecretGuard, ReleaseOperationGuard]);
+    ).toEqual([
+      CronSecretGuard,
+      ReleaseOperationGuard,
+      // Feature 95 FR-006: per-profile cron admission; both admissions hold.
+      CronOperationAdmissionGuard,
+    ]);
     expect(
       catalogue.findBinding(SUBSCRIPTION_LIFECYCLE_CRON_OPERATION),
     ).toMatchObject({

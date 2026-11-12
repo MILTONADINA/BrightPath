@@ -1828,7 +1828,7 @@ model comm_evidence_holds {
 }
 
 /// Durable communication outbox (migration 20261110170449, FR-023), with FR-013 account provenance, quiet-hours
-/// deferral, authenticated delivery state and exact cost (migration 20261112070750_09_comm_moderation_emergency_dispatch.sql).
+/// deferral, authenticated delivery state and exact cost (migration 20261110124516_09_comm_moderation_emergency_dispatch.sql).
 model comm_outbox {
   id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                 String    @db.Uuid
@@ -1977,7 +1977,7 @@ model comm_moderation_steps {
 }
 
 /// features/feature-09 FR-010. Terms of one RESTRICTION step. Append-only (trigger).
-/// Migration: supabase/migrations/20261112070750_09_comm_moderation_emergency_dispatch.sql
+/// Migration: supabase/migrations/20261110124516_09_comm_moderation_emergency_dispatch.sql
 model comm_moderation_restrictions {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String   @db.Uuid
@@ -2026,7 +2026,7 @@ model comm_moderation_remedies {
 
 /// features/feature-09 FR-003 (BP-COMMS-EMERGENCY-001). One emergency incident of a school.
 /// State is updated only in the same transaction as an append-only step; the workflow is
-/// not admitted by any release profile. Migration 20261112070750_09_comm_moderation_emergency_dispatch.sql.
+/// not admitted by any release profile. Migration 20261110124516_09_comm_moderation_emergency_dispatch.sql.
 model comm_emergency_incidents {
   id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String    @db.Uuid
@@ -2095,7 +2095,7 @@ model comm_evidence_snapshots {
 }
 
 /// Append-only expiry record of one time-limited evidence hold (migration
-/// 20261112082259_09_comm_moderation_enforcement_evidence_expiry.sql, features/feature-09 FR-004).
+/// 20261110124551_09_comm_moderation_enforcement_evidence_expiry.sql, features/feature-09 FR-004).
 /// Holds and snapshots are append-only; expiry never deletes held evidence.
 /// FK to comm_evidence_holds(id) ON DELETE RESTRICT exists in SQL only (no Prisma
 /// relation, so comm_evidence_holds needs no back-relation field).
@@ -2518,7 +2518,7 @@ model course_materials {
   display_order               Int?
   created_at                  DateTime      @default(now()) @db.Timestamptz(6)
   updated_at                  DateTime      @default(now()) @db.Timestamptz(6)
-  // BPB-LMS-CONTENT: mirrors supabase/migrations/20261110171436_lms_content_publication_capability.sql.
+  // BPB-LMS-CONTENT: mirrors supabase/migrations/20261110124334_lms_content_publication_capability.sql.
   // source_kind NULL marks a legacy row (never auto-repaired); publication_state is the
   // current immutable-version head, replacing the coarse visibility switch on the enabled path.
   source_kind                 String?
@@ -3361,7 +3361,7 @@ model grades {
   marks_obtained                  Decimal        @db.Decimal(6, 2)
   max_marks                       Int
   /// FR-006 (feature 02): exact maximum; authoritative for readers. NULL only where the legacy
-  /// integer maximum was not positive. Mirrors 20261112081700_02_grades_max_marks_exact.sql.
+  /// integer maximum was not positive. Mirrors 20261110124546_02_grades_max_marks_exact.sql.
   max_marks_exact                 Decimal?       @db.Decimal(12, 4)
   percentage                      Decimal?       @default(dbgenerated("((marks_obtained / (max_marks)::numeric) * (100)::numeric)")) @db.Decimal(5, 2)
   letter_grade                    String?        @db.VarChar(5)
@@ -3803,7 +3803,7 @@ model file_records {
   /// Feature 26 FR-014 custody state; NULL = legacy/unknown (never servable by the proxy).
   custody_state   String?
   /// Feature 54: NOT NULL DEFAULT 'QUARANTINED' in
-  /// supabase/migrations/20261110180540_54_file_lifecycle_issued_documents.sql.
+  /// supabase/migrations/20261110124401_54_file_lifecycle_issued_documents.sql.
   lifecycle_state      String    @default("QUARANTINED")
   confirmed_hash       String?
   confirmed_version    String?
@@ -4316,7 +4316,7 @@ model lms_assignments {
   is_published               Boolean                  @default(false)
   created_at                 DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at                 DateTime                 @default(now()) @db.Timestamptz(6)
-  // BPB-LMS-ASSIGNMENT-MODEL: mirrors supabase/migrations/20261110173200_lms_assignment_model.sql.
+  // BPB-LMS-ASSIGNMENT-MODEL: mirrors supabase/migrations/20261110124338_lms_assignment_model.sql.
   organization_id            String?                  @db.Uuid
   anchor_kind                String                   @default("legacy")
   creator_assignment_version String?
@@ -11210,7 +11210,7 @@ model grade_appeals {
   @@schema("public")
 }
 
-/// BP-ACTIVITY-* versioned records (migration 20261110142835_activity_versioned_records.sql).
+/// BP-ACTIVITY-* versioned records (migration 20261110124159_activity_versioned_records.sql).
 /// Scalar-only mirrors: the database holds the composite same-scope foreign keys.
 model activity_events {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -12110,7 +12110,7 @@ model boarding_roll_call_submissions {
   @@schema("public")
 }
 
-/// Feature 06: append-only reconciliation resolution facts (supabase/migrations/20261112071728_06_boarding_reconciliation_resolutions.sql).
+/// Feature 06: append-only reconciliation resolution facts (supabase/migrations/20261110124524_06_boarding_reconciliation_resolutions.sql).
 /// Partial unique index boarding_reconciliation_resolutions_one_close_idx (WHERE closes_item) is database-only.
 model boarding_reconciliation_resolutions {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -12335,7 +12335,7 @@ model control_plane_audit_facts {
 }
 
 // Feature 11 country profiles (catalogue, selection, label sets).
-// Migration: supabase/migrations/20261112070725_11_country_profiles.sql
+// Migration: supabase/migrations/20261110124514_11_country_profiles.sql
 // Relations to tenants/organizations are enforced by SQL FKs only (no back-relation
 // fields are added to the shared tenants/organizations models).
 
@@ -13347,7 +13347,7 @@ model ict_admin_intents {
 // ---------------------------------------------------------------------------
 // Feature 24 (BPA-LOCALE-POLICY): locale and jurisdiction policy.
 // Tenant/school foreign keys live in the migration
-// (20261110185523_24_locale_policy.sql); no back-relation is added to the
+// (20261110124451_24_locale_policy.sql); no back-relation is added to the
 // shared tenants/organizations models.
 // ---------------------------------------------------------------------------
 
@@ -14378,7 +14378,7 @@ model quota_reservations {
 }
 
 // Feature 36 FR-003: durable authority generations
-// (migration supabase/migrations/20261112070854_36_tenancy_lifecycle_controls.sql).
+// (migration supabase/migrations/20261110124517_36_tenancy_lifecycle_controls.sql).
 // Tenant-scoped control-plane row: subject_kind 'tenant' (subject_id = tenant_id)
 // or 'principal'. No back-relation on `tenants` is required (the FK lives in SQL,
 // as for quota_reservations); add one only if the integrator prefers it.
@@ -14541,7 +14541,7 @@ model lifecycle_indeterminate_effects {
 
 /// Feature 36 FR-015: append-only school move facts (BP-SCHOOL-MOVE-001).
 /// Composite same-tenant FKs to organizations(tenant_id, id) live in the
-/// migration 20261112070854_36_tenancy_lifecycle_controls.sql; no Prisma
+/// migration 20261110124517_36_tenancy_lifecycle_controls.sql; no Prisma
 /// relation fields are declared so no shared model needs a back-relation.
 model school_moves {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -14602,7 +14602,7 @@ model staff_school_assignments {
 }
 
 // Feature 36 g4 (slug claims, domain claims, deletion plans).
-// Matches supabase/migrations/20261112070854_36_tenancy_lifecycle_controls.sql.
+// Matches supabase/migrations/20261110124517_36_tenancy_lifecycle_controls.sql.
 // Partial unique indexes (live slug, live tenant slug, live domain) exist in SQL
 // only: Prisma cannot declare them; the services rely on P2002 from the DB.
 // No back-relation is added to `tenants` (FKs live in SQL) so the shared
@@ -15936,7 +15936,7 @@ model conduct_investigations {
 // BPB-LMS-CONTENT (feature 66): capability profile, content policy, external
 // resource registry, immutable publication versions, guardian grants and the
 // four protected partitions. Mirrors
-// supabase/migrations/20261110171436_lms_content_publication_capability.sql.
+// supabase/migrations/20261110124334_lms_content_publication_capability.sql.
 // ---------------------------------------------------------------------------
 
 model lms_content_policies {
@@ -16234,7 +16234,7 @@ model lms_attempt_reconciliations {
 
 // ---------------------------------------------------------------------------
 // BPB-TERTIARY-ATTENDANCE-DECISIONS (features/feature-86-tertiary-attendance-decisions.md)
-// Mirrors supabase/migrations/20261110181247_86_tertiary_attendance_decisions.sql.
+// Mirrors supabase/migrations/20261110124406_86_tertiary_attendance_decisions.sql.
 // Every table carries tenant_id AND the ADR-006 leaf organization_id; composite
 // same-leaf keys, CHECKs and append-only triggers are DDL-only. Relation fields
 // are intentionally omitted (scope is enforced by the migration's foreign keys).
@@ -17677,8 +17677,8 @@ model tertiary_late_transition_permissions {
 
 // ---------------------------------------------------------------------------
 // Feature 89 (BPB-TERTIARY-TIMETABLE). Mirrors
-// supabase/migrations/20261110175600_timetable_versions_tables.sql and
-// 20261110175601_timetable_versions_functions.sql. Triggers, the gist exclusion
+// supabase/migrations/20261110124353_timetable_versions_tables.sql and
+// 20261110124354_timetable_versions_functions.sql. Triggers, the gist exclusion
 // constraint on reservations, check constraints and the plpgsql publish/withdraw
 // functions are DDL-only and not expressed here.
 // ---------------------------------------------------------------------------
@@ -17857,7 +17857,7 @@ model timetable_deliveries {
 /// FR-020 (BP-BLUEPRINT-0588-001): append-only exact-money transcript fee obligations.
 /// amount is an exact decimal string (never a Boolean or float). A later row supersedes
 /// an earlier one only with a higher schedule_version. Migration:
-/// 20261110105757_transcript_fee_obligations.sql. Backend-only; RLS deny-all.
+/// 20261110124040_transcript_fee_obligations.sql. Backend-only; RLS deny-all.
 model transcript_fee_obligations {
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String   @db.Uuid
@@ -17878,7 +17878,7 @@ model transcript_fee_obligations {
 
 /// FR-011 (BP-BLUEPRINT-0584-001): append-only approved issuer schemas. allowed_fields
 /// is the only authority on transcript document fields. Migration:
-/// 20261110104904_transcript_issuer_schemas.sql. Backend-only; RLS deny-all.
+/// 20261110124034_transcript_issuer_schemas.sql. Backend-only; RLS deny-all.
 model transcript_issuer_schemas {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
@@ -17897,7 +17897,7 @@ model transcript_issuer_schemas {
 
 /// FR-025 / US-90.13 (BP-BLUEPRINT-0591-001): append-only award decisions. The row with
 /// the highest recorded_seq per (student_id, award_code) is the decision in force.
-/// Migration: 20261110110944_transcript_recognition_disclosure.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124043_transcript_recognition_disclosure.sql. Backend-only; RLS deny-all.
 model transcript_award_decisions {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id    String   @db.Uuid
@@ -17909,7 +17909,7 @@ model transcript_award_decisions {
   recorded_seq BigInt   @default(autoincrement())
   recorded_by  String   @db.Uuid
   recorded_at  DateTime @default(now()) @db.Timestamptz(6)
-  /// FR-022: the decision this row corrects (migration 20261110135305_transcript_award_correction_link.sql).
+  /// FR-022: the decision this row corrects (migration 20261110124142_transcript_award_correction_link.sql).
   corrects_decision_id String? @db.Uuid
 
   @@unique([tenant_id, intent_id], map: "transcript_award_decisions_intent_unique")
@@ -17920,7 +17920,7 @@ model transcript_award_decisions {
 
 /// FR-025 / US-90.13 (BP-BLUEPRINT-0591-001): append-only issuer disclosure policies.
 /// disclosed_recognition_fields names the only recognition fields the issuer permits.
-/// Migration: 20261110110944_transcript_recognition_disclosure.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124043_transcript_recognition_disclosure.sql. Backend-only; RLS deny-all.
 model transcript_disclosure_policies {
   id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                    String   @db.Uuid
@@ -17939,7 +17939,7 @@ model transcript_disclosure_policies {
 
 /// FR-021 / US-90.11 (BP-BLUEPRINT-0589-001): append-only award rules. Every element is
 /// a closed value; a rule missing an element cannot be stored.
-/// Migration: 20261110162201_transcript_award_rules.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124306_transcript_award_rules.sql. Backend-only; RLS deny-all.
 model transcript_award_rules {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
@@ -17964,7 +17964,7 @@ model transcript_award_rules {
 
 /// FR-021 / US-90.11 (BP-BLUEPRINT-0589-001): append-only award projections derived from an
 /// award decision under a rule version. A GPA value is never an input.
-/// Migration: 20261110162201_transcript_award_rules.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124306_transcript_award_rules.sql. Backend-only; RLS deny-all.
 model transcript_award_projections {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
@@ -17991,7 +17991,7 @@ model transcript_award_projections {
 
 /// FR-028 (BP-BLUEPRINT-0594-001): append-only academic standing appeal events. A filing is
 /// one per decision; an outcome is one per filing, reasoned and immutable.
-/// Migration: 20261110164611_academic_standing_appeals.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124314_academic_standing_appeals.sql. Backend-only; RLS deny-all.
 model academic_standing_appeals {
   id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                 String    @db.Uuid
@@ -18016,7 +18016,7 @@ model academic_standing_appeals {
 
 /// FR-008 (BP-BLUEPRINT-0582-001): append-only GPA rule versions. Each row states
 /// every treatment element; incomplete rules are refused before insert. Migration:
-/// 20261110103236_gpa_rule_versions.sql. Backend-only; RLS deny-all.
+/// 20261110124031_gpa_rule_versions.sql. Backend-only; RLS deny-all.
 model gpa_rule_versions {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id   String   @db.Uuid
@@ -18034,7 +18034,7 @@ model gpa_rule_versions {
 
 /// FR-009 / US-90.5 (BP-BLUEPRINT-0583-001): append-only content-addressed GPA projections.
 /// Each version supersedes the previous one (lineage). Migration:
-/// 20261110141114_gpa_projections.sql. Backend-only; RLS deny-all.
+/// 20261110124150_gpa_projections.sql. Backend-only; RLS deny-all.
 model gpa_projections {
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String   @db.Uuid
@@ -18061,7 +18061,7 @@ model gpa_projections {
 
 /// FR-013 (BP-BLUEPRINT-0585-001): append-only issuer signing key versions. Holds public
 /// key material and an opaque custody reference only; no private key is stored here.
-/// Migration: 20261110143506_transcript_issuer_keys.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124202_transcript_issuer_keys.sql. Backend-only; RLS deny-all.
 model transcript_issuer_keys {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id      String   @db.Uuid
@@ -18082,7 +18082,7 @@ model transcript_issuer_keys {
 
 /// FR-013 (BP-BLUEPRINT-0585-001): append-only key lifecycle events (superseded by a later
 /// version, or revoked). The latest event per key version is the state in force.
-/// Migration: 20261110143506_transcript_issuer_keys.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124202_transcript_issuer_keys.sql. Backend-only; RLS deny-all.
 model transcript_issuer_key_events {
   id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id              String   @db.Uuid
@@ -18103,7 +18103,7 @@ model transcript_issuer_key_events {
 
 /// FR-018 (BP-BLUEPRINT-0588-001): append-only official transcript issuances. The artifact
 /// bytes are content-addressed (artifact_digest) and signed by the issuer key version.
-/// Migration: 20261110145455_transcript_issuances.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124209_transcript_issuances.sql. Backend-only; RLS deny-all.
 model transcript_issuances {
   id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id              String   @db.Uuid
@@ -18136,7 +18136,7 @@ model transcript_issuances {
 
 /// FR-019 (BP-BLUEPRINT-0588-001): append-only short-lived download capabilities. Only the
 /// SHA-256 of the token is stored; the token is bound to the minting user and one issuance.
-/// Migration: 20261110150019_transcript_retrieval_custody.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124215_transcript_retrieval_custody.sql. Backend-only; RLS deny-all.
 model transcript_download_capabilities {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id    String   @db.Uuid
@@ -18155,7 +18155,7 @@ model transcript_download_capabilities {
 }
 
 /// FR-019 (BP-BLUEPRINT-0588-001): append-only physical-issue custody and receipt records.
-/// Migration: 20261110150019_transcript_retrieval_custody.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124215_transcript_retrieval_custody.sql. Backend-only; RLS deny-all.
 model transcript_custody_records {
   id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id     String   @db.Uuid
@@ -18175,7 +18175,7 @@ model transcript_custody_records {
 
 /// FR-003 (BP-BLUEPRINT-0580-001): append-only grading scale versions. Written only
 /// after assertScaleActivatable accepts the scale (no gap, no overlap). Migration:
-/// 20261110122208_grading_scale_versions.sql. Backend-only; RLS deny-all.
+/// 20261110124109_grading_scale_versions.sql. Backend-only; RLS deny-all.
 model grading_scale_versions {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id   String   @db.Uuid
@@ -18193,7 +18193,7 @@ model grading_scale_versions {
 
 /// FR-005 / FR-006 (BP-BLUEPRINT-0581-001): append-only result mappings. One row per
 /// version of a grade result's label and points under the scale version in force.
-/// Migration: 20261110124739_result_mappings.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124116_result_mappings.sql. Backend-only; RLS deny-all.
 model result_mappings {
   id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String    @db.Uuid
@@ -18223,7 +18223,7 @@ model result_mappings {
 
 /// FR-016 / FR-022 (BP-BLUEPRINT-0587-001, BP-BLUEPRINT-0589-001): append-only disclosure
 /// grants per exact purpose and recipient; the latest row is the current state.
-/// Migration: 20261110134410_transcript_disclosure_grants.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124139_transcript_disclosure_grants.sql. Backend-only; RLS deny-all.
 model transcript_disclosure_grants {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id    String   @db.Uuid
@@ -18241,7 +18241,7 @@ model transcript_disclosure_grants {
 }
 
 /// FR-016 (BP-BLUEPRINT-0587-001): append-only purpose/recipient/type selections per request.
-/// Migration: 20261110134410_transcript_disclosure_grants.sql. Backend-only; RLS deny-all.
+/// Migration: 20261110124139_transcript_disclosure_grants.sql. Backend-only; RLS deny-all.
 model transcript_request_selections {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
@@ -18261,7 +18261,7 @@ model transcript_request_selections {
 }
 
 /// FR-014 (BP-BLUEPRINT-0586-001): append-only scope/authenticity labels per transcript
-/// request. Migration: 20261110132350_transcript_label_records.sql. Backend-only; RLS deny-all.
+/// request. Migration: 20261110124126_transcript_label_records.sql. Backend-only; RLS deny-all.
 model transcript_label_records {
   id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String    @db.Uuid
@@ -18287,7 +18287,7 @@ model transcript_label_records {
 /// FR-017 (BP-BLUEPRINT-0587-001): append-only delivery records for a transcript
 /// request. Delivery never implies acceptance; outcome_status stays not_evidenced
 /// unless an authenticated outcome source writes it. Migration:
-/// 20261110101205_transcript_delivery_records.sql. Backend-only; RLS deny-all.
+/// 20261110124022_transcript_delivery_records.sql. Backend-only; RLS deny-all.
 model transcript_delivery_records {
   id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String    @db.Uuid
@@ -18312,7 +18312,7 @@ model transcript_delivery_records {
 
 /// FR-024 (BP-BLUEPRINT-0590-001): support-plan access grant. Bound to one learner,
 /// one grantee and purpose support_plan_delivery, with an expiry. Only revoked_at may
-/// change, one-way. Migration: 20261110120235_support_grants_and_plans.sql. Backend-only; RLS deny-all.
+/// change, one-way. Migration: 20261110124100_support_grants_and_plans.sql. Backend-only; RLS deny-all.
 model support_grants {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id  String    @db.Uuid
@@ -18333,7 +18333,7 @@ model support_grants {
 }
 
 /// FR-024 (BP-BLUEPRINT-0590-001): append-only support plan entries, kept apart from
-/// the standing projection. Migration: 20261110120235_support_grants_and_plans.sql. Backend-only; RLS deny-all.
+/// the standing projection. Migration: 20261110124100_support_grants_and_plans.sql. Backend-only; RLS deny-all.
 model support_plans {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id   String   @db.Uuid
@@ -18351,7 +18351,7 @@ model support_plans {
 
 /// FR-023 (BP-BLUEPRINT-0590-001): append-only academic standing decisions. Each row is a
 /// reasoned, versioned decision by an authorized actor with notice and appeal deadline; it
-/// is never derived from a cached GPA. Migration: 20261110130135_academic_standing_decisions.sql.
+/// is never derived from a cached GPA. Migration: 20261110124120_academic_standing_decisions.sql.
 /// Backend-only; RLS deny-all.
 model academic_standing_decisions {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -18375,7 +18375,7 @@ model academic_standing_decisions {
 }
 
 // Feature 91 (TVET competency): append-only, tenant + leaf-school scoped.
-// Foreign keys live in supabase/migrations/20261110181000_91_tvet_competency_versions.sql.
+// Foreign keys live in supabase/migrations/20261110124405_91_tvet_competency_versions.sql.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model competency_rule_versions {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -19037,7 +19037,7 @@ model placement_log_sync_records {
 }
 
 /// BPA-DOMAIN-PERSISTENCE (feature 14). Mirrors
-/// supabase/migrations/20261110184417_14_domain_persistence.sql. Closed class PROVISIONING (operator-only);
+/// supabase/migrations/20261110124419_14_domain_persistence.sql. Closed class PROVISIONING (operator-only);
 /// the live-subject partial unique index and checks live in the migration.
 model tenant_provisioning_intents {
   id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -20100,7 +20100,7 @@ model identity_invitations {
 
 
 /// BPA-LEARNER-MEMBERSHIP (feature 22). Mirrors
-/// supabase/migrations/20261112065316_learner_membership_transitions.sql. Append-only history: an active
+/// supabase/migrations/20261110124505_learner_membership_transitions.sql. Append-only history: an active
 /// membership may only be closed once (status, closed_reason, effective_to,
 /// closed_by_decision_id); triggers, partial unique indexes and RLS live in the migration.
 /// Partial unique index uq_learner_memberships_single_successor
@@ -20622,7 +20622,7 @@ model native_offline_intent_receipts {
 
 // Feature 42 web ceremonies. Append to backend/prisma/schema.prisma (public
 // schema block, next to the bff_* models). Matches
-// supabase/migrations/20261112071511_42_web_ceremonies.sql. Foreign keys to
+// supabase/migrations/20261110124522_42_web_ceremonies.sql. Foreign keys to
 // auth.users / tenants are enforced in SQL only (no back-relations added to
 // existing models, so no existing model block changes). Partial unique
 // indexes (bff_ceremony_links_one_live, bff_ceremony_attempts_one_in_flight)
@@ -20770,7 +20770,7 @@ model payroll_provider_evidence {
 }
 
 // Target: append to backend/prisma/schema.prisma (after model payroll_provider_evidence).
-// Matches supabase/migrations/20261112073158_29_payroll_core.sql. Partial unique
+// Matches supabase/migrations/20261110124529_29_payroll_core.sql. Partial unique
 // indexes (rule-set version per school / tenant-wide, one successor per parent,
 // one batch intent per tenant, one export intent per tenant) live only in SQL.
 // Relations are intentionally omitted (as for payroll_provider_evidence); the
@@ -21302,7 +21302,7 @@ model access_exit_work_items {
 }
 
 // BP-ACADEMIC-RESOURCE-VERSION-001 (feature 31, FR-037, FR-038).
-// Mirrors supabase/migrations/20261110182419_31_academic_version_intents.sql;
+// Mirrors supabase/migrations/20261110124411_31_academic_version_intents.sql;
 // the one-published partial index and the guard triggers are DDL-only.
 model academic_resource_versions {
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -21331,7 +21331,7 @@ model academic_resource_versions {
 }
 
 // Feature 31 message audience boundary (FR-025..FR-029, US-31.6).
-// Migration: supabase/migrations/20261112071509_31_record_boundary_records.sql
+// Migration: supabase/migrations/20261110124521_31_record_boundary_records.sql
 // Append to backend/prisma/schema.prisma. No back-relations are required on
 // tenants/organizations/classes (the composite FKs live in the migration only);
 // if the integrator prefers relation fields, add them on both sides.
@@ -21397,7 +21397,7 @@ model message_recipient_operations {
 }
 
 // Feature 31 finance record boundaries (US-31.8). Migration:
-// supabase/migrations/20261112071509_31_record_boundary_records.sql
+// supabase/migrations/20261110124521_31_record_boundary_records.sql
 // No back-relations are added to existing models (tenants, invoices, payments,
 // students, organizations, guardians); the backend uses plain scalar columns and
 // explicit tenant_id + organization_id predicates. FKs exist in SQL only.
@@ -21487,7 +21487,7 @@ model statement_receipt_deliveries {
 }
 
 /// Feature 31 internal transfer (FR-035, FR-036). Migration:
-/// supabase/migrations/20261112071509_31_record_boundary_records.sql.
+/// supabase/migrations/20261110124521_31_record_boundary_records.sql.
 /// organization_id is the SOURCE leaf school. Back-relations on tenants,
 /// organizations and students are intentionally omitted (no relation fields),
 /// so only this block needs adding to schema.prisma.
@@ -21527,7 +21527,7 @@ model internal_transfers {
 // ---------------------------------------------------------------------------
 // Feature 31 (record boundaries): report-card issues and attendance exports.
 // BP-REPORT-CARD-ISSUE-001 / BP-REPORT-CARD-REISSUE-001 / BP-ATTENDANCE-PROJECTION-001
-// Mirrors supabase/migrations/20261112071509_31_record_boundary_records.sql.
+// Mirrors supabase/migrations/20261110124521_31_record_boundary_records.sql.
 // The partial unique index (one root issue per learner and term), the CHECK
 // constraints and the append-only triggers are DDL-only. Relation fields are
 // omitted, as for the other record-boundary models.
@@ -21782,7 +21782,7 @@ model ux_evidence_records {
 // ---------------------------------------------------------------------------
 // BPA-WORK-AND-LEAVE (features/feature-43-work-and-leave.md). Every table is
 // tenant + leaf-school scoped; foreign keys live in the SQL migration
-// 20261110184745_43_work_and_leave.sql (no Prisma relations, so the existing
+// 20261110124441_43_work_and_leave.sql (no Prisma relations, so the existing
 // staff/tenants models are untouched).
 // ---------------------------------------------------------------------------
 
@@ -22757,7 +22757,7 @@ model alumni_community_link_reports {
 }
 
 /// Feature 48 (BPB-ALUMNI-ONBOARDING-EVENTS-CONTRIBUTION). Mirrors
-/// supabase/migrations/20261110184940_48_alumni_onboarding_events_contribution.sql.
+/// supabase/migrations/20261110124445_48_alumni_onboarding_events_contribution.sql.
 /// Scalar-only on purpose; every query carries explicit tenant and school predicates.
 model alumni_eligibility {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -23823,7 +23823,7 @@ model lms_safeguarding_evidence_refs {
 
 // ---------------------------------------------------------------------------
 // BPB-API-REPLAY (feature 56) FR-006 / FR-007 external-effect boundary.
-// Mirrors supabase/migrations/20261110180337_56_api_replay_identity.sql.
+// Mirrors supabase/migrations/20261110124358_56_api_replay_identity.sql.
 // ---------------------------------------------------------------------------
 
 model api_replay_external_effects {
@@ -24237,10 +24237,10 @@ model institution_thank_you_messages {
   @@schema("public")
 }
 
-// ===== Feature 62 institution model (migration 20261112072212_62_institution_model_records.sql) =====
+// ===== Feature 62 institution model (migration 20261110124526_62_institution_model_records.sql) =====
 
 /// Feature 62 FR-003/FR-004: taxonomy versions on the ADR-006 school leaf.
-/// Migration: supabase/migrations/20261112072212_62_institution_model_records.sql
+/// Migration: supabase/migrations/20261110124526_62_institution_model_records.sql
 /// No @relation fields on purpose: the composite same-scope FK lives in SQL, and
 /// adding a back-relation would require editing the shared organizations model.
 model institution_taxonomy_versions {
@@ -24291,7 +24291,7 @@ model institution_policy_versions {
 }
 
 // Feature 62 g2 (FR-009/010/011/013/014). Append to backend/prisma/schema.prisma.
-// Migration: supabase/migrations/20261112072212_62_institution_model_records.sql
+// Migration: supabase/migrations/20261110124526_62_institution_model_records.sql
 // Composite same-scope FKs and the non-group-leaf trigger live in SQL only;
 // no relation fields are added to organizations/tenants (shared models untouched).
 // Partial indexes (staff_leaf_assignments_current_idx, merchant_bindings_one_active_key,
@@ -24393,7 +24393,7 @@ model merchant_bindings {
 }
 
 // Feature 62 g3-authority-rule-versions (FR-006/007/008, US-62.4).
-// Matches supabase/migrations/20261112072212_62_institution_model_records.sql.
+// Matches supabase/migrations/20261110124526_62_institution_model_records.sql.
 // Append these four models to backend/prisma/schema.prisma (relation-free, like
 // the sibling institution_* models), and add the two @@unique lines to the
 // existing `programs` and `academic_programs` models.
@@ -24496,7 +24496,7 @@ model curriculum_rule_versions {
 
 // Feature 62, group g4-tertiary-structure-appointments.
 // Append these models to backend/prisma/schema.prisma (schema "public").
-// Source of truth for the DDL: supabase/migrations/20261112072212_62_institution_model_records.sql
+// Source of truth for the DDL: supabase/migrations/20261110124526_62_institution_model_records.sql
 //
 // The composite same-scope foreign keys live in the migration. These models are
 // deliberately scalar-only (no relation fields) so that no existing model
@@ -24813,7 +24813,7 @@ model assignment_result_reads {
 }
 
 /// BPB-LMS-DISCUSSION-UNLOCKING (feature 67). Mirrors
-/// supabase/migrations/20261110184452_67_lms_discussion_unlocking.sql. Append-only
+/// supabase/migrations/20261110124428_67_lms_discussion_unlocking.sql. Append-only
 /// discussion transitions (publish, reply, report, quarantine, block,
 /// escalate, correct, appeal, pin, lock/unlock, endorse); partial unique
 /// indexes and the append-only trigger live in the migration.
@@ -25176,7 +25176,7 @@ model lms_channel_authorizations {
 }
 
 // ---------------------------------------------------------------------------
-// BPB-LMS-QUIZ-MODEL: mirrors supabase/migrations/20261110180500_71_lms_quiz_model.sql.
+// BPB-LMS-QUIZ-MODEL: mirrors supabase/migrations/20261110124359_71_lms_quiz_model.sql.
 // ---------------------------------------------------------------------------
 
 model lms_quizzes {
@@ -25414,7 +25414,7 @@ model lms_quiz_audit_events {
 }
 
 // Feature 72 (BPB-LMS-VIDEO-PROVIDER) integration partition.
-// Matches supabase/migrations/20261112070728_72_lms_video_provider.sql.
+// Matches supabase/migrations/20261110124515_72_lms_video_provider.sql.
 // Relation-free: composite same-scope FKs are enforced in SQL.
 
 model lms_video_provider_profiles {
@@ -25673,7 +25673,7 @@ model integration_provider_decisions {
 
 // ---------------------------------------------------------------------------
 // Feature 74 BPB-PROVIDER-DATA-EXCHANGE (BP-BLUEPRINT-0457/0458-001, BP-CRASH-DIAGNOSTICS-001)
-// Mirrors supabase/migrations/20261110180908_74_provider_data_exchange.sql.
+// Mirrors supabase/migrations/20261110124404_74_provider_data_exchange.sql.
 // exchange_connections, exchange_schema_versions and diagnostics_profiles are
 // control-plane catalogue classes (no tenant_id, no tenant write).
 // ---------------------------------------------------------------------------
@@ -26405,7 +26405,7 @@ model sanitizer_policies {
 // ---------------------------------------------------------------------------
 // Feature 80 (BPB-SECURITY-KEYS-SUPPLY-CHAIN): key versions, rotation requests,
 // secret inventory, release evidence, security exceptions and client claims.
-// Mirrors supabase/migrations/20261110184452_80_security_keys_supply_chain.sql.
+// Mirrors supabase/migrations/20261110124429_80_security_keys_supply_chain.sql.
 // No column holds key material or a secret value.
 // ---------------------------------------------------------------------------
 
@@ -26725,7 +26725,7 @@ model correction_links {
 /// Feature 83 (BP-BLUEPRINT-0434-CONSENT-001, FR-007 / FR-008 / US-83.5):
 /// one specific, versioned, authorised consent grant. Rows are never rewritten
 /// except to record a withdrawal or supersession. Migration
-/// supabase/migrations/20261112070145_83_consent_scope_and_rights_export.sql.
+/// supabase/migrations/20261110124509_83_consent_scope_and_rights_export.sql.
 /// The partial unique index uq_consent_scope_grants_active
 /// (tenant_id, subject_kind, subject_ref, purpose, audience) WHERE
 /// withdrawn_at IS NULL lives in SQL only (Prisma cannot express it).
@@ -26817,7 +26817,7 @@ model rights_export_capabilities {
 
 // ---------------------------------------------------------------------------
 // BPB-TERTIARY-ADMISSION-PROGRESSION (feature 84)
-// Mirrors supabase/migrations/20261110174710_tertiary_admission_progression.sql.
+// Mirrors supabase/migrations/20261110124348_tertiary_admission_progression.sql.
 // ---------------------------------------------------------------------------
 
 model tertiary_policy_versions {
@@ -27682,7 +27682,7 @@ model accounting_policy_versions {
 /// FR-004/FR-005 (BP-BLUEPRINT-0751-001): append-only acquisition record. Money is
 /// exact (Decimal(18,4)) with its currency on the same row; a NULL currency on a
 /// BACKFILL row means "unknown". Evidence is a private file id, never a URL.
-/// Migration: supabase/migrations/20261112080724_59_asset_acquisitions_condition_events.sql
+/// Migration: supabase/migrations/20261110124537_59_asset_acquisitions_condition_events.sql
 model asset_acquisitions {
   id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String    @db.Uuid
@@ -27841,7 +27841,7 @@ model session_custody_audit_events {
 }
 
 /// BPA-ACADEMIC-STRUCTURE (feature 02) FR-002: responsible actors of one definition version.
-/// Mirrors supabase/migrations/20261112081034_02_assessment_definition_version_actors.sql.
+/// Mirrors supabase/migrations/20261110124540_02_assessment_definition_version_actors.sql.
 /// Append-only; same-scope composite key to the parent version (tenant + school leaf).
 model assessment_definition_version_actors {
   id                             String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -27859,7 +27859,7 @@ model assessment_definition_version_actors {
 }
 
 // BP-APPLICATION-EVIDENCE-REQUEST-001 (FR-002, AC-001): migration
-// 20261112084153_03_admission_evidence_items. Append-only response items in
+// 20261110124603_03_admission_evidence_items. Append-only response items in
 // private file custody; receipt_state RESERVED -> RECEIVED is the only update.
 // No verification column by design: verification is admission_evidence_verifications.
 model admission_evidence_items {
@@ -28234,7 +28234,7 @@ model alumni_contribution_transitions {
 }
 
 /// BP-OFFLINE-DOCUMENT-CUSTODY-001 (FR-005). Mirrors
-/// supabase/migrations/20261110143209_sync_retained_reports.sql. Checks and RLS
+/// supabase/migrations/20261110124201_sync_retained_reports.sql. Checks and RLS
 /// live in the migration.
 model sync_retained_reports {
   id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -28254,7 +28254,7 @@ model sync_retained_reports {
 }
 
 /// BP-OFFLINE-SEND-001 (FR-011). Mirrors
-/// supabase/migrations/20261110150708_sync_operation_intents.sql. Checks, the
+/// supabase/migrations/20261110124221_sync_operation_intents.sql. Checks, the
 /// tenant+intent uniqueness and RLS live in the migration.
 model sync_operation_intents {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -28278,7 +28278,7 @@ model sync_operation_intents {
 }
 
 /// BP-OFFLINE-CONFLICT-001 (FR-021). Mirrors
-/// supabase/migrations/20261110163923_sync_conflicts_and_intent_scope.sql.
+/// supabase/migrations/20261110124312_sync_conflicts_and_intent_scope.sql.
 /// Append-only: both the authored and the server version are retained and the
 /// row is never updated in place (a trigger enforces it).
 model sync_conflicts {
@@ -28324,10 +28324,10 @@ model sync_conflict_resolutions {
 }
 
 /// BP-OFFLINE-REPAIR-001 (US-57.6). Mirrors
-/// supabase/migrations/20261110172230_sync_repair_advisories.sql. One advisory
+/// supabase/migrations/20261110124336_sync_repair_advisories.sql. One advisory
 /// per client intent (UNIQUE tenant_id, intent_id): a replay returns the first.
 /// BP-OFFLINE-PRELOAD-001 (US-57.1, FR-003). Mirrors
-/// supabase/migrations/20261112062713_sync_authorization_leases.sql. The
+/// supabase/migrations/20261110124455_sync_authorization_leases.sql. The
 /// composite school FK, the one-live-lease-per-partition partial unique index,
 /// the checks and RLS live in the migration.
 model sync_authorization_leases {
@@ -28368,7 +28368,7 @@ model sync_repair_advisories {
 }
 
 /// Feature 54 issued documents. Mirrors
-/// supabase/migrations/20261110180540_54_file_lifecycle_issued_documents.sql;
+/// supabase/migrations/20261110124401_54_file_lifecycle_issued_documents.sql;
 /// relation fields are omitted: scope is enforced by the composite
 /// (organization_id, tenant_id) foreign key and checks in the migration.
 model issued_documents {
@@ -28407,7 +28407,7 @@ model issued_documents {
 
 // ---------------------------------------------------------------------------
 // BPB-LMS-ASSIGNMENT-MODEL (feature 65)
-// Mirrors supabase/migrations/20261110173200_lms_assignment_model.sql.
+// Mirrors supabase/migrations/20261110124338_lms_assignment_model.sql.
 // Every table below is append-only except lms_assignment_attempts, whose state
 // and current_version_no are the latest projection.
 // ---------------------------------------------------------------------------
@@ -28487,7 +28487,7 @@ model lms_assignment_attempts {
   @@unique([tenant_id, intent_id], map: "lms_attempts_intent_key")
   @@unique([tenant_id, assignment_id, id], map: "lms_attempts_scope_key")
   // Feature 64 journey children (lateness review facts, results) reference the attempt
-  // with tenant + school leaf (20261110175817_lms_assignment_journey.sql).
+  // with tenant + school leaf (20261110124355_lms_assignment_journey.sql).
   @@unique([id, tenant_id, organization_id], map: "lms_attempts_leaf_scope_key")
   @@schema("public")
 }

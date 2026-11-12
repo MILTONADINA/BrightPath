@@ -9,9 +9,9 @@ import { PGlite } from '@electric-sql/pglite';
 // the FR-002 parent, the FR-003 review and this migration to in-process PGlite.
 const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrations = [
-  '20261110145611_admission_evidence_requests.sql',
-  '20261110150704_admission_reviews.sql',
-  '20261110151349_admission_decisions.sql',
+  '20261110124212_admission_evidence_requests.sql',
+  '20261110124220_admission_reviews.sql',
+  '20261110124226_admission_decisions.sql',
 ].map((name) => join(thisDirectory, '..', name));
 
 const TENANT = '10000000-0000-0000-0000-000000000006';

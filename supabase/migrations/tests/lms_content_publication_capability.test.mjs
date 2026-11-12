@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const MIGRATION = join(here, '..', '20261110171436_lms_content_publication_capability.sql');
+const MIGRATION = join(here, '..', '20261110124334_lms_content_publication_capability.sql');
 
 const T = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '70000000-0000-4000-8000-000000000001';

@@ -13,7 +13,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 export const ACADEMIC_VERSIONS_FEATURE = 'Academic structure versions';
 /** Adds intent columns and the cohort capacity guard these services depend on. */
 export const ACADEMIC_VERSION_INTENTS_MIGRATION =
-  '20261110182419_31_academic_version_intents.sql';
+  '20261110124411_31_academic_version_intents.sql';
 
 /**
  * Publishing or superseding a calendar, cohort or staff assignment is a school

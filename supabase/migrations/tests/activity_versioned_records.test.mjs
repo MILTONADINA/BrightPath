@@ -1,5 +1,5 @@
 // Run: node --test supabase/migrations/tests/activity_versioned_records.test.mjs
-// Applies the real 20261110142835_activity_versioned_records migration to in-process Postgres
+// Applies the real 20261110124159_activity_versioned_records migration to in-process Postgres
 // (PGlite) and proves the database guarantees behind features/feature-03-activities.md:
 // intent uniqueness (FR-009), append-only versions (FR-004), same-leaf foreign keys (FR-002),
 // and one PUBLISHED recognition per result (FR-005). Only the parent tables the migration
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const MIGRATION = join(here, '..', '20261110142835_activity_versioned_records.sql');
+const MIGRATION = join(here, '..', '20261110124159_activity_versioned_records.sql');
 
 const PARENT_STUBS = `
 CREATE TABLE public.tenants (id uuid PRIMARY KEY DEFAULT gen_random_uuid());

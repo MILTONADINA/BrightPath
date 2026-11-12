@@ -16,7 +16,7 @@ import {
 /** Feature label and the applied migration the admission record depends on. */
 export const WORKFLOW_ADMISSION_FEATURE = 'Workflow outcome admission';
 export const WORKFLOW_ADMISSION_MIGRATION =
-  '20261110175942_workflow_outcome_admissions.sql';
+  '20261110124356_workflow_outcome_admissions.sql';
 
 export const ADMISSION_SELECT = {
   id: true,

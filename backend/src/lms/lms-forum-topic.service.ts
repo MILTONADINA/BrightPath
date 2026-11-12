@@ -23,7 +23,7 @@ import {
 } from './lms-forum-topic-transition.helper';
 
 export const LMS_FORUM_TOPICS_MIGRATION =
-  '20261110180851_68_lms_forum_topics_replies.sql';
+  '20261110124403_68_lms_forum_topics_replies.sql';
 const FEATURE = 'LMS forum topics and replies';
 
 /**

@@ -1,5 +1,5 @@
 // Mirrors the unique constraints and partial unique indexes of
-// supabase/migrations/20261110174710_tertiary_admission_progression.sql so the
+// supabase/migrations/20261110124348_tertiary_admission_progression.sql so the
 // in-memory test database refuses what the real one refuses.
 export interface MemoryUnique {
   cols: string[];

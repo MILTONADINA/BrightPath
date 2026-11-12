@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 /** Feature label and the applied migration the versioned timetable depends on. */
 export const TIMETABLE_VERSIONS_FEATURE = 'Timetable versions';
 export const TIMETABLE_VERSIONS_MIGRATION =
-  '20261110175601_timetable_versions_functions.sql';
+  '20261110124354_timetable_versions_functions.sql';
 
 export interface TimetablePolicyRow {
   id: string;

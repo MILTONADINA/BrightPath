@@ -54,7 +54,7 @@ export const INSTITUTION_LEAF_TYPE = 'school';
 export const GROUP_ROOT_TYPE = 'group';
 
 export const INSTITUTION_TAXONOMY_MIGRATION =
-  '20261112072212_62_institution_model_records.sql';
+  '20261110124526_62_institution_model_records.sql';
 
 export const INSTITUTION_SETUP_SCHEMA = [
   'Institution taxonomy and policy versions',

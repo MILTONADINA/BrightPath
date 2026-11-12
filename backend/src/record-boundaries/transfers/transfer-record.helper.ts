@@ -7,7 +7,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
  */
 
 export const INTERNAL_TRANSFERS_MIGRATION =
-  '20261112071509_31_record_boundary_records.sql';
+  '20261110124521_31_record_boundary_records.sql';
 
 export type TransferState =
   | 'requested'

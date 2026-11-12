@@ -14,12 +14,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const placementMigration = join(
   here,
   '..',
-  '20261110134010_boarding_placement_assignments.sql',
+  '20261110124136_boarding_placement_assignments.sql',
 );
 const leaveMigration = join(
   here,
   '..',
-  '20261110134011_boarding_leave_policy_versions.sql',
+  '20261110124137_boarding_leave_policy_versions.sql',
 );
 
 const T = '10000000-0000-4000-8000-000000000001';

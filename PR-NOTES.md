@@ -270,7 +270,7 @@ Open questions (US rows):
 
 ## Round 7 (continuation, 2026-11-10)
 
-- FR-023 outbox (migration 20261110170449_comm_outbox.sql, backend/src/communication/outbox):
+- FR-023 outbox (migration 20261110124326_comm_outbox.sql, backend/src/communication/outbox):
   one comm_outbox row per recipient, committed with its audit row and its segment
   reservation before any provider effect. Each row stores recipient_relationship_id
   relationships established for that purpose and current now, so a stored address or
@@ -325,7 +325,7 @@ Open questions (US rows):
 - Open: message search and edit/retract history views were not touched by the read
   filter; only the list, previews and unread counts are.
 
-### FR-012 preferences (migration 20261110174317_comm_preferences.sql)
+### FR-012 preferences (migration 20261110124345_comm_preferences.sql)
 
 - comm_preferences: append-only versions per (person, purpose, channel) with an
   effective time; opt-out, withdrawal and re-subscription each add a version and erase
@@ -337,7 +337,7 @@ Open questions (US rows):
   basis is admitted and every opt-out suppresses (fail closed). Channels other than sms
   are not accepted because nothing honours them at dispatch yet.
 
-### FR-011 / FR-007 / FR-008 moderation steps (migration 20261110175028_comm_moderation_steps.sql)
+### FR-011 / FR-007 / FR-008 moderation steps (migration 20261110124349_comm_moderation_steps.sql)
 
 - A case is a comm_message_reports row plus append-only comm_moderation_steps (TRIAGE,
   DECISION, APPEAL, OUTCOME; a trigger refuses UPDATE and DELETE). The state is derived
@@ -514,14 +514,14 @@ P3 SURFACES (LB-08, skipped)
 Applicant, guardian, student and payer-facing counseling surfaces are out of scope for this round.
 
 MIGRATIONS (all additive; none edits an existing migration; rollback is manual and owner-authorised on empty tables)
-- 20261110151134_counseling_referral_minimum.sql
-- 20261110151701_counseling_disclosure.sql
-- 20261110152441_counseling_safeguarding_hold.sql
-- 20261110154304_counseling_referral_learner_fk.sql
-- 20261110154949_counseling_policy_publish.sql
-- 20261110160937_counseling_case_open_reassign.sql
-- 20261110161733_counseling_support_plan.sql
-- 20261110165252_counseling_disclosure_recipient.sql
+- 20261110124223_counseling_referral_minimum.sql
+- 20261110124230_counseling_disclosure.sql
+- 20261110124237_counseling_safeguarding_hold.sql
+- 20261110124245_counseling_referral_learner_fk.sql
+- 20261110124252_counseling_policy_publish.sql
+- 20261110124257_counseling_case_open_reassign.sql
+- 20261110124303_counseling_support_plan.sql
+- 20261110124319_counseling_disclosure_recipient.sql
 # Feature 32 (BPA-RECRUITMENT) - PR notes
 
 Scope of this branch: staff-side recruitment on the backend (requisitions, policy
@@ -779,7 +779,7 @@ Round 5 (CTO review of unwired exports):
 Round 6 (remaining gaps for FR-003, FR-005, FR-007, US-63.1, US-63.2, US-63.3; code only, no tests run):
 - FR-005 / US-63.2 (commit 92864b1b8): ReviewSupportCueDto now takes { intent_id (UUID), outcome,
   note (optional, <= 2000) }. New append-only table support_cue_reviews (migration
-  20261112062824_63_support_cue_reviews.sql, RLS on, deny-direct policy, unique (tenant_id, intent_id),
+  20261110124457_63_support_cue_reviews.sql, RLS on, deny-direct policy, unique (tenant_id, intent_id),
   composite cue FK) stores the note with the review (NEEDS_INFO records the request). The review row
   same transaction as the state change. Replay: same intent + same body by the same reviewer returns
   the first result and writes nothing; same intent with another body or reviewer -> 409
@@ -857,7 +857,7 @@ Round 6 follow-up (commit fe7a50318):
   review body/Idempotency-Key. tests/hooks/useRiskAnalytics.test.ts and tests/lib/analytics-api.test.ts
   moved to the cue alert shape.
 - Further open items: the migration file uses the brief's `<UTC>_63_<name>.sql` form
-  (20261112062824_63_support_cue_reviews.sql), unlike the round 1-5 files; portal files were not
+  (20261110124457_63_support_cue_reviews.sql), unlike the round 1-5 files; portal files were not
   type-checked this round.
 # PR notes: feature-77 research supervision
 
@@ -900,7 +900,7 @@ Spec: features/feature-77-research-supervision.md (API Requirements table, lines
 - Done: supervisor assignment, POST /university/research/:id/supervisors
   (FR-004, FR-018, US-77.2). Uses evaluateSupervisionAssignment and
   bindSupervisionApproval; the helper moved from src/common to
-  src/university. Migration 20261110151639_research_supervisor_assignments.sql.
+  src/university. Migration 20261110124229_research_supervisor_assignments.sql.
 - Spec gaps for this slice (CTO to decide):
   a. No spec'd operation writes supervision_rules, staff_research_qualifications
      or supervisor_conflict_declarations. The assignment reads them and refuses
@@ -921,7 +921,7 @@ Spec: features/feature-77-research-supervision.md (API Requirements table, lines
 ## Round 2 (CTO 09:27 and later)
 
 - FR-016 / US-77.9 done: POST /university/research/:id/results (Graduate board
-  capability research.result.issue). Migration 20261110152951_research_results.
+  capability research.result.issue). Migration 20261110124241_research_results.
   Spec gaps:
   a. No graduation rule table is named in the data model. The award projection
      reads a null rule, so every result records award_projection
@@ -931,7 +931,7 @@ Spec: features/feature-77-research-supervision.md (API Requirements table, lines
   c. research.result.issue and research.examiner.appoint are added to the
      capability vocabulary. No grant route exists (OWNER-GRANT-001).
 - FR-012 / FR-013 done: POST /university/research/:id/examiners (Registrar
-  capability research.examiner.appoint). Migration 20261110160155_research_examiner_appointments.
+  capability research.examiner.appoint). Migration 20261110124256_research_examiner_appointments.
   Spec gaps:
   a. examiner_rules is versioned with NULL (undecided) fields and no default. No
      spec'd operation writes it, so every appointment refuses with
@@ -1031,7 +1031,7 @@ Spec gaps and open questions (CTO to decide):
 ## Rows not yet built on this branch
 
 - FR-017 moderated immutable results: built (6bdc3f7d2). Blocked on owner items: grading, moderation and board policy values (no default; publication refuses POLICY_MISSING until configured).
-- FR-020 reports (CTO 10:20): all four built from this feature's own records. registration and venue-utilisation as before; sitting-attendance reads university_exam_sitting_attendance (20261110164829_tertiary_exam_sitting_attendance.sql, written by POST timetable/:id/attendance); grading-version reads mark entries and published result versions. The minimum cohort size is unset by default, so every report refuses POLICY_MISSING until configured (owner item, logged).
+- FR-020 reports (CTO 10:20): all four built from this feature's own records. registration and venue-utilisation as before; sitting-attendance reads university_exam_sitting_attendance (20261110124316_tertiary_exam_sitting_attendance.sql, written by POST timetable/:id/attendance); grading-version reads mark entries and published result versions. The minimum cohort size is unset by default, so every report refuses POLICY_MISSING until configured (owner item, logged).
 - FR-022 adverse-case suite: partial. Built (university-exam-adverse-cases.spec.ts, university-exam-results.service.spec.ts): window boundary, venue race, accommodation disclosure and stale decision, result supersession, reviewer conflict, script separation. Not built, source missing in this repo:
   - duplicate or swapped applicant identity (no applicant identity source)
   - stale qualification or equivalency evidence (no qualification source)
@@ -1047,11 +1047,11 @@ Spec gaps and open questions (CTO to decide):
 
 ## Done in the latest round
 
-- RLS: 20261110150519_tertiary_exam_explicit_deny_policies.sql (19 tables).
-- FR-016 digital and take_home modes: 20261110150558_tertiary_exam_digital_take_home_modes.sql.
+- RLS: 20261110124216_tertiary_exam_explicit_deny_policies.sql (19 tables).
+- FR-016 digital and take_home modes: 20261110124218_tertiary_exam_digital_take_home_modes.sql.
 - CUSTODY_REF_FIELDS wired into the FR-016 custody service.
 
-- FR-017 conflict source (CTO 10:20): 20261110163128_tertiary_exam_conflict_declarations.sql adds an append-only declaration table (tenant + school + registration). approveMark refuses a reviewer with a recorded declaration or who is the candidate (students.profile_id). Spec gap: fuller reviewer/learner relations (own supervisor/examiner pairs beyond a recorded declaration) have no source; the self-declared 'clear' field stays in the DTO but no longer authorises anything.
+- FR-017 conflict source (CTO 10:20): 20261110124311_tertiary_exam_conflict_declarations.sql adds an append-only declaration table (tenant + school + registration). approveMark refuses a reviewer with a recorded declaration or who is the candidate (students.profile_id). Spec gap: fuller reviewer/learner relations (own supervisor/examiner pairs beyond a recorded declaration) have no source; the self-declared 'clear' field stays in the DTO but no longer authorises anything.
 
 - FR-021 (CTO 08:19): web session end purges cached exam views. The manifest now carries purge_on (logout, principal_switch, revocation, device_loss) and uncached_first_load_offline=connected_path (ea1767a43). Flutter is P4, out. The portal purge itself is not built here (spec only, per CTO).
 - FR-022 cross-school replay, re-checked: no university exam service in this feature reads or writes school_id (every idempotency lookup is tenant_id + intent_id; tenant-wide until FR-002 is unblocked), so no school-scoped source exists to assert. Stays deferred with FR-002.
@@ -1296,15 +1296,15 @@ canonical verification are the authority for them, not this file.
 
 - Verbatim jest result for the library, error-code and capability directories, run this round with `npx jest src/library src/common/errors src/common/capabilities --maxWorkers=3`: `Tests:       733 passed, 733 total`. The three new or rewritten specs alone (`library-routes-fr-001`, `library-capability-fr-001`, `library-reservations-us-23-4`): `Tests:       91 passed, 91 total`.
 - Mutation proof for the capability guard: with the grant check replaced by `|| true`, `npx jest src/library/library-routes-fr-001.spec.ts --maxWorkers=3` gave `Tests:       26 failed, 40 passed, 66 total`; restored, `Tests:       66 passed, 66 total`.
-- US-23.4 / LB-07: reservation expiry is now `now + hold_hours` of the school's newest published `library_reservation_policy_versions` row (migration `20261110170253_library_reservation_hold_policy.sql`). No policy: `LIBRARY_RESERVATION_POLICY_NOT_PUBLISHED` (422). `expires_at` is gone from `ReserveAllocationDto` and the whitelist refuses it. Publishing is `POST /library/allocation-reservations/policies`.
+- US-23.4 / LB-07: reservation expiry is now `now + hold_hours` of the school's newest published `library_reservation_policy_versions` row (migration `20261110124324_library_reservation_hold_policy.sql`). No policy: `LIBRARY_RESERVATION_POLICY_NOT_PUBLISHED` (422). `expires_at` is gone from `ReserveAllocationDto` and the whitelist refuses it. Publishing is `POST /library/allocation-reservations/policies`.
 - FR-001 / FR-007: the vocabulary moved to `backend/src/common/capabilities/library.capabilities.ts` and gained `library.loss.correct`. `LibraryCapabilityGuard` (last in `LIBRARY_ROUTE_GUARDS`) refuses with `LIBRARY_CAPABILITY_REQUIRED` (403) unless a grant source returns the route's capability. No grant source exists (OWNER-GRANT-001), so none is bound and every capability-gated route refuses; `@Roles` now only derives the school scope. Resource routes (`library/resources`) are shared-resource routes and are not capability-gated here.
 - Error registry: `LICENCE_MISMATCH`, `STALE_VERSION`, `LIBRARY_RESERVATION_STALE`, `LIBRARY_RESERVATION_POLICY_NOT_PUBLISHED`, `LIBRARY_RESERVATION_POLICY_CONFLICT`, `LIBRARY_CAPABILITY_REQUIRED` are in `common/errors/error-codes.ts`.
 - ADR-007 operation catalogue: the generator is present on this branch. `node scripts/generate-operation-catalogue.mjs` was run (not hand-edited) and `--check` passes; it records the new `POST /api/v1/library/allocation-reservations/policies`. The catalogue carries no per-operation idempotency class field, so the `ZERO_OR_ONE` class of each library mutation is declared by its `intent_id` contract in the feature spec, not by the catalogue.
-- Known pre-existing failure, not changed here: `node scripts/check-migration-order.mjs` reports `supabase/migrations/20261110111054_library_return_facts.sql: added version 20261110111054 does not sort after the base's newest 20261110124002`. Fixing it means renaming an already committed migration, which this job may not do; the CTO must decide at merge.
+- Known pre-existing failure, not changed here: `node scripts/check-migration-order.mjs` reports `supabase/migrations/20261110124045_library_return_facts.sql: added version 20261110111054 does not sort after the base's newest 20261110124002`. Fixing it means renaming an already committed migration, which this job may not do; the CTO must decide at merge.
 
 ## Round a12: FR-013 conflicted intents
 
-- Migration `20261110174205_library_intent_conflicts.sql` adds `library_intent_conflicts` (RLS on, tenant and school columns, one row per tenant and intent). A losing copy-loan or reservation intent (custody version changed, copy unavailable, copy on loan, copy reserved, licence capacity) is stored as `CONFLICTED` with its reason, outside the rolled-back transaction. A retry of the same intent is answered from that row and is never re-run; the same intent with another body is the ordinary intent-reuse 409. Nothing else is written: no fine, loss or audit fact.
+- Migration `20261110124342_library_intent_conflicts.sql` adds `library_intent_conflicts` (RLS on, tenant and school columns, one row per tenant and intent). A losing copy-loan or reservation intent (custody version changed, copy unavailable, copy on loan, copy reserved, licence capacity) is stored as `CONFLICTED` with its reason, outside the rolled-back transaction. A retry of the same intent is answered from that row and is never re-run; the same intent with another body is the ordinary intent-reuse 409. Nothing else is written: no fine, loss or audit fact.
 - Scope: copy loan commit and allocation reserve (copy and licence). Seat grant and loss/return custody changes still lose with a plain 409 and are not stored; no read route lists conflicts (reconciliation tooling is not specified).
 # PR notes: feature 59 asset and stock model (branch feature/p5-f59-20261110)
 
@@ -1342,7 +1342,7 @@ features/feature-59-asset-stock-model.md.
 
 ## FR-014 school scope (round 3)
 
-- Migration 20261110170744_inventory_maintenance_school_scope.sql adds
+- Migration 20261110124331_inventory_maintenance_school_scope.sql adds
   maintenance_requests.organization_id and makes inventory_items.organization_id
   NOT NULL. Backfill only where the school is unambiguous (reporter's school,
   else the tenant's single leaf school). Nothing is guessed.
@@ -1369,7 +1369,7 @@ organization_id are visible to tenant-wide grants only; assign them the same way
 
 ## Stock ledger (round 3): FR-009, FR-011, FR-012, FR-017
 
-- Migration 20261110172217_stock_ledger.sql: stock_movements, stock_reservations,
+- Migration 20261110124335_stock_ledger.sql: stock_movements, stock_reservations,
   stock_counts, stock_variances, stock_corrections (RLS on, tenant_id and school
   leaf, service_role only). Append-only by BEFORE UPDATE OR DELETE and BEFORE
   TRUNCATE triggers plus REVOKE of UPDATE/DELETE/TRUNCATE from service_role; a
@@ -1392,7 +1392,7 @@ organization_id are visible to tenant-wide grants only; assign them the same way
 
 ## Policy versions and approval declarations (round 3): FR-002, FR-013
 
-- Migration 20261110174304_asset_policy_versions.sql: asset_class_policy_versions
+- Migration 20261110124344_asset_policy_versions.sql: asset_class_policy_versions
   (immutable, no overlapping window per category and school, class copied from
   the category) and asset_class_approval_declarations (immutable, recipe_digest).
 - Routes: POST/GET /assets/categories/:id/policy-versions and POST/GET
@@ -1408,7 +1408,7 @@ organization_id are visible to tenant-wide grants only; assign them the same way
 ## Not done in this round (honest list)
 
 - Duplicate barcode/serial pre-check migration. Not done. The unique index
-  migration 20261110145735_asset_school_identity.sql is already committed on this
+  migration 20261110124213_asset_school_identity.sql is already committed on this
   branch and must not be edited; a new migration cannot sort before it and
   stay honest about its timestamp. Current behaviour on duplicates is a raw
   Postgres unique violation at migration time, with no count.

@@ -10,7 +10,7 @@ import {
   Min,
 } from 'class-validator';
 
-/** Bounds fit the column widths in supabase/migrations/20261110142835_activity_versioned_records.sql. */
+/** Bounds fit the column widths in supabase/migrations/20261110124159_activity_versioned_records.sql. */
 
 export class EnrolParticipationDto {
   @ApiProperty({

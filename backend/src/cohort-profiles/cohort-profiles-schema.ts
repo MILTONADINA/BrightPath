@@ -4,7 +4,7 @@ import { createHash } from 'crypto';
 /** Feature label and the migration every feature-08 table depends on. */
 export const COHORT_PROFILES_FEATURE = 'Cohort profile evidence';
 export const COHORT_PROFILES_MIGRATION =
-  '20261110182846_08_cohort_profiles.sql';
+  '20261110124414_08_cohort_profiles.sql';
 
 /** Postgres unique_violation surfaced by Prisma as P2002. */
 export function isUniqueViolation(error: unknown): boolean {

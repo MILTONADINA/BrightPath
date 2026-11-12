@@ -13,7 +13,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const migrations = resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'));
-const migrationName = '20261110134410_transcript_disclosure_grants.sql';
+const migrationName = '20261110124139_transcript_disclosure_grants.sql';
 
 const tenant = '10000000-0000-4000-8000-000000000016';
 const request = '20000000-0000-4000-8000-000000000016';

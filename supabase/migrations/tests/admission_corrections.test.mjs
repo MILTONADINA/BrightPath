@@ -10,8 +10,8 @@ import { PGlite } from '@electric-sql/pglite';
 // database itself keeps correction history append-only and scoped.
 const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrations = [
-  '20261110145611_admission_evidence_requests.sql',
-  '20261110153757_admission_corrections.sql',
+  '20261110124212_admission_evidence_requests.sql',
+  '20261110124243_admission_corrections.sql',
 ].map((name) => join(thisDirectory, '..', name));
 
 const TENANT = '10000000-0000-0000-0000-000000000008';

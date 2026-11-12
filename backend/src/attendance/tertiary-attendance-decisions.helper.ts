@@ -25,7 +25,7 @@ import { canonicalJson, isUniqueViolation } from './attendance-intent.helper';
 
 export const TERTIARY_ATTENDANCE_FEATURE = 'Tertiary attendance decisions';
 export const TERTIARY_ATTENDANCE_MIGRATION =
-  '20261110181247_86_tertiary_attendance_decisions.sql';
+  '20261110124406_86_tertiary_attendance_decisions.sql';
 
 /**
  * Who may REACH a feature-86 route. Reaching a route grants nothing: every

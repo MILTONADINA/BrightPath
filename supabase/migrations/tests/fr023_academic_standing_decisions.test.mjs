@@ -13,7 +13,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const migrations = resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'));
-const migrationName = '20261110130135_academic_standing_decisions.sql';
+const migrationName = '20261110124120_academic_standing_decisions.sql';
 
 const tenant = '10000000-0000-4000-8000-000000000023';
 const student = '30000000-0000-4000-8000-000000000023';

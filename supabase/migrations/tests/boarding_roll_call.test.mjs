@@ -10,7 +10,7 @@ import { PGlite } from '@electric-sql/pglite';
 // is marked, and one submission per intent.
 
 const here = dirname(fileURLToPath(import.meta.url));
-const migrationPath = join(here, '..', '20261110112435_boarding_roll_call.sql');
+const migrationPath = join(here, '..', '20261110124048_boarding_roll_call.sql');
 
 const T = '10000000-0000-4000-8000-000000000001';
 const S = '20000000-0000-4000-8000-000000000001';

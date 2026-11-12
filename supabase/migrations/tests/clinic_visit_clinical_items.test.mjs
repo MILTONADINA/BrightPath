@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const migrationPath = join(
   here,
   '..',
-  '20261110124711_clinic_visit_clinical_items.sql',
+  '20261110124115_clinic_visit_clinical_items.sql',
 );
 
 const TENANT = '10000000-0000-4000-8000-000000000001';

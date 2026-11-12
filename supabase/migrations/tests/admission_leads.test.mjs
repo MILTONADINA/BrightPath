@@ -11,7 +11,7 @@ import { PGlite } from '@electric-sql/pglite';
 // contact digest, captured fields are immutable, a lead is deleted only after its
 // retention ends, follow-ups are append-only, and one lead converts to one application.
 const thisDirectory = dirname(fileURLToPath(import.meta.url));
-const migration = join(thisDirectory, '..', '20261110173951_admission_leads.sql');
+const migration = join(thisDirectory, '..', '20261110124341_admission_leads.sql');
 
 const TENANT = '10000000-0000-0000-0000-00000000fd13';
 const SCHOOL = '20000000-0000-0000-0000-00000000fd13';

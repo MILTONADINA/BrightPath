@@ -18,9 +18,9 @@ import {
  * no-double-booking rule is a database constraint, not an application check.
  *
  * The constraint and margin arithmetic live in
- * supabase/migrations/20261110175600_timetable_versions_tables.sql
+ * supabase/migrations/20261110124353_timetable_versions_tables.sql
  * (timetable_reservations_no_overlap EXCLUDE USING gist ... WHERE released_at IS NULL)
- * and 20261110175601_timetable_versions_functions.sql (timetable_version_intervals,
+ * and 20261110124354_timetable_versions_functions.sql (timetable_version_intervals,
  * timetable_version_publish). Those files are outside the backend-only verification
  * mount, so their SQL is proved by the migration-replay suite, not here; this spec
  * proves the backend side: one atomic database call, no application-side reservation,

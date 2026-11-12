@@ -97,7 +97,7 @@ never creates a second one.
 is failing, not the officer.
 
 1. Check backend health and database connectivity (`docs/runbooks/database-performance.md`).
-2. A `503` naming `20261110175601_timetable_versions_functions.sql` means the migration is
+2. A `503` naming `20261110124354_timetable_versions_functions.sql` means the migration is
    not applied in this environment: apply it through the normal migration path; never
    hand-create the function.
 3. Confirm the current published version is unchanged (the transaction guarantees it).

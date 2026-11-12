@@ -16,16 +16,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = join(here, '..');
 
 const MIGRATIONS = [
-  '20261110144122_recruitment_requisitions.sql',
-  '20261110151535_recruitment_offers_conversion.sql',
-  '20261110154100_recruitment_applications.sql',
-  '20261110161134_recruitment_decisions.sql',
-  '20261110161712_recruitment_offer_deliveries.sql',
-  '20261110162228_recruitment_assessments.sql',
-  '20261110165213_recruitment_policy_publish.sql',
-  '20261110170203_recruitment_application_versions.sql',
-  '20261110170653_recruitment_checks_appeals.sql',
-  '20261110171430_recruitment_offers_application.sql',
+  '20261110124203_recruitment_requisitions.sql',
+  '20261110124228_recruitment_offers_conversion.sql',
+  '20261110124244_recruitment_applications.sql',
+  '20261110124258_recruitment_decisions.sql',
+  '20261110124302_recruitment_offer_deliveries.sql',
+  '20261110124307_recruitment_assessments.sql',
+  '20261110124318_recruitment_policy_publish.sql',
+  '20261110124323_recruitment_application_versions.sql',
+  '20261110124329_recruitment_checks_appeals.sql',
+  '20261110124333_recruitment_offers_application.sql',
 ];
 
 const TENANT = '10000000-0000-4000-8000-000000000001';

@@ -11,11 +11,11 @@ import { PGlite } from '@electric-sql/pglite';
 // expiry policy history append-only.
 const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrations = [
-  '20261110145611_admission_evidence_requests.sql',
-  '20261110150704_admission_reviews.sql',
-  '20261110151349_admission_decisions.sql',
-  '20261110151952_admission_offers.sql',
-  '20261110154932_admission_offer_expiry.sql',
+  '20261110124212_admission_evidence_requests.sql',
+  '20261110124220_admission_reviews.sql',
+  '20261110124226_admission_decisions.sql',
+  '20261110124232_admission_offers.sql',
+  '20261110124251_admission_offer_expiry.sql',
 ].map((name) => join(thisDirectory, '..', name));
 
 const TENANT = '10000000-0000-0000-0000-00000000fa20';

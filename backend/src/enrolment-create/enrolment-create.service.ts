@@ -170,7 +170,7 @@ async function consumePrerequisite(
 
 /**
  * A unique violation here is a concurrent enrolment that won the race. The cohort
- * capacity guard (20261110182419_31_academic_version_intents.sql) refuses the last
+ * capacity guard (20261110124411_31_academic_version_intents.sql) refuses the last
  * seat taken by a concurrent enrolment or a cohort superseded mid-request.
  */
 function mapConcurrentWriteError(error: unknown): unknown {

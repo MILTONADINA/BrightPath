@@ -327,7 +327,7 @@ describe('FR-013 published, appealable placement result versions', () => {
 
   it('FR-013 the migration keeps versions and appeals append-only behind static RLS', () => {
     const sql = readFileSync(
-      join(__dirname, '../../../supabase/migrations/20261112065816_92_tvet_placement_results_cases_sync.sql'),
+      join(__dirname, '../../../supabase/migrations/20261110124508_92_tvet_placement_results_cases_sync.sql'),
       'utf8',
     );
     for (const t of ['placement_result_versions', 'placement_result_appeals']) {

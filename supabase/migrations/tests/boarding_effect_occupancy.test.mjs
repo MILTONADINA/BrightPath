@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const migrationPath = join(
   here,
   '..',
-  '20261110101854_boarding_effect_occupancy.sql',
+  '20261110124025_boarding_effect_occupancy.sql',
 );
 
 const T = '10000000-0000-4000-8000-000000000001';

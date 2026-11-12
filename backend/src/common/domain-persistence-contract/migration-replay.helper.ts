@@ -149,7 +149,7 @@ export interface ScopeClassDeclaration {
 }
 
 /**
- * Header syntax (feature 14 migration 20261110184417_14_domain_persistence.sql):
+ * Header syntax (feature 14 migration 20261110124419_14_domain_persistence.sql):
  *
  *   -- Scope classes (...):
  *   --   <table>   <CLASS>   owner: <owner>; <notes>

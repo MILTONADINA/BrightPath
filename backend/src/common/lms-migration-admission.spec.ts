@@ -44,7 +44,7 @@ describe('lms migration admission (US-66.2 / FR-004)', () => {
         readFileSync(
           join(
             MIGRATIONS,
-            '20261110171436_lms_content_publication_capability.sql',
+            '20261110124334_lms_content_publication_capability.sql',
           ),
           'utf8',
         ),
@@ -156,7 +156,7 @@ describe('lms migration admission (US-66.2 / FR-004)', () => {
     const result = admitLmsMigrations(
       realChain().filter(
         (file) =>
-          file.name !== '20261110171436_lms_content_publication_capability.sql',
+          file.name !== '20261110124334_lms_content_publication_capability.sql',
       ),
     );
     expect(result.admitted).toBe(false);

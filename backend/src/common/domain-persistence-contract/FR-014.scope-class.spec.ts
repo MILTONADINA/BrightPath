@@ -135,7 +135,7 @@ describe('FR-014 scope classes', () => {
   });
 
   it('reads the closed-catalogue header of the feature 14 migration', () => {
-    const file = '20261110184417_14_domain_persistence.sql';
+    const file = '20261110124419_14_domain_persistence.sql';
     const text = readFileSync(
       join(__dirname, '..', '..', '..', '..', 'supabase', 'migrations', file),
       'utf8',

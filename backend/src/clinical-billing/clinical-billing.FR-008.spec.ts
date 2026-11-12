@@ -159,7 +159,7 @@ describe('FR-008 clinical billing: no silent charge, minimum financial fields', 
     const sql = readFileSync(
       join(
         __dirname,
-        '../../../supabase/migrations/20261110110208_clinical_service_obligations.sql',
+        '../../../supabase/migrations/20261110124041_clinical_service_obligations.sql',
       ),
       'utf8',
     );

@@ -1,5 +1,5 @@
 -- Hermetic test fixture only. The minimal APPLIED-schema prerequisites that
--- 20261110173200_lms_assignment_model.sql references, reduced to the columns the
+-- 20261110124338_lms_assignment_model.sql references, reduced to the columns the
 -- migration and its tests touch. Never run against a shared or remote database.
 
 CREATE TABLE public.tenants (

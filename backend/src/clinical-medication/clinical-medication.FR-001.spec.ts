@@ -26,7 +26,7 @@ const LEARNER = 'stu-a';
 const ORDER = '22222222-2222-4222-8222-222222222222';
 const GROUP = '33333333-3333-4333-8333-333333333333';
 const MIGRATION =
-  '20261110121205_clinical_medication_orders_administrations.sql';
+  '20261110124104_clinical_medication_orders_administrations.sql';
 
 const SRC = join(__dirname, '..');
 const MIGRATION_PATH = join(

@@ -10,7 +10,7 @@ import { PGlite } from '@electric-sql/pglite';
 // fact is immutable except its delivery state, a delivered fact stays delivered,
 // facts are never deleted, and a failed transaction leaves no fact behind.
 const thisDirectory = dirname(fileURLToPath(import.meta.url));
-const migration = join(thisDirectory, '..', '20261110170700_admission_outbox.sql');
+const migration = join(thisDirectory, '..', '20261110124330_admission_outbox.sql');
 
 const TENANT = '10000000-0000-0000-0000-00000000fd21';
 const SCHOOL = '20000000-0000-0000-0000-00000000fd21';

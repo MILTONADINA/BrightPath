@@ -31,7 +31,7 @@ import {
  * The SQL side (timetable_version_withdraw and timetable_apply_due_withdrawals never
  * insert or promote a version and only null the pointer; supersession happens only in
  * timetable_version_publish after re-validation) lives in
- * supabase/migrations/20261110175601_timetable_versions_functions.sql, outside the
+ * supabase/migrations/20261110124354_timetable_versions_functions.sql, outside the
  * backend-only verification mount, and is proved by the migration-replay suite.
  */
 

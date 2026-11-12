@@ -12,12 +12,12 @@ const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const parentMigration = join(
   thisDirectory,
   '..',
-  '20261110145611_admission_evidence_requests.sql',
+  '20261110124212_admission_evidence_requests.sql',
 );
 const reviewMigration = join(
   thisDirectory,
   '..',
-  '20261110150704_admission_reviews.sql',
+  '20261110124220_admission_reviews.sql',
 );
 
 const TENANT = '10000000-0000-0000-0000-000000000004';

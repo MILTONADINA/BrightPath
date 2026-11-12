@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const migrationPath = join(
   here,
   '..',
-  '20261110143047_library_titles_backfill.sql',
+  '20261110124200_library_titles_backfill.sql',
 );
 
 const TENANT_A = '10000000-0000-4000-8000-000000000001';

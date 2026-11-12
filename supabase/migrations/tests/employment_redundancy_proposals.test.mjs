@@ -39,8 +39,8 @@ async function migrated() {
   openDbs.push(db);
   await db.exec(baseSchema);
   for (const name of [
-    '20261110084246_employment_protected_transitions.sql',
-    '20261110114643_employment_redundancy_proposals.sql',
+    '20261110124003_employment_protected_transitions.sql',
+    '20261110124054_employment_redundancy_proposals.sql',
   ]) {
     await db.exec(await readFile(join(migrationsDir, name), 'utf8'));
   }

@@ -14,11 +14,11 @@ const migrationsDirectory = resolve(
   process.env.MIGRATIONS_DIR ?? join(thisDirectory, '..'),
 );
 const MIGRATIONS = [
-  '20261110145311_counseling_case_notes.sql',
-  '20261110151134_counseling_referral_minimum.sql',
-  '20261110151701_counseling_disclosure.sql',
-  '20261110152441_counseling_safeguarding_hold.sql',
-  '20261110165252_counseling_disclosure_recipient.sql',
+  '20261110124207_counseling_case_notes.sql',
+  '20261110124223_counseling_referral_minimum.sql',
+  '20261110124230_counseling_disclosure.sql',
+  '20261110124237_counseling_safeguarding_hold.sql',
+  '20261110124319_counseling_disclosure_recipient.sql',
 ];
 
 const TENANT = '10000000-0000-0000-0000-000000000d11';

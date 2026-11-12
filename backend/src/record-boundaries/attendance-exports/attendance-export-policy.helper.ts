@@ -24,7 +24,7 @@ export function assertAttendanceExportGenerationApproved(approved: boolean): voi
 
 /** Export source migration this module fails closed against. */
 export const ATTENDANCE_EXPORTS_MIGRATION =
-  '20261112071509_31_record_boundary_records.sql';
+  '20261110124521_31_record_boundary_records.sql';
 
 /**
  * The only export purpose: a staff-internal cohort register. Any aggregate that

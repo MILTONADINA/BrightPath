@@ -14,7 +14,7 @@ const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrationsDirectory = resolve(
   process.env.MIGRATIONS_DIR ?? join(thisDirectory, '..'),
 );
-const MIGRATION = '20261110145311_counseling_case_notes.sql';
+const MIGRATION = '20261110124207_counseling_case_notes.sql';
 
 const TENANT = '10000000-0000-0000-0000-000000000c01';
 const OTHER_TENANT = '10000000-0000-0000-0000-000000000c02';

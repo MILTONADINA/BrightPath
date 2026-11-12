@@ -8,7 +8,7 @@ import { join } from 'node:path';
  */
 describe('FR-021 cohort capacity guard', () => {
   const sql = readFileSync(
-    join(__dirname, '../../../supabase/migrations/20261110182419_31_academic_version_intents.sql'),
+    join(__dirname, '../../../supabase/migrations/20261110124411_31_academic_version_intents.sql'),
     'utf8',
   );
 

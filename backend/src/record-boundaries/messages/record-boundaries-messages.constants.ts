@@ -4,7 +4,7 @@
  */
 
 /** Migration that creates message_audience_snapshots / message_recipient_operations. */
-export const MESSAGE_AUDIENCE_MIGRATION = '20261112071509_31_record_boundary_records';
+export const MESSAGE_AUDIENCE_MIGRATION = '20261110124521_31_record_boundary_records';
 
 /** Only the in-app channel exists in this boundary; no provider is wired. */
 export const MESSAGE_AUDIENCE_CHANNEL = 'in_app' as const;

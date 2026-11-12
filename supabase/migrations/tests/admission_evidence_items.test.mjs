@@ -14,7 +14,7 @@ const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrationsDirectory = join(thisDirectory, '..');
 const parentMigration = join(
   migrationsDirectory,
-  '20261110145611_admission_evidence_requests.sql',
+  '20261110124212_admission_evidence_requests.sql',
 );
 
 async function itemsMigration() {

@@ -10,10 +10,10 @@ import { PGlite } from '@electric-sql/pglite';
 // in-process PGlite, so the offer is proven against the real rows it cites.
 const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrations = [
-  '20261110145611_admission_evidence_requests.sql',
-  '20261110150704_admission_reviews.sql',
-  '20261110151349_admission_decisions.sql',
-  '20261110151952_admission_offers.sql',
+  '20261110124212_admission_evidence_requests.sql',
+  '20261110124220_admission_reviews.sql',
+  '20261110124226_admission_decisions.sql',
+  '20261110124232_admission_offers.sql',
 ].map((name) => join(thisDirectory, '..', name));
 
 const TENANT = '10000000-0000-0000-0000-000000000007';

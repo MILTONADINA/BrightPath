@@ -15,7 +15,7 @@ import { PGlite } from '@electric-sql/pglite';
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = process.env.MIGRATIONS_DIR ?? join(here, '..');
 const migration = await readFile(
-  resolve(migrationsDir, '20261110173200_lms_assignment_model.sql'),
+  resolve(migrationsDir, '20261110124338_lms_assignment_model.sql'),
   'utf8',
 );
 const baseSchema = await readFile(

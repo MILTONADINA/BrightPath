@@ -2,7 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 
 /**
  * Closed asset-class vocabulary (FR-001). Must match the migration CHECK in
- * supabase/migrations/20261110150530_asset_category_class.sql.
+ * supabase/migrations/20261110124217_asset_category_class.sql.
  */
 export const ASSET_CLASS_CODES = [
   'ORDINARY_FURNITURE',

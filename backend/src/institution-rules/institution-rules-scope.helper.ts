@@ -17,7 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 
 export const INSTITUTION_RULES_MIGRATION =
-  '20261112072212_62_institution_model_records.sql';
+  '20261110124526_62_institution_model_records.sql';
 
 export type Db = PrismaService | Prisma.TransactionClient;
 

@@ -29,7 +29,7 @@ import type {
   RecordBoundaryWriteoffResponseDto,
 } from './dto/finance-writeoff.dto';
 
-export const WRITEOFFS_MIGRATION = '20261112071509_31_record_boundary_records.sql';
+export const WRITEOFFS_MIGRATION = '20261110124521_31_record_boundary_records.sql';
 
 export const WRITEOFF_SELECT = {
   id: true,

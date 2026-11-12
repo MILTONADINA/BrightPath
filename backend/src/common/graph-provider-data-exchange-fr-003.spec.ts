@@ -142,7 +142,7 @@ describe('FR-003 typed, append-only regulator receipts', () => {
     const sql = readFileSync(
       join(
         __dirname,
-        '../../../supabase/migrations/20261110180908_74_provider_data_exchange.sql',
+        '../../../supabase/migrations/20261110124404_74_provider_data_exchange.sql',
       ),
       'utf8',
     );

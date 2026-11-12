@@ -1,5 +1,5 @@
 /*
- * PENDING-MIGRATION-COVERAGE: privacy_incident_events @ 20261110184757_81_privacy_incident_register.sql
+ * PENDING-MIGRATION-COVERAGE: privacy_incident_events @ 20261110124443_81_privacy_incident_register.sql
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -71,7 +71,7 @@ describe('FR-013 incident access is least-privilege, time-bounded and audited; r
 });
 
 describe('feature 81 incident register is not yet deployed', () => {
-  // The tables come from 20261110184757_81_privacy_incident_register.sql; this file's fixtures model them
+  // The tables come from 20261110124443_81_privacy_incident_register.sql; this file's fixtures model them
   // before deployment, so the deployment-catalog gate requires this label.
   const pendingSchema = () =>
     readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');

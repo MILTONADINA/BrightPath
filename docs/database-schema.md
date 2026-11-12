@@ -370,7 +370,7 @@ supabase/migrations/
 
 ## LMS assignment model (feature 65)
 
-Migration `20261110173200_lms_assignment_model.sql`. `lms_assignments` gains `organization_id`
+Migration `20261110124338_lms_assignment_model.sql`. `lms_assignments` gains `organization_id`
 (leaf school), `anchor_kind` (`legacy` | `course_offering` | `class_subject`) with an
 exactly-one-anchor CHECK and a same-school trigger, `creator_assignment_version`,
 `assignment_version`, `policy_version`, `lifecycle_state` and `submission_format`. Legacy rows

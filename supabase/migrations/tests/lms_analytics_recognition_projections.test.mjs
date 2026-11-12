@@ -12,7 +12,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = join(here, '..');
-const MIGRATION = '20261110085400_lms_analytics_recognition_projections.sql';
+const MIGRATION = '20261110124004_lms_analytics_recognition_projections.sql';
 const openDbs = [];
 
 

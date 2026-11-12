@@ -41,9 +41,9 @@ async function migrated() {
   // The case-state migration depends on the append-only function and the complaint
   // table, so both earlier migrations are applied first, in order.
   for (const name of [
-    '20261110084246_employment_protected_transitions.sql',
-    '20261110103137_employment_complaint_intake.sql',
-    '20261110112254_employment_complaint_case_states.sql',
+    '20261110124003_employment_protected_transitions.sql',
+    '20261110124030_employment_complaint_intake.sql',
+    '20261110124047_employment_complaint_case_states.sql',
   ]) {
     await db.exec(await readFile(join(migrationsDir, name), 'utf8'));
   }

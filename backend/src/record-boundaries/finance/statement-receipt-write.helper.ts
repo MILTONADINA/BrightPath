@@ -24,7 +24,7 @@ import type {
   RecordBoundaryReceiptResponseDto,
 } from './dto/statement-receipt.dto';
 
-export const RECEIPTS_MIGRATION = '20261112071509_31_record_boundary_records.sql';
+export const RECEIPTS_MIGRATION = '20261110124521_31_record_boundary_records.sql';
 
 export const RECEIPT_SELECT = {
   id: true,

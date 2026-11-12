@@ -48,14 +48,14 @@ async function migrated() {
   const completion = files.filter((f) => /_16_employment_case_roles_completion_remedies\.sql$/.test(f));
   assert.equal(completion.length, 1, 'the completion migration must exist exactly once');
   for (const name of [
-    '20261110084246_employment_protected_transitions.sql',
-    '20261110093511_employment_appeals_restorations.sql',
-    '20261110103137_employment_complaint_intake.sql',
-    '20261110104901_employment_findings.sql',
-    '20261110112254_employment_complaint_case_states.sql',
-    '20261110113331_employment_investigations.sql',
-    '20261110114643_employment_redundancy_proposals.sql',
-    '20261112063635_16_employment_decisions.sql',
+    '20261110124003_employment_protected_transitions.sql',
+    '20261110124012_employment_appeals_restorations.sql',
+    '20261110124030_employment_complaint_intake.sql',
+    '20261110124033_employment_findings.sql',
+    '20261110124047_employment_complaint_case_states.sql',
+    '20261110124050_employment_investigations.sql',
+    '20261110124054_employment_redundancy_proposals.sql',
+    '20261110124500_16_employment_decisions.sql',
     completion[0],
   ]) {
     await db.exec(await readFile(join(migrationsDir, name), 'utf8'));

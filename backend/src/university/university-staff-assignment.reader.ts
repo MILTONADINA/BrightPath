@@ -12,7 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * assignment, or any read error answers `null`, which every caller treats as
  * "no valid assignment" and denies.
  *
- * Columns (g2 migration 20261112072212_62_institution_model_records.sql):
+ * Columns (g2 migration 20261110124526_62_institution_model_records.sql):
  *   id, tenant_id, organization_id, staff_user_id, operation_id,
  *   effective_from, effective_to, revoked_at. g2 keys an assignment by the
  *   staff member's USER id, so the staff row is joined on the same tenant and

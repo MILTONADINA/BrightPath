@@ -12,7 +12,7 @@ const thisDirectory = dirname(fileURLToPath(import.meta.url));
 const migrationFile = join(
   thisDirectory,
   '..',
-  '20261110145611_admission_evidence_requests.sql',
+  '20261110124212_admission_evidence_requests.sql',
 );
 
 const TENANT = '10000000-0000-0000-0000-000000000002';

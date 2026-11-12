@@ -328,7 +328,7 @@ export function authorityDigest(payload: Record<string, unknown>): string {
 
 /** The migration these authorities fail closed against until it is applied. */
 export const AUTHORITY_MIGRATION =
-  '20261112072212_62_institution_model_records.sql';
+  '20261110124526_62_institution_model_records.sql';
 
 export const AUTHORITY_SCHEMA = [
   'Institution authority records',

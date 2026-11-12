@@ -40,7 +40,7 @@ export function assertReportCardReissueApproved(approved: boolean): void {
 
 /** Report-card source migration this module fails closed against. */
 export const REPORT_CARD_ISSUES_MIGRATION =
-  '20261112071509_31_record_boundary_records.sql';
+  '20261110124521_31_record_boundary_records.sql';
 
 /** Upper bound of published grade rows one learner-term report card binds. */
 export const REPORT_CARD_SOURCE_MAX = 500;

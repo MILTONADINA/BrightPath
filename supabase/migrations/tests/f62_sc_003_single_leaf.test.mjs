@@ -1,5 +1,5 @@
 // Feature 62 SC-003 / FR-004 / FR-007 / FR-006: static source contract of
-// 20261112081629_62_institution_model_bindings.sql.
+// 20261110124545_62_institution_model_bindings.sql.
 // Written, not run (owner order 2026-11-10).
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sql = await readFile(
-  join(here, '..', '20261112081629_62_institution_model_bindings.sql'),
+  join(here, '..', '20261110124545_62_institution_model_bindings.sql'),
   'utf8',
 );
 const binding = sql;

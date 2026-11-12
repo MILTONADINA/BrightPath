@@ -13,10 +13,10 @@ import { PGlite } from '@electric-sql/pglite';
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = join(here, '..');
 const MIGRATIONS = [
-  '20261110085400_lms_analytics_recognition_projections.sql',
-  '20261110092308_participation_indicator_value_window_key.sql',
-  '20261110092502_participation_contest_intent.sql',
-  '20261110093120_risk_alerts_to_support_cues.sql',
+  '20261110124004_lms_analytics_recognition_projections.sql',
+  '20261110124008_participation_indicator_value_window_key.sql',
+  '20261110124009_participation_contest_intent.sql',
+  '20261110124010_risk_alerts_to_support_cues.sql',
 ];
 
 const TENANT = '10000000-0000-4000-8000-000000000001';

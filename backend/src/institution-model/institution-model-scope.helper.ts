@@ -16,7 +16,7 @@ import { requireTenantId } from '../common/require-tenant-id';
  */
 
 export const INSTITUTION_MODEL_MIGRATION =
-  '20261110105130_institution_model_outcome_records.sql';
+  '20261110124036_institution_model_outcome_records.sql';
 
 export const INSTITUTION_MODEL_SCHEMA = [
   'Institution model records',

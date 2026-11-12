@@ -541,7 +541,7 @@ describe('HttpExceptionFilter', () => {
   describe('httpStatusToCode', () => {
     it.each([
       [400, 'BAD_REQUEST'],
-      [401, 'UNAUTHORIZED'],
+      [401, 'AUTH.SESSION.REQUIRED'],
       [403, 'FORBIDDEN'],
       [404, 'NOT_FOUND'],
       [409, 'CONFLICT'],

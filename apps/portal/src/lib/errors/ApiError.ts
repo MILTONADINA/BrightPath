@@ -166,6 +166,9 @@ function mapSupabaseCode(code?: string): ErrorCode {
   if (code === 'PGRST116') return 'NOT_FOUND';
   if (code === 'PGRST301') return 'VALIDATION_ERROR';
   if (code === '401' || code === 'invalid_token') return 'UNAUTHORIZED';
+  // Feature 41 FR-006: the backend's bare-401 code and its legacy name both
+  // mean "sign in".
+  if (code === 'AUTH.SESSION.REQUIRED' || code === 'UNAUTHORIZED') return 'UNAUTHORIZED';
   if (code === '403') return 'FORBIDDEN';
   if (code === '429') return 'RATE_LIMITED';
   

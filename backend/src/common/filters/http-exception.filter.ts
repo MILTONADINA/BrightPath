@@ -11,6 +11,7 @@ import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
+import { fallbackCodeForStatus } from './side-state-code.helper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 
 /**
@@ -79,11 +80,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
         }
       }
 
-      // Use generic HTTP status code mapping if no domain code set.
+      // Fallback code when none was set (feature 41 FR-006: a bare 401 is
+      // AUTH.SESSION.REQUIRED; see side-state-code.helper.ts).
       // 'INTERNAL_SERVER_ERROR' is the sentinel initial value of `code`,
       // not an ErrorCode member, so the comparison is intentional.
       if (code === 'INTERNAL_SERVER_ERROR') {
-        code = this.httpStatusToCode(status);
+        code = fallbackCodeForStatus(status);
       }
     } else if (this.isMulterError(exception)) {
       // Multer aborted the upload before the handler ran (fileSize/count/field
@@ -193,22 +195,5 @@ export class HttpExceptionFilter implements ExceptionFilter {
     exception: unknown,
   ): exception is Error & { code?: string } {
     return exception instanceof Error && exception.name === 'MulterError';
-  }
-
-  private httpStatusToCode(status: number): string {
-    const codeMap: Record<number, string> = {
-      400: 'BAD_REQUEST',
-      401: 'UNAUTHORIZED',
-      403: 'FORBIDDEN',
-      404: 'NOT_FOUND',
-      409: 'CONFLICT',
-      413: 'PAYLOAD_TOO_LARGE',
-      422: 'UNPROCESSABLE_ENTITY',
-      429: 'TOO_MANY_REQUESTS',
-      500: 'INTERNAL_SERVER_ERROR',
-      502: 'BAD_GATEWAY',
-      503: 'SERVICE_UNAVAILABLE',
-    };
-    return codeMap[status] || 'UNKNOWN_ERROR';
   }
 }

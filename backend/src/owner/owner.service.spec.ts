@@ -101,6 +101,14 @@ describe('OwnerService', () => {
     }).compile();
     service = module.get<OwnerService>(OwnerService);
     jest.clearAllMocks();
+    // Feature 19 FR-009: money reads take the tenant's explicit ISO 4217
+    // currency; there is no compiled-in default to fall back to.
+    // Only the currency read is answered; other tenant lookups (slug claims)
+    // keep their null default.
+    mockPrisma.tenants.findUnique.mockImplementation(
+      (args: { select?: { currency?: boolean } }) =>
+        Promise.resolve(args?.select?.currency ? { currency: 'KES' } : null),
+    );
   });
 
   it('should be defined', () => {

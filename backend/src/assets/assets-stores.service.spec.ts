@@ -3,7 +3,10 @@ import {
   BadRequestException,
   ConflictException,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { AssetsStoresService } from './assets-stores.service';
 import { storeTransactionDigest } from './assets-stores-transaction.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -29,11 +32,35 @@ describe('AssetsStoresService (R5-04)', () => {
   const queryRaw = jest.fn();
   const executeRaw = jest.fn();
   const findUnique = jest.fn();
-  // createTransaction now runs inside $transaction(cb) — the tx client shares
-  // the same $queryRaw/$executeRaw mocks so existing bind assertions hold.
+  // FR-009/FR-011 (feature-59): createTransaction appends a signed ledger
+  // movement and refreshes the projection from the ledger sum, so the tx
+  // carries the stateful ledger tables and shares the $queryRaw/$executeRaw
+  // mocks so the existing bind assertions hold.
+  let ledger = createLedgerFake(null);
   const transaction = jest.fn((cb: (tx: unknown) => unknown) =>
-    cb({ $queryRaw: queryRaw, $executeRaw: executeRaw }),
+    cb({ ...ledger, $queryRaw: queryRaw, $executeRaw: executeRaw }),
   );
+  const SCHOOL = 'school-1';
+  const lockedItem = {
+    id: 'item-1',
+    organization_id: SCHOOL,
+    unit: 'box',
+    asset_class_code: 'ORDINARY_FURNITURE',
+    is_active: true,
+  };
+  const seedOnHand = (quantity: number) =>
+    ledger.stock_movements.rows.push({
+      id: 'mov-seed',
+      tenant_id: 'tenant-1',
+      organization_id: SCHOOL,
+      item_id: 'item-1',
+      bucket: 'ON_HAND',
+      quantity: new Prisma.Decimal(quantity),
+    });
+  const ledgerRows = () =>
+    ledger.stock_movements.rows
+      .filter((r) => r.id !== 'mov-seed')
+      .map((r) => [r.movement_type, (r.quantity as Prisma.Decimal).toString()]);
   const mockPrisma = {
     $queryRaw: queryRaw,
     $executeRaw: executeRaw,
@@ -54,13 +81,18 @@ describe('AssetsStoresService (R5-04)', () => {
       ],
     }).compile();
     service = module.get(AssetsStoresService);
+    ledger = createLedgerFake(null);
     findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
     mockPrisma.user_roles.findMany.mockResolvedValue([
       { role: 'store_keeper', organization_id: null },
     ]);
   });
 
-  afterEach(() => jest.clearAllMocks());
+  afterEach(() => {
+    queryRaw.mockReset();
+    executeRaw.mockReset();
+    jest.clearAllMocks();
+  });
 
   const lastBound = () =>
     queryRaw.mock.calls[queryRaw.mock.calls.length - 1][0].values as unknown[];
@@ -123,19 +155,22 @@ describe('AssetsStoresService (R5-04)', () => {
       intent_digest: storeTransactionDigest(payload),
       quantity: 5,
     };
+    seedOnHand(10);
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([lockedItem]) // FOR UPDATE re-read
       .mockResolvedValueOnce([existing]); // committed movement for this intent
     const result = await service.createTransaction('user-1', payload);
     expect(result).toEqual(existing);
-    // The stock adjustment (UPDATE) and a second INSERT must NOT run.
+    // No ledger movement, no projection refresh and no second INSERT.
+    expect(ledgerRows()).toEqual([]);
     expect(executeRaw).not.toHaveBeenCalled();
     expect(queryRaw).toHaveBeenCalledTimes(2); // re-read + intent probe only
   });
 
   it('createTransaction binds the tenant id once the item is owned', async () => {
+    seedOnHand(10);
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([lockedItem]) // FOR UPDATE re-read
       .mockResolvedValueOnce([]) // no committed movement for this intent
       .mockResolvedValueOnce([{ id: 'tx-1' }]); // insert
     await service.createTransaction('user-1', {
@@ -147,11 +182,13 @@ describe('AssetsStoresService (R5-04)', () => {
     expect(lastBound()).toContain('tenant-1');
   });
 
-  // Authoritative atomic path: a stock_out is validated against on-hand and the
-  // on-hand quantity is decremented inside the same $transaction.
+  // Authoritative atomic path (FR-009/FR-011): a stock_out is validated against
+  // the ledger balance and appended as a signed ISSUE inside the same
+  // $transaction; the projection is then refreshed from the ledger sum.
   it('createTransaction stock_out decrements on-hand atomically', async () => {
+    seedOnHand(10);
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([lockedItem]) // FOR UPDATE re-read
       .mockResolvedValueOnce([]) // no committed movement for this intent
       .mockResolvedValueOnce([{ id: 'tx-1' }]); // insert
     await service.createTransaction('user-1', {
@@ -161,14 +198,22 @@ describe('AssetsStoresService (R5-04)', () => {
       quantity: 3,
     });
     expect(transaction).toHaveBeenCalledTimes(1);
-    // The on-hand decrement UPDATE ran with the requested quantity bound.
+    // One signed ISSUE of the requested quantity, then one projection refresh
+    // bound to the tenant, school and item (never an in-place decrement).
+    expect(ledgerRows()).toEqual([['ISSUE', '-3']]);
     expect(executeRaw).toHaveBeenCalledTimes(1);
-    expect(executeRaw.mock.calls[0][0].values).toContain(3);
+    expect(executeRaw.mock.calls[0][0].values).toEqual(
+      expect.arrayContaining(['tenant-1', SCHOOL, 'item-1']),
+    );
+    expect(executeRaw.mock.calls[0][0].strings.join('')).not.toMatch(
+      /current_quantity\s*[-+]/,
+    );
   });
 
   it('createTransaction stock_in increments on-hand atomically', async () => {
+    seedOnHand(4);
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 4 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([lockedItem]) // FOR UPDATE re-read
       .mockResolvedValueOnce([]) // no committed movement for this intent
       .mockResolvedValueOnce([{ id: 'tx-2' }]); // insert
     await service.createTransaction('user-1', {
@@ -177,14 +222,16 @@ describe('AssetsStoresService (R5-04)', () => {
       type: 'stock_in',
       quantity: 6,
     });
+    expect(ledgerRows()).toEqual([['RECEIPT', '6']]);
     expect(executeRaw).toHaveBeenCalledTimes(1);
-    expect(executeRaw.mock.calls[0][0].values).toContain(6);
   });
 
-  // Over-issue: requested quantity exceeds on-hand → 400, no decrement, no insert.
-  it('createTransaction stock_out 400s on insufficient stock and writes nothing', async () => {
+  // Over-issue: requested quantity exceeds the ledger on-hand → the typed
+  // STOCK.BALANCE.NEGATIVE refusal (FR-011), no movement, no insert.
+  it('createTransaction stock_out refuses insufficient stock and writes nothing', async () => {
+    seedOnHand(1);
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 1 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([lockedItem]) // FOR UPDATE re-read
       .mockResolvedValueOnce([]); // no committed movement for this intent
     await expect(
       service.createTransaction('user-1', {
@@ -193,8 +240,12 @@ describe('AssetsStoresService (R5-04)', () => {
         type: 'stock_out',
         quantity: 5,
       }),
-    ).rejects.toThrow(BadRequestException);
-    // No decrement UPDATE and no transaction INSERT after the failed check.
+    ).rejects.toMatchObject({
+      constructor: UnprocessableEntityException,
+      response: { code: 'STOCK.BALANCE.NEGATIVE' },
+    });
+    // No movement, no projection refresh and no INSERT after the failed check.
+    expect(ledgerRows()).toEqual([]);
     expect(executeRaw).not.toHaveBeenCalled();
     expect(queryRaw).toHaveBeenCalledTimes(2);
   });
@@ -256,11 +307,17 @@ describe('AssetsStoresService (R5-04)', () => {
     mockPrisma.user_roles.findMany.mockResolvedValue([
       { role: 'store_keeper', organization_id: 'school-a' },
     ]);
-    queryRaw.mockResolvedValueOnce([]);
+    queryRaw.mockResolvedValueOnce([]); // scoped FOR UPDATE lock misses
 
     await expect(
-      service.updateItemQuantity('user-1', 'item-school-b', 9),
+      service.createTransaction('user-1', {
+        intent_id: STOCK_INTENT,
+        item_id: 'item-school-b',
+        type: 'stock_in',
+        quantity: 9,
+      }),
     ).rejects.toThrow(NotFoundException);
+    expect(ledgerRows()).toEqual([]);
 
     const query = queryRaw.mock.calls.at(-1)![0];
     expect(query.values).toContain('school-a');
@@ -311,22 +368,32 @@ describe('AssetsStoresService (R5-04)', () => {
     expect(bound.filter((value) => value === null)).toHaveLength(2);
   });
 
-  it('updateItemQuantity 404s when nothing in the tenant matched', async () => {
-    queryRaw.mockResolvedValueOnce([]); // UPDATE … RETURNING empty
-    await expect(
-      service.updateItemQuantity('user-1', 'item-other', 9),
-    ).rejects.toThrow(NotFoundException);
+  // FR-009/FR-011 (feature-59): on-hand is a ledger projection; the retired
+  // balance overwrite is refused with the typed STOCK.PROJECTION.READ_ONLY
+  // before any read, so it reveals nothing about whether the item exists.
+  const refusal = (): DomainException => {
+    try {
+      service.refuseBalanceOverwrite();
+    } catch (err) {
+      return err as DomainException;
+    }
+    throw new Error('refuseBalanceOverwrite did not throw');
+  };
+
+  it('refuseBalanceOverwrite answers the typed STOCK.PROJECTION.READ_ONLY 422', () => {
+    const thrown = refusal();
+    expect(thrown).toBeInstanceOf(DomainException);
+    expect(thrown.getResponse()).toMatchObject({
+      code: ErrorCode.STOCK_PROJECTION_READ_ONLY,
+    });
+    expect(thrown.getStatus()).toBe(422);
   });
 
-  it('updateItemQuantity returns the updated row with the new quantity and tenant bound', async () => {
-    const updated = { id: 'item-1', current_quantity: 42 };
-    queryRaw.mockResolvedValueOnce([updated]); // UPDATE … RETURNING
-    await expect(
-      service.updateItemQuantity('user-1', 'item-1', 42),
-    ).resolves.toBe(updated);
-    // quantity, item id, JWT-resolved tenant id — in that bind order. The
-    // tenant id in the UPDATE … WHERE is what stops a bare-id cross-tenant write.
-    expect(lastBound()).toEqual([42, 'item-1', 'tenant-1']);
+  it('refuseBalanceOverwrite refuses before any tenant, item or ledger read', () => {
+    refusal();
+    expect(queryRaw).not.toHaveBeenCalled();
+    expect(executeRaw).not.toHaveBeenCalled();
+    expect(findUnique).not.toHaveBeenCalled();
   });
 
   it('getItem returns the tenant-scoped row', async () => {
@@ -525,12 +592,12 @@ it('BP-BLUEPRINT-0755-001 BP-BLUEPRINT-0755-AC-001: Counts and variances never o
     item_id: ITEM,
     unit: 'box',
   });
-  expect(
-    (recorded.count.counted_quantity as Prisma.Decimal).toString(),
-  ).toBe('12');
-  expect(
-    (recorded.count.expected_on_hand as Prisma.Decimal).toString(),
-  ).toBe('10');
+  expect((recorded.count.counted_quantity as Prisma.Decimal).toString()).toBe(
+    '12',
+  );
+  expect((recorded.count.expected_on_hand as Prisma.Decimal).toString()).toBe(
+    '10',
+  );
   expect(
     (recorded.variance?.variance_quantity as Prisma.Decimal).toString(),
   ).toBe('2');

@@ -128,6 +128,8 @@ describe('counseling referrals (features/feature-10-counseling.md)', () => {
         changes: {
           scope: 'referral_denied',
           operation: 'counseling.referral.create',
+          category: 'referral',
+          purpose: 'counseling.referral.create',
         },
       }),
     );

@@ -65,6 +65,8 @@ describe('counseling denial audit filter (FR-008)', () => {
       changes: {
         scope: 'role_denied',
         operation: 'POST /counseling/cases/:caseId/notes',
+        category: 'note',
+        purpose: 'legacy.role_gate',
       },
     });
     expect(response.status).toHaveBeenCalledWith(403);

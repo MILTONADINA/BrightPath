@@ -95,10 +95,12 @@ describe('runCronCli — failures', () => {
     }));
     const harness = makeDeps(contextWith(get, close));
 
-    const code = await runCronCli(['file-purge'], harness.deps);
+    const code = await runCronCli(['audit-integrity'], harness.deps);
 
     expect(code).toBe(1);
-    expect(harness.err).toEqual(['cron job file-purge failed: db unreachable']);
+    expect(harness.err).toEqual([
+      'cron job audit-integrity failed: db unreachable',
+    ]);
     expect(close).toHaveBeenCalledTimes(1);
   });
 
@@ -108,8 +110,8 @@ describe('runCronCli — failures', () => {
       run: jest.fn().mockRejectedValue('boom'),
     }));
     const harness = makeDeps(contextWith(get, close));
-    expect(await runCronCli(['file-purge'], harness.deps)).toBe(1);
-    expect(harness.err).toEqual(['cron job file-purge failed: boom']);
+    expect(await runCronCli(['audit-integrity'], harness.deps)).toBe(1);
+    expect(harness.err).toEqual(['cron job audit-integrity failed: boom']);
   });
 });
 
@@ -121,12 +123,12 @@ describe('runCronCli — context close failures', () => {
     }));
     const harness = makeDeps(contextWith(get, close));
 
-    const code = await runCronCli(['file-purge'], harness.deps);
+    const code = await runCronCli(['audit-integrity'], harness.deps);
 
     expect(code).toBe(0);
     expect(harness.out).toEqual(['{"processed":0}']);
     expect(harness.err).toEqual([
-      'warning: cron job file-purge context close failed: close boom',
+      'warning: cron job audit-integrity context close failed: close boom',
     ]);
     expect(close).toHaveBeenCalledTimes(1);
   });
@@ -138,12 +140,12 @@ describe('runCronCli — context close failures', () => {
     }));
     const harness = makeDeps(contextWith(get, close));
 
-    const code = await runCronCli(['file-purge'], harness.deps);
+    const code = await runCronCli(['audit-integrity'], harness.deps);
 
     expect(code).toBe(1);
     expect(harness.err).toEqual([
-      'cron job file-purge failed: job boom',
-      'warning: cron job file-purge context close failed: close boom',
+      'cron job audit-integrity failed: job boom',
+      'warning: cron job audit-integrity context close failed: close boom',
     ]);
     expect(close).toHaveBeenCalledTimes(1);
   });
@@ -184,7 +186,7 @@ describe('runCronCli — release admission (RELEASE-AUTH-AC-006)', () => {
     }));
     const harness = makeDeps(contextWith(get, close));
 
-    const code = await runCronCli(['file-purge'], {
+    const code = await runCronCli(['audit-integrity'], {
       ...harness.deps,
       environment: { NODE_ENV: 'development' },
     });

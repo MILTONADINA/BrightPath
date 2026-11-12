@@ -385,6 +385,10 @@ describe('FR-011 BP-BLUEPRINT-0755-001: counts and variances never overwrite the
 
   it('records a count of 12 against a ledger of 10 as a variance of +2, leaving the ledger and the stored quantity untouched', async () => {
     const { db, ledger, counts } = await withLedger10();
+    // FR-009 (feature-59): the setup receipt refreshed the projection once;
+    // recording the count must not refresh or overwrite it again.
+    const refreshesBefore = db.$executeRaw.mock.calls.length;
+    expect(refreshesBefore).toBe(1);
     const result = await counts.recordCount(as(KEEPER), count());
     expect(result.variance).toMatchObject({
       variance_quantity: new Prisma.Decimal(2),
@@ -394,7 +398,7 @@ describe('FR-011 BP-BLUEPRINT-0755-001: counts and variances never overwrite the
       expected_on_hand: new Prisma.Decimal(10),
     });
     expect(db.stock_movements.rows).toHaveLength(1);
-    expect(db.$executeRaw).not.toHaveBeenCalled();
+    expect(db.$executeRaw).toHaveBeenCalledTimes(refreshesBefore);
     expect(await ledger.getBalance(as(KEEPER), ITEM_ID)).toMatchObject({
       on_hand: '10',
     });

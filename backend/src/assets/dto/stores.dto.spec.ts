@@ -80,16 +80,25 @@ describe('CreateStoreTransactionDto', () => {
 });
 
 describe('UpdateStoreItemDto', () => {
-  it('accepts a non-negative on-hand quantity', async () => {
+  // FR-009/FR-011 (feature-59): on-hand is a ledger projection. The DTO admits
+  // any value so the PATCH reaches the typed STOCK.PROJECTION.READ_ONLY (422)
+  // refusal instead of a generic whitelist 400; nothing is ever written.
+  it('admits a non-negative on-hand quantity so the typed refusal answers', async () => {
     const dto = plainToInstance(UpdateStoreItemDto, { current_quantity: 25 });
-    const errors = await validate(dto);
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
     expect(errors).toHaveLength(0);
   });
 
-  it('rejects a negative on-hand quantity', async () => {
+  it('admits a negative on-hand quantity so the typed refusal answers, not a 400', async () => {
     const dto = plainToInstance(UpdateStoreItemDto, { current_quantity: -1 });
-    const errors = await validate(dto);
-    expect(errors.length).toBeGreaterThan(0);
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors).toHaveLength(0);
   });
 });
 

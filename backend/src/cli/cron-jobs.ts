@@ -2,13 +2,13 @@ import type { INestApplicationContext } from '@nestjs/common';
 import { JobQueueController } from '../queues/job-queue.controller';
 import { PaymentCleanupCronController } from '../finance/payment-cleanup-cron.controller';
 import { SubscriptionCronController } from '../subscriptions/subscription-cron.controller';
-import { FilesCronController } from '../files/files-cron.controller';
 import { EventsCronController } from '../events/events-cron.controller';
 import { CommOutboxDrainController } from '../communication/outbox/comm-outbox-drain.controller';
 import { PrincipalExitFenceCronController } from '../auth/principal-exit-fence-cron.controller';
 import { CohortExportCronController } from '../export/cohort-export-cron.controller';
 import { EvidenceHoldExpiryController } from '../communication/evidence-hold-expiry.controller';
 import { TertiaryNoticeDispatchCronController } from '../attendance/tertiary-notice-dispatch-cron.controller';
+import { AuditIntegrityCronController } from '../audit/audit-integrity-cron.controller';
 
 /**
  * Host-cron registry: every Vercel cron in backend/vercel.json maps to one
@@ -43,11 +43,6 @@ export const CRON_JOBS: readonly CronJobDefinition[] = [
     run: (context) => context.get(SubscriptionCronController).run(),
   },
   {
-    name: 'file-purge',
-    vercelPath: '/api/v1/internal/cron/file-purge',
-    run: (context) => context.get(FilesCronController).run(),
-  },
-  {
     name: 'event-feed-retention',
     vercelPath: '/api/v1/internal/cron/event-feed-retention',
     run: (context) => context.get(EventsCronController).run(),
@@ -74,10 +69,16 @@ export const CRON_JOBS: readonly CronJobDefinition[] = [
     run: (context) => context.get(EvidenceHoldExpiryController).run(),
   },
   {
+    // features/feature-78 FR-008: scheduled audit seal/checkpoint/verify pass.
+    // (The file-purge schedule was removed with feature-15 FR-010, 75fb3a8e9.)
+    name: 'audit-integrity',
+    vercelPath: '/api/v1/internal/cron/audit-integrity',
+    run: (context) => context.get(AuditIntegrityCronController).run(),
+  },
+  {
     name: 'tertiary-notice-dispatch',
     vercelPath: '/api/v1/internal/cron/tertiary-notice-dispatch',
-    run: (context) =>
-      context.get(TertiaryNoticeDispatchCronController).run(),
+    run: (context) => context.get(TertiaryNoticeDispatchCronController).run(),
   },
 ];
 

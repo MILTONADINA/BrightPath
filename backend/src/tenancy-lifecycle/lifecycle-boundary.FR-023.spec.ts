@@ -15,6 +15,11 @@ import {
   markInitiatedEffectIndeterminate,
 } from './lifecycle-boundary.helper';
 import { LifecycleBoundary, LifecycleBoundaryGuard } from './lifecycle-boundary.guard';
+import { RETAINED_CLASS_TO_CATALOGUE } from './lifecycle-boundary.helper';
+import type {
+  RetainedPathGrantPort,
+  RetainedPathPolicyPort,
+} from './revocation-effect.helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const AT = new Date('2026-11-12T12:00:00Z');
@@ -24,9 +29,16 @@ const restricted = {
   cancellation: null,
 };
 
-function guardFor(meta: unknown, state: any = restricted, tenantId: string | null = TENANT) {
+function guardFor(
+  meta: unknown,
+  state: any = restricted,
+  tenantId: string | null = TENANT,
+  ports: { policy?: RetainedPathPolicyPort; grants?: RetainedPathGrantPort } = {},
+) {
   const audits: any[] = [];
   const prisma: any = {
+    // 499c70952: the guard resolves the principal's tenant lifecycle itself.
+    tenants: { findUnique: jest.fn().mockResolvedValue({ status: 'active', is_active: true }) },
     tenant_restrictions: { findMany: jest.fn().mockResolvedValue(state.restrictions) },
     entitlement_suspensions: { findMany: jest.fn().mockResolvedValue(state.suspensions) },
     tenant_cancellations: { findFirst: jest.fn().mockResolvedValue(state.cancellation) },
@@ -38,7 +50,7 @@ function guardFor(meta: unknown, state: any = restricted, tenantId: string | nul
     getClass: () => undefined,
     switchToHttp: () => ({ getRequest: () => ({ user: { sub: 'actor', tenant_id: tenantId } }) }),
   };
-  return { guard: new LifecycleBoundaryGuard(reflector, prisma), ctx, audits };
+  return { guard: new LifecycleBoundaryGuard(reflector, prisma, ports.policy, ports.grants), ctx, audits };
 }
 
 describe('FR-023 lifecycle boundary', () => {
@@ -48,12 +60,34 @@ describe('FR-023 lifecycle boundary', () => {
     expect(audits[0]).toMatchObject({ action: 'LIFECYCLE_BOUNDARY_DENIED', resource_id: 'r1' });
   });
 
+  // 499c70952 (FR-004 least privilege): a retained class is admitted only when
+  // RETAINED_PATH_POLICY and RETAINED_PATH_GRANTS both authorize it; `security`
+  // has no catalogue entry yet and stays refused (retained-path-auth.FR-023).
   it('every retained class stays available under restriction and each use is audited', async () => {
+    const policy: RetainedPathPolicyPort = {
+      activePolicy: jest.fn(async (_tenant, path) => ({
+        policy_ref: `pol-${path}`,
+        purpose: path,
+        retain_until: new Date(Date.now() + 86_400_000),
+      })) as RetainedPathPolicyPort['activePolicy'],
+    };
+    const grants: RetainedPathGrantPort = { isGranted: jest.fn(async () => true) };
     for (const retained of LIFECYCLE_RETAINED_PATHS) {
-      const { guard, ctx, audits } = guardFor({ operationId: 'DATA_EXPORT', retained });
+      const { guard, ctx, audits } = guardFor({ operationId: 'DATA_EXPORT', retained }, restricted, TENANT, { policy, grants });
+      if (RETAINED_CLASS_TO_CATALOGUE[retained] === null) {
+        await expect(guard.canActivate(ctx)).rejects.toMatchObject({ code: ErrorCode.TENANT_RESTRICTED });
+        expect(audits[0]).toMatchObject({ action: 'LIFECYCLE_BOUNDARY_DENIED' });
+        continue;
+      }
       await expect(guard.canActivate(ctx)).resolves.toBe(true);
       expect(audits[0]).toMatchObject({ action: 'LIFECYCLE_RETAINED_PATH_USED' });
     }
+  });
+
+  it('a retained class without an approved policy and grant is denied under restriction (deny by default)', async () => {
+    const { guard, ctx, audits } = guardFor({ operationId: 'DATA_EXPORT', retained: 'export' });
+    await expect(guard.canActivate(ctx)).rejects.toMatchObject({ code: ErrorCode.TENANT_RESTRICTED });
+    expect(audits[0]).toMatchObject({ action: 'LIFECYCLE_BOUNDARY_DENIED' });
   });
 
   it('a scheduled restriction changes nothing before its boundary; a lifted one nothing after', () => {
@@ -71,9 +105,15 @@ describe('FR-023 lifecycle boundary', () => {
   });
 
   it('undecorated routes pass; a dependent route without a tenant fails closed', async () => {
-    const open = guardFor(undefined);
+    // 499c70952: undecorated routes pass while no tenant-wide boundary is in
+    // force; under one, an unmarked route is dependent (deny by default).
+    const clear = { restrictions: [], suspensions: [], cancellation: null };
+    const open = guardFor(undefined, clear);
     await expect(open.guard.canActivate(open.ctx)).resolves.toBe(true);
     expect(open.audits).toHaveLength(0);
+    const unmarked = guardFor(undefined);
+    await expect(unmarked.guard.canActivate(unmarked.ctx)).rejects.toMatchObject({ code: ErrorCode.TENANT_RESTRICTED });
+    expect(unmarked.audits[0]).toMatchObject({ action: 'LIFECYCLE_BOUNDARY_DENIED' });
     const { guard, ctx } = guardFor({ operationId: 'X_OP' }, restricted, null);
     await expect(guard.canActivate(ctx)).rejects.toMatchObject({ code: ErrorCode.TENANT_NOT_FOUND });
   });

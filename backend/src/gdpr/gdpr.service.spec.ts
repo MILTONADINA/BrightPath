@@ -129,8 +129,19 @@ describe('GdprService', () => {
               findMany: jest.fn(),
               deleteMany: jest.fn(),
             },
+            // Feature 36 FR-003: the authority-generation bump is audited in-tx.
+            audit_logs: { create: jest.fn().mockResolvedValue({}) },
             security_audit_events: { create: jest.fn() },
-            $queryRaw: jest.fn().mockResolvedValue([{ id: 'u1' }]),
+            // Feature 36 FR-003: erasing roles bumps the principal's authority
+            // generation in-tx (INSERT .. RETURNING generation); every other raw
+            // read is the auth.users identity lock.
+            $queryRaw: jest.fn((q: { sql: string }) =>
+              Promise.resolve(
+                q.sql.includes('authority_generations')
+                  ? [{ generation: 1n }]
+                  : [{ id: 'u1' }],
+              ),
+            ),
             $executeRaw: jest.fn().mockResolvedValue(0),
             // R4-10: erasure now runs all PII writes inside a single
             // interactive transaction. Default mock invokes the callback with

@@ -114,12 +114,35 @@ describe('FR-001 / US-07.1 care boundary: medication order and administration', 
     expect(policies.administrationPolicy).not.toHaveBeenCalled();
   });
 
+  // Feature 07 API table: GET /clinical/medication-orders[/{id}] is the
+  // purpose-limited clinical READ boundary (52378b656). Those two helpers may
+  // read the order table; nothing outside this module may write either table.
+  const CLINICAL_READ_BOUNDARY = [
+    '/clinic-visits/clinical-detail.helper.ts',
+    '/clinic-visits/clinical.helper.ts',
+  ];
+
   it('FR-001 the medication tables are referenced only by the clinical-medication module', () => {
     const offenders = sourceFiles(SRC)
       .filter((file) => !file.includes('/clinical-medication/'))
       .filter((file) => /clinical_medication_/.test(readFileSync(file, 'utf8')))
-      .map((file) => file.slice(SRC.length));
+      .map((file) => file.slice(SRC.length))
+      .filter((file) => !CLINICAL_READ_BOUNDARY.includes(file));
     expect(offenders).toEqual([]);
+  });
+
+  it('FR-001 the clinical read boundary only reads medication orders and never touches administrations', () => {
+    for (const file of CLINICAL_READ_BOUNDARY) {
+      const text = readFileSync(SRC + file, 'utf8');
+      expect(text).toMatch(/clinical_medication_orders\.find(First|Many)\(/);
+      expect(text).not.toMatch(
+        /clinical_medication_\w+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\(/,
+      );
+      expect(text).not.toMatch(/clinical_medication_administrations/);
+      expect(text).not.toMatch(
+        /\$(executeRaw|queryRaw)[^;]*clinical_medication_/,
+      );
+    }
   });
 
   it('FR-001 the migration stores references only: no dose quantity column, RLS on both tables', () => {

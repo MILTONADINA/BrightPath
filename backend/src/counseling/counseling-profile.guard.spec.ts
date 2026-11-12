@@ -95,6 +95,8 @@ describe('counseling profile guard (FR-009)', () => {
       changes: {
         scope: 'profile_denied',
         operation: 'counseling.welfare-records',
+        category: 'welfare',
+        purpose: 'release_profile.admission',
       },
     });
     const logged = JSON.stringify(audit.log.mock.calls);

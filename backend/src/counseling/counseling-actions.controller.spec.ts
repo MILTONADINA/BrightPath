@@ -67,7 +67,11 @@ describe('CounselingActionsController', () => {
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceId: 's-1',
-        changes: { scope: 'complete' },
+        changes: {
+          scope: 'complete',
+          category: 'session',
+          purpose: 'counseling.session.write',
+        },
       }),
     );
   });
@@ -76,7 +80,13 @@ describe('CounselingActionsController', () => {
     await controller.cancel('s-1', {}, req());
     expect(service.cancel).toHaveBeenCalledWith('t-1', 's-1');
     expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ changes: { scope: 'cancel' } }),
+      expect.objectContaining({
+        changes: {
+          scope: 'cancel',
+          category: 'session',
+          purpose: 'counseling.session.write',
+        },
+      }),
     );
   });
 
@@ -104,7 +114,11 @@ describe('CounselingActionsController', () => {
       expect.objectContaining({
         action: 'CREATE',
         resourceId: 's-1',
-        changes: { scope: 'note' },
+        changes: {
+          scope: 'note',
+          category: 'session',
+          purpose: 'counseling.session.write',
+        },
       }),
     );
   });

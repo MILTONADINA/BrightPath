@@ -47,18 +47,18 @@ import {
 // delegates (so an enrolment, payment or offer write would throw). Gaps the
 // implementation does not yet cover are it.todo entries naming the gap.
 
-const TENANT = '10000000-0000-0000-0000-0000000a0403';
-const SCHOOL = '20000000-0000-0000-0000-0000000a0403';
-const APPLICATION = '30000000-0000-0000-0000-0000000a0403';
-const SUBMITTED = '30000000-0000-0000-0000-0000000a0404';
-const DECIDER = '50000000-0000-0000-0000-0000000a0403';
+const TENANT = '10000000-0000-4000-8000-0000000a0403';
+const SCHOOL = '20000000-0000-4000-8000-0000000a0403';
+const APPLICATION = '30000000-0000-4000-8000-0000000a0403';
+const SUBMITTED = '30000000-0000-4000-8000-0000000a0404';
+const DECIDER = '50000000-0000-4000-8000-0000000a0403';
 const INTENT = 'intent-us043-decision';
-const CAPACITY_V1 = '60000000-0000-0000-0000-0000000a0403';
-const CAPACITY_V2 = '60000000-0000-0000-0000-0000000a0404';
-const POLICY_V1 = '70000000-0000-0000-0000-0000000a0403';
-const POLICY_V2 = '70000000-0000-0000-0000-0000000a0404';
-const PROGRAMME = '80000000-0000-0000-0000-0000000a0403';
-const PERIOD = '90000000-0000-0000-0000-0000000a0403';
+const CAPACITY_V1 = '60000000-0000-4000-8000-0000000a0403';
+const CAPACITY_V2 = '60000000-0000-4000-8000-0000000a0404';
+const POLICY_V1 = '70000000-0000-4000-8000-0000000a0403';
+const POLICY_V2 = '70000000-0000-4000-8000-0000000a0404';
+const PROGRAMME = '80000000-0000-4000-8000-0000000a0403';
+const PERIOD = '90000000-0000-4000-8000-0000000a0403';
 
 type Row = Record<string, unknown>;
 
@@ -308,9 +308,9 @@ function relayPrisma(double: ReturnType<typeof createDouble>) {
 }
 
 // ---- Offer-response boundary (FR-007 service, FR-021 atomic fact) ----
-const OFFER = 'a0000000-0000-0000-0000-0000000a0403';
-const RESERVATION = 'b0000000-0000-0000-0000-0000000a0403';
-const RESPONDENT = 'c0000000-0000-0000-0000-0000000a0403';
+const OFFER = 'a0000000-0000-4000-8000-0000000a0403';
+const RESERVATION = 'b0000000-0000-4000-8000-0000000a0403';
+const RESPONDENT = 'c0000000-0000-4000-8000-0000000a0403';
 const NOW = new Date('2026-11-12T08:00:00Z');
 
 function respondDto(): AdmissionsRespondOfferDto {
@@ -629,7 +629,7 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
           intent_id: 'intent-us043-unknown-capacity',
           base_versions: {
             application_version: 1,
-            capacity_version_id: '60000000-0000-0000-0000-0000000a04ff',
+            capacity_version_id: '60000000-0000-4000-8000-0000000a04ff',
             policy_version_id: POLICY_V1,
           },
         }),

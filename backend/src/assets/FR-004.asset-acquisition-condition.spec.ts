@@ -96,7 +96,7 @@ function world(opts: { classCode?: string | null; raceOnCreate?: boolean } = {})
     },
     asset_categories: {
       findFirst: jest.fn().mockResolvedValue({
-        asset_class_code: opts.classCode === undefined ? 'FURNITURE' : opts.classCode,
+        asset_class_code: opts.classCode === undefined ? 'ORDINARY_FURNITURE' : opts.classCode,
       }),
     },
     asset_condition_events: {

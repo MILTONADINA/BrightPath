@@ -134,7 +134,11 @@ describe('counseling safeguarding evidence (features/feature-10-counseling.md FR
     });
     expect(h.audit.logAwait).toHaveBeenCalledWith(
       expect.objectContaining({
-        changes: { scope: 'hold.placed' },
+        changes: {
+          scope: 'hold.placed',
+          category: 'safeguarding',
+          purpose: 'counseling.safeguarding.hold',
+        },
       }),
       { tx: h.tx },
     );

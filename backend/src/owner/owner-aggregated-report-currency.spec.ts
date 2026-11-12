@@ -1,3 +1,4 @@
+import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -77,32 +78,28 @@ describe('OwnerAggregatedReportService — one denomination (INV-MONEY-003)', ()
     expect(sql.values).toContain('NGN');
   });
 
-  it('treats a legacy NULL currency as the KES schema default, not a foreign one', async () => {
+  // Feature 19 FR-009 (BP-GLOBAL-AC-006): no compiled-in currency. A NULL
+  // row is unresolved and is never folded into the KES total.
+  it('never folds a legacy NULL currency into the KES total', async () => {
     prisma.tenants.findUnique.mockResolvedValue({ currency: 'KES' });
 
     const report = await service.getAggregatedReport(tenantId);
 
-    expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          OR: [
-            { currency: { equals: 'KES', mode: 'insensitive' } },
-            { currency: null },
-          ],
-        }),
-      }),
-    );
-    expect(revenueSql().text).toContain('invoices.currency IS NULL');
+    const where = prisma.invoices.aggregate.mock.calls.at(-1)?.[0].where;
+    expect(where.currency).toEqual({ equals: 'KES', mode: 'insensitive' });
+    expect(where.OR).toBeUndefined();
+    expect(revenueSql().text).not.toContain('invoices.currency IS NULL');
     expect(revenueSql().text).toContain('upper(btrim(invoices.currency)) =');
     expect(report.currency).toBe('KES');
   });
 
-  it('falls back to the platform default when the tenant has no currency', async () => {
+  it('refuses with FINANCE.CURRENCY.UNRESOLVED when the tenant has no currency', async () => {
     prisma.tenants.findUnique.mockResolvedValue(null);
 
-    const report = await service.getAggregatedReport(tenantId);
-
-    expect(report.currency).toBe('KES');
+    await expect(service.getAggregatedReport(tenantId)).rejects.toMatchObject({
+      code: ErrorCode.FINANCE_CURRENCY_UNRESOLVED,
+    });
+    expect(prisma.invoices.aggregate).not.toHaveBeenCalled();
   });
 
   it('limits every ORG_ADMIN aggregate to its same-row organization scope', async () => {

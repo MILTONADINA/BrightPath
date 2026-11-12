@@ -218,6 +218,7 @@ describe('US-10.5 BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing
     });
     expect(page.items).toHaveLength(1);
     expect(Object.keys(page.items[0]).sort()).toEqual([
+      'expires_at',
       'id',
       'legal_hold',
       'placed_at',

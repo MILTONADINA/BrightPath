@@ -22,14 +22,45 @@ describe('createStoreTransactionAtomic — FR-010 intent identity', () => {
   const INTENT = 'a1111111-2222-4333-8444-555555555555';
   const OTHER_INTENT = 'b1111111-2222-4333-8444-555555555555';
   const tenantWideScope = { tenantWide: true, organizationIds: [] };
+  // FR-009/FR-011 (feature-59): the legacy path appends a signed ledger
+  // movement and refreshes the projection from the ledger sum, so the tx
+  // carries the stateful ledger tables; the raw store_transactions SQL stays
+  // a sequenced mock so the intent probe and insert binds are asserted.
+  const SCHOOL = 'school-1';
+  const lockedItem = {
+    id: 'item-1',
+    organization_id: SCHOOL,
+    unit: 'box',
+    asset_class_code: 'ORDINARY_FURNITURE',
+    is_active: true,
+  };
   const queryRaw = jest.fn();
-  const executeRaw = jest.fn();
+  let tx: ReturnType<typeof createLedgerFake>;
+  let executeRaw: jest.Mock;
   const prisma = {
-    $transaction: (cb: (tx: unknown) => unknown) =>
-      cb({ $queryRaw: queryRaw, $executeRaw: executeRaw }),
+    $transaction: (cb: (t: unknown) => unknown) =>
+      cb({ ...tx, $queryRaw: queryRaw }),
   } as unknown as PrismaService;
 
-  afterEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    tx = createLedgerFake(lockedItem);
+    executeRaw = tx.$executeRaw;
+  });
+
+  afterEach(() => {
+    queryRaw.mockReset();
+    jest.clearAllMocks();
+  });
+
+  const seedOnHand = (quantity: number) =>
+    tx.stock_movements.rows.push({
+      id: 'mov-seed',
+      tenant_id: 'tenant-1',
+      organization_id: SCHOOL,
+      item_id: 'item-1',
+      bucket: 'ON_HAND',
+      quantity: new Prisma.Decimal(quantity),
+    });
 
   const sqlOf = (call: number) =>
     (queryRaw.mock.calls[call][0] as Prisma.Sql).sql;
@@ -49,7 +80,7 @@ describe('createStoreTransactionAtomic — FR-010 intent identity', () => {
 
   it('FR-010 BP-BLUEPRINT-0754-001: a new intent applies once and stores intent + digest', async () => {
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 0 }]) // FOR UPDATE
+      .mockResolvedValueOnce([lockedItem]) // FOR UPDATE
       .mockResolvedValueOnce([]) // no committed movement for this intent
       .mockResolvedValueOnce([{ id: 'txn-1', intent_id: INTENT }]); // insert
     const result = await createStoreTransactionAtomic(
@@ -60,7 +91,15 @@ describe('createStoreTransactionAtomic — FR-010 intent identity', () => {
       tenantWideScope,
     );
     expect(result).toEqual({ id: 'txn-1', intent_id: INTENT });
-    expect(executeRaw).toHaveBeenCalledTimes(1); // on-hand incremented once
+    // One signed RECEIPT appended, projection refreshed once from the ledger.
+    expect(
+      tx.stock_movements.rows.map((r) => [
+        r.movement_type,
+        (r.quantity as Prisma.Decimal).toString(),
+        r.intent_id,
+      ]),
+    ).toEqual([['RECEIPT', '10', INTENT]]);
+    expect(executeRaw).toHaveBeenCalledTimes(1);
     expect(valuesOf(2)).toContain(INTENT); // insert carries the intent
     expect(valuesOf(2)).toContain(storeTransactionDigest(stockIn()));
   });
@@ -68,7 +107,7 @@ describe('createStoreTransactionAtomic — FR-010 intent identity', () => {
   it('FR-010 BP-BLUEPRINT-0754-001: a replay of the same intent returns one movement and adjusts nothing', async () => {
     const payload = stockIn();
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE
+      .mockResolvedValueOnce([lockedItem]) // FOR UPDATE
       .mockResolvedValueOnce([
         {
           id: 'txn-1',
@@ -87,19 +126,18 @@ describe('createStoreTransactionAtomic — FR-010 intent identity', () => {
       expect.objectContaining({ id: 'txn-1', intent_id: INTENT }),
     );
     expect(executeRaw).not.toHaveBeenCalled();
+    expect(tx.stock_movements.rows).toHaveLength(0);
     expect(queryRaw).toHaveBeenCalledTimes(2); // no insert on replay
   });
 
   it('FR-010 BP-BLUEPRINT-0754-001: the same intent with a changed payload is refused and writes nothing', async () => {
-    queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }])
-      .mockResolvedValueOnce([
-        {
-          id: 'txn-1',
-          intent_id: INTENT,
-          intent_digest: storeTransactionDigest(stockIn()),
-        },
-      ]);
+    queryRaw.mockResolvedValueOnce([lockedItem]).mockResolvedValueOnce([
+      {
+        id: 'txn-1',
+        intent_id: INTENT,
+        intent_digest: storeTransactionDigest(stockIn()),
+      },
+    ]);
     await expect(
       createStoreTransactionAtomic(
         prisma,
@@ -110,12 +148,13 @@ describe('createStoreTransactionAtomic — FR-010 intent identity', () => {
       ),
     ).rejects.toThrow(ConflictException);
     expect(executeRaw).not.toHaveBeenCalled();
+    expect(tx.stock_movements.rows).toHaveLength(0);
     expect(queryRaw).toHaveBeenCalledTimes(2);
   });
 
   it('FR-010 BP-BLUEPRINT-0754-001: a reused free-text reference with a new intent is a second movement', async () => {
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 40 }]) // FOR UPDATE
+      .mockResolvedValueOnce([lockedItem]) // FOR UPDATE
       .mockResolvedValueOnce([]) // new intent, no commit
       .mockResolvedValueOnce([{ id: 'txn-2' }]); // insert
     const result = await createStoreTransactionAtomic(
@@ -126,15 +165,17 @@ describe('createStoreTransactionAtomic — FR-010 intent identity', () => {
       tenantWideScope,
     );
     expect(result).toEqual({ id: 'txn-2' });
-    expect(executeRaw).toHaveBeenCalledTimes(1); // applied, not swallowed
+    expect(tx.stock_movements.rows).toHaveLength(1); // applied, not swallowed
+    expect(executeRaw).toHaveBeenCalledTimes(1);
     // The reference is no longer a 10-minute dedup window.
     expect(sqlOf(1)).not.toContain('interval');
     expect(sqlOf(1)).not.toContain('reference');
   });
 
   it('FR-010 BP-BLUEPRINT-0754-001: every intent probe is tenant-scoped', async () => {
+    seedOnHand(5);
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 5 }])
+      .mockResolvedValueOnce([lockedItem])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ id: 'txn-3' }]);
     await createStoreTransactionAtomic(
@@ -145,6 +186,10 @@ describe('createStoreTransactionAtomic — FR-010 intent identity', () => {
       tenantWideScope,
     );
     expect(valuesOf(1)).toContain('tenant-1');
+    expect(tx.stock_movements.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-1', intent_id: INTENT },
+      select: { id: true },
+    });
   });
 });
 

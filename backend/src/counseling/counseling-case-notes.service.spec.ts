@@ -212,7 +212,12 @@ describe('counseling case notes (FR-001, FR-007)', () => {
       userId: ACTOR,
       action: 'READ',
       resourceType: 'CounselingCase',
-      changes: { scope: 'case_denied', operation: 'counseling.note.append' },
+      changes: {
+        scope: 'case_denied',
+        operation: 'counseling.note.append',
+        category: 'note',
+        purpose: 'counseling.note.write',
+      },
     });
     expect(JSON.stringify(audit.log.mock.calls)).not.toContain(BODY);
   });

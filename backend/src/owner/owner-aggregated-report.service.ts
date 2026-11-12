@@ -84,8 +84,8 @@ export class OwnerAggregatedReportService {
     // USD 10,000 published as 310,000) which the payload then stated with no
     // unit, so no client could render it correctly. Narrow the aggregate to
     // ONE denomination — the tenant's — and say which in the response, exactly
-    // as the sibling owner-analytics.service.ts already does. A NULL column is
-    // the schema default (KES), not USD; sameCurrencyWhere encodes that.
+    // as the sibling owner-analytics.service.ts already does. A NULL column
+    // matches no currency (feature 19 FR-009); sameCurrencyWhere is exact.
     const currency = await resolveTenantCurrency(this.prisma, tenantId);
     const totalsAgg = await this.prisma.invoices.aggregate({
       where: {

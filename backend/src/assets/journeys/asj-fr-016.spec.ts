@@ -174,6 +174,9 @@ const NOT_CUSTODY: Record<string, string> = {
   'AssetCategoriesController.deleteCategory': 'category metadata only (FK guard refuses in-use)',
   'MaintenanceRequestsController.create': 'maintenance_requests rows only; no asset or stock write',
   'MaintenanceRequestsController.update': 'maintenance_requests rows only; no asset or stock write',
+  // Feature 59 FR-006: inspected completion writes maintenance_completions,
+  // the request status and its audit fact only (maintenance-completion.helper.ts).
+  'MaintenanceRequestsController.complete': 'maintenance_completions + request status only; no asset or stock write',
   'MaintenanceFacilitiesController.create': 'facility register only',
   'MaintenanceFacilitiesController.update': 'facility register only',
   'FinanceProcurementController.createRequisition': 'purchase_requisitions only; no receipt or stock write',

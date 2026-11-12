@@ -27,7 +27,10 @@ describe('AssetsStoresController', () => {
     getStats: jest.fn().mockResolvedValue({ totalItems: 0 }),
     listItems: jest.fn().mockResolvedValue([]),
     getItem: jest.fn().mockResolvedValue({ id: 'i1' }),
-    updateItemQuantity: jest.fn().mockResolvedValue({ id: 'i1' }),
+    // FR-009/FR-011 (feature-59): the balance PATCH is retired and refused.
+    refuseBalanceOverwrite: jest.fn(() => {
+      throw new Error('STOCK.PROJECTION.READ_ONLY');
+    }),
     listTransactions: jest.fn().mockResolvedValue([]),
     createTransaction: jest.fn().mockResolvedValue({ id: 't1' }),
     listRequisitions: jest.fn().mockResolvedValue([]),
@@ -73,9 +76,12 @@ describe('AssetsStoresController', () => {
     expect(service.getItem).toHaveBeenCalledWith('user-1', 'i1');
   });
 
-  it('updateItem forwards id + current_quantity', async () => {
-    await controller.updateItem('i1', { current_quantity: 5 } as never, req);
-    expect(service.updateItemQuantity).toHaveBeenCalledWith('user-1', 'i1', 5);
+  it('updateItem refuses the balance overwrite without forwarding id or quantity', () => {
+    expect(() =>
+      controller.updateItem('i1', { current_quantity: 5 } as never),
+    ).toThrow('STOCK.PROJECTION.READ_ONLY');
+    expect(service.refuseBalanceOverwrite).toHaveBeenCalledTimes(1);
+    expect(service.refuseBalanceOverwrite).toHaveBeenCalledWith();
   });
 
   it('listTransactions forwards numeric limit (and the undefined-limit branch)', async () => {

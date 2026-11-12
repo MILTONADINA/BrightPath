@@ -54,7 +54,18 @@ describe('FR-009 stock projection backfill and reconciliation', () => {
 
     it('FR-009: exactly one backfill migration exists, timestamped after the ledger', () => {
       expect(file).toBeDefined();
-      expect(file!.slice(0, 14) > '20261110172217').toBe(true);
+      expect(
+        readdirSync(dir).filter((f) =>
+          f.endsWith('_stock_opening_balance_projection.sql'),
+        ),
+      ).toHaveLength(1);
+      // Stage-3 renumbered migrations (58b8f8663), so the ledger timestamp is
+      // read from its own file rather than pinned.
+      const ledger = readdirSync(dir).filter((f) =>
+        f.endsWith('_stock_ledger.sql'),
+      );
+      expect(ledger).toHaveLength(1);
+      expect(file!.slice(0, 14) > ledger[0].slice(0, 14)).toBe(true);
     });
 
     it('FR-009: writes OPENING_BALANCE receipts from current_quantity with a deterministic intent', () => {
@@ -206,7 +217,9 @@ describe('FR-009 stock projection backfill and reconciliation', () => {
       ).reconcileAll();
       expect(result.mismatches).toBe(1);
       const nullScope = queryRaw.mock.calls[1][0] as Prisma.Sql;
-      expect(nullScope.sql).toMatch(/i\.tenant_id = .*i\.organization_id IS NULL/s);
+      expect(nullScope.sql).toMatch(
+        /i\.tenant_id = .*i\.organization_id IS NULL/s,
+      );
       const leaf = queryRaw.mock.calls[2][0] as Prisma.Sql;
       expect(leaf.sql).toMatch(/i\.tenant_id = .*i\.organization_id = /s);
       expect(leaf.values).toEqual(expect.arrayContaining([TENANT, SCHOOL]));

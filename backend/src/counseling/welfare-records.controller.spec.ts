@@ -69,7 +69,11 @@ describe('WelfareRecordsController', () => {
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceType: 'WelfareRecord',
-        changes: { scope: 'list' },
+        changes: {
+          scope: 'list',
+          category: 'welfare',
+          purpose: 'counseling.welfare.read',
+        },
       }),
     );
   });
@@ -85,7 +89,11 @@ describe('WelfareRecordsController', () => {
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'CREATE',
-        changes: { scope: 'create' },
+        changes: {
+          scope: 'create',
+          category: 'welfare',
+          purpose: 'counseling.welfare.write',
+        },
       }),
     );
   });
@@ -103,7 +111,11 @@ describe('WelfareRecordsController', () => {
       expect.objectContaining({
         action: 'UPDATE',
         resourceId: 'w-1',
-        changes: { scope: 'status' },
+        changes: {
+          scope: 'status',
+          category: 'welfare',
+          purpose: 'counseling.welfare.write',
+        },
       }),
     );
   });

@@ -5,6 +5,11 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { prepareBulkImport } from './bulk-import-preflight.helper';
+import {
+  bindStaffV1ProfileSource,
+  STAFF_ACCOUNT_DATA_CLASS,
+  STAFF_FIELD_PROPERTIES,
+} from '../staff/staff-v1-data-class.helper';
 import type { BulkImportRequestDto } from './dto/bulk-import.dto';
 
 const tenantId = '11111111-1111-4111-8111-111111111111';
@@ -35,7 +40,20 @@ describe('bulk import preflight admission', () => {
     rows,
   });
 
+  // Feature 17 FR-017: these staff rows carry HR columns, admissible only
+  // under a signed profile whose staff data class admits them.
+  afterEach(() => bindStaffV1ProfileSource(null));
+
   beforeEach(() => {
+    bindStaffV1ProfileSource(() => ({
+      signed: true,
+      dataClasses: [
+        {
+          data_class: STAFF_ACCOUNT_DATA_CLASS,
+          admitted_fields: Object.keys(STAFF_FIELD_PROPERTIES),
+        },
+      ],
+    }));
     jest.resetAllMocks();
     findSchool.mockResolvedValue({ id: organizationId });
     findTenant.mockResolvedValue({ timezone: 'Africa/Nairobi' });

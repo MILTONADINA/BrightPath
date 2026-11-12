@@ -219,7 +219,12 @@ describe('US-10.1 BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimu
     expect(summaryBody).toEqual(noteBody);
     expect(h.audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
-        changes: { scope: 'case_denied', operation: 'counseling.case.read' },
+        changes: {
+          scope: 'case_denied',
+          operation: 'counseling.case.read',
+          category: 'case',
+          purpose: 'counseling.case.read',
+        },
       }),
     );
   });

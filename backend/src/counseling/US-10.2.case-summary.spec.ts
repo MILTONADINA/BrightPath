@@ -189,7 +189,12 @@ describe('US-10.2 case summary read', () => {
       userId: COUNSELLOR,
       action: 'READ',
       resourceType: 'CounselingCase',
-      changes: { scope: 'case.summary', operation: 'counseling.case.read' },
+      changes: {
+        scope: 'case.summary',
+        operation: 'counseling.case.read',
+        category: 'case',
+        purpose: 'counseling.case.read',
+      },
     });
     expect(audit.log).not.toHaveBeenCalled();
   });
@@ -202,7 +207,12 @@ describe('US-10.2 case summary read', () => {
       userId: COUNSELLOR,
       action: 'READ',
       resourceType: 'CounselingCase',
-      changes: { scope: 'case_denied', operation: 'counseling.case.read' },
+      changes: {
+        scope: 'case_denied',
+        operation: 'counseling.case.read',
+        category: 'case',
+        purpose: 'counseling.case.read',
+      },
     });
     expect(denied.audit.logAwait).not.toHaveBeenCalled();
 

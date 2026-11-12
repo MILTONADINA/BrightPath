@@ -191,7 +191,12 @@ describe('FR-003: the recipient sees only accepted disclosures addressed to them
       userId: RECIPIENT,
       action: 'READ',
       resourceType: 'CounselingDisclosure',
-      changes: { scope: 'disclosure_denied', operation: 'disclosure.received' },
+      changes: {
+        scope: 'disclosure_denied',
+        operation: 'disclosure.received',
+        category: 'disclosure',
+        purpose: 'counseling.disclose.receive',
+      },
     });
   });
 
@@ -211,7 +216,11 @@ describe('FR-003: the recipient sees only accepted disclosures addressed to them
       userId: RECIPIENT,
       action: 'READ',
       resourceType: 'CounselingDisclosure',
-      changes: { scope: 'disclosure.received.list' },
+      changes: {
+        scope: 'disclosure.received.list',
+        category: 'disclosure',
+        purpose: 'counseling.disclose.receive',
+      },
     });
   });
 

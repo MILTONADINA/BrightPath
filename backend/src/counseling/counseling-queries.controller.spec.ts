@@ -73,7 +73,11 @@ describe('CounselingQueriesController', () => {
       expect.objectContaining({
         action: 'READ',
         resourceType: 'CounselingSession',
-        changes: { scope: 'statistics' },
+        changes: {
+          scope: 'statistics',
+          category: 'statistics',
+          purpose: 'counseling.statistics.read',
+        },
       }),
     );
   });
@@ -96,7 +100,11 @@ describe('CounselingQueriesController', () => {
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceId: 'stu-1',
-        changes: { scope: 'student-history' },
+        changes: {
+          scope: 'student-history',
+          category: 'session',
+          purpose: 'counseling.session.read',
+        },
       }),
     );
   });
@@ -116,7 +124,11 @@ describe('CounselingQueriesController', () => {
       action: 'READ',
       resourceType: 'CounselingSession',
       resourceId: 'c-1',
-      changes: { scope: 'counselor-upcoming' },
+      changes: {
+        scope: 'counselor-upcoming',
+        category: 'session',
+        purpose: 'counseling.session.read',
+      },
     });
     expect(service.upcomingForCounselor).toHaveBeenCalledWith(
       't-1',

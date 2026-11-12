@@ -67,7 +67,11 @@ describe('CounselingController', () => {
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'CREATE',
-        changes: { scope: 'create' },
+        changes: {
+          scope: 'create',
+          category: 'session',
+          purpose: 'counseling.session.write',
+        },
       }),
     );
   });
@@ -99,7 +103,14 @@ describe('CounselingController', () => {
       limit: 25,
     });
     expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'READ', changes: { scope: 'list' } }),
+      expect.objectContaining({
+        action: 'READ',
+        changes: {
+          scope: 'list',
+          category: 'session',
+          purpose: 'counseling.session.read',
+        },
+      }),
     );
   });
 

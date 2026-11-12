@@ -272,7 +272,11 @@ describe('FR-007: the assignment predicate of the legacy session and welfare rou
       userId: 'user-1',
       action: 'READ',
       resourceType: 'CounselingSession',
-      changes: { scope: 'session_denied' },
+      changes: {
+        scope: 'session_denied',
+        category: 'session',
+        purpose: 'session.counselor_assignment',
+      },
     });
   });
 
@@ -287,8 +291,24 @@ describe('FR-007: the assignment predicate of the legacy session and welfare rou
       .requireWelfareInScope('tenant-1', SCOPE, 'user-1', 'welfare-1')
       .catch(() => undefined);
     expect(audit.log.mock.calls).toEqual([
-      [expect.objectContaining({ changes: { scope: 'welfare_denied' } })],
-      [expect.objectContaining({ changes: { scope: 'welfare_denied' } })],
+      [
+        expect.objectContaining({
+          changes: {
+            scope: 'welfare_denied',
+            category: 'welfare',
+            purpose: 'welfare.school_scope',
+          },
+        }),
+      ],
+      [
+        expect.objectContaining({
+          changes: {
+            scope: 'welfare_denied',
+            category: 'welfare',
+            purpose: 'welfare.school_scope',
+          },
+        }),
+      ],
     ]);
     expect(JSON.stringify(audit.log.mock.calls)).not.toContain('l-1');
   });

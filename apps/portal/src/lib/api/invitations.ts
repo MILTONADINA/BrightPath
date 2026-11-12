@@ -2,15 +2,11 @@
 
 import { backendApi } from "./backendApi";
 
-/**
- * Resend an invitation
+/*
+ * Feature 96 FR-009: the same-row resend is removed. Re-send is revoke plus a
+ * new invitation: use `reissueInvitation` / `revokeInvitation` from
+ * `./invitation-revoke`.
  */
-export async function resendInvitation(id: string): Promise<{ success: boolean; error?: string }> {
-  const { data } = await backendApi.post<{ success: boolean; error?: string }>(
-    `/invitations/${id}/resend`
-  );
-  return data;
-}
 
 /**
  * Cancel an invitation

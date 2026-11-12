@@ -1,14 +1,10 @@
-import { useState } from 'react';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import CancelIcon from '@mui/icons-material/Cancel';
 import MailIcon from '@mui/icons-material/Mail';
-import RefreshIcon from '@mui/icons-material/Refresh';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@/hooks/useToast';
-import { resendInvitation, cancelInvitation } from '@/lib/api/invitations';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
 import { fetchPendingInvitations } from '@/lib/api/staff';
 import {
   Table,
@@ -19,72 +15,35 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatDistanceToNow } from 'date-fns';
-import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { Box } from '@mui/material';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { InvitationActionDialog } from './invitation-actions/InvitationActionDialog';
+import { InvitationRowActions } from './invitation-actions/InvitationRowActions';
+import { InvitationStatusChip } from './invitation-actions/InvitationStatusChip';
+import {
+  canUseInvitationActions,
+  invitationDisplayStatus,
+} from './invitation-actions/invitation-actions-model';
+import {
+  STAFF_INVITATIONS_QUERY_KEY,
+  useInvitationActions,
+} from './invitation-actions/useInvitationActions';
 
 export function PendingInvitationsTab() {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [cancelConfirmation, setCancelConfirmation] = useState<{
-    open: boolean;
-    id: string | null;
-  }>({ open: false, id: null });
+  const { hasRole } = useAuth();
+  // Feature 96: Revoke / Re-issue are absent without the capability (deny by
+  // default); the server still decides every call.
+  const canAct = canUseInvitationActions(hasRole);
+  const actions = useInvitationActions();
 
   const invitationsQuery = useInfiniteQuery({
-    queryKey: ['staff-invitations'],
+    queryKey: STAFF_INVITATIONS_QUERY_KEY,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => fetchPendingInvitations(pageParam),
     getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,
   });
   const { isLoading, error, refetch } = invitationsQuery;
   const invitations = invitationsQuery.data?.pages.flatMap((page) => page.data);
-
-  const resendMutation = useMutation({
-    mutationFn: async (invitationId: string) => {
-      const result = await resendInvitation(invitationId);
-      if (!result.success) throw new Error(result.error);
-      return result;
-    },
-    onSuccess: () => {
-      toast({
-        title: 'Invitation Resent',
-        description: 'A new invitation link was sent. The previous link no longer works.',
-      });
-      void queryClient.invalidateQueries({ queryKey: ['staff-invitations'] });
-    },
-    onError: (error: unknown) => {
-      toast({
-        title: 'Error',
-        description:
-          (error instanceof Error ? error.message : String(error)) || 'Failed to resend invitation',
-        variant: 'destructive',
-      });
-    },
-  });
-
-  const cancelMutation = useMutation({
-    mutationFn: async (invitationId: string) => {
-      const result = await cancelInvitation(invitationId);
-      if (!result.success) throw new Error(result.error);
-      return result;
-    },
-    onSuccess: () => {
-      toast({
-        title: 'Invitation Cancelled',
-        description: 'The invitation has been cancelled',
-      });
-      void queryClient.invalidateQueries({ queryKey: ['staff-invitations'] });
-    },
-    onError: (error: unknown) => {
-      toast({
-        title: 'Error',
-        description:
-          (error instanceof Error ? error.message : String(error)) || 'Failed to cancel invitation',
-        variant: 'destructive',
-      });
-    },
-  });
 
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
@@ -113,6 +72,7 @@ export function PendingInvitationsTab() {
           </CardTitle>
         </CardHeader>
         <CardContent>
+          <Box ref={actions.fallbackRef} tabIndex={-1} sx={{ outline: 'none' }}>
           {isLoading ? (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               Loading invitations...
@@ -151,6 +111,7 @@ export function PendingInvitationsTab() {
                   <TableHead>Username</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Contact</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead>Expires</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
@@ -160,9 +121,11 @@ export function PendingInvitationsTab() {
                 {invitations.map((invite) => {
                   const expiresAt = new Date(invite.expires_at);
                   const isExpired = expiresAt < new Date();
+                  const status = invitationDisplayStatus(invite.status, invite.expires_at);
+                  const actionable = canAct && status === 'pending' && Boolean(invite.version);
 
                   return (
-                    <TableRow key={invite.id}>
+                    <TableRow key={invite.id} ref={actions.registerRow(invite.id)} tabIndex={-1}>
                       <TableCell sx={{ fontWeight: 500 }}>{invite.display_name}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                         {invite.username}
@@ -188,6 +151,9 @@ export function PendingInvitationsTab() {
                         </Box>
                       </TableCell>
                       <TableCell>
+                        <InvitationStatusChip status={status} />
+                      </TableCell>
+                      <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                           <Box
@@ -204,26 +170,15 @@ export function PendingInvitationsTab() {
                         {formatDistanceToNow(new Date(invite.created_at), { addSuffix: true })}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => resendMutation.mutate(invite.id)}
-                            disabled={resendMutation.isPending}
-                            aria-label="Resend invitation"
-                          >
-                            <RefreshIcon sx={{ height: 16, width: 16 }} />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setCancelConfirmation({ open: true, id: invite.id })}
-                            disabled={cancelMutation.isPending}
-                            aria-label="Cancel invitation"
-                          >
-                            <CancelIcon sx={{ height: 16, width: 16 }} />
-                          </Button>
-                        </Box>
+                        {actionable ? (
+                          <InvitationRowActions
+                            displayName={invite.display_name}
+                            disabled={actions.dialogProps.pending}
+                            onAction={(mode) =>
+                              actions.openAction(mode, { id: invite.id, version: invite.version })
+                            }
+                          />
+                        ) : null}
                       </TableCell>
                     </TableRow>
                   );
@@ -231,6 +186,7 @@ export function PendingInvitationsTab() {
               </TableBody>
             </Table>
           )}
+          </Box>
           {invitationsQuery.hasNextPage ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', pt: 2 }}>
               <Button
@@ -246,20 +202,7 @@ export function PendingInvitationsTab() {
         </CardContent>
       </Card>
 
-      <ConfirmationDialog
-        open={cancelConfirmation.open}
-        onOpenChange={(open) => setCancelConfirmation({ open, id: cancelConfirmation.id })}
-        title="Cancel Invitation"
-        description="Are you sure you want to cancel this invitation?"
-        confirmText="Cancel Invitation"
-        cancelText="Keep"
-        variant="destructive"
-        onConfirm={() => {
-          if (cancelConfirmation.id) {
-            cancelMutation.mutate(cancelConfirmation.id);
-          }
-        }}
-      />
+      <InvitationActionDialog {...actions.dialogProps} />
     </>
   );
 }

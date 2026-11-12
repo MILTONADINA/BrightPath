@@ -44,8 +44,17 @@ class ApiClient {
   }) =>
       _dio.get<T>(path, queryParameters: queryParameters);
 
-  Future<Response<T>> post<T>(String path, {dynamic data}) =>
-      _dio.post<T>(path, data: data);
+  /// [headers] carries per-request headers such as `Idempotency-Key`.
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) =>
+      _dio.post<T>(
+        path,
+        data: data,
+        options: headers == null ? null : Options(headers: headers),
+      );
 
   /// Executes the generated mobile contract through this client's configured
   /// Dio, preserving its auth interceptor, TLS policy, timeouts, and headers.

@@ -17,10 +17,15 @@ class CorrectWithReasonButton extends ConsumerWidget {
   final CorrectionTarget target;
   final ValueChanged<CorrectionOutcome>? onOutcome;
 
+  /// Domain adapter for this one record (for example one bound to a
+  /// learner); when null the per-aggregate provider answers.
+  final CorrectionSubmitter? submitter;
+
   const CorrectWithReasonButton({
     super.key,
     required this.target,
     this.onOutcome,
+    this.submitter,
   });
 
   @override
@@ -48,7 +53,8 @@ class CorrectWithReasonButton extends ConsumerWidget {
         final outcome = await showCorrectWithReasonSheet(
           context: context,
           target: target,
-          submitter: ref.read(correctionSubmitterProvider(target.aggregate)),
+          submitter: submitter ??
+              ref.read(correctionSubmitterProvider(target.aggregate)),
           admitted: stillAdmitted,
         );
         if (outcome != null) onOutcome?.call(outcome);

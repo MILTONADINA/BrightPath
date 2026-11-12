@@ -1,9 +1,22 @@
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiNotFoundResponse,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import {
   OfflinePreloadService,
   OfflinePreloadBundle,
 } from './offline-preload.service';
+import {
+  AdmittedEnvelopeSummary,
+  OFFLINE_PRELOAD_JOURNEY,
+  OfflineEnvelopeAdmissionHelper,
+} from './offline-envelope-admission.helper';
+import { TypedOfflinePreloadResponseDto } from './dto/typed-offline-envelope.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -19,7 +32,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 @Controller('offline')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OfflinePreloadController {
-  constructor(private readonly service: OfflinePreloadService) {}
+  constructor(
+    private readonly service: OfflinePreloadService,
+    private readonly envelopes: OfflineEnvelopeAdmissionHelper,
+  ) {}
 
   @Get('preload')
   @Roles(
@@ -34,9 +50,23 @@ export class OfflinePreloadController {
     UserRole.TEACHER,
   )
   @ApiOperation({
-    summary: 'Organization-scoped offline data bundle to seed IndexedDB',
+    summary: 'Organization-scoped offline bundle for an admitted offline envelope',
   })
-  preload(@Req() req: AuthenticatedRequest): Promise<OfflinePreloadBundle> {
-    return this.service.preload(req.user.sub);
+  @ApiOkResponse({ type: TypedOfflinePreloadResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiNotFoundResponse({
+    description: 'RELEASE.OPERATION.DISABLED: no admitted offline envelope (feature 39 FR-001)',
+  })
+  async preload(
+    @Req() req: AuthenticatedRequest,
+  ): Promise<OfflinePreloadBundle & { envelope: AdmittedEnvelopeSummary }> {
+    // FR-001: deny before any domain read unless a complete envelope is admitted.
+    const envelope = this.envelopes.requireAdmitted(
+      OFFLINE_PRELOAD_JOURNEY,
+      req.user.sub,
+      req.tenantId ?? req.user.tenant_id,
+    );
+    const bundle = await this.service.preload(req.user.sub);
+    return { ...bundle, envelope };
   }
 }

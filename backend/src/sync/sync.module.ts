@@ -12,6 +12,7 @@ import { TypedOperationIntakeController } from './typed-operation-intake.control
 import { TypedOperationIntakeService } from './typed-operation-intake.service';
 import { TypedOperationRegistry } from './typed-operation-intake.helper';
 import { ReleaseControlModule } from '../release-control/release-control.module';
+import { OfflineEnvelopeAdmissionHelper } from '../offline/offline-envelope-admission.helper';
 
 @Module({
   // ReleaseDisableStateService (emergency disable) feeds the PROFILE fact of
@@ -37,6 +38,7 @@ import { ReleaseControlModule } from '../release-control/release-control.module'
     SyncConflictReadService,
     TypedOperationRegistry,
     TypedOperationIntakeService,
+    OfflineEnvelopeAdmissionHelper,
     PrismaService,
   ],
   // Journey modules register their typed handlers into the (empty) registry.

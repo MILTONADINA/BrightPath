@@ -8849,3 +8849,71 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+// g1-ict-authority-tickets: append to backend/prisma/schema.prisma (schema "public").
+// Matches .git/p5-stage/g1-ict-authority-tickets/migration.sql. Prisma `?`
+// columns are nullable. Relations to tenants/organizations are expressed by
+// the composite SQL FKs; add back-relations on `tenants` only if the integrator
+// prefers relation fields (code uses scalar predicates only).
+
+model ict_support_tickets {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  requested_by              String    @db.Uuid
+  assigned_to               String?   @db.Uuid
+  title                     String
+  description               String?
+  category                  String    @db.VarChar(16)
+  priority                  String    @default("normal") @db.VarChar(16)
+  status                    String    @default("open") @db.VarChar(16)
+  escalation_class          String    @default("NONE") @db.VarChar(32)
+  resolution_note           String?
+  resolution_evidence_class String?   @db.VarChar(48)
+  resolution_evidence_ref   String?   @db.VarChar(128)
+  resolved_at               DateTime? @db.Timestamptz(6)
+  intent_id                 String    @db.Uuid
+  version                   Int       @default(1)
+  legacy_setting_id         String?   @db.Uuid
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime  @default(now()) @db.Timestamptz(6)
+
+  intents ict_support_ticket_intents[]
+
+  @@unique([id, tenant_id], map: "ict_support_tickets_id_tenant_key")
+  @@unique([tenant_id, intent_id], map: "ict_support_tickets_tenant_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc), id(sort: Desc)], map: "ict_support_tickets_keyset_idx")
+  @@index([tenant_id, requested_by, created_at(sort: Desc), id(sort: Desc)], map: "ict_support_tickets_requester_idx")
+  @@index([tenant_id, organization_id, status, priority], map: "ict_support_tickets_status_idx")
+  @@schema("public")
+}
+
+model ict_support_ticket_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation_id    String   @db.VarChar(64)
+  actor_id        String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  ticket_id       String   @db.Uuid
+  result_version  Int
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  ticket ict_support_tickets @relation(fields: [ticket_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction, map: "ict_support_ticket_intents_ticket_fk")
+
+  @@unique([tenant_id, intent_id], map: "ict_support_ticket_intents_tenant_intent_key")
+  @@index([tenant_id, ticket_id], map: "ict_support_ticket_intents_ticket_idx")
+  @@schema("public")
+}
+
+model ict_support_ticket_backfill_quarantine {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  source_setting_id String   @db.Uuid
+  reason            String   @db.VarChar(32)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([source_setting_id, reason], map: "ict_support_ticket_backfill_quarantine_key")
+  @@schema("public")
+}

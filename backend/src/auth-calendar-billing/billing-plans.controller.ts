@@ -41,7 +41,6 @@ export class BillingPlansController {
     UserRole.ADMIN,
     UserRole.OWNER,
     UserRole.ORG_ADMIN,
-    UserRole.PLATFORM_ADMIN,
   )
   @ApiOperation({ summary: 'Get the active plan instance for the tenant' })
   @ApiResponse({ status: 200, description: 'Active plan instance returned' })

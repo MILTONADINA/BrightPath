@@ -46,12 +46,16 @@ export function useTenantIsolationAuditSearch(scope: AuditSearchScope) {
     retry: false,
   });
 
+  // New filters mean a new export intent: reusing an intent id with a
+  // different body is refused by the backend, so every retry would fail.
   const apply = useCallback(() => {
+    intentRef.current = null;
     setApplied({ ...draft });
     setCursors([null]);
   }, [draft]);
 
   const clear = useCallback(() => {
+    intentRef.current = null;
     setDraft({});
     setApplied({});
     setCursors([null]);

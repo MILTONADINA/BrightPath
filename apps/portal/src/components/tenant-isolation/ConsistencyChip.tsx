@@ -57,12 +57,13 @@ function pageSpec(consistency: PageConsistency, asOf?: string | null, cap?: numb
   return { text: 'Live view', icon: <AutorenewIcon fontSize="small" />, color: 'info' };
 }
 
-/** Report state priority: a qualifying state always outranks LIVE/SNAPSHOT. */
-const QUALIFYING: readonly ReportStateLabel[] = ['TIMED_OUT', 'SCOPE_CHANGED', 'SOURCE_CHANGED', 'ESTIMATE', 'CAPPED', 'EMPTY'];
-
+/**
+ * The server's `label` is already the highest-precedence state
+ * (report-consistency.helper.ts PRECEDENCE) and `statement` describes that
+ * label, so the chip follows `label` and never re-ranks `labels`.
+ */
 function reportSpec(consistency: ReportConsistency, cap?: number | null): ChipSpec {
-  const present = new Set<ReportStateLabel>([consistency.label, ...(consistency.labels ?? [])]);
-  const label = QUALIFYING.find((l) => present.has(l)) ?? consistency.label;
+  const label: ReportStateLabel = consistency.label;
   switch (label) {
     case 'ESTIMATE':
     case 'CAPPED':

@@ -2,6 +2,7 @@ import {
   CONTROL_PLANE_AUDIT_RESOURCE_TYPES,
   searchTenantIsolationAudit,
   type AuditFact,
+  type AuditSearchFilters,
 } from '../tenant-isolation-audit';
 
 /**
@@ -64,20 +65,21 @@ function toEntry(fact: AuditFact): ControlPlaneAuditLogEntry {
   };
 }
 
+export function toControlPlaneAuditFilters(filters: ControlPlaneAuditLogFilters): AuditSearchFilters {
+  return {
+    action: filters.action,
+    entity_type: filters.entity_type,
+    tenant_id: filters.tenant_id,
+    actor_id: filters.user_id,
+    created_from: toIsoOrUndefined(filters.dateFrom),
+    created_to: toIsoOrUndefined(filters.dateTo),
+  };
+}
+
 export async function fetchControlPlaneAuditPage(
   filters: ControlPlaneAuditLogFilters,
 ): Promise<ControlPlaneAuditLogEntry[]> {
-  const page = await searchTenantIsolationAudit(
-    {
-      action: filters.action,
-      entity_type: filters.entity_type,
-      tenant_id: filters.tenant_id,
-      actor_id: filters.user_id,
-      created_from: toIsoOrUndefined(filters.dateFrom),
-      created_to: toIsoOrUndefined(filters.dateTo),
-    },
-    { limit: 100 },
-  );
+  const page = await searchTenantIsolationAudit(toControlPlaneAuditFilters(filters), { limit: 100 });
   return page.data.map(toEntry);
 }
 

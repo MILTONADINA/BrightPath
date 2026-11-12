@@ -4,6 +4,7 @@ import {
   OPERATOR_DENIED_ROUTES,
   OPERATOR_KEPT_ROUTES,
   PLATFORM_OPERATOR_ROUTE_DECISIONS,
+  type OperatorRouteDecision,
 } from './platform-operator-content-routes';
 import { AdminController } from '../admin/admin.controller';
 import { AdminCostMetricsController } from '../admin/admin-cost-metrics.controller';
@@ -60,6 +61,9 @@ import { SearchController } from '../search/search.controller';
 import { SettingsAdminController } from '../settings/settings-admin.controller';
 import { SettingsSystemController } from '../settings/settings-system.controller';
 import { SubscriptionPaymentInitiationController } from '../finance/subscription-payment-initiation.controller';
+import { SyncConflictReadController } from '../sync/sync-conflict-read.controller';
+import { SyncController } from '../sync/sync.controller';
+import { SyncRecordController } from '../sync/sync-record.controller';
 
 /**
  * FR-002 (BP-AUDIT-SEARCH-001, LB-06-F09, SC-004): the platform operator is
@@ -126,6 +130,9 @@ const CONTROLLERS: ControllerClass[] = [
   SettingsAdminController,
   SettingsSystemController,
   SubscriptionPaymentInitiationController,
+  SyncConflictReadController,
+  SyncController,
+  SyncRecordController,
 ];
 
 const reflector = new Reflector();
@@ -164,7 +171,11 @@ describe('FR-002 operator is denied every school-content operation', () => {
     }
   });
 
-  it.each(OPERATOR_DENIED_ROUTES.map((d) => [`${d.route} (${d.class})`, d]))(
+  it.each(
+    OPERATOR_DENIED_ROUTES.map(
+      (d): [string, OperatorRouteDecision] => [`${d.route} (${d.class})`, d],
+    ),
+  )(
     'FR-002: %s does not admit platform_admin',
     (_label, d) => {
       const roles = routeRoles(d.controller, d.handler);
@@ -174,7 +185,9 @@ describe('FR-002 operator is denied every school-content operation', () => {
     },
   );
 
-  it.each(OPERATOR_KEPT_ROUTES.map((d) => [d.route, d]))(
+  it.each(
+    OPERATOR_KEPT_ROUTES.map((d): [string, OperatorRouteDecision] => [d.route, d]),
+  )(
     'FR-002: control-plane route %s still admits platform_admin',
     (_label, d) => {
       expect(routeRoles(d.controller, d.handler)).toContain(

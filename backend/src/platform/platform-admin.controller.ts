@@ -44,14 +44,14 @@ export class PlatformAdminController {
 
   @Get('support-tickets')
   @ApiOperation({ summary: 'List support tickets' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getSupportTickets(@Query() query: SupportTicketsQueryDto) {
     return this.platformService.getSupportTickets(query);
   }
 
   @Patch('support-tickets/:id')
   @ApiOperation({ summary: 'Update a support ticket' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   updateSupportTicket(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,

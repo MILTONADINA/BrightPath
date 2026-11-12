@@ -10,6 +10,7 @@ const mockFetchPlatformAuditLogsFiltered = vi.fn();
 const mockFetchAuditLogUniqueActions = vi.fn();
 const mockFetchAuditLogUniqueEntityTypes = vi.fn();
 const mockDownloadBlob = vi.fn();
+const mockExportAuditSnapshot = vi.fn();
 
 vi.mock('@/lib/api/platform', () => ({
   fetchPlatformAuditLogsFiltered: (...args: unknown[]) => mockFetchPlatformAuditLogsFiltered(...args),
@@ -19,6 +20,14 @@ vi.mock('@/lib/api/platform', () => ({
 
 vi.mock('@/lib/utils/download', () => ({
   downloadBlob: (...args: unknown[]) => mockDownloadBlob(...args),
+}));
+
+vi.mock('@/lib/tenant-isolation/audit-snapshot-export', () => ({
+  exportAuditSnapshot: (...args: unknown[]) => mockExportAuditSnapshot(...args),
+}));
+
+vi.mock('@/lib/api/platform/control-plane-audit', () => ({
+  toControlPlaneAuditFilters: (filters: unknown) => filters,
 }));
 
 vi.mock('sonner', () => ({
@@ -193,7 +202,10 @@ describe('usePlatformAuditLogs', () => {
     expect(result.current.selectedLog).toEqual(sampleLogs[0]);
   });
 
-  it('handleExport downloads a CSV blob and shows success toast', async () => {
+  // Feature 37 FR-009: the export is built from one bound snapshot, never
+  // from the loaded live page.
+  it('handleExport exports one snapshot and reports its cohort size', async () => {
+    mockExportAuditSnapshot.mockResolvedValue({ id: 'snap-1', scope_kind: 'PLATFORM_CONTROL_PLANE', as_of: '2026-11-01T10:00:00Z', expires_at: '2026-11-01T10:15:00Z', cohort_count: 2 });
     const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
@@ -201,11 +213,8 @@ describe('usePlatformAuditLogs', () => {
       await result.current.handleExport();
     });
 
-    expect(mockDownloadBlob).toHaveBeenCalledWith(
-      expect.any(Blob),
-      expect.stringMatching(/^audit-logs-\d{4}-\d{2}-\d{2}\.csv$/)
-    );
-    expect(toast.success).toHaveBeenCalledWith('Audit logs exported successfully');
+    expect(mockExportAuditSnapshot).toHaveBeenCalledWith(expect.any(Object), expect.any(String), 'audit-logs');
+    expect(toast.success).toHaveBeenCalledWith('Exported 2 control-plane record(s) from one snapshot');
   });
 
   // R120-21 — INV-TRUTH-001: the hook dropped the query's rejection on the floor,
@@ -222,11 +231,11 @@ describe('usePlatformAuditLogs', () => {
     expect(typeof result.current.refetchLogs).toBe('function');
   });
 
-  it('refuses to export a header-only CSV when the logs never loaded', async () => {
-    mockFetchPlatformAuditLogsFiltered.mockRejectedValue(new Error('503'));
-
+  it('an expired snapshot exports nothing and says so', async () => {
+    const { TenantIsolationRequestError } = await import('@/lib/api/tenant-isolation-errors');
+    mockExportAuditSnapshot.mockRejectedValue(new TenantIsolationRequestError({ kind: 'SNAPSHOT_EXPIRED', code: 'PAGE.SNAPSHOT.EXPIRED', retryAfterSeconds: null }));
     const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
-    await waitFor(() => expect(result.current.isLogsError).toBe(true));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     await act(async () => {
       await result.current.handleExport();
@@ -234,13 +243,11 @@ describe('usePlatformAuditLogs', () => {
 
     expect(mockDownloadBlob).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledWith('Audit logs are not loaded \u2014 nothing to export');
+    expect(toast.error).toHaveBeenCalledWith('The snapshot expired before every page was read; nothing was exported. Export again.');
   });
 
   it('handleExport shows error toast when export fails', async () => {
-    mockDownloadBlob.mockImplementationOnce(() => {
-      throw new Error('Blob error');
-    });
+    mockExportAuditSnapshot.mockRejectedValueOnce(new Error('Blob error'));
 
     const { result } = renderHook(() => usePlatformAuditLogs(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));

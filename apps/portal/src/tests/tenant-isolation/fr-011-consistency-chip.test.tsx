@@ -27,12 +27,12 @@ describe('FR-011 consistency chip and cohort totals', () => {
   });
 
   it('FR-011: capped and estimate are "not complete"', () => {
-    expect(consistencyChipText({ kind: 'report', consistency: report('CAPPED', ['LIVE', 'CAPPED']) })).toBe('First 100 of an estimated cohort - not complete');
+    expect(consistencyChipText({ kind: 'report', consistency: report('CAPPED', ['CAPPED', 'LIVE']) })).toBe('First 100 of an estimated cohort - not complete');
     expect(consistencyChipText({ kind: 'report', consistency: report('ESTIMATE') })).toBe('First 100 of an estimated cohort - not complete');
   });
 
-  it('FR-011: a qualifying state outranks the live label', () => {
-    expect(consistencyChipText({ kind: 'report', consistency: report('LIVE', ['LIVE', 'SCOPE_CHANGED']) })).toBe('server statement for SCOPE_CHANGED');
+  it('FR-011: the chip follows the server label and shows its statement for unworded states', () => {
+    expect(consistencyChipText({ kind: 'report', consistency: report('SCOPE_CHANGED', ['SCOPE_CHANGED', 'LIVE']) })).toBe('server statement for SCOPE_CHANGED');
     expect(consistencyChipText({ kind: 'report', consistency: report('TIMED_OUT') })).toBe('server statement for TIMED_OUT');
     expect(consistencyChipText({ kind: 'report', consistency: report('SOURCE_CHANGED') })).toBe('server statement for SOURCE_CHANGED');
   });

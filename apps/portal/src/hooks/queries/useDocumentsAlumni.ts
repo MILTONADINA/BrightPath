@@ -6,7 +6,6 @@ import {
   fetchAlumni,
   fetchAlumniById,
   addAlumniEmployment,
-  recordAlumniDonation,
   fetchAlumniDonations,
   getAlumniDonationStats,
   createAlumniEvent,
@@ -151,33 +150,6 @@ export function useAddAlumniEmployment() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: alumniKeys.all });
-    },
-  });
-}
-
-export function useRecordAlumniDonation() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-  return useMutation({
-    mutationFn: async (donation: Parameters<typeof recordAlumniDonation>[0]) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
-      await requirePermission(profile.id, 'create', 'alumni_donations');
-      const result = await recordAlumniDonation(donation);
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: 'alumni_donation.recorded',
-        entityType: 'alumni_donation',
-        entityId: result?.id,
-        details: { alumniId: donation.alumni_id, amount: donation.amount },
-      });
-      return result;
-    },
-    onSuccess: () => {
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: alumniKeys.donations({}) }),
-        queryClient.invalidateQueries({ queryKey: [...alumniKeys.all, 'donation-stats'] }),
-      ]);
     },
   });
 }

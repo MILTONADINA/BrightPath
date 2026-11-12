@@ -3,7 +3,6 @@
 
 import { backendApi } from './backendApi';
 import { mapAlumniRows, mapAlumnusRow, type Alumni } from './alumni-mapper';
-import { toExactMoneyString } from '@/lib/exact-money';
 import { fetchCompleteAlumniCollection } from './alumni-pagination';
 
 // ---- Types ----
@@ -30,13 +29,9 @@ export interface AlumniDonation {
   id: string;
   tenant_id: string;
   alumni_id: string;
-  /**
-   * INV-MONEY-002: alumni_contributions.amount is `@db.Decimal(12,2)`, so it
-   * is a STRING on the wire in both directions — Prisma serialises it as one,
-   * and CreateContributionDto.amount is `@IsExactMoney` and rejects a JSON
-   * number outright. Keep the donor's typed text; never round-trip a float.
-   */
-  amount: string;
+  // Feature 44 FR-002: the typed `amount`, `receipt_number` and anonymity
+  // columns are retired (archived server-side). A legacy row is unverified
+  // money and is never shown or summed as an amount.
   currency: string;
   donation_type: 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
   purpose?: string | null;
@@ -44,7 +39,6 @@ export interface AlumniDonation {
   payment_reference?: string | null;
   donation_date: string;
   is_anonymous: boolean;
-  receipt_number?: string | null;
   thank_you_sent: boolean;
   created_at: string;
 }
@@ -152,40 +146,11 @@ export async function updateAlumniEmployment(
 // Donations
 // ============================================
 
-export async function recordAlumniDonation(
-  input: Omit<
-    AlumniDonation,
-    'id' | 'tenant_id' | 'created_at' | 'thank_you_sent'
-  >
-): Promise<AlumniDonation> {
-  // The backend has no POST /alumni/donations; the registered create route is
-  // POST /alumni/:alumniId/contributions (alumni-contributions.controller.ts).
-  // The alumnus the donation belongs to comes from the path; tenant_id is
-  // derived from the JWT. The body must match CreateContributionDto exactly
-  // (whitelist + forbidNonWhitelisted): contribution_type, description,
-  // amount, contribution_date, currency, purpose, payment_method.
-  const { alumni_id: alumniId } = input;
-  if (!alumniId) {
-    throw new Error('recordAlumniDonation requires an alumni_id');
-  }
-  const body = {
-    contribution_type: input.donation_type,
-    description: input.purpose?.trim() ? input.purpose : `${input.donation_type} donation`,
-    // The exactness gate for this route: an amount that cannot be sent
-    // exactly throws here instead of arriving as a rounded ledger entry.
-    amount: toExactMoneyString(input.amount, 'amount'),
-    contribution_date: input.donation_date,
-    currency: input.currency,
-    purpose: input.purpose ?? undefined,
-    payment_method: input.payment_method ?? undefined,
-  };
-  const { data } = await backendApi.post<AlumniDonation>(`/alumni/${alumniId}/contributions`, body);
-  return data;
-}
-
-export async function markThankYouSent(donationId: string): Promise<void> {
-  await backendApi.post(`/alumni/donations/${donationId}/thank-you`);
-}
+// recordAlumniDonation (typed amount -> POST /alumni/:alumniId/contributions)
+// and markThankYouSent (POST /alumni/donations/:id/thank-you) were removed:
+// the backend refuses both with 422 (feature 44 FR-005; acknowledgment is
+// feature 48). Money enters only through a finance settlement link
+// (AttachSettlementDialog); goods and service through OfferContributionDialog.
 
 export async function fetchAlumniDonations(
   params: {

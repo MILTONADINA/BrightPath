@@ -8,7 +8,6 @@ import { useState } from 'react';
 
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import FavoriteIcon from "@mui/icons-material/Favorite";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WorkIcon from "@mui/icons-material/Work";
@@ -17,23 +16,22 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     useAlumni,
-    useAlumniDonations,
     useAlumniDonationStats,
     useAlumniEvents,
     useAlumniStatistics,
 } from '@/hooks/queries/useDocumentsAlumni';
 import Box from "@mui/material/Box";
 import { AlumniDirectory, DonationsTable, AlumniEvents, CareerNetworkList } from './AlumniTabContent';
-import { RecordDonationDialog, CreateAlumniEventDialog } from './AlumniDialogs';
+import { CreateAlumniEventDialog } from './AlumniDialogs';
+import { LedgerDonationTotal } from './contributions/LedgerDonationTotal';
 import { selectCareerNetwork } from '@/lib/api/alumni-mapper';
 
 export function AlumniDashboardPage() {
-    const [donationDialogOpen, setDonationDialogOpen] = useState(false);
     const [eventDialogOpen, setEventDialogOpen] = useState(false);
 
     const { data: alumni } = useAlumni({});
-    const { data: donations } = useAlumniDonations({});
-    const { data: donationStats } = useAlumniDonationStats(new Date().getFullYear());
+    // Ledger-derived, per-currency totals only (feature 44, US-44.3, SC-003).
+    const { data: donationStats, isLoading: donationStatsLoading, isError: donationStatsError } = useAlumniDonationStats(new Date().getFullYear());
     const { data: events } = useAlumniEvents({ isPublished: true });
     const { data: stats } = useAlumniStatistics();
 
@@ -54,10 +52,6 @@ export function AlumniDashboardPage() {
                     <Button variant="outline" onClick={() => setEventDialogOpen(true)}>
                         <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         Create Event
-                    </Button>
-                    <Button onClick={() => setDonationDialogOpen(true)}>
-                        <FavoriteIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                        Record Donation
                     </Button>
                 </Box>
             </Box>
@@ -92,12 +86,11 @@ export function AlumniDashboardPage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                            KES {(donationStats?.totalAmount || 0).toLocaleString()}
-                        </Box>
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            {donationStats?.totalDonations || 0} donations this year
-                        </Box>
+                        {/* Was "KES {totalAmount}" from the typed alumni amounts. Totals
+                            now come only from finance settlements, per currency,
+                            and unproved claims are reported as text. Money is
+                            recorded by linking a settlement on a contribution row. */}
+                        <LedgerDonationTotal stats={donationStats} isLoading={donationStatsLoading} isError={donationStatsError} />
                     </CardContent>
                 </Card>
 
@@ -151,7 +144,7 @@ export function AlumniDashboardPage() {
                 </TabsContent>
 
                 <TabsContent value="donations">
-                    <DonationsTable donations={donations || []} />
+                    <DonationsTable />
                 </TabsContent>
 
                 <TabsContent value="events">
@@ -163,7 +156,6 @@ export function AlumniDashboardPage() {
                 </TabsContent>
             </Tabs>
 
-            <RecordDonationDialog open={donationDialogOpen} onOpenChange={setDonationDialogOpen} />
             <CreateAlumniEventDialog open={eventDialogOpen} onOpenChange={setEventDialogOpen} />
         </Box>
     );

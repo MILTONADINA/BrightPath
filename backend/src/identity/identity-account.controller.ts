@@ -26,7 +26,6 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import {
   IdentityAccountStatusTransitionDto,
   IdentityAuthorityTransitionDto,
-  IdentityContactChangeDto,
   IdentityContextDto,
   IdentityContextListDto,
   IdentityContextSelectDto,
@@ -64,18 +63,8 @@ export class IdentityAccountController {
     return this.account.bind(req, body);
   }
 
-  @Post('contact-changes')
-  @HttpCode(HttpStatus.ACCEPTED)
-  @SkipRoles() // Self-scoped: the principal changes only its own contact.
-  @ApiOperation({
-    summary: 'Change a login or notice contact (US-21.4; disabled, FR-027)',
-  })
-  changeContact(
-    @Body() body: IdentityContactChangeDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    return this.account.changeContact(req, body);
-  }
+  // US-21.4 contact-change routes live in identity-contact-change.controller.ts
+  // (POST identity/contact-changes and its proof steps), behind the same gate.
 
   @Post('accounts/:id/status')
   @HttpCode(HttpStatus.OK)

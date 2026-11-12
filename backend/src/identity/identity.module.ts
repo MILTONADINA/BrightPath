@@ -2,6 +2,17 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { IdentityAccountController } from './identity-account.controller';
 import { IdentityAccountService } from './identity-account.service';
+import { IdentityContactChangeController } from './identity-contact-change.controller';
+import { IdentityContactChangeOperatorController } from './identity-contact-change-operator.controller';
+import { IdentityContactChangeService } from './identity-contact-change.service';
+import {
+  ContactChangeGate,
+  ContactChangeOperatorGate,
+} from './identity-contact-change.guard';
+import {
+  CONTACT_CHANGE_PORTS,
+  UNCONFIGURED_CONTACT_CHANGE_PORTS,
+} from './identity-contact-change.ports';
 import { IdentityInvitationsController } from './identity-invitations.controller';
 import { IdentityInvitationsService } from './identity-invitations.service';
 import {
@@ -20,6 +31,8 @@ import { LearnerRelationshipsService } from './learner-relationships.service';
   imports: [PrismaModule],
   controllers: [
     IdentityAccountController,
+    IdentityContactChangeController,
+    IdentityContactChangeOperatorController,
     IdentityInvitationsController,
     LearnerRelationshipsController,
   ],
@@ -29,6 +42,11 @@ import { LearnerRelationshipsService } from './learner-relationships.service';
     LearnerRelationshipsService,
     InvitationIssueGate,
     InvitationRevokeGate,
+    IdentityContactChangeService,
+    ContactChangeGate,
+    ContactChangeOperatorGate,
+    // Production binds the unconfigured ports: no live provider or keys.
+    { provide: CONTACT_CHANGE_PORTS, useValue: UNCONFIGURED_CONTACT_CHANGE_PORTS },
   ],
 })
 export class IdentityModule {}

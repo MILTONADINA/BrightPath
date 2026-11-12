@@ -172,3 +172,113 @@ JOIN public.learner_relationships AS lr
 ON CONFLICT DO NOTHING;
 
 COMMIT;
+
+-- ===== Part B =====
+--
+-- Feature 21 (features/feature-21-identity-relationships.md) US-21.4, FR-014,
+-- FR-027: change one login or notice contact only after proof of old and new
+-- authority.
+--
+-- 1. identity_contact_changes: one row per change ceremony. The new contact
+--    is stored ONLY as a keyed digest (never plaintext, never an identity
+--    key); each single-use code only as a keyed digest, erased on use. One
+--    OPEN change per principal (partial unique index); ZERO_OR_ONE by
+--    (tenant, principal, intent_id). A completed row must carry both proof
+--    references. Operator-assisted evidence (LB-06-F08) is stored only as an
+--    opaque call-back reference plus actor ids.
+-- 2. identity_contact_change_code_issues: append-only issue log for the
+--    AUTH-CEREMONY-LIFETIMES verification budget (BFF_VERIFICATION_LIMIT per
+--    BFF_VERIFICATION_WINDOW_SECONDS, enforced by the backend from config).
+--
+-- Account-level records: scoped by tenant_id and principal_id; there is no
+-- leaf-school column because a principal's sign-in/notice contact is not one
+-- school's record (recorded as an open question in the stage notes).
+-- Reachable only through the NestJS service role: RLS on, anon/authenticated
+-- denied directly. Reversible: DROP both tables (no existing data touched).
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.identity_contact_changes (
+  id                     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id              uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  principal_id           uuid NOT NULL,
+  channel                text NOT NULL CHECK (channel IN ('email', 'phone')),
+  new_contact_digest     text NOT NULL CHECK (new_contact_digest ~ '^[0-9a-f]{64}$'),
+  request_digest         text NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
+  intent_id              uuid NOT NULL,
+  old_proof_method       text NOT NULL CHECK (old_proof_method IN ('code', 'operator_assisted')),
+  old_code_hash          text CHECK (old_code_hash IS NULL OR old_code_hash ~ '^[0-9a-f]{64}$'),
+  old_code_attempts      integer NOT NULL DEFAULT 0 CHECK (old_code_attempts >= 0),
+  new_code_hash          text CHECK (new_code_hash IS NULL OR new_code_hash ~ '^[0-9a-f]{64}$'),
+  new_code_attempts      integer NOT NULL DEFAULT 0 CHECK (new_code_attempts >= 0),
+  proof_old_ref          text CHECK (proof_old_ref IS NULL OR char_length(proof_old_ref) BETWEEN 1 AND 128),
+  proof_new_ref          text CHECK (proof_new_ref IS NULL OR char_length(proof_new_ref) BETWEEN 1 AND 128),
+  old_proven_at          timestamptz,
+  new_proven_at          timestamptz,
+  operator_id            uuid,
+  operator_callback_ref  text CHECK (operator_callback_ref IS NULL OR char_length(operator_callback_ref) BETWEEN 1 AND 128),
+  operator_recorded_at   timestamptz,
+  second_admin_id        uuid,
+  second_admin_absent    boolean,
+  state                  text NOT NULL CHECK (
+    state IN ('open', 'old_proven', 'new_proven', 'completed', 'disputed', 'cancelled', 'expired')
+  ),
+  cancel_reason          text CHECK (cancel_reason IS NULL OR cancel_reason IN ('principal_cancelled', 'attempts_spent')),
+  expires_at             timestamptz NOT NULL,
+  completed_at           timestamptz,
+  cancelled_at           timestamptz,
+  version                integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+  created_at             timestamptz NOT NULL DEFAULT now(),
+  updated_at             timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT identity_contact_changes_intent_key UNIQUE (tenant_id, principal_id, intent_id),
+  -- Completion requires both proofs and the completion instant.
+  CONSTRAINT identity_contact_changes_completed_chk CHECK (
+    state <> 'completed'
+    OR (completed_at IS NOT NULL AND proof_old_ref IS NOT NULL AND proof_new_ref IS NOT NULL)
+  ),
+  -- Past the old leg, the old proof is recorded.
+  CONSTRAINT identity_contact_changes_old_proof_chk CHECK (
+    state NOT IN ('old_proven', 'new_proven', 'completed', 'disputed')
+    OR proof_old_ref IS NOT NULL
+  ),
+  -- Operator evidence (LB-06-F08): never self-assisted; the confirmer is a
+  -- different administrator, or the absence of one is recorded.
+  CONSTRAINT identity_contact_changes_operator_chk CHECK (
+    (operator_id IS NULL OR operator_id <> principal_id)
+    AND (second_admin_id IS NULL OR (second_admin_id <> principal_id AND second_admin_id <> operator_id))
+    AND (operator_id IS NULL) = (operator_callback_ref IS NULL)
+    AND (old_proof_method = 'operator_assisted' OR operator_id IS NULL)
+  )
+);
+
+-- One OPEN change per principal; settled history stays.
+CREATE UNIQUE INDEX IF NOT EXISTS identity_contact_changes_one_open_idx
+  ON public.identity_contact_changes (tenant_id, principal_id)
+  WHERE state IN ('open', 'old_proven', 'new_proven');
+
+CREATE INDEX IF NOT EXISTS identity_contact_changes_principal_idx
+  ON public.identity_contact_changes (tenant_id, principal_id, state);
+
+ALTER TABLE public.identity_contact_changes ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS identity_contact_changes_deny_direct ON public.identity_contact_changes;
+CREATE POLICY identity_contact_changes_deny_direct ON public.identity_contact_changes
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+CREATE TABLE IF NOT EXISTS public.identity_contact_change_code_issues (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id     uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  principal_id  uuid NOT NULL,
+  change_id     uuid NOT NULL REFERENCES public.identity_contact_changes(id) ON DELETE CASCADE,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS identity_contact_change_code_issues_budget_idx
+  ON public.identity_contact_change_code_issues (tenant_id, principal_id, created_at);
+
+ALTER TABLE public.identity_contact_change_code_issues ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS identity_contact_change_code_issues_deny_direct ON public.identity_contact_change_code_issues;
+CREATE POLICY identity_contact_change_code_issues_deny_direct ON public.identity_contact_change_code_issues
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+COMMIT;

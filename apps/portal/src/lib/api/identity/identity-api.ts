@@ -12,8 +12,11 @@
  */
 import { backendApi } from "@/lib/api/backendApi";
 import type {
+  IdentityContactChange,
   IdentityContactChangeBody,
-  IdentityContactChangeResult,
+  IdentityContactChangeCurrent,
+  IdentityContactChangeProveNewBody,
+  IdentityContactChangeProveOldBody,
   IdentityContext,
   IdentityContextList,
   IdentityContextSelectBody,
@@ -110,15 +113,70 @@ export function selectIdentityContext(body: IdentityContextSelectBody): Promise<
   );
 }
 
+/** US-21.4: open one contact change; a lost answer retries the SAME intent. */
 export function requestIdentityContactChange(
   body: IdentityContactChangeBody,
-): Promise<IdentityContactChangeResult> {
+): Promise<IdentityContactChange> {
   return call(
     (headers) =>
-      backendApi.post<IdentityContactChangeResult>("/identity/contact-changes", body, {
+      backendApi.post<IdentityContactChange>("/identity/contact-changes", body, {
         headers,
       }),
     body.intent_id,
+  );
+}
+
+/** The caller's one open change, or null. Read fresh; never cached offline. */
+export function getCurrentIdentityContactChange(): Promise<IdentityContactChangeCurrent> {
+  return call((headers) =>
+    backendApi.get<IdentityContactChangeCurrent>("/identity/contact-changes/current", {
+      headers,
+    }),
+  );
+}
+
+function contactChangePath(changeId: string, step: string): string {
+  return `/identity/contact-changes/${encodeURIComponent(changeId)}/${step}`;
+}
+
+export function proveOldIdentityContact(
+  changeId: string,
+  body: IdentityContactChangeProveOldBody,
+  intentId: string,
+): Promise<IdentityContactChange> {
+  return call(
+    (headers) =>
+      backendApi.post<IdentityContactChange>(contactChangePath(changeId, "prove-old"), body, {
+        headers,
+      }),
+    intentId,
+  );
+}
+
+export function proveNewIdentityContact(
+  changeId: string,
+  body: IdentityContactChangeProveNewBody,
+  intentId: string,
+): Promise<IdentityContactChange> {
+  return call(
+    (headers) =>
+      backendApi.post<IdentityContactChange>(contactChangePath(changeId, "prove-new"), body, {
+        headers,
+      }),
+    intentId,
+  );
+}
+
+export function cancelIdentityContactChange(
+  changeId: string,
+  intentId: string,
+): Promise<IdentityContactChange> {
+  return call(
+    (headers) =>
+      backendApi.post<IdentityContactChange>(contactChangePath(changeId, "cancel"), {}, {
+        headers,
+      }),
+    intentId,
   );
 }
 

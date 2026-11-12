@@ -15,6 +15,7 @@ export type IdentityOutcomeKind =
   | "unavailable" // release authority or identity configuration unavailable
   | "quota" // invitation quota or rate limit reached
   | "not_issued" // FR-020 non-revealing issue conflict
+  | "proof_refused" // US-21.4 neutral code/contact refusal (never says which)
   | "conflict" // stale version (compare-and-set) or concurrent change
   | "reauth" // fresh sign-in needed before an authority-changing action
   | "invalid" // input rejected by the server
@@ -46,15 +47,23 @@ const DENIED_CODES = new Set([
 ]);
 
 const UNAVAILABLE_CODES = new Set([
+  "IDENTITY.CONTACT_CHANGE.UNAVAILABLE",
   "RELEASE_AUTHORITY_UNAVAILABLE",
   "RELEASE.AUTHORITY.UNAVAILABLE",
   "IDENTITY.CONFIG.UNAVAILABLE",
 ]);
 
-const QUOTA_CODES = new Set(["IDENTITY.INVITATION.QUOTA", "TOO_MANY_REQUESTS"]);
+const QUOTA_CODES = new Set([
+  "IDENTITY.INVITATION.QUOTA",
+  "IDENTITY.CONTACT_CHANGE.BUDGET",
+  "TOO_MANY_REQUESTS",
+]);
 
 const CONFLICT_CODES = new Set([
   "IDENTITY.INVITATION.CONFLICT",
+  "IDENTITY.CONTACT_CHANGE.OPEN",
+  "IDENTITY.CONTACT_CHANGE.STATE",
+  "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST",
   "RELATIONSHIP.CONFLICT",
   "CONFLICT",
 ]);
@@ -136,6 +145,8 @@ export function mapIdentityError(
   if (code && DENIED_CODES.has(code)) return outcome("denied");
   if (code && QUOTA_CODES.has(code)) return outcome("quota", retryAfter(response.headers));
   if (code === "IDENTITY.INVITATION.NOT_ISSUED") return outcome("not_issued");
+  if (code === "IDENTITY.CONTACT_CHANGE.NOT_STARTED") return outcome("not_issued");
+  if (code === "IDENTITY.CONTACT_CHANGE.REFUSED") return outcome("proof_refused");
   if (code && CONFLICT_CODES.has(code)) return outcome("conflict");
   if (code === "UNAUTHORIZED") return outcome("reauth");
   if (code && INVALID_CODES.has(code)) return outcome("invalid");

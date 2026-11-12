@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsIn,
   IsISO8601,
   IsOptional,
@@ -7,6 +8,11 @@ import {
   IsUUID,
   Matches,
   MaxLength,
+  Validate,
+  ValidatorConstraint,
+  isEmail,
+  type ValidationArguments,
+  type ValidatorConstraintInterface,
 } from 'class-validator';
 import {
   ACCOUNT_STATUSES,
@@ -50,6 +56,135 @@ export class IdentityContactChangeDto {
   @ApiProperty({ enum: CONTACT_CHANNELS })
   @IsIn(CONTACT_CHANNELS)
   channel!: (typeof CONTACT_CHANNELS)[number];
+}
+
+/** E.164 phone number. */
+const E164 = /^\+[1-9][0-9]{6,14}$/;
+const CONTACT_CODE = /^[0-9]{6}$/;
+
+/** The contact must match its channel: an email for email, E.164 for phone. */
+@ValidatorConstraint({ name: 'contactMatchesChannel', async: false })
+export class ContactMatchesChannel implements ValidatorConstraintInterface {
+  validate(value: unknown, args: ValidationArguments): boolean {
+    if (typeof value !== 'string') return false;
+    const channel = (args.object as { channel?: unknown }).channel;
+    if (channel === 'email') return isEmail(value.trim());
+    if (channel === 'phone') return E164.test(value.trim());
+    return false;
+  }
+
+  defaultMessage(): string {
+    return 'new_contact must match the channel';
+  }
+}
+export const CONTACT_CHANGE_VIEW_STATES = [
+  'open',
+  'old_proven',
+  'new_proven',
+  'completed',
+  'disputed',
+  'cancelled',
+  'expired',
+] as const;
+export const OLD_PROOF_METHODS = ['code', 'operator_assisted'] as const;
+
+/**
+ * US-21.4 / FR-027 start. The principal is the verified session subject; the
+ * new contact is used only to send its code and is stored only as a digest.
+ */
+export class IdentityContactChangeStartDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({ enum: CONTACT_CHANNELS })
+  @IsIn(CONTACT_CHANNELS)
+  channel!: (typeof CONTACT_CHANNELS)[number];
+
+  @ApiProperty({
+    description: 'New email (channel email) or E.164 number (channel phone)',
+    maxLength: 254,
+  })
+  @IsString()
+  @MaxLength(254)
+  @Validate(ContactMatchesChannel)
+  new_contact!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The old channel is lost: prove it by operator-assisted evidence instead of a code',
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  old_channel_lost?: boolean;
+}
+
+export class IdentityContactChangeProveOldDto {
+  @ApiProperty({ description: 'Six-digit single-use code', pattern: '^[0-9]{6}$' })
+  @IsString()
+  @Matches(CONTACT_CODE)
+  code!: string;
+}
+
+export class IdentityContactChangeProveNewDto {
+  @ApiProperty({ description: 'Six-digit single-use code', pattern: '^[0-9]{6}$' })
+  @IsString()
+  @Matches(CONTACT_CODE)
+  code!: string;
+
+  @ApiProperty({
+    description: 'The same new contact given at start (matched by digest)',
+    maxLength: 254,
+  })
+  @IsString()
+  @MaxLength(254)
+  new_contact!: string;
+}
+
+export class IdentityContactChangeOperatorEvidenceDto {
+  @ApiProperty({
+    description:
+      'Opaque reference of the call-back to the number in the signed agreement (LB-06-F08)',
+  })
+  @IsString()
+  @MaxLength(128)
+  @Matches(OPAQUE_REF)
+  callback_ref!: string;
+}
+
+export class IdentityContactChangeViewDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: CONTACT_CHANGE_VIEW_STATES })
+  state!: (typeof CONTACT_CHANGE_VIEW_STATES)[number];
+
+  @ApiProperty({ enum: CONTACT_CHANNELS })
+  channel!: (typeof CONTACT_CHANNELS)[number];
+
+  @ApiProperty({ enum: OLD_PROOF_METHODS })
+  old_proof_method!: (typeof OLD_PROOF_METHODS)[number];
+
+  @ApiProperty({
+    description: 'Operator evidence recorded; a second administrator must confirm',
+  })
+  awaiting_second_administrator!: boolean;
+
+  @ApiProperty({ format: 'date-time' })
+  expires_at!: string;
+
+  @ApiProperty()
+  version!: number;
+}
+
+export class IdentityContactChangeCurrentDto {
+  @ApiProperty({
+    type: IdentityContactChangeViewDto,
+    nullable: true,
+    description: 'The caller\'s one open change, or null',
+  })
+  item!: IdentityContactChangeViewDto | null;
 }
 
 export class IdentityContextSelectDto {

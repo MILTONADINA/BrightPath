@@ -34,7 +34,9 @@ import type {
  * refuses after the gate instead of inventing the behaviour:
  * - bind: DECISION::BP-PRINCIPAL-BIND-001 (ceremony approval);
  * - contact change: FR-027 requires the path absent or server-denied in
- *   FIRST_SCHOOL_PORTAL_V1 (revoke-and-reinvite instead);
+ *   FIRST_SCHOOL_PORTAL_V1 (revoke-and-reinvite instead). The routed
+ *   ceremony is IdentityContactChangeService (same gate, called first);
+ *   changeContact here has no route and stays a denying entry point;
  * - authority transition: DECISION::BP-ACCOUNT-AGE-TRANSITION-001 (LB-08);
  * - status: DECISION::BP-ACCOUNT-STATUS-001 (the edge table is empty).
  */

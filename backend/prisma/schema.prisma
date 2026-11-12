@@ -8946,3 +8946,53 @@ model identity_invitations {
   @@index([tenant_id, organization_id, state, expires_at], map: "identity_invitations_leaf_pending_idx")
   @@schema("public")
 }
+
+/// Feature 21 contact change ceremony (US-21.4, FR-014, FR-027). New contact
+/// and codes are keyed digests only; one open change per principal (partial
+/// unique index in SQL).
+model identity_contact_changes {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  principal_id          String    @db.Uuid
+  channel               String    @db.Text
+  new_contact_digest    String    @db.Text
+  request_digest        String    @db.Text
+  intent_id             String    @db.Uuid
+  old_proof_method      String    @db.Text
+  old_code_hash         String?   @db.Text
+  old_code_attempts     Int       @default(0)
+  new_code_hash         String?   @db.Text
+  new_code_attempts     Int       @default(0)
+  proof_old_ref         String?   @db.Text
+  proof_new_ref         String?   @db.Text
+  old_proven_at         DateTime? @db.Timestamptz(6)
+  new_proven_at         DateTime? @db.Timestamptz(6)
+  operator_id           String?   @db.Uuid
+  operator_callback_ref String?   @db.Text
+  operator_recorded_at  DateTime? @db.Timestamptz(6)
+  second_admin_id       String?   @db.Uuid
+  second_admin_absent   Boolean?
+  state                 String    @db.Text
+  cancel_reason         String?   @db.Text
+  expires_at            DateTime  @db.Timestamptz(6)
+  completed_at          DateTime? @db.Timestamptz(6)
+  cancelled_at          DateTime? @db.Timestamptz(6)
+  version               Int       @default(1)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, principal_id, intent_id], map: "identity_contact_changes_intent_key")
+  @@index([tenant_id, principal_id, state], map: "identity_contact_changes_principal_idx")
+  @@schema("public")
+}
+
+model identity_contact_change_code_issues {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  principal_id String   @db.Uuid
+  change_id    String   @db.Uuid
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, principal_id, created_at], map: "identity_contact_change_code_issues_budget_idx")
+  @@schema("public")
+}

@@ -180,3 +180,13 @@ export function assertLmsFileAttachable(state: LmsFileObjectState): void {
     );
   }
 }
+
+/**
+ * No accepted-object registry exists while files are dormant (OWNER-FILE-001), so no file
+ * id can be shown to be accepted: a file payload is refused until one is approved.
+ */
+export function assertLmsFilePayloadAttachable(
+  payload: { payload_type: string } | null,
+): void {
+  if (payload?.payload_type === 'file') assertLmsFileAttachable('reserved');
+}

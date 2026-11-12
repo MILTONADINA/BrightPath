@@ -1,5 +1,6 @@
 import {
   assertLmsFileAttachable,
+  assertLmsFilePayloadAttachable,
   assertLmsFileReservation,
   LMS_DORMANT_FILE_POLICY,
   nextLmsFileObjectState,
@@ -302,5 +303,18 @@ describe('FR-003 / US-65.3 file reservation enforcement (BP-BLUEPRINT-0636-AC-00
     expect(codeOf(() => assertLmsFileAttachable(failed))).toBe(
       'FILE.NOT_ACCEPTED',
     );
+  });
+
+  it('US-65.3: a file payload cannot be attached while no accepted-object registry exists; text and link are unaffected', () => {
+    expect(
+      codeOf(() => assertLmsFilePayloadAttachable({ payload_type: 'file' })),
+    ).toBe('FILE.NOT_ACCEPTED');
+    expect(() =>
+      assertLmsFilePayloadAttachable({ payload_type: 'text' }),
+    ).not.toThrow();
+    expect(() =>
+      assertLmsFilePayloadAttachable({ payload_type: 'link' }),
+    ).not.toThrow();
+    expect(() => assertLmsFilePayloadAttachable(null)).not.toThrow();
   });
 });

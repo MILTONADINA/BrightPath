@@ -11,6 +11,7 @@ import {
   LMS_FILE_PROFILE_DISABLED,
   type LmsAssignmentFileProfile,
 } from './lms-assignment-file-profile';
+import { assertLmsFilePayloadAttachable } from './lms-assignment-file-reservation.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { LmsAssignmentModelSubmitDto } from './dto/lms-assignment-model.dto';
@@ -82,6 +83,7 @@ export class LmsAttemptSubmitService {
       });
       throw error;
     }
+    assertLmsFilePayloadAttachable(payload);
     const attempts = await this.prisma.lms_assignment_attempts.findMany({
       where: {
         tenant_id: ctx.tenantId,

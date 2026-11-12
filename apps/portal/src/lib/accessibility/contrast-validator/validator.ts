@@ -24,7 +24,7 @@ export class ContrastValidator {
   private adjustForContrast(
     foreground: ParsedColor,
     background: ParsedColor,
-    requiredRatio: number
+    _requiredRatio: number
   ): string {
     // Convert to HSL for easier adjustment
     const fgLum = getLuminance(foreground);
@@ -32,11 +32,6 @@ export class ContrastValidator {
 
     // Determine which color needs adjustment
     const isFgDarker = fgLum < bgLum;
-    const _targetColor = isFgDarker ? foreground : background;
-
-    // Simple adjustment: make darker color darker or lighter color lighter
-    // This is a simplified approach - in production, you might want more sophisticated adjustment
-    const _adjustment = requiredRatio > 4.5 ? 0.3 : 0.2;
 
     // For now, return a suggestion to manually adjust
     // In a full implementation, you'd calculate the exact HSL values needed

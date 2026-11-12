@@ -17,7 +17,7 @@ type RubricCriteria = Database['public']['Tables']['rubric_criteria']['Row'];
 type RubricLevel = Database['public']['Tables']['rubric_levels']['Row'];
 type SubmissionRubricScore = Database['public']['Tables']['submission_rubric_scores']['Row'];
 
-export interface RubricWithDetails extends GradingRubric {
+export interface RubricWithDetails extends Omit<GradingRubric, 'criteria'> {
   criteria?: (RubricCriteria & { levels?: RubricLevel[] })[];
 }
 

@@ -6,7 +6,7 @@ export class MockProvider implements PaymentProvider {
   name = 'mock';
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    if (request.amount < 0) {
+    if (Number(request.amount) < 0) {
       throw new InitiationError('Amount cannot be negative', this.name);
     }
 
@@ -32,7 +32,7 @@ export class MockProvider implements PaymentProvider {
     if (transactionId.includes('PENDING')) {
       return { status: 'pending', transactionId };
     }
-    return { status: 'success', transactionId, amount: 100, paidAt: new Date().toISOString() };
+    return { status: 'success', transactionId, amount: '100', paidAt: new Date().toISOString() };
   }
 
   async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
@@ -45,7 +45,7 @@ export class MockProvider implements PaymentProvider {
       provider: this.name,
       transactionId: transactionId as string,
       status: status as string,
-      amount: amount as number,
+      amount: String(amount),
       currency: currency as string,
       reference: reference as string,
       timestamp: new Date().toISOString(),

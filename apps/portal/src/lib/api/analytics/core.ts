@@ -130,7 +130,7 @@ export async function getTopPerformers(classId: string, termId: string, limit = 
 // ============================================
 
 export async function getOnboardingFunnelData(
-  tenantId: string,
+  _tenantId: string,
   startDate?: Date,
   endDate?: Date
 ): Promise<OnboardingFunnelData | null> {

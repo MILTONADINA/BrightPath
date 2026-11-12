@@ -134,7 +134,7 @@ export function getValidatedInputProps<T extends Record<string, unknown>>(
   return {
     value,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      form.handleChange(field, e.target.value);
+      form.handleChange(field, e.target.value as T[keyof T]);
     },
     error: form.hasError(field),
     "aria-invalid": form.hasError(field),

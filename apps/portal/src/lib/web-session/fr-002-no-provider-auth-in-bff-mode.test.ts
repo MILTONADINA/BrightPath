@@ -102,10 +102,8 @@ describe("FR-002 no provider Auth in BFF-mode portal code", () => {
 
   it("sign-in, sign-out, sign-up and recovery dispatch to NestJS, never to provider Auth", async () => {
     const { signInUser, signOutUser, signUpUser } = await import("@/contexts/auth-helpers");
-    const { RateLimiter } = await import("@/lib/rate-limiter");
-    const limiter = new RateLimiter("fr-002", 5, 60_000);
 
-    await expect(signInUser("staff@school.test", "correct horse", limiter)).resolves.toEqual({ error: null });
+    await expect(signInUser("staff@school.test", "correct horse")).resolves.toEqual({ error: null });
     await signOutUser(PRINCIPAL.userId);
     const signup = await signUpUser("a@b.test", "pw", "A", {
       schoolName: "S",
@@ -129,10 +127,10 @@ describe("FR-002 no provider Auth in BFF-mode portal code", () => {
 
   it("every retained provider wrapper refuses before touching the provider", async () => {
     const service = await import("@/lib/auth/authService");
-    await expect(service.signInWithPassword("a@b.test", "pw")).rejects.toBeInstanceOf(service.ProviderAuthForbiddenError);
-    await expect(service.getSession()).rejects.toBeInstanceOf(service.ProviderAuthForbiddenError);
-    await expect(service.resetPasswordForEmail("a@b.test")).rejects.toBeInstanceOf(service.ProviderAuthForbiddenError);
-    await expect(service.exchangeCodeForSession("code")).rejects.toBeInstanceOf(service.ProviderAuthForbiddenError);
+    await expect(service.getSession()).resolves.toBeNull();
+    await expect(service.exchangeCodeForSession("code")).rejects.toThrow(service.AUTH_OPERATION_DISABLED);
+    await expect(service.updatePassword("pw")).rejects.toThrow(service.AUTH_OPERATION_DISABLED);
+    await expect(service.signUp({ email: "a@b.test", password: "pw" })).rejects.toThrow(service.AUTH_OPERATION_DISABLED);
     expect(authAccess).toEqual([]);
   });
 

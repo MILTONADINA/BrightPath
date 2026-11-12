@@ -1,13 +1,17 @@
 type DurableStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export class AuthStoragePersistenceError extends Error {
+  /** The underlying storage failure (set by hand: Error cause is outside the ES2020 build lib). */
+  readonly cause?: unknown;
+
   constructor(
     readonly operation: 'read' | 'write' | 'remove',
     readonly storageKey: string,
-    options?: ErrorOptions,
+    options?: { cause?: unknown },
   ) {
-    super(`Auth session ${operation} was not durably acknowledged`, options);
+    super(`Auth session ${operation} was not durably acknowledged`);
     this.name = 'AuthStoragePersistenceError';
+    if (options && 'cause' in options) this.cause = options.cause;
   }
 }
 

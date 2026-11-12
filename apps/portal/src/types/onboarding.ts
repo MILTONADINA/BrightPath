@@ -124,7 +124,7 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepDefinition[] = [
   },
 ];
 
-export const END_USER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
+export const END_USER_ONBOARDING_STEPS: OnboardingStepDefinition[] = [
   {
     id: "activation",
     name: "Activation",

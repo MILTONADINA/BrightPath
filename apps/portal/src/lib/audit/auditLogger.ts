@@ -17,6 +17,8 @@ export interface AuditLogEntry {
   new_values?: Record<string, unknown> | null;
   metadata?: Record<string, unknown> | null;
   details?: Record<string, unknown> | null; // Alias for metadata
+  /** Caller's human-readable summary; the server derives the persisted description. */
+  description?: string | null;
   user_id?: string | null;
   userId?: string | null; // Alias for user_id
   tenant_id?: string | null;

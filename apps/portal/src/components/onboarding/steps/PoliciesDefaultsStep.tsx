@@ -34,7 +34,7 @@ const policiesSchema = z.object({
   notifyParentsFees: z.boolean(),
 });
 
-type PoliciesForm = z.infer<typeof policiesSchema>;
+export type PoliciesForm = z.infer<typeof policiesSchema>;
 
 export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);

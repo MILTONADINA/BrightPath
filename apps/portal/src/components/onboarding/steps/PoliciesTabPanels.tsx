@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Box } from "@mui/material";
+import type { PoliciesForm } from "./PoliciesDefaultsStep";
 
 /** FR-005: an empty minutes field stays undefined (no rule), never NaN or a default. */
 const optionalMinutes = (value: unknown): number | undefined =>
@@ -18,17 +19,6 @@ const optionalMinutes = (value: unknown): number | undefined =>
 
 const NO_DEFAULT_HELP =
   "Leave empty for no rule: no grace interval or late state is applied. Tertiary late policy is set per session policy.";
-
-interface PoliciesForm {
-  gradingSystems: ("percentage" | "letter" | "points")[];
-  passingGrade: number;
-  attendanceGracePeriod: number | undefined;
-  lateArrivalThreshold: number | undefined;
-  feeReminderDays: number[];
-  notifyParentsGrades: boolean;
-  notifyParentsAttendance: boolean;
-  notifyParentsFees: boolean;
-}
 
 interface TabPanelProps {
   form: UseFormReturn<PoliciesForm>;

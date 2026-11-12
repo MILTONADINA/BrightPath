@@ -30,7 +30,7 @@ export function BankAccountIntegration({
     isSuccess: settingsLoaded,
     error: settingsError,
     refetch: refetchSettings,
-  } = useBankAccountSettings(profile?.tenant_id);
+  } = useBankAccountSettings();
   const saveSettings = useSaveBankAccountSettings();
 
   const [formData, setFormData] = useState({
@@ -90,7 +90,7 @@ export function BankAccountIntegration({
         currency: formData.currency,
         is_active: true,
         is_default: true,
-        tenant_id: profile?.tenant_id, // Pass tenant context explicitly if needed by API
+        tenant_id: profile?.tenant_id ?? undefined, // Pass tenant context explicitly if needed by API
       });
       onComplete?.();
     } catch {

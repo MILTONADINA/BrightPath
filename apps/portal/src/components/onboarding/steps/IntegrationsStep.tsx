@@ -174,7 +174,6 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
         <TabsContent value="stripe">
           <StripeIntegration
             onComplete={() => handleIntegrationComplete("stripe")}
-            correlationId={correlationId}
           />
         </TabsContent>
 

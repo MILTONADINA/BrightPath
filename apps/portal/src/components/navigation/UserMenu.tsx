@@ -21,7 +21,7 @@ export function UserMenu() {
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const getInitials = (name?: string) => {
+  const getInitials = (name?: string | null) => {
     if (!name) return "U";
     return name
       .split(" ")

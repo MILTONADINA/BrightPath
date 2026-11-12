@@ -65,6 +65,11 @@ export function validateRow(row: ParsedCourse): ValidationError[] {
 /**
  * Parse CSV text into ParsedCourse array.
  */
+const COURSE_TEXT_FIELDS = ["code", "name", "program", "description"] as const;
+type CourseTextField = (typeof COURSE_TEXT_FIELDS)[number];
+const isCourseTextField = (header: string): header is CourseTextField =>
+  (COURSE_TEXT_FIELDS as readonly string[]).includes(header);
+
 export function parseCSV(text: string): ParsedCourse[] {
   const lines = text.split("\n").filter((line) => line.trim());
   const headers = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
@@ -84,8 +89,8 @@ export function parseCSV(text: string): ParsedCourse[] {
       const value = values[i]?.trim() || "";
       if (header === "credits" && value) {
         row.credits = parseFloat(value);
-      } else if (header in row) {
-        (row as Record<string, string | number | undefined>)[header] = value;
+      } else if (isCourseTextField(header)) {
+        row[header] = value;
       }
     });
 

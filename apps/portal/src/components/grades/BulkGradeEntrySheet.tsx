@@ -72,8 +72,8 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
           student_id: enrollment.student_id,
           student_name: enrollment.students?.profiles?.full_name || "Unknown",
           admission_number: enrollment.students?.admission_number || "N/A",
-          score: existingGrade?.score ? Number(existingGrade.score) : null,
-          grade: existingGrade?.grade || undefined,
+          score: existingGrade?.marks_obtained != null ? Number(existingGrade.marks_obtained) : null,
+          grade: existingGrade?.letter_grade || undefined,
           remarks: existingGrade?.remarks || undefined,
           changed: false,
         };

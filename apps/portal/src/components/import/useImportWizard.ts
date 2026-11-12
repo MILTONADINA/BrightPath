@@ -17,6 +17,7 @@ import {
   detectImportMapping,
   mapValidImportRows,
   skippedCanonicalOptionalFields,
+  toImportRowError,
 } from "./import-mapping-helper";
 
 export function useImportWizard(
@@ -218,7 +219,7 @@ export function useImportWizard(
 
     try {
       const result = await onImport(validRows);
-      setImportResult(result);
+      setImportResult({ ...result, errors: result.errors?.map(toImportRowError) });
       setStep("complete");
 
       const hasFailures = result.failed > 0;

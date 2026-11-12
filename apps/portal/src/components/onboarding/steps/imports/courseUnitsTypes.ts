@@ -90,6 +90,11 @@ export function validateRow(row: ParsedCourseUnit): ValidationError[] {
   return errors;
 }
 
+const COURSE_UNIT_TEXT_FIELDS = ["course_code", "unit_code", "unit_name", "description"] as const;
+type CourseUnitTextField = (typeof COURSE_UNIT_TEXT_FIELDS)[number];
+const isCourseUnitTextField = (header: string): header is CourseUnitTextField =>
+  (COURSE_UNIT_TEXT_FIELDS as readonly string[]).includes(header);
+
 export function parseCSV(text: string): ParsedCourseUnit[] {
   const lines = text.trim().split("\n");
   const headers = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
@@ -118,9 +123,8 @@ export function parseCSV(text: string): ParsedCourseUnit[] {
           row.orderNumberRaw = value;
           row.order_number = numValue;
         }
-      } else if (header in row) {
-        (row as Record<string, string | number | undefined>)[header] =
-          value || "";
+      } else if (isCourseUnitTextField(header)) {
+        row[header] = value || "";
       }
     });
 

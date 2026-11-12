@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, ParseIntPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth, ApiConflictResponse, ApiForbiddenResponse, ApiHeader, ApiNotFoundResponse, ApiOkResponse,
-  ApiOperation, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse,
+  ApiOperation, ApiServiceUnavailableResponse, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -21,6 +21,7 @@ import {
 const VALIDATE_LIMIT = { long: { limit: 60, ttl: 60_000 } };
 const WRITE_LIMIT = { long: { limit: 10, ttl: 60_000 } };
 const ORG_HEADER = { name: 'x-organization-id', required: false, description: 'Leaf school; required when the caller holds more than one.' };
+const RELEASE_UNAVAILABLE = 'RELEASE.AUTHORITY.UNAVAILABLE (active release profile missing/unverifiable or control plane unavailable)';
 const IDEMPOTENCY_HEADER = { name: 'Idempotency-Key', required: true, description: 'Shared IdempotencyInterceptor key.' };
 
 function countryCode(code: string): string {
@@ -81,7 +82,8 @@ export class CountryProfilesController {
   @ApiHeader(ORG_HEADER)
   @ApiHeader(IDEMPOTENCY_HEADER)
   @ApiOkResponse({ type: CountryProfileSelectionDto })
-  @ApiNotFoundResponse({ description: 'COUNTRY_PROFILE.VERSION.NOT_FOUND or foreign scope' })
+  @ApiNotFoundResponse({ description: 'COUNTRY_PROFILE.VERSION.NOT_FOUND or foreign scope / RELEASE.OPERATION.DISABLED' })
+  @ApiServiceUnavailableResponse({ description: RELEASE_UNAVAILABLE })
   @ApiConflictResponse({ description: 'COUNTRY_PROFILE.SELECTION.STALE_BASE / COUNTRY_PROFILE.INTENT.CONFLICT / IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' })
   @ApiUnprocessableEntityResponse({ description: 'COUNTRY_PROFILE.VERSION.NOT_EVIDENCED' })
   select(@Req() req: Request, @Body() dto: CountryProfileSelectDto, @Headers('x-organization-id') org?: string) {
@@ -127,6 +129,8 @@ export class CountryProfilesController {
   @ApiOperation({ summary: 'Propose, publish or retire a catalogue version (platform operator only)' })
   @ApiHeader(IDEMPOTENCY_HEADER)
   @ApiOkResponse({ type: CountryProfileVersionDto })
+  @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED' })
+  @ApiServiceUnavailableResponse({ description: RELEASE_UNAVAILABLE })
   @ApiConflictResponse({ description: 'COUNTRY_PROFILE.VERSION.IMMUTABLE / COUNTRY_PROFILE.INTENT.CONFLICT' })
   @ApiUnprocessableEntityResponse({ description: 'COUNTRY_PROFILE.VERSION.INVALID (includes ENABLED status)' })
   upsert(@Req() req: Request, @Param('code') code: string, @Body() dto: CountryProfileUpsertDto) {

@@ -174,7 +174,8 @@ describe('CountryProfilesController (FR-004, FR-005, FR-006, US-11.2)', () => {
 
     it('PUT /settings/country-profile is denied by default (OWNER-GRANT-001 undecided)', async () => {
       const { prisma, controller } = build();
-      await expect(controller.select(req, dto, ORG)).rejects.toMatchObject({ code: 'COUNTRY_PROFILE.CAPABILITY.REQUIRED' });
+      // FR-007: the release check runs first and denies while no signed profile source exists.
+      await expect(controller.select(req, dto, ORG)).rejects.toMatchObject({ code: 'RELEASE.AUTHORITY.UNAVAILABLE' });
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
@@ -227,7 +228,7 @@ describe('CountryProfilesController (FR-004, FR-005, FR-006, US-11.2)', () => {
     it('PUT /platform/country-profiles/:code is denied to a platform_admin role label', async () => {
       const { prisma, controller } = build();
       prisma.user_roles.findMany.mockResolvedValue([{ role: 'platform_admin', organization_id: null }]);
-      await expect(controller.upsert(req, 'NG', { version: 2, status: 'EVIDENCED' } as never)).rejects.toMatchObject({ code: 'COUNTRY_PROFILE.CAPABILITY.REQUIRED' });
+      await expect(controller.upsert(req, 'NG', { version: 2, status: 'EVIDENCED' } as never)).rejects.toMatchObject({ code: 'RELEASE.AUTHORITY.UNAVAILABLE' });
     });
   });
 });

@@ -18,6 +18,10 @@ import {
   upsertCatalogueVersion,
   type CountryProfilePrincipal,
 } from './country-profiles.helper';
+import {
+  assertCountryProfileOperationReleased,
+  COUNTRY_PROFILE_RELEASE_OPERATIONS as RELEASE_OPS,
+} from './country-profiles-release.helper';
 import { validateContact, validateName } from './country-profiles-locale.helper';
 import type {
   CountryProfilePageQueryDto,
@@ -41,7 +45,8 @@ export interface CountryProfileCaller {
  *
  * Selecting a profile never activates an operation, provider or language
  * (FR-010). All routes stay behind the global ReleaseAdmissionGuard until LB-09
- * assigns catalogue operation ids.
+ * assigns catalogue operation ids; select and catalogue upsert also require the
+ * active release profile to admit them (FR-007, country-profiles-release.helper).
  */
 @Injectable()
 export class CountryProfilesService {
@@ -95,6 +100,8 @@ export class CountryProfilesService {
 
   /** PUT /settings/country-profile */
   async select(caller: CountryProfileCaller, dto: CountryProfileSelectDto) {
+    // FR-007: release admission before any domain read.
+    assertCountryProfileOperationReleased(this.logger, RELEASE_OPS.SELECT);
     const principal = await this.principal(caller);
     assertCountryProfileCapability(
       principal,
@@ -158,6 +165,7 @@ export class CountryProfilesService {
     code: string,
     dto: CountryProfileUpsertDto,
   ) {
+    assertCountryProfileOperationReleased(this.logger, RELEASE_OPS.CATALOGUE_PUBLISH);
     if (!(await isCatalogueOperator(this.prisma, actorId))) {
       this.logger.warn(
         'country_profile.capability.denied operation=platform.country_profile.publish scope_class=platform',

@@ -11,8 +11,12 @@ import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffHodController } from './staff-hod.controller';
 import { StaffByUserController } from './staff-by-user.controller';
 import { StaffHomeroomController } from './staff-homeroom.controller';
+import { StaffSeatReservation } from './staff-seat-reservation.helper';
+import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
 
 @Module({
+  // FR-002: staff seats are held through QuotaReservationService.
+  imports: [TenancyLifecycleModule],
   providers: [
     StaffService,
     StaffCoreService,
@@ -21,6 +25,7 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
     StaffHodService,
     StaffByUserService,
     StaffHomeroomService,
+    StaffSeatReservation,
   ],
   controllers: [
     // StaffHodController and StaffByUserController are registered first so

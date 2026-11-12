@@ -1,8 +1,15 @@
 import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 import { AuditService } from '../audit/audit.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
-import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.helper';
+import { seatLimitDenial } from '../entitlements/tenant-seat-quota.helper';
 import { QuotaCounterKey } from '../entitlements/quota-counter-key';
+import {
+  commitHeldSeatsInTransaction,
+  holdSeatsInTransaction,
+} from '../tenancy-lifecycle/quota-reservation.helper';
+
+const STAFF = QuotaCounterKey.MAX_STAFF;
 
 interface CreateStaffDatabaseRowsParams {
   tx: Prisma.TransactionClient;
@@ -13,6 +20,41 @@ interface CreateStaffDatabaseRowsParams {
   organizationId: string;
   userId: string;
   staffNumber: string;
+  /**
+   * A staff seat already held before the provider invite
+   * (StaffSeatReservation.holdBeforeInvite). Omitted: the seat is held and
+   * committed inside this transaction.
+   */
+  seatReservationId?: string | null;
+}
+
+/**
+ * Feature 36 FR-002: fence the staff INSERT with a quota reservation. Either
+ * commit the hold taken before the provider invite, or hold one seat now
+ * under the tenant row lock. Uses the same in-transaction code as
+ * QuotaReservationService.reserveInTransaction / commitInTransaction.
+ */
+async function fenceStaffSeat(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  preHeldId: string | null | undefined,
+): Promise<(staffId: string) => Promise<void>> {
+  if (preHeldId) {
+    return (staffId) =>
+      commitHeldSeatsInTransaction(tx, tenantId, STAFF, preHeldId, `staff:${staffId}`);
+  }
+  const held = await holdSeatsInTransaction(
+    tx,
+    tenantId,
+    STAFF,
+    1,
+    `staff-seat-tx:${randomUUID()}`,
+    seatLimitDenial(STAFF),
+  );
+  return (staffId) =>
+    commitHeldSeatsInTransaction(tx, tenantId, STAFF, held.id, `staff:${staffId}`, {
+      tenantLocked: true,
+    });
 }
 
 /**
@@ -29,8 +71,9 @@ export async function createStaffDatabaseRows({
   organizationId,
   userId,
   staffNumber,
+  seatReservationId,
 }: CreateStaffDatabaseRowsParams) {
-  await assertTenantSeatAvailable(tx, tenantId, QuotaCounterKey.MAX_STAFF);
+  const commitSeat = await fenceStaffSeat(tx, tenantId, seatReservationId);
   await tx.profiles.upsert({
     where: { id: userId },
     create: {
@@ -103,6 +146,7 @@ export async function createStaffDatabaseRows({
       organization_id: organizationId,
     },
   });
+  await commitSeat(staff.id);
 
   await tx.user_roles.create({
     data: {

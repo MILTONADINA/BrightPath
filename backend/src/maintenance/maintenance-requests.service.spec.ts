@@ -172,6 +172,8 @@ describe('MaintenanceRequestsService', () => {
         data: {
           tenant_id: 'tenant-1',
           organization_id: 'school-1',
+          // Feature 59 FR-006: no asset reference supplied, so none is bound.
+          asset_id: null,
           title: 'Broken door',
           description: 'd',
           category: 'carpentry',
@@ -389,13 +391,21 @@ it('BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only w
       ),
     },
     maintenance_requests: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ status: 'in_progress', work_order_version: 3 }),
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'in_progress',
+        work_order_version: 3,
+        organization_id: SCHOOL,
+        asset_id: null,
+      }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
   };
   const db = {
+    // The performed instant is labelled in the school's own timezone.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Johannesburg' }),
+    },
     profiles: {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
       findFirst: jest.fn().mockResolvedValue({ id: PERFORMER }),

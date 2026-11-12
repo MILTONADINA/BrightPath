@@ -82,7 +82,7 @@ export class NativeOfflineJourneysErrorEnvelopeDto {
   @ApiProperty({ enum: [false] })
   success!: false;
 
-  @ApiProperty({ nullable: true, example: null })
+  @ApiProperty({ nullable: true, type: Object, example: null })
   data!: null;
 
   @ApiProperty({ type: NativeOfflineJourneysErrorBodyDto })

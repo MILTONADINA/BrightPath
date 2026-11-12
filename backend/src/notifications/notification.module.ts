@@ -18,10 +18,15 @@ import { NotificationsSystemService } from './notifications-system.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { NotificationTestEntitlementGuard } from './notification-test-entitlement.guard';
+import { ConsentsModule } from '../consents/consents.module';
+import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
 
 @Module({
-  imports: [PrismaModule, EntitlementsModule],
+  // ConsentsModule exports ConsentQueuedRecheckService for the Feature 83
+  // FR-008/FR-017 per-recipient stop gate (no cycle: it imports neither).
+  imports: [PrismaModule, EntitlementsModule, ConsentsModule],
   providers: [
+    DependentProcessingGate,
     NotificationService,
     NotificationPushService,
     NotificationDeliveryService,

@@ -17,6 +17,7 @@ import {
 } from './notification-fanout-policy.helper';
 import { isInNotificationQuietHours } from './notification-quiet-hours.helper';
 import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
+import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
 
 export type NotificationDeliveryOutcome = 'sent' | 'failed' | 'suppressed';
 
@@ -28,6 +29,7 @@ export class NotificationDeliveryService {
     private readonly prisma: PrismaService,
     private readonly queueService: QueueService,
     private readonly pushService: NotificationPushService,
+    private readonly privacyGate: DependentProcessingGate,
   ) {}
 
   isInQuietHours(start: string, end: string, timezone: string): boolean {
@@ -67,6 +69,15 @@ export class NotificationDeliveryService {
       );
       return 'suppressed';
     }
+    // FR-008/FR-017: per-recipient stop boundary before any provider send;
+    // purpose undeclared for notifications, so restricted subjects stop.
+    const { userId: subjectRef, tenantId } = notification;
+    const gate = await this.privacyGate.check({
+      tenantId,
+      channel: 'notification',
+      subject: { subjectRef },
+    });
+    if (!gate.run) return 'suppressed';
 
     const primaryChannel = notification.channels.includes('push')
       ? 'in_app'

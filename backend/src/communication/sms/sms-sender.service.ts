@@ -14,12 +14,10 @@ import type {
   SmsProviderAdapter,
 } from './sms-provider-adapter';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
-export interface SendSmsResult {
-  success: boolean;
-  messageId?: string;
-  cost?: string;
-  error?: string;
-}
+import { DependentProcessingGate } from '../../privacy-rights/dependent-processing-gate.helper';
+import { gateSmsRecipient } from './sms-privacy-gate.helper';
+import type { SendSmsResult } from './sms-sender-types.helper';
+export type { SendSmsResult } from './sms-sender-types.helper';
 
 @Injectable()
 export class SmsSenderService {
@@ -28,6 +26,7 @@ export class SmsSenderService {
   constructor(
     private prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
+    private readonly privacyGate: DependentProcessingGate,
   ) {
     if (
       process.env.AFRICASTALKING_API_KEY &&
@@ -77,6 +76,16 @@ export class SmsSenderService {
     const devSimAllowed = isExplicitDevelopmentOrTest();
 
     for (const recipient of recipients) {
+      // FR-008/FR-017 stop boundary, immediately before the provider send.
+      const skipped = await gateSmsRecipient(
+        this.privacyGate,
+        tenantId,
+        recipient,
+      );
+      if (skipped) {
+        results.push(skipped);
+        continue;
+      }
       try {
         if (this.africastalking) {
           const outcome = await dispatchThroughAdapter(

@@ -7,6 +7,10 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'sentry_bootstrap.dart';
 import 'sentry_privacy.dart';
 
+// Feature 83 FR-005/FR-011: re-exported so auth sign-out can withdraw crash
+// consent without growing auth_service.dart past the 200-line cap.
+export 'crash_consent_queue.dart' show CrashConsentQueue;
+
 /// Centralised Sentry integration for BrightPath: wraps [SentryFlutter.init]
 /// with project config plus convenience capture methods. If no DSN is
 /// configured (common in local dev), all Sentry calls degrade gracefully to

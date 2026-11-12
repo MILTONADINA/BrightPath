@@ -143,6 +143,7 @@ import { AutomationWorkflowsModule } from './communication/automation-workflows.
 import { MiscModule } from './misc/misc.module';
 import { ImportModule } from './import/import.module';
 import { AcademicPublicationModule } from './academic-publication/academic-publication.module';
+import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 
 @Module({
   imports: [
@@ -318,6 +319,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     AutomationWorkflowsModule,
     ImportModule,
     AcademicPublicationModule,
+    PrivacyRightsModule,
   ],
   controllers: [AppController],
   providers: [

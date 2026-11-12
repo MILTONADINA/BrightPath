@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../auth/refresh_only_session.dart';
 import '../auth/supabase_build_config.dart';
 
 /// Deliberately carries no provider response, credential, or platform exception.
@@ -22,27 +23,41 @@ GoTrueClient? initializedNativeAuth() {
   }
 }
 
-/// Transitional request-refresh worker. One durable native session authority
-/// must still replace the separate SDK and application token stores.
+/// Stateless refresh worker used ONLY by the native session authority
+/// (FR-022). It reads and writes nothing but the single secure adapter entry
+/// ([persistSessionKey]) and returns the new access token to the authority,
+/// which keeps it in memory (FR-023). There is no second token store.
+///
+///  * Foreground (SDK initialized): the SDK rotates the session and persists it
+///    through `SecureSupabaseLocalStorage`, which stores the refresh-only form.
+///  * Background isolate (no SDK): the refresh token is read from the adapter's
+///    representation; the rotated session is written back refresh-only.
 class NativeSessionRefresh {
   NativeSessionRefresh(
     this.storage, {
+    String? persistSessionKey,
     GoTrueClient? Function()? authClient,
     Dio? transport,
-  })  : _authClient = authClient ?? initializedNativeAuth,
-        _transport = transport ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 15),
-                sendTimeout: const Duration(seconds: 15),
-                receiveTimeout: const Duration(seconds: 15),
-              ),
-            );
+  }) : persistSessionKey = persistSessionKey ?? nativeSessionPersistKey(),
+       _authClient = authClient ?? initializedNativeAuth,
+       _transport =
+           transport ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 15),
+               sendTimeout: const Duration(seconds: 15),
+               receiveTimeout: const Duration(seconds: 15),
+             ),
+           );
 
   final FlutterSecureStorage storage;
+  final String persistSessionKey;
   final GoTrueClient? Function() _authClient;
   final Dio _transport;
 
+  /// New in-memory access token; null on proven terminal rejection or when no
+  /// refresh credential exists. Every other failure throws
+  /// [SessionRefreshUnavailable] and must never cause local sign-out.
   Future<String?> refresh() async {
     try {
       final auth = _authClient();
@@ -68,17 +83,20 @@ class NativeSessionRefresh {
     }
     final session = response.session;
     if (session == null ||
+        isUnusableAccessToken(session.accessToken) ||
         auth.currentSession?.accessToken != session.accessToken ||
         auth.currentSession?.user.id != session.user.id) {
       throw const SessionRefreshUnavailable();
     }
-    return _persist(session.accessToken, session.refreshToken);
+    // The SDK's tokenRefreshed event persists the rotated session through the
+    // single adapter, already reduced to the refresh-only representation.
+    return session.accessToken;
   }
 
   Future<String?> _rawRefresh() async {
-    final previousAccess = await storage.read(key: 'access_token');
-    final refresh = await storage.read(key: 'refresh_token');
-    if (refresh == null || refresh.isEmpty) return null;
+    final previous = await storage.read(key: persistSessionKey);
+    final refresh = persistedRefreshToken(previous);
+    if (refresh == null) return null;
     validateSupabaseBuildConfig(
       url: supabaseBuildUrl,
       publishableKey: supabaseBuildPublishableKey,
@@ -99,37 +117,41 @@ class NativeSessionRefresh {
       final body = error.response?.data;
       final code = body is Map ? body['code'] ?? body['error_code'] : null;
       if (_terminal(error.response?.statusCode, code) &&
-          await _unchanged(previousAccess, refresh)) {
+          await _unchanged(refresh)) {
         return null;
       }
       throw const SessionRefreshUnavailable();
     }
+    final data = response.data;
     if (response.statusCode != 200 ||
-        response.data is! Map ||
-        !await _unchanged(previousAccess, refresh)) {
+        data is! Map ||
+        !await _unchanged(refresh)) {
       throw const SessionRefreshUnavailable();
     }
-    return _persist(
-      response.data['access_token'],
-      response.data['refresh_token'],
-    );
-  }
-
-  Future<bool> _unchanged(String? access, String refresh) async =>
-      await storage.read(key: 'access_token') == access &&
-      await storage.read(key: 'refresh_token') == refresh;
-
-  Future<String> _persist(dynamic access, dynamic refresh) async {
+    final access = data['access_token'];
+    final rotated = data['refresh_token'];
     if (access is! String ||
-        access.isEmpty ||
-        refresh is! String ||
-        refresh.isEmpty) {
+        isUnusableAccessToken(access) ||
+        rotated is! String ||
+        rotated.isEmpty) {
       throw const SessionRefreshUnavailable();
     }
-    await storage.write(key: 'refresh_token', value: refresh);
-    await storage.write(key: 'access_token', value: access);
+    final representation = mergeRefreshedSession(
+      previous,
+      Map<String, dynamic>.from(data),
+    );
+    await storage.write(key: persistSessionKey, value: representation);
+    if (persistedRefreshToken(await storage.read(key: persistSessionKey)) !=
+        rotated) {
+      throw const SessionRefreshUnavailable();
+    }
     return access;
   }
+
+  /// Another engine may have rotated the shared adapter entry meanwhile.
+  Future<bool> _unchanged(String refresh) async =>
+      persistedRefreshToken(await storage.read(key: persistSessionKey)) ==
+      refresh;
 }
 
 bool _terminal(int? status, Object? code) =>

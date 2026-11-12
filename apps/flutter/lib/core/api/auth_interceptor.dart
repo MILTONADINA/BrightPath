@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../auth/native_session_authority.dart';
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_replay_scope.dart';
 import 'auth_retry_identity_signal.dart';
@@ -9,13 +10,14 @@ import 'auth_session_clear.dart';
 import 'native_session_refresh.dart';
 
 // ---------------------------------------------------------------------------
-// Auth interceptor — attaches JWT and handles 401 token refresh
+// Auth interceptor — the authenticated NestJS transport. FR-022: it obtains
+// credentials ONLY from the native session authority, never from storage keys.
 // ---------------------------------------------------------------------------
 
 class AuthInterceptor extends Interceptor {
   final FlutterSecureStorage _storage;
   final Dio _dio;
-  final NativeSessionRefresh _sessionRefresh;
+  final NativeSessionAuthority _authority;
 
   /// Concurrent 401s on this interceptor share one refresh result. This avoids
   /// redundant rotations here; it is not coordination across other clients or
@@ -26,7 +28,11 @@ class AuthInterceptor extends Interceptor {
     this._storage,
     this._dio, {
     NativeSessionRefresh? sessionRefresh,
-  }) : _sessionRefresh = sessionRefresh ?? NativeSessionRefresh(_storage);
+    NativeSessionAuthority? authority,
+  }) : _authority = authority ??
+            (sessionRefresh == null
+                ? NativeSessionAuthority.forStorage(_storage)
+                : NativeSessionAuthority(_storage, refresher: sessionRefresh));
 
   @override
   void onRequest(
@@ -54,7 +60,11 @@ class AuthInterceptor extends Interceptor {
         options.headers['X-Sync-User-ID'] = replayScope.userId;
       }
     }
-    final token = await _storage.read(key: 'access_token');
+    // The bearer goes only to the configured NestJS origin; an absolute URL to
+    // any other host (e.g. a storage capability) never receives it.
+    final token = _isNestTransport(options)
+        ? await _authority.accessTokenForTransport()
+        : null;
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
     }
@@ -66,6 +76,7 @@ class AuthInterceptor extends Interceptor {
     // Only attempt refresh on 401 responses that have not already been retried.
     // The 'retried' flag in requestOptions.extra prevents infinite retry loops.
     if (err.response?.statusCode == 401 &&
+        _isNestTransport(err.requestOptions) &&
         !err.requestOptions.extra.containsKey('retried')) {
       String? newToken;
       try {
@@ -90,14 +101,14 @@ class AuthInterceptor extends Interceptor {
           // access prevents profile/session verification. Destroy local auth
           // only when the response explicitly identifies revocation/lockout.
           if (isConfirmedIdentityRevocation(retryErr.response)) {
-            await clearLocalAuthSession(_storage);
+            await clearLocalAuthSession(_storage, authority: _authority);
           }
         } catch (_) {
           // Non-Dio failure — propagate without touching the session.
         }
       } else {
         // No usable refresh credential or an explicit provider rejection.
-        await clearLocalAuthSession(_storage);
+        await clearLocalAuthSession(_storage, authority: _authority);
       }
     }
 
@@ -133,5 +144,18 @@ class AuthInterceptor extends Interceptor {
   /// Coalescing here is per interceptor, not cross-engine serialization.
   @protected
   @visibleForTesting
-  Future<String?> refreshAccessToken() => _sessionRefresh.refresh();
+  Future<String?> refreshAccessToken() => _authority.refresh();
+
+  /// Relative paths resolve against this client's configured NestJS base; an
+  /// absolute target must share that base's scheme, host and port.
+  bool _isNestTransport(RequestOptions options) {
+    final target = options.uri;
+    if (!target.hasAuthority) return true;
+    final base = Uri.tryParse(_dio.options.baseUrl);
+    return base != null &&
+        base.hasAuthority &&
+        target.scheme == base.scheme &&
+        target.host == base.host &&
+        target.port == base.port;
+  }
 }

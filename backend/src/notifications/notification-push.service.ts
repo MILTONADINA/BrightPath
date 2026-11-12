@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import { DevicePlatform } from './dto/device-token.dto';
 import * as admin from 'firebase-admin';
+import { minimumWakeData } from '../common/custody/push-wake-hint.helper';
 
 export interface Notification {
   id: string;
@@ -84,29 +85,17 @@ export class NotificationPushService implements OnModuleInit {
         `No FCM device tokens registered for user ${notification.userId}`,
       );
     }
+    // Feature 26 FR-027 (BP-PUSH-WAKE-001): a push is a minimum-content wake
+    // hint. No title, body, tenant id or caller data leaves in the payload;
+    // the app performs the authoritative catch-up and never renders a push as
+    // truth. `category` keeps the existing Flutter router deep-link working.
     const message: admin.messaging.MulticastMessage = {
       tokens,
-      notification: { title: notification.title, body: notification.message },
-      data: {
-        notificationId: notification.id,
-        // `type` is the SEVERITY (info/warning) — not routable. R66: also carry
-        // the routable `category` (grade/fee/attendance) so the Flutter router
-        // can deep-link fee-reminder / absence / grade-posted pushes (whose data
-        // has no routable `type`) to the right screen.
-        type: notification.type,
-        category: notification.category ?? '',
-        tenantId: notification.tenantId,
-        ...(notification.data
-          ? Object.fromEntries(
-              Object.entries(notification.data).map(([k, v]) => [k, String(v)]),
-            )
-          : {}),
-      },
+      data: minimumWakeData(notification.category, notification.id),
       android: {
         priority: 'high',
-        notification: { channelId: 'brightpath_notifications' },
       },
-      apns: { payload: { aps: { sound: 'default', badge: 1 } } },
+      apns: { payload: { aps: { contentAvailable: true } } },
     };
     let response: admin.messaging.BatchResponse;
     try {

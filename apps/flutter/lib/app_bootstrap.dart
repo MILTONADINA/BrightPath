@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_bootstrap_replays.dart';
 import 'core/api/api_client.dart';
-import 'core/auth/secure_supabase_local_storage.dart';
+import 'core/auth/native_session_authority.dart';
 import 'core/auth/supabase_build_config.dart';
 import 'core/auth/sync_session_fence.dart';
 import 'core/notifications/push_notification_service.dart';
@@ -37,10 +37,8 @@ Future<void> initCritical() async {
     url: supabaseBuildUrl,
     publishableKey: supabaseBuildPublishableKey,
   );
-  final sessionStorage = SecureSupabaseLocalStorage(
-    persistSessionKey:
-        'sb-${Uri.parse(supabaseBuildUrl).host.split('.').first}-auth-token',
-  );
+  // FR-022: the single native session authority owns the one secure adapter.
+  final sessionStorage = NativeSessionAuthority.instance.localStorage();
   // Finish migration before the SDK constructs a client or reads credentials.
   // Its second initialize call is idempotent after this successful preflight.
   await sessionStorage.initialize();

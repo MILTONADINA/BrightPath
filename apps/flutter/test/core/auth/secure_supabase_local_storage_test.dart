@@ -1,8 +1,14 @@
+import 'dart:convert';
+
+import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/secure_supabase_local_storage.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+const _sessionKey = 'sb-goyccjlekcczyyjipcqx-auth-token';
+
+/// Holds only the adapter entry; the retired FR-022 keys are always absent.
 class _MigrationStorage extends Fake implements FlutterSecureStorage {
   String? value;
   bool failWrite = false;
@@ -20,7 +26,20 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     if (failRead) throw StateError('locked');
-    return value;
+    return key == _sessionKey ? value : null;
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    if (key == _sessionKey) value = null;
   }
 
   @override
@@ -35,7 +54,7 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     if (failWrite) throw StateError('locked');
-    if (!dropWrite) this.value = value;
+    if (!dropWrite && key == _sessionKey) this.value = value;
   }
 }
 
@@ -60,7 +79,7 @@ class _LegacyPreferences extends Fake implements SharedPreferences {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const key = 'sb-goyccjlekcczyyjipcqx-auth-token';
+  const key = _sessionKey;
 
   SecureSupabaseLocalStorage build() =>
       SecureSupabaseLocalStorage(persistSessionKey: key);
@@ -71,7 +90,7 @@ void main() {
   });
 
   group('SecureSupabaseLocalStorage', () {
-    test('persistSession → accessToken round-trips through secure storage',
+    test('persistSession stores only the refresh-only representation (FR-023)',
         () async {
       final storage = build();
       const session = '{"refresh_token":"rt-123","access_token":"at-123"}';
@@ -81,7 +100,11 @@ void main() {
       await storage.persistSession(session);
 
       expect(await storage.hasAccessToken(), isTrue);
-      expect(await storage.accessToken(), session);
+      final persisted = await storage.accessToken();
+      expect(persisted, isNot(contains('at-123')));
+      final decoded = json.decode(persisted!) as Map<String, dynamic>;
+      expect(decoded['refresh_token'], 'rt-123');
+      expect(decoded['access_token'], refreshOnlyAccessPlaceholder);
     });
 
     test('removePersistedSession clears the persisted session', () async {

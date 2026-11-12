@@ -8,6 +8,7 @@ import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
 import { LEARNER_ROLES } from '../auth/role-sets';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import { resolveIntentConfirmPath } from './files-intent-confirm.helper';
 
 /** Caller identity used to scope file reads for non-staff (PARENT/STUDENT). */
 export interface FileReadCaller {
@@ -34,13 +35,19 @@ export class FilesService {
 
   // ── Delegated to FilesUploadService ──
 
-  requestUploadUrl(dto: RequestUploadUrlDto, tenantId: string, userId: string) {
-    return this.uploadService.requestUploadUrl(dto, tenantId, userId);
+  requestUploadUrl(
+    dto: RequestUploadUrlDto,
+    tenantId: string,
+    userId: string,
+    roles: readonly string[] = [],
+  ) {
+    return this.uploadService.requestUploadUrl(dto, tenantId, userId, roles);
   }
 
   // ── Delegated to FilesStorageService ──
 
-  confirmUpload(
+  /** FR-012: the path comes from the reservation named by `intentId`. */
+  async confirmUpload(
     dto: ConfirmUploadDto,
     tenantId: string,
     userId: string,
@@ -48,8 +55,16 @@ export class FilesService {
     mimeType: string,
     fileSize: number,
   ): Promise<FileResponseDto> {
+    const resolved = await resolveIntentConfirmPath(this.prisma, {
+      tenantId,
+      userId,
+      intentId: dto.intentId,
+      category: dto.category,
+      clientPath: dto.path,
+      entityType: dto.entityType,
+    });
     return this.storageService.confirmUpload(
-      dto,
+      { ...dto, path: resolved.path, organizationId: resolved.organizationId },
       tenantId,
       userId,
       filename,

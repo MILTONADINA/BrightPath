@@ -3633,8 +3633,13 @@ model file_records {
   uploaded_by String?   @db.Uuid
   deleted_at  DateTime? @db.Timestamptz(6)
   created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  /// Feature 26: leaf school inherited from the consumed reservation; NULL = tenant-wide content.
+  organization_id String? @db.Uuid
+  /// Feature 26 FR-014 custody state; NULL = legacy/unknown (never servable by the proxy).
+  custody_state   String?
 
   @@unique([tenant_id, path], map: "file_records_tenant_path_uniq")
+  @@index([tenant_id, organization_id], map: "idx_file_records_tenant_org")
   @@index([tenant_id], map: "idx_file_records_tenant")
   @@index([created_at(sort: Desc)], map: "idx_file_records_created_at")
   @@index([entity_type, entity_id], map: "idx_file_records_entity")
@@ -3653,8 +3658,11 @@ model file_upload_intents {
   expires_at   DateTime  @db.Timestamptz(6)
   consumed_at  DateTime? @db.Timestamptz(6)
   created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  /// Feature 26: leaf school the reservation was issued for; NULL = tenant-wide content.
+  organization_id String? @db.Uuid
 
   @@unique([tenant_id, path], map: "file_upload_intents_tenant_path_uniq")
+  @@index([tenant_id, organization_id], map: "idx_file_upload_intents_tenant_org")
   @@index([expires_at], map: "idx_file_upload_intents_expiry")
   @@schema("public")
 }
@@ -12280,5 +12288,46 @@ model privacy_correction_facts {
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, organization_id, case_id], map: "idx_privacy_correction_facts_case")
+  @@schema("public")
+}
+
+// Feature 26 FR-003 (BP-AUDIT-ATOMICITY-001), group g1-audit-atomicity-backend.
+// Append to backend/prisma/schema.prisma. Table created by migration.sql.
+// Relations to tenants/organizations are intentionally omitted (no back-relation
+// edits to shared models); the FKs live in SQL. Add them if the integrator
+// prefers relation fields, together with the back-relations.
+
+/// Durable reservation/attempt fact written BEFORE an irreversible provider
+/// request (status RESERVED), then moved by compare-and-set on generation.
+model custody_provider_attempts {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  school_id          String   @db.Uuid
+  capability         String   @db.VarChar(128)
+  intent_id          String   @db.Uuid
+  effect_id          String   @db.VarChar(128)
+  /// RESERVED | INDETERMINATE | ACCEPTED | REJECTED (CHECK in SQL)
+  status             String   @db.VarChar(32)
+  generation         Int      @default(0)
+  provider_reference String?  @db.VarChar(255)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@unique([tenant_id, effect_id], map: "custody_provider_attempts_effect_key")
+  @@index([tenant_id, school_id, status], map: "idx_custody_provider_attempts_scope_status")
+  @@index([tenant_id, intent_id], map: "idx_custody_provider_attempts_intent")
+  @@schema("public")
+}
+
+/// New-effect kill switch per tenant + capability, set when an audit/outcome
+/// write fails after provider initiation. Reconciliation ignores it.
+model custody_capability_effect_halts {
+  tenant_id  String   @db.Uuid
+  capability String   @db.VarChar(128)
+  /// AUDIT_AFTER_INITIATION_FAILED (CHECK in SQL)
+  reason     String   @db.VarChar(64)
+  halted_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, capability])
   @@schema("public")
 }

@@ -28,6 +28,16 @@ import * as boundaries from './offline-boundaries.helper';
 import { OfflineEnvelopeAdmissionHelper } from './offline-envelope-admission.helper';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { OfflinePreloadDatasetController } from './offline-preload-dataset.controller';
+
+// Feature 57 FR-029: the service refuses the legacy bundle while the release
+// profile does not list it (proven in offline-fr029-unlisted-preload-refusal
+// .spec.ts). This file covers the feature 27/28/39 layers, so the listing gate
+// is opened here only.
+jest.mock('./offline-preload-profile-gate.helper', () => ({
+  ...jest.requireActual('./offline-preload-profile-gate.helper'),
+  assertOfflinePreloadBundleListed: jest.fn(),
+}));
 
 describe('OfflinePreloadController', () => {
   let service: { preload: jest.Mock };
@@ -91,7 +101,10 @@ describe('OfflinePreloadController', () => {
     });
 
     it('FR-001: the dataset policy route is staff-only and never skips roles', () => {
-      const handler = OfflinePreloadController.prototype.describeDataset;
+      // Feature 57 FR-001: the policy route lives on its own controller since
+      // the legacy bundle handler is no longer registered (offline.module.ts).
+      const handler = OfflinePreloadDatasetController.prototype.describeDataset;
+      expect(reflector.get(SKIP_ROLES_KEY, OfflinePreloadDatasetController)).toBeUndefined();
       expect(reflector.get(SKIP_ROLES_KEY, handler)).toBeUndefined();
       const roles = reflector.get<string[]>(ROLES_KEY, handler);
       expect(roles).toContain(UserRole.TEACHER);
@@ -198,12 +211,13 @@ function tenantPrisma(countryCode: string, institutionType: string) {
 
 async function preloadApp(
   prisma: ReturnType<typeof tenantPrisma>,
+  envelopes: object = new OfflineEnvelopeAdmissionHelper(),
 ): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({
     controllers: [OfflinePreloadController],
     providers: [
       OfflinePreloadService,
-      OfflineEnvelopeAdmissionHelper,
+      { provide: OfflineEnvelopeAdmissionHelper, useValue: envelopes },
       { provide: PrismaService, useValue: prisma },
       {
         provide: OFFLINE_RECOVERY_ISSUANCE,
@@ -269,8 +283,15 @@ describe('OfflinePreloadController feature 28 journey', () => {
 
     // The Kenyan school gets a stamped bundle whose operation list carries
     // only its admitted operations: nothing of another profile is named.
+    // Feature 27 FR-010 and feature 39 FR-001 gates are admitted for this
+    // fixture profile (their refusals are proven in their own specs).
     const kenya = tenantPrisma('KE', 'primary_day');
-    const app = await preloadApp(kenya);
+    const journeyAdmitted = jest
+      .spyOn(boundaries, 'assertPreloadAdmitted')
+      .mockImplementation(() => undefined);
+    const app = await preloadApp(kenya, {
+      requireAdmitted: jest.fn().mockReturnValue({ journey_id: 'offline.preload' }),
+    });
     try {
       const response = await request(app.getHttpServer()).get(
         '/api/v1/offline/preload',
@@ -291,6 +312,7 @@ describe('OfflinePreloadController feature 28 journey', () => {
         });
       }
     } finally {
+      journeyAdmitted.mockRestore();
       await app.close();
     }
   });

@@ -1,5 +1,25 @@
 import { OfflinePreloadService } from './offline-preload.service';
 import { describePreloadDataset } from './offline-preload-dataset.helper';
+import type { OfflineRecoveryIssuance } from './offline-recovery-issuance.helper';
+// Feature 28 FR-001: the preload asserts the profile admission for
+// `offline.preload` before any domain read. These cases test the dataset and
+// journey layers, so they run under an admitting profile double; the admission
+// itself is proven against the real policy in offline-preload.service.spec.ts.
+const ADMITTED_STAMP = { profile_id: 'FIXTURE_PROFILE', profile_generation: 1 };
+function admittingIssuance(): OfflineRecoveryIssuance {
+  return {
+    admit: jest.fn().mockResolvedValue({
+      operation: 'offline.preload',
+      stamp: ADMITTED_STAMP,
+      keys: [],
+      organizationIds: ['school-a'],
+    }),
+    filterOperations: jest.fn().mockReturnValue(['offline.preload']),
+    isCurrent: jest.fn().mockReturnValue(true),
+    assertCurrent: jest.fn(),
+  };
+}
+
 
 // FR-029: GET /offline/preload is refused by the release-profile gate before any
 // read (see offline-fr029-unlisted-preload-refusal.spec.ts). These cases keep
@@ -89,7 +109,7 @@ describe('FR-001 named preload dataset descriptor', () => {
         attendance_entries: { findMany: jest.fn().mockResolvedValue([]) },
         messages: { findMany: jest.fn().mockResolvedValue([]) },
       };
-      service = new OfflinePreloadService(prisma as never);
+      service = new OfflinePreloadService(prisma as never, admittingIssuance());
     });
 
     it('answers UNAVAILABLE with the expiry-policy reason until the owner sets an expiry', async () => {

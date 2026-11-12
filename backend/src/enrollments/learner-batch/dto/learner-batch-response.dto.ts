@@ -28,7 +28,7 @@ export class Feature96LearnerBatchSummaryDto {
   @ApiProperty() contract_version!: number;
 }
 
-export class Feature96LearnerBatchItemDto {
+export class Feature96LearnerBatchItemViewDto {
   @ApiProperty() item_index!: number;
   @ApiProperty({ format: 'uuid' }) item_id!: string;
   @ApiProperty() learner_number!: string;
@@ -60,8 +60,8 @@ export class Feature96LearnerBatchItemPageMetaDto {
 }
 
 export class Feature96LearnerBatchItemPageDto {
-  @ApiProperty({ type: [Feature96LearnerBatchItemDto] })
-  data!: Feature96LearnerBatchItemDto[];
+  @ApiProperty({ type: [Feature96LearnerBatchItemViewDto] })
+  data!: Feature96LearnerBatchItemViewDto[];
   @ApiProperty({ type: Feature96LearnerBatchItemPageMetaDto })
   meta!: Feature96LearnerBatchItemPageMetaDto;
 }

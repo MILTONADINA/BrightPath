@@ -6,7 +6,7 @@ import {
   TertiaryIssueNoticeDto,
   TertiaryWithdrawNoticeDto,
 } from './dto/tertiary-notices.dto';
-import { TertiaryPageQueryDto } from './dto/tertiary-attendance-decisions.dto';
+import { TertiaryAttendanceDecisionPageQueryDto } from './dto/tertiary-attendance-decisions.dto';
 import {
   auditTertiary,
   replayOrConflict,
@@ -163,7 +163,7 @@ export class TertiaryNoticesService {
     });
   }
 
-  deliveries(actor: TertiaryActor, id: string, query: TertiaryPageQueryDto, now = new Date()) {
+  deliveries(actor: TertiaryActor, id: string, query: TertiaryAttendanceDecisionPageQueryDto, now = new Date()) {
     return withTertiarySchema(async () => {
       await requireTertiaryCapabilityOpaque(this.prisma, actor, 'tertiary.attendance.notice.issue', now);
       const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };

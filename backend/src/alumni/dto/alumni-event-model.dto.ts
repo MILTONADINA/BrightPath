@@ -117,7 +117,7 @@ export class AlumniEventUpdateDto extends AlumniEventFieldsDto {
   event_type?: string;
 }
 
-export class AlumniEventPageQueryDto {
+export class AlumniEventModelPageQueryDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
   @IsOptional()
   @Type(() => Number)
@@ -132,7 +132,7 @@ export class AlumniEventPageQueryDto {
   cursor?: string;
 }
 
-export class AlumniEventListQueryDto extends AlumniEventPageQueryDto {
+export class AlumniEventListQueryDto extends AlumniEventModelPageQueryDto {
   @ApiPropertyOptional({ example: '2026-12-01', description: 'School-local date' })
   @IsOptional()
   @Matches(LOCAL_DATE)

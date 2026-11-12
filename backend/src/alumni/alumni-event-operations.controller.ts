@@ -45,7 +45,7 @@ import {
   AlumniEventAttendanceDecisionDto,
   AlumniEventCheckInCorrectionDto,
   AlumniEventCheckInDto,
-  AlumniEventPageQueryDto,
+  AlumniEventModelPageQueryDto,
 } from './dto/alumni-event-model.dto';
 
 /** BPB-ALUMNI-EVENT-MODEL FR-009 and FR-011: check-in, attendance and operator projections. */
@@ -101,7 +101,7 @@ export class AlumniEventOperationsController {
   @ApiOperation({ summary: 'Minimum registration/accommodation projection for operators' })
   operationsView(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: AlumniEventPageQueryDto,
+    @Query() query: AlumniEventModelPageQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
     return eventOperationsView(this.model.deps, alumniEventContext(req), id, query);

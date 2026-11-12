@@ -38,7 +38,7 @@ import {
 } from './alumni-reservation-transition.helper';
 import {
   AlumniEventIntentDto,
-  AlumniEventPageQueryDto,
+  AlumniEventModelPageQueryDto,
   AlumniEventReservationCreateDto,
 } from './dto/alumni-event-model.dto';
 
@@ -101,7 +101,7 @@ export class AlumniEventReservationsController {
   @ApiOperation({ summary: 'Keyset page of reservations with individual guests (limit <= 100)' })
   list(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: AlumniEventPageQueryDto,
+    @Query() query: AlumniEventModelPageQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
     return listEventReservations(this.model.deps, alumniEventContext(req), id, query);

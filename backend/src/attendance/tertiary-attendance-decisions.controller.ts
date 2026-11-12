@@ -31,7 +31,7 @@ import {
   TertiaryEligibilityHistoryPageDto,
   TertiaryExamEligibilityQueryDto,
   TertiaryExamEligibilityViewDto,
-  TertiaryPageQueryDto,
+  TertiaryAttendanceDecisionPageQueryDto,
   TertiaryProjectionQueryDto,
   TertiaryProjectionViewDto,
   TertiaryRecordEligibilityDecisionDto,
@@ -97,7 +97,7 @@ export class TertiaryAttendanceDecisionsController {
   async history(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: TertiaryPageQueryDto,
+    @Query() query: TertiaryAttendanceDecisionPageQueryDto,
   ) {
     return this.eligibility.history(await resolveTertiaryActor(this.prisma, req), id, query);
   }

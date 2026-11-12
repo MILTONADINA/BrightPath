@@ -21,7 +21,7 @@ import {
 import { consumedUnits } from './alumni-reservation-transition.helper';
 import type {
   AlumniEventAccommodationDto,
-  AlumniEventPageQueryDto,
+  AlumniEventModelPageQueryDto,
 } from './dto/alumni-event-model.dto';
 
 /**
@@ -40,7 +40,7 @@ export async function eventOperationsView(
   deps: AlumniEventDeps,
   ctx: AlumniEventContext,
   eventId: string,
-  query: AlumniEventPageQueryDto,
+  query: AlumniEventModelPageQueryDto,
 ) {
   const event = await loadScopedEvent(deps.prisma, ctx, eventId);
   const limit = Math.min(query.limit ?? 25, 100);

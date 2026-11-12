@@ -6,7 +6,7 @@ import {
   projectionNumerator,
 } from '../common/graph-tertiary-attendance-decisions-policy-helper';
 import {
-  TertiaryPageQueryDto,
+  TertiaryAttendanceDecisionPageQueryDto,
   TertiaryProjectionQueryDto,
   TertiaryRecordEligibilityDecisionDto,
 } from './dto/tertiary-attendance-decisions.dto';
@@ -149,7 +149,7 @@ export class TertiaryEligibilityService {
     });
   }
 
-  history(actor: TertiaryActor, decisionId: string, query: TertiaryPageQueryDto, now = new Date()) {
+  history(actor: TertiaryActor, decisionId: string, query: TertiaryAttendanceDecisionPageQueryDto, now = new Date()) {
     return withTertiarySchema(async () => {
       await requireTertiaryCapabilityOpaque(
         this.prisma, actor, 'tertiary.attendance.eligibility.read', now,

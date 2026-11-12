@@ -15,7 +15,7 @@ import {
 import { TERTIARY_ELIGIBILITY_STATES } from '../../common/graph-tertiary-attendance-decisions-policy-helper';
 
 /** Keyset page query shared by feature-86 lists (default 25, at most 100). */
-export class TertiaryPageQueryDto {
+export class TertiaryAttendanceDecisionPageQueryDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
   @IsOptional()
   @Type(() => Number)

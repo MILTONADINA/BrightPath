@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
-import { TertiaryPageMetaDto, TertiaryPageQueryDto } from './tertiary-attendance-decisions.dto';
+import { TertiaryPageMetaDto, TertiaryAttendanceDecisionPageQueryDto } from './tertiary-attendance-decisions.dto';
 
-export class TertiaryEngagementQueryDto extends TertiaryPageQueryDto {
+export class TertiaryEngagementQueryDto extends TertiaryAttendanceDecisionPageQueryDto {
   @ApiProperty({ format: 'uuid', description: 'Approved ENGAGEMENT_MODEL rule version' })
   @IsUUID()
   model_rule_id!: string;

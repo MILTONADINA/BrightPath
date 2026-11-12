@@ -26,7 +26,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
-import { TertiaryPageQueryDto } from './dto/tertiary-attendance-decisions.dto';
+import { TertiaryAttendanceDecisionPageQueryDto } from './dto/tertiary-attendance-decisions.dto';
 import {
   TertiaryIssueNoticeDto,
   TertiaryNoticeDeliveryPageDto,
@@ -92,7 +92,7 @@ export class TertiaryAttendanceNoticesController {
   async deliveries(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: TertiaryPageQueryDto,
+    @Query() query: TertiaryAttendanceDecisionPageQueryDto,
   ) {
     return this.notices.deliveries(await resolveTertiaryActor(this.prisma, req), id, query);
   }

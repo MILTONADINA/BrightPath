@@ -1,6 +1,17 @@
 import { useState } from "react";
 import * as storageApi from "@/lib/api/storage";
+import {
+  uploadThroughReservation,
+  type FileReservationTarget,
+  type ReservedFile,
+} from "@/lib/api/file-reservation";
 import { toast } from "sonner";
+
+/**
+ * Feature 26 FR-012: uploads go through the server-issued reservation. The
+ * hook returns a non-authorizing file reference; it never holds the signed
+ * capability or a storage path in state.
+ */
 
 export function useFileUpload() {
   const [isUploading, setIsUploading] = useState(false);
@@ -8,13 +19,12 @@ export function useFileUpload() {
 
   const uploadFile = async (
     file: File,
-    bucket: string,
-    path: string,
+    target: FileReservationTarget,
     options?: {
       maxSize?: number;
       allowedTypes?: string[];
     }
-  ): Promise<string | null> => {
+  ): Promise<ReservedFile | null> => {
     setIsUploading(true);
     setUploadProgress(0);
 
@@ -42,12 +52,12 @@ export function useFileUpload() {
       const timeoutId = setTimeout(() => controller.abort(), 300000); // 5 minute timeout
 
       try {
-        const result = await storageApi.uploadFile(file, bucket, path);
+        const result = await uploadThroughReservation(file, target, controller.signal);
         clearTimeout(timeoutId);
 
         setUploadProgress(100);
         toast.success("File uploaded successfully");
-        return result.publicUrl;
+        return result;
       } catch (uploadError: unknown) {
         clearTimeout(timeoutId);
         throw uploadError;

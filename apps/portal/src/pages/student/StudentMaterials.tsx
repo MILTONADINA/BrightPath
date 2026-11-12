@@ -71,8 +71,10 @@ const StudentMaterials = () => {
       // Get unique subjects
       const uniqueSubjects = new Map();
       data?.forEach((entry) => {
-        if (entry.subjects) {
-          uniqueSubjects.set(entry.subjects.id, entry.subjects);
+        if (typeof entry !== "object" || entry === null) return;
+        const subjects: unknown = Reflect.get(entry, "subjects");
+        if (typeof subjects === "object" && subjects !== null) {
+          uniqueSubjects.set(Reflect.get(subjects, "id"), subjects);
         }
       });
 

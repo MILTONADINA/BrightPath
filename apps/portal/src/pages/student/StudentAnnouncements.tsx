@@ -46,7 +46,7 @@ interface Announcement {
   } | null;
 }
 
-interface _Message {
+interface Message {
   id: string;
   subject: string;
   body: string;
@@ -152,7 +152,7 @@ const StudentAnnouncements = () => {
         <CardContent>
           {announcements && announcements.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {announcements.map((announcement) => (
+              {announcements.map((announcement: Announcement) => (
                 <Box
                   key={announcement.id}
                   sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' }, transition: 'background-color 0.2s' }}
@@ -212,7 +212,7 @@ const StudentAnnouncements = () => {
         <CardContent>
           {messages && messages.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {messages.map((message) => (
+              {messages.map((message: Message) => (
                 <Box
                   key={message.id}
                   sx={{ p: 2, border: 1, borderColor: !message.read_at ? 'primary.light' : 'divider', borderRadius: 2, bgcolor: !message.read_at ? 'primary.50' : 'transparent' }}

@@ -3,7 +3,8 @@
  * recorded consequences (deferral decision audience) and the protected
  * reason (separate grant). The reason is requested only after the viewer
  * confirms, is held in component state only (no query cache), and is cleared
- * on close. Nothing loads when the dialog merely mounts.
+ * on close. Nothing loads when the dialog merely mounts. A holder of the
+ * deferral decision capability may start a reinstatement request from here.
  */
 import { useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
@@ -24,6 +25,7 @@ import {
   type DeferralReason,
 } from './progression-api';
 import { DeniedState, RetryError } from './ProgressionStates';
+import { canReinstate } from './ReinstatementDialog';
 
 export interface DetailRequest {
   kind: 'consequences' | 'reason';
@@ -70,10 +72,13 @@ export function DeferralDetailDialog({
   organizationId,
   request,
   onClose,
+  onReinstate,
 }: {
   organizationId: string;
   request: DetailRequest | null;
   onClose: () => void;
+  /** Present only for a holder of tertiary.deferral.decide. */
+  onReinstate?: (deferral: DeferralItem) => void;
 }) {
   const [consequences, setConsequences] = useState<Load<DeferralConsequences>>({ phase: 'idle' });
   const [reason, setReason] = useState<Load<DeferralReason>>({ phase: 'idle' });
@@ -183,6 +188,11 @@ export function DeferralDetailDialog({
         {request?.kind === 'reason' && reason.phase === 'idle' && (
           <Button variant="contained" onClick={() => void loadReason()}>
             Show reason
+          </Button>
+        )}
+        {onReinstate && request && canReinstate(request.deferral) && (
+          <Button variant="outlined" onClick={() => onReinstate(request.deferral)}>
+            Request reinstatement
           </Button>
         )}
         <Button onClick={onClose}>Close</Button>

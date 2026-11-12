@@ -3,7 +3,9 @@
  * Shows each recorded decision with its rule version, evidence summary,
  * support interval and appeal window. The screen never computes a standing
  * from a GPA or any threshold: it only lists decisions the backend recorded
- * under an approved rule.
+ * under an approved rule. Write buttons appear only when the backend's page
+ * actions grant them: decide (standing/probation) and discontinue are
+ * separate authorities, and a correction supersedes the current version.
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -34,11 +36,17 @@ import {
   formatDay,
   formatInstant,
 } from './ProgressionStates';
+import { StandingDecisionDialog, type StandingMode } from './StandingDecisionDialog';
+
+interface WriteTarget {
+  mode: StandingMode;
+  correcting: ProgressionDecision | null;
+}
 
 /** Low data: never refetch on a timer or focus; staff refresh explicitly. */
 const MIN_REFRESH_MS = 60_000;
 
-function DecisionRow({ row }: { row: ProgressionDecision }) {
+function DecisionRow({ row, onCorrect }: { row: ProgressionDecision; onCorrect?: () => void }) {
   const evidence = row.evidence_summary;
   return (
     <TableRow hover>
@@ -86,6 +94,22 @@ function DecisionRow({ row }: { row: ProgressionDecision }) {
         </Stack>
       </TableCell>
       <TableCell>{formatInstant(row.decided_at)}</TableCell>
+      <TableCell>
+        {onCorrect ? (
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={onCorrect}
+            aria-label={`Correct ${row.kind.toLowerCase()} decision for ${row.learner_ref}, version ${row.version_no}`}
+          >
+            Correct
+          </Button>
+        ) : (
+          <Typography variant="caption" color="text.secondary">
+            None
+          </Typography>
+        )}
+      </TableCell>
     </TableRow>
   );
 }
@@ -93,6 +117,7 @@ function DecisionRow({ row }: { row: ProgressionDecision }) {
 export function StandingDecisionTable({ organizationId }: { organizationId: string }) {
   const [draft, setDraft] = useState<DecisionFilters>({});
   const [filters, setFilters] = useState<DecisionFilters>({});
+  const [target, setTarget] = useState<WriteTarget | null>(null);
 
   const query = useInfiniteQuery({
     queryKey: ['tertiary-progression-decisions', organizationId, filters],
@@ -107,6 +132,17 @@ export function StandingDecisionTable({ organizationId }: { organizationId: stri
   });
 
   const rows = query.data?.pages.flatMap((page) => page.data) ?? [];
+  const actions = query.data?.pages[0]?.actions ?? { decide: false, discontinue: false };
+
+  /** A correction needs the same authority as the original kind. */
+  function correctionFor(row: ProgressionDecision): (() => void) | undefined {
+    if (row.status !== 'CURRENT') return undefined;
+    const mode: StandingMode | null =
+      row.kind === 'DISCONTINUATION'
+        ? actions.discontinue ? 'discontinue' : null
+        : actions.decide ? 'decide' : null;
+    return mode ? () => setTarget({ mode, correcting: row }) : undefined;
+  }
 
   function applyFilters(event: FormEvent) {
     event.preventDefault();
@@ -146,11 +182,12 @@ export function StandingDecisionTable({ organizationId }: { organizationId: stri
               <TableCell scope="col">Appeal</TableCell>
               <TableCell scope="col">Version</TableCell>
               <TableCell scope="col">Decided</TableCell>
+              <TableCell scope="col">Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.map((row) => (
-              <DecisionRow key={row.id} row={row} />
+              <DecisionRow key={row.id} row={row} onCorrect={correctionFor(row)} />
             ))}
           </TableBody>
         </Table>
@@ -160,9 +197,33 @@ export function StandingDecisionTable({ organizationId }: { organizationId: stri
 
   return (
     <Box component="section" aria-labelledby="standing-decisions-heading">
-      <Typography id="standing-decisions-heading" variant="h6" component="h2" sx={{ mb: 2 }}>
-        Standing decisions
-      </Typography>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1}
+        alignItems={{ sm: 'center' }}
+        justifyContent="space-between"
+        sx={{ mb: 2 }}
+      >
+        <Typography id="standing-decisions-heading" variant="h6" component="h2">
+          Standing decisions
+        </Typography>
+        <Stack direction="row" spacing={1}>
+          {actions.decide && (
+            <Button variant="contained" onClick={() => setTarget({ mode: 'decide', correcting: null })}>
+              Record standing decision
+            </Button>
+          )}
+          {actions.discontinue && (
+            <Button
+              variant="outlined"
+              color="error"
+              onClick={() => setTarget({ mode: 'discontinue', correcting: null })}
+            >
+              Record discontinuation
+            </Button>
+          )}
+        </Stack>
+      </Stack>
       <Box component="form" onSubmit={applyFilters} sx={{ mb: 2 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField
@@ -219,6 +280,16 @@ export function StandingDecisionTable({ organizationId }: { organizationId: stri
         >
           {query.isFetchingNextPage ? 'Loading more' : 'Load more decisions'}
         </Button>
+      )}
+      {target && (
+        <StandingDecisionDialog
+          key={`${target.mode}-${target.correcting?.id ?? 'new'}`}
+          organizationId={organizationId}
+          mode={target.mode}
+          correcting={target.correcting}
+          open
+          onClose={() => setTarget(null)}
+        />
       )}
     </Box>
   );

@@ -4,6 +4,9 @@
  * consequences load on an explicit action; the protected reason loads only on
  * a separate explicit action, only for a holder of the separate grant, is
  * never cached and is cleared when the dialog closes (the backend audits it).
+ * Holders of tertiary.deferral.decide (the backend's page action) also get
+ * the deferral decision form and, on a current approved deferral, the
+ * reinstatement request, which revalidates rather than toggles a status.
  */
 import { useState, type ReactNode } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -31,16 +34,20 @@ import {
   StatusChip,
   formatDay,
 } from './ProgressionStates';
+import { DeferralDecisionDialog } from './DeferralDecisionDialog';
+import { ReinstatementDialog, canReinstate } from './ReinstatementDialog';
 
 const MIN_REFRESH_MS = 60_000;
 
 interface RowProps {
   row: DeferralItem;
   canReadReason: boolean;
+  canDecide: boolean;
   onOpen: (request: DetailRequest) => void;
+  onReinstate: (row: DeferralItem) => void;
 }
 
-function DeferralRow({ row, canReadReason, onOpen }: RowProps) {
+function DeferralRow({ row, canReadReason, canDecide, onOpen, onReinstate }: RowProps) {
   return (
     <TableRow hover>
       <TableCell>{row.learner_ref}</TableCell>
@@ -72,6 +79,16 @@ function DeferralRow({ row, canReadReason, onOpen }: RowProps) {
               View protected reason
             </Button>
           )}
+          {canDecide && canReinstate(row) && (
+            <Button
+              size="small"
+              variant="contained"
+              onClick={() => onReinstate(row)}
+              aria-label={`Request reinstatement for ${row.learner_ref}, version ${row.version_no}`}
+            >
+              Reinstate
+            </Button>
+          )}
         </Stack>
       </TableCell>
     </TableRow>
@@ -86,6 +103,8 @@ export function DeferralPanel({
   learnerRef?: string;
 }) {
   const [detail, setDetail] = useState<DetailRequest | null>(null);
+  const [deciding, setDeciding] = useState(false);
+  const [reinstating, setReinstating] = useState<DeferralItem | null>(null);
 
   const query = useInfiniteQuery({
     queryKey: ['tertiary-deferrals', organizationId, learnerRef ?? ''],
@@ -101,6 +120,7 @@ export function DeferralPanel({
 
   const rows = query.data?.pages.flatMap((page) => page.data) ?? [];
   const canReadReason = query.data?.pages[0]?.actions.read_reason ?? false;
+  const canDecide = query.data?.pages[0]?.actions.decide ?? false;
 
   let body: ReactNode;
   if (query.isPending) {
@@ -136,7 +156,9 @@ export function DeferralPanel({
                 key={row.id}
                 row={row}
                 canReadReason={canReadReason}
+                canDecide={canDecide}
                 onOpen={setDetail}
+                onReinstate={setReinstating}
               />
             ))}
           </TableBody>
@@ -151,9 +173,16 @@ export function DeferralPanel({
         <Typography id="deferrals-heading" variant="h6" component="h2">
           Deferrals
         </Typography>
-        <Button variant="text" onClick={() => void query.refetch()} disabled={query.isFetching}>
-          Refresh
-        </Button>
+        <Stack direction="row" spacing={1}>
+          {canDecide && (
+            <Button variant="contained" onClick={() => setDeciding(true)}>
+              Record deferral decision
+            </Button>
+          )}
+          <Button variant="text" onClick={() => void query.refetch()} disabled={query.isFetching}>
+            Refresh
+          </Button>
+        </Stack>
       </Stack>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         Ordinary status shows the minimal deferral state only. Durations and consequences come
@@ -174,7 +203,31 @@ export function DeferralPanel({
         organizationId={organizationId}
         request={detail}
         onClose={() => setDetail(null)}
+        onReinstate={
+          canDecide
+            ? (row) => {
+                setDetail(null);
+                setReinstating(row);
+              }
+            : undefined
+        }
       />
+      {deciding && (
+        <DeferralDecisionDialog
+          organizationId={organizationId}
+          open
+          onClose={() => setDeciding(false)}
+        />
+      )}
+      {reinstating && (
+        <ReinstatementDialog
+          key={reinstating.id}
+          organizationId={organizationId}
+          deferral={reinstating}
+          open
+          onClose={() => setReinstating(null)}
+        />
+      )}
     </Box>
   );
 }

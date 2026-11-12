@@ -1,9 +1,8 @@
-import React from "react";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { AttendanceRecord } from "@/lib/api/student-portal";
-import { format, isWeekend } from "date-fns";
+import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { attendanceStatusLabel, getStatusIcon } from "./AttendanceCalendar.helpers";
 import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
@@ -52,8 +51,6 @@ export function AttendanceCalendar({
           {/* Calendar days */}
           {calendarDays.map((date) => {
             const attendance = getAttendanceForDate(date);
-            const _isWeekendDay = isWeekend(date);
-            const _isFuture = date > new Date();
 
             return (
               <div

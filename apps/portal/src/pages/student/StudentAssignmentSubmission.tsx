@@ -67,13 +67,14 @@ export function StudentAssignmentSubmission({
                 <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               )}
             </Label>
-            <Textarea
-              id="textContent"
-              placeholder="Type your answer here..."
-              value={textContent}
-              onChange={(e) => setTextContent(e.target.value)}
-              sx={{ mt: 1, minHeight: '200px' }}
-            />
+            <Box sx={{ mt: 1, minHeight: '200px' }}>
+              <Textarea
+                id="textContent"
+                placeholder="Type your answer here..."
+                value={textContent}
+                onChange={(e) => setTextContent(e.target.value)}
+              />
+            </Box>
           </div>
 
           {/* File Upload */}
@@ -182,14 +183,15 @@ export function StudentAssignmentSubmission({
           {/* Submission Notes */}
           <div>
             <Label htmlFor="notes">Comments for Teacher (optional)</Label>
-            <Textarea
-              id="notes"
-              placeholder="Any notes or comments about your submission..."
-              value={submissionNotes}
-              onChange={(e) => setSubmissionNotes(e.target.value)}
-              sx={{ mt: 1 }}
-              rows={3}
-            />
+            <Box sx={{ mt: 1 }}>
+              <Textarea
+                id="notes"
+                placeholder="Any notes or comments about your submission..."
+                value={submissionNotes}
+                onChange={(e) => setSubmissionNotes(e.target.value)}
+                rows={3}
+              />
+            </Box>
           </div>
 
           {/* Action Buttons */}

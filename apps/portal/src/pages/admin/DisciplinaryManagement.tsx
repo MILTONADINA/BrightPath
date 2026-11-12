@@ -92,7 +92,7 @@ export default function DisciplinaryManagement() {
             student_id: incident.student_id,
             incident_date: incident.incident_date.split('T')[0],
             category: incident.category,
-            severity: incident.severity,
+            severity: incident.severity ?? '',
             description: incident.description,
             location: incident.location || '',
             witnesses: incident.witnesses || '',
@@ -134,7 +134,7 @@ export default function DisciplinaryManagement() {
             <PageHeader
                 title="Disciplinary Management"
                 description="Manage student behavior incidents, hearings, and sanctions"
-                action={
+                actions={
                     <Button onClick={handleOpenCreateDialog} disabled={configLoading}>
                         <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Report Incident

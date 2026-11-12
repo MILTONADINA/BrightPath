@@ -68,7 +68,8 @@ export function PhysicalBookGrid({
               <CardHeader sx={{ pb: 1 }}>
                 {book.cover_url ? (
                   <Box sx={{ width: '100%', bgcolor: 'action.hover', borderRadius: '6px', overflow: 'hidden', mb: 1.5 }}>
-                    <img
+                    <Box
+                      component="img"
                       src={book.cover_url}
                       alt={book.title}
                       sx={{ width: '100%', height: '100%', objectFit: 'cover' }}

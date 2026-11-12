@@ -258,7 +258,7 @@ export default function WebhooksManagement() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+              color="error"
               onClick={handleDelete}
             >
               Delete

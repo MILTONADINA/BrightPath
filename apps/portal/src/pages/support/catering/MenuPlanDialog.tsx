@@ -44,7 +44,7 @@ export function MenuPlanDialog({
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</Box>
             <Input
               type="date"
               value={newMenu.date}
@@ -53,7 +53,7 @@ export function MenuPlanDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Meal Type</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Meal Type</Box>
             <Select
               value={newMenu.meal_type}
               onValueChange={(value) => setNewMenu({ ...newMenu, meal_type: value as CreateMealPlanInput['meal_type'] })}
@@ -70,7 +70,7 @@ export function MenuPlanDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Main Course</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Main Course</Box>
             <Input
               value={newMenu.main_course}
               onChange={(e) => setNewMenu({ ...newMenu, main_course: e.target.value })}
@@ -79,7 +79,7 @@ export function MenuPlanDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sides</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sides</Box>
             <Input
               value={newMenu.sides}
               onChange={(e) => setNewMenu({ ...newMenu, sides: e.target.value })}
@@ -88,7 +88,7 @@ export function MenuPlanDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Dessert (Optional)</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Dessert (Optional)</Box>
             <Input
               value={newMenu.dessert}
               onChange={(e) => setNewMenu({ ...newMenu, dessert: e.target.value })}

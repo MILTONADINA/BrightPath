@@ -122,7 +122,7 @@ export default function ActivitiesManagementPage() {
             <PageHeader
                 title="Extra-Curricular Activities"
                 description="Manage clubs, sports, and student activities"
-                action={<Button onClick={() => setCreateDialogOpen(true)}><AddIcon sx={{ height: 16, width: 16, mr: 1 }} />Create Activity</Button>}
+                actions={<Button onClick={() => setCreateDialogOpen(true)}><AddIcon sx={{ height: 16, width: 16, mr: 1 }} />Create Activity</Button>}
             />
 
             {/* Stats */}

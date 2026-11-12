@@ -124,7 +124,8 @@ export function BorrowedBooksList({
                   <Box sx={{ display: 'flex', gap: 2 }}>
                     {transaction.book?.cover_url ? (
                       <Box sx={{  flexShrink: 0 ,  width: '80px', height: '112px', bgcolor: 'action.hover', borderRadius: 1, overflow: 'hidden'  }}>
-                        <img
+                        <Box
+                          component="img"
                           src={transaction.book.cover_url}
                           alt={transaction.book.title}
                           sx={{ width: '100%', height: '100%', objectFit: 'cover' }}

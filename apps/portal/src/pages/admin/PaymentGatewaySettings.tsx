@@ -118,7 +118,7 @@ export default function PaymentGatewaySettings() {
 
       {/* Configuration Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
+        <TabsList>
           <TabsTrigger value="mpesa">M-Pesa</TabsTrigger>
           <TabsTrigger value="stripe">Stripe</TabsTrigger>
         </TabsList>
@@ -232,7 +232,7 @@ export default function PaymentGatewaySettings() {
             onSave={() => { void handleSaveStripe(); /* saveStripeSettings catches its own errors */ }}
             onTest={() => { void testStripeConnection(); /* testStripeConnection catches its own errors */ }}
             isSaving={isSaving}
-            isTesting={isTesting}
+            isTesting={isTesting ?? false}
             stripeConfigured={stripeConfigured}
           />
         </TabsContent>

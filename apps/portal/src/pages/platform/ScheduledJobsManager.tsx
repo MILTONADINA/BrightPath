@@ -143,7 +143,7 @@ export default function ScheduledJobsManager() {
 
         {/* Jobs Table */}
         <ScheduledJobsTable
-          jobs={jobs}
+          jobs={jobs ?? undefined}
           onToggle={handleToggle}
           getCategoryColor={getCategoryColor}
         />

@@ -67,7 +67,7 @@ export default function PlanManagement() {
                     <Box component="h4" sx={{ fontWeight: 600, fontSize: '0.875rem' }}>Features:</Box>
                     <Box component="ul" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                       {plan.features && Object.entries(plan.features).map(([key, enabled]) => (
-                        enabled && <li key={key}>• {key.replace(/_/g, " ")}</li>
+                        Boolean(enabled) && <li key={key}>• {key.replace(/_/g, " ")}</li>
                       ))}
                     </Box>
                   </Box>

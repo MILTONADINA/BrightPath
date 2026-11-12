@@ -66,6 +66,8 @@ export default function DataImportPage() {
           // User navigated away or clicked back
         }}
         correlationId={`data-import-${Date.now()}`}
+        stepNumber={1}
+        totalSteps={1}
       />
     </Box>
   );

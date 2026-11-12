@@ -5,14 +5,14 @@
 export interface LibraryBook {
   id: string;
   tenant_id: string;
-  school_id: string;
+  school_id?: string;
   isbn?: string | null;
   title: string;
   author?: string;
   authors?: string[] | null;
   publisher?: string | null;
   publication_year?: number | null;
-  category: string;
+  category?: string | null;
   total_copies?: number;
   available_copies?: number;
   copies_total?: number | null;

@@ -106,7 +106,7 @@ export default function SubjectCatalog() {
             <PageHeader
                 title="Subject Catalog"
                 description="Institution-level subject definitions"
-                action={
+                actions={
                     <Button onClick={() => handleOpenSubjectDialog()}>
                         <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Add Subject

@@ -46,7 +46,8 @@ export default function TenantDirectory() {
 
   const { data: tenants, isLoading } = useQuery({ queryKey: ["platform-tenants"], queryFn: () => fetchTenantDirectoryList() });
 
-  const _registry = useQuery({
+  // Warms the shared ["platform-registry"] cache; this page reads no field of it.
+  useQuery({
     queryKey: ["platform-registry"],
     queryFn: async () => {
       const data = await fetchTenantRegistryList();

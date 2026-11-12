@@ -4,6 +4,7 @@
  * Matches specification: Tenant management, subscription/billing, usage analytics, system configuration, support/logs
  */
 
+import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -60,25 +61,25 @@ export default function PlatformDashboard() {
     );
   }
 
-  const tenantColumns = [
-    { accessorKey: "name", header: "Tenant Name" },
-    { accessorKey: "type", header: "Type" },
+  const tenantColumns: { key: keyof TenantRow | string; header: string; render?: (row: TenantRow) => ReactNode }[] = [
+    { key: "name", header: "Tenant Name" },
+    { key: "type", header: "Type" },
     {
-      accessorKey: "subscription_plan", header: "Subscription Plan",
-      cell: ({ row }: { row: { original: TenantRow } }) => (
-        <Badge variant="outline">{row.original.subscription_plan || "Free"}</Badge>
+      key: "subscription_plan", header: "Subscription Plan",
+      render: (tenant: TenantRow) => (
+        <Badge variant="outline">{tenant.subscription_plan || "Free"}</Badge>
       ),
     },
     {
-      accessorKey: "student_count", header: "Students",
-      cell: ({ row }: { row: { original: TenantRow } }) => (
-        <Box component="span" sx={{ fontWeight: 500 }}>{row.original.student_count}</Box>
+      key: "student_count", header: "Students",
+      render: (tenant: TenantRow) => (
+        <Box component="span" sx={{ fontWeight: 500 }}>{tenant.student_count}</Box>
       ),
     },
     {
-      accessorKey: "status", header: "Status",
-      cell: ({ row }: { row: { original: TenantRow } }) => {
-        const status = row.original.status;
+      key: "status", header: "Status",
+      render: (tenant: TenantRow) => {
+        const status = tenant.status;
         return (
           <Badge variant={status === "active" ? "default" : status === "suspended" ? "destructive" : "secondary"}>
             {status === "active" ? (
@@ -91,26 +92,26 @@ export default function PlatformDashboard() {
       },
     },
     {
-      accessorKey: "created_date", header: "Created",
-      cell: ({ row }: { row: { original: TenantRow } }) =>
-        format(new Date(row.original.created_date), "MMM d, yyyy"),
+      key: "created_date", header: "Created",
+      render: (tenant: TenantRow) =>
+        format(new Date(tenant.created_date), "MMM d, yyyy"),
     },
     {
-      id: "actions", header: "Actions",
-      cell: ({ row }: { row: { original: TenantRow } }) => (
+      key: "actions", header: "Actions",
+      render: (tenant: TenantRow) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${row.original.id}`); /* navigate result is handled by the router */ }} aria-label={`View ${row.original.name}`}>
+          <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${tenant.id}`); /* navigate result is handled by the router */ }} aria-label={`View ${tenant.name}`}>
             <VisibilityIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${row.original.id}?action=impersonate`); /* navigate result is handled by the router */ }} aria-label={`Manage ${row.original.name}`}>
+          <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${tenant.id}?action=impersonate`); /* navigate result is handled by the router */ }} aria-label={`Manage ${tenant.name}`}>
             <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          {row.original.status === "active" ? (
-            <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${row.original.id}?action=suspend`); /* navigate result is handled by the router */ }}>
+          {tenant.status === "active" ? (
+            <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${tenant.id}?action=suspend`); /* navigate result is handled by the router */ }}>
               Suspend
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${row.original.id}?action=reactivate`); /* navigate result is handled by the router */ }}>
+            <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${tenant.id}?action=reactivate`); /* navigate result is handled by the router */ }}>
               Reactivate
             </Button>
           )}
@@ -188,7 +189,7 @@ export default function PlatformDashboard() {
               onChange={(e) => setSearchQuery(e.target.value)} sx={{ pl: '40px' }} />
           </Box>
           {tenantsList && tenantsList.length > 0 ? (
-            <DataTable columns={tenantColumns} data={tenantsList.slice(0, 10)} searchKey="name" />
+            <DataTable columns={tenantColumns} data={tenantsList.slice(0, 10)} searchable searchFields={["name"]} />
           ) : (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               <BusinessIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.5 }} />

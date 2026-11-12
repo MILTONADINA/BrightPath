@@ -20,8 +20,6 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface TransferRequest { id: string; new_email?: string; reason?: string; status: string; created_at?: string; requester?: { full_name?: string }; tenant?: { name?: string } }
-
 export default function PrincipalTransferPage() {
   const { data: currentRequest, isLoading, error: currentError, refetch: refetchCurrent } = useCurrentTransferRequest();
   const { data: pendingRequests, isLoading: pendingLoading, error: pendingError, refetch: refetchPending } = usePendingTransferRequests();
@@ -35,7 +33,7 @@ export default function PrincipalTransferPage() {
   const readError = currentError ?? pendingError;
   if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchCurrent(), refetchPending()]); }} />;
 
-  const typedPending = (pendingRequests || []) as TransferRequest[];
+  const typedPending = pendingRequests ?? [];
   // R65: backend returns LOWERCASE status — keys must match or every lookup is
   // undefined (grey badge) and the status comparisons below never fire.
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", rejected: "destructive", cancelled: "outline" };

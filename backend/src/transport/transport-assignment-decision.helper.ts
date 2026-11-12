@@ -11,6 +11,10 @@ import {
 } from '../common/organization-scope.helper';
 import { custodyEventKind } from './transport-custody-kind.helper';
 import {
+  learnerPathAllowed,
+  PICKUP_PATH_PROJECTION,
+} from '../identity/learner-relationship-path-narrowing.helper';
+import {
   CustodyEventKind,
   deriveCustodyState,
   evaluateAssignment,
@@ -46,7 +50,14 @@ export interface AssignLearnerInput {
 
 const GUARDIAN_LINK_LIMIT = 20;
 
-/** Custody of the learner by THIS guardian: a link plus a CURRENT authority. */
+/**
+ * Custody of the learner by THIS guardian: a link plus a CURRENT authority.
+ * FR-022 (US-21.10): with identity.relationships ON it ALSO requires a live
+ * pickup-purpose relationship for this learner in this school. A guardian or
+ * payer relationship alone never projects pickup_release, and a disputed,
+ * expired, revoked or wrong-learner pickup relationship denies. Flag OFF:
+ * the effective-dated handover authority alone decides (unchanged).
+ */
 export async function guardianCustodyVerified(
   db: Db,
   ctx: TransportContext,
@@ -75,10 +86,29 @@ export async function guardianCustodyVerified(
       now,
     );
     if (authorities.some((authority) => isAuthorityCurrent(authority, now))) {
-      return true;
+      return livePickupRelationship(db, ctx, organizationId, studentId, now);
     }
   }
   return false;
+}
+
+/** FR-022: the pickup-purpose live check (true while the flag is OFF). */
+export function livePickupRelationship(
+  db: Db,
+  ctx: TransportContext,
+  organizationId: string,
+  studentId: string,
+  now: Date,
+): Promise<boolean> {
+  return learnerPathAllowed(
+    db,
+    ctx.tenantId,
+    [organizationId],
+    ctx.userId,
+    studentId,
+    PICKUP_PATH_PROJECTION,
+    { at: now },
+  );
 }
 
 /**

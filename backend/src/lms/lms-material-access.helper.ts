@@ -5,6 +5,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  narrowLearnersForPath,
+} from '../identity/learner-relationship-path-narrowing.helper';
 
 export const STUDENT_MATERIAL_VISIBILITY = ['students_only', 'public'] as const;
 
@@ -97,7 +101,16 @@ async function learnerStudentIds(
     },
     select: { student_id: true },
   });
-  return [...new Set(links.map((link) => link.student_id))];
+  // FR-012/FR-017: identity.relationships ON keeps only learners the parent
+  // holds a live guardian-purpose relationship for; OFF: unchanged.
+  return narrowLearnersForPath(
+    prisma,
+    tenantId,
+    undefined,
+    userId,
+    [...new Set(links.map((link) => link.student_id))],
+    GUARDIAN_PATH_PROJECTION,
+  );
 }
 
 /** Null means tenant-wide staff access; an array is the learner class allowlist. */

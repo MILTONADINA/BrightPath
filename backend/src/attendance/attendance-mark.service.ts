@@ -24,6 +24,10 @@ import {
   assertAttendanceBulkMarkingApproved,
   isAttendanceBulkMarkingApproved,
 } from './attendance-bulk-policy.helper';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  narrowGuardianRecipientPairs,
+} from '../identity/learner-relationship-path-narrowing.helper';
 
 @Injectable()
 export class AttendanceMarkService {
@@ -103,6 +107,7 @@ export class AttendanceMarkService {
         newlyAbsentStudentIds,
         tenantId,
         date,
+        organizationId,
       ).catch((e) =>
         this.logger.warn(`Failed to notify absent students: ${String(e)}`),
       );
@@ -123,8 +128,9 @@ export class AttendanceMarkService {
     studentIds: string[],
     tenantId: string,
     date: Date,
+    organizationId: string,
   ): Promise<void> {
-    const links = await this.prisma.student_guardians.findMany({
+    const allLinks = await this.prisma.student_guardians.findMany({
       // INV-TRUTH-004: absence fan-out must resolve every guardian link before
       // per-recipient de-duplication; a cap silently skipped later families.
       where: { tenant_id: tenantId, student_id: { in: studentIds } },
@@ -136,6 +142,19 @@ export class AttendanceMarkService {
       // prisma-scan-allow-unbounded: bounded to the already-validated absent
       // student id set; every link is required for complete guardian fan-out.
     });
+    // FR-012/FR-017: identity.relationships ON keeps only guardian users with a
+    // live guardian-purpose relationship for THAT absent learner; OFF: as-is.
+    const links = await narrowGuardianRecipientPairs(
+      this.prisma,
+      tenantId,
+      [organizationId],
+      allLinks.map((l) => ({
+        ...l,
+        userId: l.guardians?.user_id ?? '',
+        learnerId: l.student_id,
+      })),
+      GUARDIAN_PATH_PROJECTION,
+    );
 
     // Per recipient, collect the absent student names so the "your child"
     // wording is correct, and dedupe so a guardian of several absentees gets a

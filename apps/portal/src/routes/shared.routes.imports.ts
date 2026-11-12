@@ -33,6 +33,10 @@ export const ClassesManagement = lazyWithRetry(() => import("@/pages/admin/Class
 // Library
 export const LibraryDashboard = lazyWithRetry(() => import("@/pages/library/LibraryDashboard"), "LibraryDashboard");
 export const LibraryCatalogue = lazyWithRetry(() => import("@/pages/library/LibraryCatalogue"), "LibraryCatalogue");
+export const LibraryCopiesLicences = lazyWithRetry(() => import("@/pages/library/LibraryCopiesLicences"), "LibraryCopiesLicences");
+export const LibraryCirculationDesk = lazyWithRetry(() => import("@/pages/library/LibraryCirculationDesk"), "LibraryCirculationDesk");
+export const LibraryLossDamage = lazyWithRetry(() => import("@/pages/library/LibraryLossDamage"), "LibraryLossDamage");
+export const LibraryFinesAppeals = lazyWithRetry(() => import("@/pages/library/LibraryFinesAppeals"), "LibraryFinesAppeals");
 export const OverdueBooks = lazyWithRetry(() => import("@/pages/library/OverdueBooks"), "OverdueBooks");
 export const BorrowingHistory = lazyWithRetry(() => import("@/pages/library/BorrowingHistory"), "BorrowingHistory");
 

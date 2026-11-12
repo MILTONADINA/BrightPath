@@ -7,10 +7,10 @@ import {
 import {
   DEFAULT_SESSION_SETTINGS,
   DEFAULT_SETTINGS,
-  buildEnforcement,
   SecuritySettingsView,
   TenantSessionSettingsView,
 } from './security-settings.types';
+import { enforcementWithSupplyChain } from './security-supply-chain-posture.helper';
 
 export type { SecuritySettingsView, TenantSessionSettingsView };
 
@@ -48,12 +48,12 @@ export class SecuritySettingsService {
   /** Tenant security settings, falling back to safe defaults. */
   async getSettings(userId: string): Promise<SecuritySettingsView> {
     const tenantId = await this.tenantOf(userId);
-    if (!tenantId)
-      return { ...DEFAULT_SETTINGS, enforcement: buildEnforcement() };
+    const enforcement = await enforcementWithSupplyChain(this.prisma);
+    if (!tenantId) return { ...DEFAULT_SETTINGS, enforcement };
     const row = await this.prisma.tenant_security_settings.findUnique({
       where: { tenant_id: tenantId },
     });
-    if (!row) return { ...DEFAULT_SETTINGS, enforcement: buildEnforcement() };
+    if (!row) return { ...DEFAULT_SETTINGS, enforcement };
     return {
       require_mfa: row.require_mfa ?? DEFAULT_SETTINGS.require_mfa,
       session_timeout_minutes:
@@ -69,7 +69,7 @@ export class SecuritySettingsService {
         row.lockout_duration_minutes ??
         DEFAULT_SETTINGS.lockout_duration_minutes,
       ip_whitelist_enabled: (row.ip_whitelist ?? []).length > 0,
-      enforcement: buildEnforcement(),
+      enforcement,
     };
   }
 

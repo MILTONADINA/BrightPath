@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  GUARDIAN_PATH_PROJECTION,
+  learnerPathAllowed,
+} from '../identity/learner-relationship-path-narrowing.helper';
+import {
   type ActorRoleRow,
   roleRowsAuthorizingCapabilities,
   rolesEffectiveInOrganization,
@@ -88,7 +92,21 @@ export async function authorizeStudentTarget(
       },
       select: { id: true },
     });
-    if (guardian) return target;
+    // FR-012/FR-017/FR-018: identity.relationships ON also requires a live
+    // guardian-purpose relationship for this learner in its own school.
+    if (
+      guardian &&
+      (await learnerPathAllowed(
+        prisma,
+        params.tenantId,
+        [target.organizationId],
+        params.actorUserId,
+        student.id,
+        GUARDIAN_PATH_PROJECTION,
+      ))
+    ) {
+      return target;
+    }
   }
 
   // Match a missing/out-of-tenant target so client-supplied ids cannot be used

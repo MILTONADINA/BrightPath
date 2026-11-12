@@ -1,5 +1,10 @@
 import { ForbiddenException } from '@nestjs/common';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
+import { identityRelationshipsEnabled } from '../identity/learner-relationship-live-set.helper';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  partiesMayProjectLearner,
+} from '../identity/learner-relationship-path-narrowing.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
@@ -30,13 +35,48 @@ export async function assertReportCardRecipient(
         email: { equals: recipientEmail, mode: 'insensitive' },
       },
     },
-    select: { guardians: { select: { email_opt_in: true } } },
+    select: {
+      guardians: { select: { id: true, user_id: true, email_opt_in: true } },
+    },
   });
   if (linked) {
+    // FR-012/FR-017: identity.relationships ON also requires a live
+    // guardian-purpose relationship held by this guardian record (or its
+    // bound principal) for THIS learner; OFF: unchanged.
+    const live = await partiesMayProjectLearner(
+      prisma,
+      tenantId,
+      undefined,
+      [
+        { party_type: 'guardian', party_id: linked.guardians.id },
+        ...(linked.guardians.user_id
+          ? [
+              {
+                party_type: 'principal' as const,
+                party_id: linked.guardians.user_id,
+              },
+            ]
+          : []),
+      ],
+      student.id,
+      GUARDIAN_PATH_PROJECTION,
+    );
+    if (!live) {
+      throw new ForbiddenException(
+        'Report cards can only be sent to a guardian email on file',
+      );
+    }
     if (linked.guardians.email_opt_in) return;
     throw new ForbiddenException('Guardian has not opted in to email');
   }
 
+  // FR-012/FR-010: a free-text legacy address carries no relationship, so it
+  // is not a disclosure path once identity.relationships is ON.
+  if (identityRelationshipsEnabled()) {
+    throw new ForbiddenException(
+      'Report cards can only be sent to a guardian email on file',
+    );
+  }
   // Preserve institutions that have not migrated the legacy guardian fields.
   const legacyEmail = student.guardian_email?.trim().toLowerCase();
   if (legacyEmail && legacyEmail === recipientEmail.trim().toLowerCase())

@@ -16,6 +16,10 @@ export const IDENTITY_CAPABILITIES = [
   'account.status.transition',
   'identity.authority.transition',
   'identity.principal.bind',
+  // US-21.4 / FR-027 (a), LB-06-F08: record or confirm operator-assisted
+  // old-channel evidence for ANOTHER principal's contact change. The caller's
+  // own change is self-scoped and needs no capability.
+  'identity.contact.operator_assist',
   'relationship.guardian.write',
   'relationship.payer.write',
   'relationship.sponsor.write',

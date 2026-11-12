@@ -4,7 +4,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { resolvePaymentAuthorizedRoles } from './payments-roles.util';
-import { resolveAccessibleStudentIds } from './payments-scope.util';
+import {
+  payerInvoiceRefusal,
+  resolveAccessibleStudentIds,
+} from './payments-scope.util';
 import {
   normalizeInvoiceStatus,
   OUTSTANDING_INVOICE_STATUSES,
@@ -19,6 +22,8 @@ export interface ChargeContext {
   organizationId: string | null;
   balance: Prisma.Decimal;
   currency: string;
+  /** FR-021: the invoice being settled, for the per-item payer check. */
+  invoiceId?: string;
 }
 
 /**
@@ -76,6 +81,7 @@ export async function resolveChargeContext(
     organizationId: inv.organization_id ?? null,
     balance,
     currency: (inv.currency || 'KES').toLowerCase(),
+    invoiceId,
   };
 }
 
@@ -120,6 +126,7 @@ export async function resolveLockedChargeContext(
       0,
     ),
     currency: (inv.currency || 'KES').toLowerCase(),
+    invoiceId,
   };
 }
 
@@ -262,6 +269,21 @@ export async function assertCallerLinkedToInvoiceStudent(
     roles,
     tenantId,
   );
+  // FR-021 / US-21.9: with identity.relationships ON, an end-user payer may
+  // settle only an item delegated to them. A refused item is denied with the
+  // same response as a missing family link (no per-item existence oracle).
+  if (ctx.invoiceId) {
+    const refusal = await payerInvoiceRefusal(
+      prisma,
+      userId,
+      tenantId,
+      roles,
+      ctx.invoiceId,
+    );
+    if (refusal) {
+      throw new ForbiddenException('Payment authorization context is missing');
+    }
+  }
 }
 
 /** Resolve an M-Pesa status only inside the caller's organization/family scope. */

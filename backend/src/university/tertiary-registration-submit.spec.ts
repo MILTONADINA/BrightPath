@@ -161,6 +161,7 @@ async function setup() {
       academic_year_id: YEAR,
       semester: 1,
       base_version: 0,
+      all_or_none: true,
       offering_ids: [OFF_A, OFF_B],
       validated_versions: { catalogue: 2, achievement: 1, timetable: 2 },
       ...over,
@@ -357,7 +358,7 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
         h.asRegistrar(),
       ),
     );
-    expect(second?.code).toBe('REGISTRATION_CAPACITY_FULL');
+    expect(second?.code).toBe('TERTIARY.REGISTRATION.CAPACITY_CONFLICT');
     expect(h.tables.tertiary_course_reservations).toHaveLength(1);
     expect(h.tables.tertiary_registration_aggregates).toHaveLength(1);
   });
@@ -403,6 +404,7 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
       academic_year_id: '22222222-2222-4222-8222-222222222222',
       semester: 1,
       base_version: 0,
+      all_or_none: true,
       offering_ids: ['33333333-3333-4333-8333-333333333333'],
     };
     expect(

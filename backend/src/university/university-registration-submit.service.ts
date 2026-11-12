@@ -41,6 +41,7 @@ import {
  * validated against are compared with the live ones. Only then is the aggregate
  * committed through the FR-007 commit in the same transaction, so a stale check is
  * never combined with newer capacity or evidence; any change is an explicit conflict.
+ * A capacity-only refusal is left to the commit's FR-008 per-course outcome plan.
  */
 @Injectable()
 export class UniversityRegistrationSubmitService {
@@ -134,11 +135,7 @@ export class UniversityRegistrationSubmitService {
     };
     const heldCount = await tx.tertiary_course_reservations.groupBy({
       by: ['offering_id'],
-      where: {
-        tenant_id: tenantId,
-        offering_id: { in: requested },
-        outcome: 'reserved',
-      },
+      where: { ...leaf, offering_id: { in: requested }, outcome: 'reserved' },
       _count: { _all: true },
     });
     const heldIds = new Set(sources.held.map((h) => h.offeringId));
@@ -173,7 +170,10 @@ export class UniversityRegistrationSubmitService {
         liveVersions: live,
         seatsRemaining: (row?.max_enrollment ?? 0) - (taken?._count._all ?? 0),
       });
-      if (verdict.status === 'refused') {
+      // FR-008: a full course is decided by the commit's per-course outcome plan
+      // (all_or_none refuses with diagnostics for every course; otherwise only
+      // that course is recorded not committed). Every other refusal stays whole.
+      if (verdict.status === 'refused' && verdict.reason !== 'capacity_full') {
         throw registrationRefusal(
           verdict.reason,
           offering.offeringId,

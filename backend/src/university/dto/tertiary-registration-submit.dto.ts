@@ -34,6 +34,8 @@ export class ValidatedVersionsDto {
  * FR-003 / FR-005 / BP-BLUEPRINT-0505-001: submit one registration for validation
  * against one consistent snapshot and, only if every predicate holds, commit it.
  * base_version is the membership version; validated_versions are the rest.
+ * The inherited all_or_none flag (FR-008) decides whether a full course refuses
+ * the whole intent or only that course's outcome.
  */
 export class SubmitTertiaryRegistrationDto extends CommitTertiaryRegistrationDto {
   @ApiProperty({ type: ValidatedVersionsDto })

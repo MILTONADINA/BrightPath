@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsString,
@@ -55,4 +56,62 @@ export class OfferReleasedSeatDto {
   })
   @IsUUID()
   release_id!: string;
+}
+
+export const WAITLIST_OFFER_DECISIONS = ['accept', 'decline'] as const;
+export type WaitlistOfferDecision = (typeof WAITLIST_OFFER_DECISIONS)[number];
+
+/**
+ * FR-015 / US-88.7: the offered learner (or a waitlist capability holder) accepts
+ * or declines one offer before it expires. Accepting enrols nobody and reserves
+ * nothing; enrolment happens only through the add transition. Appeal is not a
+ * decision here: no approved appeal policy exists, so that path stays disabled.
+ */
+export class RespondWaitlistOfferDto {
+  @ApiProperty({ description: 'Idempotency key for this response' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  intent_id!: string;
+
+  @ApiProperty({ format: 'uuid', description: 'Leaf school of the offer' })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiProperty({ enum: WAITLIST_OFFER_DECISIONS })
+  @IsIn(WAITLIST_OFFER_DECISIONS)
+  decision!: WaitlistOfferDecision;
+}
+
+/** FR-015 / US-88.7 response: what was recorded; nobody is enrolled or reserved. */
+export class WaitlistOfferResponseResultDto {
+  @ApiProperty({ enum: ['accepted', 'declined'] })
+  status!: 'accepted' | 'declined';
+
+  @ApiProperty({ description: 'True when the same intent was answered before' })
+  replayed!: boolean;
+
+  @ApiProperty({ format: 'uuid' })
+  offer_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  offering_id!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  responded_at!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  expires_at!: string;
+
+  @ApiProperty({
+    description:
+      'Whether the released seat was offered to the next eligible position (decline only); the next learner is never disclosed',
+  })
+  seat_reoffered!: boolean;
+
+  @ApiProperty({ enum: [false] })
+  enrolled!: false;
+
+  @ApiProperty({ enum: [false] })
+  reserved!: false;
 }

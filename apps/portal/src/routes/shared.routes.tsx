@@ -43,7 +43,7 @@ import {
   StaffLeaveManagement,
   HouseManagement, ClinicManagement,
   MarkAttendance,
-  ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage,
+  ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage, CommunicationPreferencesPage,
 } from "./shared.routes.imports";
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
@@ -173,6 +173,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/communication/moderation", ModerationWorkspacePage),
   rbacRoute("/communication/emergency", EmergencyConsolePage),
   rbacRoute("/communication/dispatches/:id", DispatchStatusPage),
+  rbacRoute("/communication/preferences", CommunicationPreferencesPage),
 
   // Messaging
   rbacRoute("/messaging/inbox", InboxMessages),

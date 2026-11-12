@@ -12,6 +12,7 @@ import { backendApi } from './backendApi';
 export type CommCapability =
   | 'communication.block'
   | 'communication.report'
+  | 'communication.preference.set'
   | 'communication.outbox.read'
   | 'communication.moderation.view'
   | 'communication.moderation.triage'

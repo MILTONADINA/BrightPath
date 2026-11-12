@@ -1,6 +1,11 @@
 /**
  * Event Attendees
  * View and manage event attendance
+ *
+ * Calendar events keep their existing behaviour. Alumni events (feature 46,
+ * spec "Operator list host") read ONLY the alumni event operations and expose
+ * no mark-attendance-from-registration action: check-in evidence and the
+ * attendance decision are separate steps inside AlumniEventOperationsView.
  */
 
 import { useState } from "react";
@@ -22,15 +27,23 @@ import { useEventAttendees, useEventStatistics, useMarkEventAttendance } from "@
 import type { EventAttendeeView, EventStatistics } from "@/lib/api/events";
 
 import Box from "@mui/material/Box";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import { AlumniEventOperationsView } from "@/pages/alumni/events/operations/AlumniEventOperationsView";
+
+type EventKind = "calendar" | "alumni";
 
 const EMPTY_STATS: EventStatistics = { totalInvited: 0, attending: 0, declined: 0, checkedIn: 0 };
 
 export default function EventAttendeesPage() {
 
   const [eventId, setEventId] = useState("");
+  const [eventKind, setEventKind] = useState<EventKind>("calendar");
+  // Alumni events never touch the calendar reads (empty id keeps them disabled).
+  const calendarEventId = eventKind === "calendar" ? eventId : "";
 
-  const { data: attendees, isLoading: attendeesLoading, error: attendeesError, refetch: refetchAttendees } = useEventAttendees(eventId);
-  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useEventStatistics(eventId);
+  const { data: attendees, isLoading: attendeesLoading, error: attendeesError, refetch: refetchAttendees } = useEventAttendees(calendarEventId);
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useEventStatistics(calendarEventId);
   const markAttendance = useMarkEventAttendance();
   const isLoading = attendeesLoading || statsLoading;
 
@@ -46,7 +59,7 @@ export default function EventAttendeesPage() {
   const readError = attendeesError ?? statsError;
   // INV-TRUTH-001: a failed attendee/statistics read is not a zeroed event or
   // proof that nobody was invited, attended, declined, or checked in.
-  if (eventId && readError) {
+  if (calendarEventId && readError) {
     return <ErrorState error={readError} title="Failed to load event attendance"
       retry={() => void Promise.all([refetchAttendees(), refetchStats()])} />;
   }
@@ -55,16 +68,24 @@ export default function EventAttendeesPage() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Event Attendees" description="View and manage event attendance" />
 
+      <ToggleButtonGroup exclusive value={eventKind} aria-label="Event type"
+        onChange={(_, kind: EventKind | null) => { if (kind) setEventKind(kind); }}>
+        <ToggleButton value="calendar" sx={{ minHeight: 48 }}>School calendar event</ToggleButton>
+        <ToggleButton value="alumni" sx={{ minHeight: 48 }}>Alumni event</ToggleButton>
+      </ToggleButtonGroup>
+
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
         <Label>Event ID</Label>
         <Input value={eventId} onChange={(e) => setEventId(e.target.value)} placeholder="Enter event ID to view attendees..." />
       </Box>
 
-      {eventId && isLoading && (
+      {eventKind === "alumni" && eventId && <AlumniEventOperationsView eventId={eventId} />}
+
+      {calendarEventId && isLoading && (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>
       )}
 
-      {eventId && !isLoading && (
+      {calendarEventId && !isLoading && (
         <>
           <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
             <Card>

@@ -14,7 +14,10 @@ import { LmsOfflineExperienceController } from './lms-offline-experience.control
 import { LmsOfflineLeaseService } from './lms-offline-lease.service';
 import { LmsOfflineMediaService } from './lms-offline-media.service';
 import { LmsOfflinePreloadService } from './lms-offline-preload.service';
-import { lmsOfflineProfileProvider } from './lms-offline-profile';
+import {
+  LMS_OFFLINE_PROFILE,
+  lmsOfflineProfileProvider,
+} from './lms-offline-profile';
 import {
   LMS_OFFLINE_QUIZ_SOURCE,
   LmsOfflineQuizService,
@@ -56,6 +59,16 @@ import {
       useValue: noRetainedEvidenceSource,
     },
   ],
-  exports: [LmsOfflineTransferService, LmsOfflineChannelService],
+  // The profile, capability source and counter store are exported so the
+  // legacy OfflineModule routes (packs, PWA install) run the same profile,
+  // capability and FR-012 rate-limit guards. OfflineModule imports this
+  // module; this module imports nothing from offline/, so no cycle exists.
+  exports: [
+    LmsOfflineTransferService,
+    LmsOfflineChannelService,
+    LMS_OFFLINE_PROFILE,
+    LmsOfflineCapabilityService,
+    PostgresThrottlerStorage,
+  ],
 })
 export class LmsOfflineExperienceModule {}

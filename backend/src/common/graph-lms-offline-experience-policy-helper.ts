@@ -34,6 +34,12 @@ export const LMS_OFFLINE_OPERATIONS = [
   'lms.channel.sms.assignment_notice',
   'lms.channel.ussd.grades',
   'release.lms.claims.read',
+  // Legacy routes migrated onto the LMS offline authorization model
+  // (feature 69 API Requirements). Release 1 admits none of them.
+  'lms.offline.pack.list',
+  'lms.offline.pack.create',
+  'lms.offline.pack.download',
+  'lms.pwa.install',
 ] as const;
 export type LmsOfflineOperation = (typeof LMS_OFFLINE_OPERATIONS)[number];
 

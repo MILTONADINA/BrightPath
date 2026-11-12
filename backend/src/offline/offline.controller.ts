@@ -1,118 +1,149 @@
-import { requireActorId } from '../common/require-actor-id';
 import {
+  Body,
   Controller,
   Get,
-  Post,
-  Body,
   Param,
-  Query,
-  Request,
-  UseGuards,
-  BadRequestException,
   ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import {
-  ApiTags,
   ApiBearerAuth,
-  ApiOperation,
-  ApiResponse,
-  ApiUnauthorizedResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiHeader,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { SupabaseGuard } from '../auth/supabase.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { OfflinePacksService, OfflinePackView } from './offline-packs.service';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { lmsOfflineActor } from '../lms/lms-offline-actor';
+import { LmsOfflineIdempotencyGuard } from '../lms/lms-offline-idempotency.guard';
+import { LmsOfflineProfileGuard } from '../lms/lms-offline-profile.guard';
+import {
+  LmsOfflineRateLimit,
+  LmsOfflineRateLimitGuard,
+} from '../lms/lms-offline-rate-limit.guard';
 import { CreateOfflinePackDto } from './dto/create-offline-pack.dto';
-import { RecordDownloadDto } from './dto/record-download.dto';
 import { PwaInstallDto } from './dto/pwa-install.dto';
+import {
+  LmsOfflineLegacyOperationId,
+  LmsOfflinePackDownloadDto,
+  LmsOfflinePackDownloadResultDto,
+  LmsOfflinePackDto,
+  LmsOfflinePackListQueryDto,
+  OfflineLmsPackGate,
+  operationDisabled,
+} from './offline-lms-gate.helper';
+import { OfflinePacksService, OfflinePackView } from './offline-packs.service';
 
-interface AuthedRequest extends Request {
-  user?: { sub: string; tenant_id?: string | null };
-}
+const IDEMPOTENCY_HEADER = {
+  name: 'Idempotency-Key',
+  required: true,
+  description: 'Required on every effectful LMS offline route',
+};
+const DISABLED = 'Operation disabled, or resource not found in scope';
 
 /**
- * Offline content packs + PWA install logging for the web portal / PWA.
- * Shares the `lms` route prefix with LmsController (NestJS merges them); the
- * paths here are fully-specified so there is no `:param` shadowing risk.
- * Authenticated; tenant is always derived from the JWT, never the body.
- *
- * SECURITY: @SkipRoles() is applied PER-HANDLER (never on the class) only to the
- * routes every authenticated user must reach to consume packs — list, download,
- * install. The authoring write (create/publish) carries an explicit @Roles()
- * staff gate. NOTE: a class-level @SkipRoles() would short-circuit RolesGuard
- * (getAllAndOverride([handler, class]) returns the class value first) and silently
- * defeat any method-level @Roles(), so the skip MUST stay off the class.
+ * Legacy offline packs + PWA install, migrated onto the feature-69 LMS offline
+ * authorization model (API Requirements). LmsOfflineProfileGuard denies every
+ * route whose operation id the active profile does not admit, before any
+ * domain read; FIRST_SCHOOL_PORTAL_V1 admits none (LB-18 online-only). Tenant
+ * and actor come only from the verified JWT; the school is an explicit,
+ * capability-checked ADR-006 leaf. @SkipRoles stays per-handler, never on the
+ * class, so the create route's @Roles staff gate is not short-circuited.
  */
 @ApiTags('LMS Offline')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, LmsOfflineProfileGuard, RolesGuard)
 export class OfflineController {
-  constructor(private readonly packs: OfflinePacksService) {}
-
-  private tenant(req: AuthedRequest): string {
-    const tenantId = req.user?.tenant_id;
-    if (!tenantId) throw new BadRequestException('Tenant context required');
-    return tenantId;
-  }
+  constructor(
+    private readonly packs: OfflinePacksService,
+    private readonly gate: OfflineLmsPackGate,
+  ) {}
 
   @Get('offline/packs')
   @SkipRoles()
-  @ApiOperation({ summary: 'List offline content packs for the tenant' })
-  @ApiResponse({ status: 200, description: 'Packs returned' })
-  list(
-    @Request() req: AuthedRequest,
-    @Query('classId') classId?: string,
+  @LmsOfflineLegacyOperationId('lms.offline.pack.list')
+  @ApiOperation({ summary: "List one school's offline packs (max 100)" })
+  @ApiOkResponse({ type: LmsOfflinePackDto, isArray: true })
+  @ApiNotFoundResponse({ description: DISABLED })
+  async list(
+    @Req() req: RoleScopedRequest,
+    @Query() query: LmsOfflinePackListQueryDto,
   ): Promise<OfflinePackView[]> {
-    return this.packs.list(this.tenant(req), classId);
+    const actor = lmsOfflineActor(req);
+    const org = await this.gate.assertSchoolGrant(
+      actor,
+      query.organization_id,
+      'lms.offline.pack.list',
+    );
+    return this.packs.list(actor.tenantId, org, query);
   }
 
   @Post('offline/packs')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
-  @ApiOperation({ summary: 'Create an offline content pack (staff only)' })
-  @ApiResponse({ status: 201, description: 'Pack created' })
-  create(
-    @Request() req: AuthedRequest,
+  @LmsOfflineLegacyOperationId('lms.offline.pack.create')
+  @UseGuards(LmsOfflineIdempotencyGuard)
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Create an offline content pack for one school' })
+  @ApiCreatedResponse({ type: LmsOfflinePackDto })
+  @ApiNotFoundResponse({ description: DISABLED })
+  async create(
+    @Req() req: RoleScopedRequest,
     @Body() dto: CreateOfflinePackDto,
   ): Promise<OfflinePackView> {
-    return this.packs.create(this.tenant(req), dto);
+    const actor = lmsOfflineActor(req);
+    const org = await this.gate.assertSchoolGrant(
+      actor,
+      dto.school_id,
+      'lms.offline.pack.create',
+    );
+    return this.packs.create(actor.tenantId, org, dto);
   }
 
   @Post('offline/packs/:id/download')
   @SkipRoles()
-  @ApiOperation({ summary: 'Record an offline pack download' })
-  @ApiResponse({ status: 201, description: 'Download recorded' })
-  async download(
-    @Request() req: AuthedRequest,
+  @LmsOfflineLegacyOperationId('lms.offline.pack.download')
+  @LmsOfflineRateLimit('preload')
+  @UseGuards(LmsOfflineIdempotencyGuard, LmsOfflineRateLimitGuard)
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Download a pack under a live LMS offline lease' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: LmsOfflinePackDownloadResultDto })
+  @ApiNotFoundResponse({ description: DISABLED })
+  @ApiTooManyRequestsResponse({
+    description: 'Per-principal or per-device limit reached',
+  })
+  download(
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: RecordDownloadDto,
-  ): Promise<{ success: true }> {
-    await this.packs.recordDownload(
-      this.tenant(req),
-      requireActorId(req.user?.sub),
-      id,
-      dto.device_info,
-    );
-    return { success: true };
+    @Body() dto: LmsOfflinePackDownloadDto,
+  ): Promise<LmsOfflinePackDownloadResultDto> {
+    return this.gate.download(lmsOfflineActor(req), id, dto);
   }
 
   @Post('pwa/install')
   @SkipRoles()
-  @ApiOperation({ summary: 'Log a PWA installation' })
-  @ApiResponse({ status: 201, description: 'Installation logged' })
-  async install(
-    @Request() req: AuthedRequest,
-    @Body() dto: PwaInstallDto,
-  ): Promise<{ success: true }> {
-    await this.packs.logInstall(
-      this.tenant(req),
-      requireActorId(req.user?.sub),
-      dto.device_info,
-    );
-    return { success: true };
+  @LmsOfflineLegacyOperationId('lms.pwa.install')
+  @ApiOperation({ summary: 'PWA install logging (disabled in release 1)' })
+  @ApiNotFoundResponse({ description: 'Operation disabled' })
+  install(@Body() _dto: PwaInstallDto): never {
+    // Disabled in release 1 and unspecified for later profiles: even if a
+    // profile admitted the id, no install record is written (deny by default).
+    throw operationDisabled();
   }
 }

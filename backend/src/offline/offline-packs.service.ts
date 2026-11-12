@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOfflinePackDto } from './dto/create-offline-pack.dto';
@@ -7,8 +7,10 @@ import { CreateOfflinePackDto } from './dto/create-offline-pack.dto';
  * Portal-facing shape — mirrors the `OfflinePack` interface in
  * apps/portal/src/lib/api/offline.ts. offline_packs / offline_pack_downloads /
  * pwa_installations are NOT Prisma-modeled, so access goes through parameterised
- * raw SQL; every statement is tenant-scoped in its WHERE/VALUES because the
- * backend connects as DB owner and bypasses RLS.
+ * raw SQL; every statement carries tenant AND school predicates because the
+ * backend connects as DB owner and bypasses RLS. Feature 69: the routes are
+ * gated by OfflineLmsPackGate; downloads (lease-bound) live in the gate and
+ * POST /lms/pwa/install is disabled in release 1, so no install write exists.
  */
 export interface OfflinePackView {
   id: string;
@@ -83,6 +85,7 @@ export class OfflinePacksService {
   /** Attach course/department names via one tenant-scoped batch lookup each. */
   private async attachRelations(
     tenantId: string,
+    organizationId: string,
     views: OfflinePackView[],
   ): Promise<void> {
     const courseIds = [
@@ -104,7 +107,11 @@ export class OfflinePacksService {
       deptIds.length
         ? this.prisma.departments.findMany({
             // prisma-scan-allow-unbounded: bounded by the in:deptIds set.
-            where: { tenant_id: tenantId, id: { in: deptIds } },
+            where: {
+              tenant_id: tenantId,
+              organization_id: organizationId,
+              id: { in: deptIds },
+            },
             select: { id: true, name: true },
           })
         : Promise.resolve([]),
@@ -119,33 +126,43 @@ export class OfflinePacksService {
     }
   }
 
-  /** All packs in the caller's tenant, newest first, with a live download count. */
-  async list(tenantId: string, classId?: string): Promise<OfflinePackView[]> {
-    const classFilter = classId
-      ? Prisma.sql`AND p.manifest->>'class_id' = ${classId}`
+  /** One school's packs, newest first, one bounded page (max 100). */
+  async list(
+    tenantId: string,
+    organizationId: string,
+    page: { classId?: string; limit?: number; offset?: number },
+  ): Promise<OfflinePackView[]> {
+    const limit = Math.min(Math.max(page.limit ?? 25, 1), 100);
+    const offset = Math.max(page.offset ?? 0, 0);
+    const classFilter = page.classId
+      ? Prisma.sql`AND p.manifest->>'class_id' = ${page.classId}`
       : Prisma.empty;
     const rows = await this.prisma.$queryRaw<PackRow[]>(Prisma.sql`
       SELECT p.id, p.tenant_id, p.name, p.version, p.data_size_bytes,
              p.manifest, p.is_current, p.created_at,
              (SELECT COUNT(*)::int FROM offline_pack_downloads d
-                WHERE d.pack_id = p.id) AS download_count
+                WHERE d.pack_id = p.id AND d.tenant_id = p.tenant_id)
+               AS download_count
       FROM offline_packs p
-      WHERE p.tenant_id = ${tenantId}::uuid ${classFilter}
-      ORDER BY p.created_at DESC
-      LIMIT 200`);
+      WHERE p.tenant_id = ${tenantId}::uuid
+        AND p.manifest->>'school_id' = ${organizationId} ${classFilter}
+      ORDER BY p.created_at DESC, p.id DESC
+      LIMIT ${limit} OFFSET ${offset}`);
     const views = rows.map((r) => this.toView(r));
-    await this.attachRelations(tenantId, views);
+    await this.attachRelations(tenantId, organizationId, views);
     return views;
   }
 
+  /** The school comes from the gate-verified organization, never the body. */
   async create(
     tenantId: string,
+    organizationId: string,
     dto: CreateOfflinePackDto,
   ): Promise<OfflinePackView> {
     const manifest = {
       ...(dto.manifest ?? {}),
       description: dto.description ?? null,
-      school_id: dto.school_id ?? null,
+      school_id: organizationId,
       course_id: dto.course_id ?? null,
       department_id: dto.department_id ?? null,
       class_id: dto.class_id ?? null,
@@ -161,40 +178,5 @@ export class OfflinePacksService {
       RETURNING id, tenant_id, name, version, data_size_bytes, manifest,
                 is_current, created_at, 0::int AS download_count`);
     return this.toView(rows[0]);
-  }
-
-  /** Records a download — tenant-scopes the pack first so a foreign pack_id
-   *  can't be attributed into another tenant's analytics. */
-  async recordDownload(
-    tenantId: string,
-    userId: string,
-    packId: string,
-    deviceInfo?: Record<string, unknown>,
-  ): Promise<void> {
-    const owned = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
-      SELECT id FROM offline_packs
-      WHERE id = ${packId}::uuid AND tenant_id = ${tenantId}::uuid LIMIT 1`);
-    if (!owned.length) throw new NotFoundException('Offline pack not found');
-    const deviceId =
-      deviceInfo && typeof deviceInfo.device_id === 'string'
-        ? deviceInfo.device_id
-        : null;
-    await this.prisma.$executeRaw(Prisma.sql`
-      INSERT INTO offline_pack_downloads (tenant_id, pack_id, user_id, device_id)
-      VALUES (${tenantId}::uuid, ${packId}::uuid, ${userId}::uuid, ${deviceId})`);
-  }
-
-  async logInstall(
-    tenantId: string,
-    userId: string,
-    deviceInfo?: Record<string, unknown>,
-  ): Promise<void> {
-    const pick = (k: string): string | null =>
-      deviceInfo && typeof deviceInfo[k] === 'string' ? deviceInfo[k] : null;
-    await this.prisma.$executeRaw(Prisma.sql`
-      INSERT INTO pwa_installations
-        (tenant_id, user_id, device_id, platform, browser)
-      VALUES (${tenantId}::uuid, ${userId}::uuid, ${pick('device_id')},
-              ${pick('platform')}, ${pick('browser')})`);
   }
 }

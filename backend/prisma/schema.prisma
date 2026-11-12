@@ -9219,3 +9219,137 @@ model staff_school_assignments {
   @@index([tenant_id, organization_id], map: "idx_staff_school_assignments_scope")
   @@schema("public")
 }
+
+// Feature 36 g4 (slug claims, domain claims, deletion plans).
+// Matches supabase/migrations/20261112070854_36_tenancy_lifecycle_controls.sql.
+// Partial unique indexes (live slug, live tenant slug, live domain) exist in SQL
+// only: Prisma cannot declare them; the services rely on P2002 from the DB.
+// No back-relation is added to `tenants` (FKs live in SQL) so the shared
+// tenants model is not edited.
+
+model tenant_slug_claims {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  slug         String    @db.VarChar(63)
+  state        String    @db.VarChar(16)
+  expires_at   DateTime? @db.Timestamptz(6)
+  confirmed_at DateTime? @db.Timestamptz(6)
+  released_at  DateTime? @db.Timestamptz(6)
+  claimed_by   String    @db.Uuid
+  version      Int       @default(1)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([tenant_id, created_at(sort: Desc)], map: "tenant_slug_claims_tenant_idx")
+  @@schema("public")
+}
+
+model tenant_domain_claims {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  domain               String    @db.VarChar(253)
+  state                String    @db.VarChar(16)
+  challenge_ref        String?   @db.VarChar(256)
+  challenge_issued_at  DateTime? @db.Timestamptz(6)
+  challenge_expires_at DateTime? @db.Timestamptz(6)
+  proof_ref            String?   @unique(map: "tenant_domain_claims_proof_ref_key") @db.VarChar(256)
+  verified_at          DateTime? @db.Timestamptz(6)
+  removed_at           DateTime? @db.Timestamptz(6)
+  removal_reason       String?
+  claimed_by           String    @db.Uuid
+  version              Int       @default(1)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([tenant_id, created_at(sort: Desc)], map: "tenant_domain_claims_tenant_idx")
+  @@schema("public")
+}
+
+model tenant_claim_events {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  claim_kind     String   @db.VarChar(8)
+  claim_id       String   @db.Uuid
+  transition     String   @db.VarChar(16)
+  intent_id      String   @db.VarChar(128)
+  request_digest String   @db.Char(64)
+  actor_user_id  String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tenant_claim_events_tenant_intent_key")
+  @@index([tenant_id, claim_kind, claim_id, created_at], map: "tenant_claim_events_claim_idx")
+  @@schema("public")
+}
+
+model tenant_deletion_plans {
+  id              String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                       @db.Uuid
+  intent_id       String                       @db.VarChar(128)
+  request_digest  String                       @db.Char(64)
+  jurisdiction    String                       @db.Char(2)
+  state           String                       @db.VarChar(16)
+  purge_permitted Boolean
+  policy_ref      String?                      @db.VarChar(256)
+  policy_version  String?                      @db.VarChar(64)
+  holds_status    String                       @db.VarChar(8)
+  reason          String
+  requested_by    String                       @db.Uuid
+  version         Int                          @default(1)
+  created_at      DateTime                     @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime                     @default(now()) @db.Timestamptz(6)
+  items           tenant_deletion_plan_items[]
+  runs            tenant_deletion_plan_runs[]
+
+  @@unique([tenant_id, intent_id], map: "tenant_deletion_plans_tenant_intent_key")
+  @@unique([id, tenant_id], map: "tenant_deletion_plans_id_tenant_key")
+  @@schema("public")
+}
+
+model tenant_deletion_plan_items {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  plan_id               String                @db.Uuid
+  tenant_id             String                @db.Uuid
+  data_class            String                @db.VarChar(128)
+  store                 String                @db.VarChar(16)
+  planned_action        String                @db.VarChar(32)
+  outcome               String                @db.VarChar(16)
+  hold_ref              String?               @db.VarChar(256)
+  irreversible_omission String?
+  attempts              Int                   @default(0)
+  last_attempt_at       DateTime?             @db.Timestamptz(6)
+  created_at            DateTime              @default(now()) @db.Timestamptz(6)
+  plan                  tenant_deletion_plans @relation(fields: [plan_id, tenant_id], references: [id, tenant_id], onDelete: Restrict, onUpdate: NoAction, map: "tenant_deletion_plan_items_plan_fk")
+
+  @@unique([plan_id, store, data_class], map: "tenant_deletion_plan_items_inventory_key")
+  @@index([tenant_id, plan_id], map: "tenant_deletion_plan_items_tenant_idx")
+  @@schema("public")
+}
+
+model tenant_deletion_plan_runs {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String                @db.Uuid
+  plan_id        String                @db.Uuid
+  intent_id      String                @db.VarChar(128)
+  request_digest String                @db.Char(64)
+  result_state   String                @db.VarChar(16)
+  actor_user_id  String                @db.Uuid
+  created_at     DateTime              @default(now()) @db.Timestamptz(6)
+  plan           tenant_deletion_plans @relation(fields: [plan_id, tenant_id], references: [id, tenant_id], onDelete: Restrict, onUpdate: NoAction, map: "tenant_deletion_plan_runs_plan_fk")
+
+  @@unique([tenant_id, intent_id], map: "tenant_deletion_plan_runs_tenant_intent_key")
+  @@schema("public")
+}
+
+model tenant_deletion_tombstones {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  plan_id             String   @unique(map: "tenant_deletion_tombstones_plan_key") @db.Uuid
+  tenant_id           String   @db.Uuid
+  jurisdiction        String   @db.Char(2)
+  policy_ref          String?  @db.VarChar(256)
+  policy_version      String?  @db.VarChar(64)
+  disclosed_omissions Json     @default("[]")
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id], map: "tenant_deletion_tombstones_tenant_idx")
+  @@schema("public")
+}

@@ -465,3 +465,234 @@ CREATE POLICY staff_school_assignments_deny_direct ON public.staff_school_assign
 REVOKE ALL ON public.school_moves FROM anon, authenticated;
 REVOKE ALL ON public.staff_school_transfers FROM anon, authenticated;
 REVOKE ALL ON public.staff_school_assignments FROM anon, authenticated;
+
+-- ===== Section 4: slug claims, domain claims, deletion plans (FR-024, FR-021, FR-019/FR-020) =====
+-- Feature 36 tenancy lifecycle, group g4 (features/feature-36-tenancy-lifecycle.md):
+-- FR-024 tenant slug claims, FR-021 tenant domain claims, FR-019/FR-020 tenant
+-- deletion plans (dry-run first; execution not admitted in FIRST_SCHOOL_PORTAL_V1).
+-- Additive only. The namespaces are arbitrated by partial unique indexes, never
+-- by an application find-then-suffix. Backend Prisma (service_role) is the only
+-- writer; direct client access is denied by static restrictive policies.
+-- Depends on public.tenancy_lifecycle_append_only_guard() from
+-- 20261110185732_36_tenancy_lifecycle.sql.
+
+-- Row deletes are refused by public.tenancy_lifecycle_no_delete_guard() (section 2).
+
+-- A plan item keeps its inventory identity; a purged outcome is final.
+CREATE OR REPLACE FUNCTION public.tenant_deletion_plan_items_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.plan_id <> OLD.plan_id OR NEW.tenant_id <> OLD.tenant_id
+     OR NEW.data_class <> OLD.data_class OR NEW.store <> OLD.store
+     OR NEW.planned_action <> OLD.planned_action
+     OR NEW.irreversible_omission IS DISTINCT FROM OLD.irreversible_omission
+     OR (OLD.outcome = 'purged' AND NEW.outcome <> 'purged') THEN
+    RAISE EXCEPTION 'deletion plan inventory is immutable'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TABLE IF NOT EXISTS public.tenant_slug_claims (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  slug varchar(63) NOT NULL CHECK (slug ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$'),
+  state varchar(16) NOT NULL CHECK (state IN ('reserved', 'confirmed', 'released', 'expired')),
+  expires_at timestamptz,
+  confirmed_at timestamptz,
+  released_at timestamptz,
+  claimed_by uuid NOT NULL,
+  version integer NOT NULL DEFAULT 1 CHECK (version > 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT tenant_slug_claims_reserved_expires CHECK (state <> 'reserved' OR expires_at IS NOT NULL),
+  CONSTRAINT tenant_slug_claims_confirmed_at CHECK (state <> 'confirmed' OR confirmed_at IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_slug_claims_live_slug
+  ON public.tenant_slug_claims (slug) WHERE state IN ('reserved', 'confirmed');
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_slug_claims_live_tenant
+  ON public.tenant_slug_claims (tenant_id) WHERE state IN ('reserved', 'confirmed');
+CREATE INDEX IF NOT EXISTS tenant_slug_claims_tenant_idx
+  ON public.tenant_slug_claims (tenant_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.tenant_domain_claims (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  domain varchar(253) NOT NULL CHECK (domain = lower(domain) AND domain !~ 'xn--'),
+  state varchar(16) NOT NULL CHECK (state IN ('pending', 'verified', 'removed')),
+  challenge_ref varchar(256),
+  challenge_issued_at timestamptz,
+  challenge_expires_at timestamptz,
+  proof_ref varchar(256),
+  verified_at timestamptz,
+  removed_at timestamptz,
+  removal_reason text CHECK (removal_reason IS NULL OR length(removal_reason) BETWEEN 3 AND 500),
+  claimed_by uuid NOT NULL,
+  version integer NOT NULL DEFAULT 1 CHECK (version > 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT tenant_domain_claims_verified_proof CHECK (
+    state <> 'verified' OR (proof_ref IS NOT NULL AND verified_at IS NOT NULL)
+  ),
+  CONSTRAINT tenant_domain_claims_removed_at CHECK (state <> 'removed' OR removed_at IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_domain_claims_live_domain
+  ON public.tenant_domain_claims (domain) WHERE state IN ('pending', 'verified');
+-- A provider observation is consumed once: a replayed proof cannot bind twice.
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_domain_claims_proof_ref_key
+  ON public.tenant_domain_claims (proof_ref);
+CREATE INDEX IF NOT EXISTS tenant_domain_claims_tenant_idx
+  ON public.tenant_domain_claims (tenant_id, created_at DESC);
+
+-- Append-only transition facts; also the intent idempotency record.
+CREATE TABLE IF NOT EXISTS public.tenant_claim_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  claim_kind varchar(8) NOT NULL CHECK (claim_kind IN ('slug', 'domain')),
+  claim_id uuid NOT NULL,
+  transition varchar(16) NOT NULL
+    CHECK (transition IN ('reserve', 'confirm', 'release', 'request', 'verify', 'rotate', 'remove')),
+  intent_id varchar(128) NOT NULL,
+  request_digest char(64) NOT NULL,
+  actor_user_id uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT tenant_claim_events_tenant_intent_key UNIQUE (tenant_id, intent_id)
+);
+CREATE INDEX IF NOT EXISTS tenant_claim_events_claim_idx
+  ON public.tenant_claim_events (tenant_id, claim_kind, claim_id, created_at);
+
+CREATE TABLE IF NOT EXISTS public.tenant_deletion_plans (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  intent_id varchar(128) NOT NULL,
+  request_digest char(64) NOT NULL,
+  jurisdiction char(2) NOT NULL CHECK (jurisdiction ~ '^[A-Z]{2}$'),
+  state varchar(16) NOT NULL CHECK (state IN ('dry_run', 'executing', 'partial', 'completed')),
+  purge_permitted boolean NOT NULL,
+  policy_ref varchar(256),
+  policy_version varchar(64),
+  holds_status varchar(8) NOT NULL CHECK (holds_status IN ('known', 'unknown')),
+  reason text NOT NULL CHECK (length(reason) BETWEEN 3 AND 500),
+  requested_by uuid NOT NULL,
+  version integer NOT NULL DEFAULT 1 CHECK (version > 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT tenant_deletion_plans_tenant_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT tenant_deletion_plans_id_tenant_key UNIQUE (id, tenant_id),
+  -- No counsel policy row: the plan can never purge (LB-08-RETENTION).
+  CONSTRAINT tenant_deletion_plans_policy_for_purge CHECK (
+    NOT purge_permitted OR (policy_ref IS NOT NULL AND policy_version IS NOT NULL)
+  )
+);
+
+CREATE TABLE IF NOT EXISTS public.tenant_deletion_plan_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  plan_id uuid NOT NULL,
+  tenant_id uuid NOT NULL,
+  data_class varchar(128) NOT NULL,
+  store varchar(16) NOT NULL CHECK (store IN (
+    'auth', 'database', 'storage', 'search', 'event', 'job', 'cache', 'device', 'provider', 'backup'
+  )),
+  planned_action varchar(32) NOT NULL CHECK (planned_action IN (
+    'retain_legal_hold', 'retain_immutable_history', 'retain_no_policy', 'retain_policy', 'purge'
+  )),
+  outcome varchar(16) NOT NULL CHECK (outcome IN (
+    'not_started', 'retained', 'held', 'purged', 'failed', 'indeterminate'
+  )),
+  hold_ref varchar(256),
+  irreversible_omission text,
+  attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  last_attempt_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT tenant_deletion_plan_items_plan_fk FOREIGN KEY (plan_id, tenant_id)
+    REFERENCES public.tenant_deletion_plans (id, tenant_id) ON DELETE RESTRICT,
+  CONSTRAINT tenant_deletion_plan_items_inventory_key UNIQUE (plan_id, store, data_class),
+  -- Only a purge item can ever be purged.
+  CONSTRAINT tenant_deletion_plan_items_purge_only CHECK (outcome <> 'purged' OR planned_action = 'purge')
+);
+CREATE INDEX IF NOT EXISTS tenant_deletion_plan_items_tenant_idx
+  ON public.tenant_deletion_plan_items (tenant_id, plan_id);
+
+CREATE TABLE IF NOT EXISTS public.tenant_deletion_plan_runs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  plan_id uuid NOT NULL,
+  intent_id varchar(128) NOT NULL,
+  request_digest char(64) NOT NULL,
+  result_state varchar(16) NOT NULL CHECK (result_state IN ('partial', 'completed')),
+  actor_user_id uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT tenant_deletion_plan_runs_plan_fk FOREIGN KEY (plan_id, tenant_id)
+    REFERENCES public.tenant_deletion_plans (id, tenant_id) ON DELETE RESTRICT,
+  CONSTRAINT tenant_deletion_plan_runs_tenant_intent_key UNIQUE (tenant_id, intent_id)
+);
+
+-- Platform ledger tombstone: no FK to tenants so it outlives the purged tenant.
+CREATE TABLE IF NOT EXISTS public.tenant_deletion_tombstones (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  plan_id uuid NOT NULL,
+  tenant_id uuid NOT NULL,
+  jurisdiction char(2) NOT NULL,
+  policy_ref varchar(256),
+  policy_version varchar(64),
+  disclosed_omissions jsonb NOT NULL DEFAULT '[]'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT tenant_deletion_tombstones_plan_key UNIQUE (plan_id)
+);
+CREATE INDEX IF NOT EXISTS tenant_deletion_tombstones_tenant_idx
+  ON public.tenant_deletion_tombstones (tenant_id);
+
+-- Immutability and no-delete guards (static, per table).
+CREATE TRIGGER tenant_slug_claims_no_delete BEFORE DELETE ON public.tenant_slug_claims
+  FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_no_delete_guard();
+CREATE TRIGGER tenant_domain_claims_no_delete BEFORE DELETE ON public.tenant_domain_claims
+  FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_no_delete_guard();
+CREATE TRIGGER tenant_claim_events_append_only BEFORE UPDATE OR DELETE ON public.tenant_claim_events
+  FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_append_only_guard();
+CREATE TRIGGER tenant_deletion_plans_no_delete BEFORE DELETE ON public.tenant_deletion_plans
+  FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_no_delete_guard();
+CREATE TRIGGER tenant_deletion_plan_items_no_delete BEFORE DELETE ON public.tenant_deletion_plan_items
+  FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_no_delete_guard();
+CREATE TRIGGER tenant_deletion_plan_items_immutable BEFORE UPDATE ON public.tenant_deletion_plan_items
+  FOR EACH ROW EXECUTE FUNCTION public.tenant_deletion_plan_items_guard();
+CREATE TRIGGER tenant_deletion_plan_runs_append_only BEFORE UPDATE OR DELETE ON public.tenant_deletion_plan_runs
+  FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_append_only_guard();
+CREATE TRIGGER tenant_deletion_tombstones_append_only BEFORE UPDATE OR DELETE ON public.tenant_deletion_tombstones
+  FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_append_only_guard();
+
+-- RLS on, direct client access denied (static, per table).
+ALTER TABLE public.tenant_slug_claims ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_slug_claims_deny_direct ON public.tenant_slug_claims
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.tenant_domain_claims ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_domain_claims_deny_direct ON public.tenant_domain_claims
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.tenant_claim_events ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_claim_events_deny_direct ON public.tenant_claim_events
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.tenant_deletion_plans ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_deletion_plans_deny_direct ON public.tenant_deletion_plans
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.tenant_deletion_plan_items ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_deletion_plan_items_deny_direct ON public.tenant_deletion_plan_items
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.tenant_deletion_plan_runs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_deletion_plan_runs_deny_direct ON public.tenant_deletion_plan_runs
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.tenant_deletion_tombstones ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_deletion_tombstones_deny_direct ON public.tenant_deletion_tombstones
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+REVOKE ALL ON public.tenant_slug_claims, public.tenant_domain_claims, public.tenant_claim_events,
+  public.tenant_deletion_plans, public.tenant_deletion_plan_items, public.tenant_deletion_plan_runs,
+  public.tenant_deletion_tombstones FROM anon, authenticated;

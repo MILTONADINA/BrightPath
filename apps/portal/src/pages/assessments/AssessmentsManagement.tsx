@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import QuizIcon from "@mui/icons-material/Quiz";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import SchoolIcon from "@mui/icons-material/School";
-import QuizIcon from "@mui/icons-material/Quiz";
 import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

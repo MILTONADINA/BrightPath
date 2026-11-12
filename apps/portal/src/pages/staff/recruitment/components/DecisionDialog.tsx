@@ -100,7 +100,7 @@ export function DecisionDialog({ open, criteria, busy, onClose, onSubmit }: Prop
           variant="contained"
           disabled={!ready || busy}
           onClick={() => {
-            if (!ready || outcome === '') return;
+            if (!ready) return;
             onSubmit({ outcome, reasons: complete.map((row) => `[${row.criterion}] ${row.text.trim()}`.slice(0, 500)) });
           }}
         >

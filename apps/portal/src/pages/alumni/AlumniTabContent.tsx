@@ -10,7 +10,6 @@ import { lazy, Suspense, useState } from 'react';
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import Button from '@mui/material/Button';
 import { AlumniConsentRecordList } from './consent/AlumniConsentRecordList';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDbDate } from '@/lib/db-calendar-date';
 import Box from "@mui/material/Box";

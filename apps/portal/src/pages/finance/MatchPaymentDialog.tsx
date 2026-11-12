@@ -92,7 +92,7 @@ export function MatchPaymentDialog({
             <ArrowForwardIcon sx={{ mx: 'auto', height: 24, width: 24, color: 'text.secondary' }} />
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Select Invoice</label>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Select Invoice</Box>
               <Select value={selectedInvoiceId} onValueChange={setSelectedInvoiceId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Choose an invoice to match" />

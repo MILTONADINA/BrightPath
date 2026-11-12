@@ -6,7 +6,6 @@
 import { useState, useMemo } from "react";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PersonIcon from "@mui/icons-material/Person";
-import { useNavigate } from "react-router-dom";
 import { isPast } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useParentChildAssignments } from "@/hooks/useAssignments";
@@ -28,14 +27,7 @@ import Box from "@mui/material/Box";
 import { ChildAssignmentStatsCards } from "./ChildAssignmentStatsCards";
 import { ChildAssignmentCard } from "./ChildAssignmentCard";
 
-interface _ChildInfo {
-  id: string;
-  full_name: string;
-  admission_number?: string;
-}
-
 export default function ChildAssignments() {
-  const _navigate = useNavigate();
   const { user } = useAuth();
   const [selectedChildId, setSelectedChildId] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<

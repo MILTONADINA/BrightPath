@@ -83,9 +83,6 @@ export default function ParentHome() {
     enabled: !!profile?.tenant_id,
   });
 
-  // Disable queries if no child selected
-  const _hasChildSelected = !!effectiveChildId;
-
   // Use new hooks for parent dashboard data (only if we have a child selected)
   const {
     data: feeSummaryData,

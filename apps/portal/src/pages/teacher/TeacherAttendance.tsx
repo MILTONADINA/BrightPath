@@ -21,6 +21,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
+import { dayNameToNumber } from "@/lib/api/timetable";
 import { useAttendance, type AttendanceRecord } from "@/hooks/useAttendance";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { dbDateToLocalDate, formatDbDate } from "@/lib/db-calendar-date";
@@ -59,20 +60,13 @@ const TeacherAttendance = () => {
   const dayOfWeek = localDay === 0 ? 7 : (localDay ?? -1);
 
   // Filter to selected date's schedule
-  type TimetableSlot = {
-    day_of_week: number;
-    class_id: string;
-    start_time: string;
-    end_time: string;
-    classes?: { name?: string } | null;
-    subjects?: { name?: string } | null;
-  };
-  const daySlots = (teacherTimetable || []).filter((slot: TimetableSlot) => slot.day_of_week === dayOfWeek);
+  // Backend stores the weekday as a name ("monday"); compare on the ISO number.
+  const daySlots = (teacherTimetable || []).filter((slot) => dayNameToNumber(slot.day_of_week) === dayOfWeek);
 
   // Get unique classes from timetable
   const uniqueClasses = Array.from(
     new Map(
-      daySlots.map((slot: TimetableSlot) => [
+      daySlots.map((slot) => [
         slot.class_id,
         {
           id: slot.class_id,
@@ -123,7 +117,7 @@ const TeacherAttendance = () => {
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</label>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</Box>
               <Input
                 type="date"
                 value={selectedDate}
@@ -133,13 +127,13 @@ const TeacherAttendance = () => {
             </Box>
             {uniqueClasses.length > 0 && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class</label>
+                <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class</Box>
                 <Select value={selectedClassId || ""} onValueChange={setSelectedClassId}>
                   <SelectTrigger sx={{ minHeight: '44px' }}>
                     <SelectValue placeholder="Select a class" />
                   </SelectTrigger>
                   <SelectContent>
-                    {uniqueClasses.map((classItem: { id: string; name?: string;[key: string]: unknown }) => (
+                    {uniqueClasses.map((classItem) => (
                       <SelectItem key={classItem.id} value={classItem.id}>
                         {classItem.name} - {classItem.course}
                       </SelectItem>
@@ -177,7 +171,7 @@ const TeacherAttendance = () => {
         <CardContent>
           {daySlots.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {uniqueClasses.map((classItem: { id: string; name?: string;[key: string]: unknown }) => {
+              {uniqueClasses.map((classItem) => {
                 // The hook's own AttendanceRecord — no local re-declaration
                 // and no cast, so a shape change on the hook is a compile
                 // error here rather than a silently-unmarked class.

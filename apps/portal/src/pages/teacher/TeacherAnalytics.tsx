@@ -29,14 +29,6 @@ import {
   type ClassPerformance,
 } from "./TeacherAnalyticsComponents";
 
-interface _AssignmentStats {
-  total: number;
-  graded: number;
-  pending: number;
-  submitted: number;
-  overdue: number;
-}
-
 const TeacherAnalytics = () => {
   const { user, profile } = useAuth();
   const [selectedClass, setSelectedClass] = useState<string>("all");

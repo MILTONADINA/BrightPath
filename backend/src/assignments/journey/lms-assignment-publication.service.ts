@@ -22,6 +22,7 @@ import {
   writePublication,
 } from './lms-assignment-publication.helper';
 import { enqueueExternalDeliveries } from './lms-assignment-notification.helper';
+import { isDeliveryRetryAvailable } from './lms-assignment-delivery-retry.helper';
 import {
   LmsAssignmentJourneyPageQueryDto,
   LmsAssignmentJourneyPublishDto,
@@ -159,10 +160,12 @@ export class LmsAssignmentPublicationService {
     const page = rows.slice(0, take);
     return {
       data: page.map((row) => ({
+        deliveryId: row.id,
         recipientRef: row.recipient_principal_id,
         channel: row.channel,
         state: row.state,
         updatedAt: row.updated_at.toISOString(),
+        retryAvailable: isDeliveryRetryAvailable(row.channel, row.state),
       })),
       nextCursor: rows.length > take ? page[page.length - 1].id : null,
     };

@@ -17,7 +17,10 @@ import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './journey/lm
 import { idempotencyHeader, noStore, replayAware } from './journey/lms-assignment-journey-http.helper';
 import { LmsAssignmentPublicationService } from './journey/lms-assignment-publication.service';
 import { LmsAssignmentExtensionService } from './journey/lms-assignment-extension.service';
+import { LmsAssignmentDeliveryRetry } from './journey/lms-assignment-delivery-retry.helper';
 import {
+  LmsAssignmentJourneyDeliveryRetryResultDto,
+  LmsAssignmentJourneyRetryDeliveryDto,
   LmsAssignmentJourneyExtensionDto,
   LmsAssignmentJourneyLatenessReviewDto,
   LmsAssignmentJourneyPageQueryDto,
@@ -40,6 +43,7 @@ export class LmsAssignmentJourneyController {
   constructor(
     private readonly publications: LmsAssignmentPublicationService,
     private readonly extensions: LmsAssignmentExtensionService,
+    private readonly deliveryRetry: LmsAssignmentDeliveryRetry,
   ) {}
 
   @Post(':id/publications')
@@ -83,6 +87,26 @@ export class LmsAssignmentJourneyController {
   ) {
     noStore(res);
     return this.publications.listDeliveries(requestTenantId(req), requestActorId(req), id, publicationId, query);
+  }
+
+  @Post(':id/publications/:publicationId/deliveries/:deliveryId/retry')
+  @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.PUBLISH)
+  @Throttle({ long: { limit: 10, ttl: 60_000 } })
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Re-arm one unfinished external delivery under its existing effect key (never republishes)' })
+  @ApiResponse({ status: 201, type: LmsAssignmentJourneyDeliveryRetryResultDto, description: '{ deliveryId, state }' })
+  @ApiResponse({ status: 409, description: 'DELIVERY_NOT_RETRYABLE or DELIVERY_DISPATCH_DISABLED (state unchanged)' })
+  retryDelivery(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('publicationId', ParseUUIDPipe) publicationId: string,
+    @Param('deliveryId', ParseUUIDPipe) deliveryId: string,
+    @Body() dto: LmsAssignmentJourneyRetryDeliveryDto,
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LmsAssignmentJourneyDeliveryRetryResultDto> {
+    noStore(res);
+    const ids = { assignmentId: id, publicationId, deliveryId };
+    return this.deliveryRetry.retry(requestTenantId(req), requestActorId(req), ids, dto);
   }
 
   @Post(':id/extensions')

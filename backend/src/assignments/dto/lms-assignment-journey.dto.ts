@@ -173,3 +173,94 @@ export class LmsAssignmentJourneyLatenessReviewDto {
   @Max(100000)
   factVersion!: number;
 }
+
+/** GET /assignments/:id/attempts (FR-008, US-64.3): grader attempt list query. */
+export class LmsAssignmentJourneyGraderAttemptQueryDto extends LmsAssignmentJourneyPageQueryDto {}
+
+export const LMS_JOURNEY_LATENESS_CLASSIFICATIONS = [
+  'ON_TIME',
+  'LATE',
+  'WITHIN_EXTENSION',
+  'REVIEW_REQUIRED',
+] as const;
+
+/** One attached file reported as its file-state-port state, never as a submission state. */
+export class LmsAssignmentJourneyGraderAttemptFileDto {
+  @ApiProperty({ format: 'uuid' })
+  fileId!: string;
+
+  @ApiProperty({
+    enum: ['RESERVED', 'TRANSFERRED', 'SCANNING', 'QUARANTINED', 'USABLE', 'REJECTED', 'UNKNOWN'],
+  })
+  state!: string;
+}
+
+/** Minimum learner fields only: an opaque school-scoped reference and a display name. */
+export class LmsAssignmentJourneyGraderLearnerDto {
+  @ApiProperty({ format: 'uuid', description: 'Opaque learner reference in this school' })
+  studentRef!: string;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Preferred or given plus family name' })
+  displayName!: string | null;
+}
+
+export class LmsAssignmentJourneyGraderAttemptDto {
+  @ApiProperty({ format: 'uuid' })
+  attemptId!: string;
+
+  @ApiProperty({ minimum: 1 })
+  attemptNo!: number;
+
+  @ApiProperty({ format: 'uuid', description: 'Assignment version the attempt answered' })
+  versionId!: string;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'Version number of that assignment version' })
+  versionNo!: number | null;
+
+  @ApiProperty({ type: String, nullable: true, example: '20.00', description: 'Exact decimal maximum of that version' })
+  maxScore!: string | null;
+
+  @ApiProperty({ enum: ['COMMITTED', 'REJECTED', 'PENDING', 'CONFLICTED', 'INDETERMINATE'] })
+  outcome!: string;
+
+  @ApiProperty({ description: 'Authoritative server receipt instant (ISO 8601)' })
+  receiptAt!: string;
+
+  @ApiProperty({ enum: LMS_JOURNEY_LATENESS_CLASSIFICATIONS, nullable: true })
+  lateness!: (typeof LMS_JOURNEY_LATENESS_CLASSIFICATIONS)[number] | null;
+
+  @ApiProperty({ type: [LmsAssignmentJourneyGraderAttemptFileDto] })
+  files!: LmsAssignmentJourneyGraderAttemptFileDto[];
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Latest result version id' })
+  latestResultId!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'Latest result version number (0 base when null)' })
+  latestResultVersion!: number | null;
+
+  @ApiProperty({ type: LmsAssignmentJourneyGraderLearnerDto })
+  learner!: LmsAssignmentJourneyGraderLearnerDto;
+}
+
+export class LmsAssignmentJourneyGraderAttemptPageDto {
+  @ApiProperty({ type: [LmsAssignmentJourneyGraderAttemptDto], maxItems: 100 })
+  data!: LmsAssignmentJourneyGraderAttemptDto[];
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  nextCursor!: string | null;
+}
+
+/** POST /assignments/:id/publications/:publicationId/deliveries/:deliveryId/retry (FR-003). */
+export class LmsAssignmentJourneyRetryDeliveryDto {
+  @ApiProperty({ format: 'uuid', description: 'Stable client intent id; a retry reuses it' })
+  @IsUUID()
+  intent_id!: string;
+}
+
+export class LmsAssignmentJourneyDeliveryRetryResultDto {
+  @ApiProperty({ format: 'uuid' })
+  deliveryId!: string;
+
+  @ApiProperty({ enum: ['PENDING', 'PROVIDER_ACCEPTED', 'DELIVERED', 'FAILED', 'INDETERMINATE'] })
+  state!: string;
+}

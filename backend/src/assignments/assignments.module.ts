@@ -20,6 +20,8 @@ import { LmsAssignmentPublicationService } from './journey/lms-assignment-public
 import { LmsAssignmentAttemptService } from './journey/lms-assignment-attempt.service';
 import { LmsAssignmentResultService } from './journey/lms-assignment-result.service';
 import { LmsAssignmentExtensionService } from './journey/lms-assignment-extension.service';
+import { LmsAssignmentGraderList } from './journey/lms-assignment-grader-list.helper';
+import { LmsAssignmentDeliveryRetry } from './journey/lms-assignment-delivery-retry.helper';
 import {
   LMS_JOURNEY_PROFILE_RESOLVER,
   LmsJourneyAdmissionGuard,
@@ -55,6 +57,8 @@ import {
     LmsAssignmentAttemptService,
     LmsAssignmentResultService,
     LmsAssignmentExtensionService,
+    LmsAssignmentGraderList,
+    LmsAssignmentDeliveryRetry,
     LmsJourneyAdmissionGuard,
     LmsAssignmentLegacyPathDeniedGuard,
     // No signed release profile exists (ADR-007 Proposed): the journey stays disabled.

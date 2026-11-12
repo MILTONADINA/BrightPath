@@ -16,7 +16,10 @@ import { LMS_JOURNEY_OPERATION } from './lms-assignment-journey.operations';
 import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './lms-assignment-journey-admission.guard';
 import { noStore, replayAware } from './lms-assignment-journey-http.helper';
 import { LmsAssignmentResultService } from './lms-assignment-result.service';
+import { LmsAssignmentGraderList } from './lms-assignment-grader-list.helper';
 import {
+  LmsAssignmentJourneyGraderAttemptPageDto,
+  LmsAssignmentJourneyGraderAttemptQueryDto,
   LmsAssignmentJourneyPageQueryDto,
   LmsAssignmentJourneyRecordResultDto,
 } from '../dto/lms-assignment-journey.dto';
@@ -29,7 +32,26 @@ import {
 @Controller('assignments')
 @UseGuards(SupabaseGuard, LmsJourneyAdmissionGuard)
 export class LmsAssignmentJourneyResultsController {
-  constructor(private readonly results: LmsAssignmentResultService) {}
+  constructor(
+    private readonly results: LmsAssignmentResultService,
+    private readonly graderList: LmsAssignmentGraderList,
+  ) {}
+
+  @Get(':id/attempts')
+  @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.RECORD_RESULT)
+  @Throttle({ long: { limit: 60, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Grader attempt list of an assignment (scoped, paginated, minimum learner fields)' })
+  @ApiResponse({ status: 200, type: LmsAssignmentJourneyGraderAttemptPageDto, description: 'Cursor page of attempts' })
+  @ApiResponse({ status: 404, description: 'LMS.ASSIGNMENT.NOT_FOUND: stale assignment, revoked grant or other school' })
+  attempts(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: LmsAssignmentJourneyGraderAttemptQueryDto,
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LmsAssignmentJourneyGraderAttemptPageDto> {
+    noStore(res);
+    return this.graderList.list(requestTenantId(req), requestActorId(req), id, query);
+  }
 
   @Post('submissions/:attemptId/results')
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.RECORD_RESULT)

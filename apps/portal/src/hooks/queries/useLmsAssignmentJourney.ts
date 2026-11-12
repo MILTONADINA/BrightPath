@@ -12,6 +12,9 @@
 import { useCallback, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/api/backendApi';
+import type { JourneyDeliveryRetry, JourneyGraderAttempt } from './lmsAssignmentJourneyGrader.types';
+
+export type { JourneyDeliveryRetry, JourneyGraderAttempt };
 
 // TODO(feature-64): replace these local wire types with the generated
 // @brightpath/shared types after `swagger:export` regenerates backend/openapi.json.
@@ -22,10 +25,13 @@ export interface JourneyPublishRequest { intent_id: string; version: number; }
 export interface JourneyPublication { publicationId: string; version: number; audienceCount: number; }
 export type JourneyDeliveryState = 'PENDING' | 'PROVIDER_ACCEPTED' | 'DELIVERED' | 'FAILED' | 'INDETERMINATE';
 export interface JourneyDelivery {
+  deliveryId: string;
   recipientRef: string;
   channel: string;
   state: JourneyDeliveryState | string;
   updatedAt: string;
+  /** Backend-reported: true only when this effect may be re-armed (never a republish). */
+  retryAvailable: boolean;
 }
 export type JourneyResultAction = 'SAVE' | 'RETURN' | 'PUBLISH';
 export interface JourneyRecordResultRequest {
@@ -80,7 +86,7 @@ export const JOURNEY_DISABLED_CODES: readonly string[] = [
 export type JourneyErrorKind =
   | 'offline' | 'disabled' | 'denied' | 'notFound' | 'staleVersion' | 'audienceEmpty'
   | 'scoreOutOfRange' | 'staleBase' | 'policyRequired' | 'intentReused' | 'rateLimited'
-  | 'validation' | 'unknown';
+  | 'validation' | 'notRetryable' | 'unknown';
 
 const CODE_KIND: Record<string, JourneyErrorKind> = {
   'LMS.ASSIGNMENT.CAPABILITY_REQUIRED': 'denied',
@@ -92,6 +98,8 @@ const CODE_KIND: Record<string, JourneyErrorKind> = {
   'LMS.ASSIGNMENT.POLICY_REQUIRED': 'policyRequired',
   'LMS.ASSIGNMENT.REVIEW_NOT_OPEN': 'policyRequired',
   'LMS.ASSIGNMENT.INTENT_REUSED_WITH_DIFFERENT_REQUEST': 'intentReused',
+  'LMS.ASSIGNMENT.DELIVERY_DISPATCH_DISABLED': 'disabled',
+  'LMS.ASSIGNMENT.DELIVERY_NOT_RETRYABLE': 'notRetryable',
   'AUTH.RATE_LIMITED': 'rateLimited',
   'VALIDATION.FIELD_REQUIRED': 'validation',
   'VALIDATION.FIELD_INVALID': 'validation',
@@ -177,6 +185,8 @@ export const journeyKeys = {
   deliveries: (assignmentId: string, publicationId: string, cursor?: string) =>
     [...journeyKeys.all, 'deliveries', assignmentId, publicationId, cursor ?? null] as const,
   results: (attemptId: string) => [...journeyKeys.all, 'results', attemptId] as const,
+  attempts: (assignmentId: string, cursor?: string) =>
+    [...journeyKeys.all, 'attempts', assignmentId, cursor ?? null] as const,
 };
 
 const PAGE_LIMIT = 25;
@@ -209,7 +219,34 @@ export function useAssignmentDeliveries(assignmentId: string, publicationId: str
   });
 }
 
-// ---- US-64.3: versioned results ----
+/** FR-003: re-arm one unfinished delivery under its existing effect key; never republishes. */
+export function useRetryDelivery(assignmentId: string, publicationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: ({ deliveryId, intent_id }: { deliveryId: string; intent_id: string }) =>
+      journeyPost<{ intent_id: string }, JourneyDeliveryRetry>(
+        `/assignments/${encodeURIComponent(assignmentId)}/publications/${encodeURIComponent(publicationId)}/deliveries/${encodeURIComponent(deliveryId)}/retry`,
+        { intent_id },
+      ),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: journeyKeys.all }); },
+  });
+}
+
+// ---- US-64.3 / FR-008: grader attempt list + versioned results ----
+
+export function useJourneyAttempts(assignmentId: string, cursor?: string) {
+  return useQuery({
+    queryKey: journeyKeys.attempts(assignmentId, cursor),
+    enabled: Boolean(assignmentId),
+    retry: false,
+    queryFn: () =>
+      journeyGet<JourneyPage<JourneyGraderAttempt>>(
+        `/assignments/${encodeURIComponent(assignmentId)}/attempts`,
+        { limit: PAGE_LIMIT, cursor },
+      ),
+  });
+}
 
 export function useRecordAssignmentResult(attemptId: string) {
   const queryClient = useQueryClient();

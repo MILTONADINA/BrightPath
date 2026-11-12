@@ -109,6 +109,9 @@ export enum ErrorCode {
   INTERNAL_ERROR = 'INTERNAL.ERROR',
   // Feature 13 (BP-BLUEPRINT-0160-001): no department.* grant at the caller leaf.
   DEPARTMENT_CAPABILITY_REQUIRED = 'DEPARTMENT_CAPABILITY_REQUIRED',
+  // Decision O-53-4 / DC-5: the one registered response for an operation the
+  // active release profile does not admit (compiled in but unadmitted).
+  RELEASE_OPERATION_DISABLED = 'RELEASE.OPERATION.DISABLED',
 }
 
 /**
@@ -189,4 +192,5 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.OPERATION_NOT_PERMITTED]: 403,
   [ErrorCode.INTERNAL_ERROR]: 500,
   [ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED]: 403,
+  [ErrorCode.RELEASE_OPERATION_DISABLED]: 404,
 };

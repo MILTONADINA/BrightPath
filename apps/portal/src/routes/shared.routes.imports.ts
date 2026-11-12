@@ -75,6 +75,8 @@ export const GradeScaleSnapshotPage = lazyWithRetry(() => import("@/pages/gradin
 export const AttendanceTracker = lazyWithRetry(() => import("@/pages/attendance/AttendanceTracker"), "AttendanceTracker");
 export const AttendanceStatsDashboard = lazyWithRetry(() => import("@/pages/attendance/AttendanceStatsDashboard"), "AttendanceStatsDashboard");
 export const AttendanceSessionDetail = lazyWithRetry(() => import("@/pages/attendance/AttendanceSessionDetail"), "AttendanceSessionDetail");
+export const AttendancePolicyAdmin = lazyWithRetry(() => import("@/pages/attendance/AttendancePolicyAdmin"), "AttendancePolicyAdmin");
+export const ConfiguredSessionMark = lazyWithRetry(() => import("@/pages/attendance/ConfiguredSessionMark"), "ConfiguredSessionMark");
 export const MarkAttendance = lazyWithRetry(() => import("@/pages/MarkAttendance"), "MarkAttendance");
 
 // Academic

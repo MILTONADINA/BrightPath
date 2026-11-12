@@ -8,19 +8,17 @@ import PeopleIcon from "@mui/icons-material/People";
 
 import PlaceIcon from "@mui/icons-material/Place";
 import SchoolIcon from "@mui/icons-material/School";
-import SearchIcon from "@mui/icons-material/Search";
-import WorkIcon from "@mui/icons-material/Work";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { formatDbDate } from "@/lib/db-calendar-date";
-import { useAlumniStats, useAlumniDirectory, useAlumniEvents, useAlumniDonations, useCreateAlumniEvent } from "@/hooks/useAlumni";
-import type { Alumni, AlumniEvent, AlumniDonation } from "@/lib/api/alumni";
+import { useAlumniStats, useAlumniEvents, useAlumniDonations, useCreateAlumniEvent } from "@/hooks/useAlumni";
+import type { AlumniEvent, AlumniDonation } from "@/lib/api/alumni";
+import { AlumniDirectorySearch } from "@/pages/alumni/directory/AlumniDirectorySearch";
 
 import { Box } from "@mui/material";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
@@ -29,19 +27,17 @@ import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function AlumniDashboard() {
   const [activeTab, setActiveTab] = useState("directory");
-  const [searchTerm, setSearchTerm] = useState("");
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
   const [newEvent, setNewEvent] = useState({ title: "", date: "", location: "", description: "" });
 
   const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useAlumniStats();
-  const { data: alumni, isLoading: alumniLoading, error: alumniError, refetch: refetchAlumni } = useAlumniDirectory(searchTerm);
   const { data: events, error: eventsError, refetch: refetchEvents } = useAlumniEvents();
   const { data: donations, error: donationsError, refetch: refetchDonations } = useAlumniDonations();
   const createEventMutation = useCreateAlumniEvent();
   // INV-TRUTH-001: rejected alumni reads are not zero alumni/donations and do
   // not prove that the event, directory, or donation histories are empty.
-  const readError = statsError || alumniError || eventsError || donationsError;
-  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchAlumni(), refetchEvents(), refetchDonations()])} />;
+  const readError = statsError || eventsError || donationsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchEvents(), refetchDonations()])} />;
 
 
   const handleCreate = () => { createEventMutation.mutate(newEvent, { onSuccess: () => { setIsEventDialogOpen(false); setNewEvent({ title: "", date: "", location: "", description: "" }); } }); };
@@ -84,12 +80,12 @@ export default function AlumniDashboard() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList><TabsTrigger value="directory">Directory</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="donations">Donations</TabsTrigger><TabsTrigger value="outreach">Outreach</TabsTrigger></TabsList>
 
+        {/* Feature 45 FR-001/FR-002/US-45.1: the legacy free-text GET /alumni
+            search is deprecated for directory use (404 RELEASE.OPERATION.DISABLED);
+            the directory is the grant-bound GET /alumni/directory operation. */}
         <TabsContent value="directory">
-          <Card><CardHeader><Box sx={{ display: 'flex', justifyContent: 'space-between' }}><div><CardTitle><SchoolIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />Alumni Directory</CardTitle></div><Box sx={{ position: 'relative' }}><SearchIcon sx={{ position: 'absolute', left: 8, top: 10, fontSize: 16, color: 'text.secondary' }} /><Input placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} sx={{ pl: 4, width: 288 }} /></Box></Box></CardHeader>
-            <CardContent>{alumniLoading ? <p>Loading...</p> : alumni?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{alumni.map((alum: Alumni) => (<Box key={alum.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div>{/* full_name is nullable on the alumni table and no write path sets it,
-    so this used to be the only thing renderable — lib/api/alumni-mapper
-    now derives it from the joined student identity. */}
-<Box component="h4" sx={{ fontWeight: 500 }}>{alum.full_name || `Alumni #${alum.id.slice(0, 8)}`}</Box><Badge variant="outline">Class of {alum.graduation_year}</Badge>{alum.current_occupation && <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}><WorkIcon sx={{ display: 'inline', height: 12, width: 12, mr: 0.5 }} />{alum.current_occupation} at {alum.current_company}</Box>}</div><Button size="sm" variant="outline" disabled title="Alumni profiles coming soon" aria-label="View alumni profile (coming soon)">View</Button></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No alumni found</p></Box>}</CardContent>
+          <Card><CardHeader><CardTitle><SchoolIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />Alumni Directory</CardTitle></CardHeader>
+            <CardContent><AlumniDirectorySearch embedded /></CardContent>
           </Card>
         </TabsContent>
 

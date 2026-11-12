@@ -1200,7 +1200,7 @@ describe('AlumniService', () => {
   // findAllAlumni — search filter
   // =========================================================================
   describe('findAllAlumni — search', () => {
-    it('should filter by the displayed student identity and email', async () => {
+    it('should filter by the displayed student identity only, never a contact point', async () => {
       mockPrismaService.alumni.findMany.mockResolvedValue([]);
 
       await service.findAllAlumni('tenant-1', { search: 'john' });
@@ -1211,12 +1211,6 @@ describe('AlumniService', () => {
             AND: [
               {
                 OR: [
-                  {
-                    current_email: {
-                      contains: 'john',
-                      mode: 'insensitive',
-                    },
-                  },
                   {
                     students: {
                       is: {

@@ -25,14 +25,6 @@ vi.mock('@/hooks/useAlumni', () => ({
   // Real /alumni/stats/overview shape (totalContributionAmount + graduationYearBreakdown),
   // not the fabricated graduationClasses/totalDonations the dashboard used to misread as 0.
   useAlumniStats: () => ({ data: { totalAlumni: 120, activeAlumni: 90, totalContributions: 8, totalContributionAmount: alumniMoney.totalContributionAmount, contributionCurrency: alumniMoney.contributionCurrency, mixedCurrency: alumniMoney.mixedCurrency, contributionAmountsByCurrency: alumniMoney.contributionAmountsByCurrency, upcomingEvents: 3, graduationYearBreakdown: [{ graduation_year: 2020 }, { graduation_year: 2021 }] }, isLoading: false, ...reads }),
-  useAlumniDirectory: () => ({
-    ...reads,
-    data: [
-      { id: 'a1', graduation_year: 2010, current_occupation: 'Engineer', current_company: 'TechCorp' },
-      { id: 'a2', graduation_year: 2015, current_occupation: 'Doctor', current_company: 'City Hospital' },
-    ],
-    isLoading: false
-  }),
   useAlumniEvents: () => ({
     ...reads,
     data: [
@@ -58,6 +50,12 @@ vi.mock('@/components/ui/card', () => ({
   CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
   CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
   CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
+}));
+
+vi.mock('@/pages/alumni/directory/AlumniDirectorySearch', () => ({
+  AlumniDirectorySearch: ({ embedded }: { embedded?: boolean }) => (
+    <div data-testid="grant-bound-directory" data-embedded={String(!!embedded)} />
+  ),
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
@@ -115,7 +113,7 @@ describe('AlumniDashboard', () => {
     const { getByTestId, queryByText } = wrap(<AlumniDashboard />);
     expect(getByTestId('read-error')).toBeTruthy();
     getByTestId('read-error').click();
-    expect(reads.refetch).toHaveBeenCalledTimes(4);
+    expect(reads.refetch).toHaveBeenCalledTimes(3);
     expect(queryByText('Registered Alumni')).toBeNull();
     expect(queryByText('No donations yet')).toBeNull();
   });
@@ -147,10 +145,10 @@ describe('AlumniDashboard', () => {
     expect(getByTestId('tab-outreach')).toBeTruthy();
   });
 
-  it('renders alumni in directory tab', () => {
-    const { getByText } = wrap(<AlumniDashboard />);
-    expect(getByText(/Class of 2010/)).toBeTruthy();
-    expect(getByText(/Class of 2015/)).toBeTruthy();
+  it('FR-001 FR-002 US-45.1 the directory tab is the grant-bound directory, not a free-text GET /alumni search', () => {
+    const { getByTestId, queryByPlaceholderText } = wrap(<AlumniDashboard />);
+    expect(getByTestId('grant-bound-directory').getAttribute('data-embedded')).toBe('true');
+    expect(queryByPlaceholderText('Search...')).toBeNull();
   });
 
   it('renders event in events tab', () => {

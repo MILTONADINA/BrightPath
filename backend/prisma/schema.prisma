@@ -13542,3 +13542,302 @@ model support_handoff_events {
   @@index([tenant_id, organization_id, handoff_id, occurred_at], map: "support_handoff_events_handoff_idx")
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// Feature 45: alumni directory and mentorship
+// (features/feature-45-alumni-directory-mentorship.md, Data Model Requirements).
+// Every row carries tenant_id + ADR-006 leaf organization_id; composite
+// same-scope foreign keys live in the migration. Field and purpose grants are
+// owned by feature 50 (alumni_field_visibility_grants / alumni_purpose_grants)
+// and are read through AlumniFieldGrantPort, not duplicated here.
+// ---------------------------------------------------------------------------
+
+model alumni_directory_disclosure_policies {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  min_cohort      Int
+  mode            String    @db.VarChar(20)
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  version         Int       @default(1)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, effective_from(sort: Desc)], map: "idx_alumni_dir_policies_scope")
+  @@schema("public")
+}
+
+model alumni_directory_query_budgets {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  actor_id        String   @db.Uuid
+  day             DateTime @db.Date
+  filter_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, actor_id, day, filter_digest], map: "alumni_dir_budget_combo_key")
+  @@schema("public")
+}
+
+model mentor_offers {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  alumni_id         String   @db.Uuid
+  mentor_user_id    String   @db.Uuid
+  expertise         String   @db.VarChar(200)
+  programme         String?  @db.VarChar(120)
+  industry          String?  @db.VarChar(120)
+  availability      String   @db.VarChar(200)
+  purpose_grant_ref String   @db.VarChar(100)
+  state             String   @default("ACTIVE") @db.VarChar(20)
+  version           Int      @default(1)
+  intent_id         String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "mentor_offers_intent_key")
+  @@index([tenant_id, organization_id, state], map: "idx_mentor_offers_scope_state")
+  @@schema("public")
+}
+
+model mentorship_requests {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  learner_id          String   @db.Uuid
+  learner_user_id     String   @db.Uuid
+  programme           String?  @db.VarChar(120)
+  industry            String?  @db.VarChar(120)
+  eligibility_basis   String   @db.VarChar(50)
+  guardian_consent_id String?  @db.Uuid
+  state               String   @default("OPEN") @db.VarChar(20)
+  version             Int      @default(1)
+  intent_id           String   @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "mentorship_requests_intent_key")
+  @@index([tenant_id, organization_id, state], map: "idx_mentorship_requests_scope_state")
+  @@schema("public")
+}
+
+model mentorship_proposals {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  request_id      String   @db.Uuid
+  offer_id        String   @db.Uuid
+  factors         Json
+  state           String   @default("PENDING_REVIEW") @db.VarChar(20)
+  version         Int      @default(1)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, request_id, offer_id], map: "mentorship_proposals_pair_key")
+  @@index([tenant_id, organization_id, state, created_at], map: "idx_mentorship_proposals_queue")
+  @@schema("public")
+}
+
+model mentorship_reviews {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  proposal_id     String   @db.Uuid
+  reviewer_id     String   @db.Uuid
+  conflict_result String   @db.VarChar(20)
+  suitability     String   @db.VarChar(20)
+  disclosure      String   @db.VarChar(20)
+  consent         String   @db.VarChar(20)
+  decision        String   @db.VarChar(20)
+  reason          String   @db.VarChar(500)
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "mentorship_reviews_intent_key")
+  @@index([tenant_id, organization_id, proposal_id], map: "idx_mentorship_reviews_proposal")
+  @@schema("public")
+}
+
+model mentorship_relationships {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  offer_id        String   @db.Uuid
+  request_id      String   @db.Uuid
+  review_id       String   @unique @db.Uuid
+  mentor_user_id  String   @db.Uuid
+  mentee_user_id  String   @db.Uuid
+  window_start    DateTime @db.Timestamptz(6)
+  window_end      DateTime @db.Timestamptz(6)
+  state           String   @default("ACTIVE") @db.VarChar(20)
+  version         Int      @default(1)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, state], map: "idx_mentorship_relationships_scope_state")
+  @@schema("public")
+}
+
+model mentorship_check_ins {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  relationship_id String   @db.Uuid
+  actor_id        String   @db.Uuid
+  status          String   @db.VarChar(20)
+  occurred_at     DateTime @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "mentorship_check_ins_intent_key")
+  @@index([tenant_id, organization_id, relationship_id], map: "idx_mentorship_check_ins_rel")
+  @@schema("public")
+}
+
+model mentorship_complaints {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  relationship_id String   @db.Uuid
+  raised_by       String   @db.Uuid
+  category        String   @db.VarChar(40)
+  summary         String   @db.VarChar(1000)
+  routed_to       String   @default("SAFEGUARDING") @db.VarChar(20)
+  state           String   @default("OPEN") @db.VarChar(20)
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "mentorship_complaints_intent_key")
+  @@index([tenant_id, organization_id, relationship_id], map: "idx_mentorship_complaints_rel")
+  @@schema("public")
+}
+
+model mentorship_relationship_exits {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  relationship_id String   @db.Uuid
+  actor_id        String   @db.Uuid
+  mode            String   @db.VarChar(20)
+  reason_code     String   @db.VarChar(40)
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "mentorship_exits_intent_key")
+  @@schema("public")
+}
+
+model mentorship_event_inventories {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  purpose          String    @db.VarChar(300)
+  measure_kinds    String[]  @db.VarChar(20)
+  denominator_rule String    @db.VarChar(300)
+  nonresponse_rule String    @db.VarChar(300)
+  retention_rule   String    @db.VarChar(300)
+  kill_switch      Boolean   @default(false)
+  approved_by      String?   @db.Uuid
+  approved_at      DateTime? @db.Timestamptz(6)
+  effective_from   DateTime  @db.Timestamptz(6)
+  effective_to     DateTime? @db.Timestamptz(6)
+  version          Int       @default(1)
+  intent_id        String    @db.Uuid
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "mentorship_inventories_intent_key")
+  @@index([tenant_id, organization_id, effective_from(sort: Desc)], map: "idx_mentorship_inventories_scope")
+  @@schema("public")
+}
+
+model mentorship_measures {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  inventory_id    String   @db.Uuid
+  relationship_id String   @db.Uuid
+  kind            String   @db.VarChar(20)
+  observed        Boolean
+  recorded_by     String   @db.Uuid
+  occurred_at     DateTime @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "mentorship_measures_intent_key")
+  @@index([tenant_id, organization_id, inventory_id, kind], map: "idx_mentorship_measures_inventory")
+  @@schema("public")
+}
+
+model alumni_success_stories {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  subject_alumni_id String   @db.Uuid
+  headline          String   @db.VarChar(200)
+  body              String   @db.VarChar(4000)
+  state             String   @default("DRAFT") @db.VarChar(20)
+  version           Int      @default(1)
+  created_by        String   @db.Uuid
+  intent_id         String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "alumni_success_stories_intent_key")
+  @@index([tenant_id, organization_id, state], map: "idx_alumni_success_stories_scope")
+  @@schema("public")
+}
+
+model alumni_story_claim_verifications {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  story_id        String   @db.Uuid
+  verifier_id     String   @db.Uuid
+  evidence_ref    String   @db.VarChar(200)
+  story_version   Int
+  intent_id       String   @db.Uuid
+  verified_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "alumni_story_claims_intent_key")
+  @@index([tenant_id, organization_id, story_id], map: "idx_alumni_story_claims_story")
+  @@schema("public")
+}
+
+model alumni_story_subject_authorities {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  story_id        String    @db.Uuid
+  basis           String    @db.VarChar(30)
+  receipt_ref     String    @db.VarChar(200)
+  approved_fields String[]  @db.VarChar(40)
+  recorded_by     String    @db.Uuid
+  intent_id       String    @db.Uuid
+  recorded_at     DateTime  @default(now()) @db.Timestamptz(6)
+  revoked_at      DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "alumni_story_subjects_intent_key")
+  @@index([tenant_id, organization_id, story_id], map: "idx_alumni_story_subjects_story")
+  @@schema("public")
+}
+
+model alumni_story_publications {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  story_id          String    @db.Uuid
+  audience          String    @db.VarChar(30)
+  fields            String[]  @db.VarChar(40)
+  media_object_refs String[]  @db.VarChar(100)
+  expires_at        DateTime  @db.Timestamptz(6)
+  published_by      String    @db.Uuid
+  intent_id         String    @db.Uuid
+  published_at      DateTime  @default(now()) @db.Timestamptz(6)
+  withdrawn_at      DateTime? @db.Timestamptz(6)
+  withdrawn_by      String?   @db.Uuid
+  withdrawal_kind   String?   @db.VarChar(20)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "alumni_story_publications_intent_key")
+  @@index([tenant_id, organization_id, story_id], map: "idx_alumni_story_publications_story")
+  @@schema("public")
+}

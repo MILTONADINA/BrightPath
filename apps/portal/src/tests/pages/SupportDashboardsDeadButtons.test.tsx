@@ -121,9 +121,11 @@ vi.mock('@/hooks/useSports', () => ({
   useSportsEvents: () => q([]),
   useCreateSportsEvent: () => m(),
 }));
+vi.mock('@/pages/alumni/directory/AlumniDirectorySearch', () => ({
+  AlumniDirectorySearch: () => <div data-testid="grant-bound-directory" />,
+}));
 vi.mock('@/hooks/useAlumni', () => ({
   useAlumniStats: () => q({}),
-  useAlumniDirectory: () => q([{ id: 'aaaaaaaa-1', graduation_year: 2020 }]),
   useAlumniEvents: () => q([]),
   useAlumniDonations: () => q([]),
   useCreateAlumniEvent: () => m(),

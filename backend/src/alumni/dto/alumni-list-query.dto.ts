@@ -18,7 +18,18 @@ export class AlumniListQueryDto {
   @Max(3000)
   graduationYear?: number;
 
-  @ApiPropertyOptional({ maxLength: 255 })
+  /**
+   * Deprecated (feature 45 FR-001/FR-002): directory search moved to
+   * GET /alumni/directory. Any value answers 404 RELEASE.OPERATION.DISABLED
+   * (alumni-legacy-directory.helper.ts). Still declared so the refusal is the
+   * registered disabled response, not a 400 for an unknown property.
+   */
+  @ApiPropertyOptional({
+    maxLength: 255,
+    deprecated: true,
+    description:
+      'Deprecated: directory search moved to GET /alumni/directory; any value answers 404 RELEASE.OPERATION.DISABLED.',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(255)

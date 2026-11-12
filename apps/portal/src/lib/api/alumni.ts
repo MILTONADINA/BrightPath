@@ -90,17 +90,18 @@ export async function updateAlumni(id: string, input: UpdateAlumniInput): Promis
   return data;
 }
 
+// Record-management list only. Feature 45 FR-001/FR-002: GET /alumni no
+// longer serves directory search (any `search` answers 404
+// RELEASE.OPERATION.DISABLED); directory use is lib/api/alumni-directory.ts.
 export async function fetchAlumni(
   params: {
     graduationYear?: number;
-    search?: string;
     limit?: number;
     offset?: number;
   } = {}
 ): Promise<Alumni[]> {
   const data = await fetchCompleteAlumniCollection<Record<string, unknown>>('/alumni', {
     graduationYear: params.graduationYear,
-    search: params.search,
   });
   // GET /alumni returns raw Prisma rows with no projection, so occupation /
   // company / location / degree arrive only as their real column names or on
@@ -278,15 +279,18 @@ export async function fetchAlumniEvents(
 export async function getAlumniStatistics(): Promise<{
   total: number;
   recentGraduates: number;
-  mentors: number;
-  publicProfiles: number;
+  /** null: not collected without an approved inventory (feature 45 FR-007). */
+  mentors: number | null;
+  publicProfiles: number | null;
+  notCollected?: string[];
   byDecade: Record<string, number>;
 }> {
   const { data } = await backendApi.get<{
     total: number;
     recentGraduates: number;
-    mentors: number;
-    publicProfiles: number;
+    mentors: number | null;
+    publicProfiles: number | null;
+    notCollected?: string[];
     byDecade: Record<string, number>;
   }>('/alumni/statistics');
   return data;

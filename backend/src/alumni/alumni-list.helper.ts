@@ -56,8 +56,10 @@ export async function listAlumniPage(
   const searchTerms = query.search?.trim().split(/\s+/).filter(Boolean) ?? [];
   for (const term of searchTerms) {
     and.push({
+      // FR-002 (feature 45): contact points are never searchable. The former
+      // current_email match let a search term confirm a private address; it
+      // lives in a purpose-bound partition and is matched by no list/search.
       OR: [
-        { current_email: { contains: term, mode: 'insensitive' } },
         {
           students: {
             is: {

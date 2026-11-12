@@ -28,7 +28,7 @@ import { fetchUniversityApplications, createUniversityApplication, type Universi
 import ApplicationDialog from '@/components/secondary/ApplicationDialog';
 import ApplicationDetailDialog from '@/components/secondary/ApplicationDetailDialog';
 import { EMPTY_APPLICATION_FORM, type ApplicationFormData } from '@/components/secondary/ApplicationDialog.types';
-import type { Student } from '@/types/models';
+import type { Student } from '@/lib/api/students';
 
 import Box from "@mui/material/Box";
 

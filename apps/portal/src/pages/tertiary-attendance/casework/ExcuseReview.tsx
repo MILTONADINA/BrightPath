@@ -92,7 +92,7 @@ function DecideExcuseForm({ outcome, onDecided }: { outcome: CaseworkExcuseOutco
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!valid || action.pending || decision === '') return;
+    if (!valid || action.pending) return;
     const result = await action.run(() =>
       caseworkApi.decideExcuse(intent.current(), outcome.id, {
         outcome: decision,

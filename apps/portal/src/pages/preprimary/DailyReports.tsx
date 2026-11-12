@@ -281,7 +281,7 @@ const DailyReports: React.FC = () => {
                   {existingReport?.sent_to_parent && (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'green.600', bgcolor: 'green.50', p: 1.5, borderRadius: '8px' }}>
                       <CheckCircleIcon sx={{ height: 20, width: 20 }} />
-                      <span>Sent on {format(new Date(existingReport.sent_at), 'h:mm a')}</span>
+                      <span>Sent{existingReport.sent_at ? ` on ${format(new Date(existingReport.sent_at), 'h:mm a')}` : ''}</span>
                     </Box>
                   )}
                 </Box>

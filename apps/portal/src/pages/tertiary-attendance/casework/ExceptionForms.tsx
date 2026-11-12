@@ -136,7 +136,7 @@ export function DecideExceptionForm({ exceptionId, onDone }: { exceptionId?: str
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!valid || action.pending || outcome === '') return;
+    if (!valid || action.pending) return;
     const result = await action.run(() => caseworkApi.decideException(intent.current(), id.trim(), { outcome, reason: reason.trim() }));
     if (result) { intent.renew(); onDone(result); }
   }

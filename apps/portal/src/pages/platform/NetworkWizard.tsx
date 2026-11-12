@@ -49,10 +49,8 @@ export default function NetworkWizard() {
   const onSubmit = async (data: NetworkFormData) => {
     setIsLoading(true);
     try {
-      const network = await createNetwork({
-        name: data.name,
-        description: data.description,
-      });
+      // PlatformNetwork has no description field (no /platform/networks resource yet).
+      const network = await createNetwork({ name: data.name });
 
       setNetworkId(network.id);
       toast({

@@ -154,7 +154,7 @@ export default function SecurityDashboard() {
                         {session.user_agent?.substring(0, 50) || "Unknown"}...
                       </TableCell>
                       <TableCell>
-                        {new Date(session.last_activity).toLocaleString()}
+                        {new Date(session.last_active_at).toLocaleString()}
                       </TableCell>
                       <TableCell>
                         <Button

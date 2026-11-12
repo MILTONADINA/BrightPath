@@ -197,7 +197,7 @@ export default function StudentFees() {
                           <Box key={payment.id} sx={{ display: 'flex', justifyContent: 'space-between', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
                             <div>
                               <Box component="span" sx={{ color: 'text.secondary' }}>
-                                {new Date(payment.paid_at).toLocaleDateString()} • {payment.method}
+                                {formatDbDate(payment.payment_date, "PP")} • {payment.payment_method}
                               </Box>
                               <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary', mt: 0.5 }}>
                                 Ref: {payment.payment_reference}

@@ -4,20 +4,13 @@ import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
 import type { SignupFormData } from "./hooks/useSchoolAdminSignup";
+import { SCHOOL_LEVELS } from "./SignupSocialButtons.constants";
 
 interface SchoolAdminSignupSchoolInfoProps {
   formData: SignupFormData;
   setFormData: React.Dispatch<React.SetStateAction<SignupFormData>>;
   errors: Record<string, string>;
 }
-
-const SCHOOL_TYPES = [
-  { value: "primary", label: "Primary" },
-  { value: "secondary", label: "Secondary" },
-  { value: "tertiary", label: "Tertiary/College" },
-  { value: "vocational", label: "Vocational" },
-  { value: "other", label: "Other" },
-];
 
 const COUNTRIES = [
   { code: "DZ", name: "Algeria" },
@@ -106,25 +99,25 @@ export function SchoolAdminSignupSchoolInfo({
         }}
       >
         <TextField
-          id="schoolType"
-          label="School Type"
+          id="schoolLevel"
+          label="School Level"
           select
-          value={formData.schoolType}
+          value={formData.schoolLevel}
           onChange={(e) =>
-            setFormData({ ...formData, schoolType: e.target.value })
+            setFormData({ ...formData, schoolLevel: e.target.value })
           }
-          error={!!errors.schoolType}
-          helperText={errors.schoolType}
+          error={!!errors.schoolLevel}
+          helperText={errors.schoolLevel}
           required
           fullWidth
           size="small"
         >
           <MenuItem value="" disabled>
-            Select type
+            Select level
           </MenuItem>
-          {SCHOOL_TYPES.map((t) => (
-            <MenuItem key={t.value} value={t.value}>
-              {t.label}
+          {SCHOOL_LEVELS.map((level) => (
+            <MenuItem key={level.value} value={level.value}>
+              {level.label}
             </MenuItem>
           ))}
         </TextField>

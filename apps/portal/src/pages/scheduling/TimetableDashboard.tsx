@@ -19,7 +19,6 @@ import Box from "@mui/material/Box";
 
 interface TimetableEntry { id: string; day_of_week: string; period_number: number; start_time: string; end_time: string; room?: string; classes?: { name?: string }; subjects?: { name?: string; code?: string }; staff?: { profiles?: { full_name?: string } } }
 
-const _DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const dayColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { monday: "secondary", tuesday: "success", wednesday: "secondary", thursday: "warning", friday: "secondary" };
 
 export default function TimetableDashboard() {

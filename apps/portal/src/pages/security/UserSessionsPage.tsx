@@ -36,8 +36,8 @@ export default function UserSessionsPage() {
       />
     );
   }
-  const typedSessions = sessions || [];
-  const activeSessions = typedSessions.filter(s => !s.revoked_at);
+  // GET /security/sessions lists only active sessions (is_active, ended_at null).
+  const activeSessions = sessions || [];
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -82,7 +82,7 @@ export default function UserSessionsPage() {
                   <TableRow key={s.id}>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.user_agent || "Unknown device"}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace' }}>{s.ip_address || "-"}</TableCell>
-                    <TableCell>{formatDistanceToNow(new Date(s.last_activity), { addSuffix: true })}</TableCell>
+                    <TableCell>{formatDistanceToNow(new Date(s.last_active_at), { addSuffix: true })}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Active</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Button size="sm" variant="outline" sx={{ color: 'error.main' }} onClick={() => revokeSession(s.id)}>

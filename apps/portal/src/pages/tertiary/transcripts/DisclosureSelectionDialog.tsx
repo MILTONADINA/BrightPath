@@ -43,7 +43,7 @@ export function DisclosureSelectionDialog({ open, requestId, previous, disabled,
   const ready = purpose.trim() !== '' && recipient.trim() !== '' && type !== '' && !disabled;
 
   const submit = () => {
-    if (!ready || type === '') return;
+    if (!ready) return;
     const body = { purpose_code: purpose.trim(), recipient_id: recipient.trim(), transcript_type: type };
     const intent_id = intentFor(JSON.stringify(body));
     mutation.mutate(

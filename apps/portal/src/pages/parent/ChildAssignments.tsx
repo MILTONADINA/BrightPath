@@ -25,6 +25,7 @@ import { useChildrenForParent } from "@/hooks/useStudents";
 import Box from "@mui/material/Box";
 import { ChildAssignmentStatsCards } from "./ChildAssignmentStatsCards";
 import { ChildAssignmentCard } from "./ChildAssignmentCard";
+import { toChildSubmission } from "./ChildAssignmentCard.helpers";
 
 export default function ChildAssignments() {
   const { profile } = useAuth();
@@ -50,13 +51,19 @@ export default function ChildAssignments() {
 
   // Get assignments for selected child
   const {
-    data: assignments,
+    data: assignmentRows,
     isLoading: loadingAssignments,
     error: assignmentsError,
     refetch: refetchAssignments,
   } = useParentChildAssignments(selectedChildId);
 
   const isLoading = loadingChildren || loadingAssignments;
+
+  // The wire row carries the child's submission as `my_submission`.
+  const assignments = useMemo(
+    () => assignmentRows?.map((a) => ({ ...a, child_submission: toChildSubmission(a.my_submission) })),
+    [assignmentRows],
+  );
 
   // Filter assignments
   const filteredAssignments = useMemo(() => {
@@ -97,7 +104,7 @@ export default function ChildAssignments() {
       overdue: assignments.filter((a) => {
         const sub = a.child_submission;
         const isPending = !sub || ["not_started", "in_progress"].includes(sub.status || "not_started");
-        return isPending && isPast(new Date(a.due_date));
+        return isPending && a.due_date !== null && isPast(new Date(a.due_date));
       }).length,
     };
   }, [assignments]);

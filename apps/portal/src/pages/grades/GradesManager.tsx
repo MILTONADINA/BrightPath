@@ -1,9 +1,14 @@
 /**
- * Grades Manager
- * View and manage student grades, and (feature 90, registrar / academic office)
- * configure the grading scale version, the GPA rule version and GPA projections.
+ * Grades Manager (/grades/manager)
+ * View assessments and run the feature-01 publication lifecycle for one
+ * assessment: publish an approved version to authorized staff, correct or
+ * withdraw a published grade, inspect history and (only when the school's
+ * signed policy has an appeal stage) file and decide appeals (FR-009..FR-012).
+ * Feature 90 (registrar / academic office): configure the grading scale
+ * version, the GPA rule version and GPA projections.
  */
 import { useState } from "react";
+import Button from "@mui/material/Button";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Divider from "@mui/material/Divider";
@@ -23,6 +28,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useGrades } from "@/hooks/useGrades";
 import type { Assessment } from "@/lib/api/grades";
+import {
+  CURRENT_APPEAL_STAGE_SIGNAL,
+  GradeLifecycleWorkspace,
+  isAppealStageEnabled,
+} from "@/components/grades/lifecycle-publication";
 
 import Box from "@mui/material/Box";
 
@@ -55,6 +65,9 @@ export default function GradesManager() {
 
 function AssessmentsOverview() {
   const { data: grades, isLoading, error: gradesError } = useGrades();
+  const [lifecycleAssessmentId, setLifecycleAssessmentId] = useState<string | null>(null);
+  // Deny by default: the Appeals tab exists only on an explicit server signal.
+  const appealStageEnabled = isAppealStageEnabled(CURRENT_APPEAL_STAGE_SIGNAL);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -77,6 +90,7 @@ function AssessmentsOverview() {
   const published = typedGrades.filter(g => g.status === "published");
   const drafts = typedGrades.filter(g => g.status === "draft");
   const released = typedGrades.filter(g => g.status === "released");
+  const lifecycleAssessment = typedGrades.find(g => g.id === lifecycleAssessmentId) ?? null;
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { draft: "warning", published: "success", submitted: "secondary", verified: "secondary", released: "success" };
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { cat: "secondary", exam: "destructive", quiz: "secondary", assignment: "success", project: "warning", practical: "secondary" };
@@ -119,7 +133,7 @@ function AssessmentsOverview() {
         <CardContent>
           {typedGrades.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Assessment</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Max Marks</TableHead><TableHead sx={{ textAlign: 'center' }}>Weight</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Assessment</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Max Marks</TableHead><TableHead sx={{ textAlign: 'center' }}>Weight</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Publication</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedGrades.slice(0, 30).map((a) => (
                   <TableRow key={a.id}>
@@ -128,6 +142,11 @@ function AssessmentsOverview() {
                     <TableCell sx={{ textAlign: 'center' }}>{a.max_marks}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{a.weight}%</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[a.status] || "outline"}>{a.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
+                      <Button size="small" variant={lifecycleAssessmentId === a.id ? "contained" : "outlined"} onClick={() => setLifecycleAssessmentId(a.id)} aria-label={`Manage publication for ${a.name}`}>
+                        Manage
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -135,6 +154,18 @@ function AssessmentsOverview() {
           ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><GradeIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No grades</p></Box>)}
         </CardContent>
       </Card>
+
+      {lifecycleAssessment && (
+        <Card data-testid="lifecycle-card">
+          <CardHeader>
+            <CardTitle>Publication, corrections and history: {lifecycleAssessment.name}</CardTitle>
+            <CardDescription>Published grades are visible to this school&apos;s authorized staff only.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <GradeLifecycleWorkspace key={lifecycleAssessment.id} assessmentId={lifecycleAssessment.id} appealStageEnabled={appealStageEnabled} />
+          </CardContent>
+        </Card>
+      )}
     </Box>
   );
 }

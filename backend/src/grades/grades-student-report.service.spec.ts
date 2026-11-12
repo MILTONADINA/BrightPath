@@ -110,7 +110,7 @@ describe('GradesStudentReportService', () => {
     expect(res.subjects[0]).toMatchObject({ name: 'Subject', score: 0 });
   });
 
-  it('subjectPerformance maps terms to slots + computes class position', async () => {
+  it('subjectPerformance maps terms to slots and computes no class position (FR-001)', async () => {
     prisma.terms.findMany.mockResolvedValueOnce([{ id: 't1' }, { id: 't2' }]);
     // Per-(subject, term, section) sum+count rows from the DB-side aggregate.
     prisma.$queryRaw.mockResolvedValueOnce([
@@ -131,23 +131,6 @@ describe('GradesStudentReportService', () => {
         n: 1,
       },
     ]);
-    // one classmate scores higher → position 2. R68-04: positions are resolved
-    // from ONE groupBy keyed by (subject_id, class_section_id, student_id), so
-    // the peer rows must carry the subject + class-section.
-    prisma.grades.groupBy.mockResolvedValueOnce([
-      {
-        subject_id: 's1',
-        class_section_id: 'cs1',
-        student_id: 'stu-1',
-        _avg: { percentage: 70 },
-      },
-      {
-        subject_id: 's1',
-        class_section_id: 'cs1',
-        student_id: 'other',
-        _avg: { percentage: 90 },
-      },
-    ]);
     const res = await service.subjectPerformance(U, 'stu-1');
     expect(res).toHaveLength(1);
     expect(res[0]).toMatchObject({
@@ -156,8 +139,10 @@ describe('GradesStudentReportService', () => {
       term2: 60,
       term3: null,
       average: 70,
-      position: 2,
     });
+    expect(res[0]).not.toHaveProperty('position');
+    // FR-001: no peer-cohort lookup exists any more; it served only ranking.
+    expect(prisma.grades.groupBy).not.toHaveBeenCalled();
   });
 
   it('subjectPerformance averages the FULL term/subject set DB-side (no row cap)', async () => {
@@ -184,7 +169,6 @@ describe('GradesStudentReportService', () => {
         n: 1,
       },
     ]);
-    prisma.grades.groupBy.mockResolvedValueOnce([]);
     const res = await service.subjectPerformance(U, 'stu-1');
     // term1 averages BOTH rows of the term (170/2 = 85), not a sampled row.
     expect(res[0].term1).toBe(85);
@@ -227,18 +211,14 @@ describe('GradesStudentReportService', () => {
         n: 1,
       },
     ]);
-    // groupBy with a null _avg.percentage exercises the ?? 0 fallback.
-    prisma.grades.groupBy.mockResolvedValueOnce([
-      { student_id: 'stu-1', _avg: { percentage: null } },
-    ]);
     const res = await service.subjectPerformance(U, 'stu-1');
     expect(res[0]).toMatchObject({
       subject: 'Math',
       term1: 80,
       term2: null,
       term3: null,
-      position: 1,
     });
+    expect(res[0]).not.toHaveProperty('position');
   });
 
   it('subjectPerformance defaults a null subject name to "Subject"', async () => {
@@ -253,7 +233,6 @@ describe('GradesStudentReportService', () => {
         n: 1,
       },
     ]);
-    prisma.grades.groupBy.mockResolvedValueOnce([]);
     const res = await service.subjectPerformance(U, 'stu-1');
     expect(res[0].subject).toBe('Subject');
   });

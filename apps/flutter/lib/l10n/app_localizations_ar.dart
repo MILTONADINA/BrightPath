@@ -349,6 +349,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addRemarks => 'إضافة ملاحظات';
 
   @override
+  String get gradeNotEntered => 'لم تُدخل';
+
+  @override
   String get optionalRemarks => 'ملاحظات اختيارية...';
 
   @override

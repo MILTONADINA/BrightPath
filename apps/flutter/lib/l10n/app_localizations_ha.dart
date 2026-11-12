@@ -351,6 +351,9 @@ class AppLocalizationsHa extends AppLocalizations {
   String get addRemarks => 'Ƙara bayani';
 
   @override
+  String get gradeNotEntered => 'Ba a shigar ba';
+
+  @override
   String get optionalRemarks => 'Bayani na zaɓi...';
 
   @override

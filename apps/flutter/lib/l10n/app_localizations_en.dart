@@ -347,6 +347,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addRemarks => 'Add remarks';
 
   @override
+  String get gradeNotEntered => 'Not entered';
+
+  @override
   String get optionalRemarks => 'Optional remarks...';
 
   @override

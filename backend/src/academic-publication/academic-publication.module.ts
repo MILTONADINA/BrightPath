@@ -11,6 +11,7 @@ import { GradeCorrectionService } from './grade-correction.service';
 import { GradeDraftService } from './grade-draft.service';
 import { GradePublicationService } from './grade-publication.service';
 import { GradePublishedReadService } from './grade-published-read.service';
+import { GradeReviewQueueService } from './grade-review-queue.service';
 import { GradeReviewService } from './grade-review.service';
 import { GradeSubmissionService } from './grade-submission.service';
 
@@ -33,6 +34,7 @@ import { GradeSubmissionService } from './grade-submission.service';
     GradeAppealService,
     GradeBulkDraftService,
     GradePublishedReadService,
+    GradeReviewQueueService,
   ],
 })
 export class AcademicPublicationModule {}

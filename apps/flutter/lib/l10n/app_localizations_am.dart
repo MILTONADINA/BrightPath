@@ -346,6 +346,9 @@ class AppLocalizationsAm extends AppLocalizations {
   String get addRemarks => 'አስተያየት ጨምር';
 
   @override
+  String get gradeNotEntered => 'አልገባም';
+
+  @override
   String get optionalRemarks => 'አማራጭ አስተያየት...';
 
   @override

@@ -175,3 +175,75 @@ Round 5 (CTO review of unwired exports):
   (the spec does not import it).
 - recognition-audience-prisma.store.ts: the definitions findMany had no `take`, so the
   unbounded-queries gate failed; it now takes at most the number of award ids on the page.
+
+Round 6 (remaining gaps for FR-003, FR-005, FR-007, US-63.1, US-63.2, US-63.3; code only, no tests run):
+- FR-005 / US-63.2 (commit 92864b1b8): ReviewSupportCueDto now takes { intent_id (UUID), outcome,
+  note (optional, <= 2000) }. New append-only table support_cue_reviews (migration
+  20261112062824_63_support_cue_reviews.sql, RLS on, deny-direct policy, unique (tenant_id, intent_id),
+  composite cue FK) stores the note with the review (NEEDS_INFO records the request). The review row
+  and the support_cue.reviewed audit row (changes now carry outcome, intent_id, note) commit in the
+  same transaction as the state change. Replay: same intent + same body by the same reviewer returns
+  the first result and writes nothing; same intent with another body or reviewer -> 409
+  IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST; a unique-intent race rolls back and replays the
+  winner. Store types moved to support-cue-store.helper.ts and intent logic to
+  support-cue-review-intent.helper.ts (service 189 lines). Spec: fr-005-review-intent-note.spec.ts.
+- FR-005: GET /analytics/support-cues (spec path) added next to /review-queue; both use
+  readSupportCueReviewQueue (support-cues-review-queue.helper.ts): same capability, school scope check
+  and page <= 100. Row shape unchanged (no studentId). Controller 129 lines. Response DTOs
+  LmsAnalyticsSupportCueQueuePageDto / LmsAnalyticsSupportCueReviewResultDto. Spec:
+  fr-005-support-cues-spec-path.spec.ts. Portal client now calls GET /analytics/support-cues and sends
+  { intent_id, outcome } with the same Idempotency-Key.
+- FR-003 (commit 7cac14780): POST /analytics/participation/indicators/:valueId/contests
+  (ParticipationIndicatorContestsController, ParseUUIDPipe, body LmsAnalyticsIndicatorContestDto
+  { intent_id, reason }, 201 LmsAnalyticsContestCreatedDto) delegates to ParticipationContestsService
+  through participation-contest-raise.helper.ts, which the existing /contests route now uses too.
+  Spec: fr-003-contest-spec-path.spec.ts.
+- FR-007 backend (commit 253eb5f1d): GET /analytics/risk/alerts rows are { alertId, studentId, state,
+  reasonCodes, limits, reviewRequired: true, createdAt } (legacy-risk-alert-cue.helper.ts); flags map
+  to SUGGESTED / UNDER_REVIEW / DISMISSED, never CONFIRMED_BY_HUMAN; severity filter removed from
+  RiskAlertsQueryDto (optional `state` filter added, legacy `status` kept); page passes
+  assertAnalyticsResponseShape; keyset paging and tenant/school predicates kept; the learner-name
+  lookup is gone. Existing specs analytics-risk.service/controller/alerts-page updated to the new
+  shape. Orphan apps/portal/src/pages/analytics/StudentRiskCard.tsx and its only importer (its own
+  test) deleted. Spec: fr-007-risk-alerts-relabel.spec.ts.
+- FR-007 portal (commit afc7e9d65): RiskAlertCuesList.tsx renders the alerts tab and the overview card
+  as "Suggested - needs review" with reasons, limits and a "cues are not decisions" banner; no severity
+  badge. RiskAlert client type and filters follow the new row (state, not severity). Test:
+  tests/pages/analytics/fr-007-alerts-review-cues.test.tsx.
+- US-63.1 portal (commit e46398f2e): pages/lms/ParticipationPanel.tsx (+ popover and contest dialog
+  files) mounted on /lms/assignments (AssignmentsDashboard). Client lib/api/analytics/participation.ts.
+  Test: tests/pages/lms/us-63-1-participation-panel.test.tsx.
+- US-63.3 portal (commit 449a7660c): components/recognition/RecognitionBadgeTile.tsx,
+  RecognitionHistory.tsx, StudentRecognitionSection.tsx on the staff StudentDetails Academics tab;
+  client lib/api/recognition.ts. Staff only; learner/guardian recognition stays P3 (LB-08). Test:
+  tests/components/recognition/us-63-3-recognition-tile.test.tsx.
+- Type check: backend `npx tsc --noEmit` filtered to branch files: 0 errors; touched backend specs
+  type-checked with a temporary config: 0 errors. Portal files were not type-checked this round.
+- NOT done (worker rules forbid swagger export): backend/openapi.json and packages/dart-sdk are NOT
+  regenerated for the new routes/DTOs, so the openapi-freshness gate will fail until the CTO runs
+  swagger:export (placeholder env from scripts/check-openapi-freshness.mjs) and
+  packages/dart-sdk/tool/regenerate_contract_apis.sh --write.
+
+Open questions (round 6):
+1. FR-005: review-queue rows still carry no studentId (round 4 question 1 stands). They keep
+   missingSources although the spec API table lists { cueId, state, reasonCodes, sources, limits },
+   because US-63.2 requires the missing source to be shown. Confirm.
+2. FR-005: the reviewer note is copied into audit_logs.changes as instructed; notes can hold personal
+   data. Retention/redaction rule for the note?
+3. FR-007: the portal "Start review" action still calls the legacy acknowledge route (hook does a
+   client-side requirePermission + logAuditEvent). Retire legacy alert actions in favour of real
+   support cues (migration 20261110093120 already copies them)?
+4. FR-007: PredictiveAnalytics still shows the gated risk-distribution cards (Critical/High Risk from
+   risk scores, RISK_ANALYTICS_AVAILABLE=false), and the unrouted PredictiveAnalyticsDashboard.tsx
+   still renders alert severity. Remove both?
+5. FR-007: the deleted StudentRiskCard.tsx path is still listed in docs/product/PRODUCT_DEVELOPMENT_TASKS.json,
+   docs/product/PRODUCT_TASK_BOUNDARIES.json and scripts/masterpiece/dead_candidates.json (governed files,
+   not edited here).
+6. US-63.1: no endpoint lists approved indicator definitions or the teacher's class sections in the id
+   space the indicator route expects (class_sections.id), so the panel takes both ids as text inputs.
+   The spec query lists classId/from/to/limit/cursor; the backend also requires definitionId.
+7. US-63.1: indicator rows carry studentId only, so the panel shows the learner id, not a name.
+8. US-63.3: audience rows carry no criterion description (recognition_definitions.criteria is opaque
+   JSON); the tile says "Criterion description not provided". Add a reviewed description field?
+9. US-63.3: the correction history is built only from awards on the loaded page; there is no route for
+   one award's full version chain.

@@ -22,6 +22,7 @@ import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
 import { TrackOnboardingEventDto } from './dto/track-onboarding-event.dto';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { TenantOnboardingQueryDto } from './dto/tenant-onboarding-query.dto';
+import { assertAnalyticsCollectionAdmitted } from '../privacy-rights/analytics-collection-gate.helper';
 
 interface AuthenticatedUser {
   sub: string;
@@ -104,10 +105,18 @@ export class OrganizationOnboardingController {
   @Post('onboarding-event')
   @ApiOperation({ summary: 'Track an onboarding analytics event' })
   @ApiResponse({ status: 201, description: 'Event tracked successfully' })
+  @ApiResponse({
+    status: 404,
+    description:
+      'RELEASE.OPERATION.DISABLED while no analytics inventory is approved',
+  })
   async trackOnboardingEvent(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: TrackOnboardingEventDto,
   ) {
+    // Feature 83 FR-004: product analytics collect only under an approved
+    // inventory; none exists in this release, so nothing is persisted.
+    assertAnalyticsCollectionAdmitted();
     return this.organizationService.trackOnboardingEvent(
       { userId: user.sub, tenantId: user.tenant_id },
       dto,

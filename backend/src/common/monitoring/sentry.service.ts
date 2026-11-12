@@ -13,6 +13,7 @@
  */
 
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { minimiseSentryEvent } from '../../privacy-rights/crash-diagnostic.helper';
 
 interface SentryEvent {
   user?: { ip_address?: string; email?: string };
@@ -28,6 +29,7 @@ interface SentryInitOptions {
   tracesSampleRate: number;
   integrations: unknown[];
   beforeSend: (event: SentryEvent) => SentryEvent;
+  beforeSendTransaction: (event: unknown) => null;
 }
 
 // Structural type for the subset of @sentry/node we actually use. Loaded
@@ -81,13 +83,18 @@ export class SentryService implements OnModuleInit {
         tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
         // Attach the request URL and user agent to all events
         integrations: [SentryNode.httpIntegration({ tracing: true })],
+        // Feature 83 FR-010: rebuild every event from an allowlist (class,
+        // stack frame locations, route template, release SHA, opaque ids).
+        // Messages, request data, breadcrumbs, extras and user PII never leave.
         beforeSend(event: SentryEvent) {
-          // Strip PII: remove IP addresses from user context
-          if (event.user) {
-            delete event.user.ip_address;
-            delete event.user.email;
-          }
-          return event;
+          return minimiseSentryEvent(
+            event as unknown as Record<string, unknown>,
+          ) as unknown as SentryEvent;
+        },
+        // Transactions carry span URLs and request data and belong to no
+        // approved inventory (crash diagnostics only), so none is sent.
+        beforeSendTransaction() {
+          return null;
         },
       });
 

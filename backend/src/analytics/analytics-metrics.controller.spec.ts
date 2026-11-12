@@ -303,7 +303,7 @@ describe('AnalyticsMetricsController', () => {
     expect(mockStatsService.fetchEngagementMetrics).toHaveBeenCalled();
   });
 
-  it('trackOnboardingEvent binds the JWT caller to the portal contract', () => {
+  it('trackOnboardingEvent is refused before any write while no analytics inventory is approved (feature 83 FR-004)', () => {
     mockStatsService.trackOnboardingEvent.mockReturnValue({ success: true });
     const dto = {
       eventType: 'step_completed',
@@ -313,12 +313,16 @@ describe('AnalyticsMetricsController', () => {
       metadata: { source: 'portal' },
     };
 
-    (controller.trackOnboardingEvent as any)(mockUser, dto);
-
-    expect(mockStatsService.trackOnboardingEvent).toHaveBeenCalledWith(
-      { userId: 'user-1', tenantId: 'tenant-1' },
-      dto,
+    expect(() =>
+      (controller.trackOnboardingEvent as any)(mockUser, dto),
+    ).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({
+          code: 'RELEASE.OPERATION.DISABLED',
+        }),
+      }),
     );
+    expect(mockStatsService.trackOnboardingEvent).not.toHaveBeenCalled();
   });
 
   it('allows an authenticated non-admin persona to persist its own onboarding event', async () => {

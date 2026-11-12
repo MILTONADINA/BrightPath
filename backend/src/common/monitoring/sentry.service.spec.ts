@@ -342,16 +342,26 @@ describe('SentryService', () => {
 
         // Exercise the beforeSend body: PII strip path
         const eventWithUser = {
-          user: { ip_address: '8.8.8.8', email: 'leak@test.com', id: 'u1' },
+          user: {
+            ip_address: '8.8.8.8',
+            email: 'leak@test.com',
+            id: '0b6f1f6e-2b0a-4c1e-9f55-0b4a6f0f2a11',
+          },
         };
         const stripped = opts.beforeSend(eventWithUser);
         expect(stripped.user.ip_address).toBeUndefined();
         expect(stripped.user.email).toBeUndefined();
-        expect(stripped.user.id).toBe('u1');
+        expect(stripped.user).toEqual({
+          id: '0b6f1f6e-2b0a-4c1e-9f55-0b4a6f0f2a11',
+        });
 
-        // Exercise beforeSend with no user — should pass through.
+        // Feature 83 FR-010: free-text messages never leave the process.
         const eventNoUser = { message: 'no-user' };
-        expect(opts.beforeSend(eventNoUser)).toEqual({ message: 'no-user' });
+        const minimised = opts.beforeSend(eventNoUser);
+        expect(minimised).not.toHaveProperty('message');
+        expect(minimised).not.toHaveProperty('user');
+        // Transactions (span URLs, request data) are never sent.
+        expect(opts.beforeSendTransaction({ transaction: '/x' })).toBeNull();
 
         expect(svc.isInitialised).toBe(true);
       } finally {
@@ -544,10 +554,13 @@ describe('SentryService', () => {
         await new SentryService().init();
         const beforeSend = initSpy.mock.calls[0][0].beforeSend;
         const result = beforeSend({
-          user: { id: 'u1', email: 'a@b.com' },
+          user: {
+            id: '0b6f1f6e-2b0a-4c1e-9f55-0b4a6f0f2a11',
+            email: 'a@b.com',
+          },
         });
         expect(result.user.email).toBeUndefined();
-        expect(result.user.id).toBe('u1');
+        expect(result.user.id).toBe('0b6f1f6e-2b0a-4c1e-9f55-0b4a6f0f2a11');
       } finally {
         SentryNode.init = realInit;
         SentryNode.httpIntegration = realHttp;
@@ -711,11 +724,15 @@ describe('SentryService', () => {
         await new SentryService().init();
         const beforeSend = initSpy.mock.calls[0][0].beforeSend;
         const result = beforeSend({
-          user: { ip_address: '127.0.0.1', email: 'test@test.com', id: 'u1' },
+          user: {
+            ip_address: '127.0.0.1',
+            email: 'test@test.com',
+            id: '0b6f1f6e-2b0a-4c1e-9f55-0b4a6f0f2a11',
+          },
         });
         expect(result.user.ip_address).toBeUndefined();
         expect(result.user.email).toBeUndefined();
-        expect(result.user.id).toBe('u1');
+        expect(result.user.id).toBe('0b6f1f6e-2b0a-4c1e-9f55-0b4a6f0f2a11');
       } finally {
         SentryNode.init = realInit;
         SentryNode.httpIntegration = realHttp;

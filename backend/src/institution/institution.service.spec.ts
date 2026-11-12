@@ -294,9 +294,23 @@ it('BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type en
 
   const page = await s.taxonomy.list(F62.actor, leaf, { limit: 100 });
   expect(page.items.map((i: { version_no: number }) => i.version_no).sort()).toEqual([1, 2, 3]);
-  const reads = s.calls.filter(
+  // The creation-intent replay lookup is tenant-level by design (no leaf
+  // exists before the first write; organization-institutions.service.ts
+  // findPrior). It is still pinned to the tenant and the CREATE operation;
+  // every other taxonomy read is leaf-scoped.
+  const isCreationIntentLookup = (c: (typeof s.calls)[number]) =>
+    (c.where as { operation_id?: string } | undefined)?.operation_id ===
+    F62CAP.CREATE;
+  const taxonomyReads = s.calls.filter(
     (c) => c.model === 'institution_taxonomy_versions' && c.op !== 'create',
   );
+  for (const lookup of taxonomyReads.filter(isCreationIntentLookup)) {
+    expect(lookup.where).toMatchObject({
+      tenant_id: F62.TENANT,
+      operation_id: F62CAP.CREATE,
+    });
+  }
+  const reads = taxonomyReads.filter((c) => !isCreationIntentLookup(c));
   expect(reads.length).toBeGreaterThan(0);
   for (const read of reads) {
     expect(read.where).toMatchObject({

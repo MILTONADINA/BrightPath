@@ -61,14 +61,53 @@ export interface ReplayContext {
   readonly providerAvailable: boolean;
 }
 
-export type ReplayDenial =
-  | 'KILL_SWITCH'
-  | 'NOT_APPROVED'
-  | 'NO_RETENTION'
-  | 'NO_CONSENT'
-  | 'PROVIDER_UNAVAILABLE'
-  | 'SURFACE_NOT_ALLOWLISTED'
-  | 'SENSITIVE_CANARY';
+/**
+ * One vocabulary for the backend policy and both surface controllers
+ * (`apps/portal/src/lib/session-replay`, `apps/flutter/lib/core/session_replay`).
+ * The surfaces cannot import this file, so their row-named tests read it and
+ * fail when a surface copy drifts from these lists.
+ *
+ * `EVENT_NOT_IN_INVENTORY` and `CONTENT_EXCLUDED` are produced by the surface
+ * controllers only: an event type outside replay's own event inventory, and
+ * input, dynamic content or accessibility input, never reach
+ * `decideReplayCapture`.
+ */
+export const REPLAY_VARIANTS = Object.freeze(['WEB', 'NATIVE'] as const);
+
+export const TELEMETRY_INVENTORIES = Object.freeze([
+  'OPERATIONAL_COUNTERS',
+  'CRASH_DIAGNOSTICS',
+  'SESSION_REPLAY',
+] as const);
+
+export const REPLAY_DENIALS = Object.freeze([
+  'KILL_SWITCH',
+  'NOT_APPROVED',
+  'NO_RETENTION',
+  'NO_CONSENT',
+  'PROVIDER_UNAVAILABLE',
+  'SURFACE_NOT_ALLOWLISTED',
+  'EVENT_NOT_IN_INVENTORY',
+  'CONTENT_EXCLUDED',
+  'SENSITIVE_CANARY',
+] as const);
+
+export type ReplayDenial = (typeof REPLAY_DENIALS)[number];
+
+/** Content kinds a surface classifies before capture; only STATIC is eligible. */
+export const REPLAY_CONTENT_KINDS = Object.freeze([
+  'STATIC',
+  'INPUT',
+  'DYNAMIC_CONTENT',
+  'ACCESSIBILITY_INPUT',
+] as const);
+
+/** Signals named by US-42.8; a detail never carries the denied payload. */
+export const REPLAY_PRIVACY_SIGNALS = Object.freeze({
+  CAPTURE_DENIED: 'privacy_capture_denied',
+  EVENT_SCHEMA_DENIED: 'event_schema_denied',
+  EXTERNAL_DISCLOSURE_DENIED: 'external_disclosure_denied',
+} as const);
 
 export function replaySurfaceKey(
   variant: ReplayVariant,
@@ -78,7 +117,7 @@ export function replaySurfaceKey(
 }
 
 /** Sensitive canaries that must never appear in a crash or replay payload. */
-const CANARY_PATTERNS: readonly RegExp[] = [
+export const CANARY_PATTERNS: readonly RegExp[] = [
   /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/, // JWT
   /\bsb[ar]?_[A-Za-z0-9]{10,}\b/, // provider key/refresh shapes
   /__Host-bp_session=/i,

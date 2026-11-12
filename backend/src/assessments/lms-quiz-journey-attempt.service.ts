@@ -30,6 +30,7 @@ import {
   loadPublication,
   resolveCallerLearnerId,
 } from './lms-quiz-journey-attempt.helper';
+import { signalIfIndeterminate } from './lms-quiz-journey-signals.helper';
 import type {
   LmsQuizJourneyAttemptDto,
   LmsQuizJourneyStartDto,
@@ -164,6 +165,7 @@ export class LmsQuizJourneyAttemptService {
     assertLmsSchoolInScope(scope, organizationId);
     const attempt = await loadAttempt(this.prisma, tenantId, organizationId, attemptId);
     const publication = await loadPublication(this.prisma, tenantId, organizationId, attempt.publication_id);
+    signalIfIndeterminate(attempt, new Date(), 'observed');
     const learnerId = await resolveCallerLearnerId(this.prisma, tenantId, organizationId, userId);
     if (learnerId === attempt.learner_id) {
       return toAttemptDto(attempt, new Date(), parseQuestionSnapshot(publication.question_snapshot));

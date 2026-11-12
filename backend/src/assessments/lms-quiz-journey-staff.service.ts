@@ -25,6 +25,7 @@ import {
   loadAttempt,
   loadPublication,
 } from './lms-quiz-journey-attempt.helper';
+import { signalIfIndeterminate, signalIfPastDeadline } from './lms-quiz-journey-signals.helper';
 import type {
   LmsQuizJourneyAttemptDto,
   LmsQuizJourneyExtensionDto,
@@ -69,6 +70,7 @@ export class LmsQuizJourneyStaffService {
         return toAttemptDto(attempt, new Date());
       }
       if (isFinalAttemptStatus(attempt.status)) throw attemptAlreadyFinal(attempt.status);
+      signalIfPastDeadline(attempt, new Date(), 'extension_after_deadline');
       const extension = await tx.lms_attempt_extensions.create({
         data: {
           tenant_id: tenantId,
@@ -141,6 +143,7 @@ export class LmsQuizJourneyStaffService {
           reason: 'ATTEMPT_STILL_OPEN',
         });
       }
+      signalIfIndeterminate(attempt, serverNow, 'reconciled');
       await finalizeAttempt(tx, {
         tenantId, organizationId, actorId, attempt,
         status: decision.status,

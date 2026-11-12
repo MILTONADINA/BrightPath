@@ -32,7 +32,7 @@ import {
   SessionManagementDashboard, ImpersonationAuditDashboard, MFASettingsPage, Profile, SubscriptionRequired,
   ActivitiesDashboard, UsageTrackingPage, ActivityFeed,
   CalendarEventsManager,
-  TransportDashboard, TransportFleet, TransportRouteManagement,
+  TransportDashboard, TransportFleet, TransportRouteManagement, TransportCustodyOversight,
   MedicalRecordsPage, ClinicVisitsPage,
   ReportTemplatesManager,
   AlumniDonations, AlumniManager,
@@ -261,6 +261,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/transport", TransportDashboard),
   rbacRoute("/transport/routes", TransportRouteManagement),
   rbacRoute("/transport/fleet", TransportFleet),
+  rbacRoute("/transport/custody", TransportCustodyOversight),
 
   // Health
   rbacRoute("/health/medical-records", MedicalRecordsPage),

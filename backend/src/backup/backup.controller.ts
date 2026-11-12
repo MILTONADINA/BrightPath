@@ -22,6 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RestoreBackupDto } from './dto/restore-backup.dto';
+import { BackupRestoreResultDto } from './dto/backup-restore-result.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireRestoreIdempotencyKey } from './backup-restore-hardening.helper';
@@ -67,7 +68,12 @@ export class BackupController {
 
   @Post('restore')
   @ApiOperation({ summary: 'Restore tenant data from a JSON backup' })
-  @ApiResponse({ status: 201, description: 'Data restored successfully' })
+  @ApiResponse({
+    status: 201,
+    description:
+      'Data restored; reports effects not undone and the post-restore reconciliation (RECONCILED / INDETERMINATE, never re-issued)',
+    type: BackupRestoreResultDto,
+  })
   @ApiResponse({ status: 400, description: 'Invalid backup format' })
   @ApiResponse({ status: 409, description: 'Idempotency-Key reused' })
   @Throttle(BACKUP_CEREMONY_THROTTLE)
@@ -77,7 +83,7 @@ export class BackupController {
     @Req() req: RoleScopedRequest,
     @Headers('idempotency-key') idempotencyKey?: string,
     @Headers('x-idempotency-key') legacyKey?: string,
-  ) {
+  ): Promise<BackupRestoreResultDto> {
     assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = requireTenantId(req.user?.tenant_id);
     // FR-003: refused before any work without an Idempotency-Key; replay and

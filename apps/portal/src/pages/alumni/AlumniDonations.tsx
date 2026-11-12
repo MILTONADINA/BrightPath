@@ -1,15 +1,18 @@
 /**
  * Alumni Donations
  * Track and manage alumni donations
+ *
+ * Feature 41 FR-005/FR-006: the summary and the list render through
+ * ViewStateBoundary, so a pending or failed read never shows zeros or
+ * "No donations found". FR-008: an accepted in-kind contribution row (one
+ * that carries the correction facts) offers "Correct with reason"; nothing
+ * here edits a recorded contribution.
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
 import VolunteerActivismIcon from "@mui/icons-material/VolunteerActivism";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import GroupIcon from "@mui/icons-material/Group";
-
-import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -23,6 +26,10 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { divideExactMoneyByInteger } from "@/lib/exact-money";
+import { ViewStateBoundary } from "@/components/states/view-state";
+import { donationSummaryView, donationsListView } from "./correction/alumniDonationsViewState";
+import { InKindAcceptanceCorrection } from "./correction/InKindAcceptanceCorrection";
+import { correctableInKindFrom } from "./correction/inKindCorrectionPayload";
 
 // `amount` is @db.Decimal(12,2) — an exact decimal STRING on the wire.
 interface Donation { id: string; donor_name: string; amount: string; currency: string | null; donation_type: string; donation_date: string; thank_you_sent: boolean; }
@@ -54,31 +61,29 @@ interface DonationStats {
 export default function AlumniDonations() {
   const [year, setYear] = useState<number | undefined>(new Date().getFullYear());
 
-  const { data: donations, isLoading, error: donationsError, refetch: refetchDonations } = useAlumniDonations({});
-  const { data: donationStats, error: donationStatsError, refetch: refetchDonationStats } = useAlumniDonationStats(year);
+  const donationsQuery = useAlumniDonations({});
+  const donationStatsQuery = useAlumniDonationStats(year);
   // GET /alumni/stats/overview returns activeAlumni; /alumni/statistics does not.
-  const { data: alumniStats, error: alumniStatsError, refetch: refetchAlumniStats } = useAlumniStats();
+  const alumniStatsQuery = useAlumniStats();
+  const donations = donationsQuery.data;
+  const donationStats = donationStatsQuery.data;
+  const alumniStats = alumniStatsQuery.data;
 
-  if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
-  }
-
-
-  const error = donationsError || donationStatsError || alumniStatsError;
   // INV-TRUTH-001: failed donation/alumni reads cannot become zero gifts or donors.
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-        retry={() => { void Promise.all([refetchDonations(), refetchDonationStats(), refetchAlumniStats()]); }}
-      />
-    );
-  }
+  const summaryView = donationSummaryView([donationStatsQuery, alumniStatsQuery]);
+  const listView = donationsListView(donationsQuery);
+  const retrySummary = () => { void Promise.all([donationStatsQuery.refetch(), alumniStatsQuery.refetch()]); };
   const typedDonations = (donations || []) as unknown as Donation[];
   const typedStats = (donationStats || { totalDonations: 0, totalAmount: '0.00' }) as DonationStats;
   const activeAlumni = alumniStats?.activeAlumni ?? 0;
+  // FR-008: only rows carrying the in-kind correction facts can be corrected.
+  const correctable = new Map(
+    typedDonations.flatMap((d) => {
+      const a = correctableInKindFrom(d, d.donor_name);
+      return a ? [[d.id, a] as const] : [];
+    }),
+  );
+  const anyCorrectable = correctable.size > 0;
 
   // A `null` total is the server saying "there is no single number that means
   // anything here" — never 0, and never a dollar sign over a shilling ledger.
@@ -114,6 +119,7 @@ export default function AlumniDonations() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Alumni Donations" description="Track and manage alumni donations" />
 
+      <ViewStateBoundary view={summaryView} label="Donation summary" onRetry={retrySummary}>
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -144,6 +150,7 @@ export default function AlumniDonations() {
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{activeAlumni}</Box></CardContent>
         </Card>
       </Box>
+      </ViewStateBoundary>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label>Filter by Year</Label>
@@ -154,11 +161,16 @@ export default function AlumniDonations() {
       </Box>
 
       <Card>
-        <CardHeader><CardTitle>Recent Donations</CardTitle><CardDescription>{typedDonations.length} donations</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Recent Donations</CardTitle><CardDescription>{listView.state === "current" ? `${typedDonations.length} donations` : ""}</CardDescription></CardHeader>
         <CardContent>
-          {typedDonations.length > 0 ? (
+          <ViewStateBoundary
+            view={listView}
+            label="Recent donations"
+            onRetry={() => { void donationsQuery.refetch(); }}
+            empty={{ title: "No donations recorded", description: "No alumni contribution has been recorded yet." }}
+          >
             <Table>
-              <TableHeader><TableRow><TableHead>Donor</TableHead><TableHead>Amount</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Thank You</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Donor</TableHead><TableHead>Amount</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Thank You</TableHead>{anyCorrectable && <TableHead>Correction</TableHead>}</TableRow></TableHeader>
               <TableBody>
                 {typedDonations.map((don) => (
                   <TableRow key={don.id}>
@@ -167,11 +179,12 @@ export default function AlumniDonations() {
                     <TableCell><Badge variant="outline">{don.donation_type}</Badge></TableCell>
                     <TableCell>{formatDbDate(don.donation_date, "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={don.thank_you_sent ? "default" : "secondary"}>{don.thank_you_sent ? "Sent" : "Pending"}</Badge></TableCell>
+                    {anyCorrectable && <TableCell>{correctable.get(don.id) ? <InKindAcceptanceCorrection acceptance={correctable.get(don.id)!} /> : null}</TableCell>}
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><VolunteerActivismIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No donations found</p></Box>)}
+          </ViewStateBoundary>
         </CardContent>
       </Card>
     </Box>

@@ -220,6 +220,11 @@
       "reason": "Feature 79 CONTROL_PLANE (STRUCT-CLOSED-CLASS): versioned rich-text sanitiser allowlists; operator-managed with two-person review, no tenant route."
     },
     {
+      "table": "session_custody_audit_events",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 34 control-plane audit events (custody verdict, parameter comparison, legacy inventory, rehearsal): actor, time, receipt digest and counts only; written in the receipt's transaction by the backend operator path; append-only."
+    },
+    {
       "table": "signup_intents",
       "class": "IDENTITY_CONTROL_PLANE",
       "reason": "Pre-tenant signup funnel keyed by email and token before any tenant exists; provisioning surface."

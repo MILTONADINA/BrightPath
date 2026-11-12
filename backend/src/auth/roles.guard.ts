@@ -13,6 +13,7 @@ import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { type AppRole, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
+import { authzDenialLogLine } from './authz-denial-log.helper';
 import { AuthenticatedRequest } from './authenticated-request.interface';
 import {
   type ActorOrganizationScope,
@@ -246,11 +247,8 @@ export class RolesGuard implements CanActivate {
       ? snapshotAdmitsRoute(snapshot, now)
       : authorizedRoleRows.length > 0;
     if (!admitted) {
-      this.logger.log(
-        `RolesGuard denial: principal=${opaqueRef(userId)}, tenant=${opaqueRef(
-          tenantId,
-        )}, rows=${userRoles.length}, required=${requiredRoles.join(',')}`,
-      );
+      // INV-SEC-005 (feature 34): one denial line, route template + reason + request id only.
+      this.logger.warn(authzDenialLogLine(request, 'ROLE_INSUFFICIENT'));
       throw new ForbiddenException(
         `Insufficient permissions. Required: ${requiredRoles.join(' or ')}`,
       );

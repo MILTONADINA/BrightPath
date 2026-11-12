@@ -36,13 +36,18 @@
  *     whose first Status value begins with "Accepted" (none exist today, so
  *     every ACCEPTED claim fails until the owner decision lands)
  *
- * Exit 0: every claim passes. Exit 1: a claim is rejected or an input is
- * unreadable (fail closed). Usage:
- *   node scripts/verify-session-custody-claims.mjs [--root DIR] [--claims FILE]... [--json]
+ * FR-003 (credential channels) is verified in the same run; see the FR-003
+ * section below.
+ *
+ * Exit 0: every claim passes and the channel policy holds. Exit 1: a claim is
+ * rejected, a channel violation exists or an input is unreadable (fail
+ * closed). Usage:
+ *   node scripts/verify-session-custody-claims.mjs [--root DIR] [--claims FILE]... [--admission FILE]... [--json]
  */
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadCredentialAuthorityHelper } from './session-custody-ts-helper.mjs';
 
 export const CUSTODY_CLAUSE_ID = 'INV-SEC-022';
 export const CUSTODY_REJECTION_COPY =
@@ -202,11 +207,12 @@ export function verifyRepository(root, claimFiles = []) {
 }
 
 function parseArgs(argv) {
-  const out = { root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), claims: [], json: false };
+  const out = { root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), claims: [], admissions: [], json: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--root' && argv[i + 1]) out.root = path.resolve(argv[++i]);
     else if (arg === '--claims' && argv[i + 1]) out.claims.push(argv[++i]);
+    else if (arg === '--admission' && argv[i + 1]) out.admissions.push(argv[++i]);
     else if (arg === '--json') out.json = true;
     else throw new Error(`CUSTODY_USAGE unknown argument ${arg}`);
   }
@@ -244,6 +250,134 @@ export function main(argv) {
   return 0;
 }
 
+// ------------------------------------------------------------------ FR-003
+//
+// Credential-channel policy (feature 34 FR-003, ADR-007-A7). The verdict is
+// evaluateCredentialChannelPolicy from
+// backend/src/common/session-custody/credential-authority.helper.ts, loaded
+// through session-custody-ts-helper.mjs (no copied policy logic). Inputs:
+//   - custodyAccepted: verifyRepository(...).custodyAccepted above;
+//   - nativeReleaseEnabled: the native release approval record (the file
+//     scripts/check-native-release-approval.sh reads) has status "approved";
+//   - admitted operations: every --admission <file> manifest
+//     { "profile_id", "operations": [ { "catalogue_operation_id",
+//       "credential_channels": [...], "enabled" } ] }. Each id must exist in
+//     backend/operation-catalogue.json. No machine-readable admission of
+//     FIRST_SCHOOL_PORTAL_V1 exists in the repository yet, so with no manifest
+//     the admitted set is EMPTY: every operation stays disabled (deny by
+//     default) and the report says so.
+
+export const OPERATION_CATALOGUE = 'backend/operation-catalogue.json';
+
+/** Native release is enabled only by an approved approval record. */
+export function nativeReleaseEnabled(root) {
+  if (!existsSync(path.join(root, APPROVAL_RECORD))) return false;
+  const data = parseObject(readRegular(root, APPROVAL_RECORD), APPROVAL_RECORD);
+  return data.status === 'approved';
+}
+
+function catalogueIds(root) {
+  const data = parseObject(readRegular(root, OPERATION_CATALOGUE), OPERATION_CATALOGUE);
+  if (!Array.isArray(data.operations)) {
+    throw new Error(`CUSTODY_INPUT_UNREADABLE ${OPERATION_CATALOGUE}: operations must be an array`);
+  }
+  return new Set(data.operations.map((o) => o?.id).filter((id) => typeof id === 'string'));
+}
+
+/** One admission manifest; malformed input fails closed, a missing channel list is kept empty. */
+export function admissionManifest(root, rel) {
+  const data = parseObject(readRegular(root, rel), rel);
+  if (typeof data.profile_id !== 'string' || data.profile_id.length === 0) {
+    throw new Error(`CUSTODY_INPUT_UNREADABLE ${rel}: profile_id must be a non-empty string`);
+  }
+  if (!Array.isArray(data.operations)) {
+    throw new Error(`CUSTODY_INPUT_UNREADABLE ${rel}: operations must be an array`);
+  }
+  const operations = data.operations.map((o, i) => {
+    if (o === null || typeof o !== 'object' || Array.isArray(o) || typeof o.catalogue_operation_id !== 'string') {
+      throw new Error(`CUSTODY_INPUT_UNREADABLE ${rel}#${i}: catalogue_operation_id must be a string`);
+    }
+    return {
+      operationId: o.catalogue_operation_id,
+      // Missing or non-array channel list = no channel (the helper fails it).
+      channels: Array.isArray(o.credential_channels) ? strings(o.credential_channels) : [],
+      // Only an explicit true enables; anything else stays disabled.
+      enabled: o.enabled === true,
+    };
+  });
+  return { profileId: data.profile_id, operations };
+}
+
+export async function verifyChannelPolicy(root, admissionFiles = [], custodyAccepted = false) {
+  const helper = await loadCredentialAuthorityHelper();
+  const nativeEnabled = nativeReleaseEnabled(root);
+  const manifests = admissionFiles.map((f) => admissionManifest(root, f));
+  const violations = [];
+  const known = manifests.length ? catalogueIds(root) : new Set();
+  for (const m of manifests) {
+    for (const op of m.operations) {
+      if (!known.has(op.operationId)) violations.push({ subject: op.operationId, reason: 'unknown_operation' });
+    }
+    const verdict = helper.evaluateCredentialChannelPolicy({
+      profileId: m.profileId,
+      custodyAccepted,
+      nativeReleaseEnabled: false,
+      operations: m.operations,
+    });
+    violations.push(...verdict.violations);
+  }
+  // The native release profile is judged once, independent of any manifest.
+  const native = helper.evaluateCredentialChannelPolicy({
+    profileId: APPROVAL_RECORD,
+    custodyAccepted,
+    nativeReleaseEnabled: nativeEnabled,
+    operations: [],
+  });
+  violations.push(...native.violations);
+  const portalV1 = manifests.filter((m) => m.profileId === helper.PORTAL_V1_PROFILE_ID);
+  return {
+    ok: violations.length === 0,
+    custodyAccepted,
+    nativeReleaseEnabled: nativeEnabled,
+    admittedOperations: manifests.reduce((n, m) => n + m.operations.length, 0),
+    portalV1ManifestPresent: portalV1.length > 0,
+    violations,
+  };
+}
+
+export async function channelMain(argv, io = console) {
+  let result;
+  try {
+    const args = parseArgs(argv);
+    const claims = verifyRepository(args.root, args.claims);
+    result = await verifyChannelPolicy(args.root, args.admissions, claims.ok && claims.custodyAccepted);
+  } catch (error) {
+    io.error(`::error::${error.message}`);
+    return 1;
+  }
+  for (const v of result.violations) {
+    io.error(`::error::CREDENTIAL_CHANNEL_VIOLATION subject=${v.subject} reason=${v.reason}`);
+  }
+  if (!result.portalV1ManifestPresent) {
+    io.log(
+      'Credential channels: no machine-readable FIRST_SCHOOL_PORTAL_V1 admission manifest; 0 operations admitted (deny by default).',
+    );
+  }
+  if (!result.ok) return 1;
+  io.log(
+    `Credential channels verified: ${result.admittedOperations} admitted operation(s), nativeReleaseEnabled=${result.nativeReleaseEnabled}, custodyAccepted=${result.custodyAccepted}.`,
+  );
+  return 0;
+}
+
+export async function runAll(argv) {
+  const claimsCode = main(argv);
+  const channelCode = await channelMain(argv);
+  return Math.max(claimsCode, channelCode);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  process.exitCode = main(process.argv.slice(2));
+  runAll(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+  });
 }

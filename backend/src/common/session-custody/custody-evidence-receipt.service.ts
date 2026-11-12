@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertReceiptHasNoSecret } from './evidence-receipt-filter.helper';
+import {
+  assertAuditFactsSafe,
+  writeCustodyAuditEvent,
+  type CustodyAuditInput,
+} from './session-custody-audit.helper';
+import { observeCustodyReceipt } from './session-custody-metrics.helper';
 
 /**
  * BPA-SESSION-CUSTODY - append-only custody evidence receipts (FR-001, FR-007).
@@ -9,6 +15,10 @@ import { assertReceiptHasNoSecret } from './evidence-receipt-filter.helper';
  * written only by the backend operator path (spec Data Ownership). A replayed
  * or concurrent run converges on one row through UNIQUE (run_id) and UNIQUE
  * (claim, evidence_digest): the second writer reads the first.
+ *
+ * With an `audit` input the receipt and its control-plane audit event are
+ * written in ONE transaction (BP-AUDIT-ATOMICITY-001). A converged replay
+ * writes neither a second receipt nor a second audit event.
  */
 export const CUSTODY_RECEIPT_STATUSES = [
   'PROPOSAL',
@@ -31,7 +41,7 @@ export interface CustodyReceiptInput {
 export class CustodyEvidenceReceiptService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async record(input: CustodyReceiptInput) {
+  async record(input: CustodyReceiptInput, audit?: CustodyAuditInput) {
     // Refuse, never redact: a secret-shaped field stops the write.
     assertReceiptHasNoSecret({
       claim: input.claim,
@@ -39,16 +49,24 @@ export class CustodyEvidenceReceiptService {
       evidence_ids: input.evidenceIds,
       evidence_digest: input.evidenceDigest,
     });
+    if (audit) assertAuditFactsSafe(audit);
+    const data = {
+      run_id: input.runId,
+      claim: input.claim,
+      status: input.status,
+      evidence_ids: [...input.evidenceIds],
+      evidence_digest: input.evidenceDigest,
+    };
     try {
-      return await this.prisma.custody_evidence_receipts.create({
-        data: {
-          run_id: input.runId,
-          claim: input.claim,
-          status: input.status,
-          evidence_ids: [...input.evidenceIds],
-          evidence_digest: input.evidenceDigest,
-        },
-      });
+      const row = audit
+        ? await this.prisma.$transaction(async (tx) => {
+            const created = await tx.custody_evidence_receipts.create({ data });
+            await writeCustodyAuditEvent(tx, created, audit);
+            return created;
+          })
+        : await this.prisma.custody_evidence_receipts.create({ data });
+      observeCustodyReceipt(row?.created_at);
+      return row;
     } catch (error) {
       if ((error as { code?: string })?.code !== 'P2002') throw error;
       const existing = await this.prisma.custody_evidence_receipts.findFirst({

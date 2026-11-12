@@ -25,6 +25,7 @@ import {
 } from './dto/bulk-enroll.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { mutationIdentity } from './enrollment-mutation-identity';
+import { LegacyProgressionReleaseGuard } from './legacy-progression-release.guard';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -81,6 +82,7 @@ export class EnrollmentsBulkController {
   }
 
   @Post('promote')
+  @UseGuards(LegacyProgressionReleaseGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Promote students from one class to another' })
   @ApiResponse({ status: 201, description: 'Promotion completed successfully' })
@@ -102,6 +104,7 @@ export class EnrollmentsBulkController {
   }
 
   @Post('batch-promote')
+  @UseGuards(LegacyProgressionReleaseGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Batch promote specific enrollments' })
   @ApiResponse({

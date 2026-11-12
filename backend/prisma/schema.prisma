@@ -8849,3 +8849,245 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+
+/// BPA-LEARNER-MEMBERSHIP (feature 22). Mirrors
+/// supabase/migrations/20261112065316_learner_membership_transitions.sql. Append-only history: an active
+/// membership may only be closed once (status, closed_reason, effective_to,
+/// closed_by_decision_id); triggers, partial unique indexes and RLS live in the migration.
+/// Partial unique index uq_learner_memberships_single_successor
+/// (tenant_id, organization_id, prior_membership_id) WHERE prior_membership_id IS NOT NULL
+/// lives in the migration only.
+model learner_memberships {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  learner_id            String    @db.Uuid
+  period_id             String    @db.Uuid
+  cohort_id             String    @db.Uuid
+  status                String    @default("active")
+  closed_reason         String?
+  effective_from        DateTime  @db.Date
+  effective_to          DateTime? @db.Date
+  prior_membership_id   String?   @db.Uuid
+  decision_id           String?   @db.Uuid
+  closed_by_decision_id String?   @db.Uuid
+  origin                String
+  created_by            String    @db.Uuid
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "learner_memberships_scope_key")
+  @@index([tenant_id, organization_id, learner_id], map: "idx_learner_memberships_learner")
+  @@index([tenant_id, organization_id, cohort_id, status], map: "idx_learner_memberships_cohort_status")
+  @@schema("public")
+}
+
+/// Feature 22. School-supplied, versioned progression policy (LB-07-ACADEMIC); no default values.
+model progression_policy_versions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  version           Int
+  programme_type    String
+  status            String
+  effective_from    DateTime @db.Date
+  rule_ref          String
+  required_evidence Json     @default("[]")
+  approved_by       String?  @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "progression_policy_versions_scope_key")
+  @@unique([tenant_id, organization_id, version], map: "progression_policy_versions_version_key")
+  @@schema("public")
+}
+
+/// Feature 22. One human, reasoned decision; append-only except approved -> effective by a batch item.
+model progression_decisions {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  learner_id            String   @db.Uuid
+  kind                  String
+  status                String
+  apply_mode            String
+  policy_version_id     String   @db.Uuid
+  evidence_snapshot_ref String
+  evidence_components   Json
+  evidence_gaps         String[]
+  reason                String
+  conflict_check_ref    String
+  effective_from        DateTime @db.Date
+  target_cohort_id      String?  @db.Uuid
+  notice_ref            String
+  appeal_ref            String
+  source_membership_id  String?  @db.Uuid
+  result_membership_id  String?  @db.Uuid
+  decided_by            String   @db.Uuid
+  intent_id             String   @db.Uuid
+  request_digest        String   @db.VarChar(64)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "progression_decisions_scope_key")
+  @@unique([tenant_id, intent_id], map: "progression_decisions_intent_key")
+  @@index([tenant_id, organization_id, learner_id], map: "idx_progression_decisions_learner")
+  @@schema("public")
+}
+
+/// Feature 22. Appended correction or appeal outcome linked to a decision; never edits it.
+model progression_decision_corrections {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  organization_id         String   @db.Uuid
+  decision_id             String   @db.Uuid
+  kind                    String
+  outcome                 String
+  reason                  String
+  replacement_decision_id String?  @db.Uuid
+  original_decided_by     String   @db.Uuid
+  decided_by              String   @db.Uuid
+  intent_id               String   @db.Uuid
+  request_digest          String   @db.VarChar(64)
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "progression_decision_corrections_intent_key")
+  @@index([tenant_id, organization_id, decision_id], map: "idx_progression_corrections_decision")
+  @@schema("public")
+}
+
+/// Feature 22. Re-entry: a new membership referencing a prior withdrawn/graduated one.
+model progression_reentries {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  learner_id           String   @db.Uuid
+  prior_membership_id  String   @db.Uuid
+  result_membership_id String   @db.Uuid
+  policy_version_id    String   @db.Uuid
+  target_cohort_id     String   @db.Uuid
+  effective_from       DateTime @db.Date
+  reason               String
+  notice_ref           String
+  conflict_check_ref   String
+  decided_by           String   @db.Uuid
+  intent_id            String   @db.Uuid
+  request_digest       String   @db.VarChar(64)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "progression_reentries_intent_key")
+  @@schema("public")
+}
+
+/// Feature 22. A batch of already approved decisions; status is derived from item outcomes.
+model progression_batches {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  status          String
+  item_count      Int
+  created_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "progression_batches_scope_key")
+  @@unique([tenant_id, intent_id], map: "progression_batches_intent_key")
+  @@schema("public")
+}
+
+/// Feature 22. One batch item: stable item_intent_id, server effect_id, outcome set once.
+model progression_batch_items {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  batch_id        String    @db.Uuid
+  decision_id     String    @db.Uuid
+  item_intent_id  String    @db.Uuid
+  position        Int
+  effect_id       String?   @db.Uuid
+  outcome         String?
+  outcome_reason  String?
+  applied_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, item_intent_id], map: "progression_batch_items_intent_key")
+  @@unique([batch_id, decision_id], map: "progression_batch_items_decision_key")
+  @@index([tenant_id, organization_id, batch_id, position], map: "idx_progression_batch_items_batch")
+  @@schema("public")
+}
+
+/// Feature 22. External transfer saga, one per BrightPath side; state moves only along allowed edges.
+model transfer_sagas {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  direction       String
+  learner_id      String?  @db.Uuid
+  counterpart_ref String
+  state           String
+  created_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "transfer_sagas_scope_key")
+  @@unique([tenant_id, intent_id], map: "transfer_sagas_intent_key")
+  @@schema("public")
+}
+
+/// Feature 22. Append-only saga stage facts (including compensations).
+model transfer_stages {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  saga_id         String   @db.Uuid
+  stage           String
+  outcome         String
+  from_state      String
+  to_state        String
+  evidence_ref    String
+  recorded_by     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transfer_stages_intent_key")
+  @@index([tenant_id, organization_id, saga_id], map: "idx_transfer_stages_saga")
+  @@schema("public")
+}
+
+/// Feature 22. Minimum handover packet with recipient confirmation, basis and expiry.
+model handover_packets {
+  id                                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                          String   @db.Uuid
+  organization_id                    String   @db.Uuid
+  saga_id                            String   @db.Uuid
+  approved_fields                    String[]
+  payload                            Json
+  recipient_confirmation_ref         String
+  basis_ref                          String
+  expires_at                         DateTime @db.Timestamptz(6)
+  irreversible_download_acknowledged Boolean
+  export_ref                         String?
+  issued_by                          String   @db.Uuid
+  created_at                         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, saga_id], map: "idx_handover_packets_saga")
+  @@schema("public")
+}
+
+/// Feature 22. Untrusted external record staged apart from local learner tables.
+model transfer_in_records {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  saga_id              String   @db.Uuid
+  source_ref           String
+  staged_payload       Json
+  reconciliation_state String
+  candidate_learner_id String?  @db.Uuid
+  created_by           String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, saga_id], map: "idx_transfer_in_records_saga")
+  @@schema("public")
+}

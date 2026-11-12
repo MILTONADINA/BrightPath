@@ -72,6 +72,8 @@ const NOT_INVENTORIED: Record<string, string> = {
   'POST /finance/payments/:id/reversals': 'school-fee writer missing from the spec inventory: OQ-S18-LEGACY-002',
   'POST /finance/subscription-payments/stripe/intent': 'platform subscription payment initiation, not school-fee money',
   'POST /finance/subscription-payments/mpesa/initiate': 'platform subscription payment initiation, not school-fee money',
+  'POST /finance/operations/:id/reconcile':
+    'feature 75 provider-operation status query: transitions provider_operation state only, never writes payments, invoices, refunds or credit_notes',
 };
 
 function context(controller: object, handler: object): ExecutionContext {

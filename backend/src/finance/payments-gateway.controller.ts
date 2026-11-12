@@ -30,6 +30,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';
 import { PaymentByReferenceResponseDto } from './dto/payment-by-reference-response.dto';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 
 // Payer-capable roles (mirrors FinanceGatewayPaymentsController). A student/
 // parent can only ever touch their OWN payment: initiate/status are anchored to
@@ -90,6 +91,7 @@ export class PaymentsGatewayController {
   @MobileMoneyPrompt('airtel')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
+  @LegacyFinanceWriterRoute()
   airtel(@Body() dto: AirtelInitiateDto, @Req() req: RoleScopedRequest) {
     return this.service.airtelInitiate(
       req.user.sub,
@@ -104,6 +106,7 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Record a pending bank-transfer payment for an invoice',
   })
+  @LegacyFinanceWriterRoute()
   bankInitiate(@Body() dto: BankInitiateDto, @Req() req: RoleScopedRequest) {
     return this.bank.bankInitiate(
       req.user.sub,
@@ -121,6 +124,7 @@ export class PaymentsGatewayController {
     required: true,
     description: 'Client-generated UUID retained across retries of one refund',
   })
+  @LegacyFinanceWriterRoute()
   stripeRefund(@Body() dto: StripeRefundDto, @Req() req: RoleScopedRequest) {
     const operationId = refundOperationId(req);
     if (!operationId || !isUUID(operationId, '4')) {

@@ -2,6 +2,7 @@
 export * from './viewState';
 export * from './outcomeFromCode';
 export * from './viewStateFromList';
+export * from './listQueryViewState';
 export {
   VIEW_STATE_PRESENTATION,
   SAFE_ACTION_LABEL,

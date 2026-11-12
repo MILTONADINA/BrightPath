@@ -23,6 +23,9 @@ const NetworkAnalyticsDashboard = lazyWithRetry(() => import("@/pages/org/Networ
 
 // Feature 62 institution model (presentation only; the backend decides access)
 const InstitutionSetupPage = lazyWithRetry(() => import("@/pages/organization/institutions/InstitutionSetupPage"), "InstitutionSetupPage");
+const NetworkReportsPage = lazyWithRetry(() => import("@/pages/organization/network/NetworkReportsPage"), "NetworkReportsPage");
+const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/organization/network/StaffAssignmentsPage"), "StaffAssignmentsPage");
+const MerchantBindingsPage = lazyWithRetry(() => import("@/pages/organization/network/MerchantBindingsPage"), "MerchantBindingsPage");
 
 export const ownerRoutes: RouteObject[] = [
   // Owner Routes
@@ -42,4 +45,7 @@ export const ownerRoutes: RouteObject[] = [
 
   // Feature 62 institution model routes (no sidebar entry until the profile admits them)
   rbacRoute("/organization/institutions", InstitutionSetupPage),
+  rbacRoute("/organization/network/reports", NetworkReportsPage),
+  rbacRoute("/organization/network/staff-assignments", StaffAssignmentsPage),
+  rbacRoute("/organization/network/merchant-bindings", MerchantBindingsPage),
 ];

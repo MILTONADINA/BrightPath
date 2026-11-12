@@ -8474,3 +8474,105 @@ model institution_policy_versions {
   @@index([tenant_id, organization_id, effective_from(sort: Desc)], map: "institution_policy_versions_effective_idx")
   @@schema("public")
 }
+
+// Feature 62 g2 (FR-009/010/011/013/014). Append to backend/prisma/schema.prisma.
+// Migration: supabase/migrations/20261112072212_62_institution_model_records.sql
+// Composite same-scope FKs and the non-group-leaf trigger live in SQL only;
+// no relation fields are added to organizations/tenants (shared models untouched).
+// Partial indexes (staff_leaf_assignments_current_idx, merchant_bindings_one_active_key,
+// communication_audience_snapshots_intent_idx) are SQL-only; Prisma cannot express them.
+
+model staff_leaf_assignments {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  staff_user_id        String    @db.Uuid
+  operation_id         String
+  effective_from       DateTime  @db.Timestamptz(6)
+  effective_to         DateTime? @db.Timestamptz(6)
+  revoked_at           DateTime? @db.Timestamptz(6)
+  revoked_by           String?   @db.Uuid
+  revocation_reason    String?
+  revocation_intent_id String?   @db.Uuid
+  intent_id            String    @db.Uuid
+  intent_digest        String
+  created_by           String    @db.Uuid
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "staff_leaf_assignments_intent_key")
+  @@schema("public")
+}
+
+model communication_compositions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  purpose_id      String
+  channel         String
+  content_version Int
+  content_digest  String
+  subject         String?
+  body            String
+  audience_count  Int      @default(0)
+  author_id       String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "communication_compositions_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "communication_compositions_scope_key")
+  @@schema("public")
+}
+
+model communication_audience_snapshots {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  composition_id      String    @db.Uuid
+  consent_id          String    @db.Uuid
+  subject_id          String    @db.Uuid
+  recipient_id        String    @db.Uuid
+  consent_updated_at  DateTime  @db.Timestamptz(6)
+  status              String    @default("eligible")
+  denial_reason       String?
+  sandbox_receipt_ref String?
+  dispatch_intent_id  String?   @db.Uuid
+  dispatched_by       String?   @db.Uuid
+  dispatched_at       DateTime? @db.Timestamptz(6)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([composition_id, subject_id, recipient_id], map: "communication_audience_snapshots_member_key")
+  @@index([tenant_id, organization_id, composition_id, status, id], map: "communication_audience_snapshots_pending_idx")
+  @@schema("public")
+}
+
+model merchant_bindings {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  provider_operation_id  String
+  environment            String
+  merchant_owner_ref     String
+  merchant_account_ref   String
+  state                  String    @default("proposed")
+  binding_digest         String
+  owner_verification_ref String?
+  proposed_by            String    @db.Uuid
+  approved_by            String?   @db.Uuid
+  approved_at            DateTime? @db.Timestamptz(6)
+  effective_from         DateTime? @db.Timestamptz(6)
+  effective_to           DateTime? @db.Timestamptz(6)
+  revoked_at             DateTime? @db.Timestamptz(6)
+  revoked_by             String?   @db.Uuid
+  revocation_reason      String?
+  intent_id              String    @db.Uuid
+  intent_digest          String
+  approval_intent_id     String?   @db.Uuid
+  revocation_intent_id   String?   @db.Uuid
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "merchant_bindings_intent_key")
+  @@index([tenant_id, organization_id, id], map: "merchant_bindings_scope_idx")
+  @@schema("public")
+}

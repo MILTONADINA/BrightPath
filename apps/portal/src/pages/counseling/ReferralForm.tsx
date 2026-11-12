@@ -123,7 +123,7 @@ export default function ReferralForm() {
             </Stack>
           </Alert>
         ) : null}
-        {failure && failure.kind !== 'denied' ? (
+        {failure ? (
           <Alert severity="error" role="alert">
             {failure.kind === 'offline'
               ? 'You are offline. Nothing was sent; try again when you are online.'

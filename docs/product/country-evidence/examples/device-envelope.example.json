@@ -1,0 +1,26 @@
+{
+  "schema": "bp.country-evidence.v1",
+  "kind": "DEVICE_ENVELOPE",
+  "id": "example-device-envelope",
+  "evidential": false,
+  "status": "PROPOSAL",
+  "non_evidential_notice": "TEMPLATE ONLY. NOT EVIDENCE. It deliberately has no measurements, so no performance budget can be frozen from it. Real measurements must be taken on the selected obtainable low-end device under a Slow-4G-or-worse network and linked by evidence_ref.",
+  "record": {
+    "device": {
+      "model": "<exact retail model of the selected phone>",
+      "ram_gb": null,
+      "obtainable_in_country": false,
+      "country_code": "<ISO 3166-1 alpha-2 code of the country it was bought in>"
+    },
+    "network_profile": {
+      "label": "<network profile name, Slow 4G or worse>",
+      "rtt_ms": null,
+      "downlink_kbps": null,
+      "uplink_kbps": null
+    },
+    "thresholds": [],
+    "measurements": [],
+    "image_bound_kb": null,
+    "background_denied_run": null
+  }
+}

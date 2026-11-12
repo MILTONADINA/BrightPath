@@ -2,6 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsOptional, IsObject, MaxLength } from 'class-validator';
 import { IsIanaTimezone } from '../../common/decorators/is-iana-timezone.decorator';
 import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
+import { NoNationalContactPattern } from './tenant-settings-no-national-pattern.validator';
 
 /**
  * Body for PATCH /settings/tenants — updates the CALLER'S OWN tenant
@@ -22,8 +23,17 @@ export class UpdateTenantLocalizationDto {
   @IsCanonicalCurrencyCode()
   currency?: string;
 
-  @ApiPropertyOptional({ description: 'Free-form tenant settings (merged).' })
+  @ApiPropertyOptional({
+    description:
+      'Free-form tenant settings (merged). MUST NOT carry phone, address or ' +
+      'name rules or any regular expression: those come only from the ' +
+      'selected country profile (feature 11 FR-004, BP-LOCALE-CONTACT-001).',
+    type: 'object',
+    additionalProperties: true,
+    nullable: false,
+  })
   @IsOptional()
   @IsObject()
+  @NoNationalContactPattern()
   settings?: Record<string, unknown>;
 }

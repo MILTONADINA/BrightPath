@@ -5,6 +5,7 @@ import { SmsRecipient } from './sms-recipients.service';
 import { authorizeSmsDispatch } from './sms-dispatch-governance.helper';
 import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
+import { admitSms, SmsProviderGate } from './sms-provider-decision-gate.helper';
 export interface SendSmsResult {
   success: boolean;
   messageId?: string;
@@ -39,6 +40,7 @@ export class SmsSenderService {
   constructor(
     private prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
+    private readonly gate?: SmsProviderGate,
   ) {
     if (
       process.env.AFRICASTALKING_API_KEY &&
@@ -61,6 +63,7 @@ export class SmsSenderService {
     tenantId?: string,
     dispatchContext?: SmsDispatchContext,
   ): Promise<SendSmsResult[]> {
+    await admitSms(this.gate, this.africastalking, tenantId, dispatchContext);
     const authorization = await authorizeSmsDispatch(
       this.prisma,
       tenantId,
@@ -191,9 +194,7 @@ export class SmsSenderService {
         },
       });
     } catch {
-      this.logger.warn(
-        `Failed to log SMS to broadcast_logs: ${'unknown error'}`,
-      );
+      this.logger.warn('Failed to log SMS to broadcast_logs: unknown error');
     }
   }
 }

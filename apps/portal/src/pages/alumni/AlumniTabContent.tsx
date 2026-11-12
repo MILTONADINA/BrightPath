@@ -1,7 +1,9 @@
 /**
  * Tab content components for Alumni Dashboard:
  * AlumniDirectory (feature 45 grant-bound search), DonationsTable, AlumniEvents,
- * CareerNetworkList
+ * CareerNetworkList.
+ * The feature-47 Newsletter and Community tabs live in ./community (this file
+ * is near its line cap) and are re-exported here for tab hosts.
  */
 
 import { lazy, Suspense, useState } from 'react';
@@ -14,6 +16,9 @@ import Box from "@mui/material/Box";
 import { sanitizeUrl } from '@/lib/security';
 import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import { AlumniDirectorySearch } from './directory/AlumniDirectorySearch';
+
+export { AlumniNewsletterTab, AlumniCommunityTab } from './community';
+export { CommunicationPreferencesPanel } from './preferences';
 
 // Derived/real columns only. `is_willing_to_mentor` and `bio` were removed:
 // neither is a column on the alumni table, so both were always undefined —

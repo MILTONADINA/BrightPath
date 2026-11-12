@@ -1,5 +1,13 @@
 import { Module } from '@nestjs/common';
 import { AlumniController } from './alumni.controller';
+import { AlumniJobsCommunityController } from './alumni-jobs-community.controller';
+import { AlumniJobModerationController } from './alumni-job-moderation.controller';
+import { AlumniCommunicationsController } from './alumni-communications.controller';
+import { AlumniCommunityController } from './alumni-community.controller';
+import {
+  ALUMNI_JOBS_COMMUNITY_PORTS,
+  UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
+} from './alumni-jobs-community.ports';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniContributionModelController } from './alumni-contribution-model.controller';
 import { AlumniContributionIndexController } from './alumni-contribution-index.controller';
@@ -57,6 +65,7 @@ import {
   ALUMNI_FIELD_GRANTS,
   NoGrantsAlumniFieldGrantReader,
 } from './alumni-field-grants.port';
+import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
 
 @Module({
   imports: [PrismaModule],
@@ -67,6 +76,13 @@ import {
     AlumniCollectionPagesController,
     AlumniDirectoryMentorshipController,
     AlumniSuccessStoriesController,
+    // Feature 47: static /alumni/jobs, /alumni/community* paths before ':id'.
+    // The moderation reads (static 'moderation-queue') precede the jobs
+    // controller so its ':id' routes never capture that segment.
+    AlumniJobModerationController,
+    AlumniJobsCommunityController,
+    AlumniCommunicationsController,
+    AlumniCommunityController,
     AlumniContributionsController,
     AlumniContributionModelController,
     AlumniContributionIndexController,
@@ -126,7 +142,15 @@ import {
     },
     // No venue, consent, finance or legal-matrix adapter is wired: refuse.
     { provide: ALUMNI_EVENT_PORTS, useValue: UNCONFIGURED_ALUMNI_EVENT_PORTS },
+    // Feature 47 durable dispatch (no route). Registered for a non-HTTP runner;
+    // nothing starts it yet, so it is disabled until one is approved.
+    AlumniDispatchWorker,
+    // Deny-by-default adapters until the owning features bind real sources.
+    {
+      provide: ALUMNI_JOBS_COMMUNITY_PORTS,
+      useValue: UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
+    },
   ],
-  exports: [AlumniService, AlumniWithdrawalBoundaryService],
+  exports: [AlumniService, AlumniWithdrawalBoundaryService, AlumniDispatchWorker],
 })
 export class AlumniModule {}

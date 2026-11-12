@@ -482,40 +482,33 @@ model alumni {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model alumni_contributions {
-  id                           String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id                    String                        @db.Uuid
-  alumni_id                    String                        @db.Uuid
-  contribution_type            String                        @db.VarChar(50)
-  amount                       Decimal?                      @db.Decimal(12, 2)
-  currency                     String?                       @db.VarChar(3)
-  description                  String
-  contribution_date            DateTime                      @default(dbgenerated("CURRENT_DATE")) @db.Date
-  purpose                      String?                       @db.VarChar(255)
-  beneficiary_student_id       String?                       @db.Uuid
-  beneficiary_program          String?                       @db.VarChar(255)
-  is_recurring                 Boolean?                      @default(false)
-  frequency                    String?                       @db.VarChar(50)
-  next_contribution_date       DateTime?                     @db.Date
-  receipt_number               String?                       @db.VarChar(100)
-  receipt_url                  String?
-  payment_method               String?                       @db.VarChar(50)
-  transaction_reference        String?                       @db.VarChar(255)
-  acknowledgment_sent          Boolean?                      @default(false)
-  acknowledgment_date          DateTime?                     @db.Date
-  impact_report_sent           Boolean?                      @default(false)
-  public_acknowledgment        Boolean?                      @default(true)
-  anonymous                    Boolean?                      @default(false)
-  status                       String?                       @default("LEGACY_UNVERIFIED") @db.VarChar(50)
-  notes                        String?
-  created_at                   DateTime                      @default(now()) @db.Timestamptz(6)
-  updated_at                   DateTime                      @default(now()) @db.Timestamptz(6)
-  alumni                       alumni                        @relation(fields: [alumni_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  students                     students?                     @relation(fields: [beneficiary_student_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  tenants                      tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  alumni_id              String    @db.Uuid
+  contribution_type      String    @db.VarChar(50)
+  currency               String?   @db.VarChar(3)
+  description            String
+  contribution_date      DateTime  @default(dbgenerated("CURRENT_DATE")) @db.Date
+  purpose                String?   @db.VarChar(255)
+  beneficiary_student_id String?   @db.Uuid
+  beneficiary_program    String?   @db.VarChar(255)
+  is_recurring           Boolean?  @default(false)
+  frequency              String?   @db.VarChar(50)
+  next_contribution_date DateTime? @db.Date
+  payment_method         String?   @db.VarChar(50)
+  acknowledgment_sent    Boolean?  @default(false)
+  acknowledgment_date    DateTime? @db.Date
+  impact_report_sent     Boolean?  @default(false)
+  status                 String?   @default("LEGACY_UNVERIFIED") @db.VarChar(50)
+  notes                  String?
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+  alumni                 alumni    @relation(fields: [alumni_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  students               students? @relation(fields: [beneficiary_student_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  tenants                tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   alumni_contribution_families alumni_contribution_families?
 
   @@index([alumni_id], map: "idx_alumni_contributions_alumni")
-  @@index([tenant_id, amount(sort: Desc)], map: "idx_alumni_contributions_amount")
   @@index([contribution_date(sort: Desc)], map: "idx_alumni_contributions_date")
   @@index([tenant_id], map: "idx_alumni_contributions_tenant")
   @@index([contribution_type], map: "idx_alumni_contributions_type")
@@ -525,29 +518,33 @@ model alumni_contributions {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model alumni_contribution_families {
-  id                           String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id                    String                         @db.Uuid
-  alumni_id                    String                         @db.Uuid
-  leaf_organization_id         String?                        @db.Uuid
-  family                       String                         @db.Text
-  state                        String                         @db.Text
-  relationship_version_id      String?                        @db.Uuid
-  finance_settlement_id        String?                        @db.Uuid
-  restricted_allocation_id     String?                        @db.Uuid
-  mandate_id                   String?                        @db.Uuid
-  correction_id                String?                        @db.Uuid
-  in_kind_aggregate_id         String?                        @db.Uuid
-  engagement_aggregate_id      String?                        @db.Uuid
-  legacy_contribution_id       String?                        @unique @db.Uuid
-  created_at                   DateTime                       @default(now()) @db.Timestamptz(6)
-  updated_at                   DateTime                       @default(now()) @db.Timestamptz(6)
-  alumni                       alumni                         @relation(fields: [alumni_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  alumni_contributions         alumni_contributions?          @relation(fields: [legacy_contribution_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  organizations                organizations?                 @relation(fields: [leaf_organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  tenants                      tenants                        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                           String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String                        @db.Uuid
+  alumni_id                    String                        @db.Uuid
+  leaf_organization_id         String?                       @db.Uuid
+  family                       String                        @db.Text
+  state                        String                        @db.Text
+  relationship_version_id      String?                       @db.Uuid
+  finance_settlement_id        String?                       @db.Uuid
+  restricted_allocation_id     String?                       @db.Uuid
+  mandate_id                   String?                       @db.Uuid
+  correction_id                String?                       @db.Uuid
+  in_kind_aggregate_id         String?                       @db.Uuid
+  engagement_aggregate_id      String?                       @db.Uuid
+  legacy_contribution_id       String?                       @unique @db.Uuid
+  created_at                   DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_at                   DateTime                      @default(now()) @db.Timestamptz(6)
+  engagement_kind              String?                       @db.Text
+  scheduled_at                 DateTime?                     @db.Timestamptz(6)
+  completion_evidence_ref      String?                       @db.Text
+  alumni                       alumni                        @relation(fields: [alumni_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  alumni_contributions         alumni_contributions?         @relation(fields: [legacy_contribution_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  organizations                organizations?               @relation(fields: [leaf_organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  tenants                      tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   alumni_contribution_instants alumni_contribution_instants[]
   in_kind_acceptance_versions  in_kind_acceptance_versions[]
   in_kind_custody_completions  in_kind_custody_completions[]
+  alumni_contribution_transitions alumni_contribution_transitions[]
 
   @@index([tenant_id], map: "idx_alumni_contribution_families_tenant")
   @@index([tenant_id, alumni_id], map: "idx_alumni_contribution_families_alumni")
@@ -555,20 +552,23 @@ model alumni_contribution_families {
 }
 
 model alumni_contribution_instants {
-  id                           String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id                    String                       @db.Uuid
-  contribution_family_id       String                       @db.Uuid
-  kind                         String                       @db.Text
-  instant_utc                  DateTime                     @db.Timestamptz(6)
-  local_value                  String                       @db.Text
-  timezone_calendar_version    String                       @db.Text
-  source                       String                       @db.Text
-  recorded_at                  DateTime                     @default(now()) @db.Timestamptz(6)
-  alumni_contribution_families alumni_contribution_families @relation(fields: [contribution_family_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants                      tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                            String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                     String                      @db.Uuid
+  contribution_family_id        String                      @db.Uuid
+  kind                          String                      @db.Text
+  instant_utc                   DateTime                    @db.Timestamptz(6)
+  local_value                   String                      @db.Text
+  timezone_calendar_version     String                      @db.Text
+  source                        String                      @db.Text
+  recorded_at                   DateTime                    @default(now()) @db.Timestamptz(6)
+  /// FR-003: leaf school of the parent family (composite same-scope FK; required for new rows).
+  organization_id               String?                     @db.Uuid
+  alumni_contribution_families  alumni_contribution_families @relation(fields: [contribution_family_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants                       tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([contribution_family_id, kind], map: "alumni_contribution_instants_one_per_kind")
   @@index([tenant_id], map: "idx_alumni_contribution_instants_tenant")
+  @@index([tenant_id, organization_id], map: "idx_alumni_contribution_instants_scope")
   @@schema("public")
 }
 
@@ -591,18 +591,20 @@ model valuation_policy_versions {
 }
 
 model in_kind_acceptance_versions {
-  id                           String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id                    String                       @db.Uuid
-  contribution_family_id       String                       @db.Uuid
+  id                           String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String                      @db.Uuid
+  contribution_family_id       String                      @db.Uuid
   version_no                   Int
-  valuation_policy_version_id  String                       @db.Uuid
-  accepted_by_user_id          String?                      @db.Uuid
-  custody_outcome              String                       @default("pending") @db.Text
-  intent_id                    String                       @db.Text
-  accepted_at                  DateTime                     @db.Timestamptz(6)
-  created_at                   DateTime                     @default(now()) @db.Timestamptz(6)
+  valuation_policy_version_id  String                      @db.Uuid
+  accepted_by_user_id          String?                     @db.Uuid
+  custody_outcome              String                      @default("pending") @db.Text
+  intent_id                    String                      @db.Text
+  accepted_at                  DateTime                    @db.Timestamptz(6)
+  created_at                   DateTime                    @default(now()) @db.Timestamptz(6)
   corrects_version_no          Int?
-  correction_reason            String?                      @db.Text
+  correction_reason            String?                     @db.Text
+  /// FR-003: leaf school of the parent family (composite same-scope FK; required for new rows).
+  organization_id              String?                     @db.Uuid
   alumni_contribution_families alumni_contribution_families @relation(fields: [contribution_family_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   valuation_policy_versions    valuation_policy_versions    @relation(fields: [valuation_policy_version_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   tenants                      tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -610,26 +612,30 @@ model in_kind_acceptance_versions {
   @@unique([contribution_family_id, version_no], map: "in_kind_acceptance_versions_one_per_version")
   @@unique([tenant_id, intent_id], map: "in_kind_acceptance_versions_intent")
   @@index([tenant_id], map: "idx_in_kind_acceptance_versions_tenant")
+  @@index([tenant_id, organization_id], map: "idx_in_kind_acceptance_versions_scope")
   @@schema("public")
 }
 
 model in_kind_custody_completions {
-  id                           String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id                    String                       @db.Uuid
-  contribution_family_id       String                       @db.Uuid
+  id                           String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String                      @db.Uuid
+  contribution_family_id       String                      @db.Uuid
   acceptance_version_no        Int
-  evidence_reference           String                       @db.Text
-  custody_outcome              String                       @db.Text
-  completed_by_user_id         String?                      @db.Uuid
-  intent_id                    String                       @db.Text
-  completed_at                 DateTime                     @db.Timestamptz(6)
-  created_at                   DateTime                     @default(now()) @db.Timestamptz(6)
+  evidence_reference           String                      @db.Text
+  custody_outcome              String                      @db.Text
+  completed_by_user_id         String?                     @db.Uuid
+  intent_id                    String                      @db.Text
+  completed_at                 DateTime                    @db.Timestamptz(6)
+  created_at                   DateTime                    @default(now()) @db.Timestamptz(6)
+  /// FR-003: leaf school of the parent family (composite same-scope FK; required for new rows).
+  organization_id              String?                     @db.Uuid
   alumni_contribution_families alumni_contribution_families @relation(fields: [contribution_family_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                      tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([contribution_family_id, acceptance_version_no], map: "in_kind_custody_completions_one_per_acceptance")
   @@unique([tenant_id, intent_id], map: "in_kind_custody_completions_intent")
   @@index([tenant_id], map: "idx_in_kind_custody_completions_tenant")
+  @@index([tenant_id, organization_id], map: "idx_in_kind_custody_completions_scope")
   @@schema("public")
 }
 
@@ -3193,34 +3199,34 @@ model faculties {
 /// supabase/migrations/20261107120300_fee_policy_versions.sql. Partial unique
 /// indexes, check constraints and the immutability trigger live in the migration.
 model fee_policy_versions {
-  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id             String         @db.Uuid
-  policy_id             String         @db.Uuid
+  id                    String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String          @db.Uuid
+  policy_id             String          @db.Uuid
   status                String
   revision              Int
   version_no            Int?
-  organization_id       String?        @db.Uuid
-  academic_year_id      String         @db.Uuid
-  name                  String         @db.VarChar(255)
-  cohort_grade_level_id String?        @db.Uuid
-  cohort_all_grades     Boolean        @default(false)
-  currency              String?        @db.VarChar(3)
+  organization_id       String?         @db.Uuid
+  academic_year_id      String          @db.Uuid
+  name                  String          @db.VarChar(255)
+  cohort_grade_level_id String?         @db.Uuid
+  cohort_all_grades     Boolean         @default(false)
+  currency              String?         @db.VarChar(3)
   due_rule              String?
   due_offset            Int?
-  discount_precedence   String[]       @default([])
-  fee_structure_ids     String[]       @default([]) @db.Uuid
-  lines                 Json           @default("[]")
-  created_by            String         @db.Uuid
-  updated_by            String         @db.Uuid
-  published_by          String?        @db.Uuid
-  published_at          DateTime?      @db.Timestamptz(6)
-  created_at            DateTime       @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime       @default(now()) @db.Timestamptz(6)
-  academic_years        academic_years @relation(fields: [academic_year_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_academic_year_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
-  grade_levels          grade_levels?  @relation(fields: [cohort_grade_level_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_grade_level_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
-  organizations         organizations? @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_organization_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
-  tenants               tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  invoices              invoices[]     @relation("invoice_fee_policy_version")
+  discount_precedence   String[]        @default([])
+  fee_structure_ids     String[]        @default([]) @db.Uuid
+  lines                 Json            @default("[]")
+  created_by            String          @db.Uuid
+  updated_by            String          @db.Uuid
+  published_by          String?         @db.Uuid
+  published_at          DateTime?       @db.Timestamptz(6)
+  created_at            DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime        @default(now()) @db.Timestamptz(6)
+  academic_years        academic_years  @relation(fields: [academic_year_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_academic_year_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
+  grade_levels          grade_levels?   @relation(fields: [cohort_grade_level_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_grade_level_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
+  organizations         organizations?  @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_organization_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
+  tenants               tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  invoices              invoices[]      @relation("invoice_fee_policy_version")
 
   @@unique([id, tenant_id], map: "fee_policy_versions_id_tenant_key")
   @@index([tenant_id, academic_year_id, status, created_at(sort: Desc), id(sort: Desc)], map: "idx_fee_policy_versions_tenant_year")
@@ -3883,7 +3889,7 @@ model invoices {
   invoiceItems           invoice_items[]
   paymentPlans           payment_plans[]
   fee_policy_version_id  String?                    @db.Uuid
-  fee_policy_versions    fee_policy_versions?       @relation("invoice_fee_policy_version", fields: [fee_policy_version_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: NoAction, map: "invoices_fee_policy_version_tenant_fk")
+  fee_policy_versions    fee_policy_versions?      @relation("invoice_fee_policy_version", fields: [fee_policy_version_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: NoAction, map: "invoices_fee_policy_version_tenant_fk")
 
   @@unique([tenant_id, invoice_number])
   @@index([fee_policy_version_id], map: "idx_invoices_fee_policy_version")
@@ -5143,24 +5149,24 @@ model refunds {
 /// Mirrors supabase/migrations/20261107120200_payment_reversal_ledger.sql. Scalar-only
 /// on purpose; every query must carry the explicit tenant (and school) predicate.
 model payment_reversals {
-  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String    @db.Uuid
-  organization_id String?   @db.Uuid
-  payment_id      String    @db.Uuid
-  student_id      String    @db.Uuid
-  amount          Decimal   @db.Decimal(15, 2)
-  currency        String    @db.VarChar(3)
-  payment_method  String    @db.VarChar(50)
+  id              String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                      @db.Uuid
+  organization_id String?                     @db.Uuid
+  payment_id      String                      @db.Uuid
+  student_id      String                      @db.Uuid
+  amount          Decimal                     @db.Decimal(15, 2)
+  currency        String                      @db.VarChar(3)
+  payment_method  String                      @db.VarChar(50)
   reason          String
-  status          String    @default("requested") @db.VarChar(20)
-  idempotency_key String    @db.VarChar(200)
-  request_digest  String    @db.VarChar(64)
-  requested_by    String    @db.Uuid
-  decided_by      String?   @db.Uuid
-  decided_at      DateTime? @db.Timestamptz(6)
+  status          String                      @default("requested") @db.VarChar(20)
+  idempotency_key String                      @db.VarChar(200)
+  request_digest  String                      @db.VarChar(64)
+  requested_by    String                      @db.Uuid
+  decided_by      String?                     @db.Uuid
+  decided_at      DateTime?                   @db.Timestamptz(6)
   decision_note   String?
-  created_at      DateTime  @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+  created_at      DateTime                    @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime                    @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, idempotency_key])
   @@unique([tenant_id, id])
@@ -8024,9 +8030,9 @@ model user_roles {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 /// Server-only identity authority. RLS, checks and transition routines are migration-owned.
 model bff_session_principals {
-  user_id  String               @id @db.Uuid
-  epoch    Int                  @default(0)
-  user     auth_users           @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user_id  String @id @db.Uuid
+  epoch    Int    @default(0)
+  user     auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   attempts bff_login_attempts[]
   sessions bff_sessions[]
   events   bff_session_events[]
@@ -8035,12 +8041,12 @@ model bff_session_principals {
 }
 
 model bff_login_attempts {
-  id          String                 @id @db.Uuid
-  user_id     String                 @db.Uuid
+  id          String @id @db.Uuid
+  user_id     String @db.Uuid
   epoch       Int
-  created_at  DateTime               @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
-  expires_at  DateTime               @db.Timestamptz(6)
-  consumed_at DateTime?              @db.Timestamptz(6)
+  created_at  DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  expires_at  DateTime @db.Timestamptz(6)
+  consumed_at DateTime? @db.Timestamptz(6)
   principal   bff_session_principals @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([expires_at], map: "bff_login_attempts_expiry")
@@ -8048,23 +8054,23 @@ model bff_login_attempts {
 }
 
 model bff_sessions {
-  id                  String                       @id @db.Uuid
-  user_id             String                       @db.Uuid
+  id                  String @id @db.Uuid
+  user_id             String @db.Uuid
   scope               String
-  tenant_id           String?                      @db.Uuid
+  tenant_id           String? @db.Uuid
   principal_epoch     Int
-  handle_hash         String                       @unique
+  handle_hash         String @unique
   credential_envelope String?
-  generation          Int                          @default(0)
-  state               String                       @default("ACTIVE")
-  refresh_attempt     String?                      @db.Uuid
-  refresh_deadline    DateTime?                    @db.Timestamptz(6)
-  created_at          DateTime                     @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
-  idle_expires_at     DateTime                     @db.Timestamptz(6)
-  absolute_expires_at DateTime                     @db.Timestamptz(6)
-  terminal_at         DateTime?                    @db.Timestamptz(6)
-  principal           bff_session_principals       @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
-  tenant              tenants?                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  generation          Int @default(0)
+  state               String @default("ACTIVE")
+  refresh_attempt     String? @db.Uuid
+  refresh_deadline    DateTime? @db.Timestamptz(6)
+  created_at          DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  idle_expires_at     DateTime @db.Timestamptz(6)
+  absolute_expires_at DateTime @db.Timestamptz(6)
+  terminal_at         DateTime? @db.Timestamptz(6)
+  principal           bff_session_principals @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+  tenant              tenants? @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   handles             bff_session_handle_history[]
   events              bff_session_events[]
 
@@ -8075,8 +8081,8 @@ model bff_sessions {
 }
 
 model bff_session_handle_history {
-  handle_hash String       @id
-  session_id  String       @db.Uuid
+  handle_hash String @id
+  session_id  String @db.Uuid
   session     bff_sessions @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([session_id], map: "bff_session_handle_history_session")
@@ -8084,13 +8090,13 @@ model bff_session_handle_history {
 }
 
 model bff_session_events {
-  id         String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  user_id    String                 @db.Uuid
-  session_id String?                @db.Uuid
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String @db.Uuid
+  session_id String? @db.Uuid
   kind       String
-  created_at DateTime               @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   principal  bff_session_principals @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
-  session    bff_sessions?          @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  session    bff_sessions? @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([user_id, created_at], map: "bff_session_events_user")
   @@schema("public")
@@ -27654,5 +27660,28 @@ model provider_operation_reservations {
 
   @@unique([tenant_id, intent_ref], map: "provider_operation_reservations_intent_key")
   @@index([tenant_id, organization_id, obligation_kind, obligation_ref, currency, state], map: "provider_operation_reservations_obligation_idx")
+  @@schema("public")
+}
+
+model alumni_contribution_transitions {
+  id                           String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String                       @db.Uuid
+  organization_id              String                       @db.Uuid
+  contribution_family_id       String                       @db.Uuid
+  from_state                   String                       @db.Text
+  to_state                     String                       @db.Text
+  actor_id                     String                       @db.Uuid
+  intent_id                    String                       @db.Text
+  request_digest               String?                      @db.Text
+  reason                       String?                      @db.Text
+  version_no                   Int
+  occurred_at                  DateTime                     @default(now()) @db.Timestamptz(6)
+  /// FR-003: the relationship version this transition re-checked (required for new rows by a NOT VALID CHECK).
+  relationship_version_id      String?                      @db.Uuid
+  alumni_contribution_families alumni_contribution_families @relation(fields: [contribution_family_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([contribution_family_id, intent_id], map: "alumni_contribution_transitions_intent")
+  @@unique([contribution_family_id, version_no], map: "alumni_contribution_transitions_version")
+  @@index([tenant_id, organization_id], map: "idx_alumni_contribution_transitions_scope")
   @@schema("public")
 }

@@ -16,13 +16,14 @@ import { Input } from "@/components/ui/input";
 
 import { CreateAlumniEventDialog } from "@/pages/alumni/AlumniDialogs";
 import { formatDbDate } from "@/lib/db-calendar-date";
-import { useAlumniStats, useAlumniEvents, useAlumniDonations } from "@/hooks/useAlumni";
-import type { AlumniEvent, AlumniDonation } from "@/lib/api/alumni";
+import { useAlumniStats, useAlumniEvents } from "@/hooks/useAlumni";
+import { useAlumniDonationStats } from "@/hooks/queries/useDocumentsAlumni";
+import type { AlumniEvent } from "@/lib/api/alumni";
+import { LegacyClaimsPanel } from "@/pages/alumni/contributions/LegacyClaimsPanel";
+import { ledgerTotalText, unprovedText } from "@/pages/alumni/contributions/LedgerDonationTotal";
 import { AlumniDirectorySearch } from "@/pages/alumni/directory/AlumniDirectorySearch";
 
 import { Box } from "@mui/material";
-import { formatStoredFeeMoney } from "@/lib/fee-currency";
-import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { AlumniOutcomeTilesSection } from "@/pages/alumni/outcomes/AlumniOutcomeTilesSection";
 
@@ -32,34 +33,19 @@ export default function AlumniDashboard() {
 
   const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useAlumniStats();
   const { data: events, error: eventsError, refetch: refetchEvents } = useAlumniEvents();
-  const { data: donations, error: donationsError, refetch: refetchDonations } = useAlumniDonations();
+  // Feature 44 (US-44.3, SC-003): totals only from finance-ledger settlements.
+  // A denied or failed totals read (capability not granted) is shown on its own
+  // tile, never as zero and never as a whole-page failure.
+  const { data: donationStats, error: donationsError } = useAlumniDonationStats();
   // INV-TRUTH-001: rejected alumni reads are not zero alumni/donations and do
   // not prove that the event, directory, or donation histories are empty.
-  const readError = statsError || eventsError || donationsError;
-  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchEvents(), refetchDonations()])} />;
+  const readError = statsError || eventsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchEvents()])} />;
 
 
-  // Donations are recorded per row in their own currency. The backend returns
-  // `totalContributionAmount: null` on purpose when more than one denomination
-  // exists — there is no single number that means anything then — so the total
-  // is rendered from the per-currency breakdown rather than coerced to 0 and
-  // stamped "KSh".
-  const donationTotal = (): string => {
-    if (!stats) return "…";
-    const groups = stats.contributionAmountsByCurrency ?? [];
-    if (stats.mixedCurrency && groups.length > 0) {
-      return groups
-        .map((g) => formatStoredFeeMoney(g.amount, g.currency))
-        .join(" + ");
-    }
-    if (stats.totalContributionAmount == null) return "Amount unavailable";
-    // Never stamp a currency the backend did not report (feature 49 FR-002).
-    if (!stats.contributionCurrency) return "Currency not reported";
-    return formatMoneyByCode(
-      stats.totalContributionAmount,
-      stats.contributionCurrency,
-    );
-  };
+  // Per-currency totals from the finance ledger, never summed across
+  // currencies; typed legacy amounts are not counted (reported as unproved).
+  const unproved = unprovedText(donationStats);
 
   // Feature 49 FR-002: these are administrative record counts, labelled
   // "Records" (never "Outcomes"), and an absent count is "Not reported",
@@ -70,7 +56,7 @@ export default function AlumniDashboard() {
     { label: "Alumni records", value: recordCount(stats?.totalAlumni), icon: SchoolIcon, color: "info.main" },
     { label: "Graduation class records", value: recordCount(stats?.graduationYearBreakdown?.length), icon: CalendarTodayIcon, color: "success.main" },
     { label: "Upcoming event records", value: recordCount(stats?.upcomingEvents), icon: PeopleIcon, color: "secondary.main" },
-    { label: "Donation records (total)", value: donationTotal(), icon: FavoriteIcon, color: "error.main" },
+    { label: "Donation records (total)", value: donationsError ? "Total unavailable" : ledgerTotalText(donationStats), icon: FavoriteIcon, color: "error.main" },
   ];
 
   return (
@@ -103,8 +89,8 @@ export default function AlumniDashboard() {
         </TabsContent>
 
         <TabsContent value="donations">
-          <Card><CardHeader><CardTitle><FavoriteIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1, color: 'error.main' }} />Recent Donations</CardTitle></CardHeader>
-            <CardContent>{donations?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{donations.map((d: AlumniDonation) => (<Box key={d.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="p" sx={{ fontWeight: 500 }}>{d.purpose || "General Fund"}</Box></div><Box component="p" sx={{ fontWeight: 700, color: 'success.main' }}>{formatStoredFeeMoney(d.amount, d.currency)}</Box></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4 }}><FavoriteIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No donations yet</p></Box>}</CardContent>
+          <Card><CardHeader><CardTitle><FavoriteIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1, color: 'error.main' }} />Unverified donation claims</CardTitle></CardHeader>
+            <CardContent>{unproved && <Box component="p" sx={{ mb: 2, fontSize: '0.875rem', color: 'text.secondary' }}>{unproved}</Box>}<LegacyClaimsPanel /></CardContent>
           </Card>
         </TabsContent>
 

@@ -90,7 +90,6 @@ const CONTRIBUTION_INPUT_COLUMNS: ReadonlySet<string> = new Set([
   'alumni_id',
   'contribution_type',
   'description',
-  'amount',
   'contribution_date',
   'currency',
   'purpose',
@@ -131,6 +130,9 @@ async function defaultContributionDate(
  * created. That is a lost financial record, so only a byte-identical resubmit
  * may be treated as a duplicate.
  *
+ * FR-002 (feature 44): the `amount` column is retired, so it is no longer part
+ * of the key; POST /alumni/:alumniId/contributions refuses with 422 anyway.
+ *
  * Returns null (= "cannot prove these are the same donation, so record it")
  * when the payload carries a column outside the covered set or when the
  * defaulted contribution_date cannot be resolved.
@@ -154,7 +156,6 @@ async function recentDuplicateWhere(
     contribution_type: data.contribution_type,
     // Required by the create input; a dropped filter here would over-match.
     description: data.description,
-    amount: data.amount ?? null,
     contribution_date: contributionDate,
     currency: data.currency ?? null,
     purpose: data.purpose ?? null,

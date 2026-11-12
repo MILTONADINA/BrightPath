@@ -32,6 +32,7 @@ function makeDeps(
     id: FAMILY,
     state: 'ACCEPTED',
     alumni_id: ALUMNUS,
+    leaf_organization_id: ORG,
   },
   latestAcceptance: Record<string, unknown> | null = {
     version_no: 1,
@@ -41,6 +42,10 @@ function makeDeps(
   const tx = {
     alumni_contribution_families: {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    alumni_contribution_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: 't-1', version_no: 1 }),
     },
     in_kind_custody_completions: {
       create: jest.fn().mockResolvedValue({
@@ -63,6 +68,7 @@ function makeDeps(
       findFirst: jest.fn().mockResolvedValue(family),
       updateMany: tx.alumni_contribution_families.updateMany,
     },
+    alumni_contribution_transitions: tx.alumni_contribution_transitions,
     in_kind_custody_completions: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: tx.in_kind_custody_completions.create,
@@ -111,7 +117,12 @@ describe('alumni in-kind custody (FR-008, US-44.4)', () => {
       custody_outcome: 'received',
     });
     expect(tx.alumni_contribution_families.updateMany).toHaveBeenCalledWith({
-      where: { id: FAMILY, tenant_id: TENANT, state: 'ACCEPTED' },
+      where: {
+        id: FAMILY,
+        tenant_id: TENANT,
+        leaf_organization_id: ORG,
+        state: 'ACCEPTED',
+      },
       data: { state: 'CUSTODY_CONFIRMED' },
     });
     expect(

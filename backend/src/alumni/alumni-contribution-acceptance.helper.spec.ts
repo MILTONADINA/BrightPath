@@ -62,6 +62,10 @@ function makeDeps(
         .mockResolvedValue({ id: 'accept-row-1', version_no: 1 }),
     },
     alumni_contribution_instants: { create: jest.fn().mockResolvedValue({}) },
+    alumni_contribution_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: 't-1', version_no: 1 }),
+    },
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation(async (cb: (t: unknown) => unknown) =>
@@ -131,7 +135,12 @@ describe('alumni in-kind acceptance (US-44.4, FR-008)', () => {
     });
     expect(prisma.alumni_contribution_families.updateMany).toHaveBeenCalledWith(
       {
-        where: { id: FAMILY, tenant_id: TENANT, state: 'OFFERED' },
+        where: {
+          id: FAMILY,
+          tenant_id: TENANT,
+          leaf_organization_id: ORG,
+          state: 'OFFERED',
+        },
         data: { state: 'ACCEPTED' },
       },
     );

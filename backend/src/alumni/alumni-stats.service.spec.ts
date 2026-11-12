@@ -16,6 +16,7 @@ import {
   TENANT as BPB_TENANT,
 } from './alumni-consent-fake.spec-helper';
 import { assertsAwardFromAlumniInput } from '../common/graph-alumni-profile-consent-policy-helper';
+import { reconcileFinanceClaim } from './alumni-contribution-model-rules.helper';
 
 const TENANT = 't-1';
 const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
@@ -433,5 +434,137 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
     ]);
     expect(queried).not.toContain('degree_obtained');
     expect(JSON.stringify(stats)).not.toContain('Doctor of Philosophy');
+// ---------------------------------------------------------------------------
+// Test Coverage Map: PRODUCT-D4-BPB-ALUMNI-CONTRIBUTION-MODEL,
+// BP-BLUEPRINT-0697-001 (US-44.3, FR-005, FR-006).
+// The groupBy double applies the service's own `where` to a fixture ledger, so
+// the total is whatever the real filter admits (no hand-picked result).
+// ---------------------------------------------------------------------------
+describe('graph-alumni-contribution-model D4 behaviour', () => {
+  type FixtureRow = {
+    tenant_id: string;
+    contribution_type: string;
+    currency: string;
+    amount: string;
+    family: { family: string; state: string } | null;
+  };
+
+  const ledger: FixtureRow[] = [
+    // Derived from an exact finance settlement: counts.
+    {
+      tenant_id: 'tenant-a',
+      contribution_type: 'monetary',
+      currency: 'KES',
+      amount: '12000.00',
+      family: { family: 'finance', state: 'RECEIVED_SETTLED' },
+    },
+    // Typed 5000.00 KES with no settlement or allocation reference.
+    {
+      tenant_id: 'tenant-a',
+      contribution_type: 'monetary',
+      currency: 'KES',
+      amount: '5000.00',
+      family: null,
+    },
+    // Legacy row mapped to LEGACY_UNVERIFIED, never to settled money (FR-002).
+    {
+      tenant_id: 'tenant-a',
+      contribution_type: 'monetary',
+      currency: 'KES',
+      amount: '700.00',
+      family: { family: 'LEGACY_UNVERIFIED', state: 'LEGACY_UNVERIFIED' },
+    },
+    // A finance claim that is only OFFERED (no settlement yet).
+    {
+      tenant_id: 'tenant-a',
+      contribution_type: 'monetary',
+      currency: 'USD',
+      amount: '300.00',
+      family: { family: 'finance', state: 'OFFERED' },
+    },
+  ];
+
+  function groupByOver(rows: FixtureRow[]) {
+    return jest.fn(async (args: { where: Record<string, any> }) => {
+      const required = args.where.alumni_contribution_families?.is;
+      const admitted = rows.filter(
+        (row) =>
+          row.tenant_id === args.where.tenant_id &&
+          !!required &&
+          row.family !== null &&
+          row.family.family === required.family &&
+          row.family.state === required.state,
+      );
+      const groups = new Map<string, any>();
+      for (const row of admitted) {
+        const key = `${row.contribution_type}|${row.currency}`;
+        const group = groups.get(key) ?? {
+          contribution_type: row.contribution_type,
+          currency: row.currency,
+          _count: { _all: 0 },
+          _sum: { amount: 0 },
+        };
+        group._count._all += 1;
+        group._sum.amount = Number(group._sum.amount) + Number(row.amount);
+        groups.set(key, group);
+      }
+      return [...groups.values()];
+    });
+  }
+
+  it('BP-BLUEPRINT-0697-AC-001 A typed donation amount never becomes received money', async () => {
+    const prisma = {
+      alumni: { count: jest.fn(), groupBy: jest.fn() },
+      alumni_contributions: { groupBy: groupByOver(ledger) },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [AlumniStatsService, { provide: PrismaService, useValue: prisma }],
+    }).compile();
+    const stats = module.get(AlumniStatsService);
+
+    const report = await stats.getDonationStats('tenant-a', undefined, {
+      tenantWide: true,
+      organizationIds: [],
+    });
+
+    // The total is the settled ledger only: the typed 5000.00 KES, the legacy
+    // 700.00 and the unsettled USD claim raise nothing.
+    expect(report.totalDonations).toBe(1);
+    expect(report.totalAmount).toBe('12000.00');
+    expect(report.currency).toBe('KES');
+    expect(report.amountsByCurrency).toEqual([{ currency: 'KES', amount: '12000.00' }]);
+    expect(report.mixedCurrency).toBe(false);
+    const where = prisma.alumni_contributions.groupBy.mock.calls[0][0].where;
+    expect(where.alumni_contribution_families).toEqual({
+      is: { family: 'finance', state: 'RECEIVED_SETTLED' },
+    });
+    expect(where.tenant_id).toBe('tenant-a');
+
+    // The unproved claim: no received money, no receipt, one unreconciled signal.
+    const typed = reconcileFinanceClaim('KES', null);
+    expect(typed).toEqual({
+      proved: false,
+      received_money_created: false,
+      receipt_allowed: false,
+      signal: 'finance_reference_unreconciled',
+    });
+    // A settlement in another currency leaves the claim unproved as well.
+    const otherCurrency = reconcileFinanceClaim('KES', {
+      currency: 'USD',
+      status: 'settled',
+    });
+    expect(otherCurrency.proved).toBe(false);
+    expect(otherCurrency.receipt_allowed).toBe(false);
+
+    // Removing the typed row changes nothing: it never contributed.
+    prisma.alumni_contributions.groupBy = groupByOver(
+      ledger.filter((row) => row.amount !== '5000.00'),
+    );
+    const without = await stats.getDonationStats('tenant-a', undefined, {
+      tenantWide: true,
+      organizationIds: [],
+    });
+    expect(without.totalAmount).toBe(report.totalAmount);
+    expect(without.totalDonations).toBe(report.totalDonations);
   });
 });

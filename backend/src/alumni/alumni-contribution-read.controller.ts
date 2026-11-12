@@ -5,7 +5,6 @@ import {
   ParseUUIDPipe,
   Query,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -19,8 +18,11 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { UseAlumniContributionGuards } from '../common/capabilities/alumni-contribution-capability.guard';
+import {
+  ALUMNI_CONTRIBUTION_CAPABILITIES as CAP,
+  RequiresAlumniContributionCapability,
+} from '../common/capabilities/alumni-contribution.capabilities';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -47,12 +49,13 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('alumni/contributions')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseAlumniContributionGuards()
 export class AlumniContributionReadController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @RequiresAlumniContributionCapability(CAP.READ)
   @ApiOperation({
     summary:
       'Keyset index of contribution records by family, state, alumnus and school-local period (US-44.1, FR-007)',
@@ -79,6 +82,7 @@ export class AlumniContributionReadController {
 
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @RequiresAlumniContributionCapability(CAP.READ)
   @ApiOperation({
     summary:
       'One contribution record with family-specific state and distinct event instants (US-44.1, FR-007)',

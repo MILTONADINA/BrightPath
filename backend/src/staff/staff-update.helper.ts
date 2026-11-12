@@ -1,5 +1,11 @@
+import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
+import { updateActiveStaffAtomically } from './staff-atomic-update.helper';
 import { UpdateStaffDto } from './dto/update-staff.dto';
+import { assertStaffV1DataClass } from './staff-v1-data-class.helper';
 
 /**
  * Build an explicit, allowlisted Prisma update payload from UpdateStaffDto.
@@ -9,6 +15,12 @@ import { UpdateStaffDto } from './dto/update-staff.dto';
  * rejects bare strings on those). `salary` stays a canonical fixed-point string
  * until Prisma constructs the Decimal, avoiding a binary-float boundary.
  * updated_at is bumped on every write.
+ *
+ * Feature 17 FR-017: before any payload is built (and so before any write),
+ * every present property outside the active release profile's staff-account
+ * data class is rejected with 400 STAFF.DATA_CLASS.NOT_ADMITTED. This is the
+ * service-layer backstop to the DTO class validator; nothing is silently
+ * dropped.
  */
 
 // String/Decimal columns copied verbatim when present.
@@ -49,6 +61,7 @@ const DATE_KEYS = [
 export function buildStaffUpdateData(
   dto: UpdateStaffDto,
 ): Prisma.staffUpdateInput {
+  assertStaffV1DataClass('update', dto);
   const data: Prisma.staffUpdateInput = { updated_at: new Date() };
   const sink = data as Record<string, unknown>;
 
@@ -61,4 +74,37 @@ export function buildStaffUpdateData(
   }
 
   return data;
+}
+
+export type StaffRecordUpdateArgs = [
+  id: string,
+  tenantId: string,
+  dto: UpdateStaffDto,
+  organizationScope?: ActorOrganizationScope,
+  actorUserId?: string | null,
+];
+
+/**
+ * PATCH /staff/:id. The data-class check (inside buildStaffUpdateData) runs
+ * before any read or write; the update and its opaque audit fact then commit
+ * in one transaction (updateActiveStaffAtomically).
+ */
+export function updateStaffRecord(
+  prisma: PrismaService,
+  ...[id, tenantId, dto, organizationScope, actorUserId]: StaffRecordUpdateArgs
+) {
+  const data = buildStaffUpdateData(dto);
+  if (dto.employment_status === 'terminated') {
+    throw new BadRequestException(
+      'Schedule a staff exit through DELETE /staff/:id; access is fenced at its effective instant',
+    );
+  }
+  return updateActiveStaffAtomically(
+    prisma,
+    id,
+    tenantId,
+    organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+    data as Prisma.staffUpdateManyMutationInput,
+    actorUserId ?? null,
+  );
 }

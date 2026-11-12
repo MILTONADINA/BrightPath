@@ -1,123 +1,146 @@
 /**
- * Country Preset Page
- * View country-specific configuration presets
+ * Country Preset Page (feature 08 FR-001, US-08.1, Screen Requirements:
+ * country / preset / locale settings). Shows the tenant's configured country
+ * preset and, for its country, the preset itself, its language and every
+ * provider, whether the release profile evidences it ("Evidenced") or not
+ * ("Not yet available"; a missing cell is never available, never "coming
+ * soon"). Read-only and online-only: no control renders because no preset or
+ * provider operation is enabled by feature 08 (INV-TRUTH-003, FR-006).
  */
-
-import PublicIcon from "@mui/icons-material/Public";
-import { ErrorState } from "@/components/shared/ErrorState";
-import SchoolIcon from "@mui/icons-material/School";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import CircularProgress from "@mui/material/CircularProgress";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { useCountryPreset } from "@/hooks/useCountryPreset";
-import { useAuth } from "@/contexts/AuthContext";
-
+import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCountryPreset } from "@/hooks/useCountryPreset";
+import { classifyCohortError } from "@/hooks/cohort-profiles/cohort-profiles-api";
+import { useProfileEvidenceCells } from "@/hooks/cohort-profiles/useProfileEvidenceCells";
+import {
+  OnlineOnlyNotice,
+  ProfileEvidenceGate,
+  profileLine,
+} from "@/components/cohort-profiles/ProfileEvidenceGate";
+import { EvidenceStatusChip } from "@/components/cohort-profiles/EvidenceStatusChip";
+import {
+  EvidenceCellTable,
+  type EvidenceRow,
+} from "@/components/cohort-profiles/EvidenceCellTable";
+import {
+  CohortEmpty,
+  CohortError,
+  CohortLoading,
+} from "@/pages/platform/cohort-profiles/CohortProfileStates";
+
+function DetailRow({ label, value, status }: { label: string; value: ReactNode; status?: ReactNode }) {
+  return (
+    <Box
+      sx={{
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 1,
+        py: 1,
+        borderBottom: 1,
+        borderColor: "divider",
+      }}
+    >
+      <Typography component="dt" variant="body2" color="text.secondary">
+        {label}
+      </Typography>
+      <Box component="dd" sx={{ m: 0, display: "flex", alignItems: "center", gap: 1 }}>
+        <Typography component="span" sx={{ fontWeight: 500, overflowWrap: "anywhere" }}>
+          {value}
+        </Typography>
+        {status}
+      </Box>
+    </Box>
+  );
+}
 
 export default function CountryPresetPage() {
+  const { profile } = useAuth();
+  const { preset, isLoading, error, reload } = useCountryPreset(profile?.tenant_id);
+  const evidence = useProfileEvidenceCells();
 
-  const { profile, } = useAuth();
-  const { preset, isLoading, formatCurrency, formatDate, error, reload } = useCountryPreset(profile?.tenant_id);
-
-  if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
-  }
-
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-        retry={() => void reload()}
+  let body: ReactNode;
+  if (evidence.state !== "ready") {
+    body = <ProfileEvidenceGate evidence={evidence} loadingLabel="Loading country evidence">{null}</ProfileEvidenceGate>;
+  } else if (isLoading) {
+    body = <CohortLoading label="Loading country preset" />;
+  } else if (error) {
+    body = <CohortError kind={classifyCohortError(error)} onRetry={() => void reload()} />;
+  } else if (!preset) {
+    body = (
+      <CohortEmpty
+        title="No country preset configured"
+        message="This organisation has no country preset. Nothing is shown as available."
       />
+    );
+  } else {
+    const countryCode = preset.country_code.toUpperCase();
+    const presetStatus =
+      evidence.isEvidenced("preset", preset.id) || evidence.isEvidenced("preset", countryCode)
+        ? "EVIDENCED"
+        : "UNAVAILABLE";
+    const languageStatus = preset.language
+      ? evidence.statusOf("locale", preset.language)
+      : "UNAVAILABLE";
+    const providerRows: EvidenceRow[] = evidence.cellsOf("provider").map((cell) => ({
+      key: `provider:${cell.subject}`,
+      name: cell.label,
+      code: cell.subject,
+      status: evidence.statusOf("provider", cell.subject),
+    }));
+
+    body = (
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+        <Typography variant="body2">{profileLine(evidence.profile)}</Typography>
+        <Paper variant="outlined" component="section" aria-labelledby="preset-heading" sx={{ p: 2 }}>
+          <Typography id="preset-heading" variant="h6" component="h2" sx={{ mb: 1 }}>
+            Country preset
+          </Typography>
+          <Box component="dl" sx={{ m: 0 }}>
+            <DetailRow
+              label="Country"
+              value={`${preset.country_name || preset.name} (${countryCode})`}
+              status={<EvidenceStatusChip status={evidence.statusOf("country", countryCode)} />}
+            />
+            <DetailRow
+              label="Preset"
+              value={preset.name || countryCode}
+              status={<EvidenceStatusChip status={presetStatus} />}
+            />
+            <DetailRow
+              label="Language"
+              value={preset.language || "Not specified"}
+              status={<EvidenceStatusChip status={languageStatus} />}
+            />
+            <DetailRow label="Currency" value={preset.currency || "Not specified"} />
+            <DetailRow label="Time zone" value={preset.timezone || "Not specified"} />
+            <DetailRow label="Date format" value={preset.formats?.date || "Not specified"} />
+            <DetailRow label="Grading system" value={preset.grading_system || "Not specified"} />
+          </Box>
+        </Paper>
+        <EvidenceCellTable
+          id="providers"
+          title="Providers"
+          rows={providerRows}
+          emptyMessage="The release profile lists no provider. No provider is available."
+        />
+      </Box>
     );
   }
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Country Settings" description="Region-specific configuration" />
-
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Country</CardTitle>
-            <PublicIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{preset?.name || "Not Set"}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Currency</CardTitle>
-            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'green.600' }}>{preset?.currency || "-"}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date Format</CardTitle>
-            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'purple.600' }}>{preset?.formats?.date || "Default"}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Grading System</CardTitle>
-            <SchoolIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'orange.600' }}>{preset?.grading_system || "Not specified"}</Box></CardContent>
-        </Card>
-      </Box>
-
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader><CardTitle>Format Examples</CardTitle><CardDescription>How data is displayed</CardDescription></CardHeader>
-          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>Currency Format</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{formatCurrency(1234.56)}</Box>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>Date Format</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{formatDate(new Date())}</Box>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>Phone Format</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{preset?.formats?.phone?.mask || "Default"}</Box>
-            </Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle>Regional Configuration</CardTitle><CardDescription>Fields owned by the country preset contract</CardDescription></CardHeader>
-          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>Language</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{preset?.language || "Not specified"}</Box>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>Time zone</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{preset?.timezone || "Not specified"}</Box>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>Grading System</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{preset?.grading_system || "Not specified"}</Box>
-            </Box>
-          </CardContent>
-        </Card>
-      </Box>
-
-      {!preset && (
-        <Card>
-          <CardContent sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-            <PublicIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
-            <p>No country preset configured</p>
-          </CardContent>
-        </Card>
-      )}
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <PageHeader
+        title="Country settings"
+        description="Your country preset and what the release profile evidences for it"
+      />
+      {evidence.state !== "offline" && <OnlineOnlyNotice offline={false} />}
+      {body}
     </Box>
   );
 }

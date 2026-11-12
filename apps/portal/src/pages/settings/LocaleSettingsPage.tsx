@@ -1,124 +1,175 @@
 /**
- * Locale Settings Page
- * Manage user locale and format preferences
+ * Locale Settings Page (feature 08 FR-003, US-08.3, Screen Requirements:
+ * country / preset / locale settings). Every language the tenant lists or the
+ * release profile names reads "Evidenced" (its login and recovery journeys
+ * passed locale admission) or "Not yet available" (no cell, or a refused one).
+ * Only evidenced languages can be chosen; a language that is not yet
+ * available never appears as a choice, so no control executes a non-enabled
+ * operation (INV-TRUTH-003). The draft profile is English-only. Online-only.
+ *
+ * OPEN QUESTION: the claims projection has no fixed dimension key for
+ * languages; "locale" and "language" are read (useProfileEvidenceCells). With
+ * neither present every language is not yet available (deny by default).
  */
-
-import LanguageIcon from "@mui/icons-material/Language";
-import { ErrorState } from "@/components/shared/ErrorState";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import CircularProgress from "@mui/material/CircularProgress";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useLocale } from "@/hooks/useLocale";
-
+import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
+import MenuItem from "@mui/material/MenuItem";
+import Paper from "@mui/material/Paper";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { useLocale } from "@/hooks/useLocale";
+import { classifyCohortError } from "@/hooks/cohort-profiles/cohort-profiles-api";
+import {
+  useProfileEvidenceCells,
+  type ProfileEvidenceCells,
+} from "@/hooks/cohort-profiles/useProfileEvidenceCells";
+import {
+  OnlineOnlyNotice,
+  ProfileEvidenceGate,
+  profileLine,
+} from "@/components/cohort-profiles/ProfileEvidenceGate";
+import {
+  EvidenceCellTable,
+  type EvidenceRow,
+} from "@/components/cohort-profiles/EvidenceCellTable";
+import { LocaleFormatPreferences } from "@/components/cohort-profiles/LocaleFormatPreferences";
+import { CohortError, CohortLoading } from "@/pages/platform/cohort-profiles/CohortProfileStates";
+
+interface LanguageOption {
+  locale_code: string;
+  locale_name: string;
+}
+
+/** Profile language cells first, then tenant-listed languages without a cell. */
+export function languageRows(
+  evidence: Pick<ProfileEvidenceCells, "cellsOf" | "statusOf">,
+  tenantLocales: readonly LanguageOption[],
+): EvidenceRow[] {
+  const rows = new Map<string, EvidenceRow>();
+  for (const cell of evidence.cellsOf("locale")) {
+    rows.set(cell.subject.toLowerCase(), {
+      key: `locale:${cell.subject}`,
+      name: cell.label,
+      code: cell.subject,
+      status: evidence.statusOf("locale", cell.subject),
+    });
+  }
+  for (const locale of tenantLocales) {
+    const code = locale.locale_code.toLowerCase();
+    if (!rows.has(code)) {
+      rows.set(code, {
+        key: `locale:${locale.locale_code}`,
+        name: locale.locale_name,
+        code: locale.locale_code,
+        status: evidence.statusOf("locale", locale.locale_code),
+      });
+    }
+  }
+  return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function LanguageChoice({
+  rows,
+  current,
+  disabled,
+  onSelect,
+}: {
+  rows: EvidenceRow[];
+  current: string | undefined;
+  disabled: boolean;
+  onSelect: (code: string) => void;
+}) {
+  const choices = rows.filter((r) => r.status === "EVIDENCED");
+  const currentIsChoice = choices.some((c) => c.code === current);
+  // A single evidenced language that is already in use offers no choice.
+  if (choices.length === 0 || (choices.length === 1 && currentIsChoice)) return null;
+  return (
+    <TextField
+      select
+      size="small"
+      label="Language"
+      value={currentIsChoice ? current : ""}
+      disabled={disabled}
+      onChange={(e) => onSelect(e.target.value)}
+      helperText="Only languages evidenced by the release profile can be chosen."
+      sx={{ maxWidth: 420 }}
+    >
+      {choices.map((c) => (
+        <MenuItem key={c.code} value={c.code}>
+          {c.name}
+        </MenuItem>
+      ))}
+    </TextField>
+  );
+}
 
 export default function LocaleSettingsPage() {
-  const { supportedLocales, userPreference, currentLocale, isLoading, updatePreference, isUpdating, error } = useLocale();
+  const evidence = useProfileEvidenceCells();
+  const {
+    supportedLocales,
+    userPreference,
+    currentLocale,
+    isLoading,
+    error,
+    retry,
+    updatePreference,
+    isUpdating,
+  } = useLocale();
 
-  if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
-  }
-
-
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
+  let body: ReactNode;
+  if (evidence.state !== "ready") {
+    body = (
+      <ProfileEvidenceGate evidence={evidence} loadingLabel="Loading language evidence">
+        {null}
+      </ProfileEvidenceGate>
+    );
+  } else if (isLoading) {
+    body = <CohortLoading label="Loading your locale settings" />;
+  } else if (error) {
+    body = <CohortError kind={classifyCohortError(error)} onRetry={retry} />;
+  } else {
+    const rows = languageRows(evidence, supportedLocales);
+    body = (
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+        <Typography variant="body2">{profileLine(evidence.profile)}</Typography>
+        <Paper variant="outlined" component="section" aria-label="Language choice" sx={{ p: 2 }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <Typography variant="body2">
+              Current language: <strong>{currentLocale ?? "Not set"}</strong>
+            </Typography>
+            <LanguageChoice
+              rows={rows}
+              current={currentLocale}
+              disabled={isUpdating}
+              onSelect={(code) => updatePreference({ locale_code: code })}
+            />
+          </Box>
+        </Paper>
+        <EvidenceCellTable
+          id="languages"
+          title="Languages"
+          rows={rows}
+          emptyMessage="The release profile names no language. No language is available yet."
+        />
+        <LocaleFormatPreferences
+          values={userPreference}
+          disabled={isUpdating}
+          onChange={(update) => updatePreference(update)}
+        />
+      </Box>
     );
   }
+
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Locale Settings" description="Customize language and formats" />
-
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Language</CardTitle>
-            <LanguageIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, textTransform: 'uppercase' }}>{currentLocale}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Time Format</CardTitle>
-            <AccessTimeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{userPreference?.time_format || "12h"}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Timezone</CardTitle>
-            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'purple.600' }}>{userPreference?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone}</Box></CardContent>
-        </Card>
-      </Box>
-
-      <Card>
-        <CardHeader><CardTitle>Language</CardTitle><CardDescription>Choose your preferred language</CardDescription></CardHeader>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ display: 'grid', gap: 1 }}>
-            <Label>Locale</Label>
-            <Select value={currentLocale} onValueChange={(v) => updatePreference({ locale_code: v })} disabled={isUpdating}>
-              <SelectTrigger><SelectValue placeholder="Select locale" /></SelectTrigger>
-              <SelectContent>
-                {supportedLocales.map((l) => (<SelectItem key={l.id} value={l.locale_code}>{l.locale_name}</SelectItem>))}
-                {supportedLocales.length === 0 && <SelectItem value="en">English</SelectItem>}
-              </SelectContent>
-            </Select>
-          </Box>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader><CardTitle>Date &amp; Time</CardTitle><CardDescription>Configure date and time formats</CardDescription></CardHeader>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ display: 'grid', gap: 1 }}>
-            <Label>Date Format</Label>
-            <Select value={userPreference?.date_format || "YYYY-MM-DD"} onValueChange={(v) => updatePreference({ date_format: v })} disabled={isUpdating}>
-              <SelectTrigger><SelectValue placeholder="Date format" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="YYYY-MM-DD">2024-01-15</SelectItem>
-                <SelectItem value="DD/MM/YYYY">15/01/2024</SelectItem>
-                <SelectItem value="MM/DD/YYYY">01/15/2024</SelectItem>
-                <SelectItem value="DD MMM YYYY">15 Jan 2024</SelectItem>
-              </SelectContent>
-            </Select>
-          </Box>
-          <Box sx={{ display: 'grid', gap: 1 }}>
-            <Label>Time Format</Label>
-            <Select value={userPreference?.time_format || "12h"} onValueChange={(v) => updatePreference({ time_format: v as '12h' | '24h' })} disabled={isUpdating}>
-              <SelectTrigger><SelectValue placeholder="Time format" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="12h">12-hour (3:30 PM)</SelectItem>
-                <SelectItem value="24h">24-hour (15:30)</SelectItem>
-              </SelectContent>
-            </Select>
-          </Box>
-          <Box sx={{ display: 'grid', gap: 1 }}>
-            <Label>Timezone</Label>
-            <Select value={userPreference?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone} onValueChange={(v) => updatePreference({ timezone: v })} disabled={isUpdating}>
-              <SelectTrigger><SelectValue placeholder="Timezone" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="UTC">UTC</SelectItem>
-                <SelectItem value="Africa/Nairobi">Africa/Nairobi (EAT)</SelectItem>
-                <SelectItem value="Africa/Lagos">Africa/Lagos (WAT)</SelectItem>
-                <SelectItem value="Africa/Johannesburg">Africa/Johannesburg (SAST)</SelectItem>
-                <SelectItem value="America/New_York">America/New York (EST)</SelectItem>
-                <SelectItem value="Europe/London">Europe/London (GMT)</SelectItem>
-              </SelectContent>
-            </Select>
-          </Box>
-        </CardContent>
-      </Card>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <PageHeader title="Locale settings" description="Language and format preferences" />
+      {evidence.state !== "offline" && <OnlineOnlyNotice offline={false} />}
+      <Typography variant="body2" role="note">
+        The draft profile is English-only. Other languages stay not yet available until their
+        login and recovery journeys pass locale admission.
+      </Typography>
+      {body}
     </Box>
   );
 }

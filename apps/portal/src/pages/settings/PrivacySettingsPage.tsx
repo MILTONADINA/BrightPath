@@ -1,18 +1,19 @@
+/**
+ * Privacy & My Data. Feature 08 (FR-004, Screen Requirements: privacy
+ * settings) adds the release-profile telemetry stance: operational telemetry,
+ * product analytics, crash diagnostics and session replay as four separately
+ * approved inventories, with no analytics/crash/replay toggle (see
+ * TelemetryStanceSection). Consents live in PrivacyConsentsSection.
+ */
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
-import Link from "@mui/material/Link";
-import Typography from "@mui/material/Typography";
 import DownloadIcon from "@mui/icons-material/Download";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
-import PrivacyTipIcon from "@mui/icons-material/PrivacyTip";
-import { Link as RouterLink } from "react-router-dom";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { ErrorState } from "@/components/shared/ErrorState";
 import {
   Card,
   CardContent,
@@ -34,14 +35,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useUserConsents } from "@/hooks/useUserConsents";
+import { PrivacyConsentsSection } from "@/components/cohort-profiles/PrivacyConsentsSection";
+import { TelemetryStanceSection } from "@/components/cohort-profiles/TelemetryStanceSection";
 import { backendApi } from "@/lib/api/backend-api-client";
 import { downloadBlob } from "@/lib/utils/download";
 
 const DELETE_CONFIRM_PHRASE = "REQUEST ACCOUNT ERASURE";
 
 export default function PrivacySettingsPage() {
-  const { statuses, isLoading, error: consentsError, refetch, setConsent } = useUserConsents();
   const [confirmText, setConfirmText] = useState("");
 
   const exportMyData = useMutation({
@@ -90,115 +91,9 @@ export default function PrivacySettingsPage() {
         description="Review your consents and exercise your data rights"
       />
 
-      {/* Consents */}
-      <Card>
-        <CardHeader>
-          <CardTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <PrivacyTipIcon sx={{ height: 18, width: 18, color: "primary.main" }} />
-            Consents
-          </CardTitle>
-          <CardDescription>
-            Manage the legal agreements you have accepted. Withdrawing consent
-            may limit your use of BrightPath.
-          </CardDescription>
-        </CardHeader>
-        <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          {isLoading ? (
-            <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
-              <CircularProgress size={24} />
-            </Box>
-          ) : consentsError ? (
-            <ErrorState
-              error={consentsError}
-              title="Consent history unavailable"
-              message="Your consent status could not be verified. No consent action is available until the read succeeds."
-              retry={() => void refetch()}
-            />
-          ) : (
-            statuses.map((status) => (
-              <Box
-                key={status.definition.purpose}
-                sx={{
-                  display: "flex",
-                  flexDirection: { xs: "column", sm: "row" },
-                  alignItems: { sm: "center" },
-                  justifyContent: "space-between",
-                  gap: 1.5,
-                  p: 2,
-                  border: 1,
-                  borderColor: "divider",
-                  borderRadius: 2,
-                }}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-                    <Link
-                      component={RouterLink}
-                      to={status.definition.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      sx={{ fontWeight: 600 }}
-                    >
-                      {status.definition.label}
-                    </Link>
-                    {status.accepted ? (
-                      <Chip
-                        size="small"
-                        color={status.outdated ? "warning" : "success"}
-                        label={status.outdated ? "Update available" : "Accepted"}
-                      />
-                    ) : (
-                      <Chip size="small" color="default" label="Not accepted" />
-                    )}
-                  </Box>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    {status.definition.description}
-                  </Typography>
-                  {status.current && (
-                    <Typography variant="caption" color="text.secondary">
-                      {status.accepted ? "Accepted" : "Withdrawn"} version{" "}
-                      {status.current.version} on{" "}
-                      {new Date(status.current.accepted_at).toLocaleDateString()}
-                    </Typography>
-                  )}
-                </Box>
-                <Box sx={{ flexShrink: 0 }}>
-                  {status.accepted && !status.outdated ? (
-                    <Button
-                      variant="outlined"
-                      color="warning"
-                      size="small"
-                      disabled={setConsent.isPending}
-                      onClick={() =>
-                        setConsent.mutate({
-                          purpose: status.definition.purpose,
-                          accepted: false,
-                        })
-                      }
-                    >
-                      Withdraw
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="contained"
-                      size="small"
-                      disabled={setConsent.isPending}
-                      onClick={() =>
-                        setConsent.mutate({
-                          purpose: status.definition.purpose,
-                          accepted: true,
-                        })
-                      }
-                    >
-                      {status.outdated ? "Accept update" : "Accept"}
-                    </Button>
-                  )}
-                </Box>
-              </Box>
-            ))
-          )}
-        </CardContent>
-      </Card>
+      <PrivacyConsentsSection />
+
+      <TelemetryStanceSection />
 
       {/* Download my data */}
       <Card>

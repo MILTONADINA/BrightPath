@@ -1,8 +1,9 @@
 import { issueHarness } from './principal-capabilities.issue.spec-helper';
-import { ADMIN, MemoryGrantStore, SCHOOL_A, SCHOOL_B, T1, TEACHER, adminGrant, grant, liveFor } from './principal-capabilities.spec-helper';
+import { ADMIN, MemoryGrantStore, SCHOOL_A, SCHOOL_B, T1, TEACHER, adminGrant, grant, liveFor, pinClockToNow } from './principal-capabilities.spec-helper';
 
 /** FR-010: self-escalation, sibling school, conflicting duty, stale grantor and duplicates are denied before a grant exists. */
 describe('FR-010 adverse grant-issue cases create no active grant', () => {
+  pinClockToNow();
   it('self-escalation is refused', async () => {
     const store = new MemoryGrantStore([adminGrant()]);
     await expect(issueHarness(store).issue({ principal_id: ADMIN })).rejects.toMatchObject({ code: 'ACCESS.GRANT.SELF_ESCALATION' });

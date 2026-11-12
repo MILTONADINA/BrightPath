@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { issueHarness } from './principal-capabilities.issue.spec-helper';
-import { MemoryGrantStore, TEACHER, adminGrant, liveFor, uniqueViolation } from './principal-capabilities.spec-helper';
+import { MemoryGrantStore, TEACHER, adminGrant, liveFor, uniqueViolation, pinClockToNow } from './principal-capabilities.spec-helper';
 
 /** FR-011: racing assignments under one intent leave one provenance-bearing grant or a typed conflict. */
 describe('FR-011 idempotent grant creation by intent', () => {
+  pinClockToNow();
   it('a retry after a lost acknowledgement returns the same grant and creates no second one', async () => {
     const store = new MemoryGrantStore([adminGrant()]);
     const { issue } = issueHarness(store);
@@ -32,8 +33,17 @@ describe('FR-011 idempotent grant creation by intent', () => {
     const winner = await issue({ intent_id: intent });
     const realFind = store.findGrantByIntent.bind(store);
     jest.spyOn(store, 'findGrantByIntent').mockResolvedValueOnce(null).mockImplementation(realFind);
+    // The loser's transaction ran concurrently: the winner's uncommitted row
+    // is invisible to its reads, so only the unique index (P2002) sees it.
+    const realLive = store.findLiveGrants.bind(store);
+    const liveSpy = jest
+      .spyOn(store, 'findLiveGrants')
+      .mockImplementation(async (query) =>
+        (await realLive(query)).filter((g) => g.id !== winner.grant.id),
+      );
     jest.spyOn(store, 'createGrant').mockRejectedValueOnce(uniqueViolation());
     const loser = await issue({ intent_id: intent });
+    liveSpy.mockRestore();
     expect(loser.grant.id).toBe(winner.grant.id);
     expect(liveFor(store, TEACHER)).toHaveLength(1);
   });

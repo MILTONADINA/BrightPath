@@ -238,3 +238,34 @@ export function issueDto(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+/**
+ * The grant fixtures are dated relative to NOW while the service stamps
+ * `effective_from`/`created_at` from the system clock. Pin only `Date` to NOW
+ * (timers, microtasks and nextTick stay real) so "live at NOW" assertions do
+ * not depend on the day the suite runs.
+ */
+export function pinClockToNow(): void {
+  beforeEach(() => {
+    jest.useFakeTimers({
+      now: NOW,
+      doNotFake: [
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+      ],
+    });
+  });
+  afterEach(() => jest.useRealTimers());
+}

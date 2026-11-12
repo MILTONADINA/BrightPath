@@ -23,7 +23,13 @@ function makeDb() {
   const audits: any[] = [];
   const deletes = jest.fn();
   const tx: any = {
-    $queryRaw: jest.fn().mockResolvedValue([{ id: TENANT }]),
+    // Feature 36 FR-003/FR-004 (499c70952): the transition bumps the tenant
+    // authority generation in-tx; every other raw read is the tenant lock.
+    $queryRaw: jest.fn((q: { sql: string }) =>
+      Promise.resolve(
+        q.sql.includes('authority_generations') ? [{ generation: 1n }] : [{ id: TENANT }],
+      ),
+    ),
     tenant_restriction_events: {
       findUnique: jest.fn(({ where }) =>
         Promise.resolve(
@@ -130,7 +136,12 @@ describe('FR-022 tenant restrict and lift', () => {
     }, NOW);
     expect(lifted.state).toBe('lifted');
     expect(db.events.map((e) => e.transition)).toEqual(['restrict', 'lift']);
-    expect(db.audits.map((a) => a.action)).toEqual(['TENANT_RESTRICT', 'TENANT_RESTRICT_LIFT']);
+    expect(db.audits.map((a) => a.action)).toEqual([
+      'TENANT_RESTRICT',
+      // Feature 36 FR-003: restricting bumps the tenant authority generation.
+      'AUTHORITY_GENERATION_BUMP',
+      'TENANT_RESTRICT_LIFT',
+    ]);
     expect(db.deletes).not.toHaveBeenCalled();
     expect(restrictionCovers(lifted, new Date('2026-11-15T00:00:00Z'))).toBe(true);
     expect(restrictionCovers(lifted, new Date('2026-11-21T00:00:00Z'))).toBe(false);

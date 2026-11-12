@@ -106,7 +106,17 @@ export class AuthorityGenerationService {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
     }
     if (scope.kind === 'leaf') await this.assertLeafInTenant(tenantId, scope.organizationId);
-    await assertTenantActive(this.prisma, tenantId);
+    // US-36.1 (BP-BLUEPRINT-0091-R03-AC-001): a restricted or suspended tenant
+    // still authenticates so its retained paths stay reachable (FR-023), but
+    // the effect-time authority check admits no NEW effect for it.
+    const access = await assertTenantActive(this.prisma, tenantId);
+    if (access && access.lifecycle !== 'active') {
+      countAuthorityMetric('revocation_denied_total', 'tenant_lifecycle');
+      throw new DomainException(
+        access.lifecycle === 'suspended' ? ErrorCode.TENANT_SUSPENDED : ErrorCode.TENANT_RESTRICTED,
+        'New work is not available while the school is restricted or suspended',
+      );
+    }
     const committed = await this.readCommitted(tenantId, principal.userId);
     if (observed && !isSnapshotCurrent(observed, committed)) {
       countAuthorityMetric('revocation_denied_total', 'stale_generation');

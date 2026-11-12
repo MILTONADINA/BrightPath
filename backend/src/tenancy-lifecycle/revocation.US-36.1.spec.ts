@@ -3,7 +3,6 @@
  * One case per Gherkin scenario under "### US-36.1" (BP-AUTHORITY-AC-001,
  * BP-BLUEPRINT-0091-R03, -0096-R01, -0097-R01, -0139-R01, -0155-R02, -0266-R01).
  */
-import { UnauthorizedException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   AUTHORITY_REVOCATION_REASONS,
@@ -85,7 +84,11 @@ describe('US-36.1 revocation at the next protected boundary', () => {
   it('BP-BLUEPRINT-0091-R03: suspension stops new effects; dispute, export, safety, reconciliation stay', async () => {
     const db = makeTwoTenantDb();
     db.tenantStatus[TENANT_A] = { status: 'suspended', is_active: true };
-    await expect(db.generations().assertCurrentAuthority(p, scope)).rejects.toBeInstanceOf(UnauthorizedException);
+    // 499c70952: a suspended tenant authenticates (so retained paths are
+    // reachable) but the effect-time authority check refuses new work, typed.
+    await expect(db.generations().assertCurrentAuthority(p, scope)).rejects.toMatchObject({
+      code: ErrorCode.TENANT_SUSPENDED,
+    });
     const target = { id: 'effect-1', tenantId: TENANT_A, organizationId: LEAF_A1, state: 'indeterminate' as const };
     const cases: Array<[RetainedPath, string]> = [
       ['DISPUTE_CORRECTION', 'open_dispute'],

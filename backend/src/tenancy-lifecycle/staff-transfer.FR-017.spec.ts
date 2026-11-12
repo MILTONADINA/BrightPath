@@ -45,6 +45,7 @@ function seed() {
     transfers: [] as any[],
     assignments: [] as any[],
     audits: [] as any[],
+    generations: {} as Record<string, number>,
   };
 }
 
@@ -56,6 +57,15 @@ const matches = (row: any, where: any) =>
 function tx(s: State, opts: { failAudit?: boolean }) {
   return {
     $executeRaw: jest.fn(() => Promise.resolve(1)),
+    // Feature 36 FR-003/FR-004 (499c70952): re-filing a principal's school
+    // scope bumps their authority generation in-tx (INSERT .. ON CONFLICT
+    // .. RETURNING generation); modelled as a monotonic per-subject counter.
+    $queryRaw: jest.fn((q: { sql: string; values: unknown[] }) => {
+      if (!q.sql.includes('authority_generations')) return Promise.resolve([]);
+      const key = `${q.values[0]}:${q.values[1]}:${q.values[2]}`;
+      s.generations[key] = (s.generations[key] ?? 0) + 1;
+      return Promise.resolve([{ generation: BigInt(s.generations[key]) }]);
+    }),
     organizations: {
       findFirst: jest.fn(({ where }) => {
         const o = s.orgs.find((r) => matches(r, where));
@@ -167,7 +177,11 @@ describe('FR-017 staff transfer between sibling schools', () => {
     expect(closed).toMatchObject({ effective_from: null, closed_by_transfer_id: t.id });
     expect(closed.effective_to).toEqual(t.effective_at);
     expect(opened).toMatchObject({ effective_to: null, opened_by_transfer_id: t.id });
-    expect(s.audits[0]).toMatchObject({ action: 'STAFF_SCHOOL_TRANSFER', resource_id: STAFF });
+    // Feature 36 FR-003: the re-filed principal's authority generation is
+    // bumped (and audited) in the same transaction before the transfer fact.
+    expect(s.audits.map((a) => a.action)).toEqual(['AUTHORITY_GENERATION_BUMP', 'STAFF_SCHOOL_TRANSFER']);
+    expect(s.audits[0]).toMatchObject({ resource_id: STAFF_USER });
+    expect(s.audits[1]).toMatchObject({ action: 'STAFF_SCHOOL_TRANSFER', resource_id: STAFF });
   });
 
   it('prior history is closed, never overwritten, on a second transfer', async () => {

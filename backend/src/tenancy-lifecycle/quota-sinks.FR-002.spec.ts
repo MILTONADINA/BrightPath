@@ -135,6 +135,8 @@ function makeSinkDb(opts: SinkDbOptions) {
     organizations: { findFirst: jest.fn(async () => ({ id: 'org-a' })) },
     public_users: { upsert: jest.fn(async () => ({})) },
     user_roles: { create: jest.fn(async () => ({})) },
+    // Feature 17 (f758c6074): the staff sink writes its employment audit fact in-tx.
+    audit_logs: { create: jest.fn(async ({ data }) => data) },
   };
   const $transaction = async (fn: (tx: any) => Promise<unknown>) => {
     let release: (() => void) | null = null;

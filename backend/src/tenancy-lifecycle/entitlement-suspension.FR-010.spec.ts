@@ -28,7 +28,13 @@ function makeDb(mapRows = [
   const audits: any[] = [];
   const deletes = jest.fn();
   const tx: any = {
-    $queryRaw: jest.fn().mockResolvedValue([{ id: TENANT }]),
+    // Feature 36 FR-003/FR-004 (499c70952): the transition bumps the tenant
+    // authority generation in-tx; every other raw read is the tenant lock.
+    $queryRaw: jest.fn((q: { sql: string }) =>
+      Promise.resolve(
+        q.sql.includes('authority_generations') ? [{ generation: 1n }] : [{ id: TENANT }],
+      ),
+    ),
     tenant_subscription: {
       findFirst: jest.fn(({ where }) =>
         Promise.resolve(where.id === SUB && where.tenant_id === TENANT ? { id: SUB, status: 'active' } : null),
@@ -132,7 +138,12 @@ describe('FR-010 entitlement suspension', () => {
     const loser = await svc.lift(TENANT, SUB, row.id, ACTOR, { ...liftDto, intent_id: 'lift-2' }, NOW);
     expect(loser.state).toBe('lifted');
     expect(db.events.map((e) => e.transition)).toEqual(['suspend', 'lift']);
-    expect(db.audits.map((a) => a.action)).toEqual(['ENTITLEMENT_SUSPEND', 'ENTITLEMENT_SUSPEND_LIFT']);
+    expect(db.audits.map((a) => a.action)).toEqual([
+      'ENTITLEMENT_SUSPEND',
+      // Feature 36 FR-003: suspending bumps the tenant authority generation.
+      'AUTHORITY_GENERATION_BUMP',
+      'ENTITLEMENT_SUSPEND_LIFT',
+    ]);
     expect(db.deletes).not.toHaveBeenCalled();
   });
 

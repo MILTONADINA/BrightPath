@@ -34,6 +34,9 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     allowLegacyUnownedOperations: false,
     uploadReplay: ref.read(fileUploadServiceProvider).replayQueued, // R4-05
     messageReplay: ref.read(messageReplayProvider), // offline chat send replay
+    // Feature 57 FR-011/FR-015: typed intents drain with the queue; inert
+    // until an approved profile opens intentReleaseGateProvider.
+    intentDispatcher: ref.read(intentDispatcherProvider),
   );
   ref.onDispose(() => service.dispose());
   return service;

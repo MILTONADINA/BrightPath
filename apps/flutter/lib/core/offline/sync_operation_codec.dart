@@ -40,8 +40,11 @@ SyncOperation _decodeSyncOperation(Map<String, dynamic> json) {
     data: Map<String, dynamic>.from(json['data'] as Map),
     tenantId: json['tenantId'] as String,
     userId: (json['userId'] as String?) ?? '',
-    conflictStrategy:
-        ConflictStrategy.values.byName(json['conflictStrategy'] as String),
+    // A missing or retired strategy name decodes as manual (FR-020): a stored
+    // label never selects a timestamp or server/client-wins resolution.
+    conflictStrategy: ConflictStrategy.values.asNameMap()[
+            json['conflictStrategy'] as String? ?? ''] ??
+        ConflictStrategy.manual,
     retries: (json['retries'] as int?) ?? 0,
     status: SyncStatus.values.byName((json['status'] as String?) ?? 'pending'),
     superseded: (json['superseded'] as bool?) ?? false,

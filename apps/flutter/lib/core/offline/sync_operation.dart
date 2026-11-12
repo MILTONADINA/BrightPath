@@ -13,6 +13,11 @@ enum SyncStatus {
   indeterminate,
 }
 
+/// LEGACY queue label only (file uploads, chat messages). FR-020 retires the
+/// timestamp/server-wins/client-wins modes: catalogue mutations are typed
+/// intents (core/offline/intent/) whose conflicts are recorded CONFLICTED for
+/// the conflict UI. New operations default to [manual]; the three retired
+/// values remain only until their last readers are migrated (wiring note).
 enum ConflictStrategy { lastWriteWins, serverWins, clientWins, manual }
 
 class SyncOperation {
@@ -89,7 +94,7 @@ class SyncOperation {
     required this.data,
     required this.tenantId,
     this.userId = '',
-    this.conflictStrategy = ConflictStrategy.lastWriteWins,
+    this.conflictStrategy = ConflictStrategy.manual,
     this.retries = 0,
     this.status = SyncStatus.pending,
     this.superseded = false,

@@ -12,6 +12,9 @@ import '../services/file_upload_service.dart'
         FileUploadReplay,
         FileUploadNonRetryableException,
         fileUploadServiceProvider;
+import 'intent/intent_dispatcher.dart' show IntentDispatcher;
+import 'intent/intent_providers.dart' show intentDispatcherProvider;
+import 'intent/retired_sync_envelope.dart';
 import 'sync_dio_failure_helper.dart';
 import 'sync_create_preflight.dart';
 import 'offline_approval_draft.dart' show isApprovalDraft;
@@ -19,11 +22,7 @@ import 'sync_queue.dart';
 import 'sync_replay_scope.dart';
 import 'sync_read_model_handoff.dart';
 import 'sync_retry_policy.dart';
-import 'sync_ordering.dart'
-    show
-        blockedByEarlierEntityIntent,
-        blockedByEarlierMessage,
-        blockedBySyncingSameOwnerEntity;
+import 'sync_ordering.dart';
 
 export 'sync_state.dart' show SyncState, syncStateProvider;
 part 'sync_service_providers.dart';
@@ -41,6 +40,7 @@ class SyncService {
   final bool _allowLegacyUnownedOperations;
   final FileUploadReplay? _uploadReplay; // R4-05: replays queued file uploads
   final MessageReplay? _messageReplay; // replays queued offline chat messages
+  final IntentDispatcher? _intents; // feature 57 typed intents (gated)
   Timer? _periodicSync;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   bool _isSyncing = false;
@@ -54,7 +54,9 @@ class SyncService {
     bool allowLegacyUnownedOperations = true,
     FileUploadReplay? uploadReplay,
     MessageReplay? messageReplay,
+    IntentDispatcher? intentDispatcher,
   })  : _api = api,
+        _intents = intentDispatcher,
         _queue = queue,
         _currentUserId = currentUserId,
         _currentTenantId = currentTenantId,
@@ -161,6 +163,9 @@ class SyncService {
           if (await handleSyncDioFailure(_queue, op, e)) break;
         } on CreateReplayConflict catch (e) {
           await _queue.markConflicted(op.id, e.message);
+        } on RetiredSyncEnvelope catch (e) {
+          // FR-008: kept visible as attention, never posted to a retired route.
+          await _queue.markFailed(op.id, e.message, permanent: true);
         } on FileUploadNonRetryableException catch (e) {
           // R4-44: source file gone — dead-letter (banner shows it), not drop.
           await _queue.markFailed(op.id, e.message, permanent: true);
@@ -168,6 +173,8 @@ class SyncService {
           await _queue.markFailed(op.id, e.toString());
         }
       }
+      // FR-015: typed intents drain on this trigger; the gate denies by default.
+      await _intents?.drain();
     } finally {
       _isSyncing = false;
     }
@@ -184,16 +191,9 @@ class SyncService {
       await _api.post<void>('/clinic-visits', data: op.data);
       return;
     }
-    switch (op.type) {
-      case SyncOperationType.create:
-        await _api.post<void>('/sync/record/${op.table}', data: op.data);
-      case SyncOperationType.update:
-        final id = op.data['id'];
-        await _api.patch<void>('/sync/record/${op.table}/$id', data: op.data);
-      case SyncOperationType.delete:
-        final id = op.data['id'];
-        await _api.delete<void>('/sync/record/${op.table}/$id');
-    }
+    // FR-008: the generic `/sync/record/:table` envelope no longer exists.
+    // Catalogue tables are authored as typed intents (core/offline/intent/).
+    throw RetiredSyncEnvelope(op.table);
   }
 
   void dispose() => stopPeriodicSync();

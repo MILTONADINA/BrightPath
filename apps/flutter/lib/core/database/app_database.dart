@@ -43,6 +43,9 @@ part 'app_database.g.dart';
     CachedClinicVisits,
     SyncOperations,
     SyncQueueMutexes,
+    OfflineIntents,
+    SyncPullCheckpoints,
+    OfflineDatasetDescriptors,
   ],
   daos: [
     AttendanceDao,
@@ -60,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +87,14 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.createTable(syncQueueMutexes);
+          }
+          if (from < 5) {
+            // Feature 57: typed, partitioned intents replace the generic
+            // table envelope; pull checkpoints and dataset descriptors are
+            // partitioned by principal, tenant and school (FR-010, FR-016).
+            await m.createTable(offlineIntents);
+            await m.createTable(syncPullCheckpoints);
+            await m.createTable(offlineDatasetDescriptors);
           }
         },
       );

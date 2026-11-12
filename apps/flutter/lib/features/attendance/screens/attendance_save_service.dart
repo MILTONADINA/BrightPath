@@ -1,16 +1,15 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/api/api_client.dart';
-import '../../../core/auth/auth_service.dart';
-import '../../../core/offline/connectivity_monitor.dart';
-import '../../../core/offline/sync_enqueue.dart';
-import '../../../core/offline/sync_owner_capture.dart';
-import '../../../core/offline/sync_queue.dart' show SyncOperation;
-import '../../../core/offline/sync_retry_policy.dart';
+import '../../../core/offline/intent/intent_catalogue.dart';
+import '../../../core/offline/intent/intent_providers.dart';
+import '../../../core/offline/intent/intent_refusal.dart';
+import '../../../core/offline/intent/intent_save_outcome.dart';
+import '../../../core/offline/sync_owner_capture.dart'
+    show syncOwnerUnavailableMessage;
+import '../../../core/offline/sync_payloads.dart' show SyncPayloads;
+import '../../../shared/utils/uuid_validation.dart';
 import 'attendance_models.dart';
-import 'attendance_offline_save.dart';
 import 'attendance_save_result.dart';
 import 'attendance_save_guard.dart';
 
@@ -18,19 +17,6 @@ import 'attendance_save_guard.dart';
 // (file-size budget); re-exported so existing imports keep working.
 export 'attendance_save_feedback.dart' show showAttendanceSaveSnackBar;
 export 'attendance_save_result.dart';
-
-/// Posts an arbitrary JSON body to a path on [ApiClient].
-typedef ApiPost = Future<void> Function(String path, Map<String, dynamic> body);
-typedef AttendancePostWithResponse = Future<Object?> Function(
-  String path,
-  Map<String, dynamic> body,
-);
-
-/// Returns true when the device currently has network connectivity.
-typedef IsOnline = bool Function();
-
-/// Returns the active tenant id, or null if none.
-typedef TenantIdProvider = String? Function();
 
 const _validAttendanceStatuses = {'present', 'absent', 'late', 'excused'};
 
@@ -47,64 +33,38 @@ String _requireLoadedCalendarDay(String value) {
   return value;
 }
 
-/// Handles saving attendance records to the API or offline sync queue.
+/// Saves a class/day roster as ONE typed `attendance_records.upsert` intent
+/// (feature 57, FR-007/FR-008/FR-011).
 ///
-/// All collaborators are injected as plain functions so the service can
-/// be unit-tested without a Riverpod ProviderScope or platform channels.
-/// The previous `WidgetRef`-direct version forced every test to pump a
-/// widget tree just to verify save logic.
+/// The intent is retained atomically on this device first; only then is it
+/// sent (when online) through the intent dispatcher by `intent_id` under its
+/// bound idempotency key. Online and offline saves share the same path, so a
+/// lost response can never re-author the roster, and a refusal (unsupported
+/// payload, missing scope, disabled release profile, seal/storage failure)
+/// is reported before any "saved" text. The generic `/sync/record/:table`
+/// envelope is gone.
 class AttendanceSaveService {
-  final AttendancePostWithResponse _apiPost;
-  final IsOnline _isOnline;
-  final AttendanceEnqueue _enqueueSync;
-  final TenantIdProvider _tenantIdProvider;
-  final UserIdProvider _userIdProvider;
+  final IntentSaveContext _intents;
   final String _loadedCalendarDay;
 
-  /// Default constructor wires the service from a [WidgetRef]. Production
-  /// call sites use this; tests use [AttendanceSaveService.withDeps].
+  /// Production wiring from a [WidgetRef]; tests use [withDeps].
   AttendanceSaveService(
     WidgetRef ref, {
     required String loadedCalendarDay,
-  })  : _apiPost = _apiPostFromRef(ref),
-        _isOnline = (() => ref.read(isOnlineProvider)),
-        _enqueueSync = ref.read(enqueueSyncProvider),
-        _tenantIdProvider = (() => ref.read(authProvider).tenantId),
-        _userIdProvider = (() => ref.read(authProvider).user?.id),
+  })  : _intents = ref.read(intentSaveContextProvider),
         _loadedCalendarDay = _requireLoadedCalendarDay(loadedCalendarDay);
 
-  /// Test-only constructor with explicit dependencies.
   @visibleForTesting
   AttendanceSaveService.withDeps({
-    required ApiPost apiPost,
-    required IsOnline isOnline,
-    required AttendanceEnqueue enqueueSync,
-    required TenantIdProvider tenantIdProvider,
+    required IntentSaveContext intents,
     required String loadedCalendarDay,
-    UserIdProvider? userIdProvider,
-    AttendancePostWithResponse? apiPostWithResponse,
-  })  : _apiPost = apiPostWithResponse ??
-            ((path, body) async {
-              await apiPost(path, body);
-              return null;
-            }),
-        _isOnline = isOnline,
-        _enqueueSync = enqueueSync,
-        _tenantIdProvider = tenantIdProvider,
-        _userIdProvider = userIdProvider ?? (() => null),
+  })  : _intents = intents,
         _loadedCalendarDay = _requireLoadedCalendarDay(loadedCalendarDay);
 
-  static AttendancePostWithResponse _apiPostFromRef(WidgetRef ref) {
-    final api = ref.read(apiClientProvider);
-    return (path, body) async =>
-        (await api.post<dynamic>(path, data: body)).data;
-  }
-
   /// Saves attendance for [classId] on the day captured by the roster load.
-  /// Online: bulk endpoint. Offline / on failure: enqueues ONE op matching
-  /// SyncPushAttendanceDto. A pure offline create uses a stable (class,date)
-  /// UUID; a partial online commit reuses the returned server id/version.
-  /// [baseUpdatedAt] enables stale-write detection.
+  /// [baseUpdatedAt] is the server version the roster was loaded at; it
+  /// travels as the record's `base_version` so a concurrent correction is a
+  /// typed conflict, never an overwrite.
   Future<AttendanceSaveResult> save({
     required String classId,
     required List<AttendanceStudent> students,
@@ -115,58 +75,74 @@ class AttendanceSaveService {
     if (rosterError != null) {
       return AttendanceSaveResult(success: false, errorMessage: rosterError);
     }
-    // `attendance_records.date` is a calendar day. It was resolved when the
-    // snapshot was read and must not be re-resolved during this write
-    // (INV-TIME-003).
-    final dateStr = _loadedCalendarDay;
-    // Capture the author BEFORE the network attempt below. The offline
-    // fallback runs after that await, and on a shared device the session can
-    // have changed by then — stamping at enqueue time filed one teacher's
-    // marks under whoever signed in next.
-    final owner = captureSyncOwner(_tenantIdProvider, _userIdProvider);
-    if (owner == null) {
+    // Sample the partition BEFORE any await: on a shared device the session
+    // can change while a slow request is in flight (INV-TIME-003 for the day).
+    final partition = _intents.partition();
+    if (partition == null) {
       return const AttendanceSaveResult(
         success: false,
         errorMessage: syncOwnerUnavailableMessage,
       );
     }
-    final studentStatuses = {
-      for (final student in students)
-        student.id: _normalizeAttendanceStatus(attendance[student.id]),
-    };
-    late final SyncOperation operation;
-    try {
-      operation = buildAttendanceOfflineOperation(
-        classId: classId,
-        date: dateStr,
-        statuses: studentStatuses,
-        baseUpdatedAt: baseUpdatedAt,
-        owner: owner,
+    if (!isUuid(classId)) {
+      return const AttendanceSaveResult(
+        success: false,
+        errorMessage:
+            'Cannot save attendance — reload the class and try again.',
       );
-    } on StateError catch (error) {
-      return AttendanceSaveResult(success: false, errorMessage: error.message);
     }
-    if (_isOnline()) {
-      try {
-        // One server transaction owns the full roster. Status-bucket requests
-        // could interleave and commit a hybrid roster submitted by no teacher.
-        await _apiPost('/sync/record/attendance_records', operation.data);
-        return const AttendanceSaveResult(success: true);
-      } on Object catch (error) {
-        if (!(error is DioException &&
-            SyncRetryPolicy.isConnectivityError(error))) {
-          return AttendanceSaveResult(success: false, errorMessage: '$error');
-        }
-      }
+    final entries = [
+      for (final student in students)
+        if (isUuid(student.id))
+          {
+            'student_id': student.id,
+            'status': _normalizeAttendanceStatus(attendance[student.id]),
+          },
+    ];
+    if (entries.isEmpty) {
+      return const AttendanceSaveResult(
+        success: false,
+        errorMessage:
+            'No valid students to save — reload the class roster and retry.',
+      );
     }
+    final String intentId;
     try {
-      await _enqueueSync(operation);
-      return const AttendanceSaveResult(success: true, savedOffline: true);
-    } catch (qe) {
+      final intent = await _intents.author.author(
+        partition: partition,
+        operationId: IntentOperationId.attendanceUpsert.wireId,
+        recordId: SyncPayloads.stableAttendanceRecordId(
+          classId: classId,
+          date: _loadedCalendarDay,
+        ),
+        payload: {
+          'class_id': classId,
+          'date': _loadedCalendarDay,
+          'status': SyncPayloads.attendanceStatusSubmitted,
+          'entries': entries,
+        },
+        baseVersion: baseUpdatedAt,
+      );
+      intentId = intent.intentId;
+    } on IntentRefusal catch (refusal) {
       return AttendanceSaveResult(
         success: false,
-        errorMessage: qe is StateError ? qe.message : '$qe',
+        errorMessage: refusal.userMessage,
       );
     }
+    if (!_intents.isOnline()) {
+      return const AttendanceSaveResult(success: true, savedOffline: true);
+    }
+    final states = await _intents.sendNow([intentId]);
+    final state = states[intentId];
+    return switch (intentSaveVerdict(state)) {
+      IntentSaveVerdict.saved => const AttendanceSaveResult(success: true),
+      IntentSaveVerdict.queued =>
+        const AttendanceSaveResult(success: true, savedOffline: true),
+      IntentSaveVerdict.attention => AttendanceSaveResult(
+          success: false,
+          errorMessage: intentAttentionMessage(state),
+        ),
+    };
   }
 }

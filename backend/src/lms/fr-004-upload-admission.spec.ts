@@ -96,11 +96,18 @@ describe('FR-004 LMS material upload admission by detected type', () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
+  // Feature 66 FR-008 / FR-009 / US-66.5: POST /lms/materials/upload is off
+  // in release 1, so the service refuses with the registered disabled-operation
+  // response before any read, admission or storage call; no URL is returned.
   it('LmsMaterialsCreateService.uploadFile refuses a PNG-labelled executable and returns no URL', async () => {
     const { client, upload, getPublicUrl } = clientDouble();
     const prisma = { profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }) } };
     const service = new LmsMaterialsCreateService(prisma as never, { getClient: () => client } as never);
-    await expect(service.uploadFile('u1', file('image/png', PE))).rejects.toMatchObject({ status: 415 });
+    await expect(service.uploadFile('u1', file('image/png', PE))).rejects.toMatchObject({
+      status: 404,
+      code: 'RELEASE.OPERATION.DISABLED',
+    });
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     expect(upload).not.toHaveBeenCalled();
     expect(getPublicUrl).not.toHaveBeenCalled();
   });

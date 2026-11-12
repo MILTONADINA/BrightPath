@@ -33,7 +33,10 @@ describe('FR-002 versioned safe rich-text topics with attributable pin/lock', ()
     expect(html).toBe(
       '<p>&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;</p>',
     );
-    expect(html).not.toMatch(/<script|<img|onerror=/);
+    // No live tag and no handler inside any real tag; the escaped text itself
+    // legitimately contains the inert characters "onerror=".
+    expect(html).not.toMatch(/<script|<img/i);
+    expect(html).not.toMatch(/<[^>]*\bon[a-z]+=/i);
   });
 
   it('refuses unknown nodes, attributes, link marks and javascript links', () => {

@@ -20,7 +20,10 @@ export const OTHER_SCHOOL = '00000000-0000-4000-8000-0000000000a2';
 export const CLASS = '00000000-0000-4000-8000-0000000000c1';
 export const FORUM = '00000000-0000-4000-8000-0000000000f1';
 
-let clock = 1_000_000;
+// Monotonic fake clock anchored just before the run: FR-003 measures the
+// appeal window from the moderated transition's created_at against the real
+// current time, so an epoch-1970 anchor made every appeal look expired.
+let clock = Date.now() - 60 * 60 * 1000;
 
 function matches(row: Row, where: Where, db: MemoryDb): boolean {
   return Object.entries(where).every(([key, cond]) => {

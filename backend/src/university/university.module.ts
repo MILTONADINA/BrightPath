@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
 import { UniversityController } from './university.controller';
 import { UniversityFacultyController } from './university-faculty.controller';
 import { UniversityFacultyDirectoryController } from './university-faculty-directory.controller';
@@ -26,23 +28,25 @@ import { UniversityRegistrarDashboardService } from './university-registrar-dash
 import { UniversityStructurePagesService } from './university-structure-pages.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
+const UNIVERSITY_CONTROLLERS = [
+  UniversityController,
+  UniversityFacultyController,
+  UniversityFacultyDirectoryController,
+  UniversityDepartmentsController,
+  UniversityDashboardController,
+  UniversityDVCPendingController,
+  UniversityChairController,
+  UniversityChairSectionsController,
+  UniversityCoursesReadController,
+  UniversityWriteController,
+  UniversityRegistrarController,
+  UniversityExamInvigilatorsReadController,
+  UniversityStructurePagesController,
+];
+
 @Module({
   imports: [PrismaModule],
-  controllers: [
-    UniversityController,
-    UniversityFacultyController,
-    UniversityFacultyDirectoryController,
-    UniversityDepartmentsController,
-    UniversityDashboardController,
-    UniversityDVCPendingController,
-    UniversityChairController,
-    UniversityChairSectionsController,
-    UniversityCoursesReadController,
-    UniversityWriteController,
-    UniversityRegistrarController,
-    UniversityExamInvigilatorsReadController,
-    UniversityStructurePagesController,
-  ],
+  controllers: UNIVERSITY_CONTROLLERS,
   providers: [
     UniversityService,
     UniversityChairSectionsService,
@@ -56,7 +60,14 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityRegistrarDashboardService,
     UniversityExamInvigilatorsReadService,
     UniversityStructurePagesService,
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
+    FamilyRouteAdmissionMiddleware,
   ],
   exports: [UniversityService],
 })
-export class UniversityModule {}
+export class UniversityModule implements NestModule {
+  /** Feature 61 FR-003 / US-61.1: BP-TERTIARY family admission, every route and method, fail-closed. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(FamilyRouteAdmissionMiddleware).forRoutes(...UNIVERSITY_CONTROLLERS);
+  }
+}

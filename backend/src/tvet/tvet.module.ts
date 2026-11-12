@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
 import { TvetController } from './tvet.controller';
 import { TvetAssessmentsController } from './tvet-assessments.controller';
 import { TvetAttachmentsController } from './tvet-attachments.controller';
@@ -24,21 +26,23 @@ import { TvetStatsService } from './tvet-stats.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { TvetStatsController } from './tvet-stats.controller';
 
+const TVET_CONTROLLERS = [
+  TvetController,
+  TvetAssessmentsController,
+  TvetStatsController,
+  TvetAttachmentsController,
+  TvetAttachmentTransitionsController,
+  TvetLogbookController,
+  TvetLogbookEntriesController,
+  TvetIndustryController,
+  TvetIndustryReportingController,
+  TvetUnitInstructorController,
+  TvetEquipmentController,
+];
+
 @Module({
   imports: [PrismaModule],
-  controllers: [
-    TvetController,
-    TvetAssessmentsController,
-    TvetStatsController,
-    TvetAttachmentsController,
-    TvetAttachmentTransitionsController,
-    TvetLogbookController,
-    TvetLogbookEntriesController,
-    TvetIndustryController,
-    TvetIndustryReportingController,
-    TvetUnitInstructorController,
-    TvetEquipmentController,
-  ],
+  controllers: TVET_CONTROLLERS,
   providers: [
     TvetService,
     TvetLogbookService,
@@ -52,7 +56,14 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetStatsService,
     TvetUnitInstructorService,
     TvetEquipmentService,
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
+    FamilyRouteAdmissionMiddleware,
   ],
   exports: [TvetService],
 })
-export class TvetModule {}
+export class TvetModule implements NestModule {
+  /** Feature 61 FR-003 / US-61.1: BP-TERTIARY family admission, every route and method, fail-closed. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(FamilyRouteAdmissionMiddleware).forRoutes(...TVET_CONTROLLERS);
+  }
+}

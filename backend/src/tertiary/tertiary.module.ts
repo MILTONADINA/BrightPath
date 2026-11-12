@@ -1,6 +1,12 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { TertiaryAdmissionController } from './tertiary-admission.controller';
+import { TertiaryAdmissionReadController } from './tertiary-admission-read.controller';
+import { TertiaryAdmissionReadService } from './tertiary-admission-read.service';
+import { TertiaryGraduationReadController } from './tertiary-graduation-read.controller';
+import { TertiaryGraduationReadService } from './tertiary-graduation-read.service';
+import { TertiaryProgressionReadController } from './tertiary-progression-read.controller';
+import { TertiaryProgressionReadService } from './tertiary-progression-read.service';
 import { TertiaryAdmissionDecisionService } from './tertiary-admission-decision.service';
 import { TertiaryAdmissionService } from './tertiary-admission.service';
 import { TertiaryEnrolmentController } from './tertiary-enrolment.controller';
@@ -69,6 +75,10 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
     TertiaryCertificateController,
     TertiaryCertificateVerificationController,
     TertiaryInvitationController,
+    // Staff read operations behind the portal screens (spec: Screen Requirements).
+    TertiaryAdmissionReadController,
+    TertiaryProgressionReadController,
+    TertiaryGraduationReadController,
   ],
   providers: [
     TertiaryPolicyService,
@@ -99,6 +109,9 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
     TertiaryInvitationService,
     TertiaryInvitationCloseService,
     TertiaryInvitationDispatchService,
+    TertiaryAdmissionReadService,
+    TertiaryProgressionReadService,
+    TertiaryGraduationReadService,
     // No live issuer or notification provider: both refuse until an approved adapter is bound.
     { provide: TERTIARY_ISSUER_SIGNER, useClass: UnconfiguredIssuerSigner },
     {

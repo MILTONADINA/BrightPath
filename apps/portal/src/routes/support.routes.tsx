@@ -11,6 +11,11 @@ import { rbacRoute } from "./route-helpers";
 import { nurseRoutes } from "./nurse.routes";
 import { counselorRoutes } from "./counselor.routes";
 
+// Feature 84 staff screens (tertiary admissions, progression, graduation)
+import { tertiaryAdmissionsRoutes } from "@/pages/tertiary/admissions/routes";
+import { tertiaryProgressionRoutes } from "@/pages/tertiary/progression/routes";
+import { tertiaryGraduationRoutes } from "@/pages/tertiary/graduation/routes";
+
 // TVET
 const TVETDashboard = lazyWithRetry(() => import("@/pages/tvet/TVETDashboard"), "TVETDashboard");
 const CompetencyUnits = lazyWithRetry(() => import("@/pages/tvet/CompetencyUnits"), "CompetencyUnits");
@@ -75,6 +80,9 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tertiary/transcripts", TranscriptRequests),
   rbacRoute("/tertiary/course-offerings", CourseOfferingsPage),
   rbacRoute("/tertiary/programs", ProgramCatalog),
+  ...tertiaryAdmissionsRoutes,
+  ...tertiaryProgressionRoutes,
+  ...tertiaryGraduationRoutes,
 
   // University Admin Routes
   rbacRoute("/university/vc/dashboard", VCDashboard),

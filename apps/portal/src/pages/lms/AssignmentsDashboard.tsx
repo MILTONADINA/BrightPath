@@ -1,100 +1,124 @@
 /**
- * Assignments Dashboard
- * View and manage assignments and submissions
+ * Assignments Dashboard (feature 65): teacher authoring and list.
+ *
+ * The list no longer infers publication from a mutable `status`/`is_published` flag or
+ * shows late/penalty state: publication is a versioned policy record and lateness is a
+ * fact, both read through the assignment-model routes. Authoring goes through the
+ * AssignmentAuthoringForm (draft -> publish with an immutable policy version).
+ * Online-only (LB-18): an explicit offline banner, no local save.
  */
-
-import AssignmentIcon from "@mui/icons-material/Assignment";
-import { ErrorState } from "@/components/shared/ErrorState";
-import PendingActionsIcon from "@mui/icons-material/PendingActions";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CircularProgress from "@mui/material/CircularProgress";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { useTeacherAssignments } from "@/hooks/useAssignments";
+import { useState } from "react";
 import { format } from "date-fns";
-
+import AddIcon from "@mui/icons-material/Add";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import Typography from "@mui/material/Typography";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { useTeacherAssignments } from "@/hooks/useAssignments";
+import { useCapabilities } from "@/hooks/useCapabilities";
+import { asLmsModelError } from "@/hooks/useLmsAssignmentModel";
+import { AssignmentAuthoringForm } from "@/components/lms/assignment-model/AssignmentAuthoringForm";
+import {
+  LmsDeniedState,
+  LmsOnlineOnlyBanner,
+  LmsSkeletonRows,
+  TOUCH_TARGET_SX,
+} from "@/components/lms/assignment-model/LmsModelStates";
 
-// Shapes GET /assignments actually returns: the Prisma relations `courses`
-// (name column is `course_name`) and `classes` (`name`). The endpoint does not
-// return submission/graded counts, so those columns/cards are omitted.
-interface Assignment { id: string; title: string; status?: string; due_date?: string; assignment_type?: string; courses?: { course_name?: string } | null; classes?: { name?: string } | null; }
+// Shapes GET /assignments returns. Only descriptive fields are displayed.
+interface AssignmentRow {
+  id: string;
+  title: string;
+  due_date?: string;
+  courses?: { course_name?: string } | null;
+  classes?: { name?: string } | null;
+}
+
+/** The list is bounded to its first 100 rows on screen; the server pages the read. */
+const LIST_BOUND = 100;
 
 export default function AssignmentsDashboard() {
-  const { data: assignments, isLoading, error, } = useTeacherAssignments();
+  const { data, isLoading, error } = useTeacherAssignments();
+  const { canAccessRoute } = useCapabilities();
+  const [authoring, setAuthoring] = useState(false);
+  // Presentation only: the backend decides every create/publish with its own role and
+  // exact-capability checks (deny-by-default); a refusal renders the denied state.
+  const canAuthor = canAccessRoute("/teacher/assignments");
+  const typedError = asLmsModelError(error);
+  const rows = ((data || []) as AssignmentRow[]).slice(0, LIST_BOUND);
 
-  if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
-  }
-
-
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
-    );
-  }
-  const typedAssignments = (assignments || []) as Assignment[];
-  const published = typedAssignments.filter(a => a.status === "published");
-  const draft = typedAssignments.filter(a => a.status === "draft");
-
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { published: "success", draft: "outline", closed: "secondary" };
+  const authorAction = canAuthor && !authoring && (
+    <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAuthoring(true)} sx={TOUCH_TARGET_SX}>
+      New assignment
+    </Button>
+  );
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Assignments Dashboard" description="View and manage assignments and submissions" />
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <PageHeader title="Assignments Dashboard" description="Author, publish and review assignments" />
+      <LmsOnlineOnlyBanner />
 
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Assignments</CardTitle>
-            <AssignmentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedAssignments.length}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Published</CardTitle>
-            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{published.length}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Drafts</CardTitle>
-            <PendingActionsIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{draft.length}</Box></CardContent>
-        </Card>
-      </Box>
+      {authoring && (
+        <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
+          <AssignmentAuthoringForm onCancel={() => setAuthoring(false)} />
+        </Paper>
+      )}
 
-      <Card>
-        <CardHeader><CardTitle>Assignments</CardTitle><CardDescription>{typedAssignments.length} assignments</CardDescription></CardHeader>
-        <CardContent>
-          {typedAssignments.length > 0 ? (
-            <Table>
-              <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Course</TableHead><TableHead>Class</TableHead><TableHead>Due Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {typedAssignments.slice(0, 20).map((a) => (
-                  <TableRow key={a.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{a.title}</TableCell>
-                    <TableCell>{a.courses?.course_name || "-"}</TableCell>
-                    <TableCell>{a.classes?.name || "-"}</TableCell>
-                    <TableCell>{a.due_date ? format(new Date(a.due_date), "MMM d, yyyy") : "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[a.status || ""] || "outline"}>{a.status || "draft"}</Badge></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><AssignmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No assignments</p></Box>)}
-        </CardContent>
-      </Card>
+      <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, display: "flex", flexDirection: "column", gap: 2 }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+          <Typography component="h2" variant="h6">
+            Assignments
+          </Typography>
+          {rows.length > 0 && authorAction}
+        </Box>
+
+        {isLoading && <LmsSkeletonRows rows={4} label="Loading assignments" />}
+
+        {!isLoading && typedError?.kind === "denied" && <LmsDeniedState />}
+
+        {!isLoading && typedError && typedError.kind !== "denied" && (
+          <Alert severity="error" role="alert">
+            {typedError.message}
+          </Alert>
+        )}
+
+        {!isLoading && !typedError && rows.length === 0 && (
+          <Box sx={{ textAlign: "center", py: 6, display: "flex", flexDirection: "column", gap: 2, alignItems: "center" }}>
+            <Typography color="text.secondary">No assignments yet.</Typography>
+            {authorAction}
+          </Box>
+        )}
+
+        {!isLoading && !typedError && rows.length > 0 && (
+          <Table aria-label="Assignments">
+            <TableHead>
+              <TableRow>
+                <TableCell scope="col">Title</TableCell>
+                <TableCell scope="col">Course</TableCell>
+                <TableCell scope="col">Class</TableCell>
+                <TableCell scope="col">Due</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((a) => (
+                <TableRow key={a.id}>
+                  <TableCell sx={{ fontWeight: 500 }}>{a.title}</TableCell>
+                  <TableCell>{a.courses?.course_name || "-"}</TableCell>
+                  <TableCell>{a.classes?.name || "-"}</TableCell>
+                  <TableCell>{a.due_date ? format(new Date(a.due_date), "MMM d, yyyy") : "-"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Paper>
     </Box>
   );
 }

@@ -12,9 +12,10 @@ import { IS_PUBLIC_KEY } from './public.decorator';
 import { ALLOW_PASSWORD_CHANGE_KEY } from './allow-password-change.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  resolveAuthenticatedPrincipal,
-  unverifiable,
-} from '../common/guards/subscription-tenant-resolver';
+  type RequestAuthorizationSnapshot,
+  requestAuthorizationSnapshot,
+  SnapshotUnavailableError,
+} from './request-authorization-snapshot.helper';
 
 /**
  * MustChangePasswordGuard — enforces the forced-password-change flag
@@ -31,9 +32,10 @@ import {
  *
  * Registered as a GLOBAL APP_GUARD, so it runs BEFORE the controller-scoped
  * SupabaseGuard/RolesGuard — at guard time `request.user` is usually still
- * undefined. It therefore resolves the flag straight from the verified bearer
- * JWT + profile (mirroring SubscriptionGuard), while still preferring a
- * populated `request.user.mustChangePassword` fast path when one exists.
+ * undefined. FR-014: it reads the flag from the request's immutable
+ * authorization snapshot (request-authorization-snapshot.helper.ts), which it
+ * builds lazily from the verified bearer or BFF principal when it is the first
+ * guard to need it; the strategy and RolesGuard then read the same object.
  */
 @Injectable()
 export class MustChangePasswordGuard implements CanActivate {
@@ -59,41 +61,22 @@ export class MustChangePasswordGuard implements CanActivate {
     ]);
     if (isPublic) return true;
 
-    const request = context.switchToHttp().getRequest<
-      Request & {
-        user?: { sub?: string; mustChangePassword?: boolean };
-      }
-    >();
+    const request = context.switchToHttp().getRequest<Request>();
 
-    // Fast path: an upstream auth guard already populated request.user.
-    const principal = request.user;
-    if (principal?.sub) {
-      if (principal.mustChangePassword) this.reject(principal.sub);
-      return true;
-    }
-
-    // Global-guard path: verify the bearer JWT ourselves and read the flag.
-    const bearer = await resolveAuthenticatedPrincipal(request);
-    // No bearer → SupabaseGuard fails closed. A bearer that cannot be verified
-    // (bad token or JWKS outage) is refused here, never skipped.
-    if (bearer.status === 'absent') return true;
-    if (bearer.status === 'unverifiable') throw unverifiable();
-    const userId = bearer.userId;
-
-    let profile: { must_change_password: boolean | null } | null;
+    // FR-014: the flag comes from the request's single immutable snapshot of
+    // live state (built lazily from the authenticated subject), never from a
+    // separately cached request.user field or a second profile read. A bearer
+    // that cannot be verified is refused inside the resolver, never skipped.
+    let snapshot: RequestAuthorizationSnapshot | null;
     try {
-      profile = await this.prisma.profiles.findUnique({
-        where: { id: userId },
-        select: { must_change_password: true },
-      });
+      snapshot = await requestAuthorizationSnapshot(this.prisma, request);
     } catch (error) {
-      // This lookup is an authorization input. SupabaseGuard can prove who the
-      // caller is, but it cannot prove that a valid caller is permitted past a
-      // forced-password boundary when this query fails.
+      if (!(error instanceof SnapshotUnavailableError)) throw error;
+      // The snapshot is an authorization input. SupabaseGuard can prove who
+      // the caller is, but it cannot prove that a valid caller is permitted
+      // past a forced-password boundary when the live read fails.
       this.logger.error(
-        `Forced-password policy lookup failed for user ${userId}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        `Forced-password policy lookup failed: ${error.reason}`,
       );
       throw new ServiceUnavailableException({
         statusCode: 503,
@@ -102,8 +85,10 @@ export class MustChangePasswordGuard implements CanActivate {
         message: 'Unable to verify password policy. Please try again.',
       });
     }
+    // No credential at all → SupabaseGuard fails closed.
+    if (!snapshot) return true;
 
-    if (profile?.must_change_password) this.reject(userId);
+    if (snapshot.profile.mustChangePassword) this.reject(snapshot.subjectId);
     return true;
   }
 

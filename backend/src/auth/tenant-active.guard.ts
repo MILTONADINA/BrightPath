@@ -1,5 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { RequestAuthorizationSnapshot } from './request-authorization-snapshot.helper';
 
 /** Tenant lifecycle states that must not authenticate. */
 export const INACTIVE_TENANT_STATUSES = [
@@ -40,16 +41,41 @@ export async function assertTenantActive(
     select: { status: true, is_active: true },
   });
 
-  const inactive =
-    !tenant ||
-    tenant.is_active === false ||
-    INACTIVE_TENANT_STATUSES.includes(
-      String(tenant.status ?? '').toLowerCase(),
-    );
+  if (isTenantRowInactive(tenant)) throw tenantInactive();
+}
 
-  if (inactive) {
-    throw new UnauthorizedException(
-      'This organisation is no longer active. Please contact support.',
-    );
+/** The one liveness rule for a tenants row (live read and snapshot alike). */
+export function isTenantRowInactive(
+  row: { status?: string | null; is_active?: boolean | null } | null | undefined,
+): boolean {
+  return (
+    !row ||
+    row.is_active === false ||
+    INACTIVE_TENANT_STATUSES.includes(String(row.status ?? '').toLowerCase())
+  );
+}
+
+function tenantInactive(): UnauthorizedException {
+  return new UnauthorizedException(
+    'This organisation is no longer active. Please contact support.',
+  );
+}
+
+/**
+ * FR-014: the authentication boundary decides tenant liveness from the
+ * request's immutable authorization snapshot, so the strategy and every later
+ * guard see the same tenant state. Same outcome as assertTenantActive: a
+ * principal without a tenant (platform admin) passes; a tenant row that is
+ * missing, deactivated or in a terminal status is refused with 401.
+ *
+ * assertTenantActive stays for paths that check a tenant OTHER than the
+ * request principal's (platform decommission, impersonation target).
+ */
+export function assertSnapshotTenantActive(
+  snapshot: Pick<RequestAuthorizationSnapshot, 'principalTenantId' | 'tenantState'>,
+): void {
+  if (!snapshot.principalTenantId) return;
+  if (!snapshot.tenantState || snapshot.tenantState.inactive) {
+    throw tenantInactive();
   }
 }

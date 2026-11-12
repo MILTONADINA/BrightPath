@@ -11,13 +11,44 @@ import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  resolveAuthenticatedPrincipal,
-  unverifiable,
-} from '../common/guards/subscription-tenant-resolver';
-import { mfaSessionProof } from './mfa-session-proof.helper';
 import { MFA_PROOF_MODE_KEY, MfaProofMode } from './mfa-proof.decorator';
-import { loadVerifiedMfaFactor } from './user-mfa-version-fallback.helper';
+import {
+  type RequestAuthorizationSnapshot,
+  requestAuthorizationSnapshot,
+  SnapshotUnavailableError,
+} from './request-authorization-snapshot.helper';
+
+/**
+ * FR-014 pure MFA verdict over the request snapshot. Same outcomes as the
+ * former per-guard reads:
+ * - proof mode `first-enrollment` on the caller's own account with no verified
+ *   factor stays reachable (bootstrap);
+ * - any other proof mode needs the CURRENT session's proof for the caller's
+ *   CURRENT verified factor version;
+ * - outside proof mode, a tenant-less principal or a tenant without
+ *   require_mfa passes; otherwise the same session proof is required.
+ * Snapshot `assurance` is aal2 exactly when that session proof holds.
+ */
+export function decideMfaPolicy(
+  snapshot: Pick<RequestAuthorizationSnapshot, 'subjectId' | 'principalTenantId' | 'mfa'>,
+  proofMode: MfaProofMode | undefined,
+  targetUserIdParam: string | undefined,
+): 'allow' | 'deny' {
+  const proven = !!snapshot.mfa.factor?.verifiedAtMs && snapshot.mfa.sessionProven;
+  if (proofMode) {
+    const targetUserId = targetUserIdParam ?? snapshot.subjectId;
+    if (
+      proofMode === 'first-enrollment' &&
+      targetUserId === snapshot.subjectId &&
+      !snapshot.mfa.factor
+    ) {
+      return 'allow';
+    }
+    return proven ? 'allow' : 'deny';
+  }
+  if (!snapshot.principalTenantId || !snapshot.mfa.requireMfa) return 'allow';
+  return proven ? 'allow' : 'deny';
+}
 
 /**
  * MfaPolicyGuard — enforces `tenant_security_settings.require_mfa` SERVER-SIDE.
@@ -36,9 +67,9 @@ import { loadVerifiedMfaFactor } from './user-mfa-version-fallback.helper';
  *
  * Registered as a GLOBAL APP_GUARD (like MustChangePasswordGuard), so it runs
  * BEFORE the controller-scoped SupabaseGuard/RolesGuard and `request.user` is
- * usually still undefined. It therefore resolves the principal from the
- * verified bearer JWT itself, preferring a populated `request.user` when one
- * exists.
+ * usually still undefined. FR-014: it reads the request's immutable
+ * authorization snapshot, built lazily from the verified bearer or BFF
+ * principal by whichever guard needs it first.
  *
  * Routes marked @AllowWithoutMfa() and @Public() always pass — that allowlist
  * is the only reason a non-compliant user can still reach the enrolment
@@ -73,100 +104,23 @@ export class MfaPolicyGuard implements CanActivate {
     if (isPublic) return true;
 
     const request = context.switchToHttp().getRequest<
-      Request & {
-        user?: {
-          sub?: string;
-          tenant_id?: string;
-          sessionId?: string | null;
-        };
-        params?: { userId?: string };
-      }
+      Request & { params?: { userId?: string } }
     >();
 
-    const bearerPrincipal = request.user?.sub
-      ? undefined
-      : await resolveAuthenticatedPrincipal(request);
-    // A bearer that cannot be verified (bad token or JWKS outage) is refused:
-    // skipping MFA for it would fail open if another guard then authenticates.
-    if (bearerPrincipal?.status === 'unverifiable') throw unverifiable();
-    const verified =
-      bearerPrincipal?.status === 'verified' ? bearerPrincipal : undefined;
-    const userId = request.user?.sub ?? verified?.userId;
-    const sessionId = request.user?.sessionId ?? verified?.sessionId;
-    // No bearer at all → SupabaseGuard fails closed on unauthenticated access.
-    // Answering 403 MFA_REQUIRED here would leak that the tenant enforces MFA.
-    if (!userId) return true;
-
+    // FR-014: every input below (tenant, require_mfa, the actor's verified
+    // factor and the current session's proof) comes from the request's ONE
+    // immutable snapshot. A bearer that cannot be verified is refused inside
+    // the resolver: skipping MFA for it would fail open if another guard then
+    // authenticates.
+    let snapshot: RequestAuthorizationSnapshot | null;
     try {
-      const tenantId = await this.resolveTenantId(request, userId);
-
-      if (proofMode) {
-        const targetUserId = request.params?.userId ?? userId;
-        const targetFactor =
-          proofMode === 'first-enrollment'
-            ? await this.verifiedFactor(targetUserId)
-            : undefined;
-        // Bootstrap stays reachable. Only replacing a factor that was already
-        // proven requires the current authenticated session's MFA proof.
-        if (
-          proofMode === 'first-enrollment' &&
-          targetUserId === userId &&
-          !targetFactor
-        ) {
-          return true;
-        }
-
-        const actorFactor =
-          targetUserId === userId && targetFactor
-            ? targetFactor
-            : await this.verifiedFactor(userId);
-        if (
-          actorFactor?.verified_at &&
-          sessionId &&
-          (await this.hasSessionProof(
-            userId,
-            tenantId,
-            sessionId,
-            actorFactor.id,
-            actorFactor.version,
-            actorFactor.verified_at,
-          ))
-        ) {
-          return true;
-        }
-      } else {
-        if (!tenantId) return true;
-
-        const settings = await this.prisma.tenant_security_settings.findUnique({
-          where: { tenant_id: tenantId },
-          select: { require_mfa: true },
-        });
-        if (settings?.require_mfa !== true) return true;
-
-        const factor = await this.verifiedFactor(userId);
-        if (
-          factor?.verified_at &&
-          sessionId &&
-          (await this.hasSessionProof(
-            userId,
-            tenantId,
-            sessionId,
-            factor.id,
-            factor.version,
-            factor.verified_at,
-          ))
-        ) {
-          return true;
-        }
-      }
+      snapshot = await requestAuthorizationSnapshot(this.prisma, request);
     } catch (error) {
+      if (!(error instanceof SnapshotUnavailableError)) throw error;
       // Fail CLOSED. A settings/factor lookup can fail while an unrelated API
       // dependency still works; allowing the request turns that partial outage
       // into a concrete mandatory-MFA bypass for password-only bearer tokens.
-      this.logger.error(
-        `MFA policy check could not be evaluated for user ${userId}: ` +
-          `${error instanceof Error ? error.message : String(error)}`,
-      );
+      this.logger.error(`MFA policy check could not be evaluated: ${error.reason}`);
       throw new ServiceUnavailableException({
         statusCode: 503,
         error: 'Service Unavailable',
@@ -174,6 +128,12 @@ export class MfaPolicyGuard implements CanActivate {
         message: 'Unable to verify MFA policy. Please try again.',
       });
     }
+    // No bearer at all → SupabaseGuard fails closed on unauthenticated access.
+    // Answering 403 MFA_REQUIRED here would leak that the tenant enforces MFA.
+    if (!snapshot) return true;
+    const userId = snapshot.subjectId;
+    const verdict = decideMfaPolicy(snapshot, proofMode, request.params?.userId);
+    if (verdict === 'allow') return true;
 
     this.logger.warn(
       `Blocked API access for user ${userId}: this session has no current ` +
@@ -188,57 +148,5 @@ export class MfaPolicyGuard implements CanActivate {
         : 'Your school requires two-factor authentication. Complete ' +
           'verification in Security settings to continue.',
     });
-  }
-
-  // INV-CONTRACT-008: `user_mfa.version` is added only by an UNAPPLIED
-  // migration, so selecting it raised P2022 and the fail-closed catch above
-  // turned EVERY MFA-enforced and MFA-settings route into a 503. The loader
-  // reads the applied columns when the pending one is absent.
-  private verifiedFactor(userId: string) {
-    return loadVerifiedMfaFactor(this.prisma, userId);
-  }
-
-  private async hasSessionProof(
-    userId: string,
-    tenantId: string | null,
-    sessionId: string,
-    factorId: string,
-    factorVersion: number,
-    factorVerifiedAt: Date,
-  ): Promise<boolean> {
-    const session = await this.prisma.user_sessions.findFirst({
-      where: {
-        user_id: userId,
-        tenant_id: tenantId,
-        session_token: sessionId,
-        is_active: true,
-        ended_at: null,
-      },
-      select: { device_info: true },
-    });
-    const proof = mfaSessionProof(session?.device_info);
-    return (
-      !!proof &&
-      proof.at >= factorVerifiedAt &&
-      proof.factorId === factorId &&
-      proof.factorVersion === factorVersion
-    );
-  }
-
-  /**
-   * Prefer the tenant already on the request; otherwise read it from the
-   * profile. The JWT does not carry tenant_id, so at global-guard time this is
-   * usually the profile lookup.
-   */
-  private async resolveTenantId(
-    request: { user?: { tenant_id?: string } },
-    userId: string,
-  ): Promise<string | null> {
-    if (request.user?.tenant_id) return request.user.tenant_id;
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return profile?.tenant_id ?? null;
   }
 }

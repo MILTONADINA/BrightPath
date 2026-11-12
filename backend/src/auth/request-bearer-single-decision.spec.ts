@@ -54,6 +54,11 @@ describe('one bearer verification per request', () => {
       upsert: jest.fn(),
     },
     tenants: { findUnique: jest.fn() },
+    // FR-014: the request snapshot also reads live role rows, leaf school and
+    // the public user.
+    user_roles: { findMany: jest.fn() },
+    organizations: { findFirst: jest.fn() },
+    public_users: { findFirst: jest.fn() },
     $executeRaw: jest.fn(),
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
@@ -110,6 +115,13 @@ describe('one bearer verification per request', () => {
     prisma.tenants.findUnique.mockResolvedValue({
       status: 'active',
       is_active: true,
+    });
+    prisma.user_roles.findMany.mockResolvedValue([]);
+    prisma.organizations.findFirst.mockResolvedValue(null);
+    prisma.public_users.findFirst.mockResolvedValue({
+      status: 'active',
+      deleted_at: null,
+      tenant_id: 'tenant-1',
     });
     prisma.$executeRaw.mockResolvedValue(1);
     prisma.$queryRaw.mockResolvedValue([]);

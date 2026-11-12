@@ -16,7 +16,7 @@ import {
   isMissingColumnError,
   isMissingRelationError,
 } from './applied-schema-fallback.helper';
-import { deriveAppliedMfaFactorVersion } from './user-mfa-version-fallback.helper';
+import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 
 /**
  * INV-CONTRACT-008 — shipped code may depend only on the APPLIED schema.
@@ -219,12 +219,14 @@ describe('session-bound re-auth proof survives the unapplied migration [PENDING 
 });
 
 describe('MfaPolicyGuard authorises without user_mfa.version', () => {
+  // FR-004 / US-05.4: the guard no longer reads user_mfa at all (no parallel
+  // BrightPath factor store); the proof is the provider elevation of the
+  // current session in auth_mfa_elevations. The applied-schema concern this
+  // block pins is the same: a not-yet-applied elevation migration answers
+  // "no elevation" (403 MFA_REQUIRED), never a 503 policy outage.
   let guard: MfaPolicyGuard;
-  let prisma: {
-    profiles: { findUnique: jest.Mock };
-    tenant_security_settings: { findUnique: jest.Mock };
+  let prisma: ReturnType<typeof requestSnapshotReads> & {
     user_mfa: { findFirst: jest.Mock };
-    user_sessions: { findFirst: jest.Mock };
   };
 
   const context = {
@@ -238,35 +240,24 @@ describe('MfaPolicyGuard authorises without user_mfa.version', () => {
     getClass: () => undefined,
   } as unknown as ExecutionContext;
 
-  const VERIFIED_AT = new Date('2026-02-01T00:00:00.000Z');
-  const UPDATED_AT = new Date('2026-02-01T00:00:01.000Z');
-  const FACTOR_SECRET = 'encrypted-factor-1';
+  const ELEVATED_AT = new Date('2026-02-01T00:00:01.000Z');
 
   beforeEach(() => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     prisma = {
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
-      },
-      tenant_security_settings: {
-        findUnique: jest.fn().mockResolvedValue({ require_mfa: true }),
-      },
+      ...requestSnapshotReads({ requireMfa: true }),
       // The live user_mfa has no `version` column: any select naming it is 42703.
       user_mfa: {
         findFirst: jest.fn((args: { select?: Record<string, unknown> }) =>
           args.select?.version
             ? Promise.reject(new MissingColumn('version'))
-            : Promise.resolve({
-                id: 'factor-1',
-                verified_at: VERIFIED_AT,
-                secret_encrypted: FACTOR_SECRET,
-                updated_at: UPDATED_AT,
-              }),
+            : Promise.resolve(null),
         ),
       },
-      user_sessions: { findFirst: jest.fn().mockResolvedValue(null) },
     };
+    // The elevation table is not applied yet on this database.
+    prisma.$queryRaw.mockRejectedValue(new MissingRelation('auth_mfa_elevations'));
     guard = new MfaPolicyGuard(
       {
         getAllAndOverride: jest.fn().mockReturnValue(false),
@@ -275,7 +266,10 @@ describe('MfaPolicyGuard authorises without user_mfa.version', () => {
     );
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    expect(prisma.user_mfa.findFirst).not.toHaveBeenCalled();
+    jest.restoreAllMocks();
+  });
 
   it('denies an unproven session with 403 MFA_REQUIRED, not 503 MFA_POLICY_UNAVAILABLE', async () => {
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
@@ -287,17 +281,9 @@ describe('MfaPolicyGuard authorises without user_mfa.version', () => {
   });
 
   it('admits a session whose recorded proof matches the factor', async () => {
-    prisma.user_sessions.findFirst.mockResolvedValue({
-      device_info: {
-        mfa_verified_at: new Date(VERIFIED_AT.getTime() + 1000).toISOString(),
-        mfa_factor_id: 'factor-1',
-        mfa_factor_version: deriveAppliedMfaFactorVersion(
-          'factor-1',
-          FACTOR_SECRET,
-          UPDATED_AT,
-        ),
-      },
-    });
+    prisma.$queryRaw.mockResolvedValue([
+      { factor_id: 'factor-1', elevated_at: ELEVATED_AT, principal_epoch: 1 },
+    ]);
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
   });
@@ -336,6 +322,13 @@ describe('SupabaseStrategy auto-unlock survives the dropped profiles.school_id',
     user_sessions: {
       findMany: jest.fn().mockResolvedValue([]),
       upsert: jest.fn().mockResolvedValue({}),
+    },
+    // FR-014: the request snapshot also reads live role rows, leaf school and
+    // the public user.
+    user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+    organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+    public_users: {
+      findFirst: jest.fn().mockResolvedValue({ status: 'active', deleted_at: null }),
     },
   };
 

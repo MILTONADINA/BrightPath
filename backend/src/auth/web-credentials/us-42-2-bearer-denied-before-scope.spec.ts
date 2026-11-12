@@ -18,6 +18,13 @@ describe('US-42.2 native Bearer yields only current application authority', () =
     profiles: { findUnique: jest.fn(), updateMany: jest.fn() },
     tenants: { findUnique: jest.fn() },
     tenant_security_settings: { findUnique: jest.fn() },
+    // FR-014: the request snapshot also reads live role rows, leaf school and
+    // the public user.
+    user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+    organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+    public_users: {
+      findFirst: jest.fn().mockResolvedValue({ status: 'active', deleted_at: null }),
+    },
     user_sessions: {
       findMany: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),

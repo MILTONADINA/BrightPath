@@ -29,6 +29,18 @@ describe('SupabaseStrategy', () => {
         .mockResolvedValue({ status: 'active', is_active: true }),
     },
     tenant_security_settings: { findUnique: jest.fn() },
+    // FR-014: the strategy decides on the request snapshot, which also reads
+    // the principal's live role rows, leaf school and public user.
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+    public_users: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ status: 'active', deleted_at: null, tenant_id: 'tenant-1' }),
+    },
     user_sessions: {
       findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),

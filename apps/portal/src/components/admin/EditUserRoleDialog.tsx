@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { USER_ROLES } from '@/lib/constants/roles';
 import { Box } from '@mui/material';
 import { canonicalRoleNames, canActorManageRole } from './edit-user-role-policy';
+import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 
 interface EditUserRoleDialogProps {
   open: boolean;
@@ -287,9 +288,9 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={updateUserMutation.isPending}>
+            <OfflineFormBoundary workflowId="users.account.edit" dataClass="user_account"><Button type="submit" disabled={updateUserMutation.isPending}>
               {updateUserMutation.isPending ? 'Saving...' : 'Save Changes'}
-            </Button>
+            </Button></OfflineFormBoundary>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -1611,6 +1611,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not available for your school profile. Your work is kept; it has not been saved.'**
   String get syncProfileUnavailableNote;
+
+  /// Teacher home entry to the native Offline section (feature 27 US-27.4)
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offlineEntryLabel;
+
+  /// Screen-reader label for the Offline section entry (feature 27 US-27.4)
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Offline section'**
+  String get offlineEntrySemantics;
 }
 
 class _AppLocalizationsDelegate

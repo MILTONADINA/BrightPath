@@ -177,5 +177,7 @@
   "profileUnavailableContactAdmin": "Contact your administrator",
   "profileUnavailableGoHome": "Go to home",
   "profileUnavailableSemantics": "Not available for your school profile",
-  "syncProfileUnavailableNote": "Not available for your school profile. Your work is kept; it has not been saved."
+  "syncProfileUnavailableNote": "Not available for your school profile. Your work is kept; it has not been saved.",
+  "offlineEntryLabel": "Offline", "@offlineEntryLabel": {"description": "Teacher home entry to the native Offline section (feature 27 US-27.4)"},
+  "offlineEntrySemantics": "Open the Offline section", "@offlineEntrySemantics": {"description": "Screen-reader label for the Offline section entry (feature 27 US-27.4)"}
 }

@@ -21,6 +21,7 @@ import { updateSchool } from "@/lib/api/settings";
 import { useSchoolProfile } from "@/hooks/useAdmin";
 import { Box } from "@mui/material";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 
 export function SchoolSettings() {
   const { profile } = useAuth();
@@ -253,10 +254,10 @@ export function SchoolSettings() {
       {/* Save Button */}
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: { sm: 1.5 }, bgcolor: 'background.paper' }}>
-        <Button onClick={() => { void handleSave(); }} disabled={isLoadingSchool || !schoolLoaded} sx={{ width: { sm: 'auto' }, height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
+        <OfflineFormBoundary workflowId="school.settings.save" dataClass="school_settings"><Button onClick={() => { void handleSave(); }} disabled={isLoadingSchool || !schoolLoaded} sx={{ width: { sm: 'auto' }, height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
           <SaveIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
           {isLoadingSchool ? "Loading…" : "Save Settings"}
-        </Button>
+        </Button></OfflineFormBoundary>
       </Box>
     </Box>
   );

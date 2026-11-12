@@ -858,4 +858,10 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get syncProfileUnavailableNote =>
       'Not available for your school profile. Your work is kept; it has not been saved.';
+
+  @override
+  String get offlineEntryLabel => 'Offline';
+
+  @override
+  String get offlineEntrySemantics => 'Open the Offline section';
 }

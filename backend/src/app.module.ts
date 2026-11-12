@@ -140,6 +140,8 @@ import { MiscModule } from './misc/misc.module';
 import { ImportModule } from './import/import.module';
 import { AcademicPublicationModule } from './academic-publication/academic-publication.module';
 import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
+import { ReleaseActivationModule } from './release-activation/release-activation.module';
+import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
 
 @Module({
   imports: [
@@ -313,6 +315,9 @@ import { DomainPersistenceModule } from './domain-persistence/domain-persistence
     ImportModule,
     AcademicPublicationModule,
     DomainPersistenceModule,
+    // Feature 15: release activation state machine + versioned announcements.
+    ReleaseActivationModule,
+    AnnouncementVersionsModule,
   ],
   controllers: [AppController],
   providers: [

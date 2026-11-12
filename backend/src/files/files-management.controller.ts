@@ -8,6 +8,7 @@ import {
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
+  Header,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -24,25 +25,49 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
-import { AppRole } from '../auth/app-roles';
-import { FileResponseDto } from './dto';
+import { FilesReadService } from './usage/files-read.service';
+import {
+  FilesUseOperationGate,
+  FilesUseProfileGuard,
+} from './usage/files-use-profile.guard';
+import { filesUseCaller } from './usage/files-usage.controller';
+import { DurableProcessReadEnvelopeDto } from './usage/dto/files-use-read.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  DurableProcessAdmissionGuard as Admission,
+  DurableProcessOperation as Op,
+} from '../common/durable-process/durable-process-admission.guard';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('files')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(Admission, SupabaseGuard, RolesGuard)
 export class FilesManagementController {
-  constructor(private readonly filesService: FilesService) {}
+  constructor(
+    private readonly filesService: FilesService,
+    private readonly readService: FilesReadService,
+  ) {}
 
   // ──────────────────────────────────────────────
-  // GET /api/v1/files/:id
+  // GET /api/v1/files/:id  (legacy; migrated onto FR-010)
   // ──────────────────────────────────────────────
 
+  /**
+   * Feature 15 current-state delta (2): this legacy read is migrated onto the
+   * FR-010 read contract — it is the `GET /files/:id/read?variant=original`
+   * envelope, served by the same FilesReadService under the same current
+   * relationship/purpose/scope checks. It no longer reads `file_records` or
+   * mints a long-lived signed URL. While OWNER-FILE-001 holds it is denied by
+   * the files-use profile gate before any domain read. The role list below is
+   * only a pre-filter for RolesGuard; authority is `file.read` on the record.
+   */
   @Get(':id')
+  @Op('file.read')
+  @UseGuards(FilesUseProfileGuard)
+  @FilesUseOperationGate('read')
   @ApiSyncReplayIdentity()
   @Roles(
     UserRole.ADMIN,
@@ -58,33 +83,30 @@ export class FilesManagementController {
     UserRole.HOD,
     UserRole.LECTURER,
   )
+  @Header('Cache-Control', 'private, no-store')
   @ApiOperation({
-    summary: 'Get file metadata by ID',
+    summary: 'Read a file (legacy alias of GET /files/:id/read?variant=original)',
     description:
-      'Returns metadata for a file record. The file must belong to the requesting tenant.',
+      'Returns the FR-010 read envelope {mode: CAPABILITY|PROXY, ...}. Kept so ' +
+      'existing clients migrate onto one file API; new clients use /files/:id/read.',
+    deprecated: true,
   })
-  @ApiParam({ name: 'id', description: 'File UUID', type: String })
+  @ApiParam({ name: 'id', description: 'File object UUID', type: String })
   @ApiResponse({
     status: 200,
-    description: 'File metadata returned',
-    type: FileResponseDto,
+    description: 'Read envelope',
+    type: DurableProcessReadEnvelopeDto,
   })
-  @ApiResponse({ status: 404, description: 'File not found' })
+  @ApiResponse({ status: 404, description: 'File not found or operation disabled' })
   async getFile(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request,
-  ): Promise<FileResponseDto> {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    // PARENT/STUDENT callers must own the file (uploaded it, or it is attached
-    // to their own / their child's student record) — tenant scoping alone is a
-    // within-tenant IDOR. Only roles matched for this route may trigger the
-    // service's staff short-circuit; excluded secondary roles are irrelevant.
-    return this.filesService.getFile(id, tenantId, {
-      userId: requireActorId(req.user?.sub),
-      roles:
-        (req as Request & { authorizedRoles?: AppRole[] }).authorizedRoles ??
-        [],
-    });
+  ): Promise<DurableProcessReadEnvelopeDto> {
+    return this.readService.envelope(
+      id,
+      { variant: 'original' },
+      filesUseCaller(req),
+    );
   }
 
   // ──────────────────────────────────────────────
@@ -92,6 +114,7 @@ export class FilesManagementController {
   // ──────────────────────────────────────────────
 
   @Delete(':id')
+  @Op('file.legacy.delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({

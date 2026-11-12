@@ -16,6 +16,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 import { isProvenNoEffect } from '../errors/proven-no-effect-conflict.exception';
 import { SKIP_IDEMPOTENCY_KEY } from '../skip-idempotency.decorator';
+import {
+  DURABLE_MUTATION_KEY,
+  type DurableMutationContract,
+} from '../durable-process/durable-mutation.decorator';
 
 type IdempotencyEnvelope = {
   __idempotencyVersion: 2;
@@ -140,6 +144,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const tenantId = request.user?.tenant_id;
     const principalFingerprint =
       IdempotencyInterceptor.principalFingerprint(request);
+    // Feature 15 FR-016: a declared durable mutation also binds the key to its
+    // catalogue_operation_id. Routes without the declaration keep the exact v2
+    // digest so live rows written before this change still match.
+    const contract = this.reflector.get<DurableMutationContract | undefined>(
+      DURABLE_MUTATION_KEY,
+      context.getHandler(),
+    );
     // INV-CONC-008: one client key denotes one actor/scope/request effect.
     const requestFingerprint = idempotencyFingerprint(
       'brightpath-idempotency-request-v2',
@@ -150,6 +161,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
         body: request.body as unknown,
         query: request.query,
         params: request.params,
+        ...(contract
+          ? { catalogueOperationId: contract.catalogueOperationId }
+          : {}),
       },
     );
     const storageKey = IdempotencyInterceptor.storageKey(

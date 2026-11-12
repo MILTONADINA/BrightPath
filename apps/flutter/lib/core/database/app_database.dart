@@ -46,6 +46,7 @@ part 'app_database.g.dart';
     SyncQueueMutexes,
     TvetPlacementLogDrafts,
     TvetPlacementLogDevices,
+    FileUploadCheckpoints,
   ],
   daos: [
     AttendanceDao,
@@ -63,7 +64,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -93,6 +94,10 @@ class AppDatabase extends _$AppDatabase {
             // sequence counters (journey flag off until approved).
             await m.createTable(tvetPlacementLogDrafts);
             await m.createTable(tvetPlacementLogDevices);
+          }
+          if (from < 6) {
+            // FR-007: opaque reservation ref + acknowledged offset only.
+            await m.createTable(fileUploadCheckpoints);
           }
         },
       );

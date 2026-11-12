@@ -6,6 +6,8 @@ import { ConversationsCrudController } from './conversations-crud.controller';
 import { ConversationMessageVersionsController } from './conversation-message-versions.controller';
 import { ConversationParticipantsController } from './conversation-participants.controller';
 import { MessagesInboxQueryController } from './messages-inbox-query.controller';
+import { MessageVersionsController } from './message-versions/message-versions.controller';
+import { MessageVersionsService } from './message-versions/message-versions.service';
 import { MessagesService } from './messages.service';
 import { MessagesInboxQueryService } from './messages-inbox-query.service';
 import { MessagesConversationsService } from './messages-conversations.service';
@@ -36,6 +38,8 @@ import {
     ConversationMessageVersionsController,
     ConversationParticipantsController,
     MessagesInboxQueryController,
+    // Last: its ':messageId/versions' must not shadow 'conversations/:id'.
+    MessageVersionsController,
   ],
   providers: [
     MessagesService,
@@ -53,6 +57,7 @@ import {
     // FR-024 / OWNER-GRANT-001: the same deny-by-default grant source the
     // communication module binds; no grant source exists, so sends refuse.
     { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+    MessageVersionsService,
   ],
   exports: [MessagesService],
 })

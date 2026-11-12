@@ -17,6 +17,10 @@ const useAttendanceMock = vi.fn(() => ({
   attendanceRecords: [{ id: 'r1', date: '2025-01-01', attendance_entries: [] }],
   pagination: { total: 26, page: 1, limit: 25, hasMore: true },
   isLoading: false,
+  isPending: false,
+  // Feature 41 FR-005: a rows array was returned, so the page is proven.
+  listComplete: true,
+  refetch: vi.fn(),
   error: null,
 }));
 

@@ -72,7 +72,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AlumniDonations', () => {
-  it('INV-TRUTH-001: distinguishes a donation stats outage from zero gifts', () => { donationStatsError = new Error('offline'); const { getByTestId, queryByText } = wrap(<AlumniDonations />); expect(getByTestId('errorstate')).toBeTruthy(); expect(queryByText('Total Donations')).toBeNull(); donationStatsError = null; });
+  it('INV-TRUTH-001: distinguishes a donation stats outage from zero gifts', () => { donationStatsError = new Error('offline'); const { getAllByTestId, queryByText } = wrap(<AlumniDonations />); const summary = getAllByTestId('view-state-panel').find((p) => p.getAttribute('aria-label') === 'Donation summary'); expect(summary?.getAttribute('data-state')).toBe('error'); expect(queryByText('Total Donations')).toBeNull(); donationStatsError = null; });
   it('renders without crashing', () => {
     const { container } = wrap(<AlumniDonations />);
     expect(container).toBeTruthy();

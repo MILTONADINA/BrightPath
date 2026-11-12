@@ -157,7 +157,10 @@ describe('feature 25 acceptance (D5, server half)', () => {
     }
     const strip = (r: unknown) => {
       const e = { ...(r as { body: Body }).body.error };
+      // request_id echoes the per-request correlation id; both differ per call.
+      expect(e.request_id).toBe(e.correlation_id);
       delete e.correlation_id;
+      delete e.request_id;
       return e;
     };
     expect(strip(outOfScope)).toEqual(strip(missing));

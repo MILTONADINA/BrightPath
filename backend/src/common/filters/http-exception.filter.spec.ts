@@ -30,6 +30,24 @@ import {
 } from '../ux/ux-error-recovery.helper';
 import { isBlameFree } from '../ux/ux-plain-content.helper';
 
+const UUID_SHAPE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+/** Every key of the versioned typed error envelope, and nothing else. */
+const TYPED_ENVELOPE_KEYS = [
+  'client_transition',
+  'code',
+  'correlation_id',
+  'envelope_version',
+  'message',
+  'message_key',
+  'next_action',
+  'reconciliation',
+  'request_id',
+  'retryability',
+  'retryable',
+  'user_key',
+];
+
 describe('HttpExceptionFilter', () => {
   let filter: HttpExceptionFilter;
   let mockSentryService: Partial<SentryService>;
@@ -738,10 +756,13 @@ describe('HttpExceptionFilter', () => {
         error: Record<string, unknown>;
       };
       expect(body.success).toBe(false);
-      expect(body.error).toEqual({
+      // The typed envelope carries only the versioned contract fields; no
+      // `details` (states, versions) ever leaves.
+      expect(body.error).toMatchObject({
         code,
         message: 'This action is no longer available.',
       });
+      expect(Object.keys(body.error).sort()).toEqual(TYPED_ENVELOPE_KEYS);
       expect(JSON.stringify(body)).not.toMatch(
         /from_state|to_state|draft|superseded|states/,
       );
@@ -763,9 +784,19 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     };
     new HttpExceptionFilter().catch(exception, host);
     const body = json.mock.calls[0][0];
+    // The envelope mints a fresh per-request correlation id (no inbound
+    // header here); it must be a UUID echoed as request_id, then is pinned so
+    // two answers can be compared for byte equality.
+    const error = body.error ? { ...body.error } : body.error;
+    if (error) {
+      expect(error.correlation_id).toMatch(UUID_SHAPE);
+      expect(error.request_id).toBe(error.correlation_id);
+      error.correlation_id = 'CID';
+      error.request_id = 'CID';
+    }
     return {
       status: response.status.mock.calls[0][0] as number,
-      body: { ...body, meta: { ...body.meta, timestamp: 'T' } },
+      body: { ...body, error, meta: { ...body.meta, timestamp: 'T' } },
     };
   };
 
@@ -833,6 +864,15 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
       message: 'We could not sign you in with those details. Check them and try again.',
       user_key: 'errors.pre_auth.not_completed',
       next_action: 'SIGN_IN_AGAIN',
+      // Later envelope fields (versioned error contract).
+      client_transition: 'sign_in_again',
+      correlation_id: 'CID',
+      request_id: 'CID',
+      envelope_version: 1,
+      message_key: 'error.auth.sign_in_again',
+      reconciliation: 'replay_same_intent',
+      retryability: 'after_user_action',
+      retryable: false,
     });
     expect(JSON.stringify(unknownAccount.body)).not.toContain('amina@school.example');
     expect(isBlameFree(wrongCredential.body.error.message)).toBe(true);

@@ -10,6 +10,10 @@ import { METHOD_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { RELEASE_OPERATION_DISABLED_KEY } from '../common/decorators/release-operation-disabled.decorator';
+import { RELEASE_OPERATION_ADMITTER } from '../common/decorators/release-operation.decorator';
+import { RELEASE_EVIDENCE_READER } from '../common/guards/release-evidence-admission.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { ClinicVisitsController } from './clinic-visits.controller';
 import { ClinicalController } from './clinical.controller';
 import { ClinicalDetailController } from './clinical-detail.controller';
@@ -235,8 +239,20 @@ describe('FR-009 clinical release gate', () => {
       appModule,
     )?.[1];
     expect(firstGuard).toBe('ReleaseAdmissionGuard');
-    // The guard holds no Prisma or domain dependency of its own.
-    expect(ReleaseAdmissionGuard.length).toBe(1);
+    // The guard holds no Prisma or domain dependency of its own: besides the
+    // Reflector it takes only the two optional ADR-007 release-authority ports.
+    expect(ReleaseAdmissionGuard.length).toBe(3);
+    const injected = (
+      (Reflect.getMetadata('self:paramtypes', ReleaseAdmissionGuard) ??
+        []) as Array<{ index: number; param: unknown }>
+    )
+      .slice()
+      .sort((a, b) => a.index - b.index)
+      .map((entry) => [entry.index, entry.param]);
+    expect(injected).toEqual([
+      [1, RELEASE_EVIDENCE_READER],
+      [2, RELEASE_OPERATION_ADMITTER],
+    ]);
   });
 
   it('FR-009 clinic_visits is absent from ALLOWED_SYNC_TABLES and the upsert role map', () => {
@@ -277,23 +293,30 @@ describe('FR-009 clinical release gate', () => {
         ['nurse'],
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(touched).toEqual([]);
+    // Feature 57 FR-011: the only read is the tenant-lifecycle replay
+    // admission; no clinical (or any other domain) row is touched.
+    expect(touched).toEqual([
+      'prisma.tenant_lifecycle_transitions',
+      'prisma.tenant_lifecycle_transitions.findFirst',
+    ]);
   });
 
-  it('FR-009 POST /sync/clinic_visits is refused before any upsert', async () => {
-    const upsert = { upsert: jest.fn() };
-    const controller = new SyncController(upsert as never);
-    const req = {
-      user: { sub: 'user-nurse', tenant_id: 'tenant-1' },
-      userRoles: ['nurse'],
-    };
-    await expect(
-      controller.syncTable(req as never, 'clinic_visits', {
-        id: 'v-1',
-        diagnosis: 'x',
-      } as never),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(upsert.upsert).not.toHaveBeenCalled();
+  it('FR-009 POST /sync/clinic_visits is refused before any upsert', () => {
+    // Feature 53/57: the generic table envelope no longer writes anything; it
+    // takes no service and answers the typed disabled-operation refusal.
+    expect(SyncController.length).toBe(0);
+    const controller = new SyncController();
+    let caught: unknown;
+    try {
+      controller.refuseTableEnvelope();
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(DomainException);
+    expect((caught as DomainException).code).toBe(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+    );
+    expect((caught as DomainException).getStatus()).toBe(404);
   });
 
   it('FR-009 POST, PATCH and DELETE /sync/record/clinic_visits are refused before any write', async () => {
@@ -310,15 +333,20 @@ describe('FR-009 clinical release gate', () => {
       userRoles: ['nurse'],
     };
     const payload = { id: 'v-1', treatment: 'x' } as never;
+    // Feature 27/57: replay admission refuses an unadmitted table with the
+    // typed disabled-operation exception before any read or write.
+    const disabled = expect.objectContaining({
+      code: ErrorCode.RELEASE_OPERATION_DISABLED,
+    });
     await expect(
       controller.syncRecordCreate(req as never, 'clinic_visits', payload),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toEqual(disabled);
     await expect(
       controller.syncRecordUpdate(req as never, 'clinic_visits', 'v-1', payload),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toEqual(disabled);
     await expect(
       controller.syncRecordDelete(req as never, 'clinic_visits', 'v-1'),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toEqual(disabled);
     expect(upsert.upsert).not.toHaveBeenCalled();
     expect(deleteAuthz.assertCanDelete).not.toHaveBeenCalled();
     expect(helper.softDeleteSafe).not.toHaveBeenCalled();

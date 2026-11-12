@@ -97,7 +97,9 @@ describe('applySubscriptionCoverage', () => {
       tenant_id: 't1',
       invoice_id: 'inv-1',
       status: 'completed',
-      OR: [{ currency: 'USD' }, { currency: null }],
+      // FR-009: only payments recorded in the invoice unit cover it; a
+      // NULL-currency payment is never assumed to be USD.
+      currency: 'USD',
     });
   });
 

@@ -34,13 +34,17 @@ import { filesUseCaller } from './usage/files-usage.controller';
 import { DurableProcessReadEnvelopeDto } from './usage/dto/files-use-read.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  DurableProcessAdmissionGuard as Admission,
+  DurableProcessOperation as Op,
+} from '../common/durable-process/durable-process-admission.guard';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('files')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(Admission, SupabaseGuard, RolesGuard)
 export class FilesManagementController {
   constructor(
     private readonly filesService: FilesService,
@@ -61,6 +65,7 @@ export class FilesManagementController {
    * only a pre-filter for RolesGuard; authority is `file.read` on the record.
    */
   @Get(':id')
+  @Op('file.read')
   @UseGuards(FilesUseProfileGuard)
   @FilesUseOperationGate('read')
   @ApiSyncReplayIdentity()
@@ -109,6 +114,7 @@ export class FilesManagementController {
   // ──────────────────────────────────────────────
 
   @Delete(':id')
+  @Op('file.legacy.delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({

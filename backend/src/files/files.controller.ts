@@ -30,19 +30,24 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { refuseLegacyFileRoute } from './lifecycle/file-lifecycle-admission';
 import { FILE_LIFECYCLE_OPERATIONS } from './lifecycle/file-lifecycle-policy';
+import {
+  DurableProcessAdmissionGuard as Admission,
+  DurableProcessOperation as Op,
+} from '../common/durable-process/durable-process-admission.guard';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('files')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(Admission, SupabaseGuard, RolesGuard)
 export class FilesController {
   // ──────────────────────────────────────────────
   // POST /api/v1/files/upload-url
   // ──────────────────────────────────────────────
 
   @Post('upload-url')
+  @Op('file.legacy.upload-url')
   @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.OK)
   @Roles(
@@ -89,6 +94,7 @@ export class FilesController {
   // ──────────────────────────────────────────────
 
   @Post('confirm')
+  @Op('file.legacy.confirm')
   @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.CREATED)
   @Roles(

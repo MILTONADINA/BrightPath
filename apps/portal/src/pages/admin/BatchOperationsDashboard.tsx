@@ -94,7 +94,7 @@ export default function BatchOperationsDashboard() {
                   const progress = op.total_records ? ((op.processed_records || 0) / op.total_records) * 100 : 0;
                   return (
                     <TableRow key={op.id}>
-                      <TableCell>{format(new Date(op.created_at), "MMM d, h:mm a")}</TableCell>
+                      <TableCell>{op.created_at ? format(new Date(op.created_at), "MMM d, h:mm a") : "—"}</TableCell>
                       <TableCell sx={{ fontWeight: 500 }}>{op.operation_type}</TableCell>
                       <TableCell>{op.entity_type}</TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>

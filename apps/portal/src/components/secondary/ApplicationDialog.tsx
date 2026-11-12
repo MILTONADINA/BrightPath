@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { Student } from '@/types/models';
+import type { Student } from '@/lib/api/students';
 import { COUNTRY_OPTIONS, type ApplicationFormData } from './ApplicationDialog.types';
 
 interface ApplicationDialogProps {
@@ -32,7 +32,8 @@ interface ApplicationDialogProps {
   onFormChange: (data: ApplicationFormData) => void;
   onSubmit: () => void;
   isPending: boolean;
-  students: Student[];
+  /** Wire student rows from useStudents (snake_case); only the name fields are read. */
+  students: Array<Pick<Student, 'id' | 'first_name' | 'last_name'>>;
   studentsLoading: boolean;
   studentsError?: unknown;
   onRetryStudents?: () => void;
@@ -84,7 +85,7 @@ const ApplicationDialog: React.FC<ApplicationDialogProps> = ({
                 ) : (
                   students.map((student) => (
                     <SelectItem key={student.id} value={student.id}>
-                      {student.firstName} {student.lastName}
+                      {student.first_name} {student.last_name}
                     </SelectItem>
                   ))
                 )}

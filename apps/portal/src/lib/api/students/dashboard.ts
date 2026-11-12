@@ -55,6 +55,8 @@ export interface StudentPayment {
   payment_date?: string;
   payment_method?: string;
   reference_number?: string;
+  /** Raw payments column; nested invoice payments carry only this field. */
+  payment_reference?: string | null;
   status?: string;
   paid_at?: string;
   created_at?: string;

@@ -48,20 +48,17 @@ export async function fetchCountries(): Promise<CountryPreset[]> {
   return data;
 }
 
-export interface CountryPresetWithGateways {
-  id: string;
-  name: string;
-  payment_gateways?: Array<{
-    provider: string;
-    name: string;
-    is_active: boolean;
-    config?: unknown;
-  }>;
+/**
+ * GET /organization/country-preset returns only the caller tenant's preset id
+ * (OrganizationConfigService.getCountryPreset); it carries no gateway list.
+ */
+export interface TenantCountryPresetRef {
+  country_preset_id: string | null;
 }
 
-export async function fetchTenantCountryPreset(): Promise<CountryPresetWithGateways | null> {
+export async function fetchTenantCountryPreset(): Promise<TenantCountryPresetRef | null> {
   try {
-    const { data } = await backendApi.get<CountryPresetWithGateways | null>(
+    const { data } = await backendApi.get<TenantCountryPresetRef | null>(
       '/organization/country-preset'
     );
     return data;

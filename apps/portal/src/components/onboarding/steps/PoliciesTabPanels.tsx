@@ -12,11 +12,18 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Box } from "@mui/material";
 
+/** FR-005: an empty minutes field stays undefined (no rule), never NaN or a default. */
+const optionalMinutes = (value: unknown): number | undefined =>
+  value === "" || value === null || value === undefined ? undefined : Number(value);
+
+const NO_DEFAULT_HELP =
+  "Leave empty for no rule: no grace interval or late state is applied. Tertiary late policy is set per session policy.";
+
 interface PoliciesForm {
   gradingSystems: ("percentage" | "letter" | "points")[];
   passingGrade: number;
-  attendanceGracePeriod: number;
-  lateArrivalThreshold: number;
+  attendanceGracePeriod: number | undefined;
+  lateArrivalThreshold: number | undefined;
   feeReminderDays: number[];
   notifyParentsGrades: boolean;
   notifyParentsAttendance: boolean;
@@ -100,13 +107,13 @@ export function AttendanceTabPanel({ form }: TabPanelProps) {
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="attendanceGracePeriod">Grace Period (minutes)</Label>
-          <Input id="attendanceGracePeriod" type="number" min="0" max="60" {...register("attendanceGracePeriod", { valueAsNumber: true })} />
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Time allowed before marking attendance as late</Box>
+          <Input id="attendanceGracePeriod" type="number" min="0" max="60" {...register("attendanceGracePeriod", { setValueAs: optionalMinutes })} />
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Time allowed before marking attendance as late. {NO_DEFAULT_HELP}</Box>
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="lateArrivalThreshold">Late Arrival Threshold (minutes)</Label>
-          <Input id="lateArrivalThreshold" type="number" min="0" max="60" {...register("lateArrivalThreshold", { valueAsNumber: true })} />
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>After this time, student is marked absent instead of late</Box>
+          <Input id="lateArrivalThreshold" type="number" min="0" max="60" {...register("lateArrivalThreshold", { setValueAs: optionalMinutes })} />
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>After this time, student is marked absent instead of late. {NO_DEFAULT_HELP}</Box>
         </Box>
       </CardContent>
     </Card>

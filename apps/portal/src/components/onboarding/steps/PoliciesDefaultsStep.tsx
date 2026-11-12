@@ -24,8 +24,10 @@ import {
 const policiesSchema = z.object({
   gradingSystems: z.array(z.enum(["percentage", "letter", "points"])).min(1, "Select at least one grading system"),
   passingGrade: z.number().min(0).max(100),
-  attendanceGracePeriod: z.number().min(0).max(60),
-  lateArrivalThreshold: z.number().min(0).max(60),
+  // FR-005 / US-86.4: no grace or late default exists; an empty field means
+  // no grace interval or late state. Tertiary late policy is per session policy.
+  attendanceGracePeriod: z.number().min(0).max(60).optional(),
+  lateArrivalThreshold: z.number().min(0).max(60).optional(),
   feeReminderDays: z.array(z.number()),
   notifyParentsGrades: z.boolean(),
   notifyParentsAttendance: z.boolean(),
@@ -43,8 +45,8 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
     defaultValues: {
       gradingSystems: ["percentage"],
       passingGrade: 50,
-      attendanceGracePeriod: 10,
-      lateArrivalThreshold: 15,
+      attendanceGracePeriod: undefined,
+      lateArrivalThreshold: undefined,
       feeReminderDays: [7, 3, 1],
       notifyParentsGrades: true,
       notifyParentsAttendance: true,

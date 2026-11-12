@@ -98,7 +98,8 @@ export class InstitutionModelKeysetQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(MAX_PAGE)
+  // FR-015 (feature 79): a literal bound the DTO inventory can read; equals MAX_PAGE.
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({ description: 'Return versions below this version_no.', minimum: 1 })

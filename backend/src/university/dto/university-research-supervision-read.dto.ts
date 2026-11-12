@@ -44,7 +44,8 @@ export class UniversityResearchSupervisionAssignedQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(SUPERVISION_ASSIGNED_PAGE_MAX)
+  // FR-015 (feature 79): a literal bound the DTO inventory can read; equals SUPERVISION_ASSIGNED_PAGE_MAX.
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({

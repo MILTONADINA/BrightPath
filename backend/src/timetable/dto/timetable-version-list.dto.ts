@@ -41,7 +41,8 @@ export class TimetableVersionListPageQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(TIMETABLE_VERSION_LIST_MAX_LIMIT)
+  // FR-015 (feature 79): a literal bound the DTO inventory can read; equals TIMETABLE_VERSION_LIST_MAX_LIMIT.
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({

@@ -790,3 +790,53 @@ describe('BP-BLUEPRINT-0655-001', () => {
     expect(prisma.assignment_result_reads.createMany).not.toHaveBeenCalled();
   });
 });
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
+  const modelSubmission = {
+    id: 'sub-m',
+    tenant_id: 't1',
+    status: 'submitted',
+    updated_at: new Date('2026-11-01T00:00:00.000Z'),
+    submission_text: 'work',
+    submission_notes: null,
+    lms_assignments: {
+      created_by: 'teacher-1',
+      class_id: 'c1',
+      subject_id: 's1',
+      max_score: null,
+      anchor_kind: 'class_subject',
+    },
+  };
+
+  it('US-65.5 / FR-005: a score, grader or penalty cannot be written onto the submission of a versioned assignment', async () => {
+    const prisma: any = {
+      assignment_submissions: {
+        findFirst: jest.fn().mockResolvedValue(modelSubmission),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      },
+    };
+    const service = new AssignmentSubmissionsService(prisma);
+    // "Penalized" score and a plain grade are refused the same way, before any write.
+    for (const dto of [{ score: 72, feedback: 'late: -10%' }, { score: 80 }]) {
+      const error = await service
+        .grade('sub-m', 't1', dto as never, 'teacher-1', ['teacher'])
+        .catch((e) => e);
+      expect(error).toMatchObject({
+        code: 'SUBMISSION_RESULT_COLUMNS_FORBIDDEN',
+      });
+      expect(error.getStatus()).toBe(400);
+    }
+    await expect(
+      service.returnToStudent(
+        'sub-m',
+        't1',
+        { feedback: 'redo' } as never,
+        'teacher-1',
+        ['teacher'],
+      ),
+    ).rejects.toMatchObject({ code: 'SUBMISSION_RESULT_COLUMNS_FORBIDDEN' });
+    expect(prisma.assignment_submissions.update).not.toHaveBeenCalled();
+    expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
+  });
+});

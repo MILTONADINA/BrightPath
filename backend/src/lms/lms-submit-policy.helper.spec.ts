@@ -10,6 +10,8 @@ import {
   legacyLatenessProjection,
 } from './lms-submit-policy.helper';
 import { classifyLateness } from '../assignments/journey/lms-assignment-lateness.policy';
+import { assertLmsSubmitAllowed } from './lms-submit-policy.helper';
+import { scenario0639 } from './lms-assignment-model-anchor-scenarios.spec-helper';
 
 /**
  * Locks the four submit-time rules the /lms path previously skipped, plus the
@@ -72,6 +74,7 @@ describe('assertLmsSubmitAllowed', () => {
         due_date: true,
         is_published: true,
         allow_late_submission: true,
+        anchor_kind: true,
       },
     });
   });
@@ -296,5 +299,67 @@ describe('BP-BLUEPRINT-0656-001', () => {
     expect(policy).not.toHaveProperty('penalty');
     const select = prisma.lms_assignments.findFirst.mock.calls[0][0].select;
     expect(select).not.toHaveProperty('late_penalty_percent');
+  });
+});
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
+  it('FR-005 / US-65.5: the legacy mutable-column policy (late status, late_penalty_percent) never serves a versioned assignment', async () => {
+    const prisma: any = {
+      lms_assignments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'a1',
+          class_id: 'c1',
+          course_id: null,
+          course_offering_id: null,
+          due_date: new Date('2026-01-01T00:00:00Z'),
+          is_published: true,
+          allow_late_submission: true,
+          anchor_kind: 'class_subject',
+        }),
+      },
+      student_enrollments: { findFirst: jest.fn() },
+    };
+    await expect(
+      assertLmsSubmitAllowed(prisma as PrismaService, {
+        assignmentId: 'a1',
+        tenantId: 't1',
+        studentId: 'stud1',
+        now: new Date('2026-06-01T00:00:00Z'),
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // Lateness for a versioned assignment is a fact bound to its receipt; see lms-attempt-model.service.spec.ts.
+    expect(prisma.student_enrollments.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score', async () => {
+    // The legacy submit policy, which marks a row 'late' for a mutable late_penalty_percent,
+    // never serves a versioned assignment 40 minutes past its due instant.
+    const prisma: any = {
+      lms_assignments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'asg-1',
+          class_id: 'cl1',
+          course_id: null,
+          course_offering_id: null,
+          due_date: new Date('2026-11-20T11:00:00Z'),
+          is_published: true,
+          allow_late_submission: true,
+          anchor_kind: 'class_subject',
+        }),
+      },
+      student_enrollments: { findFirst: jest.fn() },
+    };
+    await expect(
+      assertLmsSubmitAllowed(prisma as PrismaService, {
+        assignmentId: 'asg-1',
+        tenantId: 'tenant-1',
+        studentId: 'stu-1',
+        now: new Date('2026-11-20T11:40:00Z'),
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // The versioned path keeps lateness as a fact and a penalty as a separate record.
+    await scenario0639();
   });
 });

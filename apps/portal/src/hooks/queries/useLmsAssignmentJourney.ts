@@ -1,6 +1,7 @@
 /**
  * Feature 64 (LMS assignment journey) staff hooks: publish, delivery state, versioned
- * results, extensions and typed lateness review (US-64.1, US-64.3, US-64.4).
+ * results and typed lateness review (US-64.1, US-64.3, US-64.4). Extensions are feature 65's
+ * POST /lms/assignments/:id/extensions (lib/api/lmsAssignmentModel.ts).
  *
  * Every call goes through the NestJS backend via `backendApi`; nothing touches Supabase.
  * Every mutation sends an `Idempotency-Key` header AND a body `intent_id` with the same
@@ -57,8 +58,6 @@ export interface JourneyResultVersion {
   readAt?: string | null;
   createdAt: string;
 }
-export interface JourneyExtensionRequest { intent_id: string; studentRef: string; dueInstant: string; reasonCode: string; }
-export interface JourneyExtension { extensionId: string; version: number; dueAt: string; }
 export type JourneyReviewOutcome = 'ACCEPT' | 'ACCEPT_WITH_EXTENSION' | 'APPLY_POLICY' | 'REFER';
 export interface JourneyLatenessReviewRequest {
   intent_id: string;
@@ -274,18 +273,7 @@ export function useAssignmentResultHistory(attemptId: string | null, enabled = t
   });
 }
 
-// ---- US-64.4 hooks (staff): extension fact + typed lateness review ----
-
-export function useGrantAssignmentExtension(assignmentId: string) {
-  return useMutation({
-    retry: false,
-    mutationFn: (input: JourneyExtensionRequest) =>
-      journeyPost<JourneyExtensionRequest, JourneyExtension>(
-        `/assignments/${encodeURIComponent(assignmentId)}/extensions`,
-        input,
-      ),
-  });
-}
+// ---- US-64.4 hooks (staff): typed lateness review (extensions: feature 65 policy versions) ----
 
 export function useReviewAssignmentLateness(attemptId: string) {
   return useMutation({

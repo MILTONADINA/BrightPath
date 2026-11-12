@@ -1,5 +1,6 @@
--- BPB-LMS-ASSIGNMENT-JOURNEY (feature 64): versioned publication, attempts, lateness facts
--- and results. Additive only (expand step): legacy lms_assignments / assignment_submissions
+-- BPB-LMS-ASSIGNMENT-JOURNEY (feature 64): versioned publication, lateness review facts
+-- and results over feature 65's lms_assignment_attempts. Additive only (expand step):
+-- legacy lms_assignments / assignment_submissions
 -- columns are left untouched and read-only until a later contract step.
 -- Every table carries tenant_id and the school-leaf organization_id with a composite
 -- same-scope foreign key. RLS is on with a deny-direct policy; only service_role reads/writes.
@@ -76,39 +77,14 @@ CREATE TABLE IF NOT EXISTS public.assignment_deliveries (
   CONSTRAINT assignment_deliveries_effect_key UNIQUE (tenant_id, idempotency_key)
 );
 
-CREATE TABLE IF NOT EXISTS public.assignment_attempts (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id uuid NOT NULL,
-  assignment_id uuid NOT NULL,
-  version_id uuid NOT NULL,
-  student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE RESTRICT,
-  attempt_no integer NOT NULL CHECK (attempt_no >= 1),
-  intent_id uuid NOT NULL,
-  idempotency_key text NOT NULL CHECK (char_length(idempotency_key) BETWEEN 8 AND 128),
-  effect_digest text NOT NULL CHECK (effect_digest ~ '^[0-9a-f]{64}$'),
-  state text NOT NULL CHECK (state IN ('COMMITTED', 'REJECTED', 'PENDING', 'CONFLICTED', 'INDETERMINATE')),
-  text_body text,
-  link_url text,
-  receipt_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT assignment_attempts_version_fk FOREIGN KEY (version_id, tenant_id, organization_id)
-    REFERENCES public.assignment_versions (id, tenant_id, organization_id) ON DELETE RESTRICT,
-  CONSTRAINT assignment_attempts_no_key UNIQUE (assignment_id, student_id, attempt_no),
-  CONSTRAINT assignment_attempts_intent_key UNIQUE (tenant_id, intent_id),
-  CONSTRAINT assignment_attempts_scope_key UNIQUE (id, tenant_id, organization_id)
-);
-
-CREATE TABLE IF NOT EXISTS public.assignment_attempt_files (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id uuid NOT NULL,
-  attempt_id uuid NOT NULL,
-  file_id uuid NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT assignment_attempt_files_attempt_fk FOREIGN KEY (attempt_id, tenant_id, organization_id)
-    REFERENCES public.assignment_attempts (id, tenant_id, organization_id) ON DELETE RESTRICT,
-  CONSTRAINT assignment_attempt_files_key UNIQUE (attempt_id, file_id)
-);
+-- Attempts are owned by feature 65 (DC-1: public.lms_assignment_attempts, created by
+-- 20261110173200_lms_assignment_model.sql). The journey's review facts and results reference
+-- that one attempt table with tenant + school leaf; an attempt whose assignment has no leaf
+-- school (organization_id NULL) can never carry a journey child row.
+ALTER TABLE public.lms_assignment_attempts
+  DROP CONSTRAINT IF EXISTS lms_attempts_leaf_scope_key;
+ALTER TABLE public.lms_assignment_attempts
+  ADD CONSTRAINT lms_attempts_leaf_scope_key UNIQUE (id, tenant_id, organization_id);
 
 CREATE TABLE IF NOT EXISTS public.assignment_extensions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -146,7 +122,7 @@ CREATE TABLE IF NOT EXISTS public.assignment_lateness_facts (
   decided_by uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT assignment_lateness_attempt_fk FOREIGN KEY (attempt_id, tenant_id, organization_id)
-    REFERENCES public.assignment_attempts (id, tenant_id, organization_id) ON DELETE RESTRICT,
+    REFERENCES public.lms_assignment_attempts (id, tenant_id, organization_id) ON DELETE RESTRICT,
   CONSTRAINT assignment_lateness_version_key UNIQUE (attempt_id, fact_version)
 );
 
@@ -167,7 +143,7 @@ CREATE TABLE IF NOT EXISTS public.assignment_results (
   delivery_updated_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT assignment_results_attempt_fk FOREIGN KEY (attempt_id, tenant_id, organization_id)
-    REFERENCES public.assignment_attempts (id, tenant_id, organization_id) ON DELETE RESTRICT,
+    REFERENCES public.lms_assignment_attempts (id, tenant_id, organization_id) ON DELETE RESTRICT,
   CONSTRAINT assignment_results_version_key UNIQUE (attempt_id, result_version),
   CONSTRAINT assignment_results_intent_key UNIQUE (tenant_id, intent_id),
   CONSTRAINT assignment_results_scope_key UNIQUE (id, tenant_id, organization_id)
@@ -189,8 +165,6 @@ ALTER TABLE public.assignment_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assignment_publications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assignment_audience_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assignment_deliveries ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.assignment_attempts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.assignment_attempt_files ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assignment_extensions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assignment_lateness_facts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assignment_results ENABLE ROW LEVEL SECURITY;
@@ -208,12 +182,6 @@ CREATE POLICY assignment_audience_members_deny_direct ON public.assignment_audie
 DROP POLICY IF EXISTS assignment_deliveries_deny_direct ON public.assignment_deliveries;
 CREATE POLICY assignment_deliveries_deny_direct ON public.assignment_deliveries
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS assignment_attempts_deny_direct ON public.assignment_attempts;
-CREATE POLICY assignment_attempts_deny_direct ON public.assignment_attempts
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS assignment_attempt_files_deny_direct ON public.assignment_attempt_files;
-CREATE POLICY assignment_attempt_files_deny_direct ON public.assignment_attempt_files
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 DROP POLICY IF EXISTS assignment_extensions_deny_direct ON public.assignment_extensions;
 CREATE POLICY assignment_extensions_deny_direct ON public.assignment_extensions
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
@@ -229,16 +197,14 @@ CREATE POLICY assignment_result_reads_deny_direct ON public.assignment_result_re
 
 REVOKE ALL ON public.assignment_versions, public.assignment_publications,
   public.assignment_audience_members, public.assignment_deliveries,
-  public.assignment_attempts, public.assignment_attempt_files,
   public.assignment_extensions, public.assignment_lateness_facts,
   public.assignment_results, public.assignment_result_reads
   FROM anon, authenticated, service_role;
 
--- Immutable-by-grant: versions, publications, audience, attempts, files, extensions and
+-- Immutable-by-grant: versions, publications, audience, extensions and
 -- lateness facts are append-only. Deliveries and results carry one mutable state column each.
 GRANT SELECT, INSERT ON public.assignment_versions, public.assignment_publications,
-  public.assignment_audience_members, public.assignment_attempts,
-  public.assignment_attempt_files, public.assignment_extensions,
+  public.assignment_audience_members, public.assignment_extensions,
   public.assignment_lateness_facts, public.assignment_result_reads TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.assignment_deliveries, public.assignment_results TO service_role;
 

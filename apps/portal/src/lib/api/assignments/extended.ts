@@ -27,13 +27,13 @@ import {
   fetchStudentSubmissions,
   gradeSubmission,
   returnSubmission,
-  submitAssignment,
   uploadAssignmentFile,
   uploadSubmissionFile,
   deleteAssignmentFile,
   deleteSubmissionFile,
   normalizeAssignment,
 } from './core';
+import { submitAssignment } from './lms-submit-helper';
 
 // ============================================================================
 // EXTENDED FUNCTIONS FOR useAssignments HOOK

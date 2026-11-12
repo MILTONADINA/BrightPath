@@ -21,13 +21,12 @@ import type { JourneyGraderAttempt } from '@/hooks/queries/useLmsAssignmentJourn
 import { FileStateChip, JourneyStatusChip, LatenessChip } from './JourneyChips';
 import { type JourneyLabel, labelFor } from './journeyLabels';
 
-/** FR-006 attempt outcomes; only COMMITTED reads as submitted. */
+/** Feature 65 attempt states shown to graders (drafts are learner-private); only 'submitted' reads as submitted. */
 const OUTCOME_LABELS: Record<string, JourneyLabel> = {
-  COMMITTED: { label: 'Submitted', tone: 'success', icon: 'check', description: 'The server committed this attempt.' },
-  REJECTED: { label: 'Rejected', tone: 'error', icon: 'block', description: 'The server refused this attempt.' },
-  PENDING: { label: 'Pending', tone: 'info', icon: 'pending', description: 'The attempt has not committed yet. It is not submitted.' },
-  CONFLICTED: { label: 'Conflicted', tone: 'warning', icon: 'error', description: 'The attempt conflicted with another. It is not submitted.' },
-  INDETERMINATE: { label: 'Outcome unknown', tone: 'warning', icon: 'help', description: 'The commit outcome is not known yet. It is not submitted.' },
+  submitted: { label: 'Submitted', tone: 'success', icon: 'check', description: 'The current submitted attempt, with its receipt.' },
+  withdrawn: { label: 'Withdrawn', tone: 'warning', icon: 'block', description: 'The learner withdrew this attempt with a reason. It is not submitted.' },
+  superseded: { label: 'Superseded', tone: 'info', icon: 'pending', description: 'A later attempt replaced this one. Its receipt is kept.' },
+  corrected: { label: 'Corrected', tone: 'info', icon: 'help', description: 'This attempt was corrected by a versioned transition.' },
 };
 
 export function learnerLabel(row: JourneyGraderAttempt): string {
@@ -72,7 +71,7 @@ export function GraderAttemptTable({ rows, onMark, onHistory, onLateness, onExte
               <TableCell>
                 <JourneyStatusChip label={labelFor(OUTCOME_LABELS, row.outcome)} prefix="Outcome" />
               </TableCell>
-              <TableCell>{new Date(row.receiptAt).toLocaleString()}</TableCell>
+              <TableCell>{row.receiptAt ? new Date(row.receiptAt).toLocaleString() : '—'}</TableCell>
               <TableCell><LatenessChip lateness={row.lateness} /></TableCell>
               <TableCell>
                 <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>

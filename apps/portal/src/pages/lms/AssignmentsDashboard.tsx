@@ -3,10 +3,13 @@
  * Lists assignments with a class filter; "Publish" opens a confirmation showing the due
  * time in school-local time and, once committed, the server-derived audience count. The
  * delivery panel shows per-recipient state for a publication made here. Online-only (LB-18).
+ * Feature 65: "New assignment" opens the AssignmentAuthoringForm (draft -> publish with an
+ * immutable policy version); the backend decides every create/publish (deny-by-default).
  */
 import { useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Paper from '@mui/material/Paper';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
@@ -21,10 +24,14 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import PublishIcon from '@mui/icons-material/Publish';
+import AddIcon from '@mui/icons-material/Add';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTeacherAssignments } from '@/hooks/useAssignments';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { useCapabilities } from '@/hooks/useCapabilities';
+import { AssignmentAuthoringForm } from '@/components/lms/assignment-model/AssignmentAuthoringForm';
+import { TOUCH_TARGET_SX } from '@/components/lms/assignment-model/LmsModelStates';
 import type { JourneyPublication } from '@/hooks/queries/useLmsAssignmentJourney';
 import { PublishConfirmDialog, type PublishTarget } from '@/components/lms/assignment-journey/PublishConfirmDialog';
 import { DeliveryStatusPanel } from '@/components/lms/assignment-journey/DeliveryStatusPanel';
@@ -64,6 +71,9 @@ export default function AssignmentsDashboard() {
   const [target, setTarget] = useState<PublishTarget | null>(null);
   const [published, setPublished] = useState<Record<string, JourneyPublication>>({});
   const [panelFor, setPanelFor] = useState<string | null>(null);
+  const [authoring, setAuthoring] = useState(false);
+  // Presentation only: the backend decides create/publish with role + exact-capability checks.
+  const canAuthor = useCapabilities().canAccessRoute('/teacher/assignments');
 
   const assignments = useMemo(() => (data ?? []) as Assignment[], [data]);
   const classes = useMemo(() => {
@@ -96,6 +106,19 @@ export default function AssignmentsDashboard() {
       <PageHeader title="Assignments" description="Publish assignments to your classes and follow delivery" />
 
       {!online && <JourneyOfflineNotice />}
+
+      {canAuthor && !authoring && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button variant="contained" startIcon={<AddIcon />} disabled={!online} onClick={() => setAuthoring(true)} sx={TOUCH_TARGET_SX}>
+            New assignment
+          </Button>
+        </Box>
+      )}
+      {authoring && (
+        <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
+          <AssignmentAuthoringForm onCancel={() => setAuthoring(false)} />
+        </Paper>
+      )}
 
       <Card variant="outlined">
         <CardHeader

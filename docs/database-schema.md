@@ -367,3 +367,19 @@ supabase/migrations/
 
 **Last Updated:** January 19, 2025  
 **Schema Version:** 2.0
+
+## LMS assignment model (feature 65)
+
+Migration `20261110173200_lms_assignment_model.sql`. `lms_assignments` gains `organization_id`
+(leaf school), `anchor_kind` (`legacy` | `course_offering` | `class_subject`) with an
+exactly-one-anchor CHECK and a same-school trigger, `creator_assignment_version`,
+`assignment_version`, `policy_version`, `lifecycle_state` and `submission_format`. Legacy rows
+keep `anchor_kind = 'legacy'` until repaired; `is_published`, `allow_late_submission` and
+`late_penalty_percent` are no longer read or written on the enabled path.
+
+New tables (all `tenant_id`, RLS on with a deny-direct policy, school copied from the assignment
+by trigger, append-only except the attempt state projection):
+`lms_assignment_policy_versions`, `lms_assignment_transitions`, `lms_assignment_attempts`,
+`lms_attempt_versions` (exactly-one-payload CHECK), `lms_submission_receipts`,
+`lms_lateness_facts` (no penalty column) and `lms_lateness_consequences`.
+

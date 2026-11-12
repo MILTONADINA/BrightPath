@@ -9,6 +9,7 @@ import {
 } from '../lms-assignment-journey.helper';
 import type { LmsJourneyResultAction } from '../dto/lms-assignment-journey.dto';
 import { resolveEffectiveAssessmentPolicy } from './lms-assignment-lateness.policy';
+import { GRADER_VISIBLE_ATTEMPT_STATES } from './lms-assignment-attempt.helper';
 import { journeyAuditInTx } from './lms-assignment-journey-audit.helper';
 import {
   type JourneyDeliveryState,
@@ -20,25 +21,32 @@ export const LEARNER_VISIBLE_RESULT_STATES: readonly string[] = ['RETURNED', 'PU
 
 export interface ScopedAttempt {
   scope: JourneyAssignmentScope;
-  attempt: { id: string; version_id: string; student_id: string; organization_id: string };
+  attempt: { id: string; student_id: string; organization_id: string; policy_version: number };
 }
 
 /**
- * Attempt plus its assignment scope; an attempt in another tenant or leaf, or one whose
- * assignment moved leaf, answers the same 404 (FR-008: no existence leak).
+ * A feature 65 attempt (DC-1: lms_assignment_attempts) plus its assignment scope. A draft, an
+ * attempt in another tenant or leaf, or one whose assignment moved leaf answers the same 404
+ * (FR-008: no existence leak).
  */
 export async function resolveScopedAttempt(
   prisma: PrismaService,
   tenantId: string,
   attemptId: string,
 ): Promise<ScopedAttempt> {
-  const attempt = await prisma.assignment_attempts.findFirst({
-    where: { id: attemptId, tenant_id: tenantId },
-    select: { id: true, assignment_id: true, version_id: true, student_id: true, organization_id: true },
+  const row = await prisma.lms_assignment_attempts.findFirst({
+    where: { id: attemptId, tenant_id: tenantId, state: { in: [...GRADER_VISIBLE_ATTEMPT_STATES] } },
+    select: { id: true, assignment_id: true, student_id: true, organization_id: true, policy_version: true },
   });
-  if (!attempt) throw journeyNotFound();
-  const scope = await resolveJourneyAssignment(prisma, tenantId, attempt.assignment_id);
-  if (scope.organizationId !== attempt.organization_id) throw journeyNotFound();
+  if (!row?.organization_id) throw journeyNotFound();
+  const scope = await resolveJourneyAssignment(prisma, tenantId, row.assignment_id);
+  if (scope.organizationId !== row.organization_id) throw journeyNotFound();
+  const attempt = {
+    id: row.id,
+    student_id: row.student_id,
+    organization_id: row.organization_id,
+    policy_version: row.policy_version,
+  };
   return { scope, attempt };
 }
 
@@ -63,7 +71,7 @@ export function resultStateFor(
   return action === 'RETURN' ? 'RETURNED' : 'PUBLISHED';
 }
 
-/** FR-009: exact decimal bounded by the attempt's assignment version maximum. */
+/** FR-009: exact decimal bounded by the maximum of the attempt's policy version. */
 export function boundedScore(raw: string, maxScore: Prisma.Decimal): Prisma.Decimal {
   const score = new Prisma.Decimal(raw);
   if (score.isNegative() || score.gt(maxScore)) {

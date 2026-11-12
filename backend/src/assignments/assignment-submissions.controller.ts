@@ -17,21 +17,22 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_GRADER_ROLES } from './assignment-route-roles';
 import { requestActorId, requestTenantId } from '../common/request-identity';
 import { LMS_JOURNEY_OPERATION } from './journey/lms-assignment-journey.operations';
-import { idempotencyHeader, replayAware } from './journey/lms-assignment-journey-http.helper';
-import { LmsLegacyCutoverRoute } from './journey/legacy/lms-assignment-legacy-route.decorator';
+import { replayAware } from './journey/lms-assignment-journey-http.helper';
+import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './journey/lms-assignment-journey-admission.guard';
+import { CreateSubmissionDto } from './dto/create-submission.dto';
 import {
-  LmsAssignmentJourneyLegacyAttemptResponseDto as AttemptOut,
   LmsAssignmentJourneyLegacyGradeDto,
   LmsAssignmentJourneyLegacyResultResponseDto as ResultOut,
   LmsAssignmentJourneyLegacyReturnDto,
-  LmsAssignmentJourneyLegacySubmitDto,
 } from './journey/legacy/lms-assignment-legacy.dto';
 
 /**
  * Submission endpoints for assignment_submissions — shares the @Controller('assignments')
- * prefix with AssignmentsAdminController. Feature 64 cutover: submit, grade and return are
- * denied by LmsJourneyAdmissionGuard until a release profile admits them, and then delegate to
- * the one attempt/result service (FR-006, FR-009). New effects answer 201, replays 200.
+ * prefix with AssignmentsAdminController. Submit, grade and return are deprecated and denied
+ * by LmsJourneyAdmissionGuard until a release profile admits them. Submit keeps the legacy
+ * single-row path for legacy-anchored assignments only (feature 65 fence); the attempt
+ * contract is POST /lms/assignments/:id/submit (DC-1). Grade and return delegate to the one
+ * result service (FR-009). New effects answer 201, replays 200.
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -44,25 +45,21 @@ export class AssignmentSubmissionsController {
 
   @Post(':id/submit')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
-  @LmsLegacyCutoverRoute({
-    operation: LMS_JOURNEY_OPERATION.SUBMIT_ATTEMPT,
-    summary: 'Student submits work (delegates to the one attempt service)',
-    replacement: 'POST /assignments/:id/attempts',
-    idempotent: true,
+  @UseGuards(LmsJourneyAdmissionGuard)
+  @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.SUBMIT_ATTEMPT)
+  @ApiOperation({
+    summary: 'Student submits work (legacy-anchored assignments only)',
+    deprecated: true,
+    description: 'Deprecated; use POST /lms/assignments/:id/submit. Denied unless the release profile admits it.',
   })
-  @ApiResponse({ status: 201, description: 'Attempt outcome', type: AttemptOut })
-  @ApiResponse({ status: 200, description: 'Replay of the same intent', type: AttemptOut })
-  @ApiResponse({ status: 409, description: 'ATTEMPT_CONFLICTED or INTENT_REUSED' })
-  @ApiResponse({ status: 422, description: 'ATTEMPT_REJECTED' })
-  async submit(
+  @ApiResponse({ status: 201, description: 'Submission created or updated' })
+  @ApiResponse({ status: 404, description: 'Not found or RELEASE.OPERATION.DISABLED' })
+  submit(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsAssignmentJourneyLegacySubmitDto,
+    @Body() dto: CreateSubmissionDto,
     @Req() req: AuthenticatedRequest,
-    @Res({ passthrough: true }) res: Response,
   ) {
-    const tenantId = requestTenantId(req);
-    const key = idempotencyHeader(req.headers ?? {});
-    return replayAware(res, await this.submissions.create(id, tenantId, dto, requestActorId(req), key));
+    return this.submissions.create(id, requestTenantId(req), dto, requestActorId(req));
   }
 
   @Patch(':id/draft')
@@ -92,11 +89,9 @@ export class AssignmentSubmissionsController {
 
   @Post('submissions/:id/grade')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
-  @LmsLegacyCutoverRoute({
-    operation: LMS_JOURNEY_OPERATION.RECORD_RESULT,
-    summary: 'Grade a submission as a new superseding result version',
-    replacement: 'POST /assignments/submissions/:attemptId/results',
-  })
+  @UseGuards(LmsJourneyAdmissionGuard)
+  @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.RECORD_RESULT)
+  @ApiOperation({ summary: 'Grade a submission as a new superseding result version', deprecated: true })
   @ApiResponse({ status: 201, description: 'New result version', type: ResultOut })
   @ApiResponse({ status: 200, description: 'Replay of the same intent', type: ResultOut })
   @ApiResponse({ status: 409, description: 'STALE_BASE_RESULT, POLICY_REQUIRED or INTENT_REUSED' })
@@ -113,11 +108,9 @@ export class AssignmentSubmissionsController {
 
   @Patch('submissions/:id/return')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
-  @LmsLegacyCutoverRoute({
-    operation: LMS_JOURNEY_OPERATION.RECORD_RESULT,
-    summary: 'Return a result as a new RETURNED version (review rule required)',
-    replacement: 'POST /assignments/submissions/:attemptId/results with action RETURN',
-  })
+  @UseGuards(LmsJourneyAdmissionGuard)
+  @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.RECORD_RESULT)
+  @ApiOperation({ summary: 'Return a result as a new RETURNED version (review rule required)', deprecated: true })
   @ApiResponse({ status: 201, description: 'New result version', type: ResultOut })
   @ApiResponse({ status: 200, description: 'Replay of the same intent', type: ResultOut })
   @ApiResponse({ status: 409, description: 'STALE_BASE_RESULT, POLICY_REQUIRED or INTENT_REUSED' })

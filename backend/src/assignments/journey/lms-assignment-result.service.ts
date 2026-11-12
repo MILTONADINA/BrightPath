@@ -22,6 +22,7 @@ import {
   resultView,
   writeResult,
 } from './lms-assignment-result.helper';
+import { attemptMaxScore } from './lms-assignment-attempt.helper';
 import {
   LmsAssignmentJourneyPageQueryDto,
   LmsAssignmentJourneyRecordResultDto,
@@ -55,12 +56,9 @@ export class LmsAssignmentResultService {
     const replay = await this.replay(tenantId, dto.intent_id, digest);
     if (replay) return replay;
 
-    const version = await this.prisma.assignment_versions.findFirst({
-      where: { id: scoped.attempt.version_id, tenant_id: tenantId, organization_id: scope.organizationId },
-      select: { max_score: true },
-    });
-    if (!version) throw journeyNotFound();
-    const score = boundedScore(dto.score, version.max_score);
+    const { maxScore } = await attemptMaxScore(this.prisma, scope, scoped.attempt.policy_version);
+    if (!maxScore) throw journeyNotFound();
+    const score = boundedScore(dto.score, maxScore);
     const now = new Date();
     const state = resultStateFor(dto.action, scope, now);
     const latest = await this.prisma.assignment_results.findFirst({
@@ -136,7 +134,7 @@ export class LmsAssignmentResultService {
     const scope = await resolveJourneyAssignment(this.prisma, tenantId, assignmentId);
     const { studentId } = await resolveJourneyLearner(this.prisma, scope, userId);
     const where = { tenant_id: tenantId, organization_id: scope.organizationId };
-    const attempts = await this.prisma.assignment_attempts.findMany({
+    const attempts = await this.prisma.lms_assignment_attempts.findMany({
       where: { ...where, assignment_id: assignmentId, student_id: studentId },
       select: { id: true },
       take: 100,

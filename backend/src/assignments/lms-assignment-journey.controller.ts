@@ -16,12 +16,11 @@ import { LMS_JOURNEY_OPERATION } from './journey/lms-assignment-journey.operatio
 import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './journey/lms-assignment-journey-admission.guard';
 import { idempotencyHeader, noStore, replayAware } from './journey/lms-assignment-journey-http.helper';
 import { LmsAssignmentPublicationService } from './journey/lms-assignment-publication.service';
-import { LmsAssignmentExtensionService } from './journey/lms-assignment-extension.service';
+import { LmsAssignmentLatenessReviewService } from './journey/lms-assignment-lateness-review.service';
 import { LmsAssignmentDeliveryRetry } from './journey/lms-assignment-delivery-retry.helper';
 import {
   LmsAssignmentJourneyDeliveryRetryResultDto,
   LmsAssignmentJourneyRetryDeliveryDto,
-  LmsAssignmentJourneyExtensionDto,
   LmsAssignmentJourneyLatenessReviewDto,
   LmsAssignmentJourneyPageQueryDto,
   LmsAssignmentJourneyPublishDto,
@@ -30,8 +29,9 @@ import {
 const IDEMPOTENCY_HEADER = { name: 'Idempotency-Key', required: true, description: 'Durable idempotency key' };
 
 /**
- * Feature 64 staff operations: versioned publication, delivery state, extensions and typed
- * lateness review. Every route is disabled until a signed profile admits it (FR-015).
+ * Feature 64 staff operations: versioned publication, delivery state and typed lateness
+ * review (extensions are feature 65's POST /lms/assignments/:id/extensions). Every route is
+ * disabled until a signed profile admits it (FR-015).
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -42,7 +42,7 @@ const IDEMPOTENCY_HEADER = { name: 'Idempotency-Key', required: true, descriptio
 export class LmsAssignmentJourneyController {
   constructor(
     private readonly publications: LmsAssignmentPublicationService,
-    private readonly extensions: LmsAssignmentExtensionService,
+    private readonly lateness: LmsAssignmentLatenessReviewService,
     private readonly deliveryRetry: LmsAssignmentDeliveryRetry,
   ) {}
 
@@ -109,24 +109,6 @@ export class LmsAssignmentJourneyController {
     return this.deliveryRetry.retry(requestTenantId(req), requestActorId(req), ids, dto);
   }
 
-  @Post(':id/extensions')
-  @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.GRANT_EXTENSION)
-  @Throttle({ long: { limit: 60, ttl: 60_000 } })
-  @ApiHeader(IDEMPOTENCY_HEADER)
-  @ApiOperation({ summary: 'Grant an extension or accommodation fact (append-only version)' })
-  @ApiResponse({ status: 201, description: '{ extensionId, version, dueAt }' })
-  @ApiResponse({ status: 403, description: 'LMS.ASSIGNMENT.CAPABILITY_REQUIRED' })
-  @ApiResponse({ status: 409, description: 'Stale version or intent reused' })
-  async grantExtension(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsAssignmentJourneyExtensionDto,
-    @Req() req: AuthenticatedRequest,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const outcome = await this.extensions.grant(requestTenantId(req), requestActorId(req), id, dto);
-    return replayAware(res, outcome);
-  }
-
   @Post('lateness/:attemptId/review')
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.REVIEW_LATENESS)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
@@ -141,7 +123,7 @@ export class LmsAssignmentJourneyController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const outcome = await this.extensions.review(requestTenantId(req), requestActorId(req), attemptId, dto);
+    const outcome = await this.lateness.review(requestTenantId(req), requestActorId(req), attemptId, dto);
     return replayAware(res, outcome);
   }
 }

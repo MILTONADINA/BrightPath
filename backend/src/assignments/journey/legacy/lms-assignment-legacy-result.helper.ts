@@ -12,6 +12,7 @@ import type {
   LmsAssignmentJourneyLegacyReturnDto,
 } from './lms-assignment-legacy.dto';
 import { dualWriteLegacyResult } from './lms-assignment-legacy-dual-write.helper';
+import { assertLegacyGradePath } from '../../assignment-model-path-fence.guard';
 
 /**
  * Feature 64 FR-009: the legacy grade and return routes no longer overwrite
@@ -30,7 +31,8 @@ interface LegacySubmissionAttempt {
 }
 
 /**
- * Maps a legacy submission id onto its latest COMMITTED attempt inside tenant + school leaf.
+ * Maps a legacy submission id onto its latest submitted feature 65 attempt (DC-1) inside
+ * tenant + school leaf.
  * A submission in another tenant/leaf, or one with no attempt (never submitted, not yet
  * backfilled), answers the same 404 so existence is never confirmed (FR-008).
  */
@@ -41,23 +43,38 @@ export async function resolveLegacySubmissionAttempt(
 ): Promise<LegacySubmissionAttempt> {
   const submission = await prisma.assignment_submissions.findFirst({
     where: { id: submissionId, tenant_id: tenantId },
-    select: { id: true, assignment_id: true, student_id: true },
+    select: {
+      id: true,
+      assignment_id: true,
+      student_id: true,
+      lms_assignments: { select: { anchor_kind: true } },
+    },
   });
   if (!submission) throw journeyNotFound();
+  // Feature 65 FR-005/FR-007: a model assignment never takes a result through a submission row.
+  assertLegacyGradePath(submission.lms_assignments ?? {});
   const scope = await resolveJourneyAssignment(prisma, tenantId, submission.assignment_id);
-  const attempt = await prisma.assignment_attempts.findFirst({
+  const attempt = await prisma.lms_assignment_attempts.findFirst({
     where: {
       tenant_id: tenantId,
       organization_id: scope.organizationId,
       assignment_id: submission.assignment_id,
       student_id: submission.student_id,
-      state: 'COMMITTED',
+      state: 'submitted',
     },
     orderBy: { attempt_no: 'desc' },
     select: { id: true },
   });
   if (!attempt) throw journeyNotFound();
-  return { submission, scope, attemptId: attempt.id };
+  return {
+    submission: {
+      id: submission.id,
+      assignment_id: submission.assignment_id,
+      student_id: submission.student_id,
+    },
+    scope,
+    attemptId: attempt.id,
+  };
 }
 
 export interface LegacyResultOutcome {

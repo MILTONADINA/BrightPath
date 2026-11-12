@@ -1,82 +1,145 @@
 import {
   Body,
   Controller,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
   Req,
-  Res,
   UseGuards,
 } from '@nestjs/common';
-import type { Response } from 'express';
-import { ApiTags, ApiParam, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
-import { LmsSubmissionsService } from './lms-submissions.service';
-import { SubmitAssignmentDto } from './dto/submit-assignment.dto';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { LMS_ASSIGNMENT_MODEL_CAPABILITIES as CAP } from '../common/capabilities/lms-assignment-model.capabilities';
+import {
+  LmsAssignmentModelAttemptDto,
+  LmsAssignmentModelSubmitDto,
+  LmsAssignmentModelWithdrawDto,
+} from './dto/lms-assignment-model.dto';
 import {
   LmsCapabilityGuard,
   RequireLmsCapability,
 } from './lms-capability.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { requestActorId, requestTenantId } from '../common/request-identity';
-import { LMS_JOURNEY_OPERATION } from '../assignments/journey/lms-assignment-journey.operations';
 import {
-  idempotencyHeader,
-  replayAware,
-} from '../assignments/journey/lms-assignment-journey-http.helper';
-import { LmsLegacyCutoverRoute } from '../assignments/journey/legacy/lms-assignment-legacy-route.decorator';
-import { LmsAssignmentJourneyLegacyAttemptResponseDto } from '../assignments/journey/legacy/lms-assignment-legacy.dto';
+  LmsAssignmentModelCapabilityGuard,
+  RequireLmsAssignmentModelCapability,
+} from './lms-assignment-model-capability.guard';
+import { LmsAttemptSubmitService } from './lms-attempt-submit.service';
+import { LmsAttemptLifecycleService } from './lms-attempt-lifecycle.service';
+import { LmsAttemptWithdrawService } from './lms-attempt-withdraw.service';
+import { requireIdempotencyKey } from './lms-idempotency-header.helper';
 
 /**
- * LmsSubmissionsController — the deprecated LMS "submit my work" route. Feature 64 cutover:
- * denied by LmsJourneyAdmissionGuard until a release profile admits SUBMIT_ATTEMPT, then
- * delegated to the one attempt service. Student + tenant come from the JWT, never the body.
+ * LmsSubmissionsController — the learner side of the assignment model. Student, tenant and
+ * school come from the principal, never the client. Submit returns the original receipt
+ * on a replay; attempt creation and withdrawal need their exact capability.
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
 @RequireLmsCapability('assessment')
+@Roles(UserRole.STUDENT)
 export class LmsSubmissionsController {
-  constructor(private readonly service: LmsSubmissionsService) {}
+  constructor(
+    private readonly submitService: LmsAttemptSubmitService,
+    private readonly lifecycleService: LmsAttemptLifecycleService,
+    private readonly withdrawService: LmsAttemptWithdrawService,
+  ) {}
 
   @Post('assignments/:id/submit')
-  @Roles(UserRole.STUDENT)
-  @LmsLegacyCutoverRoute({
-    operation: LMS_JOURNEY_OPERATION.SUBMIT_ATTEMPT,
-    summary: "Submit the caller's own work (delegates to the one attempt service)",
-    replacement: 'POST /assignments/:id/attempts',
-    idempotent: true,
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ long: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({
+    summary:
+      "Submit the caller's own attempt; a replay returns the first receipt",
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
-    description: 'Attempt outcome',
-    type: LmsAssignmentJourneyLegacyAttemptResponseDto,
+    description:
+      'Attempt accepted with its authoritative receipt (or the original on a replay)',
   })
   @ApiResponse({
-    status: 200,
-    description: 'Replay of the same intent',
-    type: LmsAssignmentJourneyLegacyAttemptResponseDto,
+    status: 400,
+    description: 'SUBMISSION_PAYLOAD_INVALID (draft kept)',
   })
-  @ApiResponse({ status: 403, description: 'LMS.ASSIGNMENT.LEGACY_PATH_DENIED (file_urls)' })
-  @ApiResponse({ status: 409, description: 'ATTEMPT_CONFLICTED or INTENT_REUSED' })
-  @ApiResponse({ status: 422, description: 'ATTEMPT_REJECTED' })
-  async submit(
+  @ApiResponse({
+    status: 409,
+    description:
+      'SUBMISSION_ATTEMPTS_EXHAUSTED or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+  })
+  @ApiResponse({ status: 404, description: 'Assignment or student not found' })
+  submit(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: SubmitAssignmentDto,
+    @Body() dto: LmsAssignmentModelSubmitDto,
     @Req() req: AuthenticatedRequest,
-    @Res({ passthrough: true }) res: Response,
   ) {
-    const outcome = await this.service.submit(
-      requestTenantId(req),
-      requestActorId(req),
+    return this.submitService.submit(
+      req.user.sub,
       id,
       dto,
-      idempotencyHeader(req.headers ?? {}),
+      requireIdempotencyKey(req.headers),
     );
-    return replayAware(res, outcome);
+  }
+
+  @Post('assignments/:id/attempts')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(LmsAssignmentModelCapabilityGuard)
+  @RequireLmsAssignmentModelCapability(CAP.ATTEMPT_CREATE)
+  @Throttle({ long: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({
+    summary:
+      'Create or continue a draft attempt (the server allocates its identity)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  createAttempt(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LmsAssignmentModelAttemptDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.lifecycleService.createDraft(
+      req.user.sub,
+      id,
+      dto,
+      requireIdempotencyKey(req.headers),
+    );
+  }
+
+  @Post('assignments/:id/attempts/:attemptId/withdraw')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(LmsAssignmentModelCapabilityGuard)
+  @RequireLmsAssignmentModelCapability(CAP.ATTEMPT_WITHDRAW)
+  @Throttle({ long: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({
+    summary:
+      'Withdraw a submitted attempt (a versioned transition with a reason)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiParam({ name: 'attemptId', format: 'uuid' })
+  withdraw(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attemptId', ParseUUIDPipe) attemptId: string,
+    @Body() dto: LmsAssignmentModelWithdrawDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.withdrawService.withdraw(
+      req.user.sub,
+      id,
+      attemptId,
+      dto,
+      requireIdempotencyKey(req.headers),
+    );
   }
 }

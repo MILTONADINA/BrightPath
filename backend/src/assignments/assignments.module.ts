@@ -17,9 +17,9 @@ import { LmsAssignmentJourneyController } from './lms-assignment-journey.control
 import { LmsAssignmentJourneyResultsController } from './journey/lms-assignment-journey-results.controller';
 import { LmsAssignmentJourneyLearnerController } from './journey/lms-assignment-journey-learner.controller';
 import { LmsAssignmentPublicationService } from './journey/lms-assignment-publication.service';
-import { LmsAssignmentAttemptService } from './journey/lms-assignment-attempt.service';
+import { LmsAssignmentLearnerReadService } from './journey/lms-assignment-learner-read.service';
 import { LmsAssignmentResultService } from './journey/lms-assignment-result.service';
-import { LmsAssignmentExtensionService } from './journey/lms-assignment-extension.service';
+import { LmsAssignmentLatenessReviewService } from './journey/lms-assignment-lateness-review.service';
 import { LmsAssignmentGraderList } from './journey/lms-assignment-grader-list.helper';
 import { LmsAssignmentDeliveryRetry } from './journey/lms-assignment-delivery-retry.helper';
 import { LmsAssignmentLatenessFacts } from './journey/lms-assignment-lateness-facts.helper';
@@ -57,9 +57,9 @@ import {
     AssignmentSubmissionsReadService,
     AssignmentRemindersService,
     LmsAssignmentPublicationService,
-    LmsAssignmentAttemptService,
+    LmsAssignmentLearnerReadService,
     LmsAssignmentResultService,
-    LmsAssignmentExtensionService,
+    LmsAssignmentLatenessReviewService,
     LmsAssignmentGraderList,
     LmsAssignmentDeliveryRetry,
     LmsAssignmentLatenessFacts,
@@ -71,7 +71,6 @@ import {
   ],
   exports: [
     AssignmentsService,
-    LmsAssignmentAttemptService,
     LmsJourneyAdmissionGuard,
     LMS_JOURNEY_PROFILE_RESOLVER,
   ],

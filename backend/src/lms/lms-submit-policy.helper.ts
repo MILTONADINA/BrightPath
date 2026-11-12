@@ -4,24 +4,21 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertLegacySubmitPath } from '../assignments/assignment-model-path-fence.guard';
 import { assertStudentEnrolledInAssignmentClass } from '../assignments/assignment-grade-authz';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
- * Submit-time policy for an LMS assignment (legacy POST /lms/assignments/:id/submit).
- *
- * Feature 64 cutover (FR-006, FR-012, LB-07-VALUES): the LMS submit route no longer writes
- * assignment_submissions itself; it delegates to the one LmsAssignmentAttemptService
- * (backend/src/assignments/journey/legacy/lms-assignment-legacy-submit.helper.ts). What stays
- * here is pure policy shared by both legacy submit routes:
+ * Legacy submit-time policy for an LMS assignment. POST /lms/assignments/:id/submit is now
+ * feature 65's LmsAttemptSubmitService (DC-1), so no route calls this file today; it is kept
+ * for the legacy audience rules until the contract step removes the legacy path:
  *
  *   - assertLmsSubmitAllowed: the legacy audience read checks (tenant 404, published 400,
- *     class/course/offering roster 403). Late work is NEVER refused any more: refusing it was
- *     a penalty applied without an approved effective-dated assessment policy (FR-012).
- *   - legacyLatenessProjection: maps the authoritative lateness fact recorded by the attempt
- *     service onto the legacy status column and a typed review outcome. The late/missing
- *     treatment is the explicit value 'none'; no code path reads late_penalty_percent to
- *     change a mark.
+ *     class/course/offering roster 403); a versioned-model assignment is refused (feature 65
+ *     fence). Late work is never refused (FR-012).
+ *   - legacyLatenessProjection: maps a journey lateness classification onto the legacy status
+ *     column and a typed review outcome. The late/missing treatment is the explicit value
+ *     'none'; no code path reads late_penalty_percent to change a mark.
  */
 
 /** LB-07-VALUES: late/missing treatment until a school signs an assessment policy. */
@@ -96,11 +93,14 @@ export async function assertLmsSubmitAllowed(
       due_date: true,
       is_published: true,
       allow_late_submission: true,
+      anchor_kind: true,
     },
   });
   if (!assignment) {
     throw new NotFoundException('Assignment not found');
   }
+  // A versioned-model assignment is never served by this legacy mutable-column policy.
+  assertLegacySubmitPath(assignment);
 
   // 2. Draft assignments are not open to students at all.
   if (!assignment.is_published) {

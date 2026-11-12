@@ -1,16 +1,16 @@
 /**
  * LMS API - Course Materials, Assignments & Submissions
- * Feature 64 cutover: submit and grade use the journey routes (POST /assignments/:id/attempts,
- * POST /assignments/submissions/:attemptId/results) through the shared core transport, which
- * sends intent_id + Idempotency-Key. No `file_urls` field remains (FR-007): attachments are
+ * Submit uses feature 65's POST /lms/assignments/:id/submit (DC-1) and grade the feature 64
+ * journey route POST /assignments/submissions/:attemptId/results, both through the shared core
+ * transport, which sends intent_id + Idempotency-Key. No `file_urls` field remains (FR-007): attachments are
  * opaque file ids, and no learner id is ever sent (staff never submit for learners).
  */
 
 import { backendApi } from '../backendApi';
 import { fetchCompleteAssignments } from '../assignments/pages';
+import { submitAssignment as submitJourneyAttempt } from '../assignments/lms-submit-helper';
 import {
   gradeSubmission as recordJourneyResult,
-  submitAssignment as submitJourneyAttempt,
   type AssignmentAttemptReceipt,
   type AssignmentResultReceipt,
   type JourneyResultAction,
@@ -101,7 +101,7 @@ export async function deleteLMSAssignment(id: string): Promise<void> { await bac
 // ============================================================================
 
 /**
- * Learner self-submission through the journey. `_callerId` is never sent: the learner is the
+ * Learner self-submission (feature 65 attempt model). `_callerId` is never sent: the learner is the
  * verified principal on the server, so this cannot submit on anyone else's behalf.
  */
 export async function submitAssignment(

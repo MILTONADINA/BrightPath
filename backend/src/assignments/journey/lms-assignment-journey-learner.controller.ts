@@ -1,5 +1,4 @@
 import {
-  Body,
   Controller,
   Get,
   HttpCode,
@@ -16,7 +15,6 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import {
   ApiBearerAuth,
-  ApiHeader,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -27,17 +25,15 @@ import { AuthenticatedRequest } from '../../auth/authenticated-request.interface
 import { requestActorId, requestTenantId } from '../../common/request-identity';
 import { LMS_JOURNEY_OPERATION } from './lms-assignment-journey.operations';
 import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './lms-assignment-journey-admission.guard';
-import { idempotencyHeader, noStore, replayAware } from './lms-assignment-journey-http.helper';
-import { LmsAssignmentAttemptService } from './lms-assignment-attempt.service';
+import { noStore } from './lms-assignment-journey-http.helper';
+import { LmsAssignmentLearnerReadService } from './lms-assignment-learner-read.service';
 import { LmsAssignmentResultService } from './lms-assignment-result.service';
-import {
-  LmsAssignmentJourneyPageQueryDto,
-  LmsAssignmentJourneySubmitAttemptDto,
-} from '../dto/lms-assignment-journey.dto';
+import { LmsAssignmentJourneyPageQueryDto } from '../dto/lms-assignment-journey.dto';
 
 /**
- * Feature 64 learner routes. The learner is always the verified principal (FR-013); every
- * assignment outside the caller's current audience answers 404 (FR-004).
+ * Feature 64 learner reads. The learner is always the verified principal (FR-013); every
+ * assignment outside the caller's current audience answers 404 (FR-004). Submitting is feature
+ * 65's POST /lms/assignments/:id/submit (DC-1); this controller writes no attempt.
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -47,7 +43,7 @@ import {
 @UseGuards(SupabaseGuard, LmsJourneyAdmissionGuard)
 export class LmsAssignmentJourneyLearnerController {
   constructor(
-    private readonly attempts: LmsAssignmentAttemptService,
+    private readonly attempts: LmsAssignmentLearnerReadService,
     private readonly results: LmsAssignmentResultService,
   ) {}
 
@@ -63,31 +59,6 @@ export class LmsAssignmentJourneyLearnerController {
   ) {
     noStore(res);
     return this.attempts.publishedVersion(requestTenantId(req), requestActorId(req), id);
-  }
-
-  @Post(':id/attempts')
-  @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.SUBMIT_ATTEMPT)
-  @Throttle({ long: { limit: 6, ttl: 60_000 } })
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Durable idempotency key' })
-  @ApiOperation({ summary: 'Submit a numbered, version-bound attempt (opaque file ids only)' })
-  @ApiResponse({ status: 201, description: '{ attemptId, attemptNo, state, submitted, lateness }' })
-  @ApiResponse({ status: 200, description: 'Replay of the same intent' })
-  @ApiResponse({ status: 409, description: 'ATTEMPT_CONFLICTED or INTENT_REUSED' })
-  @ApiResponse({ status: 422, description: 'FILE_NOT_USABLE or ATTEMPT_REJECTED' })
-  async submit(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsAssignmentJourneySubmitAttemptDto,
-    @Req() req: AuthenticatedRequest,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const outcome = await this.attempts.submit(
-      requestTenantId(req),
-      requestActorId(req),
-      id,
-      dto,
-      idempotencyHeader(req.headers ?? {}),
-    );
-    return replayAware(res, outcome);
   }
 
   @Get(':id/attempts/me')

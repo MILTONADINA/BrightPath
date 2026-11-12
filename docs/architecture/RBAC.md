@@ -144,6 +144,20 @@ Until ADR-007 is accepted and evidenced, catalogue/profile metadata is a
 proposed runtime contract. Existing role maps, guards, routes and feature flags
 remain implementation inputs; none proves a capability is release-enabled.
 
+## LMS assignment model capabilities (feature 65)
+
+The versioned assignment operations are guarded by exact capabilities, not roles
+(`backend/src/common/capabilities/lms-assignment-model.capabilities.ts`):
+`lms.assignment.publish`, `lms.assignment.extend`, `lms.assignment.attempt.create`,
+`lms.assignment.attempt.withdraw`, `lms.assignment.attempt.audit.read`,
+`lms.assignment.lateness.read` and `lms.assignment.lateness.decide`.
+
+Grants are deny-by-default: the only shipped grant source grants nothing until the owner
+decides the grant model (OWNER-GRANT-001), so every route annotated with one of them answers
+`LMS_CAPABILITY_DENIED` (403). A role label, rank or title never creates authority. The
+routes also need an authoring (or, for learners, student) role row that covers the
+assignment's school; a school the caller holds no role in answers 404, not 403.
+
 ## Canonical references
 
 - [Product Specification](../product/PRODUCT_SPEC.md)

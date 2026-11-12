@@ -24,6 +24,7 @@ import {
 import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
 import { ProviderOperationsReadService } from './provider-operations-read.service';
 import type { ProviderOperationActor } from './provider-money-messages-identity.helper';
+import { verifiedMerchantBindings } from './merchant-binding.spec-helper';
 
 jest.mock('./finance-gateway-invoice.helper', () => ({
   resolveLockedChargeContext: jest.fn(),
@@ -47,10 +48,20 @@ const INV = '11111111-1111-1111-1111-111111111111';
 
 describe('FinanceBankService', () => {
   let service: FinanceBankService;
+  // FR-014 (feature 75): a bank intent binds to school-1's one verified
+  // bank-transfer merchant before any reservation or write.
+  const merchant = verifiedMerchantBindings({
+    tenantId: 'tenant-1',
+    organizationId: 'school-1',
+    bindings: [
+      { gateway: 'bank_transfer', environment: 'production', accountRef: 'BANK-ACCT-1' },
+    ],
+  });
   const prisma = {
     profiles: { findUnique: jest.fn() },
     invoices: { findFirst: jest.fn() },
     payments: { create: jest.fn() },
+    ...merchant,
     $transaction: jest.fn((work: (tx: unknown) => unknown) => work(prisma)),
   };
 
@@ -112,6 +123,7 @@ describe('FinanceBankService', () => {
       studentId: 'student-9',
       balance: 800,
       currency: 'ngn',
+      organizationId: 'school-1',
     });
     prisma.invoices.findFirst.mockResolvedValue({
       student_id: 'student-9',
@@ -129,6 +141,21 @@ describe('FinanceBankService', () => {
         data: expect.objectContaining({ currency: 'NGN' }),
       }),
     );
+  });
+
+  it('FR-014: refuses a bank intent for an invoice with no verified school merchant', async () => {
+    resolveLockedChargeContext.mockResolvedValue({
+      studentId: 'student-9',
+      balance: 800,
+      currency: 'KES',
+      organizationId: 'school-other',
+    });
+
+    await expect(service.bankInitiate('u1', dto as never)).rejects.toThrow(
+      'Payment initiation is not bound to a verified merchant for this school',
+    );
+    expect(reserveInvoicePaymentAttempt).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
   it('throws when the caller has no tenant', async () => {
@@ -270,6 +297,7 @@ describe('FinanceBankService', () => {
     const tx = {
       invoices: prisma.invoices,
       payments: prisma.payments,
+      ...merchant,
     };
     prisma.$transaction.mockImplementationOnce(
       (work: (client: unknown) => unknown) => work(tx),
@@ -296,6 +324,14 @@ describe('FinanceBankService', () => {
     expect(findRecentPendingPayment).toHaveBeenCalledWith(
       tx,
       expect.objectContaining({ invoiceId: INV }),
+    );
+    expect(merchant.merchant_bindings.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          organization_id: 'school-1',
+        }),
+      }),
     );
   });
 });

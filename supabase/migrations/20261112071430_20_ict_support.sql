@@ -507,4 +507,235 @@ FROM public.ict_devices d
 WHERE d.intent_digest = 'backfill' AND d.current_custodian_id IS NOT NULL
 ON CONFLICT DO NOTHING;
 
+
+-- ======================================================================
+-- Section: g3 services and integration changes (FR-012, FR-013, US-20.4, US-20.5)
+-- ======================================================================
+-- Feature 20 (feature-20-ict-support.md): BP-ICT-SERVICE-INVENTORY-001 (FR-013,
+-- US-20.4) and BP-ICT-INTEGRATION-ADMIN-001 (FR-012, US-20.5).
+--
+-- Expand-only. Adds the ICT service/integration dependency records, the
+-- integration configuration change requests and the ZERO_OR_ONE intent ledger
+-- for both. Nothing here enables an operation: every route stays behind the
+-- release-authority marker (FIRST_SCHOOL_PORTAL_V1 admits no ICT row) and the
+-- provider effect is disabled (O-20-1).
+--
+-- Scope: every table carries tenant_id and the ADR-006 leaf organization_id
+-- with composite same-scope foreign keys. A NULL organization_id is never a
+-- wildcard (columns are NOT NULL). No table has a credential column; reference
+-- columns refuse secret-shaped values in the database as in the DTO.
+-- RLS: enabled per table with static deny-direct policies; the backend reaches
+-- these tables only as service_role, which predicates tenant AND leaf AND id.
+-- Rollback: DROP the three tables and the two functions (no existing data).
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_organizations_tenant_org_identity
+  ON public.organizations (tenant_id, id);
+
+-- Mirrors isSecretShaped() in backend/src/it-support/services/ict-reference.validator.ts.
+CREATE OR REPLACE FUNCTION public.bp_ict_secret_shaped(value text)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $$
+  SELECT value IS NOT NULL AND (
+       value ~* '(password|passwd|pwd=|secret|token|bearer|api[_-]?key|apikey|private[_-]?key|client[_-]?secret|sk_live|sk_test|pk_live|rk_live|xox[abprs]-|ghp_|gho_|github_pat_|-----begin)'
+    OR value ~ '(AKIA|ASIA)[A-Z0-9]{16}'
+    OR value ~ 'eyJ[A-Za-z0-9_-]{6,}'
+    OR value ~* '[a-z][a-z0-9+.-]*://[^/[:space:]]*@'
+    OR value ~ '[A-Za-z0-9+/]{32,}'
+  );
+$$;
+
+-- Opaque reference: bounded, no whitespace, slash, scheme or query; not secret-shaped.
+CREATE OR REPLACE FUNCTION public.bp_ict_opaque_reference_ok(value text)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $$
+  SELECT value IS NULL
+      OR (value ~ '^[A-Za-z0-9._:-]{1,128}$' AND NOT public.bp_ict_secret_shaped(value));
+$$;
+
+-- ---------------------------------------------------------------------------
+-- ict_service_records (BP-ICT-SERVICE-INVENTORY-001)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.ict_service_records (
+  id                              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id                       uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id                 uuid NOT NULL,
+  name                            text NOT NULL,
+  owner_id                        uuid NOT NULL,
+  status                          text NOT NULL,
+  approved_reference_kind         text,
+  approved_reference              text,
+  approved_reference_label        text,
+  provider_account_ref            text,
+  environment                     text,
+  separate_authority_dependencies text[] NOT NULL,
+  version                         integer NOT NULL DEFAULT 1,
+  created_by                      uuid NOT NULL,
+  updated_by                      uuid,
+  created_at                      timestamptz NOT NULL DEFAULT now(),
+  updated_at                      timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT ict_service_records_org_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE CASCADE,
+  CONSTRAINT ict_service_records_scope_key UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT ict_service_records_name_check CHECK (
+    char_length(name) BETWEEN 1 AND 120
+    AND name !~ '[\r\n\t]' AND name !~ '://'
+    AND NOT public.bp_ict_secret_shaped(name)
+  ),
+  CONSTRAINT ict_service_records_status_check CHECK (status IN ('planned', 'in_use', 'retired')),
+  CONSTRAINT ict_service_records_reference_pair CHECK (
+    (approved_reference_kind IS NULL) = (approved_reference IS NULL)
+    AND (approved_reference IS NOT NULL OR approved_reference_label IS NULL)
+  ),
+  CONSTRAINT ict_service_records_reference_not_secret CHECK (
+    public.bp_ict_opaque_reference_ok(approved_reference)
+    AND public.bp_ict_opaque_reference_ok(approved_reference_kind)
+    AND (approved_reference_label IS NULL OR (
+      char_length(approved_reference_label) <= 120
+      AND approved_reference_label !~ '[\r\n\t]' AND approved_reference_label !~ '://'
+      AND NOT public.bp_ict_secret_shaped(approved_reference_label)))
+  ),
+  CONSTRAINT ict_service_records_binding_not_secret CHECK (
+    public.bp_ict_opaque_reference_ok(provider_account_ref)
+    AND public.bp_ict_opaque_reference_ok(environment)
+  ),
+  CONSTRAINT ict_service_records_dependencies_check CHECK (
+    cardinality(separate_authority_dependencies) BETWEEN 1 AND 4
+    AND separate_authority_dependencies <@ ARRAY[
+      'BP-INT-PROVIDER-001', 'BP-RELEASE-ACTIVATION-001',
+      'BP-IDENTITY-RECOVERY-001', 'BP-ICT-INTEGRATION-ADMIN-001'
+    ]::text[]
+  ),
+  CONSTRAINT ict_service_records_version_check CHECK (version >= 1)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ict_service_records_page
+  ON public.ict_service_records (tenant_id, organization_id, created_at DESC, id DESC);
+
+ALTER TABLE public.ict_service_records ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.ict_service_records FROM anon, authenticated;
+DROP POLICY IF EXISTS ict_service_records_deny_direct ON public.ict_service_records;
+CREATE POLICY ict_service_records_deny_direct ON public.ict_service_records
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+-- ---------------------------------------------------------------------------
+-- ict_integration_changes (BP-ICT-INTEGRATION-ADMIN-001)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.ict_integration_changes (
+  id                            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id                     uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id               uuid NOT NULL,
+  service_id                    uuid NOT NULL,
+  provider_account_ref          text NOT NULL,
+  environment                   text NOT NULL,
+  configuration_ref             text NOT NULL,
+  state                         text NOT NULL DEFAULT 'proposed',
+  proposed_by                   uuid NOT NULL,
+  reviewed_by                   uuid,
+  reviewed_provider_account_ref text,
+  reviewed_environment          text,
+  reviewer_evidence_ref         text,
+  reviewed_at                   timestamptz,
+  applied_by                    uuid,
+  applied_at                    timestamptz,
+  provider_receipt_ref          text,
+  version                       integer NOT NULL DEFAULT 1,
+  created_at                    timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT ict_integration_changes_org_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE CASCADE,
+  CONSTRAINT ict_integration_changes_service_fk FOREIGN KEY (tenant_id, organization_id, service_id)
+    REFERENCES public.ict_service_records (tenant_id, organization_id, id) ON DELETE RESTRICT,
+  CONSTRAINT ict_integration_changes_scope_key UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT ict_integration_changes_state_check
+    CHECK (state IN ('proposed', 'approved', 'rejected', 'applied')),
+  CONSTRAINT ict_integration_changes_refs_not_secret CHECK (
+    public.bp_ict_opaque_reference_ok(provider_account_ref)
+    AND public.bp_ict_opaque_reference_ok(environment)
+    AND public.bp_ict_opaque_reference_ok(configuration_ref)
+    AND public.bp_ict_opaque_reference_ok(reviewed_provider_account_ref)
+    AND public.bp_ict_opaque_reference_ok(reviewed_environment)
+    AND public.bp_ict_opaque_reference_ok(reviewer_evidence_ref)
+    AND public.bp_ict_opaque_reference_ok(provider_receipt_ref)
+  ),
+  -- Reviewer separation: the reviewer is never the proposer.
+  CONSTRAINT ict_integration_changes_reviewer_separation
+    CHECK (reviewed_by IS NULL OR reviewed_by <> proposed_by),
+  CONSTRAINT ict_integration_changes_review_complete CHECK (
+    state = 'proposed' OR (
+      reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL
+      AND reviewer_evidence_ref IS NOT NULL
+      AND reviewed_provider_account_ref IS NOT NULL
+      AND reviewed_environment IS NOT NULL)
+  ),
+  -- An applied change was reviewed against exactly its own binding.
+  CONSTRAINT ict_integration_changes_apply_complete CHECK (
+    state <> 'applied' OR (
+      applied_by IS NOT NULL AND applied_at IS NOT NULL
+      AND reviewed_provider_account_ref = provider_account_ref
+      AND reviewed_environment = environment)
+  ),
+  CONSTRAINT ict_integration_changes_receipt_only_applied
+    CHECK (provider_receipt_ref IS NULL OR state = 'applied'),
+  CONSTRAINT ict_integration_changes_version_check CHECK (version >= 1)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ict_integration_changes_page
+  ON public.ict_integration_changes (tenant_id, organization_id, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_ict_integration_changes_service
+  ON public.ict_integration_changes (tenant_id, organization_id, service_id);
+
+ALTER TABLE public.ict_integration_changes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.ict_integration_changes FROM anon, authenticated;
+DROP POLICY IF EXISTS ict_integration_changes_deny_direct ON public.ict_integration_changes;
+CREATE POLICY ict_integration_changes_deny_direct ON public.ict_integration_changes
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+-- ---------------------------------------------------------------------------
+-- ict_admin_intents: ZERO_OR_ONE backstop beyond the 24 h idempotency horizon
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.ict_admin_intents (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id       uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id uuid NOT NULL,
+  intent_id       uuid NOT NULL,
+  operation       text NOT NULL,
+  intent_digest   text NOT NULL,
+  resource_id     uuid NOT NULL,
+  created_by      uuid NOT NULL,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT ict_admin_intents_org_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE CASCADE,
+  CONSTRAINT ict_admin_intents_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT ict_admin_intents_operation_check CHECK (operation IN (
+    'ict.service.create', 'ict.service.update', 'ict.integration.propose',
+    'ict.integration.review', 'ict.integration.apply')),
+  CONSTRAINT ict_admin_intents_digest_check CHECK (intent_digest ~ '^[0-9a-f]{64}$')
+);
+
+-- Intents are never rewritten (a tenant purge may still cascade-delete them).
+CREATE OR REPLACE FUNCTION public.bp_ict_intent_append_only()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'ict.intent_append_only' USING ERRCODE = 'check_violation';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS ict_admin_intents_append_only ON public.ict_admin_intents;
+CREATE TRIGGER ict_admin_intents_append_only
+  BEFORE UPDATE ON public.ict_admin_intents
+  FOR EACH ROW EXECUTE FUNCTION public.bp_ict_intent_append_only();
+
+ALTER TABLE public.ict_admin_intents ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.ict_admin_intents FROM anon, authenticated;
+DROP POLICY IF EXISTS ict_admin_intents_deny_direct ON public.ict_admin_intents;
+CREATE POLICY ict_admin_intents_deny_direct ON public.ict_admin_intents
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
 COMMIT;

@@ -60,6 +60,7 @@ const NetworkDetail = lazyWithRetry(() => import("@/pages/platform/NetworkDetail
 // Feature 08 cohort-profile evidence (read-only; platform-admin via the /platform-admin root).
 const ProfileClaimsPanel = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/ProfileClaimsPanel"), "ProfileClaimsPanel");
 const SignalDashboard = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/SignalDashboard"), "SignalDashboard");
+const ReleaseControlPage = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/ReleaseControlPage"), "ReleaseControlPage");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -106,6 +107,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
   rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   rbacRoute("/platform-admin/signals", SignalDashboard),
+  rbacRoute("/platform-admin/release-control", ReleaseControlPage),
   {
     path: "/platform-admin/settings",
     element: <RoleBasedLayout />,

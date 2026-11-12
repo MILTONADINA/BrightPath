@@ -149,9 +149,54 @@ export function projectInstants(
 
 // ------------------------------------------------------------------- finance
 
+/**
+ * Ledger statuses a settlement can report. `reversed` and `refunded` are
+ * ledger corrections: the alumni projection follows them (the claim stops
+ * counting) and the stored contribution record is never edited.
+ */
+export type FinanceSettlementStatus =
+  | 'settled'
+  | 'pending'
+  | 'reversed'
+  | 'refunded';
+
 export interface FinanceSettlementFacts {
   currency: string;
-  status: 'settled' | 'reversed' | 'pending';
+  status: FinanceSettlementStatus;
+  /**
+   * Exact settled amount as the ledger states it: a decimal string (for
+   * example "5000.00"), never a JS number. Read only; alumni never stores it.
+   */
+  amount: string;
+  /** Ledger instant the settlement became settled (UTC). */
+  settled_at: Date;
+}
+
+/** Ledger statuses that correct an earlier settlement (Edge Cases). */
+export function isLedgerCorrected(
+  settlement: FinanceSettlementFacts | null,
+): boolean {
+  return settlement?.status === 'reversed' || settlement?.status === 'refunded';
+}
+
+/** Exact-money string: non-negative digits with at most 4 decimals. */
+const EXACT_MONEY = /^\d{1,18}(\.\d{1,4})?$/;
+const CURRENCY_CODE = /^[A-Z]{3}$/;
+
+/**
+ * True when the ledger facts are well-formed enough to count: an exact-money
+ * amount, an ISO-4217-shaped currency and a valid settled_at instant.
+ */
+export function settlementFactsWellFormed(
+  settlement: FinanceSettlementFacts,
+): boolean {
+  return (
+    typeof settlement.amount === 'string' &&
+    EXACT_MONEY.test(settlement.amount) &&
+    CURRENCY_CODE.test(settlement.currency) &&
+    settlement.settled_at instanceof Date &&
+    !Number.isNaN(settlement.settled_at.getTime())
+  );
 }
 
 export interface FinanceClaimVerdict {
@@ -174,7 +219,8 @@ export function reconcileFinanceClaim(
   const proved =
     settlement !== null &&
     settlement.status === 'settled' &&
-    settlement.currency === claimCurrency;
+    settlement.currency === claimCurrency &&
+    settlementFactsWellFormed(settlement);
   return {
     proved,
     received_money_created: proved,
@@ -190,6 +236,11 @@ export function reconcileFinanceClaim(
  */
 export interface FinanceReferenceFacts {
   currency: string;
+  /**
+   * Instant the ledger allocated the money (restricted-purpose allocation
+   * only). The finance link refuses an allocation without it (FR-007).
+   */
+  allocated_at?: Date | null;
 }
 
 export interface FinanceReferencesVerdict {

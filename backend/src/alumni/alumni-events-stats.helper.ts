@@ -1,12 +1,11 @@
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   alumniStudentScopeWhere,
-  contributionAlumniScopeWhere,
   eventOrganizerScopeWhere,
 } from './alumni-organization-scope.helper';
+import { ledgerDonationTotals } from './alumni-donation-totals.helper';
 
 /**
  * Alumni dashboard aggregates for a tenant. Extracted from AlumniEventsService
@@ -32,21 +31,9 @@ export async function getAlumniStats(
       prisma.alumni.count({
         where: { ...alumniWhere, is_contactable: true },
       }),
-      prisma.alumni_contributions.groupBy({
-        by: ['currency'],
-        where: {
-          tenant_id: tenantId,
-          ...contributionAlumniScopeWhere(scope),
-          // Same rule as getDonationStats (FR-006, US-44.3): only a
-          // finance-proved, settled record raises a total; LEGACY_UNVERIFIED
-          // and unreconciled claims are never summed.
-          alumni_contribution_families: {
-            is: { family: 'finance', state: 'RECEIVED_SETTLED' },
-          },
-        },
-        _sum: { amount: true },
-        _count: { _all: true },
-      }),
+      // Same rule as getDonationStats (FR-006, US-44.3, SC-003): totals come
+      // only from finance-ledger settlements, per currency, never typed amounts.
+      ledgerDonationTotals(prisma, { tenantId, scope }),
       prisma.alumni_events.count({
         where: {
           tenant_id: tenantId,
@@ -66,14 +53,7 @@ export async function getAlumniStats(
     _count: true,
   });
 
-  const contributionAmountsByCurrency = totalContributions
-    .filter((group) => group._count._all > 0)
-    .map((group) => ({
-      currency: group.currency?.trim().toUpperCase() || null,
-      amount: new Prisma.Decimal(group._sum.amount ?? 0).toFixed(2),
-      count: group._count._all,
-    }))
-    .sort((a, b) => (a.currency ?? '').localeCompare(b.currency ?? ''));
+  const contributionAmountsByCurrency = totalContributions.amountsByCurrency;
   const oneCurrency =
     contributionAmountsByCurrency.length === 1
       ? contributionAmountsByCurrency[0]
@@ -82,18 +62,17 @@ export async function getAlumniStats(
   return {
     totalAlumni,
     activeAlumni,
-    totalContributions: contributionAmountsByCurrency.reduce(
-      (sum, group) => sum + group.count,
-      0,
-    ),
+    totalContributions: totalContributions.provedCount,
     // Compatibility scalar is safe only when exactly one denomination exists.
-    totalContributionAmount:
-      contributionAmountsByCurrency.length === 0
+    totalContributionAmount: !totalContributions.complete
+      ? null
+      : contributionAmountsByCurrency.length === 0
         ? '0.00'
         : (oneCurrency?.amount ?? null),
     contributionCurrency: oneCurrency?.currency ?? null,
     mixedCurrency: contributionAmountsByCurrency.length > 1,
     contributionAmountsByCurrency,
+    contributionUnprovedCount: totalContributions.unprovedCount,
     upcomingEvents,
     graduationYearBreakdown: graduationYears,
   };

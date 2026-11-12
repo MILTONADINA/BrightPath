@@ -896,11 +896,8 @@
       "method": "DELETE",
       "path": "/api/v1/library/books/:id",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library.controller.ts"
     },
@@ -910,11 +907,8 @@
       "method": "DELETE",
       "path": "/api/v1/library/reservations/:id",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-circulation.controller.ts"
     },
@@ -3265,6 +3259,48 @@
       "source": "backend/src/assignments/assignment-submissions-read.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/attendance/configured-sessions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/configured-sessions",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-configured-session.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/configured-sessions/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/configured-sessions/:id",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-configured-session.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/configured-sessions/:id/roster",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/configured-sessions/:id/roster",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-configured-session.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/attendance/markable-classes",
       "surface": "backend-http",
       "method": "GET",
@@ -3277,6 +3313,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-markable-classes.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/policies",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/policies",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/policies/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/policies/current",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-policy.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/attendance/records",
@@ -9006,11 +9070,8 @@
       "method": "GET",
       "path": "/api/v1/library/books",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library.controller.ts"
     },
@@ -9020,11 +9081,8 @@
       "method": "GET",
       "path": "/api/v1/library/books/:id",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library.controller.ts"
     },
@@ -9034,11 +9092,8 @@
       "method": "GET",
       "path": "/api/v1/library/borrowings",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-circulation.controller.ts"
     },
@@ -9048,14 +9103,23 @@
       "method": "GET",
       "path": "/api/v1/library/borrowings/student/:studentId",
       "owning_module": "library",
-      "auth_class": "supabase-session",
+      "auth_class": "other-guards",
       "guards": [
-        "ParentChildGuard",
-        "RolesGuard",
-        "SupabaseGuard"
+        "ParentChildGuard"
       ],
       "public_marker": false,
       "source": "backend/src/library/library-student.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/library/copies",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/library/copies",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-copies.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/library/fines",
@@ -9063,13 +9127,21 @@
       "method": "GET",
       "path": "/api/v1/library/fines",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-fines.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/library/licences",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/library/licences",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-licences.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/library/reservations",
@@ -9077,11 +9149,8 @@
       "method": "GET",
       "path": "/api/v1/library/reservations",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-circulation.controller.ts"
     },
@@ -9091,11 +9160,8 @@
       "method": "GET",
       "path": "/api/v1/library/resources",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-resources.controller.ts"
     },
@@ -9105,13 +9171,32 @@
       "method": "GET",
       "path": "/api/v1/library/stats",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/library/titles",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/library/titles",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-titles.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/library/titles/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/library/titles/:id",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-titles.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/lms/assignments/:id/my-submission",
@@ -16025,13 +16110,32 @@
       "method": "PATCH",
       "path": "/api/v1/library/books/:id",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library.controller.ts"
+    },
+    {
+      "id": "backend:PATCH /api/v1/library/licences/:id",
+      "surface": "backend-http",
+      "method": "PATCH",
+      "path": "/api/v1/library/licences/:id",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-licences.controller.ts"
+    },
+    {
+      "id": "backend:PATCH /api/v1/library/titles/:id",
+      "surface": "backend-http",
+      "method": "PATCH",
+      "path": "/api/v1/library/titles/:id",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-titles.controller.ts"
     },
     {
       "id": "backend:PATCH /api/v1/lms/assignments/:id",
@@ -17924,6 +18028,48 @@
       "source": "backend/src/assignments/assignment-file-uploads.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/attendance/commits/:id/corrections",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/commits/:id/corrections",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-correction.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/configured-sessions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/configured-sessions",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-configured-session.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/configured-sessions/:id/commits",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/configured-sessions/:id/commits",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-configured-commit.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/attendance/entries",
       "surface": "backend-http",
       "method": "POST",
@@ -17950,6 +18096,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-write.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/policies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/policies",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/policies/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/policies/:id/publish",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-policy.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/attendance/records",
@@ -19557,6 +19731,62 @@
       ],
       "public_marker": false,
       "source": "backend/src/enrollments/enrollments-bulk.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/enrolment-memberships",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/enrolment-memberships",
+      "owning_module": "enrolment-create",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-create/enrolment-create.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/enrolment-prerequisite-policies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/enrolment-prerequisite-policies",
+      "owning_module": "enrolment-create",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-create/enrolment-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/enrolment-prerequisite-policies/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/enrolment-prerequisite-policies/:id/publish",
+      "owning_module": "enrolment-create",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-create/enrolment-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/enrolment-prerequisites",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/enrolment-prerequisites",
+      "owning_module": "enrolment-create",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-create/enrolment-prerequisite.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/entitlements/denial",
@@ -21886,16 +22116,46 @@
       "source": "backend/src/lab/lab-inventory.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/library/allocation-reservations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/allocation-reservations",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-allocation-reservations.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/allocation-reservations/:id/cancel",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/allocation-reservations/:id/cancel",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-allocation-reservations.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/allocation-reservations/policies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/allocation-reservations/policies",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-allocation-reservations.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/library/books",
       "surface": "backend-http",
       "method": "POST",
       "path": "/api/v1/library/books",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library.controller.ts"
     },
@@ -21905,13 +22165,76 @@
       "method": "POST",
       "path": "/api/v1/library/borrow",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-circulation.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/copies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/copies",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-copies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/copies/:id/retire",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/copies/:id/retire",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-copies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/fine-appeals/:id/decision",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/fine-appeals/:id/decision",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-fine-appeals.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/fine-policies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/fine-policies",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-fine-appeals.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/fines",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/fines",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-fine-appeals.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/fines/:id/appeals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/fines/:id/appeals",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-fine-appeals.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/library/fines/:id/pay",
@@ -21919,11 +22242,8 @@
       "method": "POST",
       "path": "/api/v1/library/fines/:id/pay",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-fines.controller.ts"
     },
@@ -21933,13 +22253,87 @@
       "method": "POST",
       "path": "/api/v1/library/fines/:id/waive",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-fines.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/licences",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/licences",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-licences.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/licences/:id/seats",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/licences/:id/seats",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-licence-seats.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/licences/seats/:seatId/release",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/licences/seats/:seatId/release",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-licence-seats.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/loans",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/loans",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-copy-loans.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/losses",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/losses",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-losses.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/losses/:id/corrections",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/losses/:id/corrections",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-losses.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/losses/:id/review",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/losses/:id/review",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-losses.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/library/reservations",
@@ -21947,11 +22341,8 @@
       "method": "POST",
       "path": "/api/v1/library/reservations",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-circulation.controller.ts"
     },
@@ -21961,11 +22352,8 @@
       "method": "POST",
       "path": "/api/v1/library/resources",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-resources.controller.ts"
     },
@@ -21975,11 +22363,8 @@
       "method": "POST",
       "path": "/api/v1/library/resources/:resourceId/publish",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-resources.controller.ts"
     },
@@ -21989,11 +22374,8 @@
       "method": "POST",
       "path": "/api/v1/library/resources/:resourceId/usage",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-resources.controller.ts"
     },
@@ -22003,11 +22385,8 @@
       "method": "POST",
       "path": "/api/v1/library/resources/permissions",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/library/library-resources.controller.ts"
     },
@@ -22017,13 +22396,21 @@
       "method": "POST",
       "path": "/api/v1/library/return/:borrowingId",
       "owning_module": "library",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
-      "source": "backend/src/library/library-circulation.controller.ts"
+      "source": "backend/src/library/library-return.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/titles",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/titles",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-titles.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/lms/assignments",

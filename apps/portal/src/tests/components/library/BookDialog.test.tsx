@@ -191,7 +191,6 @@ describe('AddBookDialog', () => {
       category: 'Textbook',
       publisher: 'MIT Press',
       publication_year: 2009,
-      total_copies: 5,
       price: 49.99,
       location: 'A-12',
       description: 'A classic.',
@@ -208,12 +207,13 @@ describe('AddBookDialog', () => {
       category: 'Textbook',
       publisher: 'MIT Press',
       publication_year: 2009,
-      total_copies: 5,
-      available_copies: 5,
       shelf_location: 'A-12',
       purchase_price: '49.99',
       notes: 'A classic.',
     });
+    // FR-008: a title create carries no copy counters.
+    expect(payload).not.toHaveProperty('total_copies');
+    expect(payload).not.toHaveProperty('available_copies');
 
     // INV-MONEY-002: CreateBookDto.purchase_price is guarded by @IsExactMoney,
     // which rejects a JSON number outright — POST /library/books 400s if this
@@ -256,7 +256,6 @@ describe('AddBookDialog', () => {
       title: 'Discrete Maths',
       author: 'Rosen',
       category: 'Textbook',
-      total_copies: 2,
       price: '1234.05',
     });
 
@@ -294,7 +293,6 @@ describe('AddBookDialog', () => {
       title: 'Untitled',
       author: 'Anon',
       category: 'Fiction',
-      total_copies: 1,
       price: '',
     });
 

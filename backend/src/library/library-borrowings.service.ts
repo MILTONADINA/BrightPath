@@ -1,20 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import {
-  allocateLibraryBookCopy,
-  assertBookBorrowable,
-  lockLiveLibraryBorrower,
-} from './library.helpers';
-import {
-  resolveTenantCalendarDateInput,
-  resolveTenantLocalDate,
-  startOfTenantLocalDay,
-} from '../common/tenant-timezone.util';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { readAllLibraryBorrowings } from './library-complete-reads.helper';
 import {
-  assertBorrowerInBookOrganization,
-  libraryBookOrganizationWhere,
   libraryBorrowingOrganizationWhere,
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
@@ -28,97 +17,28 @@ export class LibraryBorrowingsService {
   constructor(private prisma: PrismaService) {}
 
   // ========== BORROWINGS ==========
-  async borrowBook(data: {
-    bookId: string;
-    borrowerId: string;
-    borrowerType: 'student' | 'staff';
-    tenantId: string;
-    dueDate: Date | string;
-    issuedBy: string;
-  }) {
-    const scope = await resolveLibraryActorScope(
-      this.prisma,
-      data.tenantId,
-      data.issuedBy,
-      ['admin', 'librarian'],
-    );
-    // borrowed_date is @db.Date — store the tenant-local calendar date so a
-    // `new Date()` instant near tenant-local midnight is not truncated to the
-    // previous/next UTC calendar date.
-    const borrowedDate = await resolveTenantLocalDate(
-      this.prisma,
-      data.tenantId,
-    );
-    const dueDate =
-      typeof data.dueDate === 'string'
-        ? await resolveTenantCalendarDateInput(
-            this.prisma,
-            data.tenantId,
-            data.dueDate,
-          )
-        : data.dueDate;
-    return this.prisma.$transaction(async (tx) => {
-      const book = await tx.library_books.findFirst({
-        where: {
-          id: data.bookId,
-          tenant_id: data.tenantId,
-          ...libraryBookOrganizationWhere(scope),
-        },
-      });
-
-      assertBookBorrowable(book);
-
-      // R9-05: validate the client-supplied borrowerId belongs to the caller's
-      // tenant before stamping a borrowing row against it (see library.helpers).
-      await assertBorrowerInBookOrganization(
-        tx,
-        data.borrowerId,
-        data.tenantId,
-        data.borrowerType,
-        book.organization_id,
-      );
-
-      // The plain tenant guard can race a student soft-delete/staff offboarding.
-      // Lock and re-check the live borrower before the title-row allocation lock;
-      // otherwise the polymorphic borrower_id (no FK) accepts a ghost loan.
-      await lockLiveLibraryBorrower(
-        tx,
-        data.borrowerId,
-        data.tenantId,
-        data.borrowerType,
-        book.organization_id,
-      );
-
-      await allocateLibraryBookCopy(
-        tx,
-        data.bookId,
-        data.borrowerId,
-        data.tenantId,
-        book.organization_id,
-      );
-
-      return tx.library_borrowings.create({
-        data: {
-          book_id: data.bookId,
-          borrower_id: data.borrowerId,
-          borrower_type: data.borrowerType,
-          borrowed_date: borrowedDate,
-          due_date: dueDate,
-          tenant_id: data.tenantId,
-          issued_by: data.issuedBy,
-        },
-      });
-    });
-  }
-
-  async returnBook(borrowingId: string, tenantId: string, actorUserId: string) {
+  // FR-021 / FR-008: the legacy counter-decrementing borrow is retired; new
+  // loans commit through POST /library/loans (library-copy-loan.helper.ts).
+  async returnBook(
+    borrowingId: string,
+    tenantId: string,
+    actorUserId: string,
+    conditionDisputed = false,
+  ) {
     const scope = await resolveLibraryActorScope(
       this.prisma,
       tenantId,
       actorUserId,
       ['admin', 'librarian'],
     );
-    return returnLibraryBook(this.prisma, borrowingId, tenantId, scope);
+    return returnLibraryBook(
+      this.prisma,
+      borrowingId,
+      tenantId,
+      scope,
+      actorUserId,
+      conditionDisputed,
+    );
   }
 
   async findBorrowings(
@@ -178,8 +98,15 @@ export class LibraryBorrowingsService {
       borrower_id: target.id,
       borrower_type: 'student',
       // Retain the authorized school on the terminal read. The polymorphic
-      // borrower_id has no FK, so the required book relation is the boundary.
-      library_books: { organization_id: target.organizationId },
+      // borrower_id has no FK, so the school is read through the book, or through
+      // the copy for a copy-bound loan with no legacy book (dual-read).
+      OR: [
+        { library_books: { organization_id: target.organizationId } },
+        {
+          book_id: null,
+          library_copies: { is: { organization_id: target.organizationId } },
+        },
+      ],
     });
     return attachLibraryBorrowerIdentities(this.prisma, tenantId, rows);
   }

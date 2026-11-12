@@ -23,7 +23,7 @@ import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
-interface Book { id: string; title: string; author: string; isbn?: string; category?: string; total_copies: number; available_copies: number; }
+interface Book { id: string; title: string; author: string; isbn?: string; category?: string; copies_total: number; copies_available: number; }
 interface Borrowing { id: string; borrowed_date: string; due_date: string; returned_date?: string | null; library_books?: { title: string } }
 
 export default function LibraryDashboard() {
@@ -125,8 +125,8 @@ export default function LibraryDashboard() {
                         <TableCell sx={{ fontWeight: 500 }}>{book.title}</TableCell>
                         <TableCell>{book.author}</TableCell>
                         <TableCell><Badge variant="outline">{book.category || "General"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge sx={book.available_copies > 0 ? { bgcolor: 'success.light', color: 'success.dark' } : { bgcolor: 'error.light', color: 'error.dark' }}>{book.available_copies}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{book.total_copies}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge sx={book.copies_available > 0 ? { bgcolor: 'success.light', color: 'success.dark' } : { bgcolor: 'error.light', color: 'error.dark' }}>{book.copies_available}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{book.copies_total}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

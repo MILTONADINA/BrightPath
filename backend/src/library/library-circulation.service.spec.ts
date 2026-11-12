@@ -27,6 +27,7 @@ describe('LibraryCirculationService', () => {
     // the same table RolesGuard trusts — NOT from the existence of a students
     // row. Every reservation test therefore declares the caller's role.
     user_roles: { findMany: jest.fn() },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     library_reservations: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -47,6 +48,7 @@ describe('LibraryCirculationService', () => {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },
     $queryRaw: jest.fn().mockResolvedValue([{ is_active: true }]),
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     // The reservation upsert helper runs find+create inside a $transaction;
     // the mock invokes the callback with the same client surface.
     $transaction: jest.fn((fn: any) => fn(mockPrisma)),
@@ -494,7 +496,11 @@ describe('LibraryCirculationService', () => {
     it('pays a pending fine via the atomic guarded write', async () => {
       mockPrisma.library_fines.findFirst
         .mockReset()
-        .mockResolvedValueOnce({ id: FINE, borrowing_id: 'loan-1' })
+        .mockResolvedValueOnce({
+          id: FINE,
+          borrowing_id: 'loan-1',
+          library_borrowings: { library_books: { organization_id: 'org-1' } },
+        })
         .mockResolvedValueOnce({ id: FINE, status: 'paid' });
       mockPrisma.library_fines.updateMany.mockResolvedValue({ count: 1 });
       mockPrisma.library_borrowings.updateMany.mockResolvedValue({ count: 1 });
@@ -506,7 +512,12 @@ describe('LibraryCirculationService', () => {
           id: FINE,
           tenant_id: TENANT,
           status: 'pending',
-          library_borrowings: { library_books: {} },
+          library_borrowings: {
+            OR: [
+              { library_books: {} },
+              { book_id: null, library_copies: { is: {} } },
+            ],
+          },
         },
         data: {
           status: 'paid',
@@ -518,7 +529,10 @@ describe('LibraryCirculationService', () => {
         where: {
           id: 'loan-1',
           tenant_id: TENANT,
-          library_books: {},
+          OR: [
+            { library_books: {} },
+            { book_id: null, library_copies: { is: {} } },
+          ],
         },
         data: { fine_paid: true, updated_at: expect.any(Date) },
       });
@@ -559,9 +573,10 @@ describe('LibraryCirculationService', () => {
 
     it('rejects waiving a paid fine (no mutation)', async () => {
       // Fine exists in the tenant...
-      mockPrisma.library_fines.findFirst
-        .mockReset()
-        .mockResolvedValueOnce({ id: FINE });
+      mockPrisma.library_fines.findFirst.mockReset().mockResolvedValueOnce({
+        id: FINE,
+        library_borrowings: { library_books: { organization_id: 'org-1' } },
+      });
       // ...but the atomic guarded write (status:'pending') matches nothing.
       mockPrisma.library_fines.updateMany.mockResolvedValue({ count: 0 });
 
@@ -574,7 +589,12 @@ describe('LibraryCirculationService', () => {
           id: FINE,
           tenant_id: TENANT,
           status: 'pending',
-          library_borrowings: { library_books: {} },
+          library_borrowings: {
+            OR: [
+              { library_books: {} },
+              { book_id: null, library_copies: { is: {} } },
+            ],
+          },
         },
         data: {
           status: 'waived',
@@ -599,7 +619,10 @@ describe('LibraryCirculationService', () => {
     it('waives a pending fine via the atomic guarded write', async () => {
       mockPrisma.library_fines.findFirst
         .mockReset()
-        .mockResolvedValueOnce({ id: FINE })
+        .mockResolvedValueOnce({
+          id: FINE,
+          library_borrowings: { library_books: { organization_id: 'org-1' } },
+        })
         .mockResolvedValueOnce({ id: FINE, status: 'waived' });
       mockPrisma.library_fines.updateMany.mockResolvedValue({ count: 1 });
 

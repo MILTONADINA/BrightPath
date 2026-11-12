@@ -173,8 +173,9 @@ export interface LibraryBookListItem {
   isbn: string | null;
   publisher?: string | null;
   category: string | null;
-  total_copies: number;
-  available_copies: number;
+  /** FR-008: derived from registered copies, never a stored counter. */
+  copies_total: number;
+  copies_available: number;
   created_at: string;
   updated_at: string;
 }
@@ -191,10 +192,9 @@ export async function addLibraryBook(book: {
   author: string;
   isbn: string;
   category: string;
-  total_copies: number;
 }): Promise<LibraryBookListItem> {
-  // CreateBookDto whitelists `total_copies` (not `copies_total`); the field name
-  // must match exactly or forbidNonWhitelisted 400s the request.
+  // FR-008: CreateBookDto no longer accepts copy counters; copies are
+  // registered separately and availability is derived.
   const { data } = await backendApi.post<LibraryBookListItem>('/library/books', book);
   return data;
 }

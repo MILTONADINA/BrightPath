@@ -6,7 +6,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const borrowMutate = vi.fn();
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock('react-router-dom', async (orig) => ({
+  ...(await orig<typeof import('react-router-dom')>()),
+  useNavigate: () => navigate,
+}));
 const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
 
 vi.mock('@/hooks/useTenantConfig', () => ({
@@ -54,7 +58,7 @@ vi.mock('@/hooks/queries/useLibrary', () => ({
   useLibraryBooks: () => ({
     ...reads,
     data: [
-      { id: 'b1', title: 'Things Fall Apart', author: 'Chinua Achebe', isbn: '978-0', category: 'Fiction', available_copies: 3, total_copies: 5 },
+      { id: 'b1', title: 'Things Fall Apart', author: 'Chinua Achebe', isbn: '978-0', category: 'Fiction', copies_available: 3, copies_total: 5 },
     ],
     isLoading: false,
   }),
@@ -79,7 +83,6 @@ vi.mock('@/hooks/queries/useLibrary', () => ({
     ],
   }),
   useOverdueBooks: () => ({ data: [], ...reads }),
-  useBorrowBook: () => ({ mutate: borrowMutate, isPending: false }),
   useReturnBook: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -159,7 +162,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('LibrarianDashboard', () => {
   beforeEach(() => {
-    borrowMutate.mockClear();
+    navigate.mockClear();
     reads.error = null;
     reads.refetch.mockClear();
   });
@@ -171,7 +174,7 @@ describe('LibrarianDashboard', () => {
     const { getByTestId, queryByText } = wrap(<LibrarianDashboard />);
     expect(getByTestId('read-error')).toBeTruthy();
     getByTestId('read-error').click();
-    expect(reads.refetch).toHaveBeenCalledTimes(5);
+    expect(reads.refetch).toHaveBeenCalledTimes(4);
     expect(queryByText('Total Books')).toBeNull();
     expect(queryByText('No overdue items')).toBeNull();
   });
@@ -234,29 +237,9 @@ describe('LibrarianDashboard', () => {
     expect(matches.length).toBe(0);
   });
 
-  it('issues a book with borrower_type "student" and the selected student UUID', () => {
-    vi.useFakeTimers();
-    // 00:30 UTC is still Aug 22 for this UTC-1 tenant. A fourteen-day loan
-    // therefore ends Sep 5, regardless of the viewer/device timezone.
-    vi.setSystemTime(new Date('2026-08-23T00:30:00.000Z'));
-    const { getByTestId, getAllByTestId, getAllByText } = wrap(<LibrarianDashboard />);
-    // Open the Issue dialog for book b1.
+  it('FR-021 Issue opens the circulation desk instead of the retired counter borrow', () => {
+    const { getByTestId } = wrap(<LibrarianDashboard />);
     fireEvent.click(getByTestId('issue-b1'));
-    // Select the student in the borrower picker (first Select; value = student UUID).
-    fireEvent.change(getAllByTestId('select')[0], {
-      target: { value: '11111111-1111-1111-1111-111111111111' },
-    });
-    // Submit.
-    const issueButtons = getAllByText('Issue Book');
-    fireEvent.click(issueButtons[issueButtons.length - 1]);
-
-    expect(borrowMutate).toHaveBeenCalledTimes(1);
-    const payload = borrowMutate.mock.calls[0][0];
-    expect(payload).toMatchObject({
-      book_id: 'b1',
-      borrower_type: 'student',
-      student_id: '11111111-1111-1111-1111-111111111111',
-    });
-    expect(payload.due_date).toBe('2026-09-05');
+    expect(navigate).toHaveBeenCalledWith('/library/desk');
   });
 });

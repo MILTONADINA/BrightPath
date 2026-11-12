@@ -13,6 +13,12 @@ export const COMMUNICATION_CAPABILITIES = [
   'communication.moderation.appeal.resolve',
   'communication.moderation.restrict',
   'communication.moderation.restore',
+  'communication.emergency.initiate',
+  'communication.emergency.confirm',
+  'communication.emergency.exception',
+  'communication.emergency.escalate',
+  'communication.emergency.cancel',
+  'communication.emergency.close',
 ] as const;
 
 export type CommunicationCapability =

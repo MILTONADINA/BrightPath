@@ -2164,5 +2164,14 @@ else
   echo "PASS deploy/selfhost/tests/regression.sh ($selfhost_pass passed)"
 fi
 
+hr; echo "[72] Feature 14 persistence contract: exact schema, scope classes, namespaces, JSON boundary."
+echo "     INV-TENANCY-029: FR-001 intended fields are PROPOSAL unless Prisma, the ordered"
+echo "     migration and DTO/OpenAPI all carry them; FR-014 tenant_id / NOT NULL leaf"
+echo "     organization_id or a reviewed closed catalogue class; FR-006 authority"
+echo "     namespaces; FR-008 registered JSON extensions. Shrink-only fingerprint baseline."
+node scripts/check-domain-persistence-contract.mjs --selftest \
+  && node scripts/check-domain-persistence-contract.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

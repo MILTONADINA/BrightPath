@@ -2675,6 +2675,18 @@ invitation.
 
 **Enforced by:** `backend/src/users/users-attach-invitation-gate.spec.ts`
 
+### INV-TENANCY-029 — A persistence field MUST be applied in Prisma, the ordered migrations and the API contract before it is called implemented, and every table MUST carry a declared scope
+
+**Applies to:** `backend/prisma/schema.prisma`, `supabase/migrations/` replayed in filename order, backend DTOs and `backend/openapi.json`, and the helpers under `backend/src/common/domain-persistence-contract/` run by `scripts/check-domain-persistence-contract.mjs`.
+
+**Normative:** An intended entity field MUST be reported as a PROPOSAL unless the Prisma model (database column name), the ordered migration replay and the DTO/OpenAPI contract all carry it. Every public table MUST either carry a NOT NULL `tenant_id` (and, when declared school or resource scoped, a NOT NULL leaf `organization_id`) or belong to a closed catalogue class whose authorization contract has been independently reviewed; an absent declaration is never a wildcard. A provider reference MUST be unique only within its tenant and merchant account, and a learner number only within its tenant and leaf school. A JSON column MUST be a registered, versioned extension with an existing validator and index; typed state MUST NOT live in an unregistered JSON column. Existing findings are recorded as exact fingerprints in `scripts/domain-persistence-contract-baseline.json`, which may only shrink.
+
+**Falsified by:** a field reported as implemented while missing from any of the three sources; a public table with no tenant scope and no reviewed closed class; a nullable `tenant_id` or leaf `organization_id` on a scoped table; a unique constraint broader than its authority namespace; an unregistered JSON column holding typed state; a new finding or a stale baseline entry that the gate accepts; an unseeded baseline that the gate accepts.
+
+**Why:** Feature 14 (FR-001, FR-006, FR-008, FR-014) found schema, migration and DTO drift, tenant-less tables and over-broad unique constraints that no check enumerated. Prisma bypasses RLS, so a table without a declared scope is a table whose isolation rests only on review.
+
+**Enforced by:** gate `[72]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-domain-persistence-contract.mjs --selftest` and the gate against the shrink-only baseline; row tests `backend/src/common/domain-persistence-contract/US-14.1.contract-gate.spec.ts`, `FR-001.schema-contract.spec.ts`, `FR-006.namespace.spec.ts`, `FR-008.json-boundary.spec.ts` and `FR-014.scope-class.spec.ts`.
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability

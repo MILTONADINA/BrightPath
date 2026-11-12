@@ -724,6 +724,10 @@ export enum ErrorCode {
   POLICY_MISSING = 'POLICY.MISSING',
   STATE_CONFLICT = 'STATE.CONFLICT',
   SUBSTITUTION_DENIED = 'SUBSTITUTION.DENIED',
+  // Feature 13 (BP-BLUEPRINT-0160-001): no department.* grant at the caller leaf.
+  DEPARTMENT_CAPABILITY_REQUIRED = 'DEPARTMENT_CAPABILITY_REQUIRED',
+  // Decision O-53-4 / DC-5: the one registered response for an operation the
+  // active release profile does not admit (compiled in but unadmitted).
 }
 
 /**
@@ -1316,4 +1320,5 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.POLICY_MISSING]: 409,
   [ErrorCode.STATE_CONFLICT]: 409,
   [ErrorCode.SUBSTITUTION_DENIED]: 403,
+  [ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED]: 403,
 };

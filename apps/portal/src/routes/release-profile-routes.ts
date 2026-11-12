@@ -1,0 +1,60 @@
+/**
+ * Feature 13 FR-003 (LB-06-F15, decision O-13-1): the version-controlled
+ * release state of portal routes whose backend operations are absent from the
+ * active release profile.
+ *
+ * The `/departments` admin CRUD maps to no list A row of
+ * FIRST_SCHOOL_PORTAL_V1, so its route and every navigation entry to it are
+ * absent from the release build. A development or test build keeps the
+ * screen so it stays verifiable against the backend, which mirrors the
+ * backend rule (`department-release-profile.helper.ts`): any other build mode,
+ * including an unknown one, is treated as a release build.
+ *
+ * This is data under version control, not an environment switch: admitting a
+ * route is an edit of this list together with the backend profile row.
+ */
+export const PORTAL_RELEASE_PROFILE_ID = "FIRST_SCHOOL_PORTAL_V1";
+
+export type PortalRouteReleaseState = "ABSENT" | "ENABLED";
+
+export const PORTAL_RELEASE_PROFILE_ROUTES: Readonly<
+  Record<string, PortalRouteReleaseState>
+> = Object.freeze({
+  "/departments": "ABSENT",
+});
+
+const NON_RELEASE_BUILD_MODES: ReadonlySet<string> = new Set([
+  "development",
+  "test",
+]);
+
+/** The Vite build mode of this bundle (`production` for a release build). */
+export function currentBuildMode(): string {
+  return import.meta.env.MODE;
+}
+
+/**
+ * Whether a route path is part of this build. A path the profile does not
+ * list is unaffected; a listed path is present only when the profile enables
+ * it or the bundle is an explicit development or test build.
+ */
+export function portalRouteInBuild(
+  path: string,
+  mode: string = currentBuildMode(),
+  profile: Readonly<Record<string, PortalRouteReleaseState>> = PORTAL_RELEASE_PROFILE_ROUTES,
+): boolean {
+  if (!Object.prototype.hasOwnProperty.call(profile, path)) return true;
+  if (profile[path] === "ENABLED") return true;
+  return NON_RELEASE_BUILD_MODES.has(mode);
+}
+
+/** The route objects of `routes` whose path is part of this build. */
+export function routesInBuild<T extends { path?: string }>(
+  routes: readonly T[],
+  mode: string = currentBuildMode(),
+  profile: Readonly<Record<string, PortalRouteReleaseState>> = PORTAL_RELEASE_PROFILE_ROUTES,
+): T[] {
+  return routes.filter(
+    (route) => route.path === undefined || portalRouteInBuild(route.path, mode, profile),
+  );
+}

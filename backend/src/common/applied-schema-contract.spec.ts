@@ -99,7 +99,10 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
         departments: { create },
       } as Any);
 
-      await service.create({ name: 'Maths', school_id: 'o1' } as Any, 't1');
+      await service.create({ name: 'Maths', school_id: 'o1' } as Any, {
+        tenantId: 't1',
+        organizationIds: ['o1'],
+      });
 
       const args = create.mock.calls[0][0];
       expect(args.data).not.toHaveProperty('school_id');
@@ -115,10 +118,10 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
         departments: { createMany },
       } as Any);
 
-      await service.createBulk(
-        [{ name: 'Maths', school_id: 'o1' }] as Any,
-        't1',
-      );
+      await service.createBulk([{ name: 'Maths', school_id: 'o1' }] as Any, {
+        tenantId: 't1',
+        organizationIds: ['o1'],
+      });
 
       expect(createMany.mock.calls[0][0].data[0]).not.toHaveProperty(
         'school_id',
@@ -138,11 +141,14 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
         ),
       } as Any);
 
-      await service.findAll('t1', { schoolId: 'o1' });
+      await service.findAll(
+        { tenantId: 't1', organizationIds: ['o1'] },
+        { schoolId: 'o1' },
+      );
 
       const args = findMany.mock.calls[0][0];
       expect(args.where).not.toHaveProperty('school_id');
-      expect(args.where.organization_id).toBe('o1');
+      expect(args.where.organization_id).toEqual({ in: ['o1'] });
       expect(args.omit).toEqual({ school_id: true });
     });
 
@@ -155,8 +161,14 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
         departments: { findFirst, update },
       } as Any);
 
-      await service.findOne('dept-1', 't1');
-      await service.update('dept-1', { school_id: 'o1' } as Any, 't1');
+      await service.findOne('dept-1', {
+        tenantId: 't1',
+        organizationIds: ['o1'],
+      });
+      await service.update('dept-1', { school_id: 'o1' } as Any, {
+        tenantId: 't1',
+        organizationIds: ['o1'],
+      });
 
       expect(findFirst.mock.calls[0][0].omit).toEqual({ school_id: true });
       const args = update.mock.calls[0][0];

@@ -10,85 +10,100 @@ import { assertDepartmentFksInTenant } from './department-fk-guard';
 import { getDepartmentStats } from './departments-stats.helper';
 import { DEPARTMENTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { findDepartmentPage } from './departments-page.helper';
+import {
+  DEPARTMENT_AUDIT_ACTION,
+  auditedDepartmentWrite,
+  bulkCreateDepartmentsAudited,
+  deleteDepartmentAudited,
+  suppliedFieldNames,
+} from './department-audit.helper';
+import {
+  departmentCreateData,
+  departmentUpdateData,
+} from './department-write-data.helper';
+import {
+  DepartmentLeafScope,
+  assertDepartmentInScope,
+  departmentScopeWhere,
+  narrowToLeaf,
+  requireWriteLeaf,
+} from './department-scope.helper';
 
+/**
+ * Feature 13 FR-002: every method takes the tenant plus leaf scope the
+ * `department.read` / `department.manage` grant was issued at, and predicates
+ * both `tenant_id` and `organization_id` (ADR-006). Nothing here reads a role
+ * label, an `hod_assignments` row or a department name as authority, and no
+ * method creates, enables or invokes a specialist family effect.
+ */
 @Injectable()
 export class DepartmentsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: DepartmentsCreateDepartmentDto, tenantId: string) {
+  async create(
+    data: DepartmentsCreateDepartmentDto,
+    scope: DepartmentLeafScope,
+  ) {
+    const organizationId = requireWriteLeaf(scope, data.school_id);
     // R15-02: reject a cross-tenant head_of_department_id / school_id before write.
-    await assertDepartmentFksInTenant(this.prisma, tenantId, {
+    await assertDepartmentFksInTenant(this.prisma, scope.tenantId, {
       head_of_department_id: data.head_of_department_id,
-      school_id: data.school_id,
+      school_id: organizationId,
     });
 
-    return this.prisma.departments.create({
-      data: {
-        tenant_id: tenantId,
-        name: data.name,
-        code: data.code,
-        description: data.description,
-        head_of_department_id: data.head_of_department_id,
-        // INV-CONTRACT-008: the legacy `school_id` half of the Q-3 dual-write
-        // was DROPPED by applied 20260528000001 (restored only by the unapplied
-        // 20260728084000), so naming it in the INSERT — or in the RETURNING an
-        // unprojected create emits — 42703'd the endpoint. organization_id is
-        // canonical and is the only one this deployment has.
-        organization_id: data.school_id,
-        budget_allocated: data.budget_allocated,
-        is_active: data.is_active ?? true,
-      },
-      omit: DEPARTMENTS_UNAPPLIED_OMIT,
-    });
+    // BP-AUDIT-WRITE-001: the row and its department.created fact commit together.
+    return auditedDepartmentWrite(
+      this.prisma,
+      scope,
+      DEPARTMENT_AUDIT_ACTION.created,
+      (tx) =>
+        tx.departments.create({
+          data: departmentCreateData(scope.tenantId, organizationId, data),
+          omit: DEPARTMENTS_UNAPPLIED_OMIT,
+        }),
+    );
   }
 
   /**
-   * Bulk-create departments for a tenant (used by the presets wizard).
-   * tenant_id is forced from the caller; body-supplied tenant_id is ignored.
-   * Returns the count of created rows.
+   * Bulk-create departments (presets wizard). All-or-nothing: every item's
+   * leaf and FKs are checked in the caller's tenant and granted leaves before
+   * the single createMany statement. Returns the count of created rows.
    */
-  async createBulk(items: BulkDepartmentItemDto[], tenantId: string) {
-    // R15-02: whole-batch reject if ANY item carries a cross-tenant FK.
-    for (const d of items) {
-      await assertDepartmentFksInTenant(this.prisma, tenantId, {
+  async createBulk(items: BulkDepartmentItemDto[], scope: DepartmentLeafScope) {
+    const leaves = items.map((d) => requireWriteLeaf(scope, d.school_id));
+    for (const [i, d] of items.entries()) {
+      await assertDepartmentFksInTenant(this.prisma, scope.tenantId, {
         head_of_department_id: d.head_of_department_id,
-        school_id: d.school_id,
+        school_id: leaves[i],
       });
     }
 
-    const data = items.map((d) => ({
-      tenant_id: tenantId,
-      name: d.name,
-      code: d.code,
-      description: d.description,
-      head_of_department_id: d.head_of_department_id,
-      // organization_id only — see create(): school_id is not an applied column.
-      organization_id: d.school_id,
-      budget_allocated: d.budget_allocated,
-      is_active: d.is_active ?? true,
-    }));
-
-    const result = await this.prisma.departments.createMany({
-      data,
-      skipDuplicates: true,
-    });
-    return { success: true, created: result.count };
+    const data = items.map((d, i) =>
+      departmentCreateData(scope.tenantId, leaves[i], d),
+    );
+    // One department.created fact per inserted row, in the same transaction.
+    const created = await bulkCreateDepartmentsAudited(this.prisma, scope, data);
+    return { success: true, created };
   }
 
-  async findAll(tenantId: string, query: DepartmentsQueryDto = {}) {
-    return findDepartmentPage(this.prisma, tenantId, query);
+  async findAll(scope: DepartmentLeafScope, query: DepartmentsQueryDto = {}) {
+    return findDepartmentPage(
+      this.prisma,
+      narrowToLeaf(scope, query.schoolId),
+      query,
+    );
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, scope: DepartmentLeafScope) {
     const department = await this.prisma.departments.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, ...departmentScopeWhere(scope) },
       omit: DEPARTMENTS_UNAPPLIED_OMIT,
       include: {
         staff_departments: {
           // R70: hide soft-deleted staff (membership row survives, no cascade).
-          where: { staff: { deleted_at: null } },
+          where: { tenant_id: scope.tenantId, staff: { deleted_at: null } },
           include: {
-            // PII clamp (HOD-exposed): identity fields only, never salary/PII.
+            // PII clamp: identity fields only, never salary/PII.
             staff: {
               select: {
                 id: true,
@@ -103,7 +118,7 @@ export class DepartmentsService {
     });
 
     if (!department) {
-      throw new NotFoundException(`Department with ID ${id} not found`);
+      throw new NotFoundException('Department not found');
     }
 
     return department;
@@ -112,70 +127,55 @@ export class DepartmentsService {
   async update(
     id: string,
     data: DepartmentsUpdateDepartmentDto,
-    tenantId: string,
+    scope: DepartmentLeafScope,
   ) {
-    await this.findOne(id, tenantId); // Verify existence + tenant scope
+    await assertDepartmentInScope(this.prisma, id, scope);
+    if (data.school_id !== undefined) {
+      requireWriteLeaf(scope, data.school_id);
+    }
 
     // R15-02: validate any newly-supplied FK belongs to this tenant before write.
-    await assertDepartmentFksInTenant(this.prisma, tenantId, {
+    await assertDepartmentFksInTenant(this.prisma, scope.tenantId, {
       head_of_department_id: data.head_of_department_id,
       school_id: data.school_id,
     });
 
-    return this.prisma.departments.update({
-      where: { id },
-      data: {
-        ...(data.name !== undefined && { name: data.name }),
-        ...(data.code !== undefined && { code: data.code }),
-        ...(data.description !== undefined && {
-          description: data.description,
+    // Extended unique where: the write itself carries tenant + leaf scope; the
+    // department.updated fact names the supplied fields, never their values.
+    return auditedDepartmentWrite(
+      this.prisma,
+      scope,
+      DEPARTMENT_AUDIT_ACTION.updated,
+      (tx) =>
+        tx.departments.update({
+          where: { id, AND: [departmentScopeWhere(scope)] },
+          data: departmentUpdateData(data),
+          omit: DEPARTMENTS_UNAPPLIED_OMIT,
         }),
-        ...(data.head_of_department_id !== undefined && {
-          head_of_department_id: data.head_of_department_id,
-        }),
-        // organization_id only — see create(): school_id is not an applied column.
-        ...(data.school_id !== undefined && {
-          organization_id: data.school_id,
-        }),
-        ...(data.budget_allocated !== undefined && {
-          budget_allocated: data.budget_allocated,
-        }),
-        ...(data.is_active !== undefined && { is_active: data.is_active }),
-        updated_at: new Date(),
-      },
-      omit: DEPARTMENTS_UNAPPLIED_OMIT,
-    });
+      suppliedFieldNames(data),
+    );
   }
 
-  async remove(id: string, tenantId: string) {
-    await this.findOne(id, tenantId); // Verify existence + tenant scope
-    // Block the hard delete when it would cascade-wipe org-structure state.
-    //
-    // The `justified: child FK is RESTRICT` comment that used to sit here was
-    // factually WRONG, and it existed only to silence the cascade-race rule.
-    // All three children are ON DELETE CASCADE in the live DDL:
-    //   department_delegations_department_id_fkey  ... ON DELETE CASCADE
-    //   hod_assignments_department_id_fkey         ... ON DELETE CASCADE
-    //   staff_departments_department_id_fkey       ... ON DELETE CASCADE
-    // So an HOD assignment or staff posting committed between the count and the
-    // delete was never counted and was then erased, with both requests
-    // reporting success. Hold the department locked across both.
+  async remove(id: string, scope: DepartmentLeafScope) {
+    await assertDepartmentInScope(this.prisma, id, scope);
+    // All three children are ON DELETE CASCADE; hold the department locked
+    // across the dependency count and the delete.
     return deleteParentWithLockedGuard(
       this.prisma,
       'departments',
       id,
-      tenantId,
+      scope.tenantId,
       () => new NotFoundException('Department not found'),
       async (tx) => {
-        await assertNoDepartmentDependents(tx, id, tenantId);
-        return tx.departments.deleteMany({
-          where: { id, tenant_id: tenantId },
-        });
+        await assertNoDepartmentDependents(tx, id, scope.tenantId);
+        // department.deleted is written on the locked transaction.
+        return deleteDepartmentAudited(tx, id, scope);
       },
     );
   }
 
-  async getStats(departmentId: string, tenantId: string) {
-    return getDepartmentStats(this.prisma, departmentId, tenantId);
+  async getStats(departmentId: string, scope: DepartmentLeafScope) {
+    await assertDepartmentInScope(this.prisma, departmentId, scope);
+    return getDepartmentStats(this.prisma, departmentId, scope.tenantId);
   }
 }

@@ -80,6 +80,14 @@ export class DurableProcessReacquireFileDto {
   @Min(0)
   @Max(FILE_MAX_EXPECTED_BYTES)
   offset!: number;
+
+  @ApiProperty({
+    description:
+      'Client intent id of this reacquisition (FR-016). Replay safety is the offset CAS; the capability is never cached.',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
 }
 
 export class DurableProcessFileCapabilityDto {

@@ -126,7 +126,10 @@ describe('US-15.3 durable file upload (portal)', () => {
     renderEnabled();
     pick();
     await waitFor(() => expect(screen.getByTestId('durable-upload-state')).toHaveTextContent('Checking'));
-    expect(mocks.post.mock.calls[1]).toEqual([`/files/reservations/${REF}/reacquire`, { offset: 0 }]);
+    expect(mocks.post.mock.calls[1]).toEqual([
+      `/files/reservations/${REF}/reacquire`,
+      { offset: 0, intent_id: expect.any(String) },
+    ]);
     expect(mocks.transfer.mock.calls[1][0].url).toBe('https://storage.example/fresh');
   });
 

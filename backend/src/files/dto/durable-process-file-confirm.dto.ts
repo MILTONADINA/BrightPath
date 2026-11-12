@@ -1,4 +1,4 @@
-import { IsInt, Matches, Max, Min } from 'class-validator';
+import { IsInt, IsUUID, Matches, Max, Min } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { FILE_MAX_EXPECTED_BYTES } from '../lifecycle/file-lifecycle-policy';
 
@@ -20,6 +20,14 @@ export class DurableProcessConfirmFileDto {
   })
   @Matches(/^[a-f0-9]{64}$/, { message: 'checksum must be a SHA-256 hex digest' })
   checksum!: string;
+
+  @ApiProperty({
+    description:
+      'Client intent id (FR-016). Bound with the Idempotency-Key to this operation, caller and body; a replay with a different body is refused.',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
 }
 
 export class DurableProcessConfirmFileResponseDto {

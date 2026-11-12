@@ -14,7 +14,6 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -30,6 +29,8 @@ import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { ApiSyncReplayIdentity } from '../../auth/sync-replay.decorator';
 import { SkipIdempotency } from '../../common/skip-idempotency.decorator';
+import { DurableProcessAdmissionGuard } from '../../common/durable-process/durable-process-admission.guard';
+import { DurableMutation } from '../../common/durable-process/durable-mutation.decorator';
 import {
   DurableProcessConfirmFileDto,
   DurableProcessConfirmFileResponseDto,
@@ -51,10 +52,10 @@ const FILE_STAFF_ROLES = [
 ];
 const PER_PRINCIPAL = { long: { limit: 10, ttl: 60_000 } };
 const DISABLED = 'RELEASE.OPERATION.DISABLED while OWNER-FILE-001 holds (FR-018).';
-// FR-007: reserve/reacquire responses carry the capability, so they must never
-// enter the shared idempotency_keys response cache. Replay safety is intent_id
-// under the tenant lock (reserve) and the offset CAS (reacquire); a replay is
-// answered with a FRESH capability, never a stored one.
+// FR-007/FR-016: reserve/reacquire responses carry the capability, so they
+// never enter the shared idempotency_keys cache (INTENT_ONLY). Replay safety is
+// intent_id under the tenant lock (reserve) and the offset CAS (reacquire).
+// DurableProcessAdmissionGuard runs first (FR-018).
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
@@ -63,7 +64,7 @@ const DISABLED = 'RELEASE.OPERATION.DISABLED while OWNER-FILE-001 holds (FR-018)
 @ApiNotFoundResponse({ description: `FILE.NOT_FOUND, or ${DISABLED}` })
 @ApiTooManyRequestsResponse({ description: 'Rate limited; see Retry-After' })
 @Controller('files/reservations')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(DurableProcessAdmissionGuard, SupabaseGuard, RolesGuard)
 export class FileLifecycleController {
   constructor(
     private readonly reservations: FileReservationService,
@@ -75,6 +76,7 @@ export class FileLifecycleController {
   @Roles(...FILE_STAFF_ROLES)
   @Throttle(PER_PRINCIPAL)
   @SkipIdempotency()
+  @DurableMutation('file.reserve', 'INTENT_ONLY')
   @ApiSyncReplayIdentity()
   @ApiOperation({
     summary: 'Reserve one bounded file transfer (FR-011)',
@@ -96,6 +98,7 @@ export class FileLifecycleController {
   @Roles(...FILE_STAFF_ROLES)
   @Throttle(PER_PRINCIPAL)
   @SkipIdempotency()
+  @DurableMutation('file.reserve.reacquire', 'INTENT_ONLY')
   @ApiParam({ name: 'ref', description: 'Opaque reservation reference' })
   @ApiOperation({
     summary: 'Reacquire a fresh transfer capability (FR-007)',
@@ -118,7 +121,7 @@ export class FileLifecycleController {
   @Roles(...FILE_STAFF_ROLES)
   @Throttle(PER_PRINCIPAL)
   @ApiSyncReplayIdentity()
-  @ApiHeader({ name: 'Idempotency-Key', required: false })
+  @DurableMutation('file.confirm')
   @ApiParam({ name: 'ref', description: 'Opaque reservation reference' })
   @ApiOperation({
     summary: 'Confirm stored bytes into quarantine (FR-009)',

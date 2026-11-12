@@ -17,7 +17,6 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -30,6 +29,11 @@ import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
+import {
+  DurableProcessAdmissionGuard,
+  DurableProcessOperation,
+} from '../../common/durable-process/durable-process-admission.guard';
+import { DurableMutation } from '../../common/durable-process/durable-mutation.decorator';
 import {
   AnnouncementVersionsService,
   type AnnouncementActor,
@@ -59,7 +63,7 @@ function actorOf(req: RoleScopedRequest): AnnouncementActor {
 @ApiForbiddenResponse({ description: 'Missing capability' })
 @ApiNotFoundResponse({ description: 'Operation disabled or announcement not found' })
 @Controller('announcements')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(DurableProcessAdmissionGuard, SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
 export class AnnouncementVersionsController {
   constructor(private readonly service: AnnouncementVersionsService) {}
@@ -68,7 +72,7 @@ export class AnnouncementVersionsController {
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Publish one ordinary announcement (idempotent on intent_id)' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @DurableMutation('announcement.publish')
   @ApiCreatedResponse({ type: DurableProcessAnnouncementVersionDto })
   @ApiConflictResponse({ description: 'Intent reused for a different announcement' })
   publish(
@@ -83,7 +87,7 @@ export class AnnouncementVersionsController {
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Correct an announcement as a new version' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @DurableMutation('announcement.correct')
   @ApiCreatedResponse({ type: DurableProcessAnnouncementVersionDto })
   @ApiConflictResponse({ description: 'Stale base version or withdrawn' })
   correct(
@@ -98,7 +102,7 @@ export class AnnouncementVersionsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Withdraw an announcement (new WITHDRAWAL version)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @DurableMutation('announcement.withdraw')
   @ApiOkResponse({ type: DurableProcessAnnouncementVersionDto })
   @ApiConflictResponse({ description: 'Stale base version or already withdrawn' })
   withdraw(
@@ -113,7 +117,7 @@ export class AnnouncementVersionsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Republish a withdrawn announcement (new version)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @DurableMutation('announcement.republish')
   @ApiOkResponse({ type: DurableProcessAnnouncementVersionDto })
   @ApiConflictResponse({ description: 'Stale base version or not withdrawn' })
   republish(
@@ -125,6 +129,7 @@ export class AnnouncementVersionsController {
   }
 
   @Get(':id/versions')
+  @DurableProcessOperation('announcement.history.read')
   @ApiOperation({ summary: 'Edit history of an announcement (newest first, max 100)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DurableProcessAnnouncementHistoryDto })

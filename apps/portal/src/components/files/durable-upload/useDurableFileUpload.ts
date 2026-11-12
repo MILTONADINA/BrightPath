@@ -92,7 +92,7 @@ export function useDurableFileUpload(
         } catch {
           // FR-007: never retry the old capability; reconcile the opaque ref
           // and obtain a fresh one (or a typed denial) under current authority.
-          const fresh = await reacquireDurableUpload(ref, 0);
+          const fresh = await reacquireDurableUpload(ref, 0, newIntentId());
           await transferDurableUploadBytes(fresh.capability, file, contentType);
         }
 

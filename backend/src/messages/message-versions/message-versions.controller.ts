@@ -16,7 +16,6 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -29,6 +28,11 @@ import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
+import {
+  DurableProcessAdmissionGuard,
+  DurableProcessOperation,
+} from '../../common/durable-process/durable-process-admission.guard';
+import { DurableMutation } from '../../common/durable-process/durable-mutation.decorator';
 import {
   MessageVersionsService,
   toMessageVersionDto,
@@ -66,7 +70,7 @@ function actorOf(req: AuthenticatedRequest): MessageActor {
 @ApiForbiddenResponse({ description: 'Not the sender or missing capability' })
 @ApiNotFoundResponse({ description: 'Operation disabled or message not found' })
 @Controller('messages')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(DurableProcessAdmissionGuard, SupabaseGuard, RolesGuard)
 @SkipRoles()
 export class MessageVersionsController {
   constructor(private readonly versions: MessageVersionsService) {}
@@ -75,7 +79,7 @@ export class MessageVersionsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Append an edited version of your message' })
   @ApiParam({ name: 'messageId', format: 'uuid' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @DurableMutation('message.edit')
   @ApiCreatedResponse({ type: DurableProcessMessageVersionDto })
   @ApiConflictResponse({ description: 'Stale base version or intent conflict' })
   async edit(
@@ -95,7 +99,7 @@ export class MessageVersionsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Retract your message from every permitted view' })
   @ApiParam({ name: 'messageId', format: 'uuid' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @DurableMutation('message.retract')
   @ApiOkResponse({ type: DurableProcessMessageRetractionDto })
   retract(
     @Param('messageId', ParseUUIDPipe) messageId: string,
@@ -106,6 +110,7 @@ export class MessageVersionsController {
   }
 
   @Get(':messageId/versions')
+  @DurableProcessOperation('message.history.read')
   @ApiOperation({ summary: 'Edit history visible to you (newest first, max 100)' })
   @ApiParam({ name: 'messageId', format: 'uuid' })
   @ApiOkResponse({ type: DurableProcessMessageHistoryDto })

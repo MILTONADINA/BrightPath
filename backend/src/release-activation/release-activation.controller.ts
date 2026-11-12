@@ -14,7 +14,6 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiForbiddenResponse,
-  ApiHeader,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -26,6 +25,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
+import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { ReleaseActivationService } from './release-activation.service';
 import {
   DurableProcessActivationTransitionDto,
@@ -55,7 +55,7 @@ export class ReleaseActivationController {
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Transition one manifest version of a release profile' })
   @ApiParam({ name: 'profileId', example: 'FIRST_SCHOOL_PORTAL_V1' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @DurableMutation('release.activation.transition')
   @ApiOkResponse({ type: DurableProcessActivationTransitionResponseDto })
   @ApiConflictResponse({ description: 'Forbidden edge, concurrent writer, rollback or intent conflict' })
   @ApiUnprocessableEntityResponse({ description: 'Not RELEASE-READY or revalidation missing' })

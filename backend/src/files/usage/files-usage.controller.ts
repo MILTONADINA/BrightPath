@@ -19,7 +19,6 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
-  ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -36,6 +35,7 @@ import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { FilesUseOperationGate, FilesUseProfileGuard } from './files-use-profile.guard';
+import { DurableMutation } from '../../common/durable-process/durable-mutation.decorator';
 import { FilesAttachService } from './files-attach.service';
 import { FilesReadService } from './files-read.service';
 import { FilesUseCaller } from './files-use-scope.helper';
@@ -73,7 +73,7 @@ export class FilesUsageController {
   @HttpCode(HttpStatus.CREATED)
   @SkipRoles()
   @FilesUseOperationGate('attach')
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Mutation idempotency key' })
+  @DurableMutation('file.attach')
   @ApiOperation({ summary: 'Attach a usable file to an authorized business record (FR-006)' })
   @ApiParam({ name: 'id', description: 'File object UUID', type: String })
   @ApiCreatedResponse({ type: DurableProcessAttachmentResponseDto })

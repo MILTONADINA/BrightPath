@@ -58,10 +58,13 @@ export async function reserveDurableUpload(
 export async function reacquireDurableUpload(
   ref: DurableUploadReservationRef,
   offset: number,
+  intentId: string,
 ): Promise<DurableUploadReservation> {
+  // FR-016: every mutation carries a body intent_id. Reacquire is never served
+  // from the shared response cache (the answer is a fresh credential).
   const { data } = await backendApi.post<DurableUploadReservation>(
     `${RESERVATIONS}/${encodeURIComponent(ref)}/reacquire`,
-    { offset },
+    { offset, intent_id: intentId },
   );
   return data;
 }
@@ -74,7 +77,7 @@ export async function confirmDurableUpload(
 ): Promise<DurableUploadConfirmResult> {
   const { data } = await backendApi.post<DurableUploadConfirmResult>(
     `${RESERVATIONS}/${encodeURIComponent(ref)}/confirm`,
-    { bytes, checksum },
+    { bytes, checksum, intent_id: intentId },
     { headers: { 'Idempotency-Key': intentId } },
   );
   return data;

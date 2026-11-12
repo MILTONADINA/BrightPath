@@ -23,6 +23,7 @@ export const FILE_LIFECYCLE_OPERATIONS = {
   SCAN_RESULT: 'file.scan-result.record',
   LEGACY_UPLOAD_URL: 'file.legacy.upload-url',
   LEGACY_CONFIRM: 'file.legacy.confirm',
+  LEGACY_DELETE: 'file.legacy.delete',
 } as const;
 
 export type FileLifecycleOperation =

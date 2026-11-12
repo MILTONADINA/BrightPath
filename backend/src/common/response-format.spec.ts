@@ -284,7 +284,8 @@ describe('Response format contract (ResponseInterceptor + HttpExceptionFilter)',
         .expect(401);
 
       expect(res.body.success).toBe(false);
-      expect(res.body.error.code).toBe('UNAUTHORIZED');
+      // Feature 41 FR-006: a bare 401 carries the registered sign-in code.
+      expect(res.body.error.code).toBe('AUTH.SESSION.REQUIRED');
     });
 
     it('error responses include meta.timestamp and meta.path', async () => {

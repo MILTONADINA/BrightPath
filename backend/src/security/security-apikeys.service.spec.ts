@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import {
   API_KEY_ENFORCEMENT,
   SecurityApiKeysService,
@@ -194,5 +194,63 @@ describe('SecurityApiKeysService', () => {
         data: { is_active: false },
       });
     });
+  });
+
+  // Feature 80 US-80.2 / BP-BLUEPRINT-0428-AC-001 (D4 anchor).
+  it('never returns key material after creation and keeps secret canaries out of responses and logs', async () => {
+    const CANARY = 'bp-canary-7f3e9c1d-secret-must-never-leave';
+    const logged: string[] = [];
+    const capture = (...args: unknown[]) => {
+      logged.push(args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' '));
+    };
+    const spies = (['log', 'warn', 'error', 'debug', 'verbose'] as const).map((m) =>
+      jest.spyOn(Logger.prototype as any, m).mockImplementation(capture),
+    );
+    const consoleSpies = (['log', 'warn', 'error', 'info', 'debug'] as const).map((m) =>
+      jest.spyOn(console as any, m).mockImplementation(capture),
+    );
+    try {
+      // Rows as stored after creation, including the hash column and canaries
+      // planted in every secret-bearing column a careless mapper might echo.
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      prisma.api_keys.findMany.mockResolvedValue([
+        { ...keyRow, key_hash: CANARY, secret: CANARY, raw_key: CANARY, key: CANARY, created_by: 'u-9' },
+      ]);
+      prisma.api_keys.count.mockResolvedValue(1);
+      prisma.api_keys.findFirst.mockResolvedValue({ id: 'k-1', key_hash: CANARY });
+      prisma.api_keys.update.mockResolvedValue({ ...keyRow, key_hash: CANARY, is_active: false });
+
+      const page = await service.listKeys('u-1');
+      const revoked = await service.revokeKey('u-1', 'k-1');
+
+      // Only the non-secret projection leaves the service.
+      expect(Object.keys(page.items[0]).sort()).toEqual(
+        [
+          'created_at', 'expires_at', 'id', 'is_active', 'key_prefix', 'last_used_at',
+          'name', 'permissions', 'rate_limit', 'status', 'tenant_id',
+        ],
+      );
+      expect(revoked).toEqual({ success: true });
+      const responses = JSON.stringify({ page, revoked });
+      expect(responses).not.toContain(CANARY);
+      expect(responses).not.toMatch(/key_hash|raw_key|"secret"/);
+      // The revoke lookup never even selects the hash.
+      expect(prisma.api_keys.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ select: { id: true } }),
+      );
+
+      // Issuance stays unavailable: no creation path can mint or return key
+      // material until enforcement exists, and the disclosure says so.
+      expect((service as unknown as Record<string, unknown>).createKey).toBeUndefined();
+      expect((service as unknown as Record<string, unknown>).create).toBeUndefined();
+      expect(prisma.api_keys.create).not.toHaveBeenCalled();
+      expect(page.enforcement).toBe(API_KEY_ENFORCEMENT);
+      expect(page.enforcement.authenticates_requests).toBe(false);
+
+      // Nothing logged on these paths carries the canary.
+      expect(logged.join('\n')).not.toContain(CANARY);
+    } finally {
+      for (const spy of [...spies, ...consoleSpies]) spy.mockRestore();
+    }
   });
 });

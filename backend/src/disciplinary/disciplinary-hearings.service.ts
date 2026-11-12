@@ -3,41 +3,79 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertIncidentInTenant } from './disciplinary.helpers';
+import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { toHearingTime } from './disciplinary-time.helper';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { recordHearingOutcome } from './disciplinary-hearing-outcome.helper';
 import { completeSanction } from './disciplinary-sanction-complete.helper';
-import { assertSanctionNotReopened } from './disciplinary-sanction-update.helper';
-import { assertSanctionCreatable } from './disciplinary-sanction-create.helper';
+import {
+  type DisciplineActor,
+  auditDiscipline,
+  incidentLeafWhere,
+  resolveDisciplineScope,
+  findScopedSanctions,
+  updateScopedSanction,
+} from './disciplinary-sanction-update.helper';
+import { createScopedSanction } from './disciplinary-sanction-create.helper';
 import { assertPresiderInTenant } from './disciplinary-presider.guard';
-import { findHearingPage, findSanctionPage } from './disciplinary-page.helper';
+import { findHearingPage } from './disciplinary-page.helper';
+import { DISCIPLINE_MANAGE_ROLES as MANAGE } from './disciplinary-access';
+import {
+  CreateHearingDto,
+  CreateSanctionDto,
+  UpdateHearingDto,
+  UpdateSanctionDto,
+} from './dto/disciplinary.dto';
 
+/**
+ * Legacy hearings and sanctions. FR-020: every read and write predicates tenant
+ * AND the school leaf (the parent incident's student); a foreign school is the
+ * same 404. FR-003: a hearing is scheduled `pending` and its decision moves ONLY
+ * through the recorded outcome; no client status or finding field is accepted.
+ */
 @Injectable()
 export class DisciplinaryHearingsService {
   constructor(private prisma: PrismaService) {}
 
-  // ========== HEARINGS ==========
-  async scheduleHearing(
-    data: Prisma.disciplinary_hearingsUncheckedCreateInput,
-  ) {
-    // R8-10/R8-11: confirm the body incident_id belongs to the caller's tenant
-    // before create, else the findHearings include leaks the foreign student PII.
-    await assertIncidentInTenant(this.prisma, data.tenant_id, data.incident_id);
-    await assertPresiderInTenant(this.prisma, data.tenant_id, data.presided_by);
-    const { hearing_time, ...rest } = data;
-    return this.prisma.disciplinary_hearings.create({
-      data: {
-        ...rest,
-        hearing_time: toHearingTime(hearing_time as string),
+  async scheduleHearing(actor: DisciplineActor, dto: CreateHearingDto) {
+    const scope = await resolveDisciplineScope(this.prisma, actor, MANAGE);
+    const incident = await this.prisma.behavior_incidents.findFirst({
+      where: {
+        id: dto.incident_id,
+        ...incidentLeafWhere(actor.tenantId, scope),
       },
+      select: { id: true },
+    });
+    if (!incident) throw new NotFoundException('Incident not found');
+    await assertPresiderInTenant(this.prisma, actor.tenantId, dto.presided_by);
+    return this.prisma.$transaction(async (tx) => {
+      const hearing = await tx.disciplinary_hearings.create({
+        data: {
+          tenant_id: actor.tenantId,
+          incident_id: incident.id,
+          hearing_date: new Date(dto.hearing_date),
+          hearing_time: toHearingTime(dto.hearing_time),
+          venue: dto.venue,
+          panel_members: dto.panel_members,
+          presided_by: dto.presided_by,
+          decision: 'pending',
+        },
+      });
+      await auditDiscipline(
+        tx,
+        actor,
+        'discipline.hearing.scheduled',
+        'disciplinary_hearing',
+        hearing.id,
+      );
+      return hearing;
     });
   }
 
   async findHearings(
-    tenantId: string,
+    actor: DisciplineActor,
     filters?: {
       incidentId?: string;
       studentId?: string;
@@ -47,126 +85,110 @@ export class DisciplinaryHearingsService {
       limit?: number;
     },
   ) {
+    const scope = await resolveDisciplineScope(this.prisma, actor, MANAGE);
+    const parent = incidentLeafWhere(actor.tenantId, scope);
+    if (filters?.studentId) parent.student_id = filters.studentId;
     const where: Prisma.disciplinary_hearingsWhereInput = {
-      tenant_id: tenantId,
-      // R6-04: drop hearings whose required parent incident was soft-deleted at
-      // the top-level where (can't filter inside the include) so PII never leaks.
-      behavior_incidents: { deleted_at: null },
+      tenant_id: actor.tenantId,
+      behavior_incidents: parent,
     };
     if (filters?.incidentId) where.incident_id = filters.incidentId;
-    // Merge studentId into the parent-incident relation filter, preserving the
-    // soft-delete predicate; map the advertised status filter onto `decision`.
-    if (filters?.studentId) {
-      where.behavior_incidents = {
-        ...(where.behavior_incidents as Prisma.behavior_incidentsWhereInput),
-        student_id: filters.studentId,
-      };
-    }
     if (filters?.status) where.decision = filters.status;
     if (filters?.upcoming) {
       // hearing_date is @db.Date: start-of-tenant-local-day INCLUDES today.
       where.hearing_date = {
-        gte: await startOfTenantLocalDay(this.prisma, tenantId),
+        gte: await startOfTenantLocalDay(this.prisma, actor.tenantId),
       };
       where.decision = 'pending';
     }
-
     return findHearingPage(this.prisma, where, filters?.page, filters?.limit);
   }
 
   async updateHearing(
     id: string,
-    tenantId: string,
-    data: Prisma.disciplinary_hearingsUncheckedUpdateInput,
+    actor: DisciplineActor,
+    dto: UpdateHearingDto,
   ) {
-    const hearing = await this.prisma.disciplinary_hearings.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!hearing) throw new NotFoundException('Hearing not found');
-    // US-60.4 / FR-011: a finalized outcome moves only through the recorded
-    // outcome path; an ordinary edit may not overwrite its decision.
-    if (hearing.is_final && data.decision !== undefined) {
-      throw new ConflictException('A finalized hearing decision cannot change');
-    }
-
-    return this.prisma.disciplinary_hearings.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
+    const scope = await resolveDisciplineScope(this.prisma, actor, MANAGE);
+    const hearing = await this.findScopedHearing(id, actor, scope);
+    // US-60.4 / FR-006: a finalized hearing's date/panel bind its receipts and
+    // finding, so no ordinary edit may move them.
+    if (hearing.is_final)
+      throw new ConflictException('A finalized hearing cannot change');
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.disciplinary_hearings.updateMany({
+        where: { id, tenant_id: actor.tenantId, is_final: { not: true } },
+        data: {
+          hearing_date: dto.hearing_date
+            ? new Date(dto.hearing_date)
+            : undefined,
+          venue: dto.venue,
+          panel_members: dto.panel_members,
+          updated_at: new Date(),
+        },
+      });
+      if (count === 0)
+        throw new ConflictException('A finalized hearing cannot change');
+      await auditDiscipline(
+        tx,
+        actor,
+        'discipline.hearing.updated',
+        'disciplinary_hearing',
+        id,
+      );
+      return tx.disciplinary_hearings.findFirst({
+        where: { id, tenant_id: actor.tenantId },
+      });
     });
   }
 
   async recordHearingOutcome(
     id: string,
-    tenantId: string,
+    actor: DisciplineActor,
     outcome: { decision: string; notes: string; sanctionRecommended?: string },
   ) {
-    return recordHearingOutcome(this.prisma, id, tenantId, outcome);
+    const scope = await resolveDisciplineScope(this.prisma, actor, MANAGE);
+    await this.findScopedHearing(id, actor, scope);
+    return recordHearingOutcome(this.prisma, id, actor.tenantId, outcome);
   }
 
-  // ========== SANCTIONS ==========
-  async createSanction(
-    data: Prisma.disciplinary_sanctionsUncheckedCreateInput,
+  createSanction(
+    actor: DisciplineActor,
+    dto: Omit<CreateSanctionDto, 'approval_reference' | 'approver_user_id'>,
+    approval: { approvalReference: string; approverId: string },
   ) {
-    await assertSanctionCreatable(this.prisma, data);
-    return this.prisma.disciplinary_sanctions.create({ data });
+    return createScopedSanction(this.prisma, actor, dto, approval);
   }
 
-  async findSanctions(
-    tenantId: string,
-    filters?: {
-      studentId?: string;
-      incidentId?: string;
-      type?: string;
-      status?: string;
-      active?: boolean;
-      page?: number;
-      limit?: number;
-    },
+  findSanctions(
+    actor: DisciplineActor,
+    filters?: Parameters<typeof findScopedSanctions>[2],
   ) {
-    const where: Prisma.disciplinary_sanctionsWhereInput = {
-      tenant_id: tenantId,
-      // R6-04: behavior_incidents is soft-deleted (deleted_at) and the parent
-      // FK is required to-one, so it can't be filtered inside the include. Drop
-      // sanctions whose parent incident was soft-deleted at the top-level where
-      // so the deleted incident's PII never leaks via the include.
-      behavior_incidents: { deleted_at: null },
-    };
-    if (filters?.studentId) where.student_id = filters.studentId;
-    if (filters?.incidentId) where.incident_id = filters.incidentId;
-    if (filters?.type) where.sanction_type = filters.type;
-    if (filters?.status) where.status = filters.status;
-    if (filters?.active) {
-      where.status = 'active';
-      // end_date is @db.Date: a sanction ending today is still active (gte).
-      const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
-      where.OR = [{ end_date: null }, { end_date: { gte: startOfToday } }];
-    }
-
-    return findSanctionPage(this.prisma, where, filters?.page, filters?.limit);
+    return findScopedSanctions(this.prisma, actor, filters);
   }
 
-  async updateSanction(
+  updateSanction(id: string, actor: DisciplineActor, dto: UpdateSanctionDto) {
+    return updateScopedSanction(this.prisma, id, actor, dto);
+  }
+
+  completeSanction(id: string, actor: DisciplineActor, notes?: string) {
+    return completeSanction(this.prisma, id, actor, notes);
+  }
+
+  private async findScopedHearing(
     id: string,
-    tenantId: string,
-    data: Prisma.disciplinary_sanctionsUncheckedUpdateInput,
+    actor: DisciplineActor,
+    scope: ActorOrganizationScope,
   ) {
-    const sanction = await this.prisma.disciplinary_sanctions.findFirst({
-      where: { id, tenant_id: tenantId },
+    const hearing = await this.prisma.disciplinary_hearings.findFirst({
+      where: {
+        id,
+        tenant_id: actor.tenantId,
+        behavior_incidents: incidentLeafWhere(actor.tenantId, scope),
+      },
+      select: { id: true, is_final: true },
     });
-    if (!sanction) throw new NotFoundException('Sanction not found');
-    assertSanctionNotReopened(sanction.status, data);
-    return this.prisma.disciplinary_sanctions.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
-  }
-
-  async completeSanction(
-    id: string,
-    tenantId: string,
-    actorId: string,
-    notes?: string,
-  ) {
-    return completeSanction(this.prisma, id, tenantId, actorId, notes);
+    if (!hearing) throw new NotFoundException('Hearing not found');
+    return hearing;
   }
 }

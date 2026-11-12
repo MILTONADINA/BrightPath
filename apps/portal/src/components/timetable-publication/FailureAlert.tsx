@@ -8,6 +8,8 @@ import AlertTitle from "@mui/material/AlertTitle";
 import Button from "@mui/material/Button";
 import {
   TIMETABLE_ERROR,
+  TIMETABLE_RELEASE_UNAVAILABLE_TITLE,
+  isTimetableReleaseUnavailable,
   timetableFailureCopy,
   validationErrorTypes,
   type TimetableFailure,
@@ -29,6 +31,16 @@ export interface FailureAlertProps {
 }
 
 export function FailureAlert({ failure, onRetrySame, retryDisabled }: FailureAlertProps) {
+  // The active release does not admit this operation (discriminated by code, never
+  // by HTTP status): a neutral state with no retry, not an error.
+  if (isTimetableReleaseUnavailable(failure)) {
+    return (
+      <Alert severity="info" role="status" sx={{ mt: 2 }} data-testid="timetable-release-unavailable">
+        <AlertTitle>{TIMETABLE_RELEASE_UNAVAILABLE_TITLE}</AlertTitle>
+        {timetableFailureCopy(failure)}
+      </Alert>
+    );
+  }
   const stale = failure.code === TIMETABLE_ERROR.POLICY_STALE;
   const unknownOutcome = failure.kind === "ambiguous";
   const severity = stale || unknownOutcome ? "warning" : "error";

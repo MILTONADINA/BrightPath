@@ -25,6 +25,7 @@ describe('Supabase verification startup configuration', () => {
       schema.validate({
         SUPABASE_URL: 'https://unit.supabase.co',
         SUPABASE_JWT_SECRET: 'test-legacy',
+        EVENT_FEED_CURSOR_SECRET: 'test-cursor',
       }).error,
     ).toBeUndefined();
     expect(
@@ -51,7 +52,7 @@ describe('Supabase verification startup configuration', () => {
         ?.message,
     ).toContain('EVENT_FEED_CURSOR_SECRET');
   });
-  it('preserves legacy cursor keys and supplies the independent key for JWKS-only startup', () => {
+  it('keys cursors only by EVENT_FEED_CURSOR_SECRET; a JWT-secret-keyed cursor forces a resync (FR-005)', () => {
     const providers: unknown[] = Reflect.getMetadata(
       MODULE_METADATA.PROVIDERS,
       EventsModule,
@@ -69,19 +70,21 @@ describe('Supabase verification startup configuration', () => {
         entry.provide === EventFeedCursorService,
     );
     expect(provider).toBeDefined();
-    for (const config of [
-      { SUPABASE_JWT_SECRET: 'legacy', EVENT_FEED_CURSOR_SECRET: 'other' },
-      { EVENT_FEED_CURSOR_SECRET: 'cursor' },
-    ]) {
-      const codec = provider?.useFactory(new ConfigService(config));
-      const original = new EventFeedCursorService(
-        new ConfigService({
-          SUPABASE_JWT_SECRET:
-            config.SUPABASE_JWT_SECRET ?? config.EVENT_FEED_CURSOR_SECRET,
-        }),
-      );
-      const token = original.encode('tenant', 'user', 1n);
-      expect(codec?.decode(token, 'tenant', 'user').cursor).toBe(1n);
-    }
+    const codec = provider?.useFactory(
+      new ConfigService({ SUPABASE_JWT_SECRET: 'legacy', EVENT_FEED_CURSOR_SECRET: 'cursor' }),
+    );
+    const dedicated = new EventFeedCursorService(
+      new ConfigService({ SUPABASE_JWT_SECRET: 'cursor' }),
+    );
+    const legacy = new EventFeedCursorService(
+      new ConfigService({ SUPABASE_JWT_SECRET: 'legacy' }),
+    );
+    expect(
+      codec?.decode(dedicated.encode('tenant', 'user', 1n), 'tenant', 'user')?.cursor,
+    ).toBe(1n);
+    expect(codec?.decode(legacy.encode('tenant', 'user', 1n), 'tenant', 'user')).toBeNull();
+    expect(() =>
+      provider?.useFactory(new ConfigService({ SUPABASE_JWT_SECRET: 'legacy' })),
+    ).toThrow();
   });
 });

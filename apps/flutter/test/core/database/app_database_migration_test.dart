@@ -135,7 +135,7 @@ void main() {
         )
         .getSingleOrNull();
     expect(recordsTable, isNotNull);
-    expect(db.schemaVersion, 6);
+    expect(db.schemaVersion, 7);
     expect(version.read<int>('user_version'), 5);
   });
 }

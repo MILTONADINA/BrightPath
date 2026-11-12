@@ -2,6 +2,18 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SecuritySettingsService } from './security-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildEnforcement } from './security-enforcement';
+import { KEY_PURPOSES } from '../common/graph-security-keys-supply-chain-policy-helper';
+import { currentArtifactIdentity } from '../release-control/release-control-runtime.helper';
+
+// Pass-through by default (the real identity is 'unknown'); the feature 80
+// anchor below substitutes a known running artifact for one call at a time.
+jest.mock('../release-control/release-control-runtime.helper', () => {
+  const actual = jest.requireActual('../release-control/release-control-runtime.helper');
+  return {
+    ...actual,
+    currentArtifactIdentity: jest.fn(() => actual.currentArtifactIdentity()),
+  };
+});
 
 describe('SecuritySettingsService', () => {
   let service: SecuritySettingsService;
@@ -365,6 +377,100 @@ describe('SecuritySettingsService', () => {
       expect(result[0].user_name).toBeUndefined();
       expect(result[0].user_email).toBeUndefined();
       expect(result[0].tenant_name).toBeUndefined();
+    });
+  });
+
+  // Feature 80 US-80.3 / BP-BLUEPRINT-0429-AC-001 (D4 anchor).
+  it('never reports a supply-chain control as enforced without current scan evidence', async () => {
+    const RUNNING = {
+      artifact_digest: 'a'.repeat(64),
+      catalogue_digest: 'c'.repeat(64),
+      environment: 'test',
+    };
+    const OLD_BUILD = 'b'.repeat(64);
+    const now = Date.now();
+    const row = (kind: string, result: string, population_count: number, o: Record<string, unknown> = {}) => ({
+      artifact_digest: RUNNING.artifact_digest,
+      catalogue_digest: RUNNING.catalogue_digest,
+      surface: 'backend',
+      kind,
+      result,
+      population_count,
+      captured_at: new Date(now - 60_000),
+      ...o,
+    });
+    const evidence = jest.fn();
+    const keys = jest.fn();
+    prisma.release_evidence = { findMany: evidence };
+    prisma.encryption_key_versions = { findMany: keys };
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    const identity = currentArtifactIdentity as jest.Mock;
+    const flagsOf = async () => {
+      const { enforcement } = await service.getSettings('u-1');
+      const { notes: _notes, ...flags } = enforcement.supply_chain!;
+      return flags;
+    };
+    const ALL_FALSE = {
+      supply_chain_scans: false,
+      build_provenance: false,
+      sbom: false,
+      security_headers: false,
+      key_versioning: false,
+    };
+
+    // 1. Unknown running artifact: nothing is enforced, whatever the table says.
+    evidence.mockResolvedValue([row('SCAN', 'PASS', 10)]);
+    keys.mockResolvedValue([]);
+    expect(await flagsOf()).toEqual(ALL_FALSE);
+    expect(evidence).not.toHaveBeenCalled();
+
+    // 2. Known artifact, adverse evidence: a removed scanner target (zero
+    //    population), a later FAIL superseding a PASS, evidence for an older
+    //    build, future-dated evidence, and an incomplete keyring all stay false.
+    identity.mockReturnValueOnce(RUNNING);
+    evidence.mockResolvedValue([
+      row('SCAN', 'PASS', 0),
+      row('PROVENANCE', 'FAIL', 4, { captured_at: new Date(now - 1_000) }),
+      row('PROVENANCE', 'PASS', 4, { captured_at: new Date(now - 120_000) }),
+      row('SBOM', 'PASS', 9, { artifact_digest: OLD_BUILD }),
+      row('HEADERS', 'PASS', 3, { captured_at: new Date(now + 3_600_000) }),
+    ]);
+    keys.mockResolvedValue([{ purpose: KEY_PURPOSES[0], state: 'ACTIVE' }]);
+    expect(await flagsOf()).toEqual(ALL_FALSE);
+    expect(evidence).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          surface: 'backend',
+          artifact_digest: RUNNING.artifact_digest,
+          catalogue_digest: RUNNING.catalogue_digest,
+        }),
+        take: 100,
+      }),
+    );
+
+    // 3. Unreadable evidence is missing evidence, never a pass.
+    identity.mockReturnValueOnce(RUNNING);
+    evidence.mockRejectedValue(new Error('relation does not exist'));
+    keys.mockRejectedValue(new Error('relation does not exist'));
+    expect(await flagsOf()).toEqual(ALL_FALSE);
+
+    // 4. Positive control: current, populated, passing evidence for the
+    //    running artifact (and one ACTIVE key per purpose) is reported true,
+    //    so the false answers above are not vacuous.
+    identity.mockReturnValueOnce(RUNNING);
+    evidence.mockResolvedValue([
+      row('SCAN', 'PASS', 12),
+      row('PROVENANCE', 'PASS', 1),
+      row('SBOM', 'PASS', 340),
+      row('HEADERS', 'PASS', 7),
+    ]);
+    keys.mockResolvedValue(KEY_PURPOSES.map((purpose) => ({ purpose, state: 'ACTIVE' })));
+    expect(await flagsOf()).toEqual({
+      supply_chain_scans: true,
+      build_provenance: true,
+      sbom: true,
+      security_headers: true,
+      key_versioning: true,
     });
   });
 });

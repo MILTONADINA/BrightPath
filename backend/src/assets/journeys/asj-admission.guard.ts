@@ -42,15 +42,21 @@ export const ASSET_JOURNEY_OPERATIONS = [
   'asset.report.valuation',
   'asset.report.maintenance',
   'asset.report.missing',
+  'asset.report.custody',
+  'asset.report.stock',
   'asset.class.activate',
   'asset.scan.intents',
   'asset.advisory.list',
+  'asset.advisory.evaluate',
   // Legacy writers replaced by the journeys above.
   'legacy.asset.assign',
   'legacy.asset.unassign',
   'legacy.asset.transfer',
   'legacy.asset.delete',
   'legacy.inventory.delete',
+  'legacy.stores.transaction',
+  'legacy.stores.requisition.update',
+  'legacy.stores.item.quantity',
 ] as const;
 
 export type AssetJourneyOperation = (typeof ASSET_JOURNEY_OPERATIONS)[number];

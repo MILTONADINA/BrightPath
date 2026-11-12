@@ -21,6 +21,9 @@ export const ASSET_JOURNEY_CAPABILITIES = [
   'asset.disposal.reverse',
   'asset.disposal.correct',
   'asset.report.view',
+  // FR-010: identity columns (holder name, email, phone, staff number) are a
+  // separate capability; holding asset.report.view never grants them.
+  'asset.report.identity.view',
   'asset.class.activate',
   'asset.scan.capture',
   'asset.advisory.view',

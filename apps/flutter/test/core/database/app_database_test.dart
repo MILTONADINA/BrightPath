@@ -27,7 +27,7 @@ void main() {
     });
 
     test('schemaVersion is 6', () {
-      expect(db.schemaVersion, 6);
+      expect(db.schemaVersion, 7);
     });
 
     test('opens without throwing', () async {

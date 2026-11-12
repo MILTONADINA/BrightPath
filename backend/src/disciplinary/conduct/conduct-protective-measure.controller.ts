@@ -19,6 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -31,6 +32,10 @@ import { CreateProtectiveMeasureDto } from '../dto/conduct-protective-measure.dt
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductProtectiveMeasureService } from './conduct-protective-measure.service';
+import {
+  CONDUCT_MUTATION_THROTTLE,
+  CONDUCT_READ_THROTTLE,
+} from './conduct-throttle';
 
 /**
  * FR-002 / US-60.2: records, lists and escalates emergency protective measures.
@@ -46,6 +51,7 @@ export class ConductProtectiveMeasureController {
   constructor(private readonly measures: ConductProtectiveMeasureService) {}
 
   @Post('incidents/:id/protective-measures')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Record an emergency protective measure' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
@@ -77,6 +83,7 @@ export class ConductProtectiveMeasureController {
   }
 
   @Get('incidents/:id/protective-measures')
+  @Throttle(CONDUCT_READ_THROTTLE)
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'List protective measures for one incident' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
@@ -98,6 +105,7 @@ export class ConductProtectiveMeasureController {
   }
 
   @Get('protective-measures/escalations')
+  @Throttle(CONDUCT_READ_THROTTLE)
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({
     summary: 'List measures whose review is overdue or that have expired',
@@ -108,6 +116,7 @@ export class ConductProtectiveMeasureController {
   })
   escalations(@Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.measures.escalations(tenantId);
+    const actorId = requireActorId(req.user?.sub);
+    return this.measures.escalations(tenantId, actorId);
   }
 }

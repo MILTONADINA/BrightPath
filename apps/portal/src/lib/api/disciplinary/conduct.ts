@@ -141,7 +141,7 @@ export async function fetchConductFacts(
 // PROTECTIVE MEASURES (GET /disciplinary/incidents/:id/protective-measures)
 // ============================================================================
 
-export type ProtectiveMeasureStatus = 'active' | 'review_overdue' | 'expired';
+export type ProtectiveMeasureStatus = 'active' | 'review_overdue' | 'expired' | 'ended';
 
 export interface ConductProtectiveMeasure {
   id: string;
@@ -151,6 +151,7 @@ export interface ConductProtectiveMeasure {
   review_by: string;
   expires_at: string;
   status: ProtectiveMeasureStatus;
+  last_review_decision?: 'continue' | 'extend' | 'end' | null;
 }
 
 export async function fetchProtectiveMeasures(

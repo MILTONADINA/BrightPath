@@ -15623,8 +15623,10 @@ model conduct_protective_measures {
   review_by            DateTime           @db.Timestamptz(6)
   expires_at           DateTime           @db.Timestamptz(6)
   created_by           String             @db.Uuid
+  conduct_measure_reviews conduct_measure_reviews[]
 
   @@unique([tenant_id, intent_id], map: "conduct_protective_measures_intent_key")
+  @@unique([id, tenant_id, organization_id], map: "conduct_protective_measures_scope_key")
   @@index([tenant_id, organization_id, review_by], map: "idx_conduct_protective_measures_tenant_school")
   @@index([tenant_id, behavior_incident_id], map: "idx_conduct_protective_measures_incident")
   @@schema("public")
@@ -15697,6 +15699,7 @@ model conduct_policy_versions {
   created_by         String?   @db.Uuid
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
 
+  @@unique([id, tenant_id, organization_id], map: "conduct_policy_versions_scope_key")
   @@index([tenant_id, organization_id, effective_from], map: "idx_conduct_policy_versions_school")
   @@schema("public")
 }
@@ -15837,6 +15840,9 @@ model conduct_investigations {
   request_digest       String
   assigned_by          String   @db.Uuid
   assigned_at          DateTime @default(now()) @db.Timestamptz(6)
+  /// FR-009: policy version in force at assignment; null only on rows written
+  /// before the binding existed (a NOT VALID check requires it on new rows).
+  policy_version_id    String?  @db.Uuid
 
   @@unique([tenant_id, intent_id], map: "conduct_investigations_intent_key")
   @@index([tenant_id, behavior_incident_id, assigned_at(sort: Desc)], map: "idx_conduct_investigations_case")
@@ -27671,5 +27677,54 @@ model provider_operation_reservations {
 
   @@unique([tenant_id, intent_ref], map: "provider_operation_reservations_intent_key")
   @@index([tenant_id, organization_id, obligation_kind, obligation_ref, currency, state], map: "provider_operation_reservations_obligation_idx")
+  @@schema("public")
+}
+
+/// FR-002 / US-60.2: append-only independent review of a protective measure
+/// (continue, extend or end). A trigger keeps the reviewer independent of the
+/// measure author and safety authority and refuses a review after an end.
+model conduct_measure_reviews {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  measure_id      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  decision        String
+  reason_code     String
+  new_review_by   DateTime? @db.Timestamptz(6)
+  new_expires_at  DateTime? @db.Timestamptz(6)
+  reviewer_id     String   @db.Uuid
+  reviewed_at     DateTime @default(now()) @db.Timestamptz(6)
+  conduct_protective_measures conduct_protective_measures @relation(fields: [measure_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Cascade, onUpdate: NoAction, map: "conduct_measure_reviews_measure_scope_fk")
+
+  @@unique([tenant_id, intent_id], map: "conduct_measure_reviews_intent_key")
+  @@index([tenant_id, organization_id, measure_id, reviewed_at(sort: Desc)], map: "idx_conduct_measure_reviews_measure")
+  @@schema("public")
+}
+
+// Feature 60, FR-007 / US-60.5: separate support and money obligations linked
+// to an approved outcome (disciplinary_sanctions row). Append-only. No money
+// columns: the spec's conduct_obligation_links are references only; a fine is a
+// separate finance operation referencing the outcome id (financial kind disabled).
+// Scalar-only (no relation fields) so no existing model needs a back-relation;
+// the SQL migration carries the foreign keys.
+model conduct_outcome_obligations {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  behavior_incident_id String   @db.Uuid
+  sanction_id          String   @db.Uuid
+  obligation_kind      String
+  linked_record_id     String   @db.Uuid
+  reason               String
+  intent_id            String   @db.Uuid
+  request_digest       String
+  approved_by          String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_outcome_obligations_intent_key")
+  @@unique([tenant_id, sanction_id, obligation_kind, linked_record_id], map: "conduct_outcome_obligations_one_link")
+  @@index([tenant_id, organization_id, sanction_id], map: "idx_conduct_outcome_obligations_outcome")
   @@schema("public")
 }

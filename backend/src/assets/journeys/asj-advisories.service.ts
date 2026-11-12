@@ -14,8 +14,9 @@ export const ADVISORY_JOB_BATCH = 500;
 /**
  * FR-009: replenishment thresholds produce advisories only. This service has
  * no ordering, purchasing or payment path; the advisory row has no order
- * columns. The job is invoked per tenant and school leaf by the scheduler
- * that the enabling profile admits (no scheduler is registered today).
+ * columns. AssetJourneyAdvisoriesJob (asj-advisories.job.ts) invokes it per
+ * tenant and school leaf; that job is admission-gated and disabled until a
+ * signed profile admits 'asset.advisory.evaluate'.
  */
 @Injectable()
 export class AssetJourneyAdvisoriesService {

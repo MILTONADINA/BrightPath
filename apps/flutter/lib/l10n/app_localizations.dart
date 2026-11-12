@@ -1623,6 +1623,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the Offline section'**
   String get offlineEntrySemantics;
+
+  /// No description provided for @timetableLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading timetable'**
+  String get timetableLoading;
+
+  /// No description provided for @timetableSubjectFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get timetableSubjectFallback;
+
+  /// No description provided for @timetableRoomFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Room'**
+  String get timetableRoomFallback;
 }
 
 class _AppLocalizationsDelegate

@@ -12,7 +12,11 @@
  * encoding of it never survives into a log line.
  */
 
-/** Same presence rule as the Joi schema in app-env-validation.ts (non-empty). */
+/**
+ * Same presence rule as the Joi schema in app-env-validation.ts (non-empty).
+ * FR-005: SUPABASE_JWT_SECRET is deliberately absent; provider JWT material is
+ * never handed out as an application key root.
+ */
 export const SERVER_SECRET_RULES = Object.freeze({
   ENCRYPTION_KEY: { minLength: 1 },
   EVENT_FEED_CURSOR_SECRET: { minLength: 1 },

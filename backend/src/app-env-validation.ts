@@ -17,6 +17,13 @@ const schema = Joi.object<Record<string, unknown>>({
   ...jwksValidationEnvConfig,
   SUPABASE_SERVICE_ROLE_KEY: Joi.string().required(),
   ENCRYPTION_KEY: Joi.string().required(),
+  // FR-005 / O-26-1: the cursor MAC key is dedicated and always required; the
+  // provider JWT secret is never a fallback root (overrides the conditional
+  // rule spread from supabaseVerificationConfig above).
+  EVENT_FEED_CURSOR_SECRET: Joi.string().required(),
+  // FR-005 overlap: end of the bounded window in which a legacy raw-root
+  // digest is still accepted on verification. Unset means closed.
+  PURPOSE_KEY_LEGACY_DIGEST_UNTIL: Joi.string().isoDate(),
   FRONTEND_URL: Joi.string().required(),
   // No default (INV-SEC-057): @nestjs/config writes validated values back into
   // process.env, so a 'development' default turned an unset NODE_ENV into dev mode.

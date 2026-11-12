@@ -20,6 +20,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AssetsStoresService } from './assets-stores.service';
+import { LegacyStoresWriter } from './journeys/asj-legacy-patch.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -78,6 +79,8 @@ export class AssetsStoresController {
     return this.service.getItem(req.user.sub, id);
   }
 
+  // FR-016: delegates to the Feature 59 ledger (absent) -> disabled.
+  @LegacyStoresWriter('legacy.stores.item.quantity')
   @Patch('stores/items/:id')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({
@@ -106,6 +109,8 @@ export class AssetsStoresController {
     return this.service.listTransactions(req.user.sub, limit);
   }
 
+  // FR-016: delegates to the Feature 59 ledger (absent) -> disabled.
+  @LegacyStoresWriter('legacy.stores.transaction')
   @Post('stores/transactions')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Record a store stock movement' })
@@ -129,6 +134,8 @@ export class AssetsStoresController {
     return this.service.listRequisitions(req.user.sub, status);
   }
 
+  // FR-016: delegates to the Feature 59 ledger (absent) -> disabled.
+  @LegacyStoresWriter('legacy.stores.requisition.update')
   @Patch('stores/requisitions/:id')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Approve / reject a store requisition' })

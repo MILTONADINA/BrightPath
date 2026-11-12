@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type {
   AuthenticationResponseJSON,
   RegistrationResponseJSON,
@@ -14,7 +14,10 @@ import type {
   VerifyPasskeyRegistrationDto,
 } from './dto/passkey.dto';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
-import { validatedSecret } from '../config/validated-secrets';
+import {
+  purposeDigest,
+  purposeDigestCandidates,
+} from '../common/purpose-keys.helper';
 
 export function registrationResponse(
   input: VerifyPasskeyRegistrationDto,
@@ -58,17 +61,32 @@ export function passkeyOperationDigest(
   return idempotencyFingerprint(`brightpath-passkey-${kind}-v1`, input);
 }
 
+/**
+ * FR-005: keyed digest of a passkey-ceremony identifier under the dedicated
+ * PASSKEY_DIGEST purpose key (HKDF from the validated root), never the raw
+ * ENCRYPTION_KEY. The namespace stays a domain separator inside the purpose.
+ */
 export function sensitiveIdentifierDigest(
   namespace: string,
   value: string,
 ): string {
-  // FR-020: read through the validated configuration, never process.env.
-  const secret = readValidatedSecret('Passkey identifier key is unavailable');
-  return createHmac('sha256', secret)
-    .update(namespace)
-    .update('\0')
-    .update(value)
-    .digest('hex');
+  try {
+    return purposeDigest('PASSKEY_DIGEST', [namespace, value]);
+  } catch {
+    throw new Error('Passkey identifier key is unavailable');
+  }
+}
+
+/** Stored digests that may match during the bounded legacy-digest window. */
+export function sensitiveIdentifierDigestCandidates(
+  namespace: string,
+  value: string,
+): string[] {
+  try {
+    return purposeDigestCandidates('PASSKEY_DIGEST', [namespace, value]);
+  } catch {
+    throw new Error('Passkey identifier key is unavailable');
+  }
 }
 
 export function base64UrlBytes(value: string): Uint8Array_ {
@@ -130,13 +148,4 @@ export function opaqueUserHandle(): string {
 
 export function passkeyAuditFingerprint(credentialId: string): string {
   return createHash('sha256').update(credentialId).digest('hex').slice(0, 16);
-}
-
-/** Validated ENCRYPTION_KEY; the error names the use, never the value. */
-function readValidatedSecret(message: string): string {
-  try {
-    return validatedSecret('ENCRYPTION_KEY');
-  } catch {
-    throw new Error(message);
-  }
 }

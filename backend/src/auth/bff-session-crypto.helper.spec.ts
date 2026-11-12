@@ -88,6 +88,48 @@ describe('ADR-005 BFF credential custody', () => {
     expect(() => retired.digestHandle(oldHandle.handle)).toThrow(refused);
   });
 
+  it('ADR-005 BFF credential custody recovers old ciphertext under retained versioned keys after rotation and a backup restore', () => {
+    // US-80.1 / FR-003: a database backup taken before rotation holds an
+    // envelope and handle digest written under k1.
+    const backupEnvelope = crypto.encrypt(tokens, binding);
+    const backupHandle = crypto.createHandle();
+
+    // Rotation: k2 becomes active, k1 is retained for read-old.
+    const rotated = new BffSessionCrypto('k2', [first, second]);
+    expect(rotated.encrypt(tokens, binding)).toMatch(/^v1\.k2\./);
+
+    // Restore: the retained versions are reloaded from their escrowed bytes
+    // (a fresh process with copies, not the original objects).
+    const escrow = [first, second].map((v) => ({
+      id: v.id,
+      handleKey: v.handleKey.toString('hex'),
+      encryptionKey: v.encryptionKey.toString('hex'),
+    }));
+    const restored = new BffSessionCrypto(
+      'k2',
+      escrow.map((v) => ({
+        id: v.id,
+        handleKey: Buffer.from(v.handleKey, 'hex'),
+        encryptionKey: Buffer.from(v.encryptionKey, 'hex'),
+      })),
+    );
+    expect(restored.decrypt(backupEnvelope, binding)).toEqual(tokens);
+    expect(restored.digestHandle(backupHandle.handle)).toBe(backupHandle.digest);
+    const fresh = restored.encrypt(tokens, binding);
+    expect(fresh).toMatch(/^v1\.k2\./);
+    expect(rotated.decrypt(fresh, binding)).toEqual(tokens);
+
+    // A restore that lost the old version fails closed with the typed
+    // refusal and never yields the stored bytes.
+    const missingOld = new BffSessionCrypto('k2', [second]);
+    let leaked: unknown;
+    expect(() => {
+      leaked = missingOld.decrypt(backupEnvelope, binding);
+    }).toThrow(refused);
+    expect(leaked).toBeUndefined();
+    expect(() => missingOld.digestHandle(backupHandle.handle)).toThrow(refused);
+  });
+
   it('copies configured keys so caller mutation cannot change custody', () => {
     const original = key();
     const copy = new BffSessionCrypto('k1', [original]);

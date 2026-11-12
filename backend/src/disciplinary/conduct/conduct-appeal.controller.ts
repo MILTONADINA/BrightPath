@@ -17,6 +17,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -35,6 +36,10 @@ import { requireActorId } from '../../common/require-actor-id';
 import { ConductAppealService } from './conduct-appeal.service';
 import { ConductAppealDecisionService } from './conduct-appeal-decision.service';
 import { ConductPolicyVersionService } from './conduct-policy-version.service';
+import {
+  CONDUCT_MUTATION_THROTTLE,
+  CONDUCT_READ_THROTTLE,
+} from './conduct-throttle';
 
 /**
  * FR-013 / FR-015 / US-60.6 / US-60.7: files and decides appeals, reads the learner
@@ -55,6 +60,7 @@ export class ConductAppealController {
   ) {}
 
   @Post('conduct-policy-versions')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Record a versioned conduct policy for a school' })
   @ApiResponse({ status: 201, description: 'Policy version recorded' })
@@ -69,6 +75,7 @@ export class ConductAppealController {
   }
 
   @Post('hearings/:id/appeals')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({
     summary: 'File an appeal of a substantiated hearing finding',
@@ -96,6 +103,7 @@ export class ConductAppealController {
   }
 
   @Post('appeals/:id/decision')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Decide a filed appeal with reasons' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
@@ -117,6 +125,7 @@ export class ConductAppealController {
   }
 
   @Get('appeals/:id')
+  @Throttle(CONDUCT_READ_THROTTLE)
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'Read the learner projection after an appeal' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })

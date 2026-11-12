@@ -16,6 +16,7 @@ import '../../features/timetable/screens/timetable_screen.dart';
 import 'offline_routes.dart';
 import 'payment_routes.dart';
 import 'tvet_placement_routes.dart';
+import 'asset_routes.dart';
 import '../../features/clinic/screens/clinic_visits_screen.dart';
 import '../../features/clinic/screens/clinic_visit_form_screen.dart';
 import '../../features/security/screens/round_form_screen.dart';
@@ -27,6 +28,7 @@ import '../../features/security/security_routes.dart';
 import 'auth_compliance_routes.dart';
 import '../../features/security_trust/secure_connection_unavailable_view.dart';
 import '../../features/offline_outbox/offline_outbox_screen.dart';
+import '../../features/security_trust/security_trust_screen.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
 import '../offline/profile_unavailable_view.dart';
@@ -45,8 +47,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   // refreshListenable — do NOT ref.watch(authProvider) here. Watching rebuilt a
   // brand-new GoRouter on every auth emission (including the routine ~hourly
   // background TOKEN_REFRESHED), which reset navigation to '/login' → '/home'
-  // and disposed the mounted screen, silently discarding unsaved offline form
-  // state (attendance marks, clinic/incident forms, grade entries, drafts).
+  // and disposed the mounted screen, discarding unsaved offline form state.
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
   ref.listen(authProvider, (_, __) => refresh.value++);
@@ -154,6 +155,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ...paymentRoutes,
           ...tvetPlacementRoutes,
           ...offlineRoutes,
+          ...assetRoutes,
           // Nurse clinic (offline-capable logging via the sync queue)
           GoRoute(
             path: '/clinic/visits',
@@ -185,6 +187,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: kOfflineOutboxRoute,
             builder: (context, _) => const OfflineOutboxScreen(),
+          ),
+          // Feature 80 FR-018 / US-80.5: 'Security & connection' (any role).
+          GoRoute(
+            path: securityTrustRoute,
+            builder: (context, _) => const SecurityTrustScreen(),
           ),
         ],
       ),

@@ -9,6 +9,28 @@ import type { TimetableValidationIssue } from './types';
 
 export type TimetableDraftOperation = 'create' | 'load' | 'save' | 'validate' | 'publish';
 
+/**
+ * The registered release-admission answers (feature 53 O-53-4 / DC-5): an operation
+ * the active profile does not admit (`404 RELEASE.OPERATION.DISABLED`), the release
+ * authority itself unavailable (`503 RELEASE.AUTHORITY.UNAVAILABLE`), and the legacy
+ * blanket containment code (`503 RELEASE_AUTHORITY_UNAVAILABLE`). The guard answers
+ * before any handler or idempotency claim runs, so nothing was recorded.
+ */
+export const TIMETABLE_RELEASE_UNAVAILABLE_CODES: ReadonlySet<string> = new Set([
+  'RELEASE.OPERATION.DISABLED',
+  'RELEASE.AUTHORITY.UNAVAILABLE',
+  'RELEASE_AUTHORITY_UNAVAILABLE',
+]);
+
+/** Discriminates by registered code only, never by HTTP status. */
+export function isTimetableReleaseUnavailableCode(code: string | null | undefined): boolean {
+  return typeof code === 'string' && TIMETABLE_RELEASE_UNAVAILABLE_CODES.has(code);
+}
+
+export const TIMETABLE_RELEASE_UNAVAILABLE_TITLE = 'Not available in this release';
+export const TIMETABLE_RELEASE_UNAVAILABLE_COPY =
+  'Timetable drafting and publishing are not available in this release for your school. Nothing was changed, and the current timetable is unchanged.';
+
 export class TimetableDraftApiError extends Error {
   constructor(
     message: string,
@@ -27,6 +49,11 @@ export class TimetableDraftApiError extends Error {
    */
   get outcomeUnknown(): boolean {
     return this.status === null || this.status >= 500 || this.status === 429;
+  }
+
+  /** The operation is not admitted by the active release (neutral state, not an error). */
+  get releaseUnavailable(): boolean {
+    return isTimetableReleaseUnavailableCode(this.code);
   }
 
   /** The validation list carried by TIMETABLE.VALIDATION_FAILED, if any. */
@@ -116,7 +143,7 @@ export function describeTimetableDraftError(
     case 'RELEASE_AUTHORITY_UNAVAILABLE':
     case 'RELEASE.AUTHORITY.UNAVAILABLE':
     case 'RELEASE.OPERATION.DISABLED':
-      return 'Timetable drafting and publishing are not enabled for your school yet.';
+      return TIMETABLE_RELEASE_UNAVAILABLE_COPY;
     default:
       if (error.outcomeUnknown) {
         return operation === 'publish'

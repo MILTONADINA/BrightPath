@@ -19,6 +19,11 @@ class _StoredDraft {
   final Uint8List sealed;
 }
 
+/// In-memory reference model of the encrypted conduct draft vault. The app
+/// persists drafts through the durable `ConductDraftStore`
+/// (conduct_draft_store.dart); this model keeps the same partition, quota,
+/// replay and purge semantics for pure unit tests.
+///
 /// In-memory vault for encrypted conduct drafts. Keys are held per partition
 /// and are removed together with the drafts on logout, user switch, revocation
 /// or device custody change, so nothing from a previous partition survives.
@@ -69,7 +74,7 @@ class ConductReportDraftVault {
         schemaVersion: schemaVersion,
         sealed: _cipher.seal(
           key: key,
-          aad: _aad(partition, draftId, intentId, schemaVersion),
+          aad: conductDraftAad(partition, draftId, intentId, schemaVersion),
           plaintext: narrative,
         ),
       ),
@@ -97,30 +102,17 @@ class ConductReportDraftVault {
     _StoredDraft draft,
     Uint8List? key,
     int activeSchema,
-  ) {
-    if (draft.schemaVersion != activeSchema) {
-      return DraftView(
+  ) =>
+      openSealedDraft(
+        cipher: _cipher,
+        partition: partition,
         draftId: draft.draftId,
-        recovery: DraftRecovery.schemaChanged,
+        intentId: draft.intentId,
+        draftSchemaVersion: draft.schemaVersion,
+        activeSchemaVersion: activeSchema,
+        key: key,
+        sealed: draft.sealed,
       );
-    }
-    if (key == null) {
-      return DraftView(draftId: draft.draftId, recovery: DraftRecovery.keyLost);
-    }
-    final narrative = _cipher.open(
-      key: key,
-      aad: _aad(partition, draft.draftId, draft.intentId, draft.schemaVersion),
-      sealed: draft.sealed,
-    );
-    if (narrative == null) {
-      return DraftView(draftId: draft.draftId, recovery: DraftRecovery.keyLost);
-    }
-    return DraftView(
-      draftId: draft.draftId,
-      recovery: DraftRecovery.available,
-      narrative: narrative,
-    );
-  }
 
   /// Removes every draft and key held for one principal, across all tenants
   /// and schools. Used on logout, user switch and revocation.
@@ -143,12 +135,4 @@ class ConductReportDraftVault {
   void keyCustodyLost(DraftPartition partition) {
     _keys.remove(partition.key);
   }
-
-  String _aad(
-    DraftPartition partition,
-    String draftId,
-    String intentId,
-    int version,
-  ) =>
-      'conduct-draft|v$version|${partition.key}|$draftId|$intentId';
 }

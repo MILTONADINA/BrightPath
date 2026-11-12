@@ -16,6 +16,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -25,6 +26,7 @@ import { CreateHearingReceiptDto } from '../dto/conduct-hearing-receipt.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductHearingReceiptService } from './conduct-hearing-receipt.service';
+import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
 
 /**
  * FR-006: records the notice, accommodation and participation receipts that a
@@ -40,6 +42,7 @@ export class ConductHearingReceiptController {
   constructor(private readonly receipts: ConductHearingReceiptService) {}
 
   @Post('hearings/:id/receipts')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({
     summary: 'Record a hearing receipt (notice, accommodation, participation)',

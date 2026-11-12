@@ -16,12 +16,17 @@ import {
   ApiTags,
   ApiOperation,
   ApiParam,
+  ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import {
   AssetJourneyAdmissionGuard,
   AssetJourneyOperation,
 } from './journeys/asj-admission.guard';
+import {
+  INVENTORY_PATCH_FORBIDDEN_FIELDS,
+  LegacyPatchForbids,
+} from './journeys/asj-legacy-patch.guard';
 import { AssetInventoryService } from './asset-inventory.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -67,9 +72,12 @@ export class AssetInventoryController {
     return this.inventoryService.create(data, req.user.sub);
   }
 
+  // FR-016: quantity, location, status and value change only via journeys.
+  @LegacyPatchForbids(INVENTORY_PATCH_FORBIDDEN_FIELDS)
   @Patch('inventory/:id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Update an inventory item' })
+  @ApiOperation({ summary: 'Update descriptive inventory item fields' })
+  @ApiResponse({ status: 200, description: 'Inventory item updated' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   update(
     @Param('id', ParseUUIDPipe) id: string,

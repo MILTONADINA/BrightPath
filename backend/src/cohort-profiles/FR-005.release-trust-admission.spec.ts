@@ -213,8 +213,16 @@ describe('FR-005 release trust admission', () => {
       id: 't-1',
     });
     prisma.release_manifests.updateMany.mockResolvedValueOnce({ count: 0 });
+    // The quorum signs the exact transition payload, intent id included, so a
+    // second intent carries its own valid signatures and reaches the CAS.
+    const second = transitionPayload(D('9'), 'ADMITTED', 'ACTIVE', 't2');
     await expect(
-      service.transition('a', 'm-1', { ...dto, intent_id: 't2' }, NOW),
+      service.transition(
+        'a',
+        'm-1',
+        { ...dto, intent_id: 't2', signatures: signed(second) },
+        NOW,
+      ),
     ).rejects.toMatchObject({
       code: ErrorCode.RELEASE_TRANSITION_CONFLICT,
     });

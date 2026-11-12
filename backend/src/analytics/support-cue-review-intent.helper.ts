@@ -29,10 +29,13 @@ export interface SupportCueReviewWrite {
   outcome: ReviewOutcome;
   note: string | null;
   requestDigest: string;
+  /** One instant stamps the cue's reviewed_at, the review row and the response. */
+  reviewedAt: Date;
 }
 
 /** A stored review, as read back for an intent replay. */
-export interface SupportCueReviewRecord extends SupportCueReviewWrite {
+export interface SupportCueReviewRecord
+  extends Omit<SupportCueReviewWrite, 'reviewedAt'> {
   cueId: string;
   reviewerId: string;
   toState: SupportCueState;
@@ -70,13 +73,24 @@ export function supportCueReviewDigest(
 export function toReviewWrite(
   cueId: string,
   input: SupportCueReviewInput,
+  reviewedAt: Date,
 ): SupportCueReviewWrite {
   return {
     intentId: input.intentId,
     outcome: input.outcome,
     note: input.note,
     requestDigest: supportCueReviewDigest(cueId, input.outcome, input.note),
+    reviewedAt,
   };
+}
+
+/** The refusal for an intent already bound to another review. */
+export function intentReusedConflict(): ConflictException {
+  return new ConflictException({
+    code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+    message:
+      'This intent_id is already bound to a different support cue review.',
+  });
 }
 
 /**
@@ -95,16 +109,16 @@ export function replayReviewIntent(
     prior.reviewerId !== actorId ||
     prior.requestDigest !== digest
   ) {
-    throw new ConflictException({
-      code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-      message:
-        'This intent_id is already bound to a different support cue review.',
-    });
+    throw intentReusedConflict();
   }
   return { state: prior.toState, reviewedAt: prior.createdAt };
 }
 
-/** True when a store error is the unique-intent race signal. */
+/**
+ * True when a store error is the unique-intent race signal. The intent is
+ * unique per tenant, so a race whose winner is in another school of the
+ * tenant finds no prior in this school: that is still a reused intent (409).
+ */
 export function isIntentRace(error: unknown): boolean {
   return error instanceof Error && error.message === 'INTENT_ALREADY_RECORDED';
 }

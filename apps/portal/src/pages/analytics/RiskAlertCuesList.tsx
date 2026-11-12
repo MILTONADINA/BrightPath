@@ -63,6 +63,7 @@ export function RiskAlertCuesList({ alerts, compact = false, onStartReview, revi
               </Box>
             ) : null}
           </Box>
+          <Box component="p" sx={{ fontSize: "0.875rem", m: 0 }}>Learner: {alert.studentId}</Box>
           <Box component="p" sx={{ fontWeight: 500, m: 0 }}>Why this was suggested:</Box>
           {alert.reasonCodes.map((code) => (
             <Box key={`${alert.alertId}-${code}`} sx={{ color: "text.secondary", fontSize: "0.875rem" }}>

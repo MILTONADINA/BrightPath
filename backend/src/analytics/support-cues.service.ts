@@ -24,6 +24,7 @@ import {
 import {
   SupportCueReviewInput,
   TERMINAL_FOR_OUTCOME,
+  intentReusedConflict,
   isIntentRace,
   replayReviewIntent,
   toReviewWrite,
@@ -104,7 +105,7 @@ export class SupportCuesService {
       throw new ConflictException({ code: 'SUPPORT_CUE.STATE_CONFLICT' });
     }
     const next = nextCueStateOnReview(cue.state, outcome, actorId);
-    const write = input ? toReviewWrite(cueId, input) : undefined;
+    const write = input ? toReviewWrite(cueId, input, now) : undefined;
     let applied: boolean;
     try {
       applied = await this.store.applyTransition(
@@ -116,10 +117,9 @@ export class SupportCuesService {
         write,
       );
     } catch (error) {
-      const raced = input && isIntentRace(error)
-        ? await this.priorReview(scope, input.intentId)
-        : null;
-      if (!raced || !input) throw error;
+      if (!input || !isIntentRace(error)) throw error;
+      const raced = await this.priorReview(scope, input.intentId);
+      if (!raced) throw intentReusedConflict();
       return replayReviewIntent(raced, actorId, cueId, input);
     }
     if (!applied) {

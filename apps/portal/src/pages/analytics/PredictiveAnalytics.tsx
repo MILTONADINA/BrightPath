@@ -17,7 +17,6 @@ import {
   useStudentRiskScores,
   useRiskAlerts,
   useBulkCalculateRiskScores,
-  useAcknowledgeAlert,
 } from "@/hooks/usePredictiveAnalytics";
 
 import Box from "@mui/material/Box";
@@ -41,9 +40,8 @@ export default function PredictiveAnalytics() {
   const [activeTab, setActiveTab] = useState("overview");
 
   const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores(undefined, RISK_ANALYTICS_AVAILABLE);
-  const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts({ state: ["SUGGESTED", "UNDER_REVIEW"] }, ALERT_CUES_AVAILABLE);
+  const { data: alerts, isLoading: alertsLoading, error: alertsError } = useRiskAlerts({ state: ["SUGGESTED", "UNDER_REVIEW"] }, ALERT_CUES_AVAILABLE);
   const bulkCalculateMutation = useBulkCalculateRiskScores();
-  const acknowledgeMutation = useAcknowledgeAlert();
   const isLoading = scoresLoading || alertsLoading;
   // Calculate stats
   const stats = {
@@ -56,7 +54,6 @@ export default function PredictiveAnalytics() {
   };
 
   const handleRecalculate = () => bulkCalculateMutation.mutate();
-  const handleAcknowledge = (alertId: string) => acknowledgeMutation.mutate(alertId);
 
   if (isLoading) {
     return (
@@ -66,10 +63,8 @@ export default function PredictiveAnalytics() {
     );
   }
 
-  // Error state
-  if (error) {
-    return (<ErrorState error={error} title="Failed to load" message="Please try again or contact support." />);
-  }
+  // An alert-cue read failure is shown inside the alert cards only, so the
+  // Support Cues tab stays usable (FR-007).
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -176,7 +171,11 @@ export default function PredictiveAnalytics() {
                 <CardDescription>Suggestions that need a person to review them</CardDescription>
               </CardHeader>
               <CardContent>
-                <RiskAlertCuesList alerts={(alerts ?? []).slice(0, 5)} compact />
+                {alertsError ? (
+                  <Box component="p" sx={{ color: 'text.secondary' }}>Alert cues could not be loaded.</Box>
+                ) : (
+                  <RiskAlertCuesList alerts={(alerts ?? []).slice(0, 5)} compact />
+                )}
               </CardContent>
             </Card>
           </Box>
@@ -191,11 +190,12 @@ export default function PredictiveAnalytics() {
             </CardHeader>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <AlertCuesBanner />
-              <RiskAlertCuesList
-                alerts={alerts ?? []}
-                onStartReview={handleAcknowledge}
-                reviewPending={acknowledgeMutation.isPending}
-              />
+              {/* No review action here: the spec names none for legacy alert cues (deny by default). */}
+              {alertsError ? (
+                <ErrorState error={alertsError} title="Failed to load" message="Alert cues could not be loaded. Please try again." />
+              ) : (
+                <RiskAlertCuesList alerts={alerts ?? []} />
+              )}
             </CardContent>
           </Card>
         </TabsContent>

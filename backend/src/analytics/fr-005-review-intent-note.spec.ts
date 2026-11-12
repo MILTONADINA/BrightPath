@@ -41,6 +41,8 @@ class InMemoryCueStore implements SupportCueStore {
   reviews = new Map<string, SupportCueReviewRecord>();
   transitions = 0;
   raceOnNextWrite: SupportCueReviewRecord | null = null;
+  /** Simulates the tenant-unique intent already used in another school. */
+  raceWithoutPrior = false;
 
   async insertCue(_scope: CueScope, row: SupportCueRow) {
     this.cues.set(row.id, { ...row });
@@ -69,6 +71,10 @@ class InMemoryCueStore implements SupportCueStore {
     reviewerId: string | null,
     review?: SupportCueReviewWrite,
   ) {
+    if (this.raceWithoutPrior) {
+      this.raceWithoutPrior = false;
+      throw new Error('INTENT_ALREADY_RECORDED');
+    }
     if (this.raceOnNextWrite) {
       this.reviews.set(this.raceOnNextWrite.intentId, this.raceOnNextWrite);
       this.raceOnNextWrite = null;
@@ -79,14 +85,15 @@ class InMemoryCueStore implements SupportCueStore {
     this.transitions += 1;
     row.state = to;
     row.reviewedBy = reviewerId;
-    row.reviewedAt = NOW;
+    row.reviewedAt = review?.reviewedAt ?? NOW;
     if (review && reviewerId) {
+      const { reviewedAt, ...stored } = review;
       this.reviews.set(review.intentId, {
-        ...review,
+        ...stored,
         cueId,
         reviewerId,
         toState: to,
-        createdAt: NOW,
+        createdAt: reviewedAt,
       });
     }
     return true;
@@ -183,7 +190,10 @@ describe('FR-005 review intent replay and note storage (service)', () => {
       new Date('2026-11-12T09:00:00Z'),
     );
     expect(first.state).toBe('CONFIRMED_BY_HUMAN');
+    expect(first.reviewedAt).toEqual(NOW);
+    // The replay returns the first result, including its review instant.
     expect(replay).toEqual(first);
+    expect(store.cues.get(CUE)?.reviewedAt).toEqual(NOW);
     expect(store.transitions).toBe(1);
     expect(store.reviews.size).toBe(1);
   });
@@ -258,6 +268,26 @@ describe('FR-005 review intent replay and note storage (service)', () => {
   });
 });
 
+describe('FR-005 an intent used in another school of the tenant', () => {
+  it('FR-005 a unique-intent race with no prior in this school is a 409, not a 500', async () => {
+    const store = new InMemoryCueStore();
+    seedCue(store);
+    store.raceWithoutPrior = true;
+    const service = new SupportCuesService(store);
+    await expect(
+      service.reviewCue(
+        SCOPE,
+        REVIEWER_A,
+        CUE,
+        { intentId: INTENT_2, outcome: 'CONFIRM', note: null },
+        NOW,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+    });
+  });
+});
+
 describe('FR-005 review row and audit row commit together (Prisma store)', () => {
   function makePrisma() {
     const tx = {
@@ -282,6 +312,7 @@ describe('FR-005 review row and audit row commit together (Prisma store)', () =>
       'NEEDS_INFO',
       'Need the forum export',
     ),
+    reviewedAt: NOW,
   };
 
   it('FR-005 writes the review row with the note and intent and puts both in support_cue.reviewed', async () => {
@@ -308,8 +339,15 @@ describe('FR-005 review row and audit row commit together (Prisma store)', () =>
         request_digest: write.requestDigest,
         from_state: 'SUGGESTED',
         to_state: 'UNDER_REVIEW',
+        created_at: NOW,
       }),
     });
+    // One instant stamps the cue and the review row (replay returns it).
+    expect(tx.support_cues.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ reviewed_at: NOW }),
+      }),
+    );
     expect(tx.audit_logs.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         action: 'support_cue.reviewed',

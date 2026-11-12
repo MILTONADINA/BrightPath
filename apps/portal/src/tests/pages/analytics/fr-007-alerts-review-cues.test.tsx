@@ -35,6 +35,7 @@ describe('FR-007 alert cues tab', () => {
     render(<RiskAlertCuesList alerts={[cue()]} />);
     const list = screen.getByRole('list', { name: 'Alert cues' });
     expect(within(list).getByText('Suggested - needs review')).toBeInTheDocument();
+    expect(within(list).getByText('Learner: s1')).toBeInTheDocument();
     expect(within(list).getByText(/Recorded attendance is below the usual range/)).toBeInTheDocument();
     expect(within(list).getByText(/not a finding about the learner/)).toBeInTheDocument();
   });

@@ -217,7 +217,9 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
           data: {
             state: to,
             reviewed_by: reviewerId,
-            reviewed_at: reviewerId ? new Date() : undefined,
+            reviewed_at: reviewerId
+              ? (review?.reviewedAt ?? new Date())
+              : undefined,
           },
         });
         if (result.count !== 1) return false;
@@ -233,6 +235,7 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
               request_digest: review.requestDigest,
               from_state: from,
               to_state: to,
+              created_at: review.reviewedAt,
             },
           });
         }

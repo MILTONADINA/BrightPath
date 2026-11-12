@@ -37,10 +37,23 @@ function canonical(value: unknown): unknown {
 
 /**
  * SHA-256 over the operation, the target id (null for publish) and the request body after
- * JSON normalisation. Any field that changes the effect changes the digest.
+ * JSON normalisation. Any field that changes the effect changes the digest. The body carries
+ * intent_id, so the Idempotency-Key is bound to both intent_id and the semantic fields (FR-005).
  */
 export function effectDigest(
   operation: EffectOperation,
+  targetId: string | null,
+  body: unknown,
+): string {
+  return semanticDigest(operation, targetId, body);
+}
+
+/**
+ * The same canonical digest for any named operation (also used to echo the digest of an
+ * authored intent that was refused, academic-stale-refusal.helper.ts). No I/O.
+ */
+export function semanticDigest(
+  operation: string,
   targetId: string | null,
   body: unknown,
 ): string {

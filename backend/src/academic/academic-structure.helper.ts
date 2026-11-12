@@ -127,9 +127,17 @@ export type AcademicRequest = {
 export class AcademicStructureRefusalException extends HttpException {
   readonly provenNoEffect = true as const;
 
-  constructor(public readonly refusal: AcademicStructureRefusal) {
+  constructor(
+    public readonly refusal: AcademicStructureRefusal,
+    /** FR-005: optional retained-intent body (academic-stale-refusal.helper.ts); never persisted. */
+    details?: Record<string, unknown>,
+  ) {
     super(
-      { code: refusal, message: REFUSAL_MESSAGE[refusal] },
+      {
+        code: refusal,
+        message: REFUSAL_MESSAGE[refusal],
+        ...(details ? { details } : {}),
+      },
       REFUSAL_STATUS[refusal],
     );
   }

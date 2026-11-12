@@ -14,7 +14,6 @@ import {
 import {
   hasLiveSubjectCohortAssignment,
   lockSchoolRow,
-  throwIfRefused,
   toDefinitionVersionDto,
   writeAcademicAudit,
 } from './academic-structure.helper';
@@ -24,6 +23,11 @@ import {
   writeResponsibleActors,
 } from './assessment-definition-actors.helper';
 import { runWithEffectIntent } from './academic-effect-intent-persistence.helper';
+import {
+  authoredIntentOf,
+  currentPolicyDto,
+  throwIfStaleOrRefused,
+} from './academic-stale-refusal.helper';
 import type {
   AssessmentDefinitionVersionDto,
   DefineAssessmentDto,
@@ -82,13 +86,18 @@ export async function defineDefinition(
         dto.period_id,
       );
       const id = randomUUID();
-      const created = throwIfRefused(
+      // FR-005: a stale policy retains the authored intent and the current policy version.
+      const created = await throwIfStaleOrRefused(
         defineAssessment(
           draftOf(dto),
           policy,
           { has_live_assignment: hasAssignment, existing },
           id,
         ),
+        authoredIntentOf('ASSESSMENT_DEFINE', null, dto),
+        {
+          policy: () => currentPolicyDto(tx, tenantId, dto.organization_id),
+        },
       );
       // FR-002: every responsible actor is checked before any write.
       const actorIds = await assertResponsibleActorsLive(

@@ -19660,3 +19660,184 @@ model registration_evidence_bindings {
   @@index([tenant_id, organization_id, case_id, checklist_item_id, created_at(sort: Desc)], map: "registration_evidence_bindings_item_idx")
   @@schema("public")
 }
+
+/// BPB-LMS-ASSIGNMENT-JOURNEY (feature 64): immutable published assignment version.
+model assignment_versions {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  assignment_id   String    @db.Uuid
+  class_id        String    @db.Uuid
+  version_no      Int
+  title           String
+  instructions    String?
+  max_score       Decimal   @db.Decimal(6, 2)
+  due_at          DateTime? @db.Timestamptz(6)
+  resource_refs   Json      @default("[]")
+  payload_hash    String
+  created_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([assignment_id, version_no], map: "assignment_versions_no_key")
+  @@index([tenant_id, organization_id, assignment_id], map: "idx_assignment_versions_scope")
+  @@schema("public")
+}
+
+model assignment_publications {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  assignment_id   String   @db.Uuid
+  version_id      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  idempotency_key String
+  effect_digest   String
+  published_by    String   @db.Uuid
+  published_at    DateTime @default(now()) @db.Timestamptz(6)
+  audience_hash   String
+  audience_count  Int
+
+  @@unique([tenant_id, intent_id], map: "assignment_publications_intent_key")
+  @@index([tenant_id, organization_id, assignment_id], map: "idx_assignment_publications_scope")
+  @@schema("public")
+}
+
+model assignment_audience_members {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  publication_id         String   @db.Uuid
+  version_id             String   @db.Uuid
+  student_id             String   @db.Uuid
+  recipient_principal_id String   @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([publication_id, student_id], map: "assignment_audience_member_key")
+  @@index([tenant_id, organization_id, student_id], map: "idx_assignment_audience_student")
+  @@schema("public")
+}
+
+model assignment_deliveries {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  publication_id         String   @db.Uuid
+  recipient_principal_id String   @db.Uuid
+  channel                String
+  state                  String
+  idempotency_key        String
+  provider_ref           String?
+  updated_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([publication_id, recipient_principal_id, channel], map: "assignment_deliveries_unit_key")
+  @@unique([tenant_id, idempotency_key], map: "assignment_deliveries_effect_key")
+  @@schema("public")
+}
+
+model assignment_attempts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  assignment_id   String   @db.Uuid
+  version_id      String   @db.Uuid
+  student_id      String   @db.Uuid
+  attempt_no      Int
+  intent_id       String   @db.Uuid
+  idempotency_key String
+  effect_digest   String
+  state           String
+  text_body       String?
+  link_url        String?
+  receipt_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([assignment_id, student_id, attempt_no], map: "assignment_attempts_no_key")
+  @@unique([tenant_id, intent_id], map: "assignment_attempts_intent_key")
+  @@index([tenant_id, organization_id, assignment_id], map: "idx_assignment_attempts_scope")
+  @@schema("public")
+}
+
+model assignment_attempt_files {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  attempt_id      String   @db.Uuid
+  file_id         String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([attempt_id, file_id], map: "assignment_attempt_files_key")
+  @@schema("public")
+}
+
+model assignment_extensions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  assignment_id   String   @db.Uuid
+  student_id      String   @db.Uuid
+  due_at          DateTime @db.Timestamptz(6)
+  reason_code     String
+  granted_by      String   @db.Uuid
+  version_no      Int
+  intent_id       String   @db.Uuid
+  effect_digest   String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([assignment_id, student_id, version_no], map: "assignment_extensions_version_key")
+  @@unique([tenant_id, intent_id], map: "assignment_extensions_intent_key")
+  @@schema("public")
+}
+
+model assignment_lateness_facts {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  attempt_id           String   @db.Uuid
+  fact_version         Int
+  receipt_at           DateTime @db.Timestamptz(6)
+  school_local_receipt String
+  version_id           String   @db.Uuid
+  extension_version    Int?
+  classification       String
+  review_state         String
+  review_outcome       String?
+  reason_code          String?
+  decided_by           String?  @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([attempt_id, fact_version], map: "assignment_lateness_version_key")
+  @@schema("public")
+}
+
+model assignment_results {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  attempt_id          String    @db.Uuid
+  result_version      Int
+  score               Decimal   @db.Decimal(6, 2)
+  feedback            String?
+  state               String
+  supersedes_id       String?   @db.Uuid
+  decided_by          String    @db.Uuid
+  intent_id           String    @db.Uuid
+  effect_digest       String
+  delivery_state      String    @default("PENDING")
+  delivery_updated_at DateTime? @db.Timestamptz(6)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([attempt_id, result_version], map: "assignment_results_version_key")
+  @@unique([tenant_id, intent_id], map: "assignment_results_intent_key")
+  @@schema("public")
+}
+
+model assignment_result_reads {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  result_id       String   @db.Uuid
+  student_id      String   @db.Uuid
+  read_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([result_id, student_id], map: "assignment_result_reads_key")
+  @@schema("public")
+}

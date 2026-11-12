@@ -12,7 +12,7 @@ import { logAuditEvent } from '@/lib/audit/auditLogger';
 type LMSQueryParams = Record<string, string | boolean | undefined>;
 type MaterialInput = Omit<CourseMaterial, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
 type AssignmentInput = Omit<LMSAssignment, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
-type SubmissionInput = { submission_text?: string; file_urls?: string[] };
+type SubmissionInput = { submission_text?: string }; // Feature 64 FR-007: file_urls retired; opaque file ids only
 type GradeInput = { score: number; feedback?: string };
 type ForumInput = Omit<DiscussionForum, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
 type PostInput = { content: string; parent_post_id?: string; attachments?: Record<string, unknown> };

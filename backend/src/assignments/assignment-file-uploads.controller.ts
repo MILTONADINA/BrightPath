@@ -11,6 +11,8 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+// FR-007 (feature 64): direct multipart upload is denied before the body is read.
+import { LmsAssignmentLegacyPathDeniedGuard } from './journey/lms-assignment-journey-admission.guard';
 import {
   ApiTags,
   ApiOperation,
@@ -50,6 +52,7 @@ export class AssignmentFileUploadsController {
 
   @Post(':assignmentId/files')
   @LegacyFilePath()
+  @UseGuards(LmsAssignmentLegacyPathDeniedGuard)
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
@@ -78,6 +81,7 @@ export class AssignmentFileUploadsController {
 
   @Post('submissions/:submissionId/files')
   @LegacyFilePath()
+  @UseGuards(LmsAssignmentLegacyPathDeniedGuard)
   @HttpCode(HttpStatus.CREATED)
   @Roles(
     UserRole.ADMIN,

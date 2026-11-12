@@ -17,6 +17,8 @@ import type {
   AssignmentFormData,
   GradeSubmissionData,
   SubmissionPayload,
+  AssignmentAttemptReceipt,
+  AssignmentResultReceipt,
 } from './core';
 import {
   fetchTeacherAssignments,
@@ -105,15 +107,19 @@ export async function fetchSubmissionWithDetails(
  */
 export async function gradeSubmissionRPC(
   gradeData: GradeSubmissionData
-): Promise<AssignmentSubmission> {
+): Promise<AssignmentResultReceipt> {
   return gradeSubmission(gradeData);
 }
 
+/**
+ * Feature 64 (FR-009): a RETURN is a new result version, so it needs the mark and the base
+ * result version the grader saw; feedback alone can no longer return work.
+ */
 export async function returnSubmissionWithFeedback(
-  submissionId: string,
-  feedback?: string
-): Promise<AssignmentSubmission> {
-  return returnSubmission(submissionId, feedback);
+  attemptId: string,
+  input: Omit<GradeSubmissionData, 'submission_id' | 'action'>
+): Promise<AssignmentResultReceipt> {
+  return returnSubmission(attemptId, input);
 }
 
 export async function fetchStudentAssignmentsWithSubmissions(
@@ -159,7 +165,7 @@ export async function submitAssignmentRPC(
   _tenantId: string,
   assignmentId: string,
   submissionData: SubmissionPayload
-): Promise<AssignmentSubmission> {
+): Promise<AssignmentAttemptReceipt> {
   return submitAssignment(assignmentId, submissionData);
 }
 

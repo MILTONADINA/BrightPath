@@ -25,10 +25,11 @@ import { LmsMaterialDraftService } from './lms-material-draft.service';
 import { LmsContentController } from './lms-content.controller';
 import { LmsContentPolicyService } from './lms-content-policy.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { AssignmentsModule } from '../assignments/assignments.module';
 import { FilesStorageService } from '../files/files-storage.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, AssignmentsModule],
   controllers: [
     LmsController,
     LmsMaterialsController,

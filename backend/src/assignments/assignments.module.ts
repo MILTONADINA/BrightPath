@@ -13,6 +13,26 @@ import { AssignmentSubmissionsReadService } from './assignment-submissions-read.
 import { AssignmentRemindersController } from './assignment-reminders.controller';
 import { AssignmentRemindersService } from './assignment-reminders.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { LmsAssignmentJourneyController } from './lms-assignment-journey.controller';
+import { LmsAssignmentJourneyResultsController } from './journey/lms-assignment-journey-results.controller';
+import { LmsAssignmentJourneyLearnerController } from './journey/lms-assignment-journey-learner.controller';
+import { LmsAssignmentPublicationService } from './journey/lms-assignment-publication.service';
+import { LmsAssignmentAttemptService } from './journey/lms-assignment-attempt.service';
+import { LmsAssignmentResultService } from './journey/lms-assignment-result.service';
+import { LmsAssignmentExtensionService } from './journey/lms-assignment-extension.service';
+import { LmsAssignmentGraderList } from './journey/lms-assignment-grader-list.helper';
+import { LmsAssignmentDeliveryRetry } from './journey/lms-assignment-delivery-retry.helper';
+import { LmsAssignmentLatenessFacts } from './journey/lms-assignment-lateness-facts.helper';
+import { LmsAssignmentJourneyLatenessController } from './journey/lms-assignment-journey-lateness.controller';
+import {
+  LMS_JOURNEY_PROFILE_RESOLVER,
+  LmsJourneyAdmissionGuard,
+  LmsAssignmentLegacyPathDeniedGuard,
+} from './journey/lms-assignment-journey-admission.guard';
+import {
+  DisabledJourneyFileStatePort,
+  LMS_JOURNEY_FILE_STATE_PORT,
+} from './journey/lms-assignment-file-state.port';
 
 @Module({
   imports: [PrismaModule],
@@ -24,6 +44,10 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssignmentSubmissionsController,
     AssignmentSubmissionsReadController,
     AssignmentRemindersController,
+    LmsAssignmentJourneyController,
+    LmsAssignmentJourneyResultsController,
+    LmsAssignmentJourneyLearnerController,
+    LmsAssignmentJourneyLatenessController,
   ],
   providers: [
     AssignmentsService,
@@ -32,7 +56,24 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssignmentSubmissionsService,
     AssignmentSubmissionsReadService,
     AssignmentRemindersService,
+    LmsAssignmentPublicationService,
+    LmsAssignmentAttemptService,
+    LmsAssignmentResultService,
+    LmsAssignmentExtensionService,
+    LmsAssignmentGraderList,
+    LmsAssignmentDeliveryRetry,
+    LmsAssignmentLatenessFacts,
+    LmsJourneyAdmissionGuard,
+    LmsAssignmentLegacyPathDeniedGuard,
+    // No signed release profile exists (ADR-007 Proposed): the journey stays disabled.
+    { provide: LMS_JOURNEY_PROFILE_RESOLVER, useValue: () => undefined },
+    { provide: LMS_JOURNEY_FILE_STATE_PORT, useClass: DisabledJourneyFileStatePort },
   ],
-  exports: [AssignmentsService],
+  exports: [
+    AssignmentsService,
+    LmsAssignmentAttemptService,
+    LmsJourneyAdmissionGuard,
+    LMS_JOURNEY_PROFILE_RESOLVER,
+  ],
 })
 export class AssignmentsModule {}

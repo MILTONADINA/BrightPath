@@ -6,6 +6,7 @@
 import { RouteObject, Navigate, useLocation } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
+import { workLeaveRoutes } from "./work-leave.routes";
 
 /**
  * Redirect that preserves the incoming query string (and hash).
@@ -174,6 +175,9 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/hr/staff-assignments", StaffAssignmentsPage),
   rbacRoute("/hr/leave", LeaveManagement),
   rbacRoute("/hr/leave-management", LeaveManagementDashboard),
+
+  // Feature 43 (Staff Work, Time and Leave); unreachable until a role capability admits /hr/work-leave
+  ...workLeaveRoutes,
 
   // Analytics routes under admin
   rbacRoute("/analytics/onboarding", OnboardingAnalytics),

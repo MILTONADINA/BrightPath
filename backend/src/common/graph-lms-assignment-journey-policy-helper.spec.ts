@@ -11,7 +11,7 @@ import {
 } from '../assignments/journey/lms-assignment-notification.helper';
 import { isDeliveryRetryAvailable } from '../assignments/journey/lms-assignment-delivery-retry.helper';
 import { versionPayload, writePublication } from '../assignments/journey/lms-assignment-publication.helper';
-import { type AttemptOutcome, attemptBody } from '../assignments/journey/lms-assignment-attempt.helper';
+import { LMS_ATTEMPT_STATES, attemptBody } from '../assignments/journey/lms-assignment-attempt.helper';
 import {
   DisabledJourneyFileStatePort,
   type JourneyFileState,
@@ -200,19 +200,17 @@ describe('graph lms-assignment-journey policy (feature 64 D2)', () => {
   });
 
   it('graph lms-assignment-journey policy BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted', async () => {
-    // The attempt outcome state machine: only COMMITTED reads as submitted.
-    const outcomes: AttemptOutcome[] = ['COMMITTED', 'REJECTED', 'PENDING', 'CONFLICTED', 'INDETERMINATE'];
-    const receipt = new Date('2026-11-10T09:00:00Z');
-    for (const state of outcomes) {
-      const body = attemptBody({ id: 'a1', attempt_no: 1, state, receipt_at: receipt }, null);
+    // DC-1 (stage3 merge a39639c17): the attempt is feature 65's lms_assignment_attempts row.
+    // Only a currently submitted attempt reads as submitted; a draft, withdrawn, superseded or
+    // corrected attempt never does. A transfer alone creates no attempt row at all.
+    const receiptAt = new Date('2026-11-10T09:00:00Z');
+    for (const state of LMS_ATTEMPT_STATES) {
+      const body = attemptBody({ id: 'a1', attempt_no: 1, state }, { receiptAt, fileId: null, lateness: null });
       expect(body.state).toBe(state);
-      expect(body.submitted).toBe(state === 'COMMITTED');
+      expect(body.submitted).toBe(state === 'submitted');
     }
-    // No attempt row (a transfer alone, or a lost commit) is explicit and not submitted.
-    expect(attemptBody(null, null)).toEqual({
-      attemptId: null, attemptNo: null, state: 'INDETERMINATE', submitted: false, lateness: null, receiptAt: null,
-    });
-    expect(attemptBody(null, null, 'PENDING')).toMatchObject({ state: 'PENDING', submitted: false });
+    expect(attemptBody({ id: 'a1', attempt_no: 1, state: 'draft' }, { receiptAt: null, fileId: null, lateness: null }))
+      .toEqual({ attemptId: 'a1', attemptNo: 1, state: 'draft', submitted: false, lateness: null, receiptAt: null });
 
     // File state is separate: every state other than USABLE is refused for attachment and
     // the refusal names the file state, never a submission state.

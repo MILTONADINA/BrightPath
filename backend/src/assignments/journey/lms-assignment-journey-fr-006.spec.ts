@@ -1,72 +1,86 @@
-import { Prisma } from '@prisma/client';
-import { LmsAssignmentAttemptService } from './lms-assignment-attempt.service';
-import { DisabledJourneyFileStatePort } from './lms-assignment-file-state.port';
+// DC-1 (stage3 merge a39639c17): the journey attempt service was dropped; submitting is
+// feature 65's LmsAttemptSubmitService over lms_assignment_attempts. A committed outcome is a
+// `submitted` attempt; a refused outcome is a typed error before any write.
+import { LmsAttemptSubmitService } from '../../lms/lms-attempt-submit.service';
 import {
-  ASSIGNMENT, ATTEMPT, INTENT, LEARNER, TENANT, VERSION,
-  asPrisma, codeOf, journeyPrismaMock, withAssignment, withEnrolledLearner,
-} from './lms-assignment-journey.spec-helper';
+  buildFakePrisma,
+  seedPublishedAssignment,
+} from '../../lms/lms-model-fake-prisma.spec-helper';
 
-function setup() {
-  const prisma = journeyPrismaMock();
-  withAssignment(prisma);
-  withEnrolledLearner(prisma);
-  prisma.tenants.findFirst.mockResolvedValue({ timezone: 'Africa/Nairobi' });
-  const row = { id: ATTEMPT, attempt_no: 1, state: 'COMMITTED', receipt_at: new Date('2026-11-02T08:00:00Z') };
-  prisma.assignment_attempts.create.mockResolvedValue(row);
-  return { prisma, row, service: new LmsAssignmentAttemptService(asPrisma(prisma), new DisabledJourneyFileStatePort()) };
+const ASSIGNMENT = 'asg-1';
+const LEARNER = 'u-student';
+const INTENT = '00000000-0000-4000-8000-000000000009';
+const OTHER_INTENT = '00000000-0000-4000-8000-00000000000e';
+
+function setup(policy: Record<string, unknown> = {}) {
+  const { prisma, tables } = buildFakePrisma();
+  seedPublishedAssignment(tables, policy);
+  return { tables, service: new LmsAttemptSubmitService(prisma as never) };
 }
 
-describe('FR-006 numbered, version-bound, intent-keyed attempts with five outcomes', () => {
+const errorOf = (p: Promise<unknown>) => p.then(() => undefined, (e: unknown) => e as { code?: string });
+
+describe('FR-006 numbered, version-bound, intent-keyed attempts', () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date('2026-11-20T10:30:00Z'), doNotFake: ['nextTick', 'setImmediate'] }));
+  afterEach(() => jest.useRealTimers());
+
   it('commits attempt 1 bound to the published version', async () => {
-    const { prisma, service } = setup();
-    const out = await service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'my work' });
-    expect(out.body).toMatchObject({ attemptNo: 1, state: 'COMMITTED', submitted: true });
-    expect(prisma.assignment_attempts.create.mock.calls[0][0].data).toMatchObject({
-      version_id: VERSION,
+    const { tables, service } = setup();
+    const out = await service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'my work' } as never, 'idem-1');
+    expect(out.attempt.state).toBe('submitted');
+    expect(tables.lms_assignment_attempts.rows).toHaveLength(1);
+    expect(tables.lms_assignment_attempts.rows[0]).toMatchObject({
       attempt_no: 1,
+      assignment_version: 2,
+      policy_version: 1,
       intent_id: INTENT,
-      state: 'COMMITTED',
+      idempotency_key: 'idem-1',
     });
   });
 
   it('a retry with the same intent returns the same attempt', async () => {
-    const { prisma, row, service } = setup();
-    await service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'my work' });
-    const digest = prisma.assignment_attempts.create.mock.calls[0][0].data.effect_digest;
-    prisma.assignment_attempts.findFirst.mockResolvedValue({ ...row, effect_digest: digest });
-    const again = await service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'my work' });
-    expect(again.replayed).toBe(true);
-    expect(again.body.attemptId).toBe(ATTEMPT);
-    expect(prisma.assignment_attempts.create).toHaveBeenCalledTimes(1);
+    const { tables, service } = setup();
+    const first = await service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'my work' } as never, 'idem-1');
+    const again = await service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'my work' } as never, 'idem-1');
+    expect(again.attempt.id).toBe(first.attempt.id);
+    expect(again.receipt).toEqual(first.receipt);
+    expect(tables.lms_assignment_attempts.rows).toHaveLength(1);
   });
 
   it('the same intent with a different request is refused', async () => {
-    const { prisma, row, service } = setup();
-    prisma.assignment_attempts.findFirst.mockResolvedValue({ ...row, effect_digest: 'f'.repeat(64) });
-    expect(await codeOf(service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' }))).toBe(
-      'LMS.ASSIGNMENT.INTENT_REUSED_WITH_DIFFERENT_REQUEST',
-    );
+    const { tables, service } = setup();
+    await service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'my work' } as never, 'idem-1');
+    const error = await errorOf(service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' } as never, 'idem-1'));
+    expect(error).toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
+    expect(tables.lms_attempt_versions.rows).toHaveLength(1);
   });
 
-  it('a second distinct attempt is CONFLICTED while redo is undecided', async () => {
-    const { prisma, service } = setup();
-    prisma.assignment_attempts.count.mockResolvedValue(1);
-    expect(await codeOf(service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' }))).toBe(
-      'LMS.ASSIGNMENT.ATTEMPT_CONFLICTED',
-    );
+  it('a second distinct attempt is refused while redo is undecided (single-attempt policy)', async () => {
+    // Redo is a school policy value (LB-07, Q3); a single-attempt policy refuses the second.
+    const { tables, service } = setup({ attempts_allowed: 1 });
+    await service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' } as never, 'idem-1');
+    const error = await errorOf(service.submit(LEARNER, ASSIGNMENT, { intent_id: OTHER_INTENT, text: 'y' } as never, 'idem-2'));
+    expect(error).toMatchObject({ code: 'SUBMISSION_ATTEMPTS_EXHAUSTED' });
+    expect(tables.lms_assignment_attempts.rows).toHaveLength(1);
   });
 
-  it('an empty attempt is REJECTED', async () => {
-    const { service } = setup();
-    expect(await codeOf(service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT }))).toBe(
-      'LMS.ASSIGNMENT.ATTEMPT_REJECTED',
-    );
+  it('an empty attempt is rejected before commit', async () => {
+    const { tables, service } = setup();
+    const error = await errorOf(service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT } as never, 'idem-1'));
+    expect(error).toMatchObject({ code: 'SUBMISSION_PAYLOAD_INVALID' });
+    expect(tables.lms_assignment_attempts.rows).toHaveLength(0);
   });
 
-  it('a lost commit answer is INDETERMINATE, never submitted', async () => {
-    const { prisma, service } = setup();
-    prisma.$transaction.mockRejectedValue(new Prisma.PrismaClientUnknownRequestError('lost', { clientVersion: 'x' }));
-    const out = await service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' });
-    expect(out.body).toMatchObject({ state: 'INDETERMINATE', submitted: false });
+  it('a lost commit leaves nothing that reads as submitted', async () => {
+    // Feature 65 surfaces a lost commit as the error itself and rolls back every row, so
+    // nothing reads as submitted. (The explicit INDETERMINATE body of feature 64 FR-006 has
+    // no surviving implementation after DC-1; recorded as a cross-area gap.)
+    const { tables, service } = setup();
+    tables.audit_logs.create.mockRejectedValueOnce(new Error('connection lost'));
+    await expect(
+      service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' } as never, 'idem-1'),
+    ).rejects.toThrow('connection lost');
+    expect(tables.lms_assignment_attempts.rows).toHaveLength(0);
+    expect(tables.lms_submission_receipts.rows).toHaveLength(0);
   });
 });

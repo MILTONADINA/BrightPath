@@ -28,6 +28,8 @@ import { CounselingSupportPlanService } from './counseling-support-plan.service'
 import { CounselingSupportActionService } from './counseling-support-action.service';
 import { CounselingSafetyActionController } from './counseling-safety-action.controller';
 import { CounselingSafetyActionService } from './counseling-safety-action.service';
+import { CounselingCaseSummaryController } from './counseling-case-summary.controller';
+import { CounselingCaseSummaryService } from './counseling-case-summary.service';
 
 @Module({
   imports: [PrismaModule],
@@ -45,6 +47,7 @@ import { CounselingSafetyActionService } from './counseling-safety-action.servic
     CounselingCasesController,
     CounselingSupportPlanController,
     CounselingSafetyActionController,
+    CounselingCaseSummaryController,
   ],
   providers: [
     CounselingSessionsService,
@@ -60,6 +63,7 @@ import { CounselingSafetyActionService } from './counseling-safety-action.servic
     CounselingSupportPlanService,
     CounselingSupportActionService,
     CounselingSafetyActionService,
+    CounselingCaseSummaryService,
     CounselingCapabilityService,
     CounselingLegacyAccessService,
   ],

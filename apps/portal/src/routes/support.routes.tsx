@@ -33,6 +33,7 @@ const LecturerDashboard = lazyWithRetry(() => import("@/pages/university/lecture
 const RegistrarDashboard = lazyWithRetry(() => import("@/pages/university/registrar/Dashboard"), "RegistrarDashboard");
 const DepartmentChairDashboard = lazyWithRetry(() => import("@/pages/university/department-chair/Dashboard"), "DepartmentChairDashboard");
 const DVCDashboard = lazyWithRetry(() => import("@/pages/university/dvc/Dashboard"), "DVCDashboard");
+const ResearchSupervisionPage = lazyWithRetry(() => import("@/pages/university/research-supervision/ResearchSupervisionPage"), "ResearchSupervisionPage");
 
 // TVET Admin Dashboards
 const TVETPrincipalDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/principal/Dashboard"), "TVETPrincipalDashboard");
@@ -83,6 +84,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/university/registrar/dashboard", RegistrarDashboard),
   rbacRoute("/university/department-chair/dashboard", DepartmentChairDashboard),
   rbacRoute("/university/dvc/dashboard", DVCDashboard),
+  rbacRoute("/university/research/supervision", ResearchSupervisionPage),
 
   // TVET Admin Routes
   rbacRoute("/tvet/principal/dashboard", TVETPrincipalDashboard),

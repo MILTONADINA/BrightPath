@@ -1,4 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { CreateLmsAssignmentDto } from './dto/create-lms-assignment.dto';
+import {
+  LmsAssignmentModelPublishDto,
+  LmsAssignmentModelSubmitDto,
+} from './dto/lms-assignment-model.dto';
 import { LmsAttemptSubmitService } from './lms-attempt-submit.service';
 import { LmsLatenessConsequenceService } from './lms-lateness-consequence.service';
 import {
@@ -341,6 +348,89 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
           { submission_format: 'file_upload', text_max_chars: null },
         ),
       ).toThrow();
+    });
+  });
+
+  describe('DTO bounds', () => {
+    const errorsFor = async (cls: any, plain: object) =>
+      (
+        await validate(plainToInstance(cls, plain), {
+          whitelist: true,
+          forbidNonWhitelisted: true,
+        })
+      ).map((e) => e.property);
+
+    it('FR-002: a zero or negative maximum on create is refused, a positive one accepted', async () => {
+      const base = {
+        title: 't',
+        description: 'd',
+        class_id: intent(1),
+        subject_id: intent(2),
+      };
+      for (const max_score of [0, -1]) {
+        expect(
+          await errorsFor(CreateLmsAssignmentDto, { ...base, max_score }),
+        ).toContain('max_score');
+      }
+      expect(
+        await errorsFor(CreateLmsAssignmentDto, { ...base, max_score: 0.5 }),
+      ).toEqual([]);
+    });
+
+    it('FR-002: a score is a decimal string with a bounded shape; a JSON number or free text is refused', async () => {
+      const base = { intent_id: intent(1), base_version: 1 };
+      expect(
+        await errorsFor(LmsAssignmentModelPublishDto, {
+          ...base,
+          max_score: 100,
+        }),
+      ).toContain('max_score');
+      expect(
+        await errorsFor(LmsAssignmentModelPublishDto, {
+          ...base,
+          max_score: '1e3',
+        }),
+      ).toContain('max_score');
+      expect(
+        await errorsFor(LmsAssignmentModelPublishDto, {
+          ...base,
+          max_score: '12.5',
+        }),
+      ).toEqual([]);
+      expect(
+        await errorsFor(LmsAssignmentModelPublishDto, {
+          ...base,
+          due_local: '2026-11-20 14:00',
+        }),
+      ).toContain('due_local');
+    });
+
+    it('FR-006: unknown fields are refused and the payload members are left to the typed payload rule', async () => {
+      const base = { intent_id: intent(1) };
+      expect(
+        await errorsFor(LmsAssignmentModelSubmitDto, { ...base, score: 90 }),
+      ).toContain('score');
+      expect(
+        await errorsFor(LmsAssignmentModelSubmitDto, {
+          ...base,
+          graded_by: intent(2),
+        }),
+      ).toContain('graded_by');
+      expect(
+        await errorsFor(LmsAssignmentModelSubmitDto, {
+          ...base,
+          attempt_id: 'x',
+        }),
+      ).toContain('attempt_id');
+      // A competing or wrong-type payload passes the DTO and is refused by the payload rule
+      // with the typed SUBMISSION_PAYLOAD_INVALID (see the attempt specs).
+      expect(
+        await errorsFor(LmsAssignmentModelSubmitDto, {
+          ...base,
+          text: 5,
+          link: ['x'],
+        }),
+      ).toEqual([]);
     });
   });
 });

@@ -62,6 +62,11 @@ export class LmsSubmissionsController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
+    status: 201,
+    description:
+      'Attempt accepted with its authoritative receipt (or the original on a replay)',
+  })
+  @ApiResponse({
     status: 400,
     description: 'SUBMISSION_PAYLOAD_INVALID (draft kept)',
   })

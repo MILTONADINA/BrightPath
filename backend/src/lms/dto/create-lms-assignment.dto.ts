@@ -63,7 +63,12 @@ export class CreateLmsAssignmentDto {
   @IsString()
   instructions?: string;
 
-  @ApiPropertyOptional({ exclusiveMinimum: true, minimum: 0, maximum: 9999.99 })
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 9999.99,
+    description:
+      'Must be greater than 0; a zero or negative maximum is refused.',
+  })
   @IsOptional()
   @IsNumber()
   @IsPositive()

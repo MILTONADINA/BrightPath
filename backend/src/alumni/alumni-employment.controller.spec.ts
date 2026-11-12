@@ -5,6 +5,14 @@ import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
+import {
+  buildConsentWorld,
+  ROW_WINDOW,
+} from './alumni-consent-fake.spec-helper';
+import {
+  readDirectoryStatus,
+  transitionDirectory,
+} from './alumni-directory-state.helper';
 
 describe('AlumniEmploymentController', () => {
   let controller: AlumniEmploymentController;
@@ -106,5 +114,57 @@ describe('AlumniEmploymentController', () => {
         expect(fn).not.toHaveBeenCalled(),
       );
     });
+  });
+});
+
+/**
+ * BPB-ALUMNI-PROFILE-CONSENT (feature 50) D3 anchor (FR-007, FR-011, FR-012).
+ * Employment rows written through this controller reach a reader only through
+ * the disclosure filter, so the case drives that filter after a real
+ * publication against the in-memory Prisma double.
+ */
+describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
+  it('primitive BP-BLUEPRINT-0688-AC-001 denies employment city and country fields that lack their own purpose grants even when the basic profile is discoverable', async () => {
+    const { deps, subject, read, grantField } = await buildConsentWorld();
+    await transitionDirectory(deps, subject, 'PUBLISHED', {
+      intent_id: 'publish',
+      expected_version: 0,
+      grant: { ...ROW_WINDOW, audience: 'STAFF' },
+    });
+    expect((await readDirectoryStatus(deps, subject)).discoverable).toBe(true);
+
+    // Discoverable basic profile, no field grant: identity only.
+    const basic = await read();
+    expect(basic.full_name).toBe('Ama Mensah');
+    expect(basic.alumni_employment).toEqual([]);
+    expect(basic).not.toHaveProperty('current_city');
+    expect(basic).not.toHaveProperty('current_country');
+    expect(basic.disclosure).toMatchObject({ granted_fields: [] });
+
+    // A grant for one employment field releases only that field.
+    await grantField('OCCUPATION');
+    const occupation = await read();
+    expect(occupation.alumni_employment).toEqual([
+      { job_title: 'Dev', is_current: true },
+    ]);
+    expect(occupation).not.toHaveProperty('current_city');
+    expect(occupation).not.toHaveProperty('current_country');
+
+    // City needs its own grant; country stays denied without one.
+    await grantField('CITY');
+    const city = await read();
+    expect(city.current_city).toBe('Kumasi');
+    expect(city).not.toHaveProperty('current_country');
+    expect(city.alumni_employment).toEqual([
+      { job_title: 'Dev', is_current: true },
+    ]);
+
+    // A grant to another audience never releases a field to this one.
+    await grantField('COUNTRY', 'SAME_SCHOOL_ALUMNI');
+    expect(await read('STAFF')).not.toHaveProperty('current_country');
+    const peers = await read('SAME_SCHOOL_ALUMNI');
+    expect(peers.current_country).toBe('GH');
+    expect(peers).not.toHaveProperty('current_city');
+    expect(peers.alumni_employment).toEqual([]);
   });
 });

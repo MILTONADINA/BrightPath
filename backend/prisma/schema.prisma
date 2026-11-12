@@ -8884,6 +8884,7 @@ model tenant_restriction_events {
 
   @@unique([tenant_id, intent_id], map: "tenant_restriction_events_intent_key")
   @@index([tenant_id, restriction_id], map: "idx_tenant_restriction_events_restriction")
+  @@index([tenant_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_tenant_restriction_events_timeline")
   @@schema("public")
 }
 
@@ -9010,5 +9011,149 @@ model authority_generations {
   updated_at   DateTime @default(now()) @db.Timestamptz(6)
 
   @@id([tenant_id, subject_kind, subject_id], map: "authority_generations_pkey")
+  @@schema("public")
+}
+
+// Feature 36 group g2-suspend-cancel-boundary: append to backend/prisma/schema.prisma
+// after the other feature-36 models. Matches
+// supabase/migrations/20261112065153_36_suspension_cancellation.sql.
+// Prisma `?` columns are nullable. No back-relations are added to the shared
+// tenants / tenant_subscription models (FKs live in SQL; backend predicates
+// tenant_id on every query).
+
+/// Feature 36 FR-010: PLATFORM_CATALOGUE versioned entitlement -> operation map (no default row).
+model entitlement_operation_maps {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  map_version     Int
+  entitlement_key String    @db.VarChar(100)
+  operation_id    String    @db.VarChar(128)
+  state           String    @db.VarChar(16)
+  source_ref      String    @db.VarChar(200)
+  approved_by     String?   @db.Uuid
+  approved_at     DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([map_version, entitlement_key, operation_id], map: "entitlement_operation_maps_entry_key")
+  @@index([map_version, state, entitlement_key], map: "idx_entitlement_operation_maps_version_state")
+  @@schema("public")
+}
+
+/// Feature 36 FR-010: suspension windows of a subscription's dependent entitlements.
+model entitlement_suspensions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  subscription_id   String    @db.Uuid
+  state             String    @db.VarChar(16)
+  entitlement_keys  String[]
+  mapped_operations String[]
+  map_version       Int
+  effective_at      DateTime  @db.Timestamptz(6)
+  reason            String
+  suspended_by      String    @db.Uuid
+  lift_effective_at DateTime? @db.Timestamptz(6)
+  lift_reason       String?
+  lifted_by         String?   @db.Uuid
+  version           Int       @default(1)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, state, effective_at(sort: Desc)], map: "idx_entitlement_suspensions_tenant_state")
+  @@schema("public")
+}
+
+/// Feature 36 FR-010: append-only suspend/lift transition facts.
+model entitlement_suspension_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  subscription_id String   @db.Uuid
+  suspension_id   String   @db.Uuid
+  transition      String   @db.VarChar(16)
+  effective_at    DateTime @db.Timestamptz(6)
+  reason          String
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "entitlement_suspension_events_intent_key")
+  @@index([tenant_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_entitlement_suspension_events_timeline")
+  @@schema("public")
+}
+
+/// Feature 36 FR-018: counsel-set cancellation policy per tenant agreement (O-36-1); no default row.
+model tenant_cancellation_policies {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String    @db.Uuid
+  version                  Int
+  notice_period_days       Int
+  appeal_period_days       Int
+  reactivation_window_days Int
+  retained_paths           String[]
+  source_ref               String    @db.VarChar(200)
+  state                    String    @db.VarChar(16)
+  approved_by              String?   @db.Uuid
+  approved_at              DateTime? @db.Timestamptz(6)
+  valid_from               DateTime  @db.Timestamptz(6)
+  valid_to                 DateTime? @db.Timestamptz(6)
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, version], map: "tenant_cancellation_policies_version_key")
+  @@schema("public")
+}
+
+/// Feature 36 FR-018: cancellation of commercial service (never deletion).
+model tenant_cancellations {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  subscription_id             String   @db.Uuid
+  policy_id                   String   @db.Uuid
+  policy_version              Int
+  state                       String   @db.VarChar(16)
+  requested_at                DateTime @db.Timestamptz(6)
+  notice_ends_at              DateTime @db.Timestamptz(6)
+  appeal_ends_at              DateTime @db.Timestamptz(6)
+  effective_at                DateTime @db.Timestamptz(6)
+  reactivation_eligible_until DateTime @db.Timestamptz(6)
+  retained_paths              String[]
+  billing_stop_state          String   @db.VarChar(16)
+  billing_stop_effect_id      String   @unique(map: "tenant_cancellations_effect_key") @db.Uuid
+  billing_stop_ref            String?  @db.VarChar(200)
+  billing_stop_attempts       Int      @default(0)
+  reason                      String
+  requested_by                String   @db.Uuid
+  intent_id                   String   @db.VarChar(128)
+  request_digest              String   @db.VarChar(64)
+  version                     Int      @default(1)
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tenant_cancellations_intent_key")
+  @@schema("public")
+}
+
+/// Feature 36 FR-018: append-only cancellation facts.
+model tenant_cancellation_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  cancellation_id String   @db.Uuid
+  fact            String   @db.VarChar(32)
+  actor_id        String?  @db.Uuid
+  detail          Json     @default("{}")
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_tenant_cancellation_events_timeline")
+  @@schema("public")
+}
+
+/// Feature 36 FR-023: provider effects initiated before a boundary, held indeterminate (never deleted).
+model lifecycle_indeterminate_effects {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  boundary_kind String   @db.VarChar(16)
+  boundary_id   String   @db.Uuid
+  effect_ref    String   @db.VarChar(200)
+  effect_class  String   @db.VarChar(64)
+  state         String   @db.VarChar(16)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, effect_ref], map: "lifecycle_indeterminate_effects_ref_key")
   @@schema("public")
 }

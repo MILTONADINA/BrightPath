@@ -24,6 +24,10 @@ export const TENANCY_LIFECYCLE_CAPABILITIES = [
   'revocation.retained.recovery',
   'revocation.custody.export',
   'revocation.custody.purge',
+  // FR-010 suspend and lift (one capability per the API row), FR-018, US-36.3.
+  'saas.suspend',
+  'tenant.cancel',
+  'tenant.lifecycle.read',
 ] as const;
 
 export type TenancyLifecycleCapability =

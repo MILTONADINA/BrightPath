@@ -1,0 +1,106 @@
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
+import {
+  TenancyLifecycleLiftSuspensionDto,
+  TenancyLifecycleSuspendEntitlementsDto,
+  TenancyLifecycleSuspensionResponseDto,
+} from './dto/entitlement-suspension.dto';
+import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import { EntitlementSuspensionService } from './entitlement-suspension.service';
+
+/**
+ * BP-SAAS-SUSPEND-001 operator transitions (feature 36 FR-010). Control-plane:
+ * the tenant and subscription are path subjects chosen by an operator holding
+ * the separately granted `saas.suspend` capability plus a purpose-bound
+ * step-up. SUSPEND is disabled in FIRST_SCHOOL_PORTAL_V1 (list C); the default
+ * grant source answers no, so both routes refuse with no effect.
+ */
+@ApiTags('Tenancy Lifecycle')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({
+  description: 'LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED',
+})
+@ApiNotFoundResponse({ description: 'Tenant, subscription or suspension not found' })
+@Controller('platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions')
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(UserRole.PLATFORM_ADMIN)
+export class EntitlementSuspensionController {
+  constructor(
+    private readonly authority: TenancyLifecycleAuthority,
+    private readonly suspensions: EntitlementSuspensionService,
+  ) {}
+
+  @Post()
+  @ApiOperation({
+    summary:
+      'Suspend dependent entitlements at an explicit effective time (ENTITLEMENT_SUSPEND)',
+  })
+  @ApiParam({ name: 'tenantId', format: 'uuid' })
+  @ApiParam({ name: 'subscriptionId', format: 'uuid' })
+  @ApiCreatedResponse({
+    type: TenancyLifecycleSuspensionResponseDto,
+    description: 'Suspension recorded (replay returns it)',
+  })
+  @ApiConflictResponse({
+    description:
+      'ENTITLEMENT.SUSPENSION.CONFLICT, ENTITLEMENT.OPERATION_MAP.UNAVAILABLE or intent reuse',
+  })
+  async suspend(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('subscriptionId', ParseUUIDPipe) subscriptionId: string,
+    @Body() dto: TenancyLifecycleSuspendEntitlementsDto,
+    @Req() req: Request,
+  ) {
+    const actor = requireActorId(req.user?.sub);
+    await this.authority.assert(actor, 'saas.suspend');
+    return this.suspensions.suspend(tenantId, subscriptionId, actor, dto);
+  }
+
+  @Post(':suspensionId/lift')
+  @ApiOperation({
+    summary: 'Lift a suspension at an explicit effective time (ENTITLEMENT_SUSPEND_LIFT)',
+  })
+  @ApiParam({ name: 'tenantId', format: 'uuid' })
+  @ApiParam({ name: 'subscriptionId', format: 'uuid' })
+  @ApiParam({ name: 'suspensionId', format: 'uuid' })
+  @ApiCreatedResponse({
+    type: TenancyLifecycleSuspensionResponseDto,
+    description: 'Suspension lifted, or the recorded state for a concurrent loser',
+  })
+  @ApiConflictResponse({ description: 'Intent reuse with a different request' })
+  async lift(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Param('subscriptionId', ParseUUIDPipe) subscriptionId: string,
+    @Param('suspensionId', ParseUUIDPipe) suspensionId: string,
+    @Body() dto: TenancyLifecycleLiftSuspensionDto,
+    @Req() req: Request,
+  ) {
+    const actor = requireActorId(req.user?.sub);
+    await this.authority.assert(actor, 'saas.suspend');
+    return this.suspensions.lift(tenantId, subscriptionId, suspensionId, actor, dto);
+  }
+}

@@ -38,6 +38,14 @@ import {
   DenyAllCustodyExceptionGrants,
   NoCustodyPolicy,
 } from './revocation-custody.policy';
+import { EntitlementSuspensionController } from './entitlement-suspension.controller';
+import { EntitlementSuspensionService } from './entitlement-suspension.service';
+import { TenantCancellationController } from './tenant-cancellation.controller';
+import { TenantCancellationService } from './tenant-cancellation.service';
+import { TENANT_BILLING_STOP, UnconfiguredTenantBillingStop } from './tenant-cancellation.helper';
+import { LifecycleTimelineController } from './lifecycle-timeline.controller';
+import { LifecycleTimelineService } from './lifecycle-timeline.service';
+import { LifecycleBoundaryGuard } from './lifecycle-boundary.guard';
 
 /**
  * Feature 36 tenancy lifecycle. Grants, step-up and collection evidence are
@@ -52,6 +60,9 @@ import {
     TenantOffersController,
     TenantSubscriptionTermsController,
     SchoolRenameController,
+    EntitlementSuspensionController,
+    TenantCancellationController,
+    LifecycleTimelineController,
   ],
   providers: [
     { provide: TENANCY_LIFECYCLE_GRANTS, useClass: DenyAllTenancyLifecycleGrants },
@@ -70,6 +81,11 @@ import {
     { provide: RETAINED_PATH_GRANTS, useClass: DenyAllRetainedPathGrants },
     { provide: CUSTODY_POLICY_SOURCE, useClass: NoCustodyPolicy },
     { provide: CUSTODY_EXCEPTION_GRANTS, useClass: DenyAllCustodyExceptionGrants },
+    { provide: TENANT_BILLING_STOP, useClass: UnconfiguredTenantBillingStop },
+    EntitlementSuspensionService,
+    TenantCancellationService,
+    LifecycleTimelineService,
+    LifecycleBoundaryGuard,
   ],
   exports: [
     QuotaReservationService,
@@ -79,6 +95,7 @@ import {
     RETAINED_PATH_GRANTS,
     CUSTODY_POLICY_SOURCE,
     CUSTODY_EXCEPTION_GRANTS,
+    LifecycleBoundaryGuard,
   ],
 })
 export class TenancyLifecycleModule {}

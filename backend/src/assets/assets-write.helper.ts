@@ -18,6 +18,9 @@ import { AssetsReadsService } from './assets-reads.service';
 import { executeAssetTransfers } from './assets-transfer-execution.helper';
 import { withAssetIdentityGuard } from './assets-identity.helper';
 import { assertCategoryOperable } from './asset-category-policy.helper';
+import { DomainException, ErrorCode } from '../common/errors';
+import { recordRegistrationAcquisition } from './asset-acquisition.helper';
+import { recordOpeningCondition } from './asset-condition.helper';
 
 export async function createScopedAsset(
   prisma: PrismaService,
@@ -63,31 +66,56 @@ export async function createScopedAsset(
       serial_number: data.serial_number,
     },
     () =>
-      prisma.assets.create({
-        data: {
-          asset_name: data.asset_name,
-          description: data.description,
-          asset_code:
-            data.asset_code ||
-            `AST-${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 6)}`,
-          serial_number: data.serial_number,
-          barcode: assetData.barcode as string | undefined,
-          manufacturer: data.manufacturer,
-          model: data.model,
-          purchase_date: data.purchase_date,
-          purchase_price: purchasePrice,
-          purchase_currency:
-            (assetData.purchase_currency as string | undefined) ?? null,
-          supplier: (assetData.supplier as string | undefined) ?? undefined,
-          location: data.location,
-          status: data.status || 'available',
-          condition,
-          asset_category_id: fks.asset_category_id,
-          organization_id: fks.organization_id,
-          // FR-008: the registering leaf is the legal owner; custody moves later never do.
-          legal_owner_organization_id: fks.organization_id,
-          tenant_id: tenantId,
-        },
+      prisma.$transaction(async (tx) => {
+        const asset = await tx.assets.create({
+          data: {
+            asset_name: data.asset_name,
+            description: data.description,
+            asset_code:
+              data.asset_code ||
+              `AST-${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 6)}`,
+            serial_number: data.serial_number,
+            barcode: assetData.barcode as string | undefined,
+            manufacturer: data.manufacturer,
+            model: data.model,
+            purchase_date: data.purchase_date,
+            purchase_price: purchasePrice,
+            purchase_currency:
+              (assetData.purchase_currency as string | undefined) ?? null,
+            supplier: (assetData.supplier as string | undefined) ?? undefined,
+            location: data.location,
+            status: data.status || 'available',
+            condition,
+            asset_category_id: fks.asset_category_id,
+            organization_id: fks.organization_id,
+            // FR-008: the registering leaf is the legal owner; custody moves later never do.
+            legal_owner_organization_id: fks.organization_id,
+            tenant_id: tenantId,
+          },
+        });
+        // FR-004 (BP-BLUEPRINT-0751-001): the identity is bound to its
+        // acquisition record and its OPENING condition/location version in the
+        // same transaction, so no asset exists without either.
+        await recordRegistrationAcquisition(tx, {
+          tenantId,
+          organizationId: fks.organization_id,
+          assetId: asset.id,
+          actorId: userId,
+          purchaseDate: asset.purchase_date,
+          purchasePrice: asset.purchase_price,
+          purchaseCurrency: asset.purchase_currency,
+          supplier: asset.supplier,
+          warrantyExpiry: asset.warranty_expiry,
+        });
+        await recordOpeningCondition(tx, {
+          tenantId,
+          organizationId: fks.organization_id,
+          assetId: asset.id,
+          actorId: userId,
+          condition: asset.condition,
+          location: asset.location,
+        });
+        return asset;
       }),
   );
 }
@@ -107,6 +135,7 @@ export async function updateScopedAsset(
     ASSET_ADMIN_ROLES,
   );
   const fk = data as Record<string, unknown>;
+  assertNoInPlaceConditionWrite(fk);
   await assertAssetFksInTenant(prisma, tenantId, {
     asset_category_id: fk.asset_category_id as string | undefined,
     organization_id: fk.organization_id as string | undefined,
@@ -149,6 +178,23 @@ export async function updateScopedAsset(
  * strips them again at the persistence boundary so no other caller can write
  * `current_value` or `photo_url` through the generic update spread.
  */
+/**
+ * FR-004 (BP-BLUEPRINT-0751-001): condition and location change only by
+ * appending a version (asset-condition.helper.ts). UpdateAssetDto already
+ * refuses both keys; this refuses them again at the persistence boundary so no
+ * other caller of the generic update can overwrite them in place.
+ */
+export function assertNoInPlaceConditionWrite(
+  data: Record<string, unknown>,
+): void {
+  if (data.condition !== undefined || data.location !== undefined) {
+    throw new DomainException(
+      ErrorCode.ASSET_CONDITION_APPEND_ONLY,
+      'Condition and location change only through POST /assets/:id/condition-events.',
+    );
+  }
+}
+
 export function withoutDerivedAssetFields(
   data: Prisma.assetsUpdateInput,
 ): Prisma.assetsUpdateInput {
@@ -169,13 +215,34 @@ export async function removeScopedAsset(
     userId,
     ASSET_ADMIN_ROLES,
   );
-  return prisma.assets.deleteMany({
-    where: {
-      id,
-      tenant_id: tenantId,
-      organization_id: existing.organization_id,
-    },
-  });
+  try {
+    return await prisma.assets.deleteMany({
+      where: {
+        id,
+        tenant_id: tenantId,
+        organization_id: existing.organization_id,
+      },
+    });
+  } catch (err) {
+    // FR-004/FR-017: acquisition, condition and custody records are retained
+    // (ON DELETE RESTRICT); an asset with history is never hard-deleted.
+    if (isForeignKeyViolation(err)) {
+      throw new DomainException(
+        ErrorCode.ASSET_HISTORY_RETAINED,
+        'This asset has recorded history and cannot be deleted.',
+      );
+    }
+    throw err;
+  }
+}
+
+function isForeignKeyViolation(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    err.code === 'P2003'
+  );
 }
 
 export async function assignScopedAsset(

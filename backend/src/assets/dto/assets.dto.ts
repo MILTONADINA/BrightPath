@@ -1,4 +1,8 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiHideProperty,
+  ApiProperty,
+  ApiPropertyOptional,
+} from '@nestjs/swagger';
 import {
   IsString,
   IsUUID,
@@ -16,6 +20,8 @@ import {
   Matches,
   ValidateIf,
   ValidateNested,
+  registerDecorator,
+  type ValidationOptions,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { IsExactMoney } from '../../common/exact-money.decorator';
@@ -28,6 +34,33 @@ const moneyOrCurrencySent = (o: {
   purchase_price?: unknown;
   purchase_currency?: unknown;
 }) => o.purchase_price !== undefined || o.purchase_currency !== undefined;
+
+/** Typed constraint name for a key that only an append-only version may change. */
+export const ASSET_CONDITION_APPEND_ONLY = 'ASSET.CONDITION.APPEND_ONLY';
+
+/**
+ * FR-004: refuses the decorated key whenever it is present (any value,
+ * including null), so PATCH /assets/:id can never overwrite condition or
+ * location in place. The 400 names the constraint ASSET.CONDITION.APPEND_ONLY.
+ */
+export function RefusedAppendOnlyAssetField(
+  options?: ValidationOptions,
+): PropertyDecorator {
+  return (target: object, propertyName: string | symbol) => {
+    registerDecorator({
+      name: ASSET_CONDITION_APPEND_ONLY,
+      target: target.constructor,
+      propertyName: String(propertyName),
+      options: {
+        message: `${ASSET_CONDITION_APPEND_ONLY}: $property changes only through POST /assets/:id/condition-events`,
+        ...options,
+      },
+      validator: {
+        validate: (value: unknown) => value === undefined,
+      },
+    });
+  };
+}
 
 // ============ ASSET CATEGORIES ============
 
@@ -353,11 +386,12 @@ export class UpdateAssetDto {
   @MaxLength(255)
   supplier?: string;
 
-  @ApiPropertyOptional({ description: 'Location', maxLength: 255 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  location?: string;
+  // FR-004 (BP-BLUEPRINT-0751-001): location changes only by appending a
+  // version (POST /assets/:id/condition-events). Sending it here is refused
+  // with the typed constraint ASSET.CONDITION.APPEND_ONLY.
+  @ApiHideProperty()
+  @RefusedAppendOnlyAssetField()
+  location?: never;
 
   @ApiPropertyOptional({ description: 'Status', maxLength: 50 })
   @IsOptional()
@@ -365,11 +399,10 @@ export class UpdateAssetDto {
   @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Condition', maxLength: 50 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  condition?: string;
+  // FR-004: condition is versioned the same way as location (see above).
+  @ApiHideProperty()
+  @RefusedAppendOnlyAssetField()
+  condition?: never;
 
   // Mirror CreateAssetDto: the edit form re-submits the asset's category /
   // organization FK. Without these the global forbidNonWhitelisted pipe 400s

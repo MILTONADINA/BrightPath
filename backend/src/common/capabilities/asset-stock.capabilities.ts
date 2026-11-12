@@ -24,6 +24,12 @@ export const ASSET_STOCK_CAPABILITIES = [
   'asset.custody.outcome.cancel',
   'asset.custody.outcome.mark-indeterminate',
   'asset.stock.ledger.read',
+  // FR-004/FR-005: acquisition records and versioned condition/location.
+  // FR-009: detect-only projection reconciliation trigger. No grant source
+  // (deny by default until OWNER-GRANT-001).
+  'asset.acquisition.read',
+  'asset.condition.history.read',
+  'asset.condition.append',
 ] as const;
 
 export type AssetStockCapability = (typeof ASSET_STOCK_CAPABILITIES)[number];

@@ -22,6 +22,8 @@ import { AssetPolicyVersionsController } from './asset-policy-versions.controlle
 import { AssetStockModelService } from './asset-stock-model.service';
 import { AssetStockModelController } from './asset-stock-model.controller';
 import { AssetStockModelLedgerController } from './asset-stock-model-ledger.controller';
+import { AssetAcquisitionService } from './asset-acquisition.service';
+import { AssetEvidenceController } from './asset-evidence.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -50,6 +52,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     // history, handover outcomes and stock ledger reads, before /assets/:id.
     AssetStockModelController,
     AssetStockModelLedgerController,
+    // FR-004/FR-005: GET /assets/:id/acquisitions, GET /assets/:id/condition-history,
+    // POST /assets/:id/condition-events.
+    AssetEvidenceController,
     AssetsController,
     AssetsAssignmentsController,
   ],
@@ -65,6 +70,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetStockCountsService,
     AssetPolicyVersionsService,
     AssetStockModelService,
+    AssetAcquisitionService,
   ],
   exports: [AssetsService],
 })

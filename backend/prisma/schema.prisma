@@ -8897,3 +8897,51 @@ model asset_class_approval_declarations {
   @@index([tenant_id, organization_id, class_code, version_no], map: "idx_asset_class_approval_declarations_class")
   @@schema("public")
 }
+
+/// FR-004/FR-005 (BP-BLUEPRINT-0751-001): append-only acquisition record. Money is
+/// exact (Decimal(18,4)) with its currency on the same row; a NULL currency on a
+/// BACKFILL row means "unknown". Evidence is a private file id, never a URL.
+/// Migration: supabase/migrations/20261112080724_59_asset_acquisitions_condition_events.sql
+model asset_acquisitions {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  asset_id         String    @db.Uuid
+  acquisition_ref  String?   @db.VarChar(120)
+  acquired_on      DateTime? @db.Date
+  supplier         String?   @db.VarChar(255)
+  purchase_amount  Decimal?  @db.Decimal(18, 4)
+  currency         String?   @db.Char(3)
+  warranty_expiry  DateTime? @db.Date
+  evidence_file_id String?   @db.Uuid
+  source           String
+  created_by       String?   @db.Uuid
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, asset_id, created_at, id], map: "idx_asset_acquisitions_asset")
+  @@schema("public")
+}
+
+/// FR-004 (BP-BLUEPRINT-0751-001): versioned, append-only condition and location.
+/// unique(asset_id, version_no) is the compare-and-set key; version 1 is OPENING.
+model asset_condition_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  asset_id        String   @db.Uuid
+  version_no      Int
+  base_version    Int?
+  event_type      String
+  condition       String?  @db.VarChar(50)
+  location        String?  @db.VarChar(255)
+  reason          String?  @db.VarChar(500)
+  intent_id       String?  @db.Uuid
+  intent_digest   String?
+  created_by      String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([asset_id, version_no], map: "asset_condition_events_asset_version_key")
+  @@unique([tenant_id, intent_id], map: "asset_condition_events_tenant_intent_key")
+  @@index([tenant_id, asset_id, version_no], map: "idx_asset_condition_events_tenant_asset")
+  @@schema("public")
+}

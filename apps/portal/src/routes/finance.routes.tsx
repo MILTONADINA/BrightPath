@@ -38,6 +38,11 @@ const InvoiceDetail = lazyWithRetry(() => import("@/pages/InvoiceDetail"), "Invo
 const PaymentHistoryPage = lazyWithRetry(() => import("@/pages/PaymentHistory"), "PaymentHistoryPage");
 const RefundsPage = lazyWithRetry(() => import("@/pages/finance/RefundsPage"), "RefundsPage");
 const BankTransfersPage = lazyWithRetry(() => import("@/pages/BankTransfers"), "BankTransfersPage");
+// feature-19 collection screens: presentation only; every operation stays refused by the server until its row is admitted (FR-005, FR-008). No navigation entry until a release profile lists it.
+const FeeDraftsPage = lazyWithRetry(() => import("@/pages/finance/collection/FeeDraftsPage"), "FeeDraftsPage");
+const ObligationIssuePage = lazyWithRetry(() => import("@/pages/finance/collection/ObligationIssuePage"), "ObligationIssuePage");
+const SettlementAllocationPage = lazyWithRetry(() => import("@/pages/finance/collection/SettlementAllocationPage"), "SettlementAllocationPage");
+const ProviderOperationsPage = lazyWithRetry(() => import("@/pages/finance/collection/ProviderOperationsPage"), "ProviderOperationsPage");
 
 export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/dashboard", FinanceDashboard),
@@ -71,4 +76,8 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/refunds", RefundsPage),
   rbacRoute("/finance/bank-transfers", BankTransfersPage),
   rbacRoute("/invoice/:id", InvoiceDetail),
+  rbacRoute("/finance/collection/fee-drafts", FeeDraftsPage),
+  rbacRoute("/finance/collection/issue", ObligationIssuePage),
+  rbacRoute("/finance/collection/settlements/:settlementId", SettlementAllocationPage),
+  rbacRoute("/finance/collection/provider-operations", ProviderOperationsPage),
 ];

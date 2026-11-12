@@ -9,6 +9,7 @@ import { ProviderCallbackService } from './provider-callback.service';
 import { ProviderIntentController } from './provider-intent.controller';
 import { ProviderIntentService } from './provider-intent.service';
 import { ProviderSettlementService } from './provider-settlement.service';
+import { FinanceCollectionApplicabilityGuard } from '../applicability/finance-collection-applicability.guard';
 
 /**
  * feature-19 provider intents, evidence intake and settlement facts
@@ -22,6 +23,7 @@ import { ProviderSettlementService } from './provider-settlement.service';
   providers: [
     FinanceCollectionCapabilityService,
     FinanceCollectionCapabilityGuard,
+    FinanceCollectionApplicabilityGuard,
     ProviderAdapterRegistry,
     ProviderAdmissionService,
     ProviderIntentService,

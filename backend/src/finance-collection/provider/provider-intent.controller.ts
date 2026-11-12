@@ -20,6 +20,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import {
+  FinanceCollectionApplicabilityGuard,
+  FinanceCollectionRequirement,
+} from '../applicability/finance-collection-applicability.guard';
 import type { RoleScopedRequest } from '../../auth/roles.guard';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
@@ -51,7 +55,12 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
   description: 'Finance capability missing or provider operation not admitted',
 })
 @Controller('payments/intents')
-@UseGuards(SupabaseGuard, FinanceCollectionCapabilityGuard)
+@FinanceCollectionRequirement('BP-PAYMENT-INITIATE-001')
+@UseGuards(
+  SupabaseGuard,
+  FinanceCollectionApplicabilityGuard,
+  FinanceCollectionCapabilityGuard,
+)
 export class ProviderIntentController {
   constructor(private readonly intents: ProviderIntentService) {}
 

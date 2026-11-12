@@ -14,6 +14,7 @@ import { FinanceLedgerReadModelController } from './ledger-read-model.controller
 import { FinanceLedgerReadModelService } from './ledger-read-model.service';
 import { FinanceLedgerReversalController } from './ledger-reversal.controller';
 import { FinanceLedgerReversalService } from './ledger-reversal.service';
+import { FinanceCollectionApplicabilityGuard } from '../applicability/finance-collection-applicability.guard';
 
 /**
  * feature-19 exact-money ledger: settlements, explicit allocations, credits
@@ -31,6 +32,7 @@ import { FinanceLedgerReversalService } from './ledger-reversal.service';
   providers: [
     FinanceCollectionCapabilityService,
     FinanceCollectionCapabilityGuard,
+    FinanceCollectionApplicabilityGuard,
     FinanceLedgerAllocationService,
     FinanceLedgerCreditService,
     FinanceLedgerReversalService,

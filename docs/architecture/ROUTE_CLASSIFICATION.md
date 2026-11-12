@@ -117,6 +117,10 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/finance/bank-accounts` | BankAccountsPage.tsx | **PRT** | desktop-heavy | Bank account management |
 | `/finance/payment-gateways` | PaymentGatewaysPage.tsx | **PRT** | desktop-heavy | Gateway configuration |
 | `/finance/subscription-billing` | SubscriptionBillingPage.tsx | **PRT** | desktop-heavy | Subscription management |
+| `/finance/collection/fee-drafts` | collection/FeeDraftsPage.tsx | **PRT** | desktop-heavy | Feature 19 fee drafts and frozen versions; disabled until a release profile admits the row |
+| `/finance/collection/issue` | collection/ObligationIssuePage.tsx | **PRT** | desktop-heavy | Feature 19 obligation batch issue and resume; disabled until admitted |
+| `/finance/collection/settlements/:settlementId` | collection/SettlementAllocationPage.tsx | **PRT** | desktop-heavy | Feature 19 settlement allocation (settled vs unallocated); disabled until admitted |
+| `/finance/collection/provider-operations` | collection/ProviderOperationsPage.tsx | **PRT** | desktop-heavy | Feature 19 provider intent reconciliation (operator); disabled, no provider admitted |
 
 ---
 

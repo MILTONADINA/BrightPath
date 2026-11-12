@@ -13,6 +13,7 @@ import { FinanceObligationBatchService } from './obligations/finance-obligation-
 import { FinanceObligationPayerSource } from './obligations/finance-obligation-payer.helper';
 import { FinanceDuePolicyController } from './due-policy/finance-due-policy.controller';
 import { FinanceDuePolicyService } from './due-policy/finance-due-policy.service';
+import { FinanceCollectionApplicabilityGuard } from './applicability/finance-collection-applicability.guard';
 
 /** feature-19 finance collection: adjustments, fee items, obligation batches, due policies. */
 @Module({
@@ -27,6 +28,7 @@ import { FinanceDuePolicyService } from './due-policy/finance-due-policy.service
   providers: [
     FinanceCollectionCapabilityService,
     FinanceCollectionCapabilityGuard,
+    FinanceCollectionApplicabilityGuard,
     FinanceWaiverService,
     FinanceDisputeService,
     FinanceFeeItemService,

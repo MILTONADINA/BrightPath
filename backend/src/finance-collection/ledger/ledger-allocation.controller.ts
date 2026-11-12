@@ -20,6 +20,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import {
+  FinanceCollectionApplicabilityGuard,
+  FinanceCollectionRequirement,
+} from '../applicability/finance-collection-applicability.guard';
 import type { RoleScopedRequest } from '../../auth/roles.guard';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
@@ -48,7 +52,12 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Finance capability missing' })
 @Controller('finance/settlements')
-@UseGuards(SupabaseGuard, FinanceCollectionCapabilityGuard)
+@FinanceCollectionRequirement('BP-PAYMENT-ALLOCATE-001')
+@UseGuards(
+  SupabaseGuard,
+  FinanceCollectionApplicabilityGuard,
+  FinanceCollectionCapabilityGuard,
+)
 export class FinanceLedgerAllocationController {
   constructor(private readonly allocations: FinanceLedgerAllocationService) {}
 

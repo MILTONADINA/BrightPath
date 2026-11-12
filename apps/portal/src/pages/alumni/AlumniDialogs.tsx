@@ -1,6 +1,6 @@
 /**
  * Dialog components for Alumni Dashboard:
- * RecordDonationDialog, CreateAlumniEventDialog
+ * RecordDonationDialog, CreateAlumniEventDialog (feature 46 event editor)
  */
 
 import { useEffect, useState } from 'react';
@@ -23,13 +23,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  useAlumni,
-  useRecordAlumniDonation,
-  useCreateAlumniEvent,
-} from '@/hooks/queries/useDocumentsAlumni';
+import { useAlumni, useRecordAlumniDonation } from '@/hooks/queries/useDocumentsAlumni';
 import { toast } from 'sonner';
 import Box from "@mui/material/Box";
+import MuiDialog from '@mui/material/Dialog';
+import MuiDialogContent from '@mui/material/DialogContent';
+import MuiDialogTitle from '@mui/material/DialogTitle';
+import { AlumniEventEditor } from './events/editor/AlumniEventEditor';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { tenantToday } from '@/lib/date/tenant-day';
 import { isExactMoney, isExactMoneyAtLeast } from '@/lib/exact-money';
@@ -164,56 +164,36 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
   );
 }
 
-export function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    event_date: '',
-    location: '',
-  });
-
-  const createMutation = useCreateAlumniEvent();
-
-  const handleSubmit = async () => {
-    try {
-      await createMutation.mutateAsync(formData);
-      toast.success('Event created successfully');
-      onOpenChange(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to create event');
-    }
-  };
-
+/**
+ * Feature 46 (US-46.1..US-46.3): opens the versioned alumni event editor. The
+ * old free-text location and date-only `event_date` form is gone: the backend
+ * refuses both, and an event is now a draft that publishes one exact version.
+ */
+export function CreateAlumniEventDialog({
+  open,
+  onOpenChange,
+  eventId = null,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  eventId?: string | null;
+}) {
+  const close = () => onOpenChange(false);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Create Alumni Event</DialogTitle>
-          <DialogDescription>Schedule a new alumni event</DialogDescription>
-        </DialogHeader>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label>Event Title *</Label>
-            <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label>Date *</Label>
-            <Input type="date" value={formData.event_date} onChange={(e) => setFormData({ ...formData, event_date: e.target.value })} />
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label>Location</Label>
-            <Input value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label>Description</Label>
-            <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} />
-          </Box>
-        </Box>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={() => { void handleSubmit(); }} disabled={!formData.title || !formData.event_date}>Create Event</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <MuiDialog
+      open={open}
+      onClose={close}
+      fullWidth
+      maxWidth="md"
+      scroll="paper"
+      aria-labelledby="alumni-event-editor-title"
+    >
+      <MuiDialogTitle id="alumni-event-editor-title">
+        {eventId ? 'Edit alumni event' : 'Create alumni event'}
+      </MuiDialogTitle>
+      <MuiDialogContent dividers>
+        {open && <AlumniEventEditor eventId={eventId} onClose={close} />}
+      </MuiDialogContent>
+    </MuiDialog>
   );
 }

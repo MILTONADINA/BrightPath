@@ -5,6 +5,12 @@ import { backendApi } from './backendApi';
 import { mapAlumniRows, mapAlumnusRow, type Alumni } from './alumni-mapper';
 import { toExactMoneyString } from '@/lib/exact-money';
 import { fetchCompleteAlumniCollection } from './alumni-pagination';
+import {
+  createAlumniEventDraft,
+  fetchAlumniEventPage,
+  newAlumniEventIntentId,
+  type AlumniEventDraftInput,
+} from './alumni-event-setup';
 
 // ---- Types ----
 
@@ -49,17 +55,19 @@ export interface AlumniDonation {
   created_at: string;
 }
 
+/** Feature 46 projection of a versioned alumni event; `event_date` is the school-local date. */
 export interface AlumniEvent {
   id: string;
-  tenant_id: string;
   title: string;
   description?: string | null;
   event_date: string;
-  location?: string | null;
+  location?: string | null; // always null: places are validated references (FR-002)
   is_published: boolean;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
+  state?: string | null;
+  current_version?: number | null;
+  published_version?: number | null;
+  organization_id?: string | null;
+  tenant_id?: string; created_by?: string; created_at?: string; updated_at?: string;
 }
 
 // Matches the backend CreateAlumniDto exactly (whitelist + forbidNonWhitelisted):
@@ -105,7 +113,7 @@ export async function fetchAlumni(
   // GET /alumni returns raw Prisma rows with no projection, so occupation /
   // company / location / degree arrive only as their real column names or on
   // the joined alumni_employment rows. Map them here — the same boundary
-  // mapping fetchAlumniEvents and fetchAlumniDonations below already do.
+  // mapping fetchAlumniDonations below already does.
   return mapAlumniRows(data);
 }
 
@@ -227,48 +235,36 @@ export { getAlumniDonationStats, type AlumniDonationStats } from './alumni-donat
 // Events
 // ============================================
 
+type EventFacts = Pick<AlumniEvent, 'state' | 'current_version' | 'published_version' | 'organization_id'>;
+const eventRow = (id: string, title: string, date: string | null | undefined, facts: EventFacts, description: string | null = null): AlumniEvent =>
+  ({ id, title, description, event_date: date ?? '', location: null, is_published: facts.state === 'PUBLISHED', ...facts });
+
+// Feature 46: POST /alumni/events takes the versioned draft contract (school-local start/end,
+// location_ref_id, policy/fee references); no free-text location or date-only event_date.
 export async function createAlumniEvent(
-  input: Pick<AlumniEvent, 'title' | 'event_date' | 'description' | 'location'>,
+  input: AlumniEventDraftInput & { intent_id?: string },
   _createdBy?: string
 ): Promise<AlumniEvent> {
-  // R54-02: the alumni_events column is event_name (NOT title), and the route
-  // binds CreateEventDto under whitelist + forbidNonWhitelisted. Map the portal
-  // input to the DTO's exact fields; tenant_id/is_published/created_by are
-  // server-derived from the JWT, and title is not the stored column name,
-  // so forwarding any of them would trip forbidNonWhitelisted -> guaranteed 400.
-  const body = {
-    event_name: input.title,
-    event_date: input.event_date,
-    ...(input.description ? { description: input.description } : {}),
-    ...(input.location ? { location: input.location } : {}),
-  };
-  const { data } = await backendApi.post<AlumniEvent>('/alumni/events', body);
-  return data;
+  const { intent_id: intentId, ...draft } = input;
+  const view = await createAlumniEventDraft(draft, intentId ?? newAlumniEventIntentId());
+  const { state, current_version, published_version, organization_id } = view;
+  return eventRow(view.event_id, view.version?.title ?? draft.title, view.version?.local_start?.slice(0, 10),
+    { state, current_version, published_version, organization_id }, view.version?.description ?? null);
 }
 
+// GET /alumni/events: ONE keyset page (limit <= 100, default 25). "Upcoming" is honoured only via
+// `fromDate`, a school-local date the caller computes in the tenant zone (never inferred here).
 export async function fetchAlumniEvents(
-  params: {
-    upcoming?: boolean;
-    isPublished?: boolean;
-    fromDate?: string;
-    limit?: number;
-  } = {}
+  params: { upcoming?: boolean; isPublished?: boolean; fromDate?: string; toDate?: string; limit?: number; cursor?: string } = {}
 ): Promise<AlumniEvent[]> {
-  // The controller accepts only `upcoming`; legacy publication/date/limit
-  // options were silently ignored and could leave historical rows ahead of
-  // future events under the service's cap.
-  const requestParams = params.upcoming === undefined ? {} : { upcoming: params.upcoming };
-  const data = await fetchCompleteAlumniCollection<Record<string, unknown>>(
-    '/alumni/collection-pages/events',
-    requestParams
-  );
-  // R54-02: the alumni_events column is event_name (there is NO title or
-  // event_type column), so the raw rows rendered blank titles + an invented
-  // category badge. Map only the fields the server actually persists.
-  return (Array.isArray(data) ? data : []).map((e) => ({
-    ...e,
-    title: e.event_name ?? e.title,
-  })) as unknown as AlumniEvent[];
+  const page = await fetchAlumniEventPage({
+    limit: params.limit, cursor: params.cursor, from_local_date: params.fromDate, to_local_date: params.toDate,
+  });
+  const rows = page.items.map((e) => eventRow(e.id, e.event_name, e.event_date, {
+    state: e.model_state, current_version: e.current_version,
+    published_version: e.published_version, organization_id: e.organization_id,
+  }));
+  return params.isPublished ? rows.filter((r) => r.is_published) : rows;
 }
 
 // ============================================

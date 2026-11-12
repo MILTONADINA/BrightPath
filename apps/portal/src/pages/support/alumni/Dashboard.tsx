@@ -17,9 +17,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { CreateAlumniEventDialog } from "@/pages/alumni/AlumniDialogs";
 import { formatDbDate } from "@/lib/db-calendar-date";
-import { useAlumniStats, useAlumniDirectory, useAlumniEvents, useAlumniDonations, useCreateAlumniEvent } from "@/hooks/useAlumni";
+import { useAlumniStats, useAlumniDirectory, useAlumniEvents, useAlumniDonations } from "@/hooks/useAlumni";
 import type { Alumni, AlumniEvent, AlumniDonation } from "@/lib/api/alumni";
 
 import { Box } from "@mui/material";
@@ -31,20 +31,17 @@ export default function AlumniDashboard() {
   const [activeTab, setActiveTab] = useState("directory");
   const [searchTerm, setSearchTerm] = useState("");
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
-  const [newEvent, setNewEvent] = useState({ title: "", date: "", location: "", description: "" });
 
   const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useAlumniStats();
   const { data: alumni, isLoading: alumniLoading, error: alumniError, refetch: refetchAlumni } = useAlumniDirectory(searchTerm);
   const { data: events, error: eventsError, refetch: refetchEvents } = useAlumniEvents();
   const { data: donations, error: donationsError, refetch: refetchDonations } = useAlumniDonations();
-  const createEventMutation = useCreateAlumniEvent();
   // INV-TRUTH-001: rejected alumni reads are not zero alumni/donations and do
   // not prove that the event, directory, or donation histories are empty.
   const readError = statsError || alumniError || eventsError || donationsError;
   if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchAlumni(), refetchEvents(), refetchDonations()])} />;
 
 
-  const handleCreate = () => { createEventMutation.mutate(newEvent, { onSuccess: () => { setIsEventDialogOpen(false); setNewEvent({ title: "", date: "", location: "", description: "" }); } }); };
   // Donations are recorded per row in their own currency. The backend returns
   // `totalContributionAmount: null` on purpose when more than one denomination
   // exists — there is no single number that means anything then — so the total
@@ -112,16 +109,7 @@ export default function AlumniDashboard() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={isEventDialogOpen} onOpenChange={setIsEventDialogOpen}>
-        <DialogContent><DialogHeader><DialogTitle>Create Alumni Event</DialogTitle></DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Input placeholder="Event title" value={newEvent.title} onChange={(e) => setNewEvent({...newEvent, title: e.target.value})} />
-            <Input type="date" required value={newEvent.date} onChange={(e) => setNewEvent({...newEvent, date: e.target.value})} />
-            <Input placeholder="Location" value={newEvent.location} onChange={(e) => setNewEvent({...newEvent, location: e.target.value})} />
-          </Box>
-          <DialogFooter><Button variant="outline" onClick={() => setIsEventDialogOpen(false)}>Cancel</Button><Button onClick={handleCreate} disabled={createEventMutation.isPending || !newEvent.title || !newEvent.date}>{createEventMutation.isPending ? "Creating..." : "Create"}</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateAlumniEventDialog open={isEventDialogOpen} onOpenChange={setIsEventDialogOpen} />
     </Box>
   );
 }

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,11 +9,15 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const tz = vi.hoisted(() => ({ value: 'Pacific/Kiritimati' }));
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User', organization_id: '11111111-1111-4111-8111-111111111111' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('@/hooks/useTenantConfig', () => ({
-  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+  useTenantConfig: () => ({ locale: { timezone: tz.value }, isLoading: false }),
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -49,7 +53,6 @@ const useAlumniMock = vi.fn(() => ({
 vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
   useAlumni: (...args: any[]) => useAlumniMock(...args),
   useRecordAlumniDonation: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useCreateAlumniEvent: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 import { RecordDonationDialog, CreateAlumniEventDialog } from '@/pages/alumni/AlumniDialogs';
@@ -105,5 +108,157 @@ describe('RecordDonationDialog', () => {
   it('renders CreateAlumniEventDialog without crashing', () => {
     const { container } = wrap(<CreateAlumniEventDialog open={false} onOpenChange={vi.fn()} />);
     expect(container).toBeTruthy();
+  });
+});
+
+// ---- Feature 46 (BPB-ALUMNI-EVENT-MODEL) staff event editor ----
+
+const ORG = '11111111-1111-4111-8111-111111111111';
+const EVT = '22222222-2222-4222-8222-222222222222';
+const VENUE = '33333333-3333-4333-8333-333333333333';
+const LOC = '44444444-4444-4444-8444-444444444444';
+const POLICY_VERSION = '55555555-5555-4555-8555-555555555555';
+const POLICY = '66666666-6666-4666-8666-666666666666';
+
+function versionRow(patch: Record<string, unknown> = {}) {
+  return {
+    id: 'ver', event_id: EVT, version: 1, title: 'Class reunion', event_type: 'reunion', description: null,
+    local_start: null, local_end: null, timezone: 'Africa/Cairo', timezone_calendar_version: null,
+    start_utc: null, end_utc: null, location_ref_id: null, policy_version_id: null, fee_obligation_ref: null,
+    provider_session_ref: null, audience_rule_version: 'alumni-audience-v1', state: 'DRAFT', published_at: null,
+    ...patch,
+  };
+}
+function eventView(version: Record<string, unknown>, patch: Record<string, unknown> = {}) {
+  return { event_id: EVT, organization_id: ORG, state: 'DRAFT', current_version: version.version, published_version: null, version, ...patch };
+}
+function apiError(status: number, code: string, details?: Record<string, unknown>) {
+  return Object.assign(new Error(code), { response: { status, data: { success: false, error: { code, message: code, details } } } });
+}
+const change = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const bodyOf = (mock: typeof api.post, i: number) => mock.mock.calls[i][1] as Record<string, unknown>;
+const keyOf = (mock: typeof api.post, i: number) =>
+  (mock.mock.calls[i][2] as { headers: Record<string, string> }).headers['Idempotency-Key'];
+const FORBIDDEN = ['audience', 'meeting_url', 'password', 'paid', 'capacity', 'location', 'event_date', 'timezone', 'provider_session_ref'];
+
+describe('CreateAlumniEventDialog (feature 46 event editor)', () => {
+  let server: Record<string, unknown> = eventView(versionRow());
+  beforeEach(() => {
+    tz.value = 'Africa/Cairo';
+    server = eventView(versionRow());
+    api.get.mockImplementation(async () => ({ data: server }));
+  });
+  afterEach(() => {
+    tz.value = 'Pacific/Kiritimati';
+    vi.clearAllMocks();
+  });
+
+  it('graph-alumni-event-model D4 behaviour BP-BLUEPRINT-0700-AC-001 Ambiguous local time or unvalidated location blocks publication', async () => {
+    api.post.mockImplementation(async (url: string, body: Record<string, unknown>) => {
+      if (url === '/alumni/events') {
+        server = eventView(versionRow({ local_start: body.local_start, local_end: body.local_end }));
+        return { data: server };
+      }
+      if (url === `/alumni/events/${EVT}/versions/1/publish`) {
+        throw apiError(422, 'ALUMNI.EVENT.PUBLICATION_REFUSED', {
+          missing: ['interval_contract', 'location_contract', 'policy_contract'],
+          interval_code: 'local_time_dst_gap',
+        });
+      }
+      if (url === '/alumni/event-locations/validate') return { data: { location_ref_id: LOC, kind: 'SCHOOL_VENUE' } };
+      if (url === '/alumni/registration-policies') {
+        return { data: { policy_version_id: POLICY_VERSION, policy_id: POLICY, version: 1, organization_id: ORG, capacity: 80,
+          window_start: '2026-11-01T06:00:00.000Z', window_end: '2026-12-01T15:00:00.000Z', waitlist_enabled: false, hold_minutes: 0 } };
+      }
+      if (url === `/alumni/events/${EVT}/versions/2/publish`) {
+        const version = { ...(server.version as Record<string, unknown>), state: 'PUBLISHED',
+          start_utc: '2026-12-12T16:00:00.000Z', end_utc: '2026-12-12T19:00:00.000Z',
+          timezone_calendar_version: 'gregory@iana-tzdata-2026a/Africa/Cairo' };
+        server = { ...server, state: 'PUBLISHED', published_version: 2, version };
+        return { data: server };
+      }
+      throw new Error(`unexpected POST ${url}`);
+    });
+    api.patch.mockImplementation(async (_url: string, body: Record<string, unknown>) => {
+      server = eventView(versionRow({ version: 2, local_start: body.local_start, local_end: body.local_end,
+        location_ref_id: body.location_ref_id, policy_version_id: body.policy_version_id }));
+      return { data: server };
+    });
+
+    wrap(<CreateAlumniEventDialog open onOpenChange={vi.fn()} />);
+    expect(screen.getByRole('note', { name: 'School time zone' })).toHaveTextContent('Africa/Cairo');
+    change(/^Event title/, 'Class reunion');
+    change(/^Event type/, 'reunion');
+    // 00:30 on 2026-04-24 never happens in Africa/Cairo (clocks jump 00:00 -> 01:00).
+    change(/^Start date/, '2026-04-24');
+    change(/^Start time/, '00:30');
+    change(/^End date/, '2026-04-24');
+    change(/^End time/, '02:00');
+    expect(screen.getByTestId('interval-problem')).toHaveTextContent('clocks move forward');
+    click('Save draft');
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    expect(bodyOf(api.post, 0).intent_id).toBe(keyOf(api.post, 0));
+    for (const key of FORBIDDEN) expect(bodyOf(api.post, 0)).not.toHaveProperty(key);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish version 1' })).toBeEnabled());
+    click('Publish version 1');
+    const refused = await screen.findByTestId('editor-refused');
+    expect(refused).toHaveTextContent('Time: give a start and an end with a time of day');
+    expect(refused).toHaveTextContent('Place: pick a venue or confirm the external place before publishing.');
+    expect(refused).toHaveTextContent('clocks move forward');
+
+    change(/^Start date/, '2026-12-12');
+    change(/^Start time/, '18:00');
+    change(/^End date/, '2026-12-12');
+    change(/^End time/, '21:00');
+    change(/School venue reference/, VENUE);
+    click('Confirm venue');
+    await screen.findByTestId('location-confirmed');
+    click('New policy');
+    change(/^Capacity/, '80');
+    change(/^Opens on/, '2026-11-01');
+    change(/^Opens at/, '08:00');
+    change(/^Closes on/, '2026-12-01');
+    change(/^Closes at/, '17:00');
+    click('Create policy');
+    await screen.findByText(/Version 1: 80 places/);
+    click('Save as new version');
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
+    expect(api.patch.mock.calls[0][1]).toMatchObject({
+      expected_version: 1, local_start: '2026-12-12T18:00', local_end: '2026-12-12T21:00',
+      location_ref_id: LOC, policy_version_id: POLICY_VERSION,
+    });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish version 2' })).toBeEnabled());
+    click('Publish version 2');
+    expect(await screen.findByText('Version 2 is published.')).toBeInTheDocument();
+    const publishCall = api.post.mock.calls.find(([u]) => u === `/alumni/events/${EVT}/versions/2/publish`);
+    expect(publishCall?.[1]).toEqual({ intent_id: (publishCall?.[2] as { headers: Record<string, string> }).headers['Idempotency-Key'] });
+  });
+
+  it('US-46.1 opens the versioned editor with time fields and no free-text location', () => {
+    wrap(<CreateAlumniEventDialog open onOpenChange={vi.fn()} />);
+    expect(screen.getByRole('dialog', { name: 'Create alumni event' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Start time/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^End time/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Location/)).toBeNull();
+    expect(screen.getByLabelText('External place (not available)')).toBeDisabled();
+  });
+
+  it('US-46.2 offers no audience, all-alumni, meeting URL or password control', () => {
+    wrap(<CreateAlumniEventDialog open onOpenChange={vi.fn()} />);
+    expect(screen.queryByLabelText(/audience/i)).toBeNull();
+    expect(screen.queryByText(/^all alumni$/i)).toBeNull();
+    expect(screen.queryByLabelText(/meeting (url|link)/i)).toBeNull();
+    expect(screen.queryByLabelText(/password/i)).toBeNull();
+    expect(screen.getByTestId('audience-preview')).toHaveTextContent('never chosen here');
+  });
+
+  it('US-46.3 takes capacity only through a registration policy and fees only as an obligation reference', () => {
+    wrap(<CreateAlumniEventDialog open onOpenChange={vi.fn()} />);
+    expect(screen.queryByLabelText(/^Capacity/)).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /paid/i })).toBeNull();
+    expect(screen.getByLabelText(/^Fee obligation reference/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New policy' })).toBeEnabled();
   });
 });

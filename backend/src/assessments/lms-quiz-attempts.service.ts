@@ -11,6 +11,7 @@ import {
   resolveLearner,
 } from './lms-quiz-attempt.helper';
 import { allocateAttemptTx, saveAnswerTx } from './lms-quiz-attempt-write.helper';
+import { finalizeAtDeadline } from './lms-quiz-attempt-lifecycle.helper';
 import type { LmsQuizAnswerSaveDto, LmsQuizAttemptAllocateDto } from './dto/lms-quiz-model.dto';
 
 /**
@@ -54,13 +55,18 @@ export class LmsQuizAttemptsService {
 
   async saveAnswer(userId: string, attemptId: string, questionId: string, dto: LmsQuizAnswerSaveDto) {
     const learner = await resolveLearner(this.prisma, userId);
-    const attempt = await loadOwnAttempt(this.prisma, learner, attemptId);
+    const loaded = await loadOwnAttempt(this.prisma, learner, attemptId);
+    // Deadline finalization runs before the save; a save after the server
+    // deadline is then refused (ATTEMPT_NOT_ACTIVE), never dropped silently.
+    const attempt = await finalizeAtDeadline(this.prisma, learner, loaded, new Date());
     return saveAnswerTx(this.prisma, learner, attempt, questionId, dto);
   }
 
   async getAttempt(userId: string, attemptId: string) {
     const learner = await resolveLearner(this.prisma, userId);
-    const attempt = await loadOwnAttempt(this.prisma, learner, attemptId);
-    return learnerAttemptProjection(this.prisma, learner, attempt, new Date());
+    const loaded = await loadOwnAttempt(this.prisma, learner, attemptId);
+    const now = new Date();
+    const attempt = await finalizeAtDeadline(this.prisma, learner, loaded, now);
+    return learnerAttemptProjection(this.prisma, learner, attempt, now);
   }
 }

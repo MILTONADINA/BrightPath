@@ -9061,6 +9061,14 @@ model lms_attempt_receipts {
   calendar_version String
   source           String
   created_at       DateTime @default(now()) @db.Timestamptz(6)
+  student_id                   String   @db.Uuid
+  quiz_version_id              String   @db.Uuid
+  learner_relationship_version Int
+  started_at                   DateTime @db.Timestamptz(6)
+  deadline_at                  DateTime @db.Timestamptz(6)
+  monotonic_start_ms           BigInt
+  monotonic_final_ms           BigInt
+  transition_version_no        Int
 
   @@unique([attempt_id], map: "lms_attempt_receipts_attempt_key")
   @@schema("public")

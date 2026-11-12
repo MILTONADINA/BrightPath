@@ -1,6 +1,13 @@
 import { ErrorCode } from '../common/errors/error-codes';
 import { LmsQuizAttemptsService } from './lms-quiz-attempts.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  abandonAttemptTx,
+  deadlineFinalStatus,
+  invalidateAttemptTx,
+  markAttemptConflictedTx,
+  transitionAttemptTx,
+} from './lms-quiz-attempt-lifecycle.helper';
 
 const T = 't-1';
 const X = 'org-x';
@@ -134,5 +141,134 @@ describe('FR-007 / US-71.5 versioned answer entries and lifecycle', () => {
     prisma.lms_quiz_attempts.findFirst.mockResolvedValue(null);
     await expect(service(prisma).getAttempt('user', 'someone-elses')).rejects.toMatchObject({ code: ErrorCode.ATTEMPT_NOT_FOUND });
     expect(prisma.lms_quiz_attempts.findFirst.mock.calls.at(-1)[0].where).toMatchObject({ student_id: 'stud-1', tenant_id: T, organization_id: X });
+  });
+});
+
+describe('FR-007 / US-71.5 lifecycle transitions, deadline finalization and receipts', () => {
+  const learner = { tenantId: T, organizationId: X, userId: 'user', studentId: 'stud-1' };
+  const attemptRow = (overrides: Record<string, unknown> = {}): any => ({
+    id: 'att-2', tenant_id: T, organization_id: X, quiz_id: 'quiz-1', quiz_version_id: 'v1', student_id: 'stud-1',
+    attempt_no: 2, learner_relationship_version: 3, status: 'IN_PROGRESS', row_version: 2, intent_id: 'i-a',
+    started_at: new Date('2026-11-12T08:00:00Z'), deadline_at: new Date('2026-11-12T08:10:00Z'),
+    monotonic_start_ms: 1000n, created_at: new Date(0), updated_at: new Date(0), ...overrides,
+  });
+  function lifecyclePrisma(): any {
+    const prisma = fakePrisma();
+    prisma.lms_quiz_policy_versions.findFirst.mockResolvedValue({
+      local_timezone: 'Africa/Nairobi', calendar_version: 'gregorian-2026.1', attempt_policy_ref: 'school-attempt-policy-v1' });
+    prisma.lms_attempt_receipts = { create: jest.fn() };
+    prisma.lms_answer_entries = {
+      findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([
+        { question_id: 'q1', sequence_no: 2, state: 'SAVED', response: { value: true }, response_type: 'TRUE_FALSE' }]),
+      create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), delete: jest.fn(), deleteMany: jest.fn(), upsert: jest.fn(),
+    };
+    prisma.lms_questions.findMany = jest.fn().mockResolvedValue([]);
+    prisma.lms_question_explanations = { findMany: jest.fn().mockResolvedValue([]) };
+    return prisma;
+  }
+  const expectEntriesUntouched = (prisma: any) => {
+    for (const op of ['create', 'update', 'updateMany', 'delete', 'deleteMany', 'upsert']) {
+      expect(prisma.lms_answer_entries[op]).not.toHaveBeenCalled();
+    }
+  };
+
+  it('US-71.5: reconnect at the deadline reports deadline_passed, keeps the status unchanged (finalization undecided) and refuses a late save loudly', async () => {
+    const prisma = lifecyclePrisma();
+    const late = attemptRow({ started_at: new Date(Date.now() - 600000), deadline_at: new Date(Date.now() - 1) });
+    prisma.lms_quiz_attempts.findFirst.mockResolvedValue(late);
+    const view = await service(prisma).getAttempt('user', 'att-2');
+    expect(view.deadline_passed).toBe(true);
+    expect(view.attempt.status).toBe('IN_PROGRESS');
+    expect(view.answers).toEqual([expect.objectContaining({ question_id: 'q1', sequence_no: 2, state: 'SAVED' })]);
+    expect(prisma.lms_quiz_attempts.updateMany).not.toHaveBeenCalled();
+    expect(prisma.lms_attempt_transitions.create).not.toHaveBeenCalled();
+    expect(prisma.lms_attempt_receipts.create).not.toHaveBeenCalled();
+    await expect(service(prisma).saveAnswer('user', 'att-2', 'q1', {
+      intent_id: 'i-late', sequence_no: 3, response_type: 'TRUE_FALSE', response: { value: false } }))
+      .rejects.toMatchObject({ code: ErrorCode.ATTEMPT_NOT_ACTIVE, details: expect.objectContaining({ deadline_passed: true }) });
+    expectEntriesUntouched(prisma);
+  });
+
+  it('US-71.5: a save replayed after the deadline with its original intent returns the stored entry (no loss)', async () => {
+    const prisma = lifecyclePrisma();
+    prisma.lms_quiz_attempts.findFirst.mockResolvedValue(attemptRow({ deadline_at: new Date(Date.now() - 1), started_at: new Date(Date.now() - 600000) }));
+    prisma.lms_answer_entries.findFirst.mockResolvedValue({ attempt_id: 'att-2', question_id: 'q1', sequence_no: 2,
+      question_version: 1, state: 'SAVED', created_at: new Date(0) });
+    await expect(service(prisma).saveAnswer('user', 'att-2', 'q1', {
+      intent_id: 'i-2', sequence_no: 2, response_type: 'TRUE_FALSE', response: { value: true } }))
+      .resolves.toMatchObject({ sequence_no: 2, state: 'SAVED' });
+    expectEntriesUntouched(prisma);
+  });
+
+  it('FR-007: deadline finalization is deny-by-default until an explicit policy field exists (O-71-attempt-finalization)', () => {
+    expect(deadlineFinalStatus({ attempt_policy_ref: 'AUTO_SUBMIT' })).toBeNull();
+    expect(deadlineFinalStatus({ attempt_policy_ref: 'EXPIRE' })).toBeNull();
+  });
+
+  it('FR-007: a terminal transition writes one versioned transition and one receipt with exact provenance', async () => {
+    const prisma = lifecyclePrisma();
+    const now = new Date('2026-11-12T08:10:00Z');
+    const moved = await transitionAttemptTx(prisma, learner, attemptRow(), { to: 'EXPIRED', source: 'server.deadline', actorId: 'user', now });
+    expect(moved).toMatchObject({ status: 'EXPIRED', row_version: 3 });
+    expect(prisma.lms_quiz_attempts.updateMany.mock.calls[0][0]).toMatchObject({
+      where: { id: 'att-2', tenant_id: T, organization_id: X, student_id: 'stud-1', status: 'IN_PROGRESS', row_version: 2 },
+      data: { status: 'EXPIRED', row_version: { increment: 1 } } });
+    expect(prisma.lms_attempt_transitions.create.mock.calls[0][0].data).toEqual({ tenant_id: T, organization_id: X,
+      attempt_id: 'att-2', version_no: 3, from_status: 'IN_PROGRESS', to_status: 'EXPIRED', actor_id: 'user', source: 'server.deadline' });
+    const receipt = prisma.lms_attempt_receipts.create.mock.calls[0][0].data;
+    expect(receipt).toMatchObject({ tenant_id: T, organization_id: X, attempt_id: 'att-2', final_status: 'EXPIRED',
+      submitted_at: now, local_value: '2026-11-12T11:10:00', local_timezone: 'Africa/Nairobi', calendar_version: 'gregorian-2026.1',
+      source: 'server.deadline', student_id: 'stud-1', quiz_version_id: 'v1', learner_relationship_version: 3,
+      started_at: new Date('2026-11-12T08:00:00Z'), deadline_at: new Date('2026-11-12T08:10:00Z'),
+      monotonic_start_ms: 1000n, transition_version_no: 3 });
+    expect(receipt.monotonic_final_ms >= receipt.monotonic_start_ms).toBe(true);
+    expect(prisma.lms_quiz_policy_versions.findFirst.mock.calls.at(-1)[0].where).toMatchObject({ tenant_id: T, organization_id: X, id: 'p1' });
+    expect(prisma.lms_quiz_audit_events.create.mock.calls[0][0].data).toMatchObject({ action: 'quiz.attempt_expired', subject_id: 'att-2' });
+    expectEntriesUntouched(prisma);
+  });
+
+  it('US-71.5: a conflicted transition keeps every answer entry and writes no receipt; its later terminal move writes exactly one', async () => {
+    const prisma = lifecyclePrisma();
+    const now = new Date('2026-11-12T08:05:00Z');
+    const conflicted = await markAttemptConflictedTx(prisma, learner, attemptRow(), now);
+    expect(conflicted.status).toBe('CONFLICTED');
+    expect(prisma.lms_attempt_receipts.create).not.toHaveBeenCalled();
+    const expired = await transitionAttemptTx(prisma, learner, conflicted, { to: 'EXPIRED', source: 'server.deadline', actorId: 'user', now });
+    await invalidateAttemptTx(prisma, learner, expired, 'staff-1', now);
+    expect(prisma.lms_attempt_transitions.create.mock.calls.map((c: any[]) => [c[0].data.version_no, c[0].data.to_status]))
+      .toEqual([[3, 'CONFLICTED'], [4, 'EXPIRED'], [5, 'INVALIDATED']]);
+    expect(prisma.lms_attempt_receipts.create).toHaveBeenCalledTimes(1);
+    expect(prisma.lms_attempt_receipts.create.mock.calls[0][0].data.final_status).toBe('EXPIRED');
+    expectEntriesUntouched(prisma);
+  });
+
+  it('US-71.5: AUTHORIZED can be abandoned and the lifecycle refuses moves outside the transition table', async () => {
+    const prisma = lifecyclePrisma();
+    const now = new Date('2026-11-12T08:01:00Z');
+    await abandonAttemptTx(prisma, learner, attemptRow({ status: 'AUTHORIZED', row_version: 1 }), 'staff-1', now);
+    expect(prisma.lms_attempt_receipts.create.mock.calls[0][0].data).toMatchObject({ final_status: 'ABANDONED', transition_version_no: 2 });
+    await expect(transitionAttemptTx(prisma, learner, attemptRow({ status: 'AUTHORIZED' }),
+      { to: 'SUBMITTED', source: 'server.submission', actorId: 'user', now }))
+      .rejects.toMatchObject({ code: ErrorCode.ATTEMPT_NOT_ACTIVE, details: expect.objectContaining({ reason: 'TRANSITION_NOT_ALLOWED' }) });
+  });
+
+  it('FR-007: grading or result publication cannot overwrite attempt status', async () => {
+    const prisma = lifecyclePrisma();
+    const now = new Date('2026-11-12T08:11:00Z');
+    for (const source of ['grading.result', 'result.publication']) {
+      await expect(transitionAttemptTx(prisma, learner, attemptRow({ status: 'SUBMITTED', row_version: 3 }),
+        { to: 'INVALIDATED', source: source as any, actorId: 'grader', now }))
+        .rejects.toMatchObject({ code: ErrorCode.ATTEMPT_NOT_ACTIVE, details: expect.objectContaining({ reason: 'SOURCE_NOT_A_LIFECYCLE_ACTOR' }) });
+    }
+    await expect(transitionAttemptTx(prisma, learner, attemptRow({ status: 'SUBMITTED', row_version: 3 }),
+      { to: 'IN_PROGRESS', source: 'server.submission', actorId: 'user', now }))
+      .rejects.toMatchObject({ details: expect.objectContaining({ reason: 'TRANSITION_NOT_ALLOWED' }) });
+    expect(prisma.lms_quiz_attempts.updateMany).not.toHaveBeenCalled();
+    prisma.lms_quiz_attempts.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(transitionAttemptTx(prisma, learner, attemptRow(), { to: 'EXPIRED', source: 'server.deadline', actorId: 'user', now }))
+      .rejects.toMatchObject({ details: expect.objectContaining({ reason: 'CONCURRENT_TRANSITION' }) });
+    expect(prisma.lms_attempt_transitions.create).not.toHaveBeenCalled();
+    expect(prisma.lms_attempt_receipts.create).not.toHaveBeenCalled();
+    expectEntriesUntouched(prisma);
   });
 });

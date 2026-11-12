@@ -134,8 +134,17 @@ export async function saveAnswerTx(
     }
     return view(prior);
   }
-  if (!attemptAcceptsSaves(attempt.status, attempt.deadline_at, new Date())) {
-    throw new DomainException(ErrorCode.ATTEMPT_NOT_ACTIVE, 'Attempt is not accepting answers');
+  const now = new Date();
+  if (!attemptAcceptsSaves(attempt.status, attempt.deadline_at, now)) {
+    const deadlinePassed = now.getTime() >= attempt.deadline_at.getTime();
+    // Refused loudly with the reason so the client keeps its local copy; the
+    // stored entries are untouched (US-71.5).
+    logger.warn({ signal: 'attempt_save_refused', deadline_passed: deadlinePassed });
+    throw new DomainException(ErrorCode.ATTEMPT_NOT_ACTIVE, 'Attempt is not accepting answers', {
+      status: attempt.status,
+      deadline_passed: deadlinePassed,
+      deadline_at: attempt.deadline_at.toISOString(),
+    });
   }
   const version = await prisma.lms_quiz_versions.findFirst({
     where: { ...scope, id: attempt.quiz_version_id },

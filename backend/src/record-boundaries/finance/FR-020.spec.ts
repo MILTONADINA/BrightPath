@@ -17,6 +17,7 @@ import {
   type RefundProviderAdapter,
 } from '../../finance/stripe-refund-provider.helper';
 import { executeStripeRefund } from '../../finance/stripe-refund-orchestration.helper';
+import type { FinanceProviderGate } from '../../finance/finance-provider-decision-gate.helper';
 import {
   assertSettledBasis,
   assertWriteoffAdmissible,
@@ -37,8 +38,21 @@ function reservation(replayResult?: reservationHelper.StripeRefundReservation['r
   };
 }
 
-function run(provider: RefundProviderAdapter, prisma = { $executeRaw: jest.fn().mockResolvedValue(1) }) {
-  return executeStripeRefund({
+/**
+ * Feature 73 FR-018: a refund is its own provider operation and needs an
+ * admitting decision before any reservation. These FR-020 tests concern what
+ * happens AFTER admission, so the gate admits; each run asserts the refund
+ * (not a collection) was the operation admitted.
+ */
+let gate: { admit: jest.Mock };
+
+beforeEach(() => {
+  gate = { admit: jest.fn().mockResolvedValue('decision-refund-1') };
+});
+
+async function run(provider: RefundProviderAdapter, prisma = { $executeRaw: jest.fn().mockResolvedValue(1) }) {
+  const result = await executeStripeRefund({
+    providerGate: gate as unknown as FinanceProviderGate,
     prisma: prisma as never,
     tenantId: TENANT,
     paymentId: PAYMENT,
@@ -50,6 +64,11 @@ function run(provider: RefundProviderAdapter, prisma = { $executeRaw: jest.fn().
     reportError: jest.fn(),
     provider,
   });
+  expect(gate.admit).toHaveBeenCalledTimes(1);
+  expect(gate.admit).toHaveBeenCalledWith(
+    expect.objectContaining({ tenantId: TENANT, rail: 'stripe', operation: 'refund' }),
+  );
+  return result;
 }
 
 afterEach(() => jest.restoreAllMocks());

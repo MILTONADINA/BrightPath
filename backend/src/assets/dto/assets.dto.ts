@@ -26,9 +26,10 @@ export class CreateAssetCategoryDto {
   @MaxLength(200)
   category_name!: string;
 
-  @ApiPropertyOptional({ description: 'Category description' })
+  @ApiPropertyOptional({ description: 'Category description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 }
 
@@ -39,9 +40,10 @@ export class UpdateAssetCategoryDto {
   @MaxLength(200)
   category_name?: string;
 
-  @ApiPropertyOptional({ description: 'Category description' })
+  @ApiPropertyOptional({ description: 'Category description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 }
 
@@ -54,9 +56,10 @@ export class CreateAssetDto {
   @MaxLength(200)
   asset_name!: string;
 
-  @ApiPropertyOptional({ description: 'Asset description' })
+  @ApiPropertyOptional({ description: 'Asset description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -169,9 +172,10 @@ export class UpdateAssetDto {
   @MaxLength(200)
   asset_name?: string;
 
-  @ApiPropertyOptional({ description: 'Asset description' })
+  @ApiPropertyOptional({ description: 'Asset description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Asset code', maxLength: 100 })
@@ -267,9 +271,10 @@ export class AssignAssetDto {
   @IsUUID()
   assigned_to!: string;
 
-  @ApiPropertyOptional({ description: 'Assignment notes' })
+  @ApiPropertyOptional({ description: 'Assignment notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -284,9 +289,10 @@ export class AssetTransferItemDto {
   @IsUUID()
   to_user!: string;
 
-  @ApiPropertyOptional({ description: 'New location' })
+  @ApiPropertyOptional({ description: 'New location', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   to_location?: string;
 }
 
@@ -338,9 +344,10 @@ export class CreateInventoryItemDto {
   @Max(10_000_000)
   quantity?: number;
 
-  @ApiPropertyOptional({ description: 'Unit of measure', example: 'reams' })
+  @ApiPropertyOptional({ description: 'Unit of measure', example: 'reams', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   unit?: string;
 
   @ApiPropertyOptional({
@@ -360,11 +367,13 @@ export class CreateInventoryItemDto {
   reorder_level?: number;
 
   @ApiPropertyOptional({
+    maxLength: 255,
     description: 'Storage location',
     example: 'Store Room 1',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Supplier', example: 'Text Book Centre' })
@@ -402,9 +411,10 @@ export class UpdateInventoryItemDto {
   @Max(10_000_000)
   quantity?: number;
 
-  @ApiPropertyOptional({ description: 'Unit of measure' })
+  @ApiPropertyOptional({ description: 'Unit of measure', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   unit?: string;
 
   @ApiPropertyOptional({
@@ -422,9 +432,10 @@ export class UpdateInventoryItemDto {
   @Max(10_000_000)
   reorder_level?: number;
 
-  @ApiPropertyOptional({ description: 'Storage location' })
+  @ApiPropertyOptional({ description: 'Storage location', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Supplier' })
@@ -444,9 +455,10 @@ export class AssetsQueryDto {
   @IsUUID()
   category_id?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by status' })
+  @ApiPropertyOptional({ description: 'Filter by status', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({
@@ -457,9 +469,10 @@ export class AssetsQueryDto {
   @IsUUID()
   assigned_to?: string;
 
-  @ApiPropertyOptional({ description: 'Search term' })
+  @ApiPropertyOptional({ description: 'Search term', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   search?: string;
 
   // F-021: validate page/limit as bounded integers. `limit=abc` (NaN) and

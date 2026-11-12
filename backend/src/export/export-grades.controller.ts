@@ -27,6 +27,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
+import { setDownloadHeaders } from '../common/security-content/download-headers.helper';
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
   if (typeof value === 'string') return value;
@@ -135,11 +136,10 @@ export class ExportGradesController {
       format,
     );
 
-    res.setHeader('Content-Type', mimeType);
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=grades-${Date.now()}.${extension}`,
-    );
+    setDownloadHeaders(res, {
+      contentType: mimeType,
+      filename: `grades-${Date.now()}.${extension}`,
+    });
 
     res.send(data);
   }

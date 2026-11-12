@@ -7,6 +7,7 @@ import {
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
 import helmet from 'helmet';
+import { createBodyCapMiddleware } from './common/security-content/body-cap.middleware';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { createBrightPathOpenApiDocument } from './openapi-response-envelope';
 import { isReleaseRestrictedRuntime } from './common/guards/release-admission.guard';
@@ -14,6 +15,7 @@ import { BFF_COOKIE } from './auth/bff-http-policy.helper';
 import { BFF_SESSION_SECURITY } from './auth/bff-web-session.swagger';
 import { resolveTrustProxyHops } from './server-runtime.helper';
 import { isExplicitDevelopmentOrTest } from './common/runtime-environment';
+import { SENSITIVE_NO_STORE_CACHE_CONTROL } from './common/interceptors/response.interceptor';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -53,7 +55,9 @@ export function configureApp(
       hidePoweredBy: true,
       dnsPrefetchControl: { allow: false },
       ieNoOpen: true,
-      hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
+      // O-79-1 (feature 79): no HSTS preload until the LB-29 domain and
+      // subdomain lifecycle is approved; the shorter interim max-age is open.
+      hsts: { maxAge: 31536000, includeSubDomains: true, preload: false },
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
       contentSecurityPolicy: false, // JSON API — CSP unnecessary.
       crossOriginEmbedderPolicy: false, // Required for mobile clients
@@ -69,10 +73,7 @@ export function configureApp(
       res: { setHeader: (k: string, v: string) => void },
       next: () => void,
     ) => {
-      res.setHeader(
-        'Cache-Control',
-        'no-store, no-cache, must-revalidate, proxy-revalidate',
-      );
+      res.setHeader('Cache-Control', SENSITIVE_NO_STORE_CACHE_CONTROL);
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
       res.setHeader('Surrogate-Control', 'no-store');
@@ -173,6 +174,11 @@ export function configureApp(
         ? next()
         : rawCallbackBody(req, res, next),
   );
+  // Body parsing. The per-route cap (feature 79 FR-015, O-79-6: 1 MB default,
+  // larger caps justified per route) parses JSON/urlencoded bodies first and
+  // answers 413 before any guard, pipe or handler; the 10mb parsers below stay
+  // as the transport ceiling and skip an already-consumed body.
+  app.use(createBodyCapMiddleware());
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

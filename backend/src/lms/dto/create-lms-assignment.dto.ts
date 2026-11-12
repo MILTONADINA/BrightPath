@@ -46,13 +46,15 @@ export class CreateLmsAssignmentDto {
   @MaxLength(500)
   title!: string;
 
-  @ApiProperty()
+  @ApiProperty({ maxLength: 10000 })
   @IsString()
+  @MaxLength(10000)
   description!: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 10000 })
   @IsOptional()
   @IsString()
+  @MaxLength(10000)
   instructions?: string;
 
   @ApiPropertyOptional({ minimum: 0, maximum: 9999.99 })

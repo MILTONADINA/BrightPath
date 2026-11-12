@@ -30,6 +30,7 @@ import {
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
 import { requireTenantId } from '../common/require-tenant-id';
+import { setDownloadHeaders } from '../common/security-content/download-headers.helper';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -111,11 +112,10 @@ export class ExportStudentsController {
     const { data, mimeType, extension } =
       await this.exportService.exportStudents(flattenedStudents, format);
 
-    res.setHeader('Content-Type', mimeType);
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=students-${Date.now()}.${extension}`,
-    );
+    setDownloadHeaders(res, {
+      contentType: mimeType,
+      filename: `students-${Date.now()}.${extension}`,
+    });
 
     res.send(data);
   }

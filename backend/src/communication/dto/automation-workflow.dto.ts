@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ArrayMaxSize,
 } from 'class-validator';
 
 export enum WorkflowTriggerType {
@@ -37,9 +38,10 @@ export class CreateAutomationWorkflowDto {
   @IsObject()
   trigger_config?: Record<string, unknown>;
 
-  @ApiPropertyOptional({ description: 'Ordered list of workflow actions' })
+  @ApiPropertyOptional({ description: 'Ordered list of workflow actions', maxItems: 50 })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(50)
   actions?: Array<{ type: string; config: Record<string, unknown> }>;
 
   @ApiPropertyOptional({ description: 'Whether the workflow starts enabled' })
@@ -72,9 +74,10 @@ export class UpdateAutomationWorkflowDto {
   @IsObject()
   trigger_config?: Record<string, unknown>;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxItems: 50 })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(50)
   actions?: Array<{ type: string; config: Record<string, unknown> }>;
 
   @ApiPropertyOptional()

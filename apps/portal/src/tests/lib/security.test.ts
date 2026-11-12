@@ -42,24 +42,16 @@ describe('Security Utilities', () => {
       expect(sanitizeString('  hello  ')).toBe('hello');
     });
 
-    it('removes < and > to prevent HTML injection', () => {
-      expect(sanitizeString('<script>alert("xss")</script>')).toBe('scriptalert("xss")/script');
+    // Feature 79 FR-006/FR-007: plain text is not regex-stripped; React
+    // encodes it on render and the backend is authoritative.
+    it('keeps markup-looking text verbatim (no lossy strip)', () => {
+      expect(sanitizeString('<script>alert("xss")</script>')).toBe('<script>alert("xss")</script>');
+      expect(sanitizeString('onclick=alert(1)')).toBe('onclick=alert(1)');
+      expect(sanitizeString('  <img onerror=javascript:alert(1)>  ')).toBe('<img onerror=javascript:alert(1)>');
     });
 
-    it('removes javascript: protocol', () => {
-      expect(sanitizeString('javascript:alert(1)')).toBe('alert(1)');
-    });
-
-    it('removes event handlers', () => {
-      expect(sanitizeString('onclick=alert(1)')).toBe('alert(1)');
-      expect(sanitizeString('onmouseover=doEvil()')).toBe('doEvil()');
-    });
-
-    it('handles combined attack vectors', () => {
-      const result = sanitizeString('  <img onerror=javascript:alert(1)>  ');
-      expect(result).not.toContain('<');
-      expect(result).not.toContain('>');
-      expect(result).not.toContain('javascript:');
+    it('removes control and bidi override characters', () => {
+      expect(sanitizeString('a\u0000b\u0008c\u202ed')).toBe('abcd');
     });
 
     it('preserves normal text', () => {

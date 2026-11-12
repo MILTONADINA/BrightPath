@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import { CacheProvider } from "@emotion/react";
-import createCache from "@emotion/cache";
+import { createCspEmotionCache } from "@/lib/csp-emotion-cache";
 import { prefixer } from "stylis";
 import rtlPlugin from "stylis-plugin-rtl";
 import i18n from "@/i18n/config";
@@ -27,8 +27,8 @@ function dirFor(lng: string): "ltr" | "rtl" {
 
 // Two emotion caches, created once: LTR (prefixer only) and RTL (prefixer +
 // stylis-plugin-rtl, which rewrites left/right + margin/padding to mirror).
-const ltrCache = createCache({ key: "mui", stylisPlugins: [prefixer] });
-const rtlCache = createCache({
+const ltrCache = createCspEmotionCache({ key: "mui", stylisPlugins: [prefixer] });
+const rtlCache = createCspEmotionCache({
   key: "mui-rtl",
   stylisPlugins: [prefixer, rtlPlugin],
 });

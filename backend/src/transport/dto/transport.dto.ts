@@ -722,7 +722,8 @@ export class TransportAssignmentListQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(ASSIGNMENT_LIST_MAX_LIMIT)
+  // FR-014: numeric literal (== ASSIGNMENT_LIST_MAX_LIMIT) so the route inventory reads the cap.
+  @Max(100)
   limit?: number;
 }
 

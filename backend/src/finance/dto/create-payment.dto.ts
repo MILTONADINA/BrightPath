@@ -98,8 +98,9 @@ export class CreatePaymentDto {
   @IsIn(PAYMENT_UPDATE_STATUSES)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }

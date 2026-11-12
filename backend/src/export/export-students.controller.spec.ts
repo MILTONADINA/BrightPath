@@ -128,7 +128,7 @@ describe('ExportStudentsController', () => {
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
     expect(res.setHeader).toHaveBeenCalledWith(
       'Content-Disposition',
-      expect.stringMatching(/attachment; filename=students-\d+\.csv/),
+      expect.stringMatching(/^attachment; filename="students-\d+\.csv"; filename\*=UTF-8''students-\d+\.csv$/),
     );
     expect(res.send).toHaveBeenCalled();
   });

@@ -7,9 +7,13 @@ export class SyncPushDto {
   @IsUUID()
   id?: string;
 
-  @ApiPropertyOptional({ description: 'Updated at timestamp (ISO string)' })
+  @ApiPropertyOptional({
+    description: 'Updated at timestamp (ISO string)',
+    maxLength: 64,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   updated_at?: string;
 
   @ApiPropertyOptional({ description: 'Client version tag', maxLength: 50 })

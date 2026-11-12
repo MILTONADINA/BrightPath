@@ -293,17 +293,16 @@ describe('input-validation', () => {
   });
 
   describe('sanitizeHtml', () => {
-    it('removes angle brackets', () => {
-      expect(sanitizeHtml('<script>alert("xss")</script>')).not.toContain('<');
-      expect(sanitizeHtml('<script>alert("xss")</script>')).not.toContain('>');
+    // Feature 79 FR-006/FR-007: a single regex strip is not a substitute for
+    // context encoding; plain text is kept and React encodes it on render.
+    it('keeps markup-looking text verbatim for React to encode', () => {
+      expect(sanitizeHtml('<script>alert("xss")</script>')).toBe('<script>alert("xss")</script>');
+      expect(sanitizeHtml('javascript:alert(1)')).toBe('javascript:alert(1)');
+      expect(sanitizeHtml('onerror=alert(1)')).toBe('onerror=alert(1)');
     });
 
-    it('removes javascript: protocol', () => {
-      expect(sanitizeHtml('javascript:alert(1)')).not.toContain('javascript:');
-    });
-
-    it('removes event handlers', () => {
-      expect(sanitizeHtml('onerror=alert(1)')).not.toMatch(/on\w+=/i);
+    it('removes control characters and trims', () => {
+      expect(sanitizeHtml('  a\u0000b\u202ec  ')).toBe('abc');
     });
 
     it('preserves normal text', () => {

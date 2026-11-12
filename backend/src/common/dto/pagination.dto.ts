@@ -6,6 +6,7 @@ import {
   Max,
   IsString,
   Matches,
+  MaxLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { queryInt } from './query-int.transform';
@@ -37,18 +38,22 @@ export class PaginationQueryDto {
   limit?: number = 25;
 
   @ApiPropertyOptional({
+    maxLength: 2048,
     description:
       'Cursor for forward pagination (opaque string from previous response)',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
   after?: string;
 
   @ApiPropertyOptional({
+    maxLength: 2048,
     description: 'Cursor for backward pagination',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
   before?: string;
 
   @ApiPropertyOptional({

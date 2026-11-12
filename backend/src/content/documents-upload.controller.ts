@@ -22,6 +22,8 @@ import {
   getSchemaPath,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiConflictResponse,
+  ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
 import {
   DocumentsUploadService,
@@ -51,11 +53,20 @@ const WRITE_ROLES = [
 /**
  * DocumentsUploadController — multipart write endpoints for the
  * Document-Manager feature. Tenant is resolved from the JWT, never the client.
+ * Feature 79 FR-004: the service admits by DETECTED type; 415 for rejected
+ * content, 409 for a quarantined upload (never published or served inline).
  */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiUnsupportedMediaTypeResponse({
+  description: 'SECURITY.CONTENT_TYPE.UNSUPPORTED: empty or unrecognised content',
+})
+@ApiConflictResponse({
+  description:
+    'SECURITY.FILE.NOT_USABLE: quarantined by detected type (awaiting safety check)',
+})
 @Controller('documents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DocumentsUploadController {

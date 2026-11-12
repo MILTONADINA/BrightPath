@@ -16,9 +16,10 @@ import {
  * the client.
  */
 export class SubmitAssignmentDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 50000 })
   @IsOptional()
   @IsString()
+  @MaxLength(50000)
   submission_text?: string;
 
   @ApiPropertyOptional({ type: [String] })

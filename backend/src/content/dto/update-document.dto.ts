@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ArrayMaxSize,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { DOCUMENT_ACCESS_LEVELS } from '../documents-access';
@@ -45,12 +46,15 @@ export class UpdateDocumentDto {
   folder?: string;
 
   @ApiPropertyOptional({
+    maxItems: 50,
     type: [String],
     description: 'Accepted for contract parity; not persisted (no column).',
   })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  @ArrayMaxSize(50)
   tags?: string[];
 
   @ApiPropertyOptional()

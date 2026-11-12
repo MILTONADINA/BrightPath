@@ -72,6 +72,8 @@ import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
 import { AssetsModule } from './assets/assets.module';
 import { CommonModule } from './common/common.module';
+import { SecurityContentModule } from './common/security-content/security-content.module';
+import { AuthorityFieldGuard } from './common/security-content/authority-field.guard';
 import { SupabaseModule } from './supabase/supabase.module';
 import { InstitutionModule } from './institution/institution.module';
 import { OrganizationModule } from './organization/organization.module';
@@ -175,6 +177,8 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
       }),
     }),
     CommonModule,
+    // Feature 79: redirect allowlist and response-policy evidence services.
+    SecurityContentModule,
     SupabaseModule,
     PrismaModule,
     // In-process cache + Postgres-native rate limiter (Render→Vercel Phase 3)
@@ -334,6 +338,10 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     // the same durable PostgresThrottlerStorage; env-configured, fails closed
     // when unbound, address ceiling report-only until the LB-34 measurement.
     { provide: APP_GUARD, useClass: LoginBudgetGuard },
+    // Feature 79 FR-002: prototype-pollution keys are refused on every route,
+    // and the full authority-field rule on handlers that opt in, before any
+    // policy guard, pipe or handler reads the body.
+    { provide: APP_GUARD, useClass: AuthorityFieldGuard },
     // Global subscription enforcement guard (SG-3)
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
     { provide: APP_GUARD, useClass: SubscriptionGuard },

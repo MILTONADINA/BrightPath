@@ -25,8 +25,9 @@ export class CreateInstitutionDto {
   @IsEmail()
   admin_email!: string;
 
-  @ApiProperty({ description: 'Admin full name' })
+  @ApiProperty({ description: 'Admin full name', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   admin_name!: string;
 
   @ApiPropertyOptional({ description: 'Subscription plan ID' })

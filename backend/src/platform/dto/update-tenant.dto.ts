@@ -107,9 +107,10 @@ export class UpdateSupportTicketDto {
   @MaxLength(20)
   priority?: string;
 
-  @ApiPropertyOptional({ description: 'Assigned to user ID' })
+  @ApiPropertyOptional({ description: 'Assigned to user ID', maxLength: 64 })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   assigned_to?: string;
 }
 

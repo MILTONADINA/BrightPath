@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";
+import { openSafeUrl } from '@/lib/safe-url';
 
 interface CreateAssignmentAttachmentsProps {
   isEditMode: boolean;
@@ -69,7 +70,7 @@ export function CreateAssignmentAttachments({
                       variant="ghost"
                       aria-label={`Download ${file.file_name}`}
                       onClick={() =>
-                        window.open(file.file_url || "", "_blank")
+                        openSafeUrl(file.file_url || "")
                       }
                     >
                       <DownloadIcon sx={{ height: 16, width: 16 }} />

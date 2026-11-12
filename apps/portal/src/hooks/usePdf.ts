@@ -34,7 +34,7 @@ export function useGenerateReceiptPDF() {
       // `data.success` branches below it could never run — the property does
       // not exist on a string — so a failed generation reported nothing at all.
       if (url) {
-        window.open(url, '_blank');
+        window.open(url, '_blank', 'noopener,noreferrer');
         toast.success('Receipt PDF generated successfully');
       } else {
         toast.error('Receipt PDF could not be generated');
@@ -89,7 +89,7 @@ export function useGenerateInvoicePDF() {
       // PDF success made the visible effect and audit trail false.
       const url = await financialApi.generateInvoicePDFViaEdge(invoice.id);
       if (!url) throw new Error('No PDF URL returned');
-      window.open(url, '_blank');
+      window.open(url, '_blank', 'noopener,noreferrer');
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,

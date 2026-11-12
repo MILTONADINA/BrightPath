@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";
 import type { StudentSubmissionFile } from "./types";
 import type { StudentAssignmentSubmissionProps } from "./StudentAssignmentSubmission.types";
+import { openSafeUrl } from '@/lib/safe-url';
 
 export function StudentAssignmentSubmission({
   assignment,
@@ -105,7 +106,7 @@ export function StudentAssignmentSubmission({
                         variant="ghost"
                         aria-label={`Download ${file.file_name}`}
                         onClick={() =>
-                          window.open(file.file_url || "", "_blank")
+                          openSafeUrl(file.file_url || "")
                         }
                       >
                         <DownloadIcon sx={{ height: 16, width: 16 }} />
@@ -259,7 +260,7 @@ export function StudentAssignmentSubmission({
                       variant="ghost"
                       aria-label={`Download ${file.file_name}`}
                       onClick={() =>
-                        window.open(file.file_url || "", "_blank")
+                        openSafeUrl(file.file_url || "")
                       }
                     >
                       <DownloadIcon sx={{ height: 16, width: 16 }} />

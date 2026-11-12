@@ -37,6 +37,7 @@ import {
   assertReportCardStudentAccess,
 } from './report-card-class-authz.helper';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { setDownloadHeaders } from '../../common/security-content/download-headers.helper';
 const REPORT_CARD_STAFF_ROLES = [
   UserRole.TEACHER,
   UserRole.ADMIN,
@@ -95,12 +96,11 @@ export class ReportCardsController {
       tenantId,
     );
 
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename=report-card-${studentId}.pdf`,
-      'Content-Length': pdfBuffer.length,
+    setDownloadHeaders(res, {
+      contentType: 'application/pdf',
+      filename: `report-card-${studentId}.pdf`,
+      contentLength: pdfBuffer.length,
     });
-
     res.end(pdfBuffer);
   }
 

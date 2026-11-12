@@ -19,11 +19,13 @@ export class CommCreateBroadcastDto {
   message!: string;
 
   @ApiProperty({
+    maxLength: 100,
     description: 'Recipient type (role or group)',
     example: 'parents',
   })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   recipient_type!: string;
 
   // R10-10: bound the fan-out. resolveRecipients' 'individual' arm returns

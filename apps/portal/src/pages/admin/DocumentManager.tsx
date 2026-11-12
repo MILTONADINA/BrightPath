@@ -29,6 +29,12 @@ import {
 } from '@/hooks/queries/useDocumentsAlumni';
 import { DOCUMENTS_WRITE_AVAILABLE, type Document } from '@/lib/api/documents';
 import { format } from 'date-fns';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import {
+  DocumentUploadStatus,
+  OFFLINE_UPLOAD_MESSAGE,
+  useDocumentUploadFlow,
+} from './document-upload-status';
 
 import Box from '@mui/material/Box';
 
@@ -39,17 +45,17 @@ export default function DocumentManager() {
   const { data, isLoading, error, refetch } = useDocuments({ page, limit: 25 });
   const deleteDocument = useDeleteDocument();
   const uploadDocument = useUploadDocument();
+  // Feature 79 FR-004: progress + cancel, code-mapped states, online-only.
+  const upload = useDocumentUploadFlow(uploadDocument.mutateAsync);
+  const isOnline = useOnlineStatus();
+  const uploading = upload.phase === 'uploading';
 
   const handleFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     // Reset the input so selecting the same file again re-triggers onChange.
     e.target.value = '';
-    if (!file) return;
-    uploadDocument.mutate({
-      title: file.name,
-      document_type: 'other',
-      file,
-    });
+    if (!file || !isOnline) return;
+    void upload.start(file);
   };
 
   if (isLoading) {
@@ -95,13 +101,25 @@ export default function DocumentManager() {
         />
         <Button
           onClick={() => fileInputRef.current?.click()}
-          disabled={!DOCUMENTS_WRITE_AVAILABLE || uploadDocument.isPending}
-          title={DOCUMENTS_WRITE_AVAILABLE ? undefined : 'Document upload is not available yet'}
+          disabled={!DOCUMENTS_WRITE_AVAILABLE || uploading || !isOnline}
+          title={
+            !DOCUMENTS_WRITE_AVAILABLE
+              ? 'Document upload is not available yet'
+              : !isOnline
+                ? OFFLINE_UPLOAD_MESSAGE
+                : undefined
+          }
         >
           <CloudUploadIcon sx={{ height: 16, width: 16, mr: 1 }} />
-          {uploadDocument.isPending ? 'Uploading...' : 'Upload Document'}
+          {uploading ? 'Uploading...' : 'Upload Document'}
         </Button>
       </Box>
+      <DocumentUploadStatus
+        phase={upload.phase}
+        progress={upload.progress}
+        online={isOnline}
+        onCancel={upload.cancel}
+      />
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' }, display: 'grid', gap: 2 }}>
         <Card>

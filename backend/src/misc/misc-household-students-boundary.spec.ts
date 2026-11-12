@@ -5,9 +5,39 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { MiscHouseholdStudentsController } from './misc-household-students.controller';
 
 describe('Household finance capability-paired scope', () => {
+  // RolesGuard decides from one per-request authorization snapshot
+  // (feature 34 FR-014), built from the live profile, tenant, user, MFA and
+  // session reads below; only user_roles varies per case.
   const prisma = {
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({
+        tenant_id: 'tenant-1',
+        organization_id: null,
+        status: 'active',
+        updated_at: new Date('2026-11-01T00:00:00Z'),
+        must_change_password: false,
+      }),
+    },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({
+        status: 'active',
+        is_active: true,
+        subscription_status: 'active',
+      }),
+    },
+    tenant_security_settings: {
+      findUnique: jest.fn().mockResolvedValue({ require_mfa: false }),
+    },
+    public_users: {
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'active',
+        deleted_at: null,
+        tenant_id: 'tenant-1',
+      }),
+    },
+    user_sessions: { findMany: jest.fn().mockResolvedValue([]) },
     user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
-    organizations: { findMany: jest.fn() },
+    organizations: { findMany: jest.fn(), findFirst: jest.fn() },
     schools: { findMany: jest.fn() },
   };
   const guard = new RolesGuard(new Reflector(), prisma as never);

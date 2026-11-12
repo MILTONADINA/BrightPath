@@ -52,10 +52,19 @@ describe('ErrorLogsQueryDto', () => {
     ).toHaveLength(0);
   });
 
-  it('rejects a non-string limit', async () => {
+  // Feature 79 FR-014: limit is a validated integer page size capped at 100
+  // (a numeric 50 is a valid page size), not an unbounded string parsed later.
+  it('accepts a numeric limit inside the 1..100 page bound', async () => {
     const dto = plainToInstance(ErrorLogsQueryDto, { limit: 50 });
-    const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'limit')).toBeDefined();
+    expect(await validate(dto)).toHaveLength(0);
+    expect(dto.limit).toBe(50);
+  });
+
+  it('rejects a limit above 100, below 1, or not an integer', async () => {
+    for (const limit of [101, '500', 0, '2.5', 'abc']) {
+      const errors = await validate(plainToInstance(ErrorLogsQueryDto, { limit }));
+      expect(errors.map((e) => e.property)).toContain('limit');
+    }
   });
 });
 

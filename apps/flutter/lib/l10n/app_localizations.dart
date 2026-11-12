@@ -714,6 +714,12 @@ abstract class AppLocalizations {
   /// **'Add remarks'**
   String get addRemarks;
 
+  /// Shown for a mark that has not been entered yet (FR-018): never shown as zero or published.
+  ///
+  /// In en, this message translates to:
+  /// **'Not entered'**
+  String get gradeNotEntered;
+
   /// No description provided for @optionalRemarks.
   ///
   /// In en, this message translates to:

@@ -8,7 +8,6 @@ import { useState } from 'react';
 
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import FavoriteIcon from "@mui/icons-material/Favorite";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WorkIcon from "@mui/icons-material/Work";
@@ -17,18 +16,15 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     useAlumni,
-    useAlumniDonations,
     useAlumniDonationStats,
     useAlumniEvents,
     useAlumniStatistics,
 } from '@/hooks/queries/useDocumentsAlumni';
 import Box from "@mui/material/Box";
 import { AlumniDirectory, DonationsTable, AlumniEvents, CareerNetworkList } from './AlumniTabContent';
-import { RecordDonationDialog, CreateAlumniEventDialog } from './AlumniDialogs';
+import { CreateAlumniEventDialog } from './AlumniDialogs';
+import { LedgerDonationTotal } from './contributions/LedgerDonationTotal';
 import { selectCareerNetwork } from '@/lib/api/alumni-mapper';
-import type { AlumniDonationStats } from '@/lib/api/alumni-donation-stats';
-import { formatStoredFeeMoney } from '@/lib/fee-currency';
-import { formatCurrency as formatMoneyByCode } from '@/lib/utils';
 import { AlumniOutcomeTilesSection } from './outcomes/AlumniOutcomeTilesSection';
 
 /** Feature 49 FR-002: an absent record count is "Not reported", never 0. */
@@ -36,28 +32,12 @@ function recordCount(n: number | null | undefined): number | string {
     return typeof n === 'number' && Number.isFinite(n) ? n : 'Not reported';
 }
 
-/**
- * Same rule as pages/support/alumni/Dashboard.tsx: never stamp a currency the
- * backend did not report, and never sum across currencies (INV-MONEY-002).
- */
-function donationTotalText(stats: AlumniDonationStats | undefined): string {
-    if (!stats) return '…';
-    const groups = stats.amountsByCurrency ?? [];
-    if (stats.mixedCurrency && groups.length > 0) {
-        return groups.map((g) => formatStoredFeeMoney(g.amount, g.currency)).join(' + ');
-    }
-    if (stats.totalAmount == null) return 'Amount unavailable';
-    if (!stats.currency) return 'Currency not reported';
-    return formatMoneyByCode(stats.totalAmount, stats.currency);
-}
-
 export function AlumniDashboardPage() {
-    const [donationDialogOpen, setDonationDialogOpen] = useState(false);
     const [eventDialogOpen, setEventDialogOpen] = useState(false);
 
     const { data: alumni } = useAlumni({});
-    const { data: donations } = useAlumniDonations({});
-    const { data: donationStats } = useAlumniDonationStats(new Date().getFullYear());
+    // Ledger-derived, per-currency totals only (feature 44, US-44.3, SC-003).
+    const { data: donationStats, isLoading: donationStatsLoading, isError: donationStatsError } = useAlumniDonationStats(new Date().getFullYear());
     const { data: events } = useAlumniEvents({ isPublished: true });
     const { data: stats } = useAlumniStatistics();
 
@@ -78,10 +58,6 @@ export function AlumniDashboardPage() {
                     <Button variant="outline" onClick={() => setEventDialogOpen(true)}>
                         <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         Create Event
-                    </Button>
-                    <Button onClick={() => setDonationDialogOpen(true)}>
-                        <FavoriteIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                        Record Donation
                     </Button>
                 </Box>
             </Box>
@@ -118,12 +94,11 @@ export function AlumniDashboardPage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                            {donationTotalText(donationStats)}
-                        </Box>
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            {recordCount(donationStats?.totalDonations)} donation records this year
-                        </Box>
+                        {/* Was "KES {totalAmount}" from the typed alumni amounts. Totals
+                            now come only from finance settlements, per currency,
+                            and unproved claims are reported as text. Money is
+                            recorded by linking a settlement on a contribution row. */}
+                        <LedgerDonationTotal stats={donationStats} isLoading={donationStatsLoading} isError={donationStatsError} />
                     </CardContent>
                 </Card>
 
@@ -179,7 +154,7 @@ export function AlumniDashboardPage() {
                 </TabsContent>
 
                 <TabsContent value="donations">
-                    <DonationsTable donations={donations || []} />
+                    <DonationsTable />
                 </TabsContent>
 
                 <TabsContent value="events">
@@ -191,7 +166,6 @@ export function AlumniDashboardPage() {
                 </TabsContent>
             </Tabs>
 
-            <RecordDonationDialog open={donationDialogOpen} onOpenChange={setDonationDialogOpen} />
             <CreateAlumniEventDialog open={eventDialogOpen} onOpenChange={setEventDialogOpen} />
         </Box>
     );

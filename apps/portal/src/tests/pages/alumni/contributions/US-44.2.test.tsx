@@ -62,7 +62,7 @@ describe('US-44.2 one contribution family per record', () => {
     fillAndSubmit('Goods');
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     const [url, body, config] = api.post.mock.calls[0];
-    expect(url).toBe(`/alumni/${ALUMNUS_ID}/contribution-offers`);
+    expect(url).toBe(`/alumni/${ALUMNUS_ID}/contributions/offers`);
     expect(body.family).toBe('in_kind');
     expect(body.relationship_version_id).toBe(RELATIONSHIP_ID);
     expect(body.in_kind_aggregate_id).toEqual(expect.any(String));

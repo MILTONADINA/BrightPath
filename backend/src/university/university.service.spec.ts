@@ -14,8 +14,18 @@ import { UniversityDepartmentsMutationsService } from './university-departments-
 import { UniversityDashboardService } from './university-dashboard.service';
 import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { universityTestContext } from './university-test-context.spec-helper';
+import { randomUUID } from 'crypto';
+import { TranscriptDisclosureService } from '../grades/transcript-disclosure.service';
+import { TranscriptDeliveryService } from '../grades/transcript-delivery.service';
+import { buildTranscriptDeliveryRecord } from '../grades/transcript-delivery-record.helper';
+import { makeTable } from '../grades/transcript-issuer-key-fake.spec-helper';
+import type { Row } from '../grades/transcript-issuer-key-fake.spec-helper';
 
 describe('UniversityService', () => {
   let service: UniversityService;
@@ -2120,5 +2130,135 @@ describe('BP-BLUEPRINT-0502-001', () => {
     await expect(
       requireTertiaryLeaf(prisma as never, t62.tertiaryContext([t62.GROUP_ROOT]), t62.GROUP_ROOT, 'faculty.read'),
     ).rejects.toBeInstanceOf(NotFound62);
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.9 (BP-BLUEPRINT-0587-001). A university transcript
+ * request is disclosed only for its exact selected purpose and recipient with a current
+ * grant (TranscriptDisclosureService), and its delivery (TranscriptDeliveryService) is
+ * recorded as delivery only. Acceptance can be stated only from authentic outcome
+ * evidence, never inferred from delivery or asserted by the client.
+ */
+describe('UniversityService transcript requests', () => {
+  const TENANT = 'tenant-A';
+  const SCHOOL = 'campus-1';
+  const SIBLING = 'campus-2';
+  const REGISTRAR = 'registrar-1';
+  const OUTSIDER = 'registrar-2';
+  const REQUEST = '40000000-0000-4000-8000-000000000101';
+  const STUDENT = '30000000-0000-4000-8000-000000000101';
+
+  function services() {
+    let clock = Date.UTC(2026, 10, 1);
+    const tick = (field: string) => (row: Row) => {
+      clock += 1000;
+      row[field] = new Date(clock);
+    };
+    const deliveries: Row[] = [];
+    const selections: Row[] = [];
+    const db: Row = {
+      user_roles: makeTable([
+        { user_id: REGISTRAR, tenant_id: TENANT, role: 'registrar', organization_id: SCHOOL },
+        { user_id: OUTSIDER, tenant_id: TENANT, role: 'registrar', organization_id: SIBLING },
+      ]),
+      transcript_requests: makeTable([
+        { id: REQUEST, tenant_id: TENANT, organization_id: SCHOOL, student_id: STUDENT },
+      ]),
+      students: makeTable([{ id: STUDENT, tenant_id: TENANT, organization_id: SCHOOL }]),
+      transcript_disclosure_grants: makeTable([], [], tick('recorded_at')),
+      transcript_request_selections: makeTable(selections, [], tick('selected_at')),
+      transcript_delivery_records: makeTable(deliveries),
+    };
+    db.$transaction = jest.fn(async (fn: (tx: Row) => unknown) => fn(db));
+    const audit = { logAwait: jest.fn(async () => undefined) };
+    return {
+      deliveries,
+      selections,
+      audit,
+      disclosures: new TranscriptDisclosureService(db as never, audit as never),
+      delivery: new TranscriptDeliveryService(db as never, audit as never),
+    };
+  }
+  const grant = (purpose: string, recipient: string, status: 'granted' | 'withdrawn' = 'granted') =>
+    ({ intent_id: randomUUID(), purpose_code: purpose, recipient_id: recipient, status }) as never;
+  const select = (purpose: string, recipient: string) =>
+    ({ intent_id: randomUUID(), purpose_code: purpose, recipient_id: recipient, transcript_type: 'official' }) as never;
+  const deliver = (purpose: string, recipient: string) =>
+    ({
+      intent_id: randomUUID(),
+      purpose_code: purpose,
+      recipient_id: recipient,
+      delivered_at: '2026-11-12T08:00:00.000Z',
+    }) as never;
+
+  it('BP-BLUEPRINT-0587-AC-001 reauthorizes purpose and recipient and claims delivery only', async () => {
+    const env = services();
+    await env.disclosures.recordGrant(TENANT, REGISTRAR, grant('transfer', 'univ-b'));
+    await env.disclosures.selectForRequest(REQUEST, TENANT, REGISTRAR, select('transfer', 'univ-b'));
+    const first = await env.delivery.recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('transfer', 'univ-b'));
+    expect(first).toMatchObject({ claim: 'delivery_only', outcome_status: 'not_evidenced' });
+
+    // A change of purpose for the same recipient is a new disclosure: grant and select again.
+    await expect(
+      env.delivery.recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('scholarship', 'univ-b')),
+    ).rejects.toMatchObject({ response: { code: 'DISCLOSURE.RESELECTION_REQUIRED' } });
+    await expect(
+      env.disclosures.selectForRequest(REQUEST, TENANT, REGISTRAR, select('scholarship', 'univ-b')),
+    ).rejects.toMatchObject({ response: { code: 'DISCLOSURE.NOT_AUTHORIZED' } });
+    await env.disclosures.recordGrant(TENANT, REGISTRAR, grant('scholarship', 'univ-b'));
+    await env.disclosures.selectForRequest(REQUEST, TENANT, REGISTRAR, select('scholarship', 'univ-b'));
+    await expect(
+      env.delivery.recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('scholarship', 'univ-b')),
+    ).resolves.toMatchObject({ purpose_code: 'scholarship', claim: 'delivery_only' });
+
+    // A registrar of a sibling campus cannot select or deliver for this request.
+    await expect(
+      env.disclosures.selectForRequest(REQUEST, TENANT, OUTSIDER, select('scholarship', 'univ-b')),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      env.delivery.recordDelivery(REQUEST, TENANT, OUTSIDER, deliver('scholarship', 'univ-b')),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(env.deliveries).toHaveLength(2);
+    for (const row of env.deliveries) {
+      expect(row).toMatchObject({ claim: 'delivery_only', outcome_status: 'not_evidenced' });
+    }
+
+    // Delivery alone never claims acceptance; only authentic outcome evidence can.
+    const deliveredOnly = buildTranscriptDeliveryRecord({
+      request_id: REQUEST,
+      purpose_code: 'scholarship',
+      recipient_id: 'univ-b',
+      delivered_at: '2026-11-12T08:00:00.000Z',
+    });
+    expect(deliveredOnly).toMatchObject({
+      claim: 'delivery_only',
+      delivery: { status: 'delivered' },
+      outcome: { status: 'not_evidenced' },
+    });
+    const evidenced = buildTranscriptDeliveryRecord({
+      request_id: REQUEST,
+      purpose_code: 'scholarship',
+      recipient_id: 'univ-b',
+      delivered_at: '2026-11-12T08:00:00.000Z',
+      outcome: {
+        evidence_id: 'callback-1',
+        source: 'verified_callback',
+        observed_at: '2026-11-13T08:00:00.000Z',
+      },
+    });
+    expect(evidenced.claim).toBe('delivery_only');
+    expect(evidenced.outcome).toEqual({
+      status: 'evidenced',
+      evidence_id: 'callback-1',
+      observed_at: '2026-11-13T08:00:00.000Z',
+    });
+    // A withdrawn grant refuses further delivery; the denial names no recipient.
+    await env.disclosures.recordGrant(TENANT, REGISTRAR, grant('scholarship', 'univ-b', 'withdrawn'));
+    const refused = await env.delivery
+      .recordDelivery(REQUEST, TENANT, REGISTRAR, deliver('scholarship', 'univ-b'))
+      .catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ForbiddenException);
+    expect(JSON.stringify((refused as ForbiddenException).getResponse())).not.toContain('univ-b');
   });
 });

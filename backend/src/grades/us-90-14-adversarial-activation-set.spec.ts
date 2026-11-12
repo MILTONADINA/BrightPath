@@ -31,6 +31,12 @@ import {
 import type { Row } from './transcript-issuer-key-fake.spec-helper';
 import { loadCompleteGpaRows } from './grades-complete-read.helper';
 
+// FR-026: open the activation gate so these cases exercise issuance past it;
+// fr-026-activation-gate.spec.ts proves the unmocked gate refuses.
+jest.mock('./transcript-activation-gate.helper', () => ({
+  ...jest.requireActual('./transcript-activation-gate.helper'),
+  assertTranscriptActivationEvidenced: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('./grades-read-authorization.helper', () => ({
   assertStudentGradeAccess: jest.fn().mockResolvedValue(undefined),
   gradeStaffSchoolWhere: jest.fn().mockResolvedValue({

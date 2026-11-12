@@ -1,5 +1,10 @@
 import { Body, Controller, Param, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -23,6 +28,10 @@ export class TranscriptIssuanceController {
   @ApiOperation({
     summary:
       'Issue a transcript: freeze the GPA source, build the content-addressed artifact, sign it with the active issuer key and verify it before the row exists; 409 when the key is revoked or missing; 503 when no signer is configured',
+  })
+  @ApiConflictResponse({
+    description:
+      'TRANSCRIPT.ACTIVATION.NOT_EVIDENCED (FR-026) while any pre-activation evidence case is failed or not_evidenced; also key revoked/missing and lost issuance races',
   })
   issue(
     @Param('id') requestId: string,

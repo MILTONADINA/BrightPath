@@ -2,6 +2,16 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { GradesAcademicStandingService } from './grades-academic-standing.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { GpaRuleService } from './gpa-rule.service';
+import { applyGpaRule, type GpaRuleSourceRow } from './gpa-rule-apply.helper';
+import {
+  assertGpaRuleComplete,
+  GPA_RULE_REQUIRED_ELEMENTS,
+} from './gpa-rule-completeness.helper';
+import { freezeSourceRows, gpaContentAddress } from './gpa-projection.helper';
+import { CreateStandingDecisionDto } from './dto/academic-standing-decision.dto';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -386,7 +396,7 @@ describe('GradesAcademicStandingService', () => {
       return Promise.resolve(peers); // student_id (peer cohort)
     };
 
-  it('performance computes average, pass count, class average and rank', async () => {
+  it('performance computes average, pass count and class average, with no rank (FR-001)', async () => {
     // Percentage-letter assertions use the no-scale percentage path, not GPA points.
     prisma.grading_systems.findFirst.mockResolvedValue(null);
     // Per-subject averages come DB-side from groupBy(_avg), not JS reduction.
@@ -410,9 +420,9 @@ describe('GradesAcademicStandingService', () => {
       averageGrade: 'D',
       totalSubjects: 2,
       passedSubjects: 1, // s1 (70) passes, s2 (40) fails
-      rank: 2,
       classAverage: 75,
     });
+    expect(res).not.toHaveProperty('rank');
     // Overall average + distinct counts are computed over the full set, never
     // from a capped page of raw rows.
     expect(prisma.grades.findMany).not.toHaveBeenCalled();
@@ -446,9 +456,9 @@ describe('GradesAcademicStandingService', () => {
       average: 50,
       averageGrade: 'E',
       passedSubjects: 1, // 50 >= PASS_MARK
-      rank: 1,
       classAverage: undefined,
     });
+    expect(res).not.toHaveProperty('rank');
   });
 
   it('performance aggregates the FULL set DB-side — exact distinct counts, no take cap', async () => {
@@ -477,5 +487,230 @@ describe('GradesAcademicStandingService', () => {
         expect.not.objectContaining({ take: expect.anything() }),
       );
     }
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchors for the academic-standing service family.
+ *
+ * US-90.4 (BP-BLUEPRINT-0582-001): the GPA is computed only under the named,
+ * versioned rule read by the real GpaRuleService. Every numerator and denominator
+ * follows the rule's stated treatment (repeats, withdrawn, credit basis); a missing
+ * rule or a rule that omits an element is refused naming it, never filled in.
+ *
+ * US-90.12 (BP-BLUEPRINT-0590-001): the standing GradesAcademicStandingService
+ * reports is the learner's latest recorded decision. A cached GPA, however low or
+ * high, never imposes or lifts a standing, and a decision must carry its reason,
+ * programme rule, evidence, notice and appeal deadline.
+ */
+const ANCHOR_RULE = {
+  publication_states: 'published',
+  periods: 'all_terms',
+  attempted_vs_earned: 'earned_credits',
+  transfer: 'include',
+  failed: 'include_zero',
+  withdrawn: 'exclude',
+  incomplete: 'exclude',
+  repeats: 'latest_attempt',
+  amnesty: 'none',
+  programme_change: 'carry_forward',
+  rounding: 'half_up_2dp',
+} as const;
+const ANCHOR_SCALE = [
+  { letter: 'A', points: 4 },
+  { letter: 'B', points: 3 },
+  { letter: 'C', points: 2 },
+  { letter: 'F', points: 0 },
+];
+const anchorRow = (
+  id: string,
+  grade: string,
+  credits: number,
+  extra: Partial<GpaRuleSourceRow> = {},
+): GpaRuleSourceRow => ({
+  id,
+  grade,
+  credits_earned: credits,
+  semester_id: 's1',
+  course_id: id,
+  status: 'enrolled',
+  courses: { credit_hours: credits },
+  ...extra,
+});
+
+function ruleServiceWith(row: unknown) {
+  return new GpaRuleService(
+    {
+      gpa_rule_versions: { findFirst: jest.fn().mockResolvedValue(row) },
+    } as never,
+    { logAwait: jest.fn() } as never,
+  );
+}
+
+describe('GradesAcademicStandingService GPA rules', () => {
+  it('BP-BLUEPRINT-0582-AC-001 applies only the named versioned GPA inclusion and credit rule and refuses missing policy', async () => {
+    const rows = [
+      anchorRow('r1', 'F', 3, { course_id: 'MATH', enrollment_date: '2025-01-01' }),
+      anchorRow('r2', 'A', 3, { course_id: 'MATH', enrollment_date: '2025-09-01' }),
+      anchorRow('w1', 'B', 3, { status: 'withdrawn' }),
+      anchorRow('c1', 'C', 2, { credits_earned: 0 }),
+    ];
+
+    // Version 1 of the rule, read through the real service, is applied as stated.
+    const v1 = await ruleServiceWith({
+      version_no: 1,
+      treatments: ANCHOR_RULE,
+    }).getCurrentRule(T);
+    expect(v1.version_no).toBe(1);
+    const applied = applyGpaRule(rows, v1.treatments, ANCHOR_SCALE);
+    // Latest MATH attempt only, withdrawn excluded, zero earned credits not counted.
+    expect(applied.selected.map((r) => r.id)).toEqual(['r2']);
+    expect(applied.summary).toEqual({
+      cumulativeGpa: 4,
+      totalCredits: 3,
+      totalGradePoints: 12,
+    });
+
+    // A different named version (all attempts, withdrawn included) gives its own result.
+    const v2 = assertGpaRuleComplete({
+      version_no: 2,
+      treatments: { ...ANCHOR_RULE, repeats: 'all_attempts', withdrawn: 'include' },
+    });
+    const appliedV2 = applyGpaRule(rows, v2.treatments, ANCHOR_SCALE);
+    expect(appliedV2.summary).toEqual({
+      cumulativeGpa: 2.33,
+      totalCredits: 9,
+      totalGradePoints: 21,
+    });
+    // The rule version is bound into the content address of what was applied.
+    const frozen = freezeSourceRows(applied.selected, ANCHOR_SCALE).frozen;
+    expect(
+      gpaContentAddress({ ruleVersionNo: 1, rule: v1.treatments, scale: ANCHOR_SCALE, source: frozen }),
+    ).not.toBe(
+      gpaContentAddress({ ruleVersionNo: 2, rule: v2.treatments, scale: ANCHOR_SCALE, source: frozen }),
+    );
+
+    // No rule in force: refused, nothing assumed.
+    await expect(ruleServiceWith(null).getCurrentRule(T)).rejects.toMatchObject({
+      response: { code: 'GPA.RULE.MISSING' },
+    });
+    // Each omitted element is named and the calculation is refused.
+    for (const element of GPA_RULE_REQUIRED_ELEMENTS) {
+      const { [element]: _omitted, ...incomplete } = ANCHOR_RULE;
+      await expect(
+        ruleServiceWith({ version_no: 3, treatments: incomplete }).getCurrentRule(T),
+      ).rejects.toMatchObject({
+        response: { code: 'GPA.RULE.INCOMPLETE', missing: [element] },
+      });
+    }
+    // A value outside the closed vocabulary is refused, never approximated.
+    await expect(
+      ruleServiceWith({
+        version_no: 4,
+        treatments: { ...ANCHOR_RULE, repeats: 'best_attempt' },
+      }).getCurrentRule(T),
+    ).rejects.toMatchObject({
+      response: { code: 'GPA.RULE.INVALID_VALUE', invalid: ['repeats'] },
+    });
+  });
+});
+
+describe('GradesAcademicStandingService standing', () => {
+  const LEARNER_USER = 'learner-user-1';
+  const STUDENT = 'student-1';
+
+  function standingEnv(cachedGpa: number, decision: { standing_code: string } | null) {
+    const prisma = {
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: T }),
+      },
+      student_program_enrollments: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'enr-1',
+            cumulative_gpa: new Prisma.Decimal(cachedGpa),
+            total_credits_earned: 60,
+          },
+        ]),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      },
+      academic_standing_decisions: {
+        findFirst: jest.fn().mockResolvedValue(decision),
+        create: jest.fn(),
+      },
+    };
+    return {
+      prisma,
+      service: new GradesAcademicStandingService(prisma as unknown as PrismaService),
+    };
+  }
+
+  it('BP-BLUEPRINT-0590-AC-001 keeps standing a reasoned appealable decision not imposed by a cached GPA', async () => {
+    // A failing or a perfect cache with no decision: no standing is imposed or invented.
+    for (const cachedGpa of [0.5, 1.9, 3.9]) {
+      const env = standingEnv(cachedGpa, null);
+      const records = await env.service.gpaRecords(LEARNER_USER, STUDENT, true);
+      expect(records).toHaveLength(1);
+      expect(records[0]).toMatchObject({
+        gpa: cachedGpa,
+        academic_standing: 'no_decision',
+      });
+      expect(env.prisma.academic_standing_decisions.create).not.toHaveBeenCalled();
+      expect(env.prisma.student_program_enrollments.update).not.toHaveBeenCalled();
+      expect(env.prisma.student_program_enrollments.updateMany).not.toHaveBeenCalled();
+    }
+
+    // The recorded decision is the standing, whatever the cache says.
+    const goodDespiteLowCache = standingEnv(0.5, { standing_code: 'good_standing' });
+    const [low] = await goodDespiteLowCache.service.currentGpa(LEARNER_USER, STUDENT, true);
+    expect(low.academic_standing).toBe('good_standing');
+    const probationDespiteHighCache = standingEnv(3.9, { standing_code: 'probation' });
+    const [high] = await probationDespiteHighCache.service.gpaRecords(LEARNER_USER, STUDENT, true);
+    expect(high.academic_standing).toBe('probation');
+    // The decision read is tenant- and student-scoped, latest decision first.
+    expect(
+      probationDespiteHighCache.prisma.academic_standing_decisions.findFirst,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: T, student_id: STUDENT },
+        orderBy: { decision_no: 'desc' },
+      }),
+    );
+
+    // A decision is reasoned and appealable; an automated GPA demand is refused.
+    const automated = plainToInstance(CreateStandingDecisionDto, {
+      intent_id: '3f0d6f8e-4b8a-4f4c-9a3e-1d2c3b4a5f60',
+      student_id: '30000000-0000-4000-8000-000000000021',
+      standing_code: 'probation',
+      cumulative_gpa: 1.2,
+    });
+    const errors = await validate(automated, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.map((e) => e.property)).toEqual(
+      expect.arrayContaining([
+        'cumulative_gpa',
+        'reason',
+        'programme_rule_ref',
+        'evidence_ref',
+        'notice_issued_at',
+        'appeal_deadline',
+      ]),
+    );
+    const reasoned = plainToInstance(CreateStandingDecisionDto, {
+      intent_id: '3f0d6f8e-4b8a-4f4c-9a3e-1d2c3b4a5f61',
+      student_id: '30000000-0000-4000-8000-000000000021',
+      standing_code: 'probation',
+      programme_rule_ref: 'BSc-2026-rule-4',
+      evidence_ref: 'senate-minute-2026-10-30',
+      reason: 'Two consecutive terms below the programme minimum',
+      notice_issued_at: '2026-11-01T09:00:00.000Z',
+      appeal_deadline: '2026-11-15T09:00:00.000Z',
+    });
+    await expect(
+      validate(reasoned, { whitelist: true, forbidNonWhitelisted: true }),
+    ).resolves.toEqual([]);
   });
 });

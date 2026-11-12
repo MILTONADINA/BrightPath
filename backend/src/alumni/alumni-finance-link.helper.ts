@@ -26,6 +26,10 @@ import type { LinkFinanceContributionDto } from './dto/alumni-contribution-model
  * the same currency. The typed claim carries no amount: the settlement is the
  * only money source. An unresolved or incompatible reference leaves the claim
  * unproved, so nothing is created and the refusal is audited by code only.
+ *
+ * FR-007: the receipt instant is the settlement's settled_at (source
+ * `finance_settlement`); a resolved restricted allocation also records its own
+ * allocation instant (source `finance_allocation`) from allocated_at.
  */
 
 export interface FinanceLinkPorts extends Pick<
@@ -84,6 +88,10 @@ async function refuse(
   );
 }
 
+function isValidInstant(value: Date | null | undefined): value is Date {
+  return value instanceof Date && !Number.isNaN(value.getTime());
+}
+
 function localValue(instant: Date, timezone: string): string {
   return instant
     .toLocaleString('sv-SE', { timeZone: timezone })
@@ -127,21 +135,36 @@ export async function linkFinanceContribution(
 
   // FR-006: every other supplied finance reference must resolve to the same
   // ledger and currency, or the claim stays unproved and nothing is written.
-  const refIds = [
-    body.restricted_allocation_id,
-    body.mandate_id,
-    body.correction_id,
-  ];
-  const refFacts = await Promise.all(
-    refIds
+  const allocation = body.restricted_allocation_id
+    ? await deps.ports.financeReference(
+        ctx.tenantId,
+        body.restricted_allocation_id,
+      )
+    : undefined;
+  const otherFacts = await Promise.all(
+    [body.mandate_id, body.correction_id]
       .filter((id): id is string => id !== undefined)
       .map((id) => deps.ports.financeReference(ctx.tenantId, id)),
   );
+  const refFacts =
+    allocation === undefined ? otherFacts : [allocation, ...otherFacts];
   const refVerdict = reconcileFinanceReferences(body.currency, refFacts);
   if (!refVerdict.proved && refVerdict.code) {
     await refuse(deps, ctx, refVerdict.code);
     throw new UnprocessableEntityException({ code: refVerdict.code });
   }
+  // FR-007: the allocation instant is the ledger's own allocation time. An
+  // allocation that resolves without one cannot be projected, so the link is
+  // refused rather than stamping the link time.
+  const allocatedAt = allocation?.allocated_at ?? null;
+  if (allocation && !isValidInstant(allocatedAt)) {
+    await refuse(deps, ctx, 'finance_reference_unreconciled');
+    throw new UnprocessableEntityException({
+      code: 'finance_reference_unreconciled',
+    });
+  }
+  // reconcileFinanceClaim proved settlement is non-null and well-formed.
+  const settledAt = (settlement as FinanceSettlementFacts).settled_at;
 
   // One settlement backs one contribution. The same alumnus repeating the
   // link is a replay (same record); another alumnus is a conflict.
@@ -168,7 +191,6 @@ export async function linkFinanceContribution(
     throw new ConflictException({ code: 'school_calendar_unconfigured' });
   }
 
-  const now = new Date();
   try {
     const family = await deps.prisma.$transaction(async (tx) => {
       const created = await tx.alumni_contribution_families.create({
@@ -186,17 +208,29 @@ export async function linkFinanceContribution(
         },
         select: { id: true },
       });
-      await tx.alumni_contribution_instants.create({
-        data: {
-          tenant_id: ctx.tenantId,
-          contribution_family_id: created.id,
-          kind: 'receipt',
-          instant_utc: now,
-          local_value: localValue(now, calendar.timezone),
-          timezone_calendar_version: calendar.timezone_calendar_version,
-          source: 'finance_link_operation',
-        },
-      });
+      // FR-007: the receipt instant is the ledger settlement time, never the
+      // link time; each instant carries the school-local value and the
+      // timezone/calendar version from the school calendar.
+      const instants = [
+        { kind: 'receipt', at: settledAt, source: 'finance_settlement' },
+        ...(allocation && allocatedAt
+          ? [{ kind: 'allocation', at: allocatedAt, source: 'finance_allocation' }]
+          : []),
+      ];
+      for (const instant of instants) {
+        await tx.alumni_contribution_instants.create({
+          data: {
+            tenant_id: ctx.tenantId,
+            organization_id: leafOrganizationId,
+            contribution_family_id: created.id,
+            kind: instant.kind,
+            instant_utc: instant.at,
+            local_value: localValue(instant.at, calendar.timezone),
+            timezone_calendar_version: calendar.timezone_calendar_version,
+            source: instant.source,
+          },
+        });
+      }
       await deps.audit.logAwait(
         {
           tenantId: ctx.tenantId,

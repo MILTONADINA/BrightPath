@@ -4,6 +4,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { TranscriptActivationEvidenceController } from './transcript-activation-evidence.controller';
+import { TranscriptActivationEvidenceService } from './transcript-activation-evidence.service';
+import {
+  assertTranscriptActivationEvidenced,
+  TRANSCRIPT_ACTIVATION_NOT_EVIDENCED,
+} from './transcript-activation-gate.helper';
 import { gradePct, round2 } from './grades-academic.helper';
 import {
   assertStudentGradeAccess,
@@ -358,5 +365,41 @@ describe('grade paging and current-student contracts', () => {
       gradePct({ percentage: '72.50', marks_obtained: '1', max_marks: 2 }),
     ).toBe(72.5);
     expect(round2(1.005)).toBe(1.01);
+  });
+});
+
+describe('grades authorization edge cases', () => {
+  it('BP-BLUEPRINT-0594-AC-001 passes boundary signing snapshot and appeal recovery cases independently before activation', async () => {
+    // The evidence report is a staff-only read; guardians and students are not admitted.
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      TranscriptActivationEvidenceController.prototype.report,
+    ) as string[];
+    expect(roles).toEqual(
+      expect.arrayContaining([UserRole.REGISTRAR, UserRole.PRINCIPAL]),
+    );
+    expect(roles).not.toContain(UserRole.STUDENT);
+    expect(roles).not.toContain(UserRole.PARENT);
+
+    const controller = new TranscriptActivationEvidenceController(
+      new TranscriptActivationEvidenceService(),
+    );
+    const report = await controller.report();
+    const inProcess = report.cases.filter(
+      (c) => c.status !== 'not_evidenced',
+    );
+    expect(inProcess.length).toBeGreaterThan(0);
+    expect(inProcess.every((c) => c.status === 'passed')).toBe(true);
+    expect(report.status).toBe('blocked');
+    expect(report.issuance_enabled).toBe(false);
+
+    // Activation authority is never granted by a role: the gate still refuses.
+    const refused = await assertTranscriptActivationEvidenced().catch(
+      (e: unknown) => e,
+    );
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(
+      ((refused as ConflictException).getResponse() as { code: string }).code,
+    ).toBe(TRANSCRIPT_ACTIVATION_NOT_EVIDENCED);
   });
 });

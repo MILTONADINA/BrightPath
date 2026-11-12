@@ -3,6 +3,8 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { LmsQuizJourneyAnswerService } from './lms-quiz-journey-answer.service';
 import { LmsQuizJourneyStaffService } from './lms-quiz-journey-staff.service';
+import { LmsQuizJourneyAttemptService } from './lms-quiz-journey-attempt.service';
+import type { LmsAnswerEntryInput, LmsAnswerStore, LmsAnswerStoreOutcome } from './lms-quiz-journey-ports';
 import {
   ATTEMPT,
   INTENT,
@@ -192,5 +194,122 @@ describe('US-70.2 take a timed attempt that survives clock changes and disconnec
     await expect(
       staff.reconcile(TEACHER, ATTEMPT, { organization_id: SCHOOL, intent_id: INTENT }, SCOPE, TENANT),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// SC-003: kill-and-restart at every save boundary of a 20-question attempt.
+// ---------------------------------------------------------------------------------------------
+
+type DurableEntry = { questionId: string; sequence: number; response: Record<string, unknown> };
+
+/** What survives a process kill: committed rows only (the attempt row and the answer entries). */
+interface DurableState {
+  attempt: Record<string, unknown>;
+  entries: Map<string, DurableEntry>;
+}
+
+const QUESTION_COUNT = 20;
+const questionId = (n: number) => `dddddddd-dddd-4ddd-8ddd-${String(n).padStart(12, '0')}`;
+const responseFor = (n: number) => ({ choice: `option-${n % 4}`, n });
+
+/**
+ * In-memory LmsAnswerStore with transactional staging: writes become durable only when the
+ * surrounding $transaction resolves, as with a real Postgres transaction.
+ */
+function restartedProcess(db: DurableState, crash: { onCas: boolean } = { onCas: false }) {
+  const { tx, prisma } = mockPrisma();
+  let staged: Array<[string, DurableEntry]> = [];
+  let stagedAttempt: Record<string, unknown> | null = null;
+  const saveEntry = (_tx: unknown, _scope: unknown, entry: LmsAnswerEntryInput): Promise<LmsAnswerStoreOutcome> => {
+    const key = `${entry.attemptId}:${entry.questionId}:${entry.sequence}`;
+    const existing = db.entries.get(key);
+    if (existing) {
+      const same = JSON.stringify(existing.response) === JSON.stringify(entry.response);
+      return Promise.resolve(same ? { kind: 'replayed' } : { kind: 'conflict' });
+    }
+    staged.push([key, { questionId: entry.questionId, sequence: entry.sequence, response: entry.response }]);
+    return Promise.resolve({ kind: 'saved' });
+  };
+  const countAcknowledged = (_tx: unknown, _scope: unknown, attemptId: string): Promise<number> =>
+    Promise.resolve([...db.entries.keys()].filter((k) => k.startsWith(`${attemptId}:`)).length);
+  const store: LmsAnswerStore = { save: jest.fn(saveEntry), countAcknowledged: jest.fn(countAcknowledged) };
+  (prisma as unknown as { $transaction: jest.Mock }).$transaction.mockImplementation(async (fn: (t: typeof tx) => unknown) => {
+    staged = [];
+    stagedAttempt = null;
+    const result = await fn(tx);
+    for (const [key, entry] of staged) db.entries.set(key, entry);
+    if (stagedAttempt) db.attempt = stagedAttempt;
+    return result;
+  });
+  tx.lms_attempt_timing.findFirst.mockImplementation(() =>
+    Promise.resolve({ ...db.attempt, submit_intent_id: db.attempt.submit_intent_id ?? null }),
+  );
+  tx.lms_attempt_timing.updateMany.mockImplementation(({ data }: { data: Record<string, unknown> }) => {
+    if (crash.onCas) return Promise.reject(new Error('process killed before commit'));
+    const { row_version: _rv, updated_at: _u, ...rest } = data as Record<string, unknown>;
+    stagedAttempt = { ...db.attempt, ...rest, row_version: (db.attempt.row_version as number) + 1 };
+    return Promise.resolve({ count: 1 });
+  });
+  const snapshot = Array.from({ length: QUESTION_COUNT }, (_, i) => ({
+    question_id: questionId(i + 1),
+    question_version_id: `eeeeeeee-eeee-4eee-8eee-${String(i + 1).padStart(12, '0')}`,
+    position: i + 1,
+  }));
+  tx.lms_quiz_publications.findFirst.mockResolvedValue(publicationRow({ question_snapshot: snapshot }));
+  tx.students.findFirst.mockResolvedValue({ id: LEARNER });
+  tx.student_enrollments.findFirst.mockResolvedValue({ id: 'enr-1' });
+  tx.class_subjects.findFirst.mockResolvedValue({ id: 'assignment-1' });
+  const p = ports();
+  return {
+    store,
+    answers: new LmsQuizJourneyAnswerService(prisma, store),
+    attempts: new LmsQuizJourneyAttemptService(prisma, p.accommodations, p.grants),
+  };
+}
+
+describe('SC-003 kill-and-restart at every save boundary of a 20-question attempt', () => {
+  it('SC-003: 100 percent of acknowledged answers are recoverable through GET /lms/attempts/:id after every restart', async () => {
+    const db: DurableState = { attempt: attemptRow({ last_sequence: 0 }), entries: new Map() };
+    const deadline = db.attempt.server_deadline_at;
+    const acknowledged: number[] = [];
+    for (let n = 1; n <= QUESTION_COUNT; n += 1) {
+      // Kill inside the save transaction before commit: nothing becomes durable, nothing is acked.
+      const doomed = restartedProcess(db, { onCas: true });
+      await expect(
+        doomed.answers.save(LEARNER_USER, ATTEMPT, questionId(n), save(n, { response: responseFor(n) }), SCOPE, TENANT),
+      ).rejects.toThrow('process killed before commit');
+      expect(db.entries.size).toBe(acknowledged.length);
+
+      // Restart: the client resends the unacknowledged sequence and receives the acknowledgement.
+      const live = restartedProcess(db);
+      const ack = await live.answers.save(LEARNER_USER, ATTEMPT, questionId(n), save(n, { response: responseFor(n) }), SCOPE, TENANT);
+      expect(ack).toMatchObject({ attempt_id: ATTEMPT, sequence: n, outcome: 'saved' });
+      acknowledged.push(n);
+
+      // Kill after the acknowledgement, then restart and read through GET /lms/attempts/:id.
+      const after = restartedProcess(db);
+      const state = await after.attempts.get(LEARNER_USER, ATTEMPT, SCHOOL, SCOPE, TENANT);
+      expect(state.attempt_id).toBe(ATTEMPT);
+      expect(state.status).toBe('in_progress');
+      expect(state.last_sequence).toBe(acknowledged.length);
+      expect(state.questions).toHaveLength(QUESTION_COUNT);
+      expect(await after.store.countAcknowledged({} as never, { tenantId: TENANT, organizationId: SCHOOL }, ATTEMPT)).toBe(
+        acknowledged.length,
+      );
+      const recovered = acknowledged.filter((k) => {
+        const entry = db.entries.get(`${ATTEMPT}:${questionId(k)}:${k}`);
+        return entry !== undefined && JSON.stringify(entry.response) === JSON.stringify(responseFor(k));
+      });
+      expect(recovered.length / acknowledged.length).toBe(1);
+
+      // A replay of the acknowledged save after restart is idempotent and changes nothing.
+      const replay = await after.answers.save(LEARNER_USER, ATTEMPT, questionId(n), save(n, { response: responseFor(n) }), SCOPE, TENANT);
+      expect(replay.outcome).toBe('replayed');
+      expect(db.entries.size).toBe(acknowledged.length);
+    }
+    expect(acknowledged).toHaveLength(QUESTION_COUNT);
+    // The deadline never moved across 40 restarts.
+    expect(db.attempt.server_deadline_at).toEqual(deadline);
   });
 });

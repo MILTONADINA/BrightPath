@@ -652,3 +652,71 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
     ]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Feature 45 Test Coverage Map, D3 contract anchor (BP-BLUEPRINT-0719).
+// ---------------------------------------------------------------------------
+import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { Reflector } from '@nestjs/core';
+import { AlumniSuccessStoriesController } from './alumni-success-stories.controller';
+import { AlumniDmOperationGuard } from './alumni-dm-operation.guard';
+import {
+  ALUMNI_DM_OPERATION_KEY,
+  DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
+} from './alumni-dm-operations';
+import { AlumniStoryPublishDto } from './dto/alumni-success-stories.dto';
+import { ErrorCode } from '../common/errors/error-codes';
+import { evaluateStoryPublication } from '../common/graph-alumni-directory-mentorship-policy-helper';
+
+describe('graph-alumni-directory-mentorship D3 contract', () => {
+  it('BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story', async () => {
+    // The role-gated alumni record controller exposes no story/publication route.
+    const handlers = Object.getOwnPropertyNames(AlumniController.prototype);
+    expect(handlers.some((h) => /story|stories|publish/i.test(h))).toBe(false);
+
+    // Publication is its own catalogue operation behind the release guard.
+    expect(Reflect.getMetadata(PATH_METADATA, AlumniSuccessStoriesController)).toBe('alumni/success-stories');
+    expect(Reflect.getMetadata(GUARDS_METADATA, AlumniSuccessStoriesController)).toContain(AlumniDmOperationGuard);
+    expect(
+      Reflect.getMetadata(ALUMNI_DM_OPERATION_KEY, AlumniSuccessStoriesController.prototype.publish),
+    ).toBe('ALUMNI_STORY_PUBLISH');
+    const guard = new AlumniDmOperationGuard(new Reflector(), DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS);
+    const ctx = {
+      getHandler: () => AlumniSuccessStoriesController.prototype.publish,
+      getClass: () => AlumniSuccessStoriesController,
+    } as any;
+    expect(() => guard.canActivate(ctx)).toThrow(
+      expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
+    );
+
+    // The publish contract cannot carry mentorship consent as authority, and
+    // requires exact fields, an audience and an expiry.
+    const strict = { whitelist: true, forbidNonWhitelisted: true };
+    const body = {
+      intent_id: '44444444-4444-4444-8444-444444444444',
+      audience: 'PUBLIC',
+      fields: ['NAME', 'HEADLINE'],
+      expires_at: '2027-01-01T00:00:00.000Z',
+    };
+    expect(await validate(plainToInstance(AlumniStoryPublishDto, body), strict)).toHaveLength(0);
+    for (const extra of [{ mentorship_consent: true }, { mentorship_relationship_id: 'rel-1' }]) {
+      const errors = await validate(plainToInstance(AlumniStoryPublishDto, { ...body, ...extra }), strict);
+      expect(errors.map((e) => e.property)).toEqual(Object.keys(extra));
+    }
+    const { expires_at: _e, ...noExpiry } = body;
+    expect(await validate(plainToInstance(AlumniStoryPublishDto, noExpiry), strict)).not.toHaveLength(0);
+
+    // Mentorship consent alone never authorizes publication.
+    const at = new Date('2026-11-10T00:00:00Z');
+    expect(
+      evaluateStoryPublication(
+        {
+          claimVerified: false, subjectAuthority: false, mentorshipConsent: true,
+          approvedFields: [], requestedFields: ['NAME'], audience: 'PUBLIC',
+          expiresAt: new Date('2027-01-01T00:00:00Z'), withdrawn: false,
+        },
+        at,
+      ),
+    ).toEqual({ ok: false, reason: 'CLAIM_NOT_VERIFIED' });
+  });
+});

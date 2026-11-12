@@ -6,10 +6,6 @@ import {
   querySubjectTermCells,
 } from './grades-student-report.helper';
 import {
-  currentStudentGradeWhere,
-  learnerGradeVisibilityWhere,
-} from './grades-learner-visibility.helper';
-import {
   assertStudentGradeAccess,
   type GradeReadCaller,
 } from './grades-read-authorization.helper';
@@ -18,8 +14,11 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Per-student grade summaries for the parent/student portal: a subject grade
- * card and a per-term subject-performance breakdown (with class position).
- * Tenant is resolved from the caller; reads are tenant-scoped.
+ * card and a per-term subject-performance breakdown. Tenant is resolved from
+ * the caller; reads are tenant-scoped.
+ *
+ * FR-001 / US-01.1: no class position or rank is computed or returned; a
+ * ranking needs its own separate accepted operation and none is accepted.
  */
 @Injectable()
 export class GradesStudentReportService {
@@ -71,7 +70,7 @@ export class GradesStudentReportService {
     return { subjects, overallAverage };
   }
 
-  /** Per-subject term1/2/3 + average + grade + class position. */
+  /** Per-subject term1/2/3 + average + grade (no class position — FR-001). */
   async subjectPerformance(
     userId: string,
     studentId: string,
@@ -107,7 +106,6 @@ export class GradesStudentReportService {
       string,
       {
         name: string;
-        classSection: string;
         slotSum: number[];
         slotN: number[];
         allSum: number;
@@ -117,7 +115,6 @@ export class GradesStudentReportService {
     for (const c of cells) {
       const e = bySubject.get(c.subject_id) ?? {
         name: c.name ?? 'Subject',
-        classSection: c.class_section_id,
         slotSum: [0, 0, 0],
         slotN: [0, 0, 0],
         allSum: 0,
@@ -135,42 +132,8 @@ export class GradesStudentReportService {
       bySubject.set(c.subject_id, e);
     }
 
-    // R68-04: batch every class-position lookup into ONE groupBy instead of one
-    // grades.groupBy per subject (was an N+1 over the student's subject list).
-    // Pull each classmate's per-subject average for the relevant (subject,
-    // class_section) pairs once, then rank in-memory.
-    const subjectIds = [...bySubject.keys()];
-    const classSectionIds = [
-      ...new Set([...bySubject.values()].map((e) => e.classSection)),
-    ];
-    const peerRows = subjectIds.length
-      ? await this.prisma.grades.groupBy({
-          by: ['subject_id', 'class_section_id', 'student_id'],
-          where: {
-            deleted_at: null,
-            tenant_id: tenantId,
-            subject_id: { in: subjectIds },
-            class_section_id: { in: classSectionIds },
-            ...learnerGradeVisibilityWhere(learnerOnly),
-            ...currentStudentGradeWhere(),
-          },
-          _avg: { percentage: true },
-        })
-      : [];
-    const peerAvgs = new Map<string, number[]>();
-    for (const r of peerRows) {
-      const k = `${r.subject_id}|${r.class_section_id}`;
-      const arr = peerAvgs.get(k) ?? [];
-      arr.push(Number(r._avg.percentage ?? 0));
-      peerAvgs.set(k, arr);
-    }
-    // 1-based rank of the student's average among classmates in the subject.
-    const positionOf = (sid: string, csid: string, studentAvg: number) =>
-      (peerAvgs.get(`${sid}|${csid}`) ?? []).filter((x) => x > studentAvg)
-        .length + 1;
-
     const result = [];
-    for (const [subjectId, e] of bySubject) {
+    for (const e of bySubject.values()) {
       const overall = e.allN ? e.allSum / e.allN : 0;
       result.push({
         subject: e.name,
@@ -179,7 +142,6 @@ export class GradesStudentReportService {
         term3: e.slotN[2] ? round2(e.slotSum[2] / e.slotN[2]) : null,
         average: round2(overall),
         grade: this.crud.calculateLetterGrade(overall, ranges),
-        position: positionOf(subjectId, e.classSection, overall),
       });
     }
     return result;

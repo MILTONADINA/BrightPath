@@ -76,7 +76,7 @@
   "noAssessmentsForClass": "No assessments found for this class", "assessmentOption": "{name} ({subject}max: {maxMarks})",
   "@assessmentOption": {"placeholders": {"name": {"type": "String"}, "subject": {"type": "String"}, "maxMarks": {"type": "int"}}}, "studentsGraded": "{filledCount} of {totalCount} students graded",
   "@studentsGraded": {"placeholders": {"filledCount": {"type": "int"}, "totalCount": {"type": "int"}}}, "saveGrades": "Save Grades",
-  "addRemarks": "Add remarks", "optionalRemarks": "Optional remarks...",
+  "addRemarks": "Add remarks", "gradeNotEntered": "Not entered", "@gradeNotEntered": {"description": "Shown for a mark that has not been entered yet (FR-018): never shown as zero or published."}, "optionalRemarks": "Optional remarks...",
   "mondayShort": "Mon", "tuesdayShort": "Tue",
   "wednesdayShort": "Wed", "thursdayShort": "Thu",
   "fridayShort": "Fri", "saturdayShort": "Sat",

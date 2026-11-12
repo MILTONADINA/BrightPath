@@ -49,7 +49,7 @@
   "selectAssessmentLabel": "Zaɓi jarabawa", "noStudentsEnrolled": "Babu ɗalibai da aka yi wa rajista",
   "selectClass": "Zaɓi aji", "noAssessmentsForClass": "Babu jarabawa ga wannan aji",
   "assessmentOption": "{name} ({subject}mafi yawa: {maxMarks})", "studentsGraded": "An ba ɗalibai {filledCount} cikin {totalCount} maki",
-  "saveGrades": "Ajiye maki", "addRemarks": "Ƙara bayani",
+  "saveGrades": "Ajiye maki", "addRemarks": "Ƙara bayani", "gradeNotEntered": "Ba a shigar ba",
   "optionalRemarks": "Bayani na zaɓi...", "mondayShort": "Lit",
   "tuesdayShort": "Tal", "wednesdayShort": "Lar",
   "thursdayShort": "Alh", "fridayShort": "Jum",

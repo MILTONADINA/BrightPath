@@ -351,6 +351,9 @@ class AppLocalizationsSw extends AppLocalizations {
   String get addRemarks => 'Ongeza maoni';
 
   @override
+  String get gradeNotEntered => 'Haijaingizwa';
+
+  @override
   String get optionalRemarks => 'Maoni ya hiari...';
 
   @override

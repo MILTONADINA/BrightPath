@@ -6,8 +6,9 @@ import { PrismaService } from '../prisma/prisma.service';
  *
  * The `alumni` model has no deleted_at column (hard-delete only) and several of
  * its child FKs are onDelete: Cascade. Most critically, alumni_contributions are
- * FINANCIAL donation records (amount Decimal(12,2), receipt_number,
- * transaction_reference, tax_deductible, tax_receipt_issued) — a bare deleteMany
+ * donation history (each mapped to a LEGACY_UNVERIFIED contribution family; the
+ * typed money and receipt columns are retired and archived in
+ * alumni_contributions_legacy_quarantine, feature 44 FR-002) — a bare deleteMany
  * on the parent silently and irreversibly cascade-wipes every donation row.
  *
  * Mirrors academic-delete-guard (R9-10): count tenant-scoped financial

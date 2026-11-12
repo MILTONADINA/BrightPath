@@ -127,8 +127,16 @@ export function createContributionIntentId(): string {
   return crypto.randomUUID();
 }
 
-function intentHeaders(intentId: string) {
-  return { headers: { 'Idempotency-Key': intentId } };
+/** POST one intent-carrying mutation; the intent is also the Idempotency-Key. */
+async function postIntent<TResult>(url: string, input: ContributionIntent): Promise<TResult> {
+  const { data } = await backendApi.post<TResult>(url, input, {
+    headers: { 'Idempotency-Key': input.intent_id },
+  });
+  return data;
+}
+
+function contributionPath(id: string, action: 'accept' | 'complete' | 'corrections'): string {
+  return `/alumni/contributions/${encodeURIComponent(id)}/${action}`;
 }
 
 export interface ContributionOfferInput extends ContributionIntent {
@@ -149,16 +157,12 @@ export interface ContributionOfferResult {
   tax_treatment: 'not_determined';
 }
 
-export async function offerAlumniContribution(
+/** Spec API path: POST /alumni/{alumniId}/contributions/offers (no money field). */
+export function offerAlumniContribution(
   alumniId: string,
   input: ContributionOfferInput,
 ): Promise<ContributionOfferResult> {
-  const { data } = await backendApi.post<ContributionOfferResult>(
-    `/alumni/${encodeURIComponent(alumniId)}/contribution-offers`,
-    input,
-    intentHeaders(input.intent_id),
-  );
-  return data;
+  return postIntent(`/alumni/${encodeURIComponent(alumniId)}/contributions/offers`, input);
 }
 
 export interface ContributionAcceptInput extends ContributionIntent {
@@ -175,16 +179,11 @@ export interface ContributionAcceptResult {
   custody_outcome: string;
 }
 
-export async function acceptAlumniContribution(
+export function acceptAlumniContribution(
   id: string,
   input: ContributionAcceptInput,
 ): Promise<ContributionAcceptResult> {
-  const { data } = await backendApi.post<ContributionAcceptResult>(
-    `/alumni/contributions/${encodeURIComponent(id)}/accept`,
-    input,
-    intentHeaders(input.intent_id),
-  );
-  return data;
+  return postIntent(contributionPath(id, 'accept'), input);
 }
 
 export interface ContributionFinanceLinkInput extends ContributionIntent {
@@ -204,15 +203,10 @@ export interface ContributionFinanceLinkResult {
   state: string;
 }
 
-export async function linkAlumniFinanceContribution(
+export function linkAlumniFinanceContribution(
   input: ContributionFinanceLinkInput,
 ): Promise<ContributionFinanceLinkResult> {
-  const { data } = await backendApi.post<ContributionFinanceLinkResult>(
-    '/alumni/contributions/finance-links',
-    input,
-    intentHeaders(input.intent_id),
-  );
-  return data;
+  return postIntent('/alumni/contributions/finance-links', input);
 }
 
 export interface ContributionCompleteInput extends ContributionIntent {
@@ -227,28 +221,45 @@ export interface ContributionCorrectInput extends ContributionIntent {
   expected_version?: number;
 }
 
-export async function completeAlumniContribution(
-  id: string,
-  input: ContributionCompleteInput,
-): Promise<unknown> {
-  const { data } = await backendApi.post(
-    `/alumni/contributions/${encodeURIComponent(id)}/complete`,
-    input,
-    intentHeaders(input.intent_id),
-  );
-  return data;
+export function completeAlumniContribution(id: string, input: ContributionCompleteInput): Promise<unknown> {
+  return postIntent(contributionPath(id, 'complete'), input);
 }
 
-export async function correctAlumniContribution(
-  id: string,
-  input: ContributionCorrectInput,
-): Promise<unknown> {
-  const { data } = await backendApi.post(
-    `/alumni/contributions/${encodeURIComponent(id)}/corrections`,
-    input,
-    intentHeaders(input.intent_id),
-  );
-  return data;
+export function correctAlumniContribution(id: string, input: ContributionCorrectInput): Promise<unknown> {
+  return postIntent(contributionPath(id, 'corrections'), input);
+}
+
+// ---- Engagement (service) lifecycle: OFFERED -> SCHEDULED -> COMPLETED_EVIDENCED ----
+//
+// Same accept/complete operations as in-kind, with the engagement body. There
+// is no money, value, tax or receipt property; completion requires its own
+// evidence reference (US-44.1, FR-001, FR-007).
+
+export interface EngagementScheduleInput extends ContributionIntent {
+  relationship_version_id: string;
+  /** ISO-8601 instant of the planned service; the server binds the school calendar. */
+  scheduled_at: string;
+  expected_version?: number;
+}
+
+export interface EngagementCompleteInput extends ContributionIntent {
+  relationship_version_id: string;
+  /** Independent evidence of the performed service; required, never blank. */
+  completion_evidence_ref: string;
+  expected_version?: number;
+}
+
+export interface EngagementTransitionResult {
+  id: string;
+  state: 'SCHEDULED' | 'COMPLETED_EVIDENCED' | string;
+}
+
+export function scheduleAlumniEngagement(id: string, input: EngagementScheduleInput): Promise<EngagementTransitionResult> {
+  return postIntent(contributionPath(id, 'accept'), input);
+}
+
+export function completeAlumniEngagement(id: string, input: EngagementCompleteInput): Promise<EngagementTransitionResult> {
+  return postIntent(contributionPath(id, 'complete'), input);
 }
 
 export {

@@ -350,6 +350,9 @@ class AppLocalizationsYo extends AppLocalizations {
   String get addRemarks => 'Ṣàfikún àlàyé';
 
   @override
+  String get gradeNotEntered => 'Kò tíì wọlé';
+
+  @override
   String get optionalRemarks => 'Àlàyé àṣàyàn...';
 
   @override

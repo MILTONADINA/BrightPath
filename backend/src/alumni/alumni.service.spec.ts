@@ -34,6 +34,25 @@ import { putFieldVisibility } from './alumni-field-visibility.helper';
 import { putContactPoint } from './alumni-contact-points.helper';
 import { readProfileHistory } from './alumni-profile-history.helper';
 import { ALUMNI_GRANT_PURPOSES } from '../common/graph-alumni-profile-consent-policy-helper';
+import {
+  BadRequestException,
+  ConflictException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import type { AuditService } from '../audit/audit.service';
+import {
+  offerContribution,
+  type ContributionModelPorts,
+  type OfferContext,
+} from './alumni-contribution-model.helper';
+import {
+  acceptInKindOffer,
+  type AcceptancePorts,
+} from './alumni-contribution-acceptance.helper';
+import {
+  AcceptContributionDto,
+  CreateContributionOfferDto,
+} from './dto/alumni-contribution-model.dto';
 
 const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 const PRE_SCOPE_ARITY: Record<string, number> = {
@@ -1916,5 +1935,440 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
       ),
     ).rejects.toMatchObject({ code: 'ALUMNI.AWARD.AUTHORITY_ONLY' });
     expect(db.alumni.rows[0].graduation_year).toBe(2024);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Test Coverage Map: PRODUCT-D4-BPB-ALUMNI-CONTRIBUTION-MODEL.
+// Spec: features/feature-44-alumni-contribution-model.md
+//   US-44.2 (BP-BLUEPRINT-0696-001, FR-003/FR-004) and
+//   US-44.4 (BP-BLUEPRINT-0699-001, FR-008/FR-009).
+// Drives the real offer and in-kind acceptance helpers with mocked Prisma and
+// audit; no test reaches a database.
+// ---------------------------------------------------------------------------
+describe('graph-alumni-contribution-model D4 behaviour', () => {
+  const D4_TENANT = 'tenant-d4';
+  const D4_ORG = 'org-d4';
+  const D4_ALUMNUS = '11111111-1111-4111-8111-1111111111d4';
+  const D4_VERSION = '22222222-2222-4222-8222-2222222222d4';
+  const D4_SETTLEMENT = '77777777-7777-4777-8777-7777777777d4';
+  const D4_MENTORSHIP = '33333333-3333-4333-8333-3333333333d4';
+  const D4_FAMILY = '44444444-4444-4444-8444-4444444444d4';
+  const D4_POLICY = '55555555-5555-4555-8555-5555555555d4';
+  const D4_ACTOR = '66666666-6666-4666-8666-6666666666d4';
+  const scope = { tenantWide: false, organizationIds: [D4_ORG] };
+  const calendar = async () => ({
+    timezone: 'Africa/Nairobi',
+    timezone_calendar_version: 'tz-2026a',
+  });
+
+  function offerWorld(ports: ContributionModelPorts) {
+    const tx = {
+      alumni_contribution_families: {
+        create: jest.fn().mockResolvedValue({ id: D4_FAMILY }),
+      },
+      alumni_contribution_instants: { create: jest.fn() },
+    };
+    const prisma = {
+      alumni: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: D4_ALUMNUS,
+          students: { organization_id: D4_ORG },
+        }),
+      },
+      $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
+    };
+    const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+    return {
+      deps: {
+        prisma: prisma as never,
+        audit: audit as unknown as AuditService,
+        ports,
+      },
+      prisma,
+      tx,
+      audit,
+    };
+  }
+
+  const offerCtx: OfferContext = {
+    tenantId: D4_TENANT,
+    alumniId: D4_ALUMNUS,
+    actorUserId: D4_ACTOR,
+    scope,
+  };
+
+  // US-44.2
+  it('BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected', async () => {
+    // Given an alumnus whose relationship version was withdrawn yesterday.
+    const withdrawn: ContributionModelPorts = {
+      relationshipFacts: async () => ({
+        alumnus_id: D4_ALUMNUS,
+        status: 'withdrawn',
+      }),
+      schoolCalendar: calendar,
+    };
+
+    // A body carrying both a finance settlement and a mentorship reference.
+    const ambiguous = offerWorld(withdrawn);
+    await expect(
+      offerContribution(ambiguous.deps, offerCtx, {
+        family: 'engagement',
+        relationship_version_id: D4_VERSION,
+        engagement_aggregate_id: D4_MENTORSHIP,
+        finance_settlement_id: D4_SETTLEMENT,
+        intent_id: 'd4-ambiguous',
+        description: 'Mentorship',
+      } as CreateContributionOfferDto),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    await expect(
+      offerContribution(ambiguous.deps, offerCtx, {
+        family: 'engagement',
+        relationship_version_id: D4_VERSION,
+        engagement_aggregate_id: D4_MENTORSHIP,
+        finance_settlement_id: D4_SETTLEMENT,
+        intent_id: 'd4-ambiguous',
+        description: 'Mentorship',
+      } as CreateContributionOfferDto),
+    ).rejects.toMatchObject({ response: { code: 'contribution_family_invalid' } });
+    // The family is refused before the relationship is even consulted.
+    expect(ambiguous.prisma.alumni.findFirst).not.toHaveBeenCalled();
+
+    // A separate, unambiguous request on the stale relationship: its own code.
+    const stale = offerWorld(withdrawn);
+    await expect(
+      offerContribution(stale.deps, offerCtx, {
+        family: 'engagement',
+        relationship_version_id: D4_VERSION,
+        engagement_aggregate_id: D4_MENTORSHIP,
+        intent_id: 'd4-stale',
+        description: 'Mentorship',
+      } as CreateContributionOfferDto),
+    ).rejects.toMatchObject({ response: { code: 'relationship_stale' } });
+    expect(stale.prisma.$transaction).not.toHaveBeenCalled();
+
+    // No row is written and each denial is audited WITHOUT the alumnus id.
+    for (const world of [ambiguous, stale]) {
+      expect(world.prisma.$transaction).not.toHaveBeenCalled();
+      expect(world.tx.alumni_contribution_families.create).not.toHaveBeenCalled();
+      expect(world.audit.logAwait).toHaveBeenCalled();
+      const audited = JSON.stringify(world.audit.logAwait.mock.calls);
+      expect(audited).not.toContain(D4_ALUMNUS);
+      expect(audited).not.toContain(D4_MENTORSHIP);
+      expect(audited).not.toContain(D4_SETTLEMENT);
+    }
+    expect(JSON.stringify(ambiguous.audit.logAwait.mock.calls)).toContain(
+      'alumni_contribution_refusal:contribution_family_invalid',
+    );
+    expect(JSON.stringify(stale.audit.logAwait.mock.calls)).toContain(
+      'alumni_contribution_refusal:relationship_stale',
+    );
+    // The database CHECK (exactly one family reference) is the backstop below
+    // the service; it is proved by the migration replay, not by this mock.
+  });
+
+  // US-44.4
+  it('BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority', async () => {
+    // A client sends tax_deductible: true with the offer -> 400, nothing stored.
+    const dto = plainToInstance(CreateContributionOfferDto, {
+      family: 'in_kind',
+      relationship_version_id: D4_VERSION,
+      in_kind_aggregate_id: D4_MENTORSHIP,
+      intent_id: 'd4-tax',
+      description: 'Ten laptops',
+      tax_deductible: true,
+    });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.map((e) => e.property)).toContain('tax_deductible');
+
+    const ready: ContributionModelPorts = {
+      relationshipFacts: async () => ({
+        alumnus_id: D4_ALUMNUS,
+        status: 'current',
+      }),
+      schoolCalendar: calendar,
+    };
+    const flagged = offerWorld(ready);
+    await expect(
+      offerContribution(flagged.deps, offerCtx, {
+        family: 'in_kind',
+        relationship_version_id: D4_VERSION,
+        in_kind_aggregate_id: D4_MENTORSHIP,
+        intent_id: 'd4-tax',
+        description: 'Ten laptops',
+        tax_deductible: true,
+      } as unknown as CreateContributionOfferDto),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(flagged.prisma.$transaction).not.toHaveBeenCalled();
+
+    // A clean offer never establishes tax treatment.
+    const clean = offerWorld(ready);
+    const offered = await offerContribution(clean.deps, offerCtx, {
+      family: 'in_kind',
+      relationship_version_id: D4_VERSION,
+      in_kind_aggregate_id: D4_MENTORSHIP,
+      intent_id: 'd4-offer',
+      description: 'Ten laptops',
+    } as CreateContributionOfferDto);
+    expect(offered).toMatchObject({
+      state: 'OFFERED',
+      custody: false,
+      settled: false,
+      monetary_amount: null,
+      tax_treatment: 'not_determined',
+    });
+    const created = clean.tx.alumni_contribution_families.create.mock.calls[0][0].data;
+    for (const key of ['tax_deductible', 'tax_receipt_issued', 'amount', 'estimated_value']) {
+      expect(created).not.toHaveProperty(key);
+    }
+
+    // Acceptance needs the approved valuation policy and a conflict check.
+    const acceptPorts = (policy: { id: string } | null): AcceptancePorts => ({
+      approvedValuationPolicy: async () => policy,
+      actorIsOfferingAlumnus: async () => false,
+      schoolCalendar: calendar,
+      relationshipFacts: async () => ({
+        alumnus_id: D4_ALUMNUS,
+        status: 'current',
+      }),
+    });
+    const acceptWorld = (policy: { id: string } | null) => {
+      const prisma = {
+        alumni_contribution_families: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: D4_FAMILY,
+            state: 'OFFERED',
+            alumni_id: D4_ALUMNUS,
+            leaf_organization_id: D4_ORG,
+          }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+        in_kind_acceptance_versions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: 'acceptance-1', version_no: 1 }),
+        },
+        alumni_contribution_instants: { create: jest.fn() },
+        // Append-only transition log written alongside the acceptance (FR-001).
+        alumni_contribution_transitions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: 'transition-1', version_no: 1 }),
+        },
+        $transaction: jest.fn(),
+      };
+      prisma.$transaction.mockImplementation(
+        async (cb: (t: unknown) => unknown) => cb(prisma),
+      );
+      const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+      return {
+        deps: {
+          prisma: prisma as never,
+          audit: audit as unknown as AuditService,
+          ports: acceptPorts(policy),
+        },
+        prisma,
+      };
+    };
+    const acceptBody = {
+      intent_id: 'd4-accept',
+      relationship_version_id: D4_VERSION,
+      expected_version: 0,
+    } as AcceptContributionDto;
+    const acceptCtx = { tenantId: D4_TENANT, actorUserId: D4_ACTOR, scope };
+
+    const noPolicy = acceptWorld(null);
+    await expect(
+      acceptInKindOffer(noPolicy.deps, acceptCtx, D4_FAMILY, acceptBody),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(noPolicy.prisma.in_kind_acceptance_versions.create).not.toHaveBeenCalled();
+
+    const approved = acceptWorld({ id: D4_POLICY });
+    const accepted = await acceptInKindOffer(
+      approved.deps,
+      acceptCtx,
+      D4_FAMILY,
+      acceptBody,
+    );
+    expect(accepted).toMatchObject({
+      state: 'ACCEPTED',
+      acceptance_version: 1,
+      custody_outcome: 'pending',
+      settled: false,
+      monetary_amount: null,
+    });
+    expect(accepted).not.toHaveProperty('tax_treatment', 'deductible');
+    // The one versioned acceptance cites the approved policy version.
+    const version =
+      approved.prisma.in_kind_acceptance_versions.create.mock.calls[0][0].data;
+    expect(version).toMatchObject({
+      valuation_policy_version_id: D4_POLICY,
+      version_no: 1,
+      accepted_by_user_id: D4_ACTOR,
+    });
+    expect(version).not.toHaveProperty('tax_deductible');
+    // Acceptance alone does not confirm custody: completion needs its own evidence.
+    expect(version.custody_outcome).toBe('pending');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 45 Test Coverage Map, D4 behaviour anchors (BP-BLUEPRINT-0717/0719).
+// ---------------------------------------------------------------------------
+import { AlumniMentorshipReviewService } from './alumni-mentorship-review.service';
+import { AlumniMentorshipRelationshipService } from './alumni-mentorship-relationship.service';
+import { AlumniSuccessStoriesService } from './alumni-success-stories.service';
+import { ErrorCode } from '../common/errors/error-codes';
+
+describe('graph-alumni-directory-mentorship D4 behaviour', () => {
+  const REVIEWER = { tenantId: 't-1', organizationId: 'o-1', actorId: 'reviewer-1' };
+  const FUTURE = new Date(Date.now() + 60 * 86_400_000).toISOString();
+  const REVIEW = {
+    intent_id: '11111111-1111-4111-8111-111111111111', expected_version: 1,
+    conflict: 'CLEAR' as const, suitability: 'SUITABLE' as const, disclosure: 'COMPLETE' as const,
+    consent: 'CONFIRMED' as const, decision: 'APPROVED' as const, reason: 'Checks passed', window_end: FUTURE,
+  };
+
+  function reviewDouble() {
+    const tx = {
+      mentorship_proposals: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      mentorship_reviews: { create: jest.fn((a) => Promise.resolve({ id: 'rev-1', ...a.data })) },
+      mentorship_relationships: { create: jest.fn((a) => Promise.resolve({ id: 'rel-1', ...a.data })) },
+      mentorship_requests: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      mentorship_reviews: { findFirst: jest.fn().mockResolvedValue(null) },
+      mentorship_relationships: { findFirst: jest.fn().mockResolvedValue(null) },
+      mentorship_proposals: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'p-1', offer_id: 'off-1', request_id: 'req-1', state: 'PENDING_REVIEW', version: 1 }),
+      },
+      mentor_offers: { findFirst: jest.fn().mockResolvedValue({ id: 'off-1', mentor_user_id: 'mentor-1' }) },
+      mentorship_requests: { findFirst: jest.fn().mockResolvedValue({ id: 'req-1', learner_user_id: 'mentee-1' }) },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { svc: new AlumniMentorshipReviewService(prisma as any), prisma, tx };
+  }
+
+  function relationshipDouble() {
+    const rel = { id: 'rel-1', mentor_user_id: 'mentor-1', mentee_user_id: 'mentee-1', state: 'ACTIVE', version: 1, request_id: 'req-1' };
+    const tx = {
+      mentorship_check_ins: { create: jest.fn((a) => Promise.resolve({ id: 'ci-1', ...a.data })) },
+      mentorship_complaints: { create: jest.fn((a) => Promise.resolve({ id: 'c-1', routed_to: 'SAFEGUARDING', state: 'OPEN', ...a.data })) },
+      mentorship_relationship_exits: { create: jest.fn((a) => Promise.resolve({ id: 'x-1', ...a.data })) },
+      mentorship_relationships: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      mentorship_requests: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      mentorship_relationships: { findFirst: jest.fn().mockResolvedValue(rel) },
+      mentorship_check_ins: { findFirst: jest.fn().mockResolvedValue(null) },
+      mentorship_complaints: { findFirst: jest.fn().mockResolvedValue(null) },
+      mentorship_relationship_exits: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    const scopes = { holds: jest.fn().mockResolvedValue(false) };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { svc: new AlumniMentorshipRelationshipService(prisma as any, scopes as any), tx };
+  }
+
+  it('BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review', async () => {
+    // The alumni record facade has no path that creates a mentor relationship.
+    const facade = Object.getOwnPropertyNames(AlumniService.prototype);
+    expect(facade.some((m) => /mentor|relationship|match/i.test(m))).toBe(false);
+
+    // A conflicted proposal is blocked in review and creates nothing.
+    const blocked = reviewDouble();
+    await expect(blocked.svc.review(REVIEWER, 'p-1', { ...REVIEW, conflict: 'FLAGGED' })).rejects.toMatchObject({
+      code: ErrorCode.MENTORSHIP_SAFEGUARDING_BLOCK,
+    });
+    expect(blocked.tx.mentorship_relationships.create).not.toHaveBeenCalled();
+    // The mentor cannot approve their own proposal.
+    await expect(
+      reviewDouble().svc.review({ ...REVIEWER, actorId: 'mentor-1' }, 'p-1', REVIEW),
+    ).rejects.toMatchObject({ code: ErrorCode.MENTORSHIP_SELF_REVIEW });
+
+    // A human approval creates one relationship bounded by a window, audited.
+    const ok = reviewDouble();
+    const out = await ok.svc.review(REVIEWER, 'p-1', REVIEW);
+    expect(out.relationship).toMatchObject({ review_id: 'rev-1', tenant_id: 't-1', organization_id: 'o-1' });
+    expect(out.relationship?.window_end.toISOString()).toBe(FUTURE);
+    expect(out.relationship!.window_start.getTime()).toBeLessThan(out.relationship!.window_end.getTime());
+    expect(ok.tx.audit_logs.create).toHaveBeenCalled();
+
+    // Check-ins, complaints and exit retain evidence and a safe exit exists,
+    // without exposing either party's contact details.
+    const mentee = { tenantId: 't-1', organizationId: 'o-1', actorId: 'mentee-1' };
+    const rel = relationshipDouble();
+    await rel.svc.checkIn(mentee, 'rel-1', { intent_id: '22222222-2222-4222-8222-222222222221', status: 'OK', occurred_at: new Date().toISOString() } as any);
+    expect(rel.tx.mentorship_check_ins.create).toHaveBeenCalled();
+    const complaint = await rel.svc.complain(mentee, 'rel-1', { intent_id: '22222222-2222-4222-8222-222222222222', category: 'SAFETY', summary: 'Concern' } as any);
+    expect(complaint).toEqual({ id: 'c-1', routed_to: 'SAFEGUARDING', state: 'OPEN' });
+    expect(JSON.stringify(complaint)).not.toMatch(/mentor-1|email|phone/);
+    await rel.svc.exit(mentee, 'rel-1', { intent_id: '22222222-2222-4222-8222-222222222223', mode: 'REASSIGN', reason_code: 'PARTICIPANT_WITHDREW' } as any);
+    expect(rel.tx.mentorship_relationship_exits.create).toHaveBeenCalled();
+    expect(rel.tx.mentorship_requests.updateMany.mock.calls[0][0].data).toMatchObject({ state: 'OPEN' });
+  });
+
+  it('BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story', async () => {
+    // The alumni record facade has no publication path at all.
+    const facade = Object.getOwnPropertyNames(AlumniService.prototype);
+    expect(facade.some((m) => /story|stories|publish/i.test(m))).toBe(false);
+
+    const EDITOR = { tenantId: 't-1', organizationId: 'o-1', actorId: 'editor-1' };
+    const PUBLISH = {
+      intent_id: '44444444-4444-4444-8444-444444444444', audience: 'PUBLIC' as const,
+      fields: ['NAME' as const, 'HEADLINE' as const], expires_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    };
+    function stories(claim: unknown, authority: unknown, state = 'DRAFT') {
+      const tx = {
+        alumni_story_publications: {
+          create: jest.fn((a) => Promise.resolve({ id: 'pub-1', ...a.data })),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+        alumni_success_stories: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      };
+      const prisma = {
+        alumni_story_publications: { findFirst: jest.fn().mockResolvedValue(null) },
+        alumni_success_stories: { findFirst: jest.fn().mockResolvedValue({ id: 's-1', version: 1, state }) },
+        alumni_story_claim_verifications: { findFirst: jest.fn().mockResolvedValue(claim) },
+        alumni_story_subject_authorities: { findFirst: jest.fn().mockResolvedValue(authority) },
+        $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+      };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return { svc: new AlumniSuccessStoriesService(prisma as any), tx };
+    }
+
+    // Mentorship consent only (no claim verification, no subject authority): denied.
+    const editorOnly = stories(null, null);
+    await expect(editorOnly.svc.publish(EDITOR, 's-1', PUBLISH)).rejects.toMatchObject({
+      code: ErrorCode.ALUMNI_STORY_PUBLICATION_DENIED,
+    });
+    expect(editorOnly.tx.alumni_story_publications.create).not.toHaveBeenCalled();
+    // A field outside the subject's approval is denied too.
+    await expect(stories({ id: 'c' }, { approved_fields: ['NAME'] }).svc.publish(EDITOR, 's-1', PUBLISH)).rejects.toMatchObject({
+      code: ErrorCode.ALUMNI_STORY_PUBLICATION_DENIED,
+    });
+
+    // A verified story publishes only the approved fields, with expiry, no media.
+    const verified = stories({ id: 'c' }, { approved_fields: ['NAME', 'HEADLINE', 'BODY'] });
+    const pub = await verified.svc.publish(EDITOR, 's-1', PUBLISH);
+    expect(pub).toMatchObject({ fields: ['NAME', 'HEADLINE'], media_object_refs: [], audience: 'PUBLIC' });
+    expect((pub as { expires_at: Date }).expires_at).toBeInstanceOf(Date);
+
+    // The subject withdraws: publications close, provenance stays, no re-publish.
+    const out = await verified.svc.withdraw(EDITOR, 's-1', { intent_id: PUBLISH.intent_id, kind: 'WITHDRAWN' });
+    expect(out.publications_closed).toBe(1);
+    expect(verified.tx.alumni_story_publications).not.toHaveProperty('delete');
+    await expect(
+      stories({ id: 'c' }, { approved_fields: ['NAME', 'HEADLINE'] }, 'WITHDRAWN').svc.publish(EDITOR, 's-1', PUBLISH),
+    ).rejects.toMatchObject({ code: ErrorCode.ALUMNI_STORY_PUBLICATION_DENIED });
   });
 });

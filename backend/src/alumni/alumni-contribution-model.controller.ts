@@ -7,35 +7,47 @@ import {
   ParseUUIDPipe,
   Post,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiExtraModels,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { UseAlumniContributionGuards } from '../common/capabilities/alumni-contribution-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { requireTenantId } from '../common/require-tenant-id';
 import {
-  AcceptContributionDto,
+  ALUMNI_CONTRIBUTION_CAPABILITIES as CAP,
+  RequiresAlumniContributionCapability,
+} from '../common/capabilities/alumni-contribution.capabilities';
+import {
   CreateContributionOfferDto,
   LinkFinanceContributionDto,
 } from './dto/alumni-contribution-model.dto';
+import {
+  ALUMNI_CONTRIBUTION_ACCEPT_RESPONSE_SCHEMA,
+  AlumniContributionAcceptRequestDto,
+  AlumniContributionEngagementTransitionResponseDto,
+  AlumniContributionInKindAcceptResponseDto,
+  AlumniContributionOfferResponseDto,
+} from './dto/alumni-contribution-engagement.dto';
 import {
   offerContribution,
   UNCONFIGURED_CONTRIBUTION_PORTS,
 } from './alumni-contribution-model.helper';
 import {
-  acceptInKindOffer,
-  UNCONFIGURED_ACCEPTANCE_PORTS,
-} from './alumni-contribution-acceptance.helper';
+  ALUMNI_CONTRIBUTION_WRITE_THROTTLE,
+  contributionRouteContext,
+  dispatchAccept,
+} from './alumni-contribution-engagement.helper';
 import {
   linkFinanceContribution,
   UNCONFIGURED_FINANCE_LINK_PORTS,
@@ -45,21 +57,30 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiExtraModels(
+  AlumniContributionInKindAcceptResponseDto,
+  AlumniContributionEngagementTransitionResponseDto,
+)
 @Controller('alumni')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseAlumniContributionGuards()
 export class AlumniContributionModelController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
   ) {}
 
-  @Post(':alumniId/contribution-offers')
+  // Canonical spec path first; `contribution-offers` is a DEPRECATED alias
+  // served by the same handler and helper until clients move.
+  @Post([':alumniId/contributions/offers', ':alumniId/contribution-offers'])
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @RequiresAlumniContributionCapability(CAP.OFFER)
+  @Throttle(ALUMNI_CONTRIBUTION_WRITE_THROTTLE)
   @ApiOperation({
     summary:
-      'Record an in-kind or engagement contribution offer (OFFERED; never settled money)',
+      'Record an in-kind or engagement offer (OFFERED; never settled money). contribution-offers is a deprecated alias.',
   })
+  @ApiCreatedResponse({ type: AlumniContributionOfferResponseDto })
   offer(
     @Param('alumniId', ParseUUIDPipe) alumniId: string,
     @Body() body: CreateContributionOfferDto,
@@ -71,13 +92,7 @@ export class AlumniContributionModelController {
         audit: this.audit,
         ports: UNCONFIGURED_CONTRIBUTION_PORTS,
       },
-      {
-        tenantId: requireTenantId(req.user?.tenant_id),
-        alumniId,
-        // Same resolution as RolesGuard: `sub` (JWT) or the `userId` alias.
-        actorUserId: req.user?.sub ?? req.user?.userId ?? null,
-        scope: req.organizationScope,
-      },
+      { ...contributionRouteContext(req), alumniId },
       body,
     );
   }
@@ -85,26 +100,21 @@ export class AlumniContributionModelController {
   @Post('contributions/:id/accept')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @RequiresAlumniContributionCapability(CAP.ACCEPT)
+  @Throttle(ALUMNI_CONTRIBUTION_WRITE_THROTTLE)
   @ApiOperation({
     summary:
-      'Version an in-kind acceptance under the approved valuation policy (US-44.4, FR-008)',
+      'Accept by family: in-kind versioned acceptance (FR-008) or engagement OFFERED -> SCHEDULED (FR-001)',
   })
+  @ApiOkResponse({ schema: ALUMNI_CONTRIBUTION_ACCEPT_RESPONSE_SCHEMA })
   accept(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: AcceptContributionDto,
+    @Body() body: AlumniContributionAcceptRequestDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return acceptInKindOffer(
-      {
-        prisma: this.prisma,
-        audit: this.audit,
-        ports: UNCONFIGURED_ACCEPTANCE_PORTS,
-      },
-      {
-        tenantId: requireTenantId(req.user?.tenant_id),
-        actorUserId: req.user?.sub ?? req.user?.userId ?? null,
-        scope: req.organizationScope,
-      },
+    return dispatchAccept(
+      { prisma: this.prisma, audit: this.audit },
+      contributionRouteContext(req),
       id,
       body,
     );
@@ -113,6 +123,8 @@ export class AlumniContributionModelController {
   @Post('contributions/finance-links')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @RequiresAlumniContributionCapability(CAP.LINK_FINANCE)
+  @Throttle(ALUMNI_CONTRIBUTION_WRITE_THROTTLE)
   @ApiOperation({
     summary:
       'Link a monetary contribution to one exact finance settlement (FR-005, US-44.3)',
@@ -127,11 +139,7 @@ export class AlumniContributionModelController {
         audit: this.audit,
         ports: UNCONFIGURED_FINANCE_LINK_PORTS,
       },
-      {
-        tenantId: requireTenantId(req.user?.tenant_id),
-        actorUserId: req.user?.sub ?? req.user?.userId ?? null,
-        scope: req.organizationScope,
-      },
+      contributionRouteContext(req),
       body,
     );
   }

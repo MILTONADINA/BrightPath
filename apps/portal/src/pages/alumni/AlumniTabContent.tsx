@@ -15,11 +15,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDbDate } from '@/lib/db-calendar-date';
 import Box from "@mui/material/Box";
 import { sanitizeUrl } from '@/lib/security';
-import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import { AlumniDirectorySearch } from './directory/AlumniDirectorySearch';
 
 export { AlumniNewsletterTab, AlumniCommunityTab } from './community';
 export { CommunicationPreferencesPanel } from './preferences';
+import { LegacyClaimsPanel } from './contributions/LegacyClaimsPanel';
 
 // Derived/real columns only. `is_willing_to_mentor` and `bio` were removed:
 // neither is a column on the alumni table, so both were always undefined —
@@ -36,17 +36,6 @@ export interface AlumnusRecord {
   is_contactable?: boolean;
   linkedin_url?: string | null;
   students?: { first_name?: string | null; last_name?: string | null };
-}
-
-export interface DonationRecord {
-  id: string;
-  is_anonymous?: boolean;
-  donation_type?: string;
-  purpose?: string;
-  currency?: string | null;
-  amount?: string;
-  donation_date?: string;
-  alumni?: { students?: { first_name?: string; last_name?: string } };
 }
 
 export interface EventRecord {
@@ -81,39 +70,13 @@ export function AlumniDirectory({ alumni = [] }: { alumni?: AlumnusRecord[] }) {
   );
 }
 
-export function DonationsTable({ donations }: { donations: DonationRecord[] }) {
-  return (
-    <Card>
-      <CardContent sx={{ pt: 3 }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          {donations.map((donation) => (
-            <Box key={donation.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
-              <Box sx={{ flex: 1 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                  <Box component="h4" sx={{ fontWeight: 600 }}>
-                    {donation.is_anonymous ? 'Anonymous' :
-                      `${donation.alumni?.students?.first_name} ${donation.alumni?.students?.last_name}`}
-                  </Box>
-                  <Badge variant="outline">{donation.donation_type}</Badge>
-                </Box>
-                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  {donation.purpose || 'General donation'}
-                </Box>
-              </Box>
-              <Box sx={{ textAlign: 'right' }}>
-                <Box sx={{ fontWeight: 700, fontSize: '1.125rem' }}>
-                  {donation.amount && formatStoredFeeMoney(donation.amount, donation.currency)}
-                </Box>
-                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                  {donation.donation_date && formatDbDate(donation.donation_date, 'MMM dd, yyyy')}
-                </Box>
-              </Box>
-            </Box>
-          ))}
-        </Box>
-      </CardContent>
-    </Card>
-  );
+/**
+ * Donations tab (feature 44, US-44.3). Legacy typed donations are shown only as
+ * "Unverified (no settlement)" with no typed amount and no donor name, each
+ * with the attach-settlement flow; money counts only from the finance ledger.
+ */
+export function DonationsTable() {
+  return <LegacyClaimsPanel />;
 }
 
 // Feature 46 (US-46.4..US-46.7): staff entry point to one alumni event's

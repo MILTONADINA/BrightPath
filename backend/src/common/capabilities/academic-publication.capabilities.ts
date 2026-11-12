@@ -24,6 +24,7 @@ export const ACADEMIC_PUBLICATION_OPERATIONS = {
   GRADE_APPEAL_RESOLVE: 'academic-publication.grade.appeal.resolve',
   GRADE_PUBLISHED_READ: 'academic-publication.grade.published.read',
   GRADE_HISTORY_READ: 'academic-publication.grade.history.read',
+  GRADE_REVIEW_QUEUE_READ: 'academic-publication.grade.review-queue.read',
 } as const;
 
 export type AcademicPublicationOperation =
@@ -52,6 +53,7 @@ export const ACADEMIC_PUBLICATION_GRANTS: Readonly<
   [OPS.GRADE_APPEAL_RESOLVE]: [],
   [OPS.GRADE_PUBLISHED_READ]: [],
   [OPS.GRADE_HISTORY_READ]: [],
+  [OPS.GRADE_REVIEW_QUEUE_READ]: [],
 });
 
 /**

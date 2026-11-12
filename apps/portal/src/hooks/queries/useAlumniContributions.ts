@@ -10,17 +10,21 @@ import { useAuth } from '@/contexts/AuthContext';
 import {
   acceptAlumniContribution,
   completeAlumniContribution,
+  completeAlumniEngagement,
   correctAlumniContribution,
   getAlumniContribution,
   linkAlumniFinanceContribution,
   listAlumniContributions,
   offerAlumniContribution,
+  scheduleAlumniEngagement,
   type ContributionAcceptInput,
   type ContributionCompleteInput,
   type ContributionCorrectInput,
   type ContributionFinanceLinkInput,
   type ContributionListParams,
   type ContributionOfferInput,
+  type EngagementCompleteInput,
+  type EngagementScheduleInput,
 } from '@/lib/api/alumni-contributions';
 
 export const alumniContributionKeys = {
@@ -127,6 +131,28 @@ export function useCorrectAlumniContribution() {
     ...NO_RETRY,
     mutationFn: ({ id, input }: { id: string; input: ContributionCorrectInput }) =>
       correctAlumniContribution(id, input),
+    onSuccess: (_data, vars) => invalidate(vars.id),
+  });
+}
+
+/** Engagement (service) OFFERED -> SCHEDULED (US-44.1). Never retried implicitly. */
+export function useScheduleAlumniEngagement() {
+  const invalidate = useInvalidateContribution();
+  return useMutation({
+    ...NO_RETRY,
+    mutationFn: ({ id, input }: { id: string; input: EngagementScheduleInput }) =>
+      scheduleAlumniEngagement(id, input),
+    onSuccess: (_data, vars) => invalidate(vars.id),
+  });
+}
+
+/** Engagement SCHEDULED -> COMPLETED_EVIDENCED with its own evidence reference. */
+export function useCompleteAlumniEngagement() {
+  const invalidate = useInvalidateContribution();
+  return useMutation({
+    ...NO_RETRY,
+    mutationFn: ({ id, input }: { id: string; input: EngagementCompleteInput }) =>
+      completeAlumniEngagement(id, input),
     onSuccess: (_data, vars) => invalidate(vars.id),
   });
 }

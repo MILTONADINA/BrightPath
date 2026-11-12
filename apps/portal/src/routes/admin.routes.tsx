@@ -32,6 +32,7 @@ const VideoProviderProfile = lazyWithRetry(() => import("@/pages/integrations/Vi
 const CommunicationsPolicies = lazyWithRetry(() => import("@/pages/admin/CommunicationsPolicies"), "CommunicationsPolicies");
 const DataTools = lazyWithRetry(() => import("@/pages/admin/DataTools"), "DataTools");
 const SecurityEvents = lazyWithRetry(() => import("@/pages/security/SecurityEvents"), "SecurityEvents");
+const AuditEvidencePage = lazyWithRetry(() => import("@/pages/security/audit-evidence/AuditEvidencePage"), "AuditEvidencePage");
 const ImpersonationAudit = lazyWithRetry(() => import("@/pages/admin/ImpersonationAudit"), "ImpersonationAudit");
 const TransportManagement = lazyWithRetry(() => import("@/pages/admin/TransportManagement"), "TransportManagement");
 const DisciplinaryManagement = lazyWithRetry(() => import("@/pages/admin/DisciplinaryManagement"), "DisciplinaryManagement");
@@ -133,6 +134,9 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/api-keys", APIKeysManagement),
   rbacRoute("/admin/security", SecurityDashboard),
   rbacRoute("/security/events", SecurityEvents),
+  // Feature 78 Audit area: platform operator and school administrator only
+  // (route lists in hooks/useCapabilities/roles-admin.ts); backend re-authorizes.
+  rbacRoute("/admin/security/audit-evidence", AuditEvidencePage),
   rbacRoute("/admin/error-logs", ErrorLogs),
   rbacRoute("/admin/communication-templates", CommunicationTemplates),
   rbacRoute("/admin/report-templates", ReportTemplates),

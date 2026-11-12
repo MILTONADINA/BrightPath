@@ -393,6 +393,7 @@ accepted product and architecture contract before they may be published.
 | `/settings/sessions` | SessionManagementPage.tsx | **PRT** | desktop-heavy | Session management |
 | `/security/events` | SecurityEvents.tsx | **PRT** | desktop-heavy | Security events |
 | `/security/audit-logs` | AuditLogs.tsx | **PRT** | desktop-heavy | Audit logs |
+| `/admin/security/audit-evidence` | audit-evidence/AuditEvidencePage.tsx | **PRT** | desktop-heavy | Feature 78 audit search, evidence export, verify, exceptional access grants (operator and school administrator; export/verify disabled in FIRST_SCHOOL_PORTAL_V1) |
 | `/security/impersonation` | ImpersonationAudit.tsx | **PRT** | desktop-heavy | Impersonation audit |
 | `/settings/locale` | LocaleSettingsPage.tsx | **PRT** | desktop-heavy | Feature 11 country profile selection, contact try-out, label sets and tenant timezone/currency. Online-only (LB-18); profile status shown truthfully, never "enabled". |
 | `/settings/validation` | ValidationRulesPage.tsx | **PRT** | desktop-heavy | Feature 11 plain-language phone/address/name rules of the selected profile. Read-only for tenants: no free-form regex editing (FR-004). |

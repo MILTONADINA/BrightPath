@@ -146,6 +146,7 @@ export class AuditService {
         ip_address: params.ipAddress,
         user_agent: params.userAgent,
         status: 'client_reported',
+        fact_class: 'CLIENT_TELEMETRY',
       },
     });
   }

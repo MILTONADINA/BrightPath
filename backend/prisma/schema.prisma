@@ -4545,6 +4545,8 @@ model organizations {
   placement_conflict_declarations placement_conflict_declarations[]
   placement_log_attestations placement_log_attestations[]
   placement_log_evidence     placement_log_evidence[]
+  audit_search_snapshots         audit_search_snapshots[]
+  support_elevations             support_elevations[]
 
   @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
   @@unique([id, tenant_id], map: "organizations_id_tenant_key")
@@ -5721,6 +5723,7 @@ model schools {
   organizations           organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   profiles                profiles?     @relation(fields: [principal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                 tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  audit_search_snapshots  audit_search_snapshots[]
 
   @@index([organization_id], map: "idx_schools_organization_id")
   @@index([principal_id], map: "idx_schools_principal_id")
@@ -6854,6 +6857,8 @@ model tenants {
   placement_evidence_records placement_evidence_records[]
   placement_plan_obligations placement_plan_obligations[]
   placement_starts placement_starts[]
+  audit_search_snapshots         audit_search_snapshots[]
+  support_elevations             support_elevations[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -19525,5 +19530,72 @@ model attendance_exports {
   @@unique([tenant_id, organization_id, id], map: "attendance_exports_scope_key")
   @@unique([tenant_id, organization_id, intent_id], map: "attendance_exports_intent_key")
   @@index([tenant_id, organization_id, cohort_id, generated_at(sort: Desc)], map: "idx_attendance_exports_cohort")
+  @@schema("public")
+}
+
+/// BPA-TENANT-ISOLATION (feature 37) FR-001 / FR-009: one stable, bound audit
+/// search snapshot. Mirrors supabase/migrations/*_37_tenant_isolation.sql.
+/// SCHOOL scope requires tenant_id + leaf organization_id + school_id
+/// (CHECK-enforced, never a wildcard); PLATFORM_CONTROL_PLANE has none.
+model audit_search_snapshots {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String?        @db.Uuid
+  scope_kind      String         @db.VarChar(32)
+  organization_id String?        @db.Uuid
+  school_id       String?        @db.Uuid
+  principal_id    String         @db.Uuid
+  intent_id       String         @db.Uuid
+  request_digest  String         @db.VarChar(64)
+  filter          Json           @default("{}")
+  filter_digest   String         @db.VarChar(64)
+  scope_digest    String         @db.VarChar(64)
+  order_digest    String         @db.VarChar(64)
+  as_of           DateTime       @db.Timestamptz(6)
+  expires_at      DateTime       @db.Timestamptz(6)
+  cohort_count    Int
+  created_at      DateTime       @default(now()) @db.Timestamptz(6)
+  tenants         tenants?       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations   organizations? @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "audit_search_snapshots_org_fk", onDelete: Cascade, onUpdate: NoAction)
+  schools         schools?       @relation(fields: [school_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([principal_id, intent_id], map: "audit_search_snapshots_principal_intent_key")
+  @@index([tenant_id, created_at, id], map: "idx_audit_search_snapshots_tenant_created")
+  @@index([expires_at], map: "idx_audit_search_snapshots_expires_at")
+  @@schema("public")
+}
+
+/// BPA-TENANT-ISOLATION (feature 37) FR-013 / FR-014: exceptional support
+/// elevation. Closed PLATFORM_CONTROL_PLANE class (no owning tenant_id; target
+/// scope server-derived). DISABLED in FIRST_SCHOOL_PORTAL_V1 (LB-06-F09): no
+/// product operation writes this table. Append-only.
+model support_elevations {
+  id                     String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  operator_id            String         @db.Uuid
+  purpose                String
+  target_tenant_id       String         @db.Uuid
+  target_scope_kind      String         @db.VarChar(16)
+  target_organization_id String?        @db.Uuid
+  expires_at             DateTime       @db.Timestamptz(6)
+  approved_by            String?        @db.Uuid
+  created_at             DateTime       @default(now()) @db.Timestamptz(6)
+  tenants                tenants        @relation(fields: [target_tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations          organizations? @relation(fields: [target_organization_id, target_tenant_id], references: [id, tenant_id], map: "support_elevations_org_fk", onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([operator_id, expires_at], map: "idx_support_elevations_operator_expires")
+  @@schema("public")
+}
+
+/// BPA-TENANT-ISOLATION (feature 37) FR-011: GLOBAL_REFERENCE catalogue of
+/// report projection rule versions (definitions only, never tenant data).
+model report_projection_versions {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projection     String   @db.VarChar(64)
+  version        String   @db.VarChar(64)
+  rule_version   String   @db.VarChar(64)
+  effective_from DateTime @db.Timestamptz(6)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([projection, version], map: "report_projection_versions_projection_version_key")
+  @@index([projection, effective_from(sort: Desc)], map: "idx_report_projection_versions_effective")
   @@schema("public")
 }

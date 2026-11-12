@@ -24,7 +24,6 @@ const PRINCIPAL_ROLES = [
   UserRole.TVET_PRINCIPAL,
   UserRole.ADMIN,
   UserRole.ORG_ADMIN,
-  UserRole.PLATFORM_ADMIN,
   UserRole.DEPUTY_ACADEMICS,
 ] as const;
 

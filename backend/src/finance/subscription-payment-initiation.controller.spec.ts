@@ -74,7 +74,6 @@ describe('SubscriptionPaymentInitiationController', () => {
       UserRole.ADMIN,
       UserRole.FINANCE,
       UserRole.BURSAR,
-      UserRole.PLATFORM_ADMIN,
     ];
     expect(Reflect.getMetadata(ROLES_KEY, controller.stripeIntent)).toEqual(
       expected,

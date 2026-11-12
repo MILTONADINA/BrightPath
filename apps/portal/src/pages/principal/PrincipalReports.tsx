@@ -1,7 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import DescriptionIcon from "@mui/icons-material/Description";
 import Box from "@mui/material/Box";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
+import Link from "@mui/material/Link";
+import { LINKED_REPORT_PROJECTIONS, reportProjectionPath } from "@/lib/api/tenant-isolation-reports";
 
 const PrincipalReports = () => {
   const navigate = useNavigate();
@@ -72,6 +74,35 @@ const PrincipalReports = () => {
           </CardContent>
         </Card>
       </Box>
+
+      {/* Feature 37 US-37.4: bounded report projections with consistency labels.
+          Links appear only for registered projections; none is registered yet. */}
+      <Card>
+        <CardHeader>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DescriptionIcon sx={{ height: 20, width: 20 }} />
+            Report projections
+          </CardTitle>
+          <CardDescription>Live or snapshot views that state their cohort, currency and time</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {LINKED_REPORT_PROJECTIONS.length === 0 ? (
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+              No report projection is available for your school yet.
+            </Box>
+          ) : (
+            <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+              {LINKED_REPORT_PROJECTIONS.map((name) => (
+                <li key={name}>
+                  <Link component={RouterLink} to={reportProjectionPath(name)}>
+                    {name}
+                  </Link>
+                </li>
+              ))}
+            </Box>
+          )}
+        </CardContent>
+      </Card>
     </Box>
   );
 };

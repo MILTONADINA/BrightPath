@@ -121,7 +121,6 @@ describe('AnalyticsController', () => {
       'finance',
       'librarian',
       'counselor',
-      'platform_admin',
       'principal',
     ])('grants management role %s', (role) => {
       expect(roles).toContain(role);

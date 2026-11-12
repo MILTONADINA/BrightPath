@@ -6,11 +6,24 @@ import {
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
+import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from '../audit/audit-search.constants';
 
+/**
+ * Feature 37 FR-002 (LB-06-F09, O-37-1): the platform operator's audit search
+ * covers control-plane facts only. The closed allowlist is applied inside the
+ * query, so school-content events are neither listed nor counted; an
+ * entity_type outside it matches nothing (empty IN list).
+ */
 export function buildAuditLogWhere(filters: SearchAuditLogsDto) {
-  const where: Prisma.audit_logsWhereInput = {};
+  const allowed: string[] = [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES];
+  const where: Prisma.audit_logsWhereInput = {
+    resource_type: {
+      in: filters.entity_type
+        ? allowed.filter((type) => type === filters.entity_type)
+        : allowed,
+    },
+  };
   if (filters.action) where.action = filters.action;
-  if (filters.entity_type) where.resource_type = filters.entity_type;
   if (filters.tenant_id) where.tenant_id = filters.tenant_id;
   if (filters.user_id) where.user_id = filters.user_id;
   if (filters.dateFrom || filters.dateTo) {

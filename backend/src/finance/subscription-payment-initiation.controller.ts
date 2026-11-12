@@ -33,7 +33,6 @@ const SUBSCRIPTION_COLLECTION_ROLES = [
   UserRole.ADMIN,
   UserRole.FINANCE,
   UserRole.BURSAR,
-  UserRole.PLATFORM_ADMIN,
 ];
 
 @ApiTags('Finance')

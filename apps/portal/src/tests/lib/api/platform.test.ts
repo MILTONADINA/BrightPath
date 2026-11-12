@@ -904,31 +904,37 @@ describe('Platform API', () => {
   // AUDIT LOG HELPERS
   // ============================================================================
 
+  // Feature 37 FR-002: the platform audit-log screen reads the scoped
+  // GET /audit/search (operator = control-plane facts only, no payload).
   describe('fetchPlatformAuditLogsFiltered', () => {
-    it('should get filtered audit logs', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchPlatformAuditLogsFiltered({ action: 'login' });
-      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/search', {
+    it('FR-002: reads one bounded page of the scoped audit search', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'f1', tenant_id: 't1', school_id: null, user_id: 'u1', action: 'login', resource_type: 'Tenant', resource_id: null, status: 'success', created_at: '2026-11-01T00:00:00Z' }],
+          meta: { consistency: 'LIVE_KEYSET', limit: 100, hasMore: false, nextCursor: null, complete_cohort: false, integrity: 'UNVERIFIED' },
+        },
+      });
+      const rows = await fetchPlatformAuditLogsFiltered({ action: 'login' });
+      expect(mockGet).toHaveBeenCalledWith('/audit/search', {
         params: { action: 'login', limit: 100 },
       });
+      expect(rows[0]).toMatchObject({ id: 'f1', entity_type: 'Tenant', metadata: null, ip_address: null });
     });
   });
 
   describe('fetchAuditLogUniqueActions', () => {
-    it('should get unique actions', async () => {
-      mockGet.mockResolvedValue({ data: ['create'] });
+    it('FR-002: no longer scans every tenant audit row for actions', async () => {
       const res = await fetchAuditLogUniqueActions();
-      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/actions');
-      expect(res).toEqual(['create']);
+      expect(mockGet).not.toHaveBeenCalledWith('/platform/audit-logs/actions');
+      expect(res).toEqual([]);
     });
   });
 
   describe('fetchAuditLogUniqueEntityTypes', () => {
-    it('should get unique entity types', async () => {
-      mockGet.mockResolvedValue({ data: ['user'] });
+    it('FR-002: offers only the closed control-plane resource types', async () => {
       const res = await fetchAuditLogUniqueEntityTypes();
-      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/entity-types');
-      expect(res).toEqual(['user']);
+      expect(mockGet).not.toHaveBeenCalledWith('/platform/audit-logs/entity-types');
+      expect(res).toEqual(['Tenant', 'SubscriptionPlan', 'entitlement']);
     });
   });
 

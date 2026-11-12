@@ -119,6 +119,7 @@ import { RealTimeMessagesModule } from './messages/messages.module';
 import { AppVersionModule } from './app-version/app-version.module';
 import { BackupModule } from './backup/backup.module';
 import { AuditModule } from './audit/audit.module';
+import { ReportProjectionModule } from './reports/report-projection.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
@@ -303,6 +304,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     // Tenant data backup/restore (P2 fix)
     BackupModule,
     AuditModule,
+    ReportProjectionModule,
     SubscriptionModule,
     // Real-time SSE event streaming (SG-18)
     EventsModule,

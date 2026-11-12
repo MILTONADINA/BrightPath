@@ -36,7 +36,7 @@ export class PlatformSystemController {
   @Get('system/activity')
   @ApiOperation({ summary: 'Get live activity feed' })
   @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getLiveActivityFeed(@Query('limit') limit = 50) {
     return this.platformService.getLiveActivityFeed(limit);
   }

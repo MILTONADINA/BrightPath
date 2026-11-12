@@ -166,6 +166,11 @@
       "reason": "Service-role abuse-throttle counters keyed by opaque identifier and window; no tenant data."
     },
     {
+      "table": "report_projection_versions",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 37 FR-011: versioned rule/source catalogue of report projection definitions (projection, version, rule_version, effective_from); definitions only, never tenant data; written only through service_role migrations/backend."
+    },
+    {
       "table": "role_permissions",
       "class": "GLOBAL_REFERENCE",
       "reason": "Shared role-to-permission mapping catalogue; not tenant data."
@@ -189,6 +194,11 @@
       "table": "subscription_plans",
       "class": "GLOBAL_REFERENCE",
       "reason": "Subscription plan catalogue (tier, price, limits) shared by all tenants."
+    },
+    {
+      "table": "support_elevations",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 37 FR-013/FR-014: exceptional support elevation (operator, purpose, server-derived target tenant/school scope, expiry); closed control-plane class with no owning tenant; disabled in FIRST_SCHOOL_PORTAL_V1 (LB-06-F09); deny-all to client roles."
     },
     {
       "table": "supported_locales",

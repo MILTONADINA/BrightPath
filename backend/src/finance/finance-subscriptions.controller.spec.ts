@@ -128,7 +128,6 @@ describe('FinanceSubscriptionsController', () => {
         UserRole.OWNER,
         UserRole.FINANCE,
         UserRole.BURSAR,
-        UserRole.PLATFORM_ADMIN,
       ]);
     },
   );

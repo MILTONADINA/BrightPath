@@ -30,7 +30,7 @@ export class PlatformBulkController {
   @Post('email')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Mass-email the admins of the selected tenants' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   sendBulkEmail(@Req() req: Request, @Body() dto: BulkEmailDto) {
     return this.bulkService.sendBulkEmail(
       dto.tenantIds,

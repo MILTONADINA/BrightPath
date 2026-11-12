@@ -50,7 +50,7 @@ export class SettingsSystemController {
    * tenant that had chosen Daily was shown Weekly forever.
    */
   @Get('system/:key')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Read one tenant system setting' })
   getSystem(
     @Param('key') key: string,
@@ -69,7 +69,7 @@ export class SettingsSystemController {
 
   @Post('system')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Upsert a tenant system setting' })
   upsertSystem(@Body() dto: UpsertSystemSettingDto, @Req() req: AuthedReq) {
     const tenantId = requireTenantId(req.user?.tenant_id);
@@ -83,7 +83,7 @@ export class SettingsSystemController {
   }
 
   @Patch('tenants')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: "Update the caller's tenant localization settings" })
   updateTenant(
     @Body() dto: UpdateTenantLocalizationDto,

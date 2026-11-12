@@ -98,7 +98,7 @@ export class AuthImpersonationController {
   @Post('impersonation/start')
   @ApiOperation({ summary: 'Start impersonation session' })
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
   async startImpersonation(
     @Request() req: RoleScopedRequest,
     @Body() data: StartImpersonationDto,
@@ -114,7 +114,7 @@ export class AuthImpersonationController {
   @Post('impersonation/:sessionId/end')
   @ApiOperation({ summary: 'End impersonation session' })
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
   async endImpersonation(
     @Request() req: RoleScopedRequest,
     @Param('sessionId') sessionId: string,

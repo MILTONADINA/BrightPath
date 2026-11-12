@@ -46,7 +46,7 @@ export class IntegrationsManagementController {
   @Get()
   @ApiOperation({ summary: "List the tenant's connected integrations" })
   @ApiResponse({ status: 200, description: 'Integrations returned' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async list(@Req() req: AuthenticatedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.management.list(tenantId);
@@ -59,7 +59,7 @@ export class IntegrationsManagementController {
     description: 'Provider key, e.g. microsoft_teams',
   })
   @ApiResponse({ status: 200, description: 'Integration returned (or null)' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async getByProvider(
     @Param('provider') provider: string,
     @Req() req: AuthenticatedRequest,
@@ -73,7 +73,7 @@ export class IntegrationsManagementController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Integration updated' })
   @ApiResponse({ status: 404, description: 'Integration not found' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async update(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: UpdateIntegrationDto,

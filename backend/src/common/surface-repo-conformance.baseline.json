@@ -21,9 +21,7 @@
     "apps/portal/src/pages/preprimary/ECDDailySchedule.tsx",
     "apps/portal/src/pages/principal/Broadcast.tsx",
     "apps/portal/src/pages/principal/GradeRelease.tsx",
-    "apps/portal/src/pages/settings/AccessibilitySettingsPage.tsx",
     "apps/portal/src/pages/student/StudentAssignmentSubmission.tsx",
-    "apps/portal/src/pages/support/it/ITTabContent.tsx",
     "apps/portal/src/pages/support/maintenance/MaintenanceTabContent.tsx",
     "apps/portal/src/pages/teacher/MaterialUploadDialog.tsx"
   ],

@@ -79,16 +79,18 @@ describe('AppController', () => {
         message: 'I would like a demo',
       });
 
-    it('refuses a valid submission with the typed 410 paused error', async () => {
+    it('refuses a valid submission with the typed 503 paused error', async () => {
       const error = await captureRejection(
         appController.submitContactForm(validDto()),
       );
 
       expect(error).toBeInstanceOf(HttpException);
-      expect((error as HttpException).getStatus()).toBe(HttpStatus.GONE);
+      expect((error as HttpException).getStatus()).toBe(
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
       expect((error as HttpException).getResponse()).toEqual({
-        statusCode: 410,
-        error: 'Gone',
+        statusCode: 503,
+        error: 'Service Unavailable',
         code: CONTACT_FORM_PAUSED_CODE,
         message: expect.any(String),
       });
@@ -112,7 +114,9 @@ describe('AppController', () => {
         appController.submitContactForm(dto),
       );
 
-      expect((error as HttpException).getStatus()).toBe(HttpStatus.GONE);
+      expect((error as HttpException).getStatus()).toBe(
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
       expect(mockPersist).not.toHaveBeenCalled();
       expect(mockEmailSend).not.toHaveBeenCalled();
     });
@@ -168,7 +172,7 @@ describe('AppController', () => {
   });
 
   // Finding [1]: the paused route must not reserve an idempotency row, and a
-  // keyed retry must keep receiving the 410. Finding [3]: the malformed-email
+  // keyed retry must keep receiving the 503. Finding [3]: the malformed-email
   // case is driven through the real ValidationPipe, not the DTO class alone.
   describe('POST /api/v1/contact over HTTP (paused, keyed requests)', () => {
     const rows = new Map<string, { response: unknown; expires_at: Date }>();
@@ -260,12 +264,12 @@ describe('AppController', () => {
       jest.clearAllMocks();
     });
 
-    it('refuses a keyed valid submission with 410 and reserves no idempotency row', async () => {
+    it('refuses a keyed valid submission with 503 and reserves no idempotency row', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/contact')
         .set('Idempotency-Key', 'contact-key-1')
         .send(validBody)
-        .expect(HttpStatus.GONE);
+        .expect(HttpStatus.SERVICE_UNAVAILABLE);
 
       expect(res.body).toMatchObject({ code: CONTACT_FORM_PAUSED_CODE });
       expect(idempotencyKeys.create).not.toHaveBeenCalled();
@@ -275,13 +279,13 @@ describe('AppController', () => {
       expect(mockEmailSend).not.toHaveBeenCalled();
     });
 
-    it('keeps a retry with the same key on the 410 instead of a 409 conflict', async () => {
+    it('keeps a retry with the same key on the 503 instead of a 409 conflict', async () => {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const res = await request(app.getHttpServer())
           .post('/api/v1/contact')
           .set('Idempotency-Key', 'contact-key-1')
           .send(validBody)
-          .expect(HttpStatus.GONE);
+          .expect(HttpStatus.SERVICE_UNAVAILABLE);
 
         expect(res.body).toMatchObject({ code: CONTACT_FORM_PAUSED_CODE });
       }

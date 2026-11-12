@@ -42,6 +42,16 @@ import { ReportCardsModule } from './academic/report-cards/report-cards.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
+import { AdmissionsModule } from './admissions/admissions.module';
+import { AdmissionsEvidenceModule } from './admissions/admissions-evidence.module';
+import { AdmissionsReviewModule } from './admissions/admissions-review.module';
+import { AdmissionsDecisionModule } from './admissions/admissions-decision.module';
+import { AdmissionsOfferModule } from './admissions/admissions-offer.module';
+import { AdmissionsCapacityModule } from './admissions/admissions-capacity.module';
+import { AdmissionsCorrectionModule } from './admissions/admissions-correction.module';
+import { AdmissionsAppealModule } from './admissions/admissions-appeal.module';
+import { AdmissionsLeadModule } from './admissions/admissions-lead.module';
+import { AdmissionsExpiryModule } from './admissions/admissions-expiry.module';
 import { TransportModule } from './transport/transport.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
@@ -182,6 +192,17 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     ReportCardsModule,
     // New modules for 100% BLUEPRINT coverage
     LibraryModule,
+    // Admissions: every route release-gated (FR-017, features/feature-04-admissions.md)
+    AdmissionsModule,
+    AdmissionsEvidenceModule,
+    AdmissionsReviewModule,
+    AdmissionsDecisionModule,
+    AdmissionsOfferModule,
+    AdmissionsCapacityModule,
+    AdmissionsCorrectionModule,
+    AdmissionsAppealModule,
+    AdmissionsLeadModule,
+    AdmissionsExpiryModule,
     TransportModule,
     MaintenanceModule,
     AlumniModule,

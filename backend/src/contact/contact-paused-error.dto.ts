@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-/** Wire body of the 410 refusal from POST /contact (HttpExceptionFilter envelope). */
+/** Wire body of the 503 refusal from POST /contact (HttpExceptionFilter envelope). */
 export class ContactPausedErrorBodyDto {
   @ApiProperty({
     enum: ['CONTACT_FORM_PAUSED'],
@@ -21,7 +21,7 @@ export class ContactPausedErrorMetaDto {
   @ApiProperty({ example: 'POST' }) method!: string;
 }
 
-/** The 410 body POST /contact answers while the public form is paused (LB-08 interim). */
+/** The 503 body POST /contact answers while the public form is paused (LB-08 interim). */
 export class ContactPausedErrorResponseDto {
   @ApiProperty({ enum: [false] }) success!: boolean;
   @ApiProperty({

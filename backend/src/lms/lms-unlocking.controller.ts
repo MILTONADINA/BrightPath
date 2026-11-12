@@ -35,12 +35,26 @@ import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
 import { LmsUnlockingGraphService } from './lms-unlocking-graph.service';
 import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
 import { LmsUnlockingStateService } from './lms-unlocking-state.service';
+import { LmsUnlockingEnablementGuard } from './lms-unlocking-enablement.guard';
 
-/** Sequential unlocking (FR-014, US-67.6): graph versions, computed state, overrides. */
+/**
+ * Sequential unlocking (FR-014, US-67.6): graph versions, computed state,
+ * overrides. Separately enabled: the enablement guard runs before the
+ * capability guard and refuses every route until an approved enablement
+ * exists (none does today).
+ */
 @ApiTags('LMS Unlocking')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms/courses')
-@UseGuards(SupabaseGuard, LmsDiscussionCapabilityGuard)
+@UseGuards(
+  SupabaseGuard,
+  LmsUnlockingEnablementGuard,
+  LmsDiscussionCapabilityGuard,
+)
+@ApiResponse({
+  status: 403,
+  description: 'Sequential unlocking is not enabled, or capability missing',
+})
 export class LmsUnlockingController {
   constructor(
     private readonly graphs: LmsUnlockingGraphService,

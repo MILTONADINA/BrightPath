@@ -38,6 +38,12 @@ import { LmsDiscussionBlockService } from './lms-discussion-block.service';
 import { LmsDiscussionCorrectService } from './lms-discussion-correct.service';
 import { LmsDiscussionLockService } from './lms-discussion-lock.service';
 import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
+import { LmsForumsLegacyBridge } from './lms-forums-legacy-bridge.helper';
+import {
+  LMS_SEQUENTIAL_UNLOCKING_ENABLEMENT,
+  LmsNoApprovedSequentialUnlockingEnablement,
+  LmsUnlockingEnablementGuard,
+} from './lms-unlocking-enablement.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { FilesStorageService } from '../files/files-storage.service';
 
@@ -87,6 +93,12 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsDiscussionCorrectService,
     LmsDiscussionLockService,
     LmsUnlockingOverrideService,
+    LmsForumsLegacyBridge,
+    {
+      provide: LMS_SEQUENTIAL_UNLOCKING_ENABLEMENT,
+      useClass: LmsNoApprovedSequentialUnlockingEnablement,
+    },
+    LmsUnlockingEnablementGuard,
     FilesStorageService,
   ],
   exports: [],

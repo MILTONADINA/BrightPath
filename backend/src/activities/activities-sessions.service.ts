@@ -9,6 +9,7 @@ import {
 } from './activities-sessions.helpers';
 import {
   persistSessionAttendance,
+  sessionLeafWhere,
   sessionUpdateData,
 } from './activities-session-write.helper';
 
@@ -18,10 +19,7 @@ import {
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
 import { findActivitySessionPage } from './activities-sessions-page.helper';
-import {
-  activityOrganizationWhere,
-  sessionOrganizationWhere,
-} from './activities-scope.helper';
+import { activityOrganizationWhere } from './activities-scope.helper';
 import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 
 export type { SessionCreateInput, SessionUpdateInput };
@@ -36,13 +34,9 @@ export class ActivitiesSessionsService {
    * `activity_session_attendance` table exist only in the unapplied
    * 20260817020000_w008_activity_session_attendance.sql. Every session read is
    * unprojected (so it SELECTs `status`) and every write sets it, so the live
-   * schema answers 42703/42P01 — surfacing as an opaque 500.
-   *
-   * A session's status is what makes "cancelled" distinguishable from
-   * "scheduled"; defaulting it would assert a state the database never
-   * recorded, and dropping the attendance include would report every session as
-   * having no attendees. Neither is honest, so the feature fails CLOSED with a
-   * 503 that names the migration.
+   * schema answers 42703/42P01. Defaulting status or dropping attendance would
+   * assert state the database never recorded, so the feature fails CLOSED with
+   * a 503 that names the migration.
    */
   private appliedOnly<T>(run: () => Promise<T>): Promise<T> {
     return requireAppliedSchema(
@@ -52,9 +46,9 @@ export class ActivitiesSessionsService {
     );
   }
 
-  /** Session predicate for the caller's schools (operators only). */
+  /** FR-008 leaf predicate for the caller's schools (operators only). */
   private operatorSessionScope(tenantId: string, actorUserId: string) {
-    return sessionOrganizationWhere(
+    return sessionLeafWhere(
       this.prisma,
       tenantId,
       actorUserId,
@@ -79,14 +73,8 @@ export class ActivitiesSessionsService {
   }
 
   async createSession(input: SessionCreateInput, actorUserId: string) {
-    // Tenant guard: activity_id arrives from the URL path param and Prisma
-    // bypasses RLS, so the FK only needs the activity to exist in SOME tenant.
-    // Without this check a tenant-A caller could POST a session against a
-    // tenant-B activityId — the row would be stamped tenant_id=A but reference
-    // a foreign activity, corrupting data and later leaking tenant-B activity
-    // details through findSessions' include:{ extra_curricular_activities:true }
-    // join. Confirm the activity belongs to the caller's tenant AND school
-    // (404 on miss) before the create, mirroring the sibling enrollStudent FK guard.
+    // Tenant + school guard (Prisma bypasses RLS): the path activity must sit in
+    // the caller's tenant AND school, else 404, before any session is created.
     const activity = await this.prisma.extra_curricular_activities.findFirst({
       where: {
         id: input.activity_id,
@@ -98,13 +86,14 @@ export class ActivitiesSessionsService {
           ACTIVITIES_OPERATOR_ROLES,
         )),
       },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     if (!activity) throw new NotFoundException('Activity not found');
-
+    // FR-008: the session's leaf is its activity's school, never client input.
+    const organization_id = activity.organization_id;
     return this.appliedOnly(() =>
       this.prisma.activity_sessions.create({
-        data: toSessionCreateData(input),
+        data: { ...toSessionCreateData(input), organization_id },
       }),
     );
   }
@@ -161,7 +150,11 @@ export class ActivitiesSessionsService {
     const session = await this.operatorSession(id, tenantId, actorUserId);
     return this.appliedOnly(() =>
       this.prisma.activity_sessions.update({
-        where: { id, tenant_id: tenantId },
+        where: {
+          id,
+          tenant_id: tenantId,
+          organization_id: session.organization_id,
+        },
         data: sessionUpdateData(session, input),
       }),
     );
@@ -173,10 +166,14 @@ export class ActivitiesSessionsService {
     actorUserId: string,
     reason: string,
   ) {
-    await this.operatorSession(id, tenantId, actorUserId);
+    const { organization_id } = await this.operatorSession(
+      id,
+      tenantId,
+      actorUserId,
+    );
     return this.appliedOnly(() =>
       this.prisma.activity_sessions.update({
-        where: { id, tenant_id: tenantId },
+        where: { id, tenant_id: tenantId, organization_id },
         data: { status: 'cancelled', cancellation_reason: reason },
       }),
     );

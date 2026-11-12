@@ -1,10 +1,15 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import {
   assertActivityHasCapacity,
+  currentAcademicYearId,
+  failClosedOnUnscopedSlot,
+  findStudentActiveParticipations,
+  participationLeaf,
   reviveParticipation,
+  updateScopedParticipation,
 } from './activities-participation.helpers';
 import * as access from './activities-access';
 import {
@@ -36,62 +41,65 @@ export class ActivitiesParticipationService {
       access.ACTIVITIES_OPERATOR_ROLES,
     );
     const joinedDate = await startOfTenantLocalDay(this.prisma, data.tenantId);
-    return this.prisma.$transaction(
-      async (tx) => {
-        let academicYearId = data.academicYearId;
-        if (!academicYearId) {
-          const currentYear = await tx.academic_years.findFirst({
-            where: { tenant_id: data.tenantId, is_current: true },
-            select: { id: true },
-          });
-          if (!currentYear)
-            throw new BadRequestException(
-              'No current academic year found. Please specify academicYearId.',
-            );
-          academicYearId = currentYear.id;
-        }
-        const existing = await tx.activity_participation.findFirst({
-          where: {
-            student_id: data.studentId,
-            activity_id: data.activityId,
-            academic_year_id: academicYearId,
-            tenant_id: data.tenantId,
-          },
-        });
-        if (existing?.status === 'active')
-          throw new BadRequestException(
-            'Student already enrolled in this activity',
-          );
-        await assertActivityHasCapacity(
-          tx,
-          data.activityId,
-          data.tenantId,
-          activity.max_members,
-        );
-        if (existing) {
-          return tx.activity_participation.update({
-            where: { id: existing.id },
-            data: {
-              status: 'active',
-              role: data.role || 'member',
-              joined_date: joinedDate,
+    // FR-008: the leaf is the activity's own school, resolved and scope-checked above.
+    const leaf = {
+      tenantId: data.tenantId,
+      organizationId: activity.organization_id,
+    };
+    return this.prisma
+      .$transaction(
+        async (tx) => {
+          const academicYearId =
+            data.academicYearId ??
+            (await currentAcademicYearId(tx, data.tenantId));
+          const existing = await tx.activity_participation.findFirst({
+            where: {
+              student_id: data.studentId,
+              activity_id: data.activityId,
+              academic_year_id: academicYearId,
+              tenant_id: data.tenantId,
+              organization_id: leaf.organizationId,
             },
           });
-        }
-        return tx.activity_participation.create({
-          data: {
-            student_id: data.studentId,
-            activity_id: data.activityId,
-            academic_year_id: academicYearId,
-            role: data.role || 'member',
-            status: 'active',
-            joined_date: joinedDate,
-            tenant_id: data.tenantId,
-          },
-        });
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+          if (existing?.status === 'active')
+            throw new BadRequestException(
+              'Student already enrolled in this activity',
+            );
+          await assertActivityHasCapacity(
+            tx,
+            data.activityId,
+            leaf,
+            activity.max_members,
+          );
+          if (existing) {
+            return updateScopedParticipation(
+              tx,
+              existing.id,
+              data.activityId,
+              leaf,
+              {
+                status: 'active',
+                role: data.role || 'member',
+                joined_date: joinedDate,
+              },
+            );
+          }
+          return tx.activity_participation.create({
+            data: {
+              student_id: data.studentId,
+              activity_id: data.activityId,
+              academic_year_id: academicYearId,
+              role: data.role || 'member',
+              status: 'active',
+              joined_date: joinedDate,
+              tenant_id: data.tenantId,
+              organization_id: leaf.organizationId,
+            },
+          });
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      )
+      .catch(failClosedOnUnscopedSlot);
   }
   async unenrollStudent(
     participationId: string,
@@ -105,17 +113,16 @@ export class ActivitiesParticipationService {
       participationId,
       access.ACTIVITIES_OPERATOR_ROLES,
     );
-    return this.prisma.activity_participation.update({
-      where: {
-        id: participationId,
-        tenant_id: tenantId,
-        activity_id: participation.activity_id,
-      },
-      data: {
+    return updateScopedParticipation(
+      this.prisma,
+      participationId,
+      participation.activity_id,
+      participationLeaf(tenantId, participation),
+      {
         status: 'inactive',
         left_date: await startOfTenantLocalDay(this.prisma, tenantId),
       },
-    });
+    );
   }
   async updateParticipation(
     id: string,
@@ -130,23 +137,24 @@ export class ActivitiesParticipationService {
       id,
       access.ACTIVITIES_OPERATOR_ROLES,
     );
+    const leaf = participationLeaf(tenantId, participation);
     if (data.status === 'active' && participation.status !== 'active')
       return reviveParticipation(
         this.prisma,
         id,
-        tenantId,
+        leaf,
         participation.activity_id,
         data,
       );
-    return this.prisma.activity_participation.update({
-      where: {
-        id,
-        tenant_id: tenantId,
-        activity_id: participation.activity_id,
-      },
-      data: { ...data, updated_at: new Date() },
-    });
+    return updateScopedParticipation(
+      this.prisma,
+      id,
+      participation.activity_id,
+      leaf,
+      data,
+    );
   }
+
   async findParticipation(
     tenantId: string,
     filters: ParticipationListFilters | undefined,
@@ -172,11 +180,7 @@ export class ActivitiesParticipationService {
       access.ACTIVITIES_READ_ROLES,
     );
     const [participation, houseAssignment] = await Promise.all([
-      this.prisma.activity_participation.findMany({
-        where: { student_id: studentId, tenant_id: tenantId, status: 'active' },
-        include: { extra_curricular_activities: true },
-        take: 100,
-      }),
+      findStudentActiveParticipations(this.prisma, tenantId, studentId),
       this.prisma.student_house_assignments.findFirst({
         where: { student_id: studentId, tenant_id: tenantId },
         include: { houses: true },

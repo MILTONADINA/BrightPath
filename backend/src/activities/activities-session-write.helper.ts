@@ -15,6 +15,43 @@ import {
   PENDING_MIGRATION,
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+
+/**
+ * FR-008 legacy leaf predicate for activity_sessions (organization_id added by
+ * *_activity_legacy_leaf_scope.sql). The row's own organization_id must be one
+ * of the caller's leaves AND its parent activity must sit in the same leaves.
+ * A tenant-wide principal still requires a non-NULL organization_id: an
+ * unbackfilled or ambiguous row is treated as not found (fail closed, never a
+ * wildcard). The composite FK keeps the row's leaf equal to its activity's.
+ */
+export async function sessionLeafWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  actorUserId: string,
+  capabilityRoles: readonly string[],
+): Promise<Prisma.activity_sessionsWhereInput> {
+  const scope = await resolveActorCapabilityOrganizationScope(
+    prisma,
+    tenantId,
+    actorUserId,
+    capabilityRoles,
+  );
+  if (scope.tenantWide) {
+    return {
+      organization_id: { not: null },
+      extra_curricular_activities: { tenant_id: tenantId },
+    };
+  }
+  const leaves = { in: scope.organizationIds };
+  return {
+    organization_id: leaves,
+    extra_curricular_activities: {
+      tenant_id: tenantId,
+      organization_id: leaves,
+    },
+  };
+}
 
 type StoredTiming = {
   session_time: Date | null;
@@ -115,11 +152,19 @@ export async function persistSessionAttendance(
             select: {
               id: true,
               activity_id: true,
+              organization_id: true,
               session_date: true,
               status: true,
             },
           });
-          if (!session) throw new NotFoundException('Session not found');
+          // FR-008: a NULL-leaf row is not found, whatever schoolWhere allowed.
+          if (!session?.organization_id) {
+            throw new NotFoundException('Session not found');
+          }
+          const leaf = {
+            tenant_id: tenantId,
+            organization_id: session.organization_id,
+          };
           if (session.status === 'cancelled') {
             throw new ConflictException(
               'Attendance cannot be recorded for a cancelled session',
@@ -131,7 +176,7 @@ export async function persistSessionAttendance(
                 // prisma-scan-allow-unbounded: bounded by the DTO's 500-student
                 // attendee cap; every submitted student must be roster-validated.
                 where: {
-                  tenant_id: tenantId,
+                  ...leaf,
                   activity_id: session.activity_id,
                   student_id: { in: studentIds },
                   joined_date: { lte: session.session_date },
@@ -159,7 +204,7 @@ export async function persistSessionAttendance(
           const claimed = await tx.activity_sessions.updateMany({
             where: {
               id: sessionId,
-              tenant_id: tenantId,
+              ...leaf,
               status: { not: 'cancelled' },
             },
             data: {
@@ -190,7 +235,7 @@ export async function persistSessionAttendance(
           }
 
           return tx.activity_sessions.findFirstOrThrow({
-            where: { id: sessionId, tenant_id: tenantId },
+            where: { id: sessionId, ...leaf },
             include: {
               extra_curricular_activities: true,
               activity_session_attendance: { orderBy: { student_id: 'asc' } },

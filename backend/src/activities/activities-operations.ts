@@ -16,6 +16,10 @@ export const ACTIVITY_OPERATION_IDS = [
   'ACTIVITY_RECOGNITION_WITHDRAW',
   'ACTIVITY_MEDIA_PUBLISH',
   'ACTIVITY_MEDIA_WITHDRAW',
+  // Read operations (feature 03 API Requirements: GET events/participations/results).
+  'ACTIVITY_EVENT_LIST',
+  'ACTIVITY_PARTICIPATION_LIST',
+  'ACTIVITY_RESULT_LIST',
 ] as const;
 
 export type ActivityOperationId = (typeof ACTIVITY_OPERATION_IDS)[number];

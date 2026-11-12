@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ActivitiesController } from './activities.controller';
+import { ActivitiesListsController } from './activities-lists.controller';
+import { ActivitiesListsService } from './activities-lists.service';
 import { ActivitiesParticipationController } from './activities-participation.controller';
 import { ActivitiesSessionsController } from './activities-sessions.controller';
 import { ActivitiesHousesController } from './activities-houses.controller';
@@ -42,6 +44,8 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [
+    // Literal GET events/participations/results must register before GET :id.
+    ActivitiesListsController,
     ActivitiesController,
     ActivitiesParticipationController,
     ActivitiesSessionsController,
@@ -71,6 +75,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     ActivitiesResultCorrectionService,
     ActivitiesRecognitionService,
     ActivitiesMediaService,
+    ActivitiesListsService,
     ActivityOperationGuard,
     ActivityFactsReader,
     { provide: ACTIVITY_FACTS_PORT, useExisting: ActivityFactsReader },

@@ -446,12 +446,15 @@ describe('ExportController', () => {
         },
       ];
 
-      // Grades query: select().eq('tenant_id').is('deleted_at', null)[.eq(...)],
-      // awaited at the end.
+      // Grades query: select().eq(tenant + embed tenants).is('deleted_at', null)
+      // [.in(leaf)][.eq(...)].order().range(), awaited per page (FR-001).
       const gradesChain: any = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
+        in: jest.fn().mockReturnThis(),
+        order: jest.fn().mockReturnThis(),
+        range: jest.fn().mockReturnThis(),
       };
       gradesChain.then = (resolve: any) =>
         resolve({ data: gradesRaw, error: null });
@@ -467,7 +470,10 @@ describe('ExportController', () => {
         'pdf',
         '11111111-1111-4111-8111-111111111111',
         '22222222-2222-4222-8222-222222222222',
-        { user: { tenant_id: 'tenant-1' } } as any,
+        {
+          user: { tenant_id: 'tenant-1' },
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        } as any,
         mockRes,
       );
 
@@ -492,6 +498,9 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
+        in: jest.fn().mockReturnThis(),
+        order: jest.fn().mockReturnThis(),
+        range: jest.fn().mockReturnThis(),
       };
       gradesChain.then = (resolve: any) =>
         resolve({ data: null, error: { message: 'Grade query failed' } });
@@ -502,7 +511,10 @@ describe('ExportController', () => {
           'csv',
           '11111111-1111-4111-8111-111111111111',
           '22222222-2222-4222-8222-222222222222',
-          { user: { tenant_id: 'tenant-1' } } as any,
+          {
+            user: { tenant_id: 'tenant-1' },
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          } as any,
           mockRes,
         ),
       ).rejects.toThrow('Failed to export grades');

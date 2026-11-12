@@ -24,10 +24,10 @@ import {
 } from './cohort-export-mapping.helper';
 import {
   commitDisclosureAndGrant,
-  toRetrievalDto,
   loadRetrievalContext,
   toGrantView,
 } from './cohort-export-retrieval-context.helper';
+import { toDeliveredRetrievalDto } from './cohort-export-delivery.helper';
 import type {
   CohortExportRetrievalDto,
   CohortExportRetrievalRequestDto,
@@ -104,11 +104,13 @@ export class CohortExportRetrievalService {
       throw intentReused();
     }
     if (reuse === 'REUSE' && existing) {
-      return toRetrievalDto(
-        existing.id,
-        existing.expires_at,
-        existing.artifact_digest,
-      );
+      return toDeliveredRetrievalDto({
+        exportId: row.id,
+        purpose: dto.purpose,
+        retrievalId: existing.id,
+        expiresAt: existing.expires_at,
+        artifactDigest: existing.artifact_digest,
+      });
     }
     const retrievalId = randomUUID();
     try {
@@ -131,11 +133,14 @@ export class CohortExportRetrievalService {
         'The download could not be recorded, so it was not started',
       );
     }
-    return toRetrievalDto(
+    // FR-016: only the minimum notice and the purpose-bound capability are returned.
+    return toDeliveredRetrievalDto({
+      exportId: row.id,
+      purpose: dto.purpose,
       retrievalId,
-      decision.grant_expires_at,
-      decision.artifact_digest,
-    );
+      expiresAt: decision.grant_expires_at,
+      artifactDigest: decision.artifact_digest,
+    });
   }
 
   /** FR-012/FR-014 proxy read: full re-authorization before every chunk boundary. */

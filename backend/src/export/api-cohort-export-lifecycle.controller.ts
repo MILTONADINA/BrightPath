@@ -34,14 +34,18 @@ import {
   cohortExportActor,
   type CohortExportHttpRequest,
 } from './api-cohort-export-request.helper';
+import { refusePhysicalIssue } from './cohort-export-delivery.helper';
 import {
   CohortExportContentQueryDto,
   CohortExportIntentDto,
   CohortExportJobDto,
+  CohortExportPhysicalIssueDto,
+  CohortExportPhysicalIssueRequestDto,
 } from './dto/api-cohort-export.dto';
 
 /**
- * BPB-API-COHORT-EXPORT cancel, revoke and proxy read (FR-005, FR-012, FR-013, FR-014).
+ * BPB-API-COHORT-EXPORT cancel, revoke, proxy read and physical issue (FR-005,
+ * FR-012, FR-013, FR-014, FR-016).
  * Revoke stops future access only: the response and the runbook state that delivered
  * bytes cannot be recalled. The proxy re-authorizes before every chunk.
  */
@@ -90,6 +94,21 @@ export class ApiCohortExportLifecycleController {
     @Body() _intent: CohortExportIntentDto,
   ): Promise<CohortExportJobDto> {
     return this.lifecycle.revoke(cohortExportActor(req), id);
+  }
+
+  /** FR-016: deny-by-default; no V1 profile enables physical issue (open question). */
+  @Post(':id/physical-issues')
+  @HttpCode(200)
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiOperation({ summary: 'Record a physical issue with custody (disabled)' })
+  @ApiOkResponse({ type: CohortExportPhysicalIssueDto })
+  @ApiNotFoundResponse({ description: 'EXPORT.PURPOSE.DISABLED (not enabled)' })
+  physicalIssue(
+    @Request() req: CohortExportHttpRequest,
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Body() dto: CohortExportPhysicalIssueRequestDto,
+  ): CohortExportPhysicalIssueDto {
+    return refusePhysicalIssue(cohortExportActor(req), dto);
   }
 
   @Get(':id/content')

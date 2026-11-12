@@ -7,10 +7,12 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsISO8601,
   IsObject,
   IsOptional,
   IsString,
   IsUUID,
+  Length,
   Matches,
   Max,
   Min,
@@ -167,12 +169,68 @@ export class CohortExportListDto {
     string | null;
 }
 
+/**
+ * FR-016: the minimum notice a digital delivery may carry. It names no learner, no file
+ * name, no bytes and no storage path; only the export reference, its purpose and the
+ * explicitly accepted expiry of the purpose-bound capability.
+ */
+export class CohortExportDeliveryNoticeDto {
+  @ApiProperty({ format: 'uuid' }) export_id!: string;
+  @ApiProperty({ enum: COHORT_EXPORT_PURPOSE_KEYS })
+  purpose!: CohortExportPurpose;
+  @ApiProperty({ description: 'Accepted capability expiry (ISO 8601)' })
+  capability_expires_at!: string;
+  @ApiProperty() expiry_statement!: string;
+  @ApiProperty() irreversibility_notice_key!: string;
+}
+
 export class CohortExportRetrievalDto {
   @ApiProperty({ format: 'uuid' }) retrieval_id!: string;
   @ApiProperty({ enum: ['PROXY'] }) grant_kind!: 'PROXY';
+  @ApiProperty({ enum: COHORT_EXPORT_PURPOSE_KEYS })
+  purpose!: CohortExportPurpose;
   @ApiProperty() expires_at!: string;
+  @ApiProperty({
+    enum: ['CHUNK'],
+    description: 'Proxy cutoff boundary; revocation stops at the next one',
+  })
+  cutoff_boundary!: 'CHUNK';
   @ApiProperty() artifact_digest!: string;
   @ApiProperty() chunk_bytes!: number;
   @ApiProperty() irreversibility_notice_key!: string;
   @ApiProperty() irreversibility_notice!: string;
+  @ApiProperty({ type: CohortExportDeliveryNoticeDto })
+  delivery_notice!: CohortExportDeliveryNoticeDto;
+}
+
+/**
+ * FR-016 physical issue request. The handing-over staff member is server-derived from
+ * the authenticated actor and never accepted from the client.
+ */
+export class CohortExportPhysicalIssueRequestDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({ format: 'uuid', description: 'Confirmed export recipient' })
+  @IsUUID()
+  recipient_id!: string;
+
+  @ApiProperty({ description: 'Hand-over time (ISO 8601)' })
+  @IsISO8601({ strict: true })
+  handed_over_at!: string;
+
+  @ApiProperty({ description: 'Custody receipt reference', maxLength: 128 })
+  @IsString()
+  @Length(1, 128)
+  @Matches(/^[A-Za-z0-9._\/-]+$/)
+  custody_receipt_ref!: string;
+}
+
+export class CohortExportPhysicalIssueDto {
+  @ApiProperty({ format: 'uuid' }) export_id!: string;
+  @ApiProperty({ format: 'uuid' }) recipient_id!: string;
+  @ApiProperty({ format: 'uuid' }) handed_over_by!: string;
+  @ApiProperty() handed_over_at!: string;
+  @ApiProperty() custody_receipt_ref!: string;
 }

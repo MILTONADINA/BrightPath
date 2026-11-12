@@ -10,19 +10,19 @@ import type {
 } from './cohort-export-ports';
 import { currentlyHoldsCapability } from './cohort-export-generation.helper';
 import { exportAuditRow } from './cohort-export-mapping.helper';
-import {
-  EXPORT_IRREVERSIBILITY_NOTICE,
-  EXPORT_IRREVERSIBILITY_NOTICE_KEY,
-  PROXY_CHUNK_BYTES,
-  type GrantView,
-  type RetrievalJobView,
-  type RetrievalRecipientView,
+import type {
+  GrantView,
+  RetrievalJobView,
+  RetrievalRecipientView,
 } from './cohort-export-retrieval.helper';
-import type { CohortExportRetrievalDto } from './dto/api-cohort-export.dto';
 import { cohortScopeWhere } from './cohort-totals.helper';
 
-/** Recipient rows read per retrieval decision (bounded by the request DTO cap of 10). */
-const RECIPIENT_READ_LIMIT = 50;
+/**
+ * FR-015: only the CALLER's own recipient binding is read (unique per tenant, export and
+ * recipient). Reading the whole recipient list would let a long list push the caller's
+ * row past a read cap and would load other recipients' identities for no reason.
+ */
+const RECIPIENT_READ_LIMIT = 1;
 
 export interface RetrievalContext {
   row: { id: string; organization_id: string } | null;
@@ -73,7 +73,7 @@ export async function loadRetrievalContext(
   };
   const [recipients, callerAuthorized, artifact] = await Promise.all([
     prisma.export_recipients.findMany({
-      where: { ...scope, export_id: row.id },
+      where: { ...scope, export_id: row.id, recipient_id: actor.actorId },
       select: { recipient_id: true, confirmed_at: true, revoked_at: true },
       take: RECIPIENT_READ_LIMIT,
     }),
@@ -201,20 +201,4 @@ export async function commitDisclosureAndGrant(
       data: retrievalAuditRow(i.actor, i.organizationId, i.exportId, i.purpose),
     });
   });
-}
-
-export function toRetrievalDto(
-  id: string,
-  expiresAt: Date,
-  digest: string,
-): CohortExportRetrievalDto {
-  return {
-    retrieval_id: id,
-    grant_kind: 'PROXY',
-    expires_at: expiresAt.toISOString(),
-    artifact_digest: digest,
-    chunk_bytes: PROXY_CHUNK_BYTES,
-    irreversibility_notice_key: EXPORT_IRREVERSIBILITY_NOTICE_KEY,
-    irreversibility_notice: EXPORT_IRREVERSIBILITY_NOTICE,
-  };
 }

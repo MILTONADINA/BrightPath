@@ -1556,112 +1556,24 @@ describe('SyncUpsertService', () => {
     }
   });
 
-  // ---- clinic visits (offline nurse log) ----
-  const clinicRaw = () => ({
-    id: U.id,
-    student_id: U.student,
-    complaint: 'headache',
-    visit_date: '2026-06-09',
-    status: 'observation',
-  });
+  // ---- FR-009: clinic_visits has no offline/sync write path ----
+  const roundRaw = () => ({ id: U.id, checkpoint: 'Gate A', status: 'clear' });
 
-  it('creates an offline clinic visit (server-derived tenant + attended_by)', async () => {
-    const res = await service.upsert(
-      'clinic_visits' as any,
-      clinicRaw(),
-      USER,
-      TENANT,
-      NURSE,
-    );
-    expect(res.created).toBe(true);
-    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({
+  it('FR-009 refuses an offline clinic-visit push for every role and writes nothing', async () => {
+    const raw = {
       id: U.id,
-      tenant_id: TENANT,
-      attended_by: USER,
       student_id: U.student,
       complaint: 'headache',
-    });
-  });
-
-  it('blocks a clinic visit whose student is not in the tenant', async () => {
-    prisma.students.findFirst.mockResolvedValue(null);
-    await expect(
-      service.upsert('clinic_visits' as any, clinicRaw(), USER, TENANT, NURSE),
-    ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+      visit_date: '2026-06-09',
+      status: 'observation',
+    };
+    for (const roles of [NURSE, ['admin'], ['principal']]) {
+      await expect(
+        service.upsert('clinic_visits' as any, raw, USER, TENANT, roles),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
     expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
   });
-
-  it('keeps an existing clinic visit unchanged on a create-shaped replay', async () => {
-    prisma.clinic_visits.findFirst.mockResolvedValue({
-      id: U.id,
-      updated_at: new Date('2026-05-01T00:00:00Z'),
-    });
-    const res = await service.upsert(
-      'clinic_visits' as any,
-      clinicRaw(),
-      USER,
-      TENANT,
-      NURSE,
-    );
-    expect(res.created).toBe(false);
-    expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
-    expect(prisma.clinic_visits.updateManyAndReturn).not.toHaveBeenCalled();
-  });
-
-  it('rejects a server-only field on a clinic visit (attended_by) — mass-assignment', async () => {
-    await expect(
-      service.upsert(
-        'clinic_visits' as any,
-        { ...clinicRaw(), attended_by: 'evil' },
-        USER,
-        TENANT,
-        NURSE,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('persists the on-device visit date/time (not the sync-time defaults)', async () => {
-    await service.upsert(
-      'clinic_visits' as any,
-      { ...clinicRaw(), visit_date: '2026-06-09', visit_time: '14:30' },
-      USER,
-      TENANT,
-      NURSE,
-    );
-    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
-    expect(data.visit_date).toEqual(new Date('2026-06-09T00:00:00Z'));
-    expect(data.visit_time).toEqual(new Date('1970-01-01T14:30:00Z'));
-  });
-
-  it('rejects an old-client create without a visit date instead of guessing UTC day', async () => {
-    const { visit_date: _omitted, ...oldClientPayload } = clinicRaw();
-    await expect(
-      service.upsert(
-        'clinic_visits' as any,
-        oldClientPayload,
-        USER,
-        TENANT,
-        NURSE,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
-  });
-
-  it('rejects a clinic status outside the DB check constraint (treated)', async () => {
-    await expect(
-      service.upsert(
-        'clinic_visits' as any,
-        { ...clinicRaw(), status: 'treated' },
-        USER,
-        TENANT,
-        NURSE,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  // ---- security rounds (offline patrol log) ----
-  const roundRaw = () => ({ id: U.id, checkpoint: 'Gate A', status: 'clear' });
 
   it('creates an offline security round (server-derived tenant + officer)', async () => {
     const res = await service.upsert(
@@ -1833,19 +1745,6 @@ describe('SyncUpsertService', () => {
     expect(tx.attendance_records.create).not.toHaveBeenCalled();
   });
 
-  it('rejects a clinic-visit upsert from a SECURITY officer (CLINIC_ROLES excludes security)', async () => {
-    await expect(
-      service.upsert(
-        'clinic_visits' as any,
-        clinicRaw(),
-        USER,
-        TENANT,
-        SECURITY,
-      ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
-  });
-
   it('rejects a security-round upsert from a TEACHER (POST /security-ops/rounds is security/admin/principal)', async () => {
     await expect(
       service.upsert('security_rounds' as any, roundRaw(), USER, TENANT, [
@@ -1862,18 +1761,6 @@ describe('SyncUpsertService', () => {
       ]),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.security_rounds.create).not.toHaveBeenCalled();
-  });
-
-  it('lets ADMIN push a clinic visit (CLINIC_ROLES includes admin)', async () => {
-    const res = await service.upsert(
-      'clinic_visits' as any,
-      clinicRaw(),
-      USER,
-      TENANT,
-      ['admin'],
-    );
-    expect(res.created).toBe(true);
-    expect(prisma.clinic_visits.create).toHaveBeenCalled();
   });
 
   // ---- security-round per-record ownership on UPDATE (MED) ----

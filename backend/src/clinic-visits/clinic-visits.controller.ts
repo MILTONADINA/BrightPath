@@ -2,35 +2,29 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 // prettier-ignore
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Request } from 'express';
 import { ClinicVisitsService } from './clinic-visits.service';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
-import {
-  ClinicVisitPageResponseDto,
-  ClinicVisitPaginationQueryDto,
-  ListClinicVisitsQueryDto,
-} from './dto/list-clinic-visits-query.dto';
+// prettier-ignore
+import { ClinicVisitPageResponseDto, ClinicVisitPaginationQueryDto, ListClinicVisitsQueryDto } from './dto/list-clinic-visits-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
-import {
-  auditClinicRead,
-  clinicTenantOrThrow,
-} from './clinic-visits-controller.helper';
+// prettier-ignore
+import { auditClinicRead, CLINIC_ROLES, clinicScope, clinicTenantOrThrow, type ClinicRequest } from './clinic-visits-controller.helper';
 import { requireActorId } from '../common/require-actor-id';
-
-const CLINIC_ROLES = [UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL];
-type ClinicRequest = Request & RoleScopedRequest;
-
-function clinicScope(req: ClinicRequest) {
-  return req.organizationScope ?? { tenantWide: false, organizationIds: [] };
-}
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
+import { DeleteClinicVisitQueryDto } from './dto/delete-clinic-visit-query.dto';
+// prettier-ignore
+import { ClinicalEffectCardinality, ZERO_OR_ONE } from '../clinical-effects/clinical-effect.contract';
 
 @ApiTags('Clinic Visits')
 @ApiBearerAuth('supabase-jwt')
 @Controller('clinic-visits')
+// FR-009: legacy clinical routes stay denied until a release profile admits a
+// per-operation clinical record; no clinical operation is enabled today.
+@ReleaseOperationDisabled('clinic-visits')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClinicVisitsController {
   constructor(
@@ -40,6 +34,7 @@ export class ClinicVisitsController {
 
   @Post()
   @Roles(...CLINIC_ROLES)
+  @ClinicalEffectCardinality(ZERO_OR_ONE)
   @ApiOperation({ summary: 'Log a clinic visit' })
   @ApiResponse({ status: 201, description: 'Clinic visit created' })
   create(@Body() dto: CreateClinicVisitDto, @Req() req: ClinicRequest) {
@@ -117,6 +112,7 @@ export class ClinicVisitsController {
 
   @Patch(':id')
   @Roles(...CLINIC_ROLES)
+  @ClinicalEffectCardinality(ZERO_OR_ONE)
   @ApiOperation({ summary: 'Update a clinic visit' })
   @ApiParam({ name: 'id', description: 'Clinic visit UUID' })
   @ApiResponse({ status: 200, description: 'Clinic visit updated' })
@@ -131,16 +127,19 @@ export class ClinicVisitsController {
       id,
       dto,
       clinicScope(req),
+      requireActorId(req.user?.sub),
     );
   }
 
+  // prettier-ignore
   @Delete(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ClinicalEffectCardinality(ZERO_OR_ONE)
   @ApiOperation({ summary: 'Delete a clinic visit' })
   @ApiParam({ name: 'id', description: 'Clinic visit UUID' })
   @ApiResponse({ status: 200, description: 'Clinic visit deleted' })
   @ApiResponse({ status: 404, description: 'Not found' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: ClinicRequest) {
-    return this.service.remove(clinicTenantOrThrow(req), id, clinicScope(req));
+  remove(@Param('id', ParseUUIDPipe) id: string, @Query() query: DeleteClinicVisitQueryDto, @Req() req: ClinicRequest) {
+    return this.service.remove(clinicTenantOrThrow(req), id, query.intent_id, clinicScope(req), requireActorId(req.user?.sub));
   }
 }

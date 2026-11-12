@@ -1,11 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import {
-  assertNoConflict,
-  assertOwnedInTenant,
-  throwSyncConflict,
-} from './sync-upsert.helpers';
+import { assertNoConflict, throwSyncConflict } from './sync-upsert.helpers';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { SyncPushClinicVisitDto } from './dto/sync-push-clinic.dto';
 import { SyncUpsertResult } from './sync-upsert.runners';
 import { atTimestampVersion } from '../common/timestamp-version';
@@ -103,19 +101,26 @@ export async function upsertClinicVisit(
   userId: string,
   tenantId: string,
 ): Promise<SyncUpsertResult> {
-  await assertOwnedInTenant(
-    prisma,
-    'students',
-    dto.student_id,
-    tenantId,
-    'Student',
-  );
+  // FR-010: the visit takes the learner's own school, read in the same query
+  // that proves the learner belongs to the caller's tenant.
+  const student = await prisma.students.findFirst({
+    where: { id: dto.student_id, tenant_id: tenantId, deleted_at: null },
+    select: { organization_id: true },
+  });
+  if (!student) {
+    throw new DomainException(
+      ErrorCode.SYNC_DEPENDENCY_MISSING,
+      'Student not found in your tenant',
+      { id: dto.student_id },
+    );
+  }
 
   // CREATE-ONLY payload. The `?? null` / `?? true` / `?? 'observation'`
   // fallbacks are correct HERE and only here: the row does not exist yet, so
   // coalescing an absent field destroys nothing. Deliberately NOT reused on the
   // UPDATE branch — see buildClinicUpdate.
   const createData = {
+    organization_id: student.organization_id,
     student_id: dto.student_id,
     complaint: dto.complaint,
     // The on-device capture time, NOT the sync time — a visit logged offline
@@ -162,7 +167,11 @@ export async function upsertClinicVisit(
     const updatedAt = new Date(
       Math.max(Date.now(), existing.updated_at.getTime() + 1),
     );
-    const data = { ...buildClinicUpdate(dto, userId), updated_at: updatedAt };
+    const data = {
+      ...buildClinicUpdate(dto, userId),
+      organization_id: student.organization_id,
+      updated_at: updatedAt,
+    };
     // Compare-and-swap the exact version checked above. PostgreSQL rechecks
     // this predicate after a concurrent row updater commits, so only one
     // writer based on version T can win. updateManyAndReturn also gives us

@@ -233,7 +233,7 @@ export async function runAuditIntegrityScope(
     result = platform.result;
     await deps.alerts.recordRun(null, 'SCHEDULED', platform.range, result);
   }
-  const isBroken = result.status === 'BROKEN';
+  const broken = result.status === 'BROKEN' ? result : null;
   return {
     chain_scope: target.chainScope,
     sealed,
@@ -241,8 +241,8 @@ export async function runAuditIntegrityScope(
     audit_checkpoint_age_seconds: cp.age,
     checkpoint_stale: cp.stale,
     result: result.status,
-    break_class: isBroken ? result.break_class : null,
-    break_sequence: isBroken ? result.sequence : null,
+    break_class: broken ? broken.break_class : null,
+    break_sequence: broken ? broken.sequence : null,
   };
 }
 

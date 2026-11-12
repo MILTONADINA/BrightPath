@@ -12,6 +12,10 @@ import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+import {
+  resolveApiReplayException,
+  withholdResendInstruction,
+} from '../api-replay/api-replay-exception.helper';
 
 /**
  * Global exception filter — formats all errors in standard API response format.
@@ -26,10 +30,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
   constructor(@Optional() private readonly sentryService?: SentryService) {}
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  catch(raw: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
+    // BPB-API-REPLAY FR-010: a declared replay route never answers a possible
+    // effect with a generic gateway failure or a resend instruction.
+    const exception = resolveApiReplayException(raw, request);
+    withholdResendInstruction(exception, response);
     // Never copy query parameters into logs, monitoring, or the client-facing
     // error envelope; signed URLs and recovery links may contain secrets.
     const requestPath = request.path || request.url.split('?')[0];
@@ -208,6 +216,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       500: 'INTERNAL_SERVER_ERROR',
       502: 'BAD_GATEWAY',
       503: 'SERVICE_UNAVAILABLE',
+      504: 'GATEWAY_TIMEOUT',
     };
     return codeMap[status] || 'UNKNOWN_ERROR';
   }

@@ -15,12 +15,13 @@ export type JourneyLateness = 'ON_TIME' | 'LATE' | 'WITHIN_EXTENSION' | 'REVIEW_
 export interface JourneyGraderAttempt {
   attemptId: string;
   attemptNo: number;
-  versionId: string;
+  /** Policy version row the attempt is bound to; null for a legacy assignment. */
+  versionId: string | null;
   versionNo: number | null;
   /** Exact decimal string of the attempt's assignment version maximum. */
   maxScore: string | null;
   outcome: string;
-  receiptAt: string;
+  receiptAt: string | null;
   lateness: JourneyLateness | null;
   files: { fileId: string; state: string }[];
   latestResultId: string | null;

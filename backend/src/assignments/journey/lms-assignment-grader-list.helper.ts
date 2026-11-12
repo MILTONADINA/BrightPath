@@ -10,7 +10,11 @@ import {
   journeyPageSize,
   resolveJourneyAssignment,
 } from '../lms-assignment-journey.helper';
-import { latestLatenessClassification } from './lms-assignment-attempt.helper';
+import {
+  GRADER_VISIBLE_ATTEMPT_STATES,
+  attemptFacts,
+  attemptMaxScore,
+} from './lms-assignment-attempt.helper';
 import {
   type JourneyFileState,
   LMS_JOURNEY_FILE_STATE_PORT,
@@ -21,9 +25,6 @@ import type {
   LmsAssignmentJourneyGraderAttemptPageDto,
   LmsAssignmentJourneyGraderAttemptQueryDto,
 } from '../dto/lms-assignment-journey.dto';
-
-/** Attachments per attempt are capped at 10 by the submit DTO. */
-const FILES_PER_ATTEMPT = 10;
 
 /**
  * FR-008 / US-64.3 list authority: exact grade capability AND a current staff assignment on
@@ -53,8 +54,9 @@ function displayName(row: { first_name: string; last_name: string; preferred_nam
 }
 
 /**
- * Grader attempt list (FR-008, US-64.3). Every query predicates tenant, school leaf (derived
- * from the assignment's class, never from the client) and the assignment or its attempts.
+ * Grader attempt list (FR-008, US-64.3) over feature 65's attempts (DC-1). Every query
+ * predicates tenant, school leaf (derived from the assignment's class, never from the client)
+ * and the assignment or its attempts. The version shown is the attempt's policy version.
  * Learners are projected to an opaque reference and a display name only.
  */
 @Injectable()
@@ -74,59 +76,57 @@ export class LmsAssignmentGraderList {
     await assertGraderListAuthority(this.prisma, scope, actorId);
     const where = { tenant_id: tenantId, organization_id: scope.organizationId };
     const take = journeyPageSize(query.limit);
-    const rows = await this.prisma.assignment_attempts.findMany({
-      where: { ...where, assignment_id: assignmentId, ...(query.cursor ? { id: { gt: query.cursor } } : {}) },
+    // A draft is learner-private; the grader sees attempts that were submitted at least once.
+    const rows = await this.prisma.lms_assignment_attempts.findMany({
+      where: {
+        ...where,
+        assignment_id: assignmentId,
+        state: { in: [...GRADER_VISIBLE_ATTEMPT_STATES] },
+        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
+      },
       orderBy: { id: 'asc' },
       take: take + 1,
-      select: { id: true, attempt_no: true, version_id: true, student_id: true, state: true, receipt_at: true },
+      select: { id: true, attempt_no: true, policy_version: true, student_id: true, state: true },
     });
     const page = rows.slice(0, take);
     if (!page.length) return { data: [], nextCursor: null };
 
     const studentIds = [...new Set(page.map((r) => r.student_id))];
-    const versionIds = [...new Set(page.map((r) => r.version_id))];
-    const [students, versions, fileRows] = await Promise.all([
+    const policyVersions = [...new Set(page.map((r) => r.policy_version))];
+    const [students, bounds, facts] = await Promise.all([
       this.prisma.students.findMany({
         where: { ...where, id: { in: studentIds } },
         select: { id: true, first_name: true, last_name: true, preferred_name: true, profile_id: true },
         take: studentIds.length,
       }),
-      this.prisma.assignment_versions.findMany({
-        where: { ...where, assignment_id: assignmentId, id: { in: versionIds } },
-        select: { id: true, version_no: true, max_score: true },
-        take: versionIds.length,
-      }),
-      this.prisma.assignment_attempt_files.findMany({
-        where: { ...where, attempt_id: { in: page.map((r) => r.id) } },
-        select: { attempt_id: true, file_id: true },
-        take: page.length * FILES_PER_ATTEMPT,
-      }),
+      Promise.all(policyVersions.map((v) => attemptMaxScore(this.prisma, scope, v))),
+      Promise.all(page.map((r) => attemptFacts(this.prisma, scope, r.id))),
     ]);
     const studentById = new Map(students.map((s) => [s.id, s]));
-    const versionById = new Map(versions.map((v) => [v.id, v]));
+    const boundByVersion = new Map(policyVersions.map((v, i) => [v, bounds[i]]));
+    const fileRows = page.flatMap((r, i) =>
+      facts[i].fileId ? [{ attempt_id: r.id, file_id: facts[i].fileId as string }] : [],
+    );
     const fileStates = await this.fileStates(scope, page, studentById, fileRows);
 
     const data: LmsAssignmentJourneyGraderAttemptDto[] = await Promise.all(
-      page.map(async (row) => {
-        const [lateness, latest] = await Promise.all([
-          latestLatenessClassification(this.prisma, scope, row.id),
-          this.prisma.assignment_results.findFirst({
-            where: { ...where, attempt_id: row.id },
-            orderBy: { result_version: 'desc' },
-            select: { id: true, result_version: true },
-          }),
-        ]);
+      page.map(async (row, i) => {
+        const latest = await this.prisma.assignment_results.findFirst({
+          where: { ...where, attempt_id: row.id },
+          orderBy: { result_version: 'desc' },
+          select: { id: true, result_version: true },
+        });
         const student = studentById.get(row.student_id);
-        const version = versionById.get(row.version_id);
+        const bound = boundByVersion.get(row.policy_version);
         return {
           attemptId: row.id,
           attemptNo: row.attempt_no,
-          versionId: row.version_id,
-          versionNo: version?.version_no ?? null,
-          maxScore: version ? version.max_score.toString() : null,
+          versionId: bound?.policyVersionId ?? null,
+          versionNo: row.policy_version,
+          maxScore: bound?.maxScore ? bound.maxScore.toString() : null,
           outcome: row.state,
-          receiptAt: row.receipt_at.toISOString(),
-          lateness: lateness as LmsAssignmentJourneyGraderAttemptDto['lateness'],
+          receiptAt: facts[i].receiptAt ? facts[i].receiptAt.toISOString() : null,
+          lateness: facts[i].lateness as LmsAssignmentJourneyGraderAttemptDto['lateness'],
           files: fileRows
             .filter((f) => f.attempt_id === row.id)
             .map((f) => ({ fileId: f.file_id, state: fileStates.get(f.file_id) ?? 'UNKNOWN' })),

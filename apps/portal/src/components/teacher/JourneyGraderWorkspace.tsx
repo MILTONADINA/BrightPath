@@ -3,7 +3,8 @@
  * US-64.4, FR-007). Lists the scoped, cursor-paginated journey attempts, records marks
  * through POST /assignments/submissions/:attemptId/results (SAVE / RETURN / PUBLISH with a
  * decimal-string score, via ResultEntryDialog), shows the result history, the lateness
- * facts with a typed review, and the extension grant. Staff never submit for learners and
+ * facts with a typed review. Extensions are feature 65 policy versions (PublishPanel's
+ * ExtensionRequestForm), not a per-learner grant here. Staff never submit for learners and
  * nothing here uploads files. Online-only (LB-18): offline shows an explicit state.
  */
 import { useState } from 'react';
@@ -18,7 +19,6 @@ import { GraderAttemptTable, learnerLabel } from '@/components/lms/assignment-jo
 import { ResultEntryDialog } from '@/components/lms/assignment-journey/ResultEntryDialog';
 import { ResultHistoryDrawer } from '@/components/lms/assignment-journey/ResultHistoryDrawer';
 import { LatenessFactsDrawer } from '@/components/lms/assignment-journey/lateness/LatenessFactsDrawer';
-import { ExtensionGrantDialog } from '@/components/lms/assignment-journey/lateness/ExtensionGrantDialog';
 import {
   JourneyEmptyState,
   JourneyErrorNotice,
@@ -29,16 +29,16 @@ import {
 interface JourneyGraderWorkspaceProps {
   /** A validated assignment id, or '' when none is selected yet. */
   assignmentId: string;
+  /** Kept for callers; school-local rendering happens inside the drawers. */
   timeZone?: string;
 }
 
-export function JourneyGraderWorkspace({ assignmentId, timeZone }: JourneyGraderWorkspaceProps) {
+export function JourneyGraderWorkspace({ assignmentId }: JourneyGraderWorkspaceProps) {
   const online = useOnlineStatus();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [entryFor, setEntryFor] = useState<JourneyGraderAttempt | null>(null);
   const [historyFor, setHistoryFor] = useState<JourneyGraderAttempt | null>(null);
   const [latenessFor, setLatenessFor] = useState<JourneyGraderAttempt | null>(null);
-  const [extendFor, setExtendFor] = useState<JourneyGraderAttempt | null>(null);
   const [pagedFor, setPagedFor] = useState(assignmentId);
   if (pagedFor !== assignmentId) { setPagedFor(assignmentId); setCursors([undefined]); }
 
@@ -73,7 +73,6 @@ export function JourneyGraderWorkspace({ assignmentId, timeZone }: JourneyGrader
               onMark={setEntryFor}
               onHistory={setHistoryFor}
               onLateness={setLatenessFor}
-              onExtend={setExtendFor}
             />
           )}
           {(cursors.length > 1 || nextCursor) && (
@@ -111,16 +110,6 @@ export function JourneyGraderWorkspace({ assignmentId, timeZone }: JourneyGrader
         learnerName={latenessFor ? learnerLabel(latenessFor) : undefined}
         onClose={() => setLatenessFor(null)}
       />
-      {extendFor && (
-        <ExtensionGrantDialog
-          open
-          assignmentId={assignmentId}
-          studentRef={extendFor.learner.studentRef}
-          learnerName={learnerLabel(extendFor)}
-          timeZone={timeZone}
-          onClose={() => setExtendFor(null)}
-        />
-      )}
     </>
   );
 }

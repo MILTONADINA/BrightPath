@@ -5,15 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertLegacySubmitPath } from './assignment-model-path-fence.guard';
+import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { SaveDraftDto } from './dto/save-draft.dto';
 import { assertStudentEnrolledInAssignmentClass } from './assignment-grade-authz';
 import { atTimestampVersion } from '../common/timestamp-version';
-import type { LmsAssignmentAttemptService } from './journey/lms-assignment-attempt.service';
-import type { LmsAssignmentJourneyLegacySubmitDto } from './journey/legacy/lms-assignment-legacy.dto';
-import {
-  type LegacySubmitOutcome,
-  submitThroughJourney,
-} from './journey/legacy/lms-assignment-legacy-submit.helper';
 
 /**
  * A GRADED submission is final — block any edit (submit or draft-save) that
@@ -104,9 +100,8 @@ async function persistStudentSubmission(
  * the student is enrolled in the assignment's class. tenant_id + the acting
  * student are derived from the JWT (tenantId from req.user.tenant_id; the
  * student row via profile_id === req.user.sub), NEVER from the client body. The
- * RLS-bypassing Prisma role makes these in-code checks mandatory. Used by the
- * draft path; the submit path delegates to the journey attempt service, which
- * applies the stricter tenant + school-leaf + current-enrolment scope.
+ * RLS-bypassing Prisma role makes these in-code checks mandatory. Shared by both
+ * the submit and draft write paths so they can never drift on who may write.
  */
 async function resolveStudentAndAssignment(
   prisma: PrismaService,
@@ -130,12 +125,16 @@ async function resolveStudentAndAssignment(
     select: {
       id: true,
       class_id: true,
+      due_date: true,
       is_published: true,
+      allow_late_submission: true,
+      anchor_kind: true,
     },
   });
   if (!assignment) {
     throw new NotFoundException('Assignment not found');
   }
+  assertLegacySubmitPath(assignment);
   if (!assignment.is_published) {
     throw new BadRequestException('This assignment is not open for submission');
   }
@@ -150,42 +149,70 @@ async function resolveStudentAndAssignment(
 }
 
 /**
- * Student-submit path for POST /assignments/:id/submit (Feature 64 legacy cutover).
+ * Student-submit write path for assignment_submissions, extracted from
+ * AssignmentSubmissionsService to keep that service under its line limit.
  *
- * It no longer writes assignment_submissions directly. It delegates to the one
- * LmsAssignmentAttemptService through submitThroughJourney (the same function the
- * POST /lms/assignments/:id/submit route uses), which creates a numbered,
- * version-bound attempt with intent_id + Idempotency-Key and one of the five
- * outcomes (FR-006), records the lateness fact beside it (FR-011) and dual-writes
- * the legacy row for read compatibility with file_urls always empty (FR-007).
- *
- * Late work is no longer refused when allow_late_submission is false: that refusal
- * was a penalty without an approved assessment policy (FR-012, LB-07-VALUES 'none').
- * The student is the verified principal (FR-013); the body never names a learner.
+ * The assignment must exist in-tenant and be published, and the student must be
+ * enrolled in its class (all enforced by resolveStudentAndAssignment). Late
+ * submissions are flagged 'late' vs 'submitted' against due_date and rejected
+ * once the window has passed unless the assignment allows late work. The write
+ * Creates on the natural key or compare-and-sets the sampled row, so a replay
+ * remains idempotent without allowing a concurrent grade to be overwritten.
  */
 export async function submitStudentAssignment(
   prisma: PrismaService,
-  attempts: Pick<LmsAssignmentAttemptService, 'submit'>,
   params: {
     assignmentId: string;
     tenantId: string;
-    dto: LmsAssignmentJourneyLegacySubmitDto;
+    dto: CreateSubmissionDto;
     userId?: string;
-    idempotencyHeader?: string;
   },
-): Promise<LegacySubmitOutcome> {
+) {
   const { assignmentId, tenantId, dto, userId } = params;
-  if (!userId) {
-    throw new ForbiddenException('No authenticated student');
-  }
-  return submitThroughJourney(prisma, attempts, {
+  const { studentId, assignment } = await resolveStudentAndAssignment(prisma, {
+    assignmentId,
     tenantId,
     userId,
+  });
+
+  const now = new Date();
+  const isLate = assignment.due_date != null && now > assignment.due_date;
+  if (isLate && !assignment.allow_late_submission) {
+    throw new BadRequestException('This assignment is past its due date');
+  }
+
+  // Grade-integrity lock: a graded row can't be edited; a returned row clears
+  // its stale grade as it goes back to submitted for re-grading.
+  const existing = await loadEditableSubmission(
+    prisma,
     assignmentId,
-    intentId: dto.intent_id,
-    text: dto.text_content ?? null,
-    notes: dto.submission_notes,
-    idempotencyHeader: params.idempotencyHeader,
+    studentId,
+  );
+  const clearGrade =
+    existing?.status === 'returned'
+      ? {
+          score: null,
+          letter_grade: null,
+          feedback: null,
+          graded_by: null,
+          graded_at: null,
+        }
+      : {};
+  const data = {
+    submission_text: dto.text_content ?? null,
+    // Grader-facing note the student types; persisted so listForAssignment shows it.
+    submission_notes: dto.submission_notes ?? null,
+    status: isLate ? 'late' : 'submitted',
+    submitted_at: now,
+    updated_at: now,
+    ...clearGrade,
+  };
+  return persistStudentSubmission(prisma, {
+    assignmentId,
+    studentId,
+    tenantId,
+    existing,
+    data,
   });
 }
 

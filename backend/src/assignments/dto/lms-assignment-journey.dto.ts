@@ -55,62 +55,6 @@ export class LmsAssignmentJourneyPublishDto {
   version!: number;
 }
 
-/** POST /assignments/:id/attempts (FR-005, FR-006, FR-007, FR-011). */
-export class LmsAssignmentJourneySubmitAttemptDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  intent_id!: string;
-
-  @ApiPropertyOptional({ maxLength: 20000 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20000)
-  text?: string;
-
-  @ApiPropertyOptional({ maxLength: 2048, description: 'https link to the work' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(2048)
-  @Matches(/^https:\/\/\S+$/)
-  linkUrl?: string;
-
-  @ApiPropertyOptional({ type: [String], format: 'uuid', maxItems: 10 })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(10)
-  @ArrayUnique()
-  @IsUUID('all', { each: true })
-  fileIds?: string[];
-
-  @ApiPropertyOptional({
-    description:
-      'Instant the client started the transfer; only routes late work to review, never makes it on time',
-  })
-  @IsOptional()
-  @IsDateString()
-  transferStartedAt?: string;
-}
-
-/** POST /assignments/:id/extensions (FR-011, FR-014, US-64.4). */
-export class LmsAssignmentJourneyExtensionDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  intent_id!: string;
-
-  @ApiProperty({ format: 'uuid', description: 'Opaque learner reference in this school' })
-  @IsUUID()
-  studentRef!: string;
-
-  @ApiProperty({ description: 'New due instant (ISO 8601 with offset)' })
-  @IsDateString()
-  dueInstant!: string;
-
-  @ApiProperty({ maxLength: 64 })
-  @IsString()
-  @Matches(/^[A-Z][A-Z0-9_]{1,63}$/)
-  reasonCode!: string;
-}
-
 export const LMS_JOURNEY_RESULT_ACTIONS = ['SAVE', 'RETURN', 'PUBLISH'] as const;
 export type LmsJourneyResultAction = (typeof LMS_JOURNEY_RESULT_ACTIONS)[number];
 
@@ -211,20 +155,25 @@ export class LmsAssignmentJourneyGraderAttemptDto {
   @ApiProperty({ minimum: 1 })
   attemptNo!: number;
 
-  @ApiProperty({ format: 'uuid', description: 'Assignment version the attempt answered' })
-  versionId!: string;
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Policy version row the attempt is bound to (null for a legacy assignment)',
+  })
+  versionId!: string | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Version number of that assignment version' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Policy version number the attempt is bound to' })
   versionNo!: number | null;
 
   @ApiProperty({ type: String, nullable: true, example: '20.00', description: 'Exact decimal maximum of that version' })
   maxScore!: string | null;
 
-  @ApiProperty({ enum: ['COMMITTED', 'REJECTED', 'PENDING', 'CONFLICTED', 'INDETERMINATE'] })
+  @ApiProperty({ enum: ['submitted', 'withdrawn', 'superseded', 'corrected'] })
   outcome!: string;
 
-  @ApiProperty({ description: 'Authoritative server receipt instant (ISO 8601)' })
-  receiptAt!: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Latest authoritative server receipt instant (ISO 8601)' })
+  receiptAt!: string | null;
 
   @ApiProperty({ enum: LMS_JOURNEY_LATENESS_CLASSIFICATIONS, nullable: true })
   lateness!: (typeof LMS_JOURNEY_LATENESS_CLASSIFICATIONS)[number] | null;

@@ -1,18 +1,17 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveDraftDto } from './dto/save-draft.dto';
+import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
 import {
   submitStudentAssignment,
   saveStudentAssignmentDraft,
 } from './assignment-submit.helper';
 import { listCompleteAssignmentSubmissions } from './assignment-submission-list.helper';
-import { LmsAssignmentAttemptService } from './journey/lms-assignment-attempt.service';
 import { LmsAssignmentResultService } from './journey/lms-assignment-result.service';
 import {
   LmsAssignmentJourneyLegacyGradeDto,
   LmsAssignmentJourneyLegacyReturnDto,
-  LmsAssignmentJourneyLegacySubmitDto,
 } from './journey/legacy/lms-assignment-legacy.dto';
 import {
   recordLegacyGrade,
@@ -20,34 +19,31 @@ import {
 } from './journey/legacy/lms-assignment-legacy-result.helper';
 
 /**
- * AssignmentSubmissionsService — legacy submission routes after the Feature 64 cutover.
- * Submit delegates to the one LmsAssignmentAttemptService (FR-006); grade and return create a
- * superseding result version through LmsAssignmentResultService (FR-009) and dual-write the
- * legacy columns. Reads stay on assignment_submissions until read cutover; ownership is
+ * AssignmentSubmissionsService — legacy submission routes. Submit keeps the legacy single-row
+ * write for legacy-anchored assignments only (feature 65 fence; the attempt contract is
+ * POST /lms/assignments/:id/submit). Grade and return create a superseding result version
+ * through LmsAssignmentResultService (FR-009) and dual-write the legacy columns. Reads stay on assignment_submissions until read cutover; ownership is
  * enforced in-code because the Prisma role bypasses RLS.
  */
 @Injectable()
 export class AssignmentSubmissionsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly attempts: LmsAssignmentAttemptService,
     private readonly results: LmsAssignmentResultService,
   ) {}
 
-  /** Student submits their own work: one version-bound attempt via the journey service. */
+  /** Student submits their own work on a legacy-anchored assignment. */
   async create(
     assignmentId: string,
     tenantId: string,
-    dto: LmsAssignmentJourneyLegacySubmitDto,
+    dto: CreateSubmissionDto,
     userId?: string,
-    idempotencyHeader?: string,
   ) {
-    return submitStudentAssignment(this.prisma, this.attempts, {
+    return submitStudentAssignment(this.prisma, {
       assignmentId,
       tenantId,
       dto,
       userId,
-      idempotencyHeader,
     });
   }
 

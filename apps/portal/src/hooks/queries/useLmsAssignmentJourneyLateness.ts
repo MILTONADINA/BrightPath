@@ -16,8 +16,6 @@ import { backendApi } from '@/lib/api/backendApi';
 import {
   JourneyOfflineError,
   journeyKeys,
-  type JourneyExtension,
-  type JourneyExtensionRequest,
   type JourneyLatenessFact,
   type JourneyLatenessReviewRequest,
   type JourneyOutcome,
@@ -25,7 +23,7 @@ import {
   type JourneyReviewOutcome,
 } from './useLmsAssignmentJourney';
 
-export type { JourneyExtension, JourneyExtensionRequest, JourneyLatenessFact, JourneyReviewOutcome };
+export type { JourneyLatenessFact, JourneyReviewOutcome };
 
 // TODO(feature-64): replace with the generated @brightpath/shared type after the backend
 // read route below is added and `swagger:export` regenerates backend/openapi.json. Mirrors
@@ -115,27 +113,6 @@ export function useLatenessReview(attemptId: string) {
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: latenessKeys.facts(attemptId) });
-      void queryClient.invalidateQueries({ queryKey: [...journeyKeys.all, 'attempts'] });
-    },
-  });
-}
-
-/**
- * POST /assignments/:id/extensions — grants an append-only extension/accommodation fact for
- * one learner (by opaque studentRef). Re-derivation of an already-recorded lateness fact is
- * the server's job; the original fact stays.
- */
-export function useExtensionGrant(assignmentId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    retry: false,
-    mutationFn: (input: JourneyExtensionRequest) =>
-      post<JourneyExtensionRequest, JourneyExtension>(
-        `/assignments/${encodeURIComponent(assignmentId)}/extensions`,
-        input,
-      ),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: latenessKeys.all });
       void queryClient.invalidateQueries({ queryKey: [...journeyKeys.all, 'attempts'] });
     },
   });

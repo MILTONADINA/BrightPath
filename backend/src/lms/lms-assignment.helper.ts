@@ -17,6 +17,13 @@ export interface LmsAssignmentView {
   late_penalty_percent: number | null;
   created_by: string;
   is_published: boolean;
+  /** Leaf school of the anchor; null for a legacy or tenant-wide offering row. */
+  organization_id: string | null;
+  anchor_kind: string;
+  assignment_version: number;
+  lifecycle_state: string;
+  policy_version: number | null;
+  submission_format: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -45,8 +52,13 @@ type AssignmentRow = Omit<
 >;
 type SubmissionRow = Prisma.assignment_submissionsGetPayload<object>;
 
-/** Map a raw lms_assignments row to the portal view. */
+/**
+ * Map a raw lms_assignments row to the portal view. An enabled-path row (anchor_kind other
+ * than 'legacy') never reports the mutable late/penalty/published columns: lateness and
+ * publication come from versioned records, so the view states the inert values.
+ */
 export function mapAssignment(a: AssignmentRow): LmsAssignmentView {
+  const legacy = (a.anchor_kind ?? 'legacy') === 'legacy';
   return {
     id: a.id,
     tenant_id: a.tenant_id,
@@ -59,11 +71,19 @@ export function mapAssignment(a: AssignmentRow): LmsAssignmentView {
     instructions: a.instructions,
     max_score: a.max_score == null ? 0 : Number(a.max_score),
     due_date: a.due_date ? a.due_date.toISOString() : null,
-    allow_late_submission: a.allow_late_submission ?? false,
+    allow_late_submission: legacy ? (a.allow_late_submission ?? false) : false,
     late_penalty_percent:
-      a.late_penalty_percent == null ? null : Number(a.late_penalty_percent),
+      legacy && a.late_penalty_percent != null
+        ? Number(a.late_penalty_percent)
+        : null,
     created_by: a.created_by,
-    is_published: a.is_published,
+    is_published: legacy ? a.is_published : a.lifecycle_state === 'published',
+    organization_id: a.organization_id ?? null,
+    anchor_kind: a.anchor_kind ?? 'legacy',
+    assignment_version: a.assignment_version ?? 1,
+    lifecycle_state: a.lifecycle_state ?? 'draft',
+    policy_version: a.policy_version ?? null,
+    submission_format: a.submission_format ?? null,
     created_at: a.created_at.toISOString(),
     updated_at: a.updated_at.toISOString(),
   };

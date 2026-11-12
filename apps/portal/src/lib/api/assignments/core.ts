@@ -92,7 +92,7 @@ export interface AssignmentPublicationReceipt {
 }
 export interface AssignmentAttemptReceipt {
   id: string; attemptId: string; attemptNo: number; state: string; submitted: boolean;
-  lateness: string | null; replayed: boolean;
+  lateness: string | null; receiptAt?: string | null; replayed: boolean;
 }
 export interface AssignmentResultReceipt {
   id: string; resultId: string; resultVersion: number; state: string; replayed: boolean;
@@ -131,7 +131,8 @@ function toDecimalScore(score: string | number): string {
   return text;
 }
 
-async function journeyWrite<T>(
+/** Exported for ./lms-submit-helper only. */
+export async function journeyWrite<T>(
   path: string,
   body: { intent_id: string } & Record<string, unknown>
 ): Promise<{ body: T; replayed: boolean }> {
@@ -223,26 +224,7 @@ export interface SubmissionFormData extends SubmissionPayload {
   assignment_id: string;
 }
 
-export async function submitAssignment(
-  assignmentId: string,
-  submissionData: SubmissionPayload
-): Promise<AssignmentAttemptReceipt> {
-  if (submissionData.submission_notes?.trim()) {
-    throw new AssignmentClientError('VALIDATION.FIELD_INVALID', 'Submission notes are not part of a submission.');
-  }
-  const fileIds = submissionData.fileIds ?? [];
-  const body = {
-    text: submissionData.text_content || undefined,
-    linkUrl: submissionData.linkUrl || undefined,
-    fileIds: fileIds.length > 0 ? fileIds : undefined,
-  };
-  const intent_id = submissionData.intent_id ?? journeyIntentFor(['attempt', assignmentId, body]);
-  const { body: res, replayed } = await journeyWrite<Omit<AssignmentAttemptReceipt, 'id' | 'replayed'>>(
-    `/assignments/${encodeURIComponent(assignmentId)}/attempts`,
-    { intent_id, ...body }
-  );
-  return { id: res.attemptId, ...res, replayed };
-}
+// submitAssignment (feature 65 learner submit) lives in ./lms-submit-helper.
 
 /**
  * US-64.3: record a versioned result through POST /assignments/submissions/:attemptId/results

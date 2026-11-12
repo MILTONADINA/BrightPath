@@ -1,24 +1,10 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ConflictException } from '@nestjs/common';
 import {
   saveStudentAssignmentDraft,
   submitStudentAssignment,
 } from './assignment-submit.helper';
 import { atTimestampVersion } from '../common/timestamp-version';
-import { LmsAssignmentAttemptService } from './journey/lms-assignment-attempt.service';
-import { DisabledJourneyFileStatePort } from './journey/lms-assignment-file-state.port';
-import {
-  ASSIGNMENT,
-  ATTEMPT,
-  INTENT,
-  LEARNER,
-  STUDENT,
-  TENANT as JOURNEY_TENANT,
-  asPrisma,
-  journeyPrismaMock,
-  withAssignment,
-  withEnrolledLearner,
-} from './journey/lms-assignment-journey.spec-helper';
+import { scenario0640 } from '../lms/lms-assignment-model-anchor-scenarios.spec-helper';
 
 const TENANT = 't-submit-helper';
 const ASG_ID = 'asg-submit-helper';
@@ -64,10 +50,8 @@ describe('assignment-submit.helper', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  // The compare-and-set write machinery now serves the draft path only; the submit path
-  // delegates to the one journey attempt service (Feature 64 FR-006).
   const submit = () =>
-    saveStudentAssignmentDraft(prisma, {
+    submitStudentAssignment(prisma, {
       assignmentId: ASG_ID,
       tenantId: TENANT,
       dto: { text_content: 'tagged answer' },
@@ -99,7 +83,7 @@ describe('assignment-submit.helper', () => {
           graded_at: null,
         },
         data: expect.objectContaining({
-          status: 'draft',
+          status: 'submitted',
           submission_text: 'tagged answer',
         }),
       });
@@ -238,179 +222,81 @@ describe('assignment-submit.helper', () => {
   });
 });
 
-/** Feature 64 legacy cutover: POST /assignments/:id/submit delegates to the attempt service. */
-describe('submitStudentAssignment (Feature 64 cutover)', () => {
-  const committed = {
-    replayed: false,
-    body: {
-      attemptId: ATTEMPT,
-      attemptNo: 1,
-      state: 'COMMITTED' as const,
-      submitted: true,
-      lateness: 'LATE',
-      receiptAt: '2026-11-02T08:00:00.000Z',
-    },
-  };
-
-  function legacyPrisma() {
-    const prisma = journeyPrismaMock() as ReturnType<typeof journeyPrismaMock> & {
-      assignment_submissions: Record<string, jest.Mock>;
+describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
+  it('FR-007 / FR-006: the legacy single-row submit path cannot overwrite a versioned attempt: a model assignment is not found there', async () => {
+    const prisma: any = {
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
+      lms_assignments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'a1',
+          class_id: 'c1',
+          due_date: null,
+          is_published: true,
+          allow_late_submission: false,
+          anchor_kind: 'class_subject',
+        }),
+      },
+      assignment_submissions: {
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        updateMany: jest.fn(),
+        upsert: jest.fn(),
+      },
+      student_enrollments: { findFirst: jest.fn() },
     };
-    withAssignment(prisma);
-    prisma.assignment_submissions = {
-      findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn().mockResolvedValue({ id: 'legacy-1' }),
-      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-    };
-    prisma.assignment_attempts.findFirst.mockResolvedValue({
-      student_id: STUDENT,
-      text_body: 'essay',
-      receipt_at: new Date('2026-11-02T08:00:00Z'),
-    });
-    prisma.assignment_lateness_facts.findFirst.mockResolvedValue({ classification: 'LATE' });
-    return prisma;
-  }
-
-  it('passes intent, text and Idempotency-Key to the one attempt service', async () => {
-    const prisma = legacyPrisma();
-    const attempts = { submit: jest.fn().mockResolvedValue(committed) };
-    await submitStudentAssignment(asPrisma(prisma), attempts, {
-      assignmentId: ASSIGNMENT,
-      tenantId: JOURNEY_TENANT,
-      dto: { intent_id: INTENT, text_content: 'essay', submission_notes: 'note' },
-      userId: LEARNER,
-      idempotencyHeader: 'idem-key-123',
-    });
-    expect(attempts.submit).toHaveBeenCalledWith(
-      JOURNEY_TENANT,
-      LEARNER,
-      ASSIGNMENT,
-      { intent_id: INTENT, text: 'essay' },
-      'idem-key-123',
-    );
-  });
-
-  it('accepts late work even when allow_late_submission is false and routes it to review', async () => {
-    const prisma = legacyPrisma();
-    const attempts = { submit: jest.fn().mockResolvedValue(committed) };
-    const out = await submitStudentAssignment(asPrisma(prisma), attempts, {
-      assignmentId: ASSIGNMENT,
-      tenantId: JOURNEY_TENANT,
-      dto: { intent_id: INTENT, text_content: 'essay' },
-      userId: LEARNER,
-    });
-    expect(out.body).toMatchObject({
-      state: 'COMMITTED',
-      lateness: 'LATE',
-      review: 'REVIEW_REQUIRED',
-      lateTreatment: 'none',
-    });
-  });
-
-  it('dual-writes the legacy row with file_urls always empty and the tenant/student predicates', async () => {
-    const prisma = legacyPrisma();
-    const attempts = { submit: jest.fn().mockResolvedValue(committed) };
-    await submitStudentAssignment(asPrisma(prisma), attempts, {
-      assignmentId: ASSIGNMENT,
-      tenantId: JOURNEY_TENANT,
-      dto: { intent_id: INTENT, text_content: 'essay', submission_notes: 'note' },
-      userId: LEARNER,
-    });
-    const attemptWhere = prisma.assignment_attempts.findFirst.mock.calls[0][0].where;
-    expect(attemptWhere).toMatchObject({ id: ATTEMPT, tenant_id: JOURNEY_TENANT, state: 'COMMITTED' });
-    expect(attemptWhere.organization_id).toBeDefined();
-    const data = prisma.assignment_submissions.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({
-      tenant_id: JOURNEY_TENANT,
-      assignment_id: ASSIGNMENT,
-      student_id: STUDENT,
-      file_urls: [],
-      status: 'late',
-      submission_notes: 'note',
-    });
-  });
-
-  it('never overwrites a graded legacy row on a replay', async () => {
-    const prisma = legacyPrisma();
-    prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 'legacy-1', status: 'graded' });
-    const attempts = { submit: jest.fn().mockResolvedValue({ ...committed, replayed: true }) };
-    const out = await submitStudentAssignment(asPrisma(prisma), attempts, {
-      assignmentId: ASSIGNMENT,
-      tenantId: JOURNEY_TENANT,
-      dto: { intent_id: INTENT, text_content: 'essay' },
-      userId: LEARNER,
-    });
-    expect(out.replayed).toBe(true);
+    await expect(
+      submitStudentAssignment(prisma, {
+        assignmentId: 'a1',
+        tenantId: 't1',
+        userId: 'u-student',
+        dto: { text_content: 'overwrite attempt' } as never,
+      }),
+    ).rejects.toMatchObject({ status: 404 });
     expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
     expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
-  });
-
-  it('refuses an unauthenticated caller before any attempt', async () => {
-    const attempts = { submit: jest.fn() };
-    await expect(
-      submitStudentAssignment(asPrisma(legacyPrisma()), attempts, {
-        assignmentId: ASSIGNMENT,
-        tenantId: JOURNEY_TENANT,
-        dto: { intent_id: INTENT },
-      }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(attempts.submit).not.toHaveBeenCalled();
+    expect(prisma.assignment_submissions.upsert).not.toHaveBeenCalled();
   });
 });
 
-describe('BP-BLUEPRINT-0654-001', () => {
-  it('BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted', async () => {
-    // Through the real attempt service: a lost commit answer is INDETERMINATE, the legacy
-    // row is never projected as submitted, and the body says submitted: false.
-    const prisma = journeyPrismaMock() as ReturnType<typeof journeyPrismaMock> & {
-      assignment_submissions: Record<string, jest.Mock>;
+describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0640-AC-001: Combine text, file and link under a single-format policy', async () => {
+    // The legacy single-row submit cannot take a composite for a versioned assignment: it is
+    // not found there and nothing is written.
+    const prisma: any = {
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
+      lms_assignments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'asg-1',
+          class_id: 'cl1',
+          due_date: null,
+          is_published: true,
+          allow_late_submission: false,
+          anchor_kind: 'class_subject',
+        }),
+      },
+      assignment_submissions: {
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        updateMany: jest.fn(),
+        upsert: jest.fn(),
+      },
+      student_enrollments: { findFirst: jest.fn() },
     };
-    withAssignment(prisma);
-    withEnrolledLearner(prisma);
-    prisma.tenants.findFirst.mockResolvedValue({ timezone: 'Africa/Nairobi' });
-    prisma.assignment_submissions = {
-      findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn(),
-      updateMany: jest.fn(),
-    };
-    prisma.$transaction.mockRejectedValue(
-      new Prisma.PrismaClientUnknownRequestError('lost', { clientVersion: 'x' }),
-    );
-    const attempts = new LmsAssignmentAttemptService(
-      asPrisma(prisma),
-      new DisabledJourneyFileStatePort(),
-    );
-    const out = await submitStudentAssignment(asPrisma(prisma), attempts, {
-      assignmentId: ASSIGNMENT,
-      tenantId: JOURNEY_TENANT,
-      dto: { intent_id: INTENT, text_content: 'essay' },
-      userId: LEARNER,
-    });
-    expect(out.body).toMatchObject({ state: 'INDETERMINATE', submitted: false });
+    await expect(
+      submitStudentAssignment(prisma, {
+        assignmentId: 'asg-1',
+        tenantId: 'tenant-1',
+        userId: 'u-student',
+        dto: {
+          text_content: 'essay',
+          file_urls: ['https://example.org/f.pdf'],
+        } as never,
+      }),
+    ).rejects.toMatchObject({ status: 404 });
     expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
     expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
-
-    // A legacy draft (work saved, nothing submitted) stays a draft: saving never submits.
-    const draftPrisma: any = {
-      students: { findFirst: jest.fn().mockResolvedValue({ id: STUDENT }) },
-      lms_assignments: {
-        findFirst: jest.fn().mockResolvedValue({ id: ASSIGNMENT, class_id: 'c', is_published: true }),
-      },
-      student_enrollments: { findFirst: jest.fn().mockResolvedValue({ id: 'e' }) },
-      assignment_submissions: {
-        findUnique: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 'd', status: 'draft' }),
-      },
-    };
-    const draft = await saveStudentAssignmentDraft(draftPrisma, {
-      assignmentId: ASSIGNMENT,
-      tenantId: JOURNEY_TENANT,
-      dto: { text_content: 'work in progress' },
-      userId: LEARNER,
-    });
-    expect(draft).toEqual({ id: 'd', status: 'draft' });
-    expect(draftPrisma.assignment_submissions.create.mock.calls[0][0].data).not.toHaveProperty(
-      'submitted_at',
-    );
+    // The versioned submit denies text + file + link, empty and wrong-type payloads before
+    // attempt commit and keeps the draft.
+    await scenario0640();
   });
 });

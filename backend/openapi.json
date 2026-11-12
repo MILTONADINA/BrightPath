@@ -95110,14 +95110,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SubmitAssignmentDto"
+                "$ref": "#/components/schemas/LmsAssignmentModelSubmitDto"
               }
             }
           }
         },
         "responses": {
-          "201": {
-            "description": "Submission saved"
+          "400": {
+            "description": "SUBMISSION_PAYLOAD_INVALID (draft kept)"
           },
           "401": {
             "description": "Unauthorized"
@@ -95128,6 +95128,9 @@
           "404": {
             "description": "Assignment or student not found"
           },
+          "409": {
+            "description": "SUBMISSION_ATTEMPTS_EXHAUSTED or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -95137,7 +95140,400 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Submit the caller's own work for an assignment",
+        "summary": "Submit the caller's own attempt; a replay returns the first receipt",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/assignments/{id}/attempts": {
+      "post": {
+        "operationId": "LmsSubmissionsController_createAttempt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsAssignmentModelAttemptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create or continue a draft attempt (the server allocates its identity)",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/assignments/{id}/attempts/{attemptId}/withdraw": {
+      "post": {
+        "operationId": "LmsSubmissionsController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "attemptId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsAssignmentModelWithdrawDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw a submitted attempt (a versioned transition with a reason)",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/assignments/{id}/publish": {
+      "post": {
+        "operationId": "LmsAssignmentModelController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsAssignmentModelPublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "ASSIGNMENT_VERSION_CONFLICT or ASSIGNMENT_CREATOR_STALE"
+          },
+          "422": {
+            "description": "ASSIGNMENT_POLICY_INVALID with the failing inputs"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft and bind its immutable policy version",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/assignments/{id}/extensions": {
+      "post": {
+        "operationId": "LmsAssignmentModelController_extend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsAssignmentModelExtensionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reasoned superseding extension or correction",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/assignments/{id}/attempts/{attemptId}/versions": {
+      "get": {
+        "operationId": "LmsAssignmentAuditController_versions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "attemptId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Audit read of the retained versions of an attempt",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/assignments/{id}/lateness": {
+      "get": {
+        "operationId": "LmsAssignmentAuditController_lateness",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Lateness facts (facts only; consequences are separate)",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/assignments/{id}/lateness/{factId}/consequence": {
+      "post": {
+        "operationId": "LmsAssignmentAuditController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "factId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsAssignmentModelConsequenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an authorized late-work consequence decision",
         "tags": [
           "LMS"
         ]
@@ -148551,7 +148947,9 @@
         "properties": {
           "course_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "deprecated": true,
+            "description": "Not an approved anchor: a value is refused with ASSIGNMENT_ANCHOR_INVALID."
           },
           "course_offering_id": {
             "type": "string",
@@ -148578,22 +148976,38 @@
           "max_score": {
             "type": "number",
             "minimum": 0,
-            "maximum": 9999.99
+            "maximum": 9999.99,
+            "description": "Must be greater than 0; a zero or negative maximum is refused."
+          },
+          "submission_format": {
+            "type": "string",
+            "enum": [
+              "text_entry",
+              "external_link",
+              "file_upload",
+              "online_quiz"
+            ]
           },
           "due_date": {
             "type": "string",
             "format": "date-time"
           },
           "allow_late_submission": {
-            "type": "boolean"
+            "type": "boolean",
+            "deprecated": true,
+            "description": "Legacy wire field. Never read or written on the enabled path; true is refused with ASSIGNMENT_MUTABLE_POLICY_FIELD_FORBIDDEN."
           },
           "late_penalty_percent": {
             "type": "number",
+            "deprecated": true,
+            "description": "Legacy wire field. A penalty exists only as an authorized consequence record; any value is refused.",
             "minimum": 0,
             "maximum": 100
           },
           "is_published": {
-            "type": "boolean"
+            "type": "boolean",
+            "deprecated": true,
+            "description": "Legacy wire field. Publication is POST /lms/assignments/:id/publish; true is refused."
           },
           "created_by": {
             "type": "string",
@@ -148610,7 +149024,9 @@
         "properties": {
           "course_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "deprecated": true,
+            "description": "Not an approved anchor: a value is refused with ASSIGNMENT_ANCHOR_INVALID."
           },
           "course_offering_id": {
             "type": "string",
@@ -148637,26 +149053,47 @@
           "max_score": {
             "type": "number",
             "minimum": 0,
-            "maximum": 9999.99
+            "maximum": 9999.99,
+            "description": "Must be greater than 0; a zero or negative maximum is refused."
+          },
+          "submission_format": {
+            "type": "string",
+            "enum": [
+              "text_entry",
+              "external_link",
+              "file_upload",
+              "online_quiz"
+            ]
           },
           "due_date": {
             "type": "string",
             "format": "date-time"
           },
           "allow_late_submission": {
-            "type": "boolean"
+            "type": "boolean",
+            "deprecated": true,
+            "description": "Legacy wire field. Never read or written on the enabled path; true is refused with ASSIGNMENT_MUTABLE_POLICY_FIELD_FORBIDDEN."
           },
           "late_penalty_percent": {
             "type": "number",
+            "deprecated": true,
+            "description": "Legacy wire field. A penalty exists only as an authorized consequence record; any value is refused.",
             "minimum": 0,
             "maximum": 100
           },
           "is_published": {
-            "type": "boolean"
+            "type": "boolean",
+            "deprecated": true,
+            "description": "Legacy wire field. Publication is POST /lms/assignments/:id/publish; true is refused."
           },
           "created_by": {
             "type": "string",
             "format": "uuid"
+          },
+          "base_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Compare-and-set against the draft assignment_version."
           }
         }
       },
@@ -148742,19 +149179,310 @@
           "material_type"
         ]
       },
-      "SubmitAssignmentDto": {
+      "LmsAssignmentModelSubmitDto": {
         "type": "object",
         "properties": {
-          "submission_text": {
-            "type": "string"
+          "text": {
+            "type": "object",
+            "description": "Plain text, no HTML."
           },
-          "file_urls": {
+          "link": {
+            "type": "object",
+            "description": "Absolute https URL, at most 2048 characters."
+          },
+          "file_id": {
+            "type": "object",
+            "description": "Opaque BrightPath file id, never a URL."
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A draft attempt to submit; omitted to open a new attempt."
+          },
+          "client_captured_at": {
+            "type": "object",
+            "description": "When the work was captured on the device. Retained beside, never instead of, the server receipt time."
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "LmsAssignmentModelAttemptDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "object",
+            "description": "Plain text, no HTML."
+          },
+          "link": {
+            "type": "object",
+            "description": "Absolute https URL, at most 2048 characters."
+          },
+          "file_id": {
+            "type": "object",
+            "description": "Opaque BrightPath file id, never a URL."
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "LmsAssignmentModelWithdrawDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
+        ]
+      },
+      "LmsAssignmentModelFilePolicyDto": {
+        "type": "object",
+        "properties": {
+          "allowed_categories": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "max_files": {
+            "type": "number"
+          },
+          "max_bytes": {
+            "type": "number"
+          },
+          "accessibility_text_required": {
+            "type": "boolean"
+          },
+          "transfer_mode": {
+            "type": "string",
+            "enum": [
+              "reserved_upload"
+            ]
           }
         }
+      },
+      "LmsAssignmentModelPublishDto": {
+        "type": "object",
+        "properties": {
+          "max_score": {
+            "type": "string",
+            "description": "Decimal string, never a JSON number."
+          },
+          "score_unit": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "score_precision": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "due_local": {
+            "type": "string",
+            "example": "2026-11-20T14:00"
+          },
+          "component_ref": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_weight": {
+            "type": "string"
+          },
+          "text_max_chars": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50000
+          },
+          "attempts_allowed": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "file_policy": {
+            "$ref": "#/components/schemas/LmsAssignmentModelFilePolicyDto"
+          },
+          "accommodation_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "extension_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "lateness_rule_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The school's rule, or the explicit value 'none' (LB-07)."
+          },
+          "correction_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "appeal_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The draft assignment_version."
+          },
+          "submission_format": {
+            "type": "string",
+            "enum": [
+              "text_entry",
+              "external_link",
+              "file_upload",
+              "online_quiz"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "base_version"
+        ]
+      },
+      "LmsAssignmentModelExtensionDto": {
+        "type": "object",
+        "properties": {
+          "max_score": {
+            "type": "string",
+            "description": "Decimal string, never a JSON number."
+          },
+          "score_unit": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "score_precision": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "due_local": {
+            "type": "string",
+            "example": "2026-11-20T14:00"
+          },
+          "component_ref": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_weight": {
+            "type": "string"
+          },
+          "text_max_chars": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50000
+          },
+          "attempts_allowed": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "file_policy": {
+            "$ref": "#/components/schemas/LmsAssignmentModelFilePolicyDto"
+          },
+          "accommodation_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "extension_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "lateness_rule_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The school's rule, or the explicit value 'none' (LB-07)."
+          },
+          "correction_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "appeal_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "extension",
+              "correction"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "base_version",
+          "kind",
+          "reason"
+        ]
+      },
+      "LmsAssignmentModelConsequenceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "none",
+              "deduction"
+            ]
+          },
+          "deduction_points": {
+            "type": "string",
+            "description": "Decimal string points; required for a deduction."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "decision",
+          "reason"
+        ]
       },
       "CreateDiscussionForumDto": {
         "type": "object",

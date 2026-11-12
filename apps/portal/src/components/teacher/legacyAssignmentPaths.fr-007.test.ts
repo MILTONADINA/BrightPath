@@ -17,7 +17,7 @@ import {
   submitAssignment,
   uploadAssignmentFile,
   uploadSubmissionFile,
-} from '@/lib/api/assignments/core';
+} from '@/lib/api/assignments';
 import { gradeAssignmentSubmission, submitAssignment as lmsSubmit } from '@/lib/api/lms/materials';
 import { journeyErrorCode } from '@/hooks/queries/useLmsAssignmentJourney';
 

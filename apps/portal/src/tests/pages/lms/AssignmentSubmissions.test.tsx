@@ -15,6 +15,10 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 const readState = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
 
+vi.mock('@/components/lms/assignment-model/LatenessFactsPanel', () => ({ LatenessFactsPanel: () => <div data-testid="lateness" /> }));
+
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
+
 vi.mock('@/hooks/queries/useLMS', () => ({
   useAssignmentSubmissions: () => ({ data: [], isLoading: false, error: readState.error, refetch: readState.refetch }),
   useGradeSubmission: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
@@ -96,10 +100,10 @@ describe('AssignmentSubmissions', () => {
   it('renders a retryable error instead of zero submission facts on outage', () => {
     readState.error = new Error('submissions unavailable');
     wrap(<AssignmentSubmissions />);
-    fireEvent.change(screen.getByPlaceholderText('Enter assignment ID to view submissions...'), { target: { value: 'assignment-1' } });
+    fireEvent.change(screen.getByLabelText('Assignment ID'), { target: { value: '11111111-1111-4111-8111-111111111111' } });
 
-    expect(screen.getByText('Failed to load submissions')).toBeTruthy();
-    expect(screen.queryByText('Total Submissions')).toBeNull();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.queryByText('No submissions yet.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(readState.refetch).toHaveBeenCalledTimes(1);
   });

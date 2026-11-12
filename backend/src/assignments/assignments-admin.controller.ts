@@ -28,7 +28,7 @@ import { ASSIGNMENT_MANAGER_ROLES } from './assignment-route-roles';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { LMS_JOURNEY_OPERATION } from './journey/lms-assignment-journey.operations';
-import { LmsLegacyCutoverRoute } from './journey/legacy/lms-assignment-legacy-route.decorator';
+import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './journey/lms-assignment-journey-admission.guard';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -85,10 +85,12 @@ export class AssignmentsAdminController {
 
   @Patch(':id/publish')
   @Roles(...ASSIGNMENT_MANAGER_ROLES)
-  @LmsLegacyCutoverRoute({
-    operation: LMS_JOURNEY_OPERATION.PUBLISH,
+  @UseGuards(LmsJourneyAdmissionGuard)
+  @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.PUBLISH)
+  @ApiOperation({
     summary: 'Publish an assignment (retired flag flip)',
-    replacement: 'POST /assignments/:id/publications',
+    deprecated: true,
+    description: 'Deprecated; use POST /assignments/:id/publications. Denied unless the release profile admits it.',
   })
   @ApiResponse({ status: 200, description: 'Never returned: the unversioned flag flip is retired' })
   @ApiResponse({ status: 403, description: 'LMS.ASSIGNMENT.LEGACY_PATH_DENIED' })

@@ -3,105 +3,25 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { LMS_JOURNEY_CAPABILITY } from '../../common/capabilities/lms-assignment-journey.capabilities';
-import { LMS_JOURNEY_OPERATION } from './lms-assignment-journey.operations';
 import {
   assertJourneyStaffAuthority,
-  assertSameIntent,
-  enrolledInClassWhere,
   isUniqueViolation,
-  journeyDigest,
   journeyNotFound,
-  resolveJourneyAssignment,
 } from '../lms-assignment-journey.helper';
 import { resolveScopedAttempt } from './lms-assignment-result.helper';
 import { resolveEffectiveAssessmentPolicy } from './lms-assignment-lateness.policy';
 import { journeyAuditInTx } from './lms-assignment-journey-audit.helper';
-import {
-  LmsAssignmentJourneyExtensionDto,
-  LmsAssignmentJourneyLatenessReviewDto,
-} from '../dto/lms-assignment-journey.dto';
+import { LmsAssignmentJourneyLatenessReviewDto } from '../dto/lms-assignment-journey.dto';
 
 /**
- * US-64.4 / FR-011 / FR-012 / FR-014: extension facts and typed lateness review. Both append
- * new versions; nothing here changes a mark or writes a penalty or misconduct label.
+ * US-64.4 / FR-012 / FR-014: typed lateness review over a feature 65 attempt. A review appends
+ * a new journey fact version; nothing here changes a mark or writes a penalty or misconduct
+ * label. Extensions are feature 65's superseding policy versions
+ * (POST /lms/assignments/:id/extensions); this service grants none.
  */
 @Injectable()
-export class LmsAssignmentExtensionService {
+export class LmsAssignmentLatenessReviewService {
   constructor(private readonly prisma: PrismaService) {}
-
-  async grant(tenantId: string, actorId: string, assignmentId: string, dto: LmsAssignmentJourneyExtensionDto) {
-    const scope = await resolveJourneyAssignment(this.prisma, tenantId, assignmentId);
-    await assertJourneyStaffAuthority(this.prisma, scope, actorId, LMS_JOURNEY_CAPABILITY.EXTEND);
-    const dueAt = new Date(dto.dueInstant);
-    const digest = journeyDigest({
-      op: LMS_JOURNEY_OPERATION.GRANT_EXTENSION,
-      tenantId,
-      organizationId: scope.organizationId,
-      assignmentId,
-      actorId,
-      studentRef: dto.studentRef,
-      dueAt,
-      reasonCode: dto.reasonCode,
-    });
-    const replay = await this.replayExtension(tenantId, dto.intent_id, digest);
-    if (replay) return replay;
-    const student = await this.prisma.students.findFirst({
-      where: { ...enrolledInClassWhere(scope), id: dto.studentRef },
-      select: { id: true },
-    });
-    if (!student) throw journeyNotFound();
-    const latest = await this.prisma.assignment_extensions.findFirst({
-      where: { tenant_id: tenantId, organization_id: scope.organizationId, assignment_id: assignmentId, student_id: student.id },
-      orderBy: { version_no: 'desc' },
-      select: { version_no: true },
-    });
-    const versionNo = (latest?.version_no ?? 0) + 1;
-    try {
-      const row = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.assignment_extensions.create({
-          data: {
-            tenant_id: tenantId,
-            organization_id: scope.organizationId,
-            assignment_id: assignmentId,
-            student_id: student.id,
-            due_at: dueAt,
-            reason_code: dto.reasonCode,
-            granted_by: actorId,
-            version_no: versionNo,
-            intent_id: dto.intent_id,
-            effect_digest: digest,
-          },
-          select: { id: true, version_no: true, due_at: true },
-        });
-        await journeyAuditInTx(tx, {
-          tenantId,
-          organizationId: scope.organizationId,
-          actorId,
-          action: 'LMS_ASSIGNMENT_GRANT_EXTENSION',
-          resourceType: 'assignment_extension',
-          resourceId: created.id,
-          changes: { version_no: created.version_no, reason_code: dto.reasonCode },
-        });
-        return created;
-      });
-      return { replayed: false, body: extensionBody(row) };
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-      const raced = await this.replayExtension(tenantId, dto.intent_id, digest);
-      if (raced) return raced;
-      throw new DomainException(ErrorCode.LMS_ASSIGNMENT_STALE_VERSION, 'A concurrent extension won; reload.');
-    }
-  }
-
-  private async replayExtension(tenantId: string, intentId: string, digest: string) {
-    const prior = await this.prisma.assignment_extensions.findFirst({
-      where: { tenant_id: tenantId, intent_id: intentId },
-      select: { id: true, version_no: true, due_at: true, effect_digest: true },
-    });
-    if (!prior) return null;
-    assertSameIntent(prior.effect_digest, digest);
-    return { replayed: true, body: extensionBody(prior) };
-  }
 
   /**
    * FR-012: a typed outcome appends a new fact version and keeps the original. APPLY_POLICY
@@ -163,10 +83,6 @@ export class LmsAssignmentExtensionService {
       throw new DomainException(ErrorCode.LMS_ASSIGNMENT_REVIEW_NOT_OPEN, 'A concurrent review won; reload.');
     }
   }
-}
-
-function extensionBody(row: { id: string; version_no: number; due_at: Date }) {
-  return { extensionId: row.id, version: row.version_no, dueAt: row.due_at.toISOString() };
 }
 
 function factBody(row: {

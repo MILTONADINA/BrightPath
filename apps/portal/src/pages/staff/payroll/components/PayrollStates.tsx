@@ -85,6 +85,9 @@ function messageFor(error: PayrollError, t: ReturnType<typeof usePayrollCopy>): 
     case 'indeterminate': return t('payroll.error.indeterminate');
     case 'below_committed': return t('payroll.corr.belowCommitted');
     case 'parent_pending': return t('payroll.corr.parentPending');
+    case 'evidence_required': return t('payroll.error.evidenceRequired');
+    case 'disclosure_missing': return t('payroll.error.disclosureMissing');
+    case 'provider_not_admitted': return t('payroll.error.providerNotAdmitted');
     default: return t('payroll.state.error');
   }
 }

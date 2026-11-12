@@ -2,8 +2,8 @@
  * Step bodies for the run workspace (feature 29). Each effectful step holds
  * one intent id for the user's action and reuses it on retry. Payment
  * initiation is a separately admitted provider operation (FR-015) and stays
- * behind its own off-by-default flag; reconciliation recording has no
- * evidence source in the portal, so it stays disabled.
+ * behind its own off-by-default flag; reconciliation recording cites provider
+ * evidence and stays behind its own off-by-default flag (VITE_FF_PAYROLL_RECONCILE).
  */
 import { useState } from 'react';
 import Alert from '@mui/material/Alert';
@@ -13,11 +13,12 @@ import Typography from '@mui/material/Typography';
 import { usePayrollCopy } from '../payrollCopy';
 import { keepsIntent, parsePayrollError, type PayrollError } from '../payrollErrors';
 import { calculatePayrollRun, initiatePayrollPayment } from '../payrollApi';
-import { isPayrollPaymentInitiateEnabled } from '../payrollGate';
+import { isPayrollPaymentInitiateEnabled, isPayrollReconcileEnabled } from '../payrollGate';
 import { usePayrollIntent, usePayrollPaymentSummary } from '../payrollHooks';
 import type { PayrollCalculationResponse, PayrollRunDetail } from '../payrollTypes';
 import { PayrollRefusal } from './PayrollInputErrors';
 import { PayrollPaymentBoard } from './PayrollPaymentBoard';
+import { PayrollReconcilePanel } from './PayrollReconcilePanel';
 import { PayrollDigest, PayrollErrorState, PayrollLoading } from './PayrollStates';
 
 export function FreezeStep({ run }: { run: PayrollRunDetail }) {
@@ -160,11 +161,24 @@ export function PayStep({ runId }: { runId: string }) {
   );
 }
 
+/**
+ * Reconcile (US-29.5, FR-017, FR-018). With the reconcile flag on, the panel
+ * records SETTLED/RETURNED only from cited provider evidence; off, the step
+ * keeps the unavailable notice and makes no reconciliation call. The payment
+ * status board is shown in both cases.
+ */
 export function ReconcileStep({ runId }: { runId: string }) {
   const t = usePayrollCopy();
+  const enabled = isPayrollReconcileEnabled();
   return (
     <Box data-testid="payroll-step-reconcile">
-      <Alert severity="info" sx={{ mb: 2 }}>{t('payroll.reconcile.unavailable')}</Alert>
+      {enabled ? (
+        <PayrollReconcilePanel runId={runId} />
+      ) : (
+        <Alert severity="info" sx={{ mb: 2 }} data-testid="payroll-reconcile-unavailable">
+          {t('payroll.reconcile.unavailable')}
+        </Alert>
+      )}
       <PaymentStatusSection runId={runId} />
     </Box>
   );

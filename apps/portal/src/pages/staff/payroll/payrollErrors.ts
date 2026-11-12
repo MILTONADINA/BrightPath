@@ -20,6 +20,9 @@ export type PayrollErrorKind =
   | 'below_committed'
   | 'parent_pending'
   | 'indeterminate'
+  | 'evidence_required'
+  | 'disclosure_missing'
+  | 'provider_not_admitted'
   | 'offline'
   | 'unknown';
 
@@ -45,6 +48,15 @@ export const PAYROLL_CODE_KINDS: Readonly<Record<string, PayrollErrorKind>> = {
   'payroll.correction_parent_pending': 'parent_pending',
   IDEMPOTENCY_OUTCOME_INDETERMINATE: 'indeterminate',
   IDEMPOTENCY_IN_PROGRESS: 'indeterminate',
+  // Reconciliation and aggregates (US-29.5, FR-017, FR-018, FR-028).
+  'payroll.provider_evidence_required': 'evidence_required',
+  'payroll.provider_evidence_unauthenticated': 'evidence_required',
+  'payroll.provider_evidence_wrong_environment': 'evidence_required',
+  'payroll.fact_scope_mismatch': 'evidence_required',
+  'payroll.instruction_unknown': 'not_found',
+  'payroll.provider_environment_not_admitted': 'provider_not_admitted',
+  'payroll.aggregate_denied': 'denied',
+  'payroll.disclosure_rule_missing': 'disclosure_missing',
 };
 
 export interface PayrollError {

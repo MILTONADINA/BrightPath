@@ -29,6 +29,16 @@ export const PAYROLL_PORTAL_FLAG = 'VITE_FF_PAYROLL_PORTAL';
 /** Payment initiation (Pay step). Separately admitted provider operation (FR-015). */
 export const PAYROLL_PAYMENT_INITIATE_FLAG = 'VITE_FF_PAYROLL_PAYMENT_INITIATE';
 
+/**
+ * Reconcile step (US-29.5, FR-017, FR-018): record SETTLED/RETURNED by citing
+ * provider evidence. Off by default; never on without the portal flag.
+ */
+export const PAYROLL_RECONCILE_FLAG = 'VITE_FF_PAYROLL_RECONCILE';
+
+export function isPayrollReconcileEnabled(env: PayrollFlagEnv = readEnv()): boolean {
+  return isPayrollPortalEnabled(env) && flagOn(PAYROLL_RECONCILE_FLAG, env);
+}
+
 export function isPayrollPortalEnabled(env: PayrollFlagEnv = readEnv()): boolean {
   return flagOn(PAYROLL_PORTAL_FLAG, env);
 }

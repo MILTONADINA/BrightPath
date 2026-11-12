@@ -180,6 +180,48 @@ export const PAYROLL_COPY = {
   'payroll.corr.belowCommitted': 'This correction would go below what is already committed to employees. It was not applied.',
   'payroll.corr.selfApproval': 'You prepared this correction, so you cannot approve it.',
   'payroll.corr.parentPending': 'An earlier correction is still waiting for approval.',
+  'payroll.error.evidenceRequired':
+    'No authenticated provider evidence matches this payment and outcome. Nothing was recorded. Check the evidence id.',
+  'payroll.error.disclosureMissing':
+    'Payroll totals cannot be shown: the approved disclosure threshold is not configured.',
+  'payroll.error.providerNotAdmitted': 'Reconciliation is not available: no payment provider environment is admitted.',
+  'payroll.reconcile.title': 'Reconcile payments',
+  'payroll.reconcile.intro':
+    'Record a payment as settled or returned only by citing authenticated bank or provider evidence. A timeout or a late status never means pay again.',
+  'payroll.reconcile.restricted':
+    'This restricted list stays available after staff exit or a profile disable, so payments already sent can still be reconciled.',
+  'payroll.reconcile.empty': 'No payments need reconciliation.',
+  'payroll.reconcile.col.employee': 'Employee',
+  'payroll.reconcile.col.amount': 'Unresolved amount',
+  'payroll.reconcile.col.state': 'State',
+  'payroll.reconcile.col.action': 'Record from evidence',
+  'payroll.reconcile.evidence': 'Provider evidence id',
+  'payroll.reconcile.evidenceHelp': 'The id of the authenticated bank or provider record for this payment.',
+  'payroll.reconcile.evidenceInvalid': 'Enter the evidence id: up to 128 characters, without "|".',
+  'payroll.reconcile.outcome': 'Outcome shown by the evidence',
+  'payroll.reconcile.outcome.SETTLED': 'Settled',
+  'payroll.reconcile.outcome.RETURNED': 'Returned',
+  'payroll.reconcile.submit': 'Record from evidence',
+  'payroll.reconcile.recorded': 'Recorded. Current state: {{state}}.',
+  'payroll.reconcile.replayed': 'This was already recorded. Current state: {{state}}.',
+  'payroll.reconcile.pending':
+    'We could not confirm whether this was recorded. Retry sends the same request, so it is never recorded twice. The fields stay locked until then.',
+  'payroll.reconcile.retry': 'Retry the same request',
+  'payroll.reconcile.reload': 'Reload payments',
+  'payroll.reconcile.unresolvedNote':
+    'Conflicting results stay unresolved and cannot be recorded here. Refer this payment to your payroll owner.',
+  'payroll.reconcile.totalsTitle': 'Unresolved amounts by currency',
+  'payroll.reconcile.srTotal': '{{currency}}: {{amount}} unresolved.',
+  'payroll.agg.title': 'Payroll totals',
+  'payroll.agg.perCurrency': 'Totals are shown per currency and never added across currencies.',
+  'payroll.agg.col.currency': 'Currency',
+  'payroll.agg.col.total': 'Net total',
+  'payroll.agg.employees': 'Employees counted: {{count}}',
+  'payroll.agg.empty': 'No totals for this run.',
+  'payroll.agg.suppressed': 'Suppressed',
+  'payroll.agg.suppressedDetail': 'Totals are hidden because the group is too small to protect individual pay.',
+  'payroll.agg.srSummary': 'Net payroll totals for {{count}} employees, per currency: {{totals}}.',
+  'payroll.agg.srSuppressed': 'Payroll totals suppressed: the group is too small to show.',
 } as const;
 
 export type PayrollCopyKey = keyof typeof PAYROLL_COPY;

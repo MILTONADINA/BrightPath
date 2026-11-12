@@ -1,7 +1,7 @@
 /**
  * Payroll run workspace (feature 29): keyboard stepper Freeze -> Calculate ->
  * Review -> Approve -> Export -> Pay -> Reconcile, the approval dialog,
- * documents, payment status board and corrections. Online-only and behind
+ * documents, payment status board, reconciliation, aggregate totals and corrections. Online-only and behind
  * the deny-by-default payroll gate. Every state is re-read from the backend;
  * nothing is cached past this screen and no write is queued.
  */
@@ -17,6 +17,7 @@ import { parsePayrollError } from './payrollErrors';
 import { usePayrollRun } from './payrollHooks';
 import type { PayrollApprovalResponse, PayrollCalculationResult } from './payrollTypes';
 import { PayrollGate } from './components/PayrollGate';
+import { PayrollAggregatePanel } from './components/PayrollAggregatePanel';
 import { PayrollApprovalDialog } from './components/PayrollApprovalDialog';
 import { PayrollCalculationReview } from './components/PayrollCalculationReview';
 import { PayrollCorrectionsPanel } from './components/PayrollCorrectionsPanel';
@@ -74,6 +75,8 @@ function WorkspaceContent({ runId }: { runId: string }) {
           />
         ) : null}
         {step === 'review' ? <PayrollCalculationReview result={result} /> : null}
+        {/* FR-028: purpose-scoped totals with small-cohort suppression; only once a calculation exists. */}
+        {step === 'review' && calculationDigest ? <PayrollAggregatePanel runId={run.runId} /> : null}
         {step === 'approve' ? (
           <ApproveStep
             run={run}

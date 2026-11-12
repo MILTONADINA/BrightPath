@@ -4,93 +4,63 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
-import '../../../core/auth/auth_service.dart';
-import '../../../core/offline/connectivity_monitor.dart';
-import '../../../core/offline/sync_enqueue.dart';
-import '../../../core/offline/sync_owner_capture.dart';
-import '../../../core/offline/sync_queue.dart';
+import '../../../core/offline/intent/intent_providers.dart';
+import '../../../core/offline/sync_owner_capture.dart'
+    show syncOwnerUnavailableMessage;
 import '../../../core/offline/sync_retry_policy.dart';
 import '../../../core/time/tenant_clock_provider.dart';
 import '../../../shared/utils/uuid_validation.dart';
-import 'clinic_visit_offline_enqueue.dart';
+import 'clinic_visit_intent_save.dart';
 
 // showClinicVisitSaveSnackBar lives in clinic_visit_save_feedback.dart
 // (file-size budget); re-exported so existing imports keep working.
+export 'clinic_visit_intent_save.dart'
+    show ClinicVisitDraft, ClinicVisitOccurrence, ClinicVisitSaveResult;
 export 'clinic_visit_save_feedback.dart' show showClinicVisitSaveSnackBar;
-
-/// Result of a clinic-visit save operation.
-class ClinicVisitSaveResult {
-  final bool success;
-  final bool savedOffline;
-  final String? errorMessage;
-
-  const ClinicVisitSaveResult({
-    required this.success,
-    this.savedOffline = false,
-    this.errorMessage,
-  });
-}
 
 /// Posts an arbitrary JSON body to a path on [ApiClient].
 typedef ApiPost = Future<void> Function(String path, Map<String, dynamic> body);
 
-/// Returns true when the device currently has network connectivity.
-typedef IsOnline = bool Function();
-
-/// Returns the active tenant id, or null if none.
-typedef TenantIdProvider = String? Function();
-
-/// Enqueues a single sync operation for later replay.
-typedef EnqueueSync = Future<void> Function(SyncOperation operation);
-
-/// Handles saving a clinic visit to the API or the offline sync queue.
-/// Mirrors [AttendanceSaveService]: collaborators are injected as plain
-/// function typedefs so the service is unit-testable without Riverpod.
+/// Saves a clinic visit (feature 57, FR-008, US-57.2).
+///
+/// Online, a create still goes through `POST /clinic-visits`. Every offline
+/// save, and a create whose request was lost to a connectivity drop, is
+/// retained as ONE typed `clinic_visits.upsert` intent with the SAME visit id
+/// as its `record_id`, so a server-committed but response-lost create dedupes
+/// instead of double-inserting a medical record. The retired generic
+/// `SyncOperation` table envelope is never queued.
 class ClinicVisitSaveService {
   static const _uuid = Uuid();
 
   final ApiPost _apiPost;
-  final IsOnline _isOnline;
-  final EnqueueSync _enqueueSync;
-  final TenantIdProvider _tenantIdProvider;
-  final UserIdProvider _userIdProvider;
+  final IntentSaveContext _intents;
   final DateTime Function() _now;
+  final String Function() _newVisitId;
 
-  /// Default constructor wires the service from a [WidgetRef]. Production call
-  /// sites use this; tests use [ClinicVisitSaveService.withDeps].
+  /// Production wiring from a [WidgetRef]; tests use [withDeps].
   ClinicVisitSaveService(WidgetRef ref)
       : _apiPost = _apiPostFromRef(ref),
-        _isOnline = (() => ref.read(isOnlineProvider)),
-        _enqueueSync = ref.read(enqueueSyncProvider),
-        _tenantIdProvider = (() => ref.read(authProvider).tenantId),
-        _userIdProvider = (() => ref.read(authProvider).user?.id),
-        _now = (() => ref.read(tenantClockProvider).now);
+        _intents = ref.read(intentSaveContextProvider),
+        _now = (() => ref.read(tenantClockProvider).now),
+        _newVisitId = _uuid.v4;
 
-  /// Test-only constructor with explicit dependencies.
   @visibleForTesting
   ClinicVisitSaveService.withDeps({
     required ApiPost apiPost,
-    required IsOnline isOnline,
-    required EnqueueSync enqueueSync,
-    required TenantIdProvider tenantIdProvider,
-    UserIdProvider? userIdProvider,
+    required IntentSaveContext intents,
     DateTime Function()? now,
+    String Function()? newVisitId,
   })  : _apiPost = apiPost,
-        _isOnline = isOnline,
-        _enqueueSync = enqueueSync,
-        _tenantIdProvider = tenantIdProvider,
-        _userIdProvider = userIdProvider ?? (() => null),
-        _now = now ?? DateTime.now;
+        _intents = intents,
+        _now = now ?? DateTime.now,
+        _newVisitId = newVisitId ?? _uuid.v4;
 
   static ApiPost _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
     return (path, body) async => api.post<dynamic>(path, data: body);
   }
 
-  /// Saves a clinic visit. R8-15: ONE client UUID is minted up front and reused
-  /// for BOTH the online POST `id` and the offline op, so a server-committed but
-  /// response-lost write re-queues the SAME id and dedupes (backend keys
-  /// idempotency on it) instead of double-inserting a medical record.
+  /// Saves a new clinic visit.
   Future<ClinicVisitSaveResult> save({
     required String studentId,
     required String complaint,
@@ -102,8 +72,7 @@ class ClinicVisitSaveService {
     String? status,
     DateTime Function()? now,
   }) async {
-    // Backend @IsUUID() rejects a non-UUID student_id — online with a 400,
-    // The picker binds a real UUID; this keeps any call site poison-op-safe.
+    // The backend refuses a non-UUID student_id; the picker binds a real one.
     if (!isUuid(studentId)) {
       return const ClinicVisitSaveResult(
         success: false,
@@ -118,70 +87,73 @@ class ClinicVisitSaveService {
         errorMessage: 'Temperature must use at most one decimal place.',
       );
     }
-    final visitId = _uuid.v4();
-    final occurrence = ClinicVisitOccurrence.from((now ?? _now)());
-    final body = <String, dynamic>{
-      'id': visitId,
-      'student_id': studentId,
-      'complaint': complaint,
-      'visit_date': occurrence.date,
-      'visit_time': occurrence.time,
-      if (diagnosis != null && diagnosis.isNotEmpty) 'diagnosis': diagnosis,
-      if (treatment != null && treatment.isNotEmpty) 'treatment': treatment,
-      if (temperature != null) 'temperature': temperature,
-      if (notes != null && notes.isNotEmpty) 'notes': notes,
-      if (returnToClass != null) 'return_to_class': returnToClass,
-      if (status != null) 'status': status,
-    };
-
-    final owner = captureSyncOwner(_tenantIdProvider, _userIdProvider);
-    if (owner == null) {
+    // Sample the partition BEFORE any await (shared devices change hands).
+    final partition = _intents.partition();
+    if (partition == null) {
       return const ClinicVisitSaveResult(
         success: false,
         errorMessage: syncOwnerUnavailableMessage,
       );
     }
+    final visitId = _newVisitId();
+    final draft = ClinicVisitDraft(
+      studentId: studentId,
+      complaint: complaint,
+      occurrence: ClinicVisitOccurrence.from((now ?? _now)()),
+      diagnosis: diagnosis,
+      treatment: treatment,
+      temperature: temperature,
+      notes: notes,
+      returnToClass: returnToClass,
+      status: status,
+    );
 
-    Future<ClinicVisitSaveResult> queueOffline(Object? cause) async {
-      try {
-        await enqueueClinicVisitOffline(
-          enqueue: _enqueueSync,
-          owner: owner,
-          occurrence: occurrence,
+    Future<ClinicVisitSaveResult> retain() => saveClinicVisitIntent(
+          intents: _intents,
+          partition: partition,
           visitId: visitId,
-          studentId: studentId,
-          complaint: complaint,
-          diagnosis: diagnosis,
-          treatment: treatment,
-          temperature: temperature,
-          notes: notes,
-          returnToClass: returnToClass,
-          status: status,
+          draft: draft,
+          // The device just failed to reach the server or is offline; the
+          // dispatcher sends the retained intent when connectivity returns.
+          sendWhenOnline: false,
         );
-        return const ClinicVisitSaveResult(success: true, savedOffline: true);
-      } catch (qe) {
-        // Queue-full StateError carries the actionable guidance — surface it.
-        return ClinicVisitSaveResult(
-          success: false,
-          errorMessage:
-              qe is StateError ? qe.message : (cause ?? qe).toString(),
-        );
-      }
-    }
 
-    if (!_isOnline()) return queueOffline(null);
+    if (!_intents.isOnline()) return retain();
     try {
-      await _apiPost('/clinic-visits', body);
+      await _apiPost('/clinic-visits', draft.toCreateBody(visitId));
       return const ClinicVisitSaveResult(success: true);
     } catch (e) {
-      // R9-22: ONLY a genuine connectivity drop falls to the offline queue.
-      // A server HTTP response (e.g. a validation 400) means the visit was
-      // REJECTED, not "saved offline" — queueing it would create a poison op
-      // that 400s forever. Surface the real error so the form can correct it.
+      // Only a genuine connectivity drop is retained. A server response
+      // (validation 400, 409) means the visit was REJECTED, not saved.
       if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
-        return queueOffline(e);
+        return retain();
       }
       return ClinicVisitSaveResult(success: false, errorMessage: e.toString());
     }
+  }
+
+  /// Retains a correction of an existing visit as a typed intent bound to
+  /// [baseUpdatedAt] (the server version the visit was loaded at). There is
+  /// no online correction endpoint in this flow, so it always travels the
+  /// typed intent path and is sent when online.
+  Future<ClinicVisitSaveResult> saveCorrection({
+    required String visitId,
+    required String baseUpdatedAt,
+    required ClinicVisitDraft draft,
+  }) async {
+    final partition = _intents.partition();
+    if (partition == null) {
+      return const ClinicVisitSaveResult(
+        success: false,
+        errorMessage: syncOwnerUnavailableMessage,
+      );
+    }
+    return saveClinicVisitIntent(
+      intents: _intents,
+      partition: partition,
+      visitId: visitId,
+      draft: draft,
+      baseVersion: baseUpdatedAt,
+    );
   }
 }

@@ -8183,7 +8183,16 @@ model documents {
   created_at          DateTime  @default(now()) @db.Timestamptz(6)
   updated_at          DateTime  @default(now()) @db.Timestamptz(6)
   deleted_at          DateTime? @db.Timestamptz(6)
+  /// Feature 79 FR-004 / feature 73 FileLifecycleState: reserved | quarantined | scanned_usable | rejected; NULL = not under the lifecycle (legacy or type-admitted, unscanned)
+  lifecycle_state     String?   @db.VarChar(20)
+  /// Type detected from the leading bytes, stored beside the client label (file_type)
+  detected_mime       String?   @db.VarChar(100)
+  /// Server-derived safe storage/display name
+  safe_name           String?   @db.VarChar(255)
+  /// SHA-256 hex of the exact admitted bytes
+  content_digest      String?   @db.VarChar(64)
 
+  @@index([tenant_id, lifecycle_state], map: "documents_tenant_lifecycle_quarantined_idx")
   @@schema("public")
 }
 

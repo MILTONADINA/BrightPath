@@ -16,7 +16,10 @@ import {
   recordDocumentAccess,
   type DocumentAccessLogDto,
 } from './document-access-log.helper';
-import { listVisibleDocuments } from './documents-list.helper';
+import {
+  listVisibleDocuments,
+  LIVE_USABLE_DOCUMENT,
+} from './documents-list.helper';
 import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import type { DocumentListResponseDto } from './dto/document-response.dto';
 import { atTimestampVersion } from '../common/timestamp-version';
@@ -52,7 +55,7 @@ export class DocumentsManagerService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
     const row = await this.prisma.documents.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: { id, tenant_id: tenantId, ...LIVE_USABLE_DOCUMENT },
       select: DOCUMENT_SELECT,
     });
     if (!row) return null;

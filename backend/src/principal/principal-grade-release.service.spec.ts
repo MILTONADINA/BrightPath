@@ -90,8 +90,8 @@ describe('PrincipalGradeReleaseService', () => {
       ]);
       const res = await service.termAssessments('u-1', 'term-1', schoolScope);
       expect(res).toEqual([
-        { id: 'a1', terms: { id: 't1', name: 'T1' } },
-        { id: 'a2', terms: null },
+        { id: 'a1', max_marks_exact: null, terms: { id: 't1', name: 'T1' } },
+        { id: 'a2', max_marks_exact: null, terms: null },
       ]);
       const arg = mockPrisma.assessments.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({

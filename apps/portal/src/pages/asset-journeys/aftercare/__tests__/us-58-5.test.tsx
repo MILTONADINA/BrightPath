@@ -45,11 +45,29 @@ const valuation = {
   completeness: { currencyMissingCount: 1 },
 };
 
+const custody = {
+  cohort: { organizationId: ORG, asOf: '2026-11-01T23:59:59.999Z', total: 2 },
+  completeness: { rowsWithMissingFields: 1, sourceVersion: 'assets.custody_version', locationSource: 'CURRENT_PROJECTION' },
+  data: [
+    {
+      id: 'd1000000-0000-4000-8000-000000000001', state: 'DISPOSED', location: 'Yard', custodyVersion: 5,
+      holderRef: null, holderSource: 'JOURNEY', missing: [],
+    },
+    {
+      id: 'm1000000-0000-4000-8000-000000000002', state: 'MISSING', location: null, custodyVersion: 3,
+      holderRef: { type: 'staff', id: 'aaaaaaaa-0000-4000-8000-000000000003' }, holderSource: 'PROJECTION',
+      missing: ['location'],
+    },
+  ],
+  meta: { limit: 50, hasMore: false, nextCursor: null },
+};
+
 function routeGets(overrides: Record<string, () => Promise<unknown>> = {}) {
   get.mockImplementation((path: string) => {
     if (overrides[path]) return overrides[path]();
     if (path === '/assets/reports/register') return Promise.resolve({ data: register });
     if (path === '/assets/reports/valuation') return Promise.resolve({ data: valuation });
+    if (path === '/assets/reports/custody') return Promise.resolve({ data: custody });
     return Promise.reject(new Error(`unexpected ${path}`));
   });
 }
@@ -126,5 +144,45 @@ describe('US-58.5 ReportsPanel', () => {
     routeGets({ '/assets/reports/register': () => Promise.reject(coded(403, 'AUTH.ROLE.INSUFFICIENT')) });
     renderWithQuery(<ReportsPanel />);
     expect(await screen.findByText(/access denied/i)).toBeInTheDocument();
+  });
+
+  it('custody report keeps disposed and missing assets with chips and shows holder references, never identity', async () => {
+    renderWithQuery(<ReportsPanel />);
+    const disposed = await screen.findByTestId('custody-row-d1000000-0000-4000-8000-000000000001');
+    expect(disposed).toHaveTextContent('Disposed — not available');
+    const missing = screen.getByTestId('custody-row-m1000000-0000-4000-8000-000000000002');
+    expect(missing).toHaveTextContent('Missing');
+    expect(missing).toHaveTextContent('Staff ref aaaaaaaa');
+    expect(missing).toHaveTextContent('Not recorded');
+    expect(screen.getByRole('status', { name: /custody completeness/i })).toHaveTextContent('assets.custody_version');
+    for (const [, config] of callsTo('/assets/reports/custody')) {
+      expect(config.params).not.toHaveProperty('fields');
+      expect(config.params.organizationId).toBe(ORG);
+      expect(config.params.limit).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it('an identity-field denial on the custody report shows access denied and no rows', async () => {
+    routeGets({
+      '/assets/reports/custody': () => Promise.reject(coded(403, 'ASSET.REPORT.IDENTITY_FIELD_DENIED')),
+    });
+    renderWithQuery(<ReportsPanel />);
+    expect(await screen.findByText(/access denied/i)).toBeInTheDocument();
+    expect(screen.queryByTestId(/custody-row-/)).not.toBeInTheDocument();
+  });
+
+  it('a custody report failure offers retry', async () => {
+    routeGets({ '/assets/reports/custody': () => Promise.reject(coded(500, 'INTERNAL.ERROR')) });
+    renderWithQuery(<ReportsPanel />);
+    const retry = await screen.findByRole('button', { name: /retry/i });
+    routeGets();
+    fireEvent.click(retry);
+    expect(await screen.findByTestId('custody-row-d1000000-0000-4000-8000-000000000001')).toBeInTheDocument();
+  });
+
+  it('shows the stock report as not available in this release and never calls it', async () => {
+    renderWithQuery(<ReportsPanel />);
+    expect(await screen.findByText(/stock report not available in this release/i)).toBeInTheDocument();
+    expect(callsTo('/assets/reports/stock')).toHaveLength(0);
   });
 });

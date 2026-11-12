@@ -13,6 +13,7 @@ export const AFTERCARE_DISABLED_CODES: readonly string[] = Object.freeze([
 export const AFTERCARE_DENIED_CODES: readonly string[] = Object.freeze([
   'AUTH.ROLE.INSUFFICIENT',
   'AUTH.FORBIDDEN',
+  'ASSET.REPORT.IDENTITY_FIELD_DENIED',
 ]);
 
 export type AftercareErrorKind = 'DISABLED' | 'DENIED' | 'DOMAIN' | 'NETWORK' | 'CONTRACT';
@@ -83,6 +84,8 @@ export function explainAftercareCode(code: string | null): string | null {
       return 'The asset is already disposed and is not available.';
     case 'ASSET.CLASS.INPUTS_MISSING':
       return 'The asset class is not activated: required operating inputs are missing.';
+    case 'ASSET.REPORT.DEPENDENCY_MISSING':
+      return 'This report needs the stock movement ledger, which is not part of this release.';
     case 'RESOURCE.NOT_FOUND':
       return 'The record was not found in this school.';
     default:

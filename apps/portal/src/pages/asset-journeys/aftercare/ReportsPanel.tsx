@@ -3,7 +3,9 @@
  * valuation for one school. The completeness banner names the rows with
  * missing source values and the source version; disposed and missing assets
  * stay in the cohort with state chips; currencies are never summed; a
- * missing valuation policy is shown as POLICY_MISSING. Online only.
+ * missing valuation policy is shown as POLICY_MISSING. The custody report
+ * shows holder references only; the stock report is not available in this
+ * release (Feature 59 ledger absent). Online only.
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -29,6 +31,7 @@ import {
   PanelSkeleton,
   isDenial,
 } from './AftercareStates';
+import { CustodyReportTable, StockReportUnavailable } from './CustodyReportTable';
 import { RegisterTable } from './RegisterTable';
 import { ReportFilters, type ReportFilterValues } from './ReportFilters';
 import { ValuationPartitions } from './ValuationPartitions';
@@ -152,6 +155,8 @@ export default function ReportsPanel(props: AftercareScopeProps) {
         ) : null}
       </Paper>
 
+      <CustodyReportTable query={query} />
+
       <Paper variant="outlined" sx={{ p: 2 }}>
         {valuation.isLoading ? (
           <PanelSkeleton label="Loading valuation" />
@@ -161,6 +166,8 @@ export default function ReportsPanel(props: AftercareScopeProps) {
           <ValuationPartitions report={valuation.data} />
         ) : null}
       </Paper>
+
+      <StockReportUnavailable />
     </Box>
   );
 }

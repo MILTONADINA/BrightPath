@@ -18,7 +18,7 @@ const LEAK =
 export const SECRET_INVENTORY: readonly SecretInventoryEntry[] = Object.freeze([
   {
     name: 'ENCRYPTION_KEY',
-    purpose: 'Root of legacy stored-field encryption and keyed digests (to be split per purpose, FR-005)',
+    purpose: 'HKDF root only (FR-005): each purpose derives its own key from it (field encryption, blind index, passkey digest, invitation token, invitation contact, onboarding OTP, grade-revival capability); no purpose uses the raw value outside the bounded legacy-digest window',
     environment: 'production',
     owner: OWNER,
     consumers: ['backend'],
@@ -32,7 +32,7 @@ export const SECRET_INVENTORY: readonly SecretInventoryEntry[] = Object.freeze([
   },
   {
     name: 'BFF_SESSION_KEYS',
-    purpose: 'Versioned BFF session custody keys (ADR-005)',
+    purpose: 'BFF session custody only (ADR-005): versioned handle and encryption keys, each distinct',
     environment: 'production',
     owner: OWNER,
     consumers: ['backend'],
@@ -46,7 +46,7 @@ export const SECRET_INVENTORY: readonly SecretInventoryEntry[] = Object.freeze([
   },
   {
     name: 'EVENT_FEED_CURSOR_SECRET',
-    purpose: 'Event-feed cursor MAC key (O-26-1), separate from provider JWT material',
+    purpose: 'Event-feed cursor key only (O-26-1); required, no fallback to provider JWT material',
     environment: 'production',
     owner: OWNER,
     consumers: ['backend'],
@@ -88,7 +88,7 @@ export const SECRET_INVENTORY: readonly SecretInventoryEntry[] = Object.freeze([
   },
   {
     name: 'SUPABASE_JWT_SECRET',
-    purpose: 'Legacy HS256 verification only during the dual-validation window (FR-009); never an application key root',
+    purpose: 'Legacy HS256 token verification only during the dual-validation window (FR-009); never an application encryption or signing key root',
     environment: 'production',
     owner: OWNER,
     consumers: ['backend'],
@@ -101,6 +101,23 @@ export const SECRET_INVENTORY: readonly SecretInventoryEntry[] = Object.freeze([
     rotation_limit_days: null,
   },
 ]);
+
+/**
+ * FR-005: purposes whose key is HKDF-derived from ENCRYPTION_KEY, each under a
+ * distinct label (see purpose-keys.helper.ts and field-envelope.helper.ts).
+ */
+export const ENCRYPTION_KEY_DERIVED_PURPOSES = Object.freeze([
+  'FIELD_ENCRYPTION',
+  'BLIND_INDEX',
+  'PASSKEY_DIGEST',
+  'INVITATION_TOKEN',
+  'INVITATION_CONTACT',
+  'ONBOARDING_OTP',
+  'GRADE_REVIVAL_CAPABILITY',
+]);
+
+/** Secrets that may never root an application encryption or signing key. */
+export const NEVER_APPLICATION_KEY_ROOT = Object.freeze(['SUPABASE_JWT_SECRET']);
 
 /** Secrets the validated configuration requires; each must be inventoried. */
 export const REQUIRED_SERVER_SECRETS = Object.freeze([

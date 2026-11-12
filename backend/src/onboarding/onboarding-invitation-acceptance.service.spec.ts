@@ -2,7 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { INVITATION_ACCEPT_FAILED } from './onboarding-invitation-acceptance-failure.helper';
-import { hashInvitationToken } from './invitation-token.helper';
+import {
+  hashInvitationToken,
+  invitationTokenDigestCandidates,
+} from './invitation-token.helper';
 
 /** Minimal Prisma `where` evaluator for the keys the acceptance claim uses. */
 function rowMatchesWhere(
@@ -122,7 +125,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
       expect(result).not.toHaveProperty('updated_at');
       expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
         where: {
-          invitation_token: hashInvitationToken('tok'),
+          invitation_token: { in: invitationTokenDigestCandidates('tok') },
           status: 'pending',
           expires_at: { gt: expect.any(Date) },
         },
@@ -182,7 +185,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
       expect(result).toEqual({ success: true });
       expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
         where: {
-          invitation_token: hashInvitationToken('tok'),
+          invitation_token: { in: invitationTokenDigestCandidates('tok') },
           status: 'pending',
         },
         omit: { school_id: true },

@@ -12,7 +12,7 @@ import { provisionInvitedPrincipal } from './onboarding-principal-invitation.hel
 import { writeAcceptedProfile } from './onboarding-invitation-profile.helper';
 import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptance-failure.helper';
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
-import { hashInvitationToken } from './invitation-token.helper';
+import { invitationTokenDigestCandidates } from './invitation-token.helper';
 import { assertInviterStillCanGrant } from './onboarding-invitation-inviter-ceiling.helper';
 
 export interface AuthenticatedUser {
@@ -38,7 +38,7 @@ export class OnboardingInvitationAcceptanceService {
     try {
       const invitation = await this.prisma.user_invitations_v2.findFirst({
         where: {
-          invitation_token: hashInvitationToken(token),
+          invitation_token: { in: invitationTokenDigestCandidates(token) },
           status: 'pending',
           expires_at: { gt: new Date() },
         },
@@ -57,9 +57,9 @@ export class OnboardingInvitationAcceptanceService {
   // would change the surfaced message contract (SG-29/BDB-12 reviewed).
   async acceptInvitation(user: AuthenticatedUser, dto: AcceptInvitationDto) {
     try {
-      const tokenHash = hashInvitationToken(dto.invitationToken);
+      const candidates = invitationTokenDigestCandidates(dto.invitationToken);
       const invitation = await this.prisma.user_invitations_v2.findFirst({
-        where: { invitation_token: tokenHash, status: 'pending' },
+        where: { invitation_token: { in: candidates }, status: 'pending' },
         omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
       });
       if (!invitation)
@@ -67,6 +67,9 @@ export class OnboardingInvitationAcceptanceService {
           success: false,
           error: 'Invitation not found or already accepted',
         };
+      // FR-005: the claim predicate uses the digest the row actually stores.
+      const tokenHash =
+        candidates.find((c) => c === invitation.invitation_token) ?? candidates[0];
       if (invitation.expires_at < new Date())
         return { success: false, error: 'Invitation has expired' };
 

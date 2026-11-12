@@ -1,59 +1,57 @@
 /**
  * Activities Dashboard (BPA-ACTIVITIES D4, features/feature-03-activities.md).
- * Staff-only, read-only register through the canonical backend API.
- * Publication of results, recognition and media is disabled in this release
- * (FR-007), so this page renders no publish, withdraw or media control.
+ * Staff-only, through the canonical backend API. Hosts the read-only register
+ * plus the schedule (US-03.3), participation roster (US-03.2), results
+ * (US-03.4) and recognition review (US-03.5) panels as tabs. The media
+ * publication review (US-03.6) is its own screen component,
+ * MediaPublicationReviewPanel, mounted per media object.
+ *
+ * INV-TRUTH-003 and spec line 205: every mutation control renders only when
+ * `enabledOperations` contains its operation. OPEN QUESTION: the spec names no
+ * client-readable source for the release profile's enabled set, so it defaults
+ * to empty (deny by default) and, while it is empty, this page renders no
+ * publish, withdraw, schedule, enrol or record control.
  */
-
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
-import Pagination from '@mui/material/Pagination';
-import Paper from '@mui/material/Paper';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import TextField from '@mui/material/TextField';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
-import { useQuery } from '@tanstack/react-query';
-import { backendApi } from '@/lib/api/backendApi';
+import {
+  NO_ENABLED_ACTIVITY_OPERATIONS,
+  type EnabledActivityOperations,
+} from './activitiesApi';
+import ActivityRegister, { type ActivitySummary } from './ActivityRegister';
+import EventSchedulePanel from './EventSchedulePanel';
+import ParticipationRosterPanel from './ParticipationRosterPanel';
+import RecognitionReviewPanel from './RecognitionReviewPanel';
+import ResultsPanel from './ResultsPanel';
+import type { ReviewFactsLoader } from './publicationReview';
 
-const PAGE_SIZE = 25;
+export { fetchActivityPage } from './ActivityRegister';
+export type { ActivityPage, ActivitySummary } from './ActivityRegister';
 
-export interface ActivitySummary {
-  id: string;
-  activity_name: string;
-  activity_type?: string | null;
-  status?: string | null;
-  location?: string | null;
+const TABS = ['Register', 'Schedule', 'Participation', 'Results', 'Recognition review'] as const;
+type TabName = (typeof TABS)[number];
+
+interface Props {
+  enabledOperations?: EnabledActivityOperations;
+  /** Result whose recognition is under review; none by default. */
+  reviewResultId?: string | null;
+  loadRecognitionFacts?: ReviewFactsLoader;
 }
 
-export interface ActivityPage {
-  data: ActivitySummary[];
-  meta: { total: number; page: number; limit: number; hasMore: boolean };
-}
-
-export async function fetchActivityPage(page: number, search: string): Promise<ActivityPage> {
-  const response = await backendApi.get<ActivityPage>('/activities', {
-    params: { page, limit: PAGE_SIZE, search: search || undefined },
-  });
-  return response.data;
-}
-
-export default function ActivitiesDashboard() {
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const query = useQuery({
-    queryKey: ['activities', 'register', page, search],
-    queryFn: () => fetchActivityPage(page, search),
-  });
-
-  const total = query.data?.meta.total ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+export default function ActivitiesDashboard({
+  enabledOperations = NO_ENABLED_ACTIVITY_OPERATIONS,
+  reviewResultId = null,
+  loadRecognitionFacts,
+}: Props) {
+  const baseId = useId();
+  const [tab, setTab] = useState<TabName>('Register');
+  const [activity, setActivity] = useState<ActivitySummary | null>(null);
+  const tabId = (name: TabName) => `${baseId}-tab-${TABS.indexOf(name)}`;
+  const panelId = (name: TabName) => `${baseId}-panel-${TABS.indexOf(name)}`;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 2 }}>
@@ -66,75 +64,60 @@ export default function ActivitiesDashboard() {
         stay private to the school.
       </Alert>
 
-      <TextField
-        label="Search activities"
-        size="small"
-        value={search}
-        onChange={(event) => {
-          setSearch(event.target.value);
-          setPage(1);
-        }}
-        sx={{ maxWidth: 360 }}
-      />
-
-      {query.isError ? (
-        <Alert
-          severity="error"
-          action={
-            <Button color="inherit" size="small" onClick={() => void query.refetch()}>
-              Retry
-            </Button>
-          }
-        >
-          Activities could not be loaded. Try again.
-        </Alert>
+      {activity ? (
+        <Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+          Showing schedule and roster for: {activity.activity_name}
+        </Typography>
       ) : null}
 
-      {query.isLoading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress size={32} />
-        </Box>
-      ) : null}
+      <Tabs
+        value={tab}
+        onChange={(_event, value: TabName) => setTab(value)}
+        aria-label="Activity sections"
+        variant="scrollable"
+        allowScrollButtonsMobile
+      >
+        {TABS.map((name) => (
+          <Tab key={name} value={name} label={name} id={tabId(name)} aria-controls={panelId(name)} />
+        ))}
+      </Tabs>
 
-      {query.data ? (
-        <Paper variant="outlined">
-          <Typography sx={{ px: 2, pt: 2 }} color="text.secondary">
-            {query.data.data.length} of {total} matching activities
-          </Typography>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell>Type</TableCell>
-                <TableCell>Location</TableCell>
-                <TableCell>Status</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {query.data.data.map((activity) => (
-                <TableRow key={activity.id}>
-                  <TableCell>{activity.activity_name}</TableCell>
-                  <TableCell>{activity.activity_type ?? 'Other'}</TableCell>
-                  <TableCell>{activity.location ?? '-'}</TableCell>
-                  <TableCell>{activity.status ?? 'active'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          {query.data.data.length === 0 ? (
-            <Typography sx={{ p: 3, textAlign: 'center' }} color="text.secondary">
-              No activities
-            </Typography>
-          ) : null}
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 2 }}>
-            <Pagination
-              count={pageCount}
-              page={page}
-              onChange={(_event, value) => setPage(value)}
+      <Box role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+        {tab === 'Register' ? (
+          <ActivityRegister
+            selectedId={activity?.id ?? null}
+            onSelect={(next) => {
+              setActivity(next);
+              setTab('Schedule');
+            }}
+          />
+        ) : null}
+        {tab === 'Schedule' ? (
+          <EventSchedulePanel activityId={activity?.id ?? null} enabledOperations={enabledOperations} />
+        ) : null}
+        {tab === 'Participation' ? (
+          <ParticipationRosterPanel
+            activityId={activity?.id ?? null}
+            enabledOperations={enabledOperations}
+          />
+        ) : null}
+        {tab === 'Results' ? <ResultsPanel enabledOperations={enabledOperations} /> : null}
+        {tab === 'Recognition review' ? (
+          reviewResultId ? (
+            <RecognitionReviewPanel
+              key={reviewResultId}
+              resultId={reviewResultId}
+              enabledOperations={enabledOperations}
+              loadReviewFacts={loadRecognitionFacts}
             />
-          </Box>
-        </Paper>
-      ) : null}
+          ) : (
+            <Alert severity="info">
+              No result is under recognition review. Results stay private unless a separate,
+              reviewed recognition is published.
+            </Alert>
+          )
+        ) : null}
+      </Box>
     </Box>
   );
 }

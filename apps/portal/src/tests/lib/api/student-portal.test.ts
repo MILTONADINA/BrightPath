@@ -399,8 +399,8 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result[0].type).toBe('announcement');
     expect(result[0].sent_at).toBe('2026-01-01T08:00:00Z');
     // No raw column names leak onward.
-    expect((result[0] as Record<string, unknown>).title).toBeUndefined();
-    expect((result[0] as Record<string, unknown>).content).toBeUndefined();
+    expect(Reflect.get(result[0], 'title')).toBeUndefined();
+    expect(Reflect.get(result[0], 'content')).toBeUndefined();
   });
 
   it('getAnnouncements leaves profiles null when the author join is missing', async () => {

@@ -11,3 +11,5 @@ export type {
   AttendanceStatus,
   AttendanceRecord,
 } from './core';
+export type { StudentAnnouncement } from './announcement-mapper';
+export type { StudentMessage } from './student-message-mapper';

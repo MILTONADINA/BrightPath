@@ -14,62 +14,30 @@ import {
   nextCueStateOnContest,
   nextCueStateOnReview,
 } from './lms-analytics-recognition.helper';
+import {
+  CueScope,
+  SUPPORT_CUE_PAGE_MAX,
+  SUPPORT_CUE_STORE,
+  SupportCueRow,
+  SupportCueStore,
+} from './support-cue-store.helper';
+import {
+  SupportCueReviewInput,
+  TERMINAL_FOR_OUTCOME,
+  isIntentRace,
+  replayReviewIntent,
+  toReviewWrite,
+} from './support-cue-review-intent.helper';
 
-export interface CueScope {
-  tenantId: string;
-  organizationId: string;
-}
-
-export interface SupportCueRow {
-  id: string;
-  studentId: string;
-  reasonCodes: string[];
-  sources: string[];
-  missingSources: string[];
-  limits: string;
-  state: SupportCueState;
-  reviewedBy: string | null;
-  reviewedAt: Date | null;
-  /** Set only for cues created by an idempotent generation request. */
-  intentId?: string | null;
-  sourceValueId?: string | null;
-}
-
-export const SUPPORT_CUE_PAGE_MAX = 100;
-
-/** The closed state each terminal review outcome produces (FR-005). */
-const TERMINAL_FOR_OUTCOME: Record<ReviewOutcome, SupportCueState | null> = {
-  CONFIRM: 'CONFIRMED_BY_HUMAN',
-  DISMISS: 'DISMISSED',
-  NEEDS_INFO: null,
-};
-
-/**
- * Persistence port for support cues. Every method predicates tenant and leaf.
- * `applyTransition` is a compare-and-set on the current state, so two reviews
- * of the same cue cannot both succeed (the losing request gets a conflict).
- */
-export interface SupportCueStore {
-  insertCue(scope: CueScope, row: SupportCueRow): Promise<void>;
-  findCue(scope: CueScope, cueId: string): Promise<SupportCueRow | null>;
-  isReviewerForLeaf(scope: CueScope, actorId: string): Promise<boolean>;
-  /** Keyset page of open cues (SUGGESTED or UNDER_REVIEW), ordered by id. */
-  findReviewQueue(
-    scope: CueScope,
-    cursor: string | null,
-    limit: number,
-  ): Promise<SupportCueRow[]>;
-  countOpen(scope: CueScope): Promise<number>;
-  applyTransition(
-    scope: CueScope,
-    cueId: string,
-    from: SupportCueState,
-    to: SupportCueState,
-    reviewerId: string | null,
-  ): Promise<boolean>;
-}
-
-export const SUPPORT_CUE_STORE = Symbol('SUPPORT_CUE_STORE');
+export {
+  SUPPORT_CUE_PAGE_MAX,
+  SUPPORT_CUE_STORE,
+} from './support-cue-store.helper';
+export type {
+  CueScope,
+  SupportCueRow,
+  SupportCueStore,
+} from './support-cue-store.helper';
 
 @Injectable()
 export class SupportCuesService {
@@ -105,20 +73,25 @@ export class SupportCuesService {
 
   /**
    * Human review outcome (FR-005). CONFIRM and DISMISS are terminal;
-   * NEEDS_INFO keeps the cue UNDER_REVIEW. When the compare-and-set loses,
-   * a replay by the same reviewer that reached the same state succeeds;
-   * anything else is a conflict and the caller reloads.
+   * NEEDS_INFO keeps the cue UNDER_REVIEW and its note records the request.
+   * A body intent replays the first result; a reused intent with another body
+   * is refused. Without an intent, a lost compare-and-set by the same reviewer
+   * that reached the same state succeeds; anything else is a conflict.
    */
   async reviewCue(
     scope: CueScope,
     actorId: string,
     cueId: string,
-    outcome: ReviewOutcome,
+    request: ReviewOutcome | SupportCueReviewInput,
     now: Date,
   ): Promise<{ state: SupportCueState; reviewedAt: Date }> {
+    const input = typeof request === 'string' ? null : request;
+    const outcome = input ? input.outcome : (request as ReviewOutcome);
     const allowed = await this.store.isReviewerForLeaf(scope, actorId);
     if (!allowed)
       throw new NotFoundException({ code: 'SUPPORT_CUE.NOT_FOUND' });
+    const prior = input ? await this.priorReview(scope, input.intentId) : null;
+    if (prior && input) return replayReviewIntent(prior, actorId, cueId, input);
     const cue = await this.store.findCue(scope, cueId);
     if (!cue) throw new NotFoundException({ code: 'SUPPORT_CUE.NOT_FOUND' });
     if (cue.state === 'CONFIRMED_BY_HUMAN' || cue.state === 'DISMISSED') {
@@ -131,13 +104,24 @@ export class SupportCuesService {
       throw new ConflictException({ code: 'SUPPORT_CUE.STATE_CONFLICT' });
     }
     const next = nextCueStateOnReview(cue.state, outcome, actorId);
-    const applied = await this.store.applyTransition(
-      scope,
-      cueId,
-      cue.state,
-      next,
-      actorId,
-    );
+    const write = input ? toReviewWrite(cueId, input) : undefined;
+    let applied: boolean;
+    try {
+      applied = await this.store.applyTransition(
+        scope,
+        cueId,
+        cue.state,
+        next,
+        actorId,
+        write,
+      );
+    } catch (error) {
+      const raced = input && isIntentRace(error)
+        ? await this.priorReview(scope, input.intentId)
+        : null;
+      if (!raced || !input) throw error;
+      return replayReviewIntent(raced, actorId, cueId, input);
+    }
     if (!applied) {
       const latest = await this.store.findCue(scope, cueId);
       if (latest && latest.state === next && latest.reviewedBy === actorId) {
@@ -146,6 +130,12 @@ export class SupportCuesService {
       throw new ConflictException({ code: 'SUPPORT_CUE.STATE_CONFLICT' });
     }
     return { state: next, reviewedAt: now };
+  }
+
+  private priorReview(scope: CueScope, intentId: string) {
+    return this.store.findReviewByIntent
+      ? this.store.findReviewByIntent(scope, intentId)
+      : Promise.resolve(null);
   }
 
   /** A contest of the underlying indicator reopens a confirmed cue (edge case). */

@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -32,6 +33,12 @@ import {
   ReviewSupportCueDto,
   SupportCueQueueQueryDto,
 } from './dto/support-cue.dto';
+import {
+  LmsAnalyticsSupportCueQueuePageDto,
+  LmsAnalyticsSupportCueReviewResultDto,
+} from './dto/support-cue-response.dto';
+import { normaliseReviewNote } from './support-cue-review-intent.helper';
+import { readSupportCueReviewQueue } from './support-cues-review-queue.helper';
 import { SupportCuesService } from './support-cues.service';
 
 /**
@@ -49,27 +56,28 @@ export class SupportCuesReviewController {
     private readonly prisma: PrismaService,
   ) {}
 
-  @Get('review-queue')
+  @Get()
   @RequiresCapability('analytics.support_cue.review')
-  @ApiOperation({ summary: 'Open support cues awaiting human review (<= 100)' })
-  @ApiResponse({ status: 200, description: 'Review queue page' })
+  @ApiOperation({ summary: 'Support cue review queue (spec path, <= 100)' })
+  @ApiOkResponse({ type: LmsAnalyticsSupportCueQueuePageDto })
   @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })
-  async reviewQueue(
+  listQueue(
     @Query() query: SupportCueQueueQueryDto,
     @Req() req: CapabilityScopedRequest,
   ) {
-    const context = capabilityAccessContext(req);
-    assertScopeCoversOrganization(
-      context.organizationScope,
-      query.organization_id,
-      'that school',
-    );
-    return this.cues.listReviewQueue(
-      { tenantId: context.tenantId, organizationId: query.organization_id },
-      req.user.sub,
-      query.cursor ?? null,
-      query.limit ?? 50,
-    );
+    return readSupportCueReviewQueue(this.cues, query, req);
+  }
+
+  @Get('review-queue')
+  @RequiresCapability('analytics.support_cue.review')
+  @ApiOperation({ summary: 'Open support cues awaiting human review (<= 100)' })
+  @ApiOkResponse({ type: LmsAnalyticsSupportCueQueuePageDto })
+  @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })
+  reviewQueue(
+    @Query() query: SupportCueQueueQueryDto,
+    @Req() req: CapabilityScopedRequest,
+  ) {
+    return readSupportCueReviewQueue(this.cues, query, req);
   }
 
   @Post(':cueId/review')
@@ -77,12 +85,16 @@ export class SupportCuesReviewController {
   @RequiresCapability('analytics.support_cue.review')
   @ApiOperation({ summary: 'Record a human review outcome for a support cue' })
   @ApiParam({ name: 'cueId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Review recorded' })
+  @ApiOkResponse({
+    type: LmsAnalyticsSupportCueReviewResultDto,
+    description: 'Review recorded, or the first result of a replayed intent',
+  })
   @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })
   @ApiResponse({ status: 404, description: 'Cue not found in scope' })
   @ApiResponse({
     status: 409,
-    description: 'Cue already closed by another review',
+    description:
+      'Cue already closed by another review, or intent_id reused with a different body',
   })
   async reviewCue(
     @Param('cueId', ParseUUIDPipe) cueId: string,
@@ -106,7 +118,11 @@ export class SupportCuesReviewController {
       { tenantId: context.tenantId, organizationId: cue.organization_id },
       req.user.sub,
       cueId,
-      dto.outcome,
+      {
+        intentId: dto.intent_id,
+        outcome: dto.outcome,
+        note: normaliseReviewNote(dto.note),
+      },
       new Date(),
     );
   }

@@ -8549,6 +8549,26 @@ model support_cues {
   @@schema("public")
 }
 
+/// FR-005: append-only human review of a support cue (intent_id, outcome, note). Mirrors migration 20261112062824.
+model support_cue_reviews {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  cue_id          String   @db.Uuid
+  intent_id       String   @db.Uuid
+  reviewer_id     String   @db.Uuid
+  outcome         String
+  note            String?
+  request_digest  String
+  from_state      String
+  to_state        String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "support_cue_reviews_intent_key")
+  @@index([tenant_id, organization_id, cue_id, created_at], map: "idx_support_cue_reviews_cue")
+  @@schema("public")
+}
+
 /// FR-001: named, versioned indicator definition. Mirrors migration 20261110085400.
 model participation_indicator_definitions {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

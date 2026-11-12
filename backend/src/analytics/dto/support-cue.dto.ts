@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import {
@@ -24,14 +25,40 @@ export class GenerateSupportCueDto {
   intent_id!: string;
 }
 
-/** Body for POST /analytics/support-cues/:cueId/review (FR-005). */
+/** Longest reviewer note stored with a review (matches the DB check). */
+export const SUPPORT_CUE_NOTE_MAX = 2000;
+
+/**
+ * Body for POST /analytics/support-cues/:cueId/review (FR-005, spec API table:
+ * `{ intent_id, outcome, note }`). The intent makes the review idempotent: a
+ * replay of the same body returns the first result, and the same intent with
+ * a different body is refused (IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST).
+ */
 export class ReviewSupportCueDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Idempotency key for this review',
+  })
+  @IsUUID('all')
+  intent_id!: string;
+
   @ApiProperty({ enum: REVIEW_OUTCOMES })
   @IsIn(REVIEW_OUTCOMES)
   outcome!: ReviewOutcome;
+
+  @ApiPropertyOptional({
+    maxLength: SUPPORT_CUE_NOTE_MAX,
+    nullable: true,
+    description:
+      'Reviewer note stored with the review. For NEEDS_INFO it records what information is requested.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(SUPPORT_CUE_NOTE_MAX)
+  note?: string;
 }
 
-/** Query for GET /analytics/support-cues/review-queue (FR-005, page <= 100). */
+/** Query for GET /analytics/support-cues and .../review-queue (FR-005, page <= 100). */
 export class SupportCueQueueQueryDto {
   @ApiProperty({
     format: 'uuid',

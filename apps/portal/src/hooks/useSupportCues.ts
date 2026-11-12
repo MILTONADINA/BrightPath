@@ -23,8 +23,17 @@ export function useSupportCueQueue() {
 export function useReviewSupportCue() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ cueId, outcome }: { cueId: string; outcome: SupportCueReviewOutcome }) =>
-      reviewSupportCue(cueId, outcome),
+    mutationFn: ({
+      cueId,
+      outcome,
+      intentId = crypto.randomUUID(),
+      note,
+    }: {
+      cueId: string;
+      outcome: SupportCueReviewOutcome;
+      intentId?: string;
+      note?: string;
+    }) => reviewSupportCue(cueId, outcome, intentId, note),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [QUEUE_KEY] }),
   });
 }

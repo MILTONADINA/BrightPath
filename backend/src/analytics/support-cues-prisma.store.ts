@@ -12,6 +12,10 @@ import {
   SupportCueGenerationStore,
 } from './support-cue-generation.service';
 import { CueScope, SupportCueRow } from './support-cues.service';
+import {
+  SupportCueReviewRecord,
+  SupportCueReviewWrite,
+} from './support-cue-review-intent.helper';
 
 const OPEN_STATES: SupportCueState[] = ['SUGGESTED', 'UNDER_REVIEW'];
 
@@ -169,10 +173,34 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
     });
   }
 
+  /** FR-005: the review recorded under a body intent (tenant + leaf scoped). */
+  async findReviewByIntent(
+    scope: CueScope,
+    intentId: string,
+  ): Promise<SupportCueReviewRecord | null> {
+    const row = await this.prisma.support_cue_reviews.findFirst({
+      where: { intent_id: intentId, ...this.leaf(scope) },
+    });
+    if (!row) return null;
+    return {
+      cueId: row.cue_id,
+      reviewerId: row.reviewer_id,
+      intentId: row.intent_id,
+      outcome: row.outcome as SupportCueReviewRecord['outcome'],
+      note: row.note,
+      requestDigest: row.request_digest,
+      toState: row.to_state as SupportCueState,
+      createdAt: row.created_at,
+    };
+  }
+
   /**
    * Compare-and-set on the current state. A human review (reviewerId set)
    * writes its `support_cue.reviewed` audit row in the same transaction as the
-   * state change; a lost compare-and-set writes no audit row.
+   * state change; a lost compare-and-set writes no audit row. With `review`
+   * (the body intent, outcome and note) the append-only review row is written
+   * in the same transaction too; a unique-intent race rolls everything back
+   * and surfaces as INTENT_ALREADY_RECORDED so the service can replay it.
    */
   async applyTransition(
     scope: CueScope,
@@ -180,32 +208,67 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
     from: SupportCueState,
     to: SupportCueState,
     reviewerId: string | null,
+    review?: SupportCueReviewWrite,
   ): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      const result = await tx.support_cues.updateMany({
-        where: { id: cueId, state: from, ...this.leaf(scope) },
-        data: {
-          state: to,
-          reviewed_by: reviewerId,
-          reviewed_at: reviewerId ? new Date() : undefined,
-        },
-      });
-      if (result.count !== 1) return false;
-      if (reviewerId) {
-        await tx.audit_logs.create({
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const result = await tx.support_cues.updateMany({
+          where: { id: cueId, state: from, ...this.leaf(scope) },
           data: {
-            tenant_id: scope.tenantId,
-            user_id: reviewerId,
-            school_id: scope.organizationId,
-            action: 'support_cue.reviewed',
-            resource_type: 'support_cue',
-            resource_id: cueId,
-            changes: { from, to },
-            status: 'success',
+            state: to,
+            reviewed_by: reviewerId,
+            reviewed_at: reviewerId ? new Date() : undefined,
           },
         });
+        if (result.count !== 1) return false;
+        if (reviewerId && review) {
+          await tx.support_cue_reviews.create({
+            data: {
+              ...this.leaf(scope),
+              cue_id: cueId,
+              intent_id: review.intentId,
+              reviewer_id: reviewerId,
+              outcome: review.outcome,
+              note: review.note,
+              request_digest: review.requestDigest,
+              from_state: from,
+              to_state: to,
+            },
+          });
+        }
+        if (reviewerId) {
+          await tx.audit_logs.create({
+            data: {
+              tenant_id: scope.tenantId,
+              user_id: reviewerId,
+              school_id: scope.organizationId,
+              action: 'support_cue.reviewed',
+              resource_type: 'support_cue',
+              resource_id: cueId,
+              changes: review
+                ? {
+                    from,
+                    to,
+                    outcome: review.outcome,
+                    intent_id: review.intentId,
+                    note: review.note,
+                  }
+                : { from, to },
+              status: 'success',
+            },
+          });
+        }
+        return true;
+      });
+    } catch (error) {
+      if (
+        review &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new Error('INTENT_ALREADY_RECORDED');
       }
-      return true;
-    });
+      throw error;
+    }
   }
 }

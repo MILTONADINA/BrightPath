@@ -28,15 +28,27 @@ export async function fetchSupportCueQueue(
   organizationId: string,
 ): Promise<SupportCueQueuePage> {
   const { data } = await backendApi.get<SupportCueQueuePage>(
-    '/analytics/support-cues/review-queue',
+    '/analytics/support-cues',
     { params: { organization_id: organizationId, limit: 50 } },
   );
   return data;
 }
 
+/**
+ * Records a human review (spec body `{ intent_id, outcome, note }`). The
+ * intent is created once per review attempt by the caller and sent as both the
+ * body intent and the Idempotency-Key, so a retried request replays the first
+ * result instead of reviewing twice.
+ */
 export async function reviewSupportCue(
   cueId: string,
   outcome: SupportCueReviewOutcome,
+  intentId: string,
+  note?: string,
 ): Promise<void> {
-  await backendApi.post(`/analytics/support-cues/${cueId}/review`, { outcome });
+  await backendApi.post(
+    `/analytics/support-cues/${cueId}/review`,
+    { intent_id: intentId, outcome, ...(note ? { note } : {}) },
+    { headers: { 'Idempotency-Key': intentId } },
+  );
 }

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AlumniController } from './alumni.controller';
 import { AlumniJobsCommunityController } from './alumni-jobs-community.controller';
+import { AlumniJobModerationController } from './alumni-job-moderation.controller';
 import { AlumniCommunicationsController } from './alumni-communications.controller';
 import { AlumniCommunityController } from './alumni-community.controller';
 import {
@@ -30,6 +31,9 @@ import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
     // etc. (the literal segment hits ParseUUIDPipe → 400 "uuid is expected").
     AlumniCollectionPagesController,
     // Feature 47: static /alumni/jobs, /alumni/community* paths before ':id'.
+    // The moderation reads (static 'moderation-queue') precede the jobs
+    // controller so its ':id' routes never capture that segment.
+    AlumniJobModerationController,
     AlumniJobsCommunityController,
     AlumniCommunicationsController,
     AlumniCommunityController,

@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -25,6 +26,8 @@ import {
   ATTACHMENT_MANAGE_ROLES,
 } from './tvet-attachment-access';
 import { CompleteAttachmentDto, GradeAttachmentDto } from './dto/tvet.dto';
+import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
+import { StartAttachmentDto } from './dto/placement-plan.dto';
 import {
   tvetOrganizationCaller,
   TvetOrganizationRequest,
@@ -48,63 +51,81 @@ export class TvetAttachmentTransitionsController {
 
   @Post('attachments/:id/approve')
   @Roles(...ATTACHMENT_APPROVAL_ROLES)
-  @ApiOperation({ summary: 'Approve an attachment placement' })
+  @ApiOperation({
+    summary:
+      'Approve an attachment placement (idempotent by intent_id; checks base_version and proposer)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiBody({ type: ApproveAttachmentDto })
   approveAttachment(
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ApproveAttachmentDto,
     @Req() req: Request,
   ) {
     return this.tvetService.approveAttachment(
       id,
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
+      dto,
       caller(req),
     );
   }
 
   @Post('attachments/:id/start')
   @Roles(...ATTACHMENT_MANAGE_ROLES)
-  @ApiOperation({ summary: 'Mark an attachment as started' })
+  @ApiOperation({
+    summary:
+      'Start an approved placement after revalidating authority (idempotent by intent_id)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
-  startAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  @ApiBody({ type: StartAttachmentDto })
+  startAttachment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: StartAttachmentDto,
+    @Req() req: Request,
+  ) {
     return this.tvetService.startAttachment(
       id,
       requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      dto,
       caller(req),
     );
   }
 
+  // Retired routes still authenticate the caller's tenant, then refuse with a
+  // coded error that names the replacement; the bodies are not read.
   @Post('attachments/:id/complete')
   @Roles(...ATTACHMENT_APPROVAL_ROLES)
-  @ApiOperation({ summary: 'Complete an attachment with evaluation score' })
+  @ApiOperation({
+    summary:
+      'Retired: completing by score. Use POST /tvet/attachments/:id/outcomes',
+    deprecated: true,
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   completeAttachment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CompleteAttachmentDto,
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Body() _dto: CompleteAttachmentDto,
     @Req() req: Request,
   ) {
-    return this.tvetService.completeAttachment(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      dto.evaluationScore,
-      caller(req),
-    );
+    requireTenantId(req.user?.tenant_id);
+    return this.tvetService.completeAttachment();
   }
 
   @Post('attachments/:id/grade')
   @Roles(...ATTACHMENT_GRADING_ROLES)
-  @ApiOperation({ summary: 'Grade an attachment with both score components' })
+  @ApiOperation({
+    summary:
+      'Retired: the two-score average grade. Use POST /tvet/attachments/:id/assessments',
+    deprecated: true,
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   gradeAttachment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: GradeAttachmentDto,
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Body() _dto: GradeAttachmentDto,
     @Req() req: Request,
   ) {
-    return this.tvetService.gradeAttachment(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      dto,
-      caller(req),
-    );
+    requireTenantId(req.user?.tenant_id);
+    return this.tvetService.gradeAttachment();
   }
 }

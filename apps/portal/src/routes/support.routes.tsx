@@ -17,6 +17,8 @@ const CompetencyUnits = lazyWithRetry(() => import("@/pages/tvet/CompetencyUnits
 const CompetencyAssessments = lazyWithRetry(() => import("@/pages/tvet/CompetencyAssessments"), "CompetencyAssessments");
 const IndustryAttachments = lazyWithRetry(() => import("@/pages/tvet/IndustryAttachments"), "IndustryAttachments");
 const AttachmentLogbooks = lazyWithRetry(() => import("@/pages/tvet/AttachmentLogbooks"), "AttachmentLogbooks");
+const PlacementDetail = lazyWithRetry(() => import("@/pages/tvet/placement/PlacementDetail"), "PlacementDetail");
+const SupervisorLogbookView = lazyWithRetry(() => import("@/pages/tvet/logbook/SupervisorLogbookView"), "SupervisorLogbookView");
 const CompetencySummaryPage = lazyWithRetry(() => import("@/pages/tvet/CompetencySummaryPage"), "CompetencySummaryPage");
 const CompetencyAwardsPage = lazyWithRetry(() => import("@/pages/tvet/competency-awards/CompetencyAwardsPage"), "CompetencyAwardsPage");
 
@@ -99,6 +101,8 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tvet/assessments", CompetencyAssessments),
   rbacRoute("/tvet/attachments", IndustryAttachments),
   rbacRoute("/tvet/attachments/:attachmentId/logbook", AttachmentLogbooks),
+  rbacRoute("/tvet/attachments/:attachmentId/placement", PlacementDetail),
+  rbacRoute("/tvet/supervisor/placements/:placementId/logbook", SupervisorLogbookView),
   rbacRoute("/tvet/competency-summary", CompetencySummaryPage),
   rbacRoute("/tvet/competency-awards", CompetencyAwardsPage),
 

@@ -38,6 +38,7 @@ import {
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 const attachmentCaller = (req: Request) =>
   tvetOrganizationCaller(req as Request & TvetOrganizationRequest);
@@ -61,7 +62,11 @@ export class TvetAttachmentsController {
   createAttachment(@Body() dto: CreateAttachmentDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.tvetService.createAttachment(
-      { ...dto, tenant_id: tenantId },
+      {
+        ...dto,
+        tenant_id: tenantId,
+        proposed_by: requireActorId(req.user?.sub),
+      },
       attachmentCaller(req),
     );
   }

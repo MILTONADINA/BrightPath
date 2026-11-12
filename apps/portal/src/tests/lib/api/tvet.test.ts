@@ -244,17 +244,40 @@ describe('TVET API', () => {
   describe('approveIndustryAttachment', () => {
     it('should approve attachment', async () => {
       mockPost.mockResolvedValue({ data: { id: 'ia1', status: 'approved' } });
-      const res = await approveIndustryAttachment('ia1');
-      expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/approve');
+      const res = await approveIndustryAttachment('ia1', {
+        baseVersion: 3,
+        reason: 'Site and plan evidence reviewed',
+        intentId: 'intent-approve-01',
+      });
+      expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/approve', {
+        intent_id: 'intent-approve-01',
+        base_version: 3,
+        reason: 'Site and plan evidence reviewed',
+      });
       expect(res.status).toBe('approved');
+    });
+
+    it('should send a fresh intent_id and the reviewed evidence versions when given', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'ia1', status: 'approved' } });
+      await approveIndustryAttachment('ia1', {
+        baseVersion: 1,
+        reason: 'ok',
+        evidenceVersions: { 'site.insurance': 2 },
+      });
+      const body = mockPost.mock.calls.at(-1)?.[1] as Record<string, unknown>;
+      expect(body.intent_id).toEqual(expect.any(String));
+      expect((body.intent_id as string).length).toBeGreaterThan(0);
+      expect(body.evidence_versions).toEqual({ 'site.insurance': 2 });
     });
   });
 
   describe('startAttachment', () => {
     it('should start attachment', async () => {
       mockPost.mockResolvedValue({ data: { id: 'ia1', status: 'ongoing' } });
-      const res = await startAttachment('ia1');
-      expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/start');
+      const res = await startAttachment('ia1', 'intent-start-01');
+      expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/start', {
+        intent_id: 'intent-start-01',
+      });
       expect(res.status).toBe('ongoing');
     });
   });

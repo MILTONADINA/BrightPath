@@ -3,6 +3,43 @@ import { TvetController } from './tvet.controller';
 import { TvetAssessmentsController } from './tvet-assessments.controller';
 import { TvetAttachmentsController } from './tvet-attachments.controller';
 import { TvetAttachmentTransitionsController } from './tvet-attachment-transitions.controller';
+import { TvetPlacementEvidenceController } from './tvet-placement-evidence.controller';
+import { TvetPlacementEvidenceService } from './tvet-placement-evidence.service';
+import { TvetPlacementConflictController } from './tvet-placement-conflict.controller';
+import { TvetPlacementConflictService } from './tvet-placement-conflict.service';
+import { TvetLogbookAttestController } from './tvet-logbook-attest.controller';
+import { TvetLogbookAttestService } from './tvet-logbook-attest.service';
+import { TvetPlacementSupervisionController } from './tvet-placement-supervision.controller';
+import { TvetPlacementSupervisionService } from './tvet-placement-supervision.service';
+import {
+  DenyAllPlacementGrantSource,
+  PlacementGrantSource,
+} from './tvet-placement-capability.guard';
+import { TvetPlacementAssessmentSchemaController } from './tvet-placement-assessment-schema.controller';
+import { TvetPlacementAssessmentSchemaService } from './tvet-placement-assessment-schema.service';
+import { TvetPlacementAssessmentController } from './tvet-placement-assessment.controller';
+import { TvetPlacementAssessmentService } from './tvet-placement-assessment.service';
+import { TvetPlacementOutcomeController } from './tvet-placement-outcome.controller';
+import { TvetPlacementOutcomeService } from './tvet-placement-outcome.service';
+import { TvetPlacementResultController } from './tvet-placement-result.controller';
+import { TvetPlacementResultAppealController } from './tvet-placement-result-appeal.controller';
+import { TvetPlacementResultService } from './tvet-placement-result.service';
+import {
+  PlacementAppealPolicySource,
+  UnconfiguredPlacementAppealPolicySource,
+} from './tvet-placement-result-policy';
+import { TvetPlacementCaseController } from './tvet-placement-case.controller';
+import { TvetPlacementCaseService } from './tvet-placement-case.service';
+import { TvetLogbookSyncController } from './tvet-logbook-sync.controller';
+import { TvetLogbookSyncService } from './tvet-logbook-sync.service';
+import {
+  PlacementOfflineBoundsSource,
+  UndecidedPlacementOfflineBoundsSource,
+} from './tvet-logbook-sync-bounds';
+import { TvetSupervisorViewController } from './tvet-supervisor-view.controller';
+import { TvetSupervisorViewService } from './tvet-supervisor-view.service';
+import { TvetLogbookEvidenceController } from './tvet-logbook-evidence.controller';
+import { TvetLogbookEvidenceService } from './tvet-logbook-evidence.service';
 import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetLogbookEntriesController } from './tvet-logbook-entries.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
@@ -43,6 +80,19 @@ import { TvetCompetencyProgrammesController } from './tvet-competency-programmes
     TvetStatsController,
     TvetAttachmentsController,
     TvetAttachmentTransitionsController,
+    TvetPlacementEvidenceController,
+    TvetPlacementConflictController,
+    TvetLogbookAttestController,
+    TvetPlacementSupervisionController,
+    TvetPlacementAssessmentSchemaController,
+    TvetPlacementAssessmentController,
+    TvetPlacementOutcomeController,
+    TvetPlacementResultController,
+    TvetPlacementResultAppealController,
+    TvetPlacementCaseController,
+    TvetLogbookSyncController,
+    TvetSupervisorViewController,
+    TvetLogbookEvidenceController,
     TvetLogbookController,
     TvetLogbookEntriesController,
     TvetIndustryController,
@@ -61,6 +111,27 @@ import { TvetCompetencyProgrammesController } from './tvet-competency-programmes
     TvetCompetencyService,
     TvetAssessmentsService,
     TvetAttachmentsService,
+    TvetPlacementEvidenceService,
+    TvetPlacementConflictService,
+    TvetLogbookAttestService,
+    TvetPlacementSupervisionService,
+    TvetPlacementAssessmentSchemaService,
+    TvetPlacementAssessmentService,
+    TvetPlacementOutcomeService,
+    TvetPlacementResultService,
+    {
+      provide: PlacementAppealPolicySource,
+      useClass: UnconfiguredPlacementAppealPolicySource,
+    },
+    TvetPlacementCaseService,
+    TvetLogbookSyncService,
+    TvetSupervisorViewService,
+    {
+      provide: PlacementOfflineBoundsSource,
+      useClass: UndecidedPlacementOfflineBoundsSource,
+    },
+    { provide: PlacementGrantSource, useClass: DenyAllPlacementGrantSource },
+    TvetLogbookEvidenceService,
     TvetIndustryFacade,
     TvetIndustryService,
     TvetTradesService,

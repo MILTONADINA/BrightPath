@@ -13,6 +13,7 @@ import '../../features/messaging/screens/conversation_detail_screen.dart';
 import '../../features/messaging/screens/new_conversation_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
 import 'payment_routes.dart';
+import 'tvet_placement_routes.dart';
 import '../../features/clinic/screens/clinic_visits_screen.dart';
 import '../../features/clinic/screens/clinic_visit_form_screen.dart';
 import '../../features/security/screens/round_form_screen.dart';
@@ -128,6 +129,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, _) => const TimetableScreen(),
           ),
           ...paymentRoutes,
+          ...tvetPlacementRoutes,
           // Nurse clinic (offline-capable logging via the sync queue)
           GoRoute(
             path: '/clinic/visits',

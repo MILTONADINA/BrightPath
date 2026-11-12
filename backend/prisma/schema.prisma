@@ -901,6 +901,7 @@ model attachment_logbooks {
   tenant_id                String               @db.Uuid
   attachment_id            String               @db.Uuid
   entry_date               DateTime             @db.Date
+  entry_version            Int                  @default(1)
   week_number              Int?
   hours_worked             Int?
   activities_description   String
@@ -910,8 +911,16 @@ model attachment_logbooks {
   uploaded_at              DateTime?            @db.Timestamptz(6)
   created_at               DateTime             @default(now()) @db.Timestamptz(6)
   updated_at               DateTime             @default(now()) @db.Timestamptz(6)
+  supersedes_id            String?              @db.Uuid
+  correction_intent_id     String?              @db.VarChar(128)
   industry_attachments     industry_attachments @relation(fields: [attachment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                  tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  placement_log_attestations placement_log_attestations[]
+  placement_log_evidence     placement_log_evidence[]
+  placement_log_disputes     placement_log_disputes[]
+  placement_log_sync_records placement_log_sync_records[]
+  superseded_entry           attachment_logbooks?  @relation("attachment_logbooks_supersedes", fields: [supersedes_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  superseding_entries        attachment_logbooks[] @relation("attachment_logbooks_supersedes")
 
   @@index([attachment_id, entry_date(sort: Desc)], map: "idx_attachment_logbooks_attachment")
   @@index([created_at(sort: Desc)], map: "idx_attachment_logbooks_created_at")
@@ -3548,15 +3557,31 @@ model industry_attachments {
   approved_by                 String?                     @db.Uuid
   approval_date               DateTime?                   @db.Date
   completion_report           String?
+  proposed_by                 String?                     @db.Uuid
+  placement_version           Int                         @default(1)
+  site_partner_id             String?                     @db.Uuid
+  requirement_version         Int?
+  under_review                Boolean                     @default(false)
   created_at                  DateTime                    @default(now()) @db.Timestamptz(6)
   updated_at                  DateTime                    @default(now()) @db.Timestamptz(6)
   attachment_logbooks         attachment_logbooks[]
+  placement_approvals         placement_approvals[]
+  placement_conflict_declarations placement_conflict_declarations[]
+  placement_supervisor_assignments placement_supervisor_assignments[]
+  placement_assessment_components placement_assessment_components[]
+  placement_outcomes          placement_outcomes[]
+  placement_cases             placement_cases[]
+  placement_log_sync_records  placement_log_sync_records[]
+  placement_plan_obligations  placement_plan_obligations[]
+  placement_starts            placement_starts[]
+  industry_partners           industry_partners?          @relation(fields: [site_partner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   users                       public_users?               @relation(fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   student_program_enrollments student_program_enrollments @relation(fields: [enrollment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   students                    students                    @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                     tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([approved_by], map: "idx_industry_attachments_approved_by_fk")
+  @@index([site_partner_id], map: "idx_industry_attachments_site_partner")
   @@index([created_at(sort: Desc)], map: "idx_industry_attachments_created_at")
   @@index([enrollment_id], map: "idx_industry_attachments_enrollment_id_fk")
   @@index([tenant_id, status], map: "idx_industry_attachments_status")
@@ -3591,6 +3616,7 @@ model industry_partners {
   created_at             DateTime?               @default(now()) @db.Timestamptz(6)
   updated_at             DateTime?               @default(now()) @db.Timestamptz(6)
   attachment_placements  attachment_placements[]
+  industry_attachments   industry_attachments[]
   tenants                tenants                 @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([tenant_id, is_active], map: "idx_industry_partners_active")
@@ -4515,6 +4541,10 @@ model organizations {
   course_offerings course_offerings[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
   tertiary_course_reservations tertiary_course_reservations[]
+  placement_log_sync_records placement_log_sync_records[]
+  placement_conflict_declarations placement_conflict_declarations[]
+  placement_log_attestations placement_log_attestations[]
+  placement_log_evidence     placement_log_evidence[]
 
   @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
   @@unique([id, tenant_id], map: "organizations_id_tenant_key")
@@ -4895,6 +4925,8 @@ model programs {
   organizations               organizations                 @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                     tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   student_program_enrollments student_program_enrollments[]
+  placement_requirements placement_requirements[]
+  placement_assessment_schemas placement_assessment_schemas[]
 
   @@unique([tenant_id, program_code])
   @@index([created_at(sort: Desc)], map: "idx_programs_created_at")
@@ -6813,6 +6845,15 @@ model tenants {
   tertiary_registration_transitions tertiary_registration_transitions[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
   tertiary_course_reservations tertiary_course_reservations[]
+  placement_log_sync_records         placement_log_sync_records[]
+  placement_approvals placement_approvals[]
+  placement_conflict_declarations placement_conflict_declarations[]
+  placement_log_attestations placement_log_attestations[]
+  placement_log_evidence     placement_log_evidence[]
+  placement_requirements placement_requirements[]
+  placement_evidence_records placement_evidence_records[]
+  placement_plan_obligations placement_plan_obligations[]
+  placement_starts placement_starts[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -18124,5 +18165,471 @@ model competency_award_decisions {
   @@unique([tenant_id, intent_id], map: "competency_award_decisions_intent")
   @@unique([tenant_id, supersedes], map: "competency_award_decisions_supersedes")
   @@unique([tenant_id, organization_id, id], map: "competency_award_decisions_scope_key")
+  @@schema("public")
+}
+
+model placement_approvals {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String               @db.Uuid
+  placement_id       String               @db.Uuid
+  intent_id          String               @db.VarChar(128)
+  base_version       Int
+  actor_id           String               @db.Uuid
+  reason             String
+  evidence_versions  Json                 @default("{}")
+  supersedes         String?              @db.Uuid
+  created_at         DateTime             @default(now()) @db.Timestamptz(6)
+  tenants            tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  industry_attachments industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  predecessor        placement_approvals? @relation("placement_approval_supersedes", fields: [supersedes], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  successors         placement_approvals[] @relation("placement_approval_supersedes")
+  placement_starts   placement_starts[]
+
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_approvals_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-003: append-only declared conflict of interest for one placement actor.
+model placement_conflict_declarations {
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String                @db.Uuid
+  organization_id      String                @db.Uuid
+  placement_id         String                @db.Uuid
+  declared_actor_id    String                @db.Uuid
+  declared_by          String                @db.Uuid
+  intent_id            String                @db.VarChar(128)
+  reason               String
+  created_at           DateTime              @default(now()) @db.Timestamptz(6)
+  tenants              tenants               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations        organizations         @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  industry_attachments industry_attachments  @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, placement_id, declared_actor_id], map: "placement_conflict_declarations_actor_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_conflict_declarations_intent_key")
+  @@index([tenant_id, placement_id], map: "placement_conflict_declarations_placement_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-007: immutable, attributable attestation of one exact log entry version.
+model placement_log_attestations {
+  id                         String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String                @db.Uuid
+  organization_id            String                @db.Uuid
+  logbook_id                 String                @db.Uuid
+  entry_version              Int
+  content_digest             String                @db.VarChar(64)
+  signer_id                  String                @db.Uuid
+  kind                       String                @db.VarChar(20)
+  signer_authority_snapshot  Json                  @default("{}")
+  signature                  String
+  intent_id                  String                @db.VarChar(128)
+  server_received_at         DateTime              @default(now()) @db.Timestamptz(6)
+  tenants                    tenants               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations              organizations         @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  attachment_logbooks        attachment_logbooks   @relation(fields: [logbook_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, logbook_id, entry_version, signer_id, kind], map: "placement_log_attestations_signer_key")
+  @@unique([tenant_id, logbook_id, intent_id], map: "placement_log_attestations_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-008: quarantined, purpose-bound evidence on one exact log entry version.
+/// Only scan_state 'released' may satisfy minimum evidence; nothing is released in this round.
+model placement_log_evidence {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String               @db.Uuid
+  organization_id     String               @db.Uuid
+  logbook_id          String               @db.Uuid
+  entry_version       Int
+  purpose             String               @db.VarChar(32)
+  storage_path        String
+  scan_state          String               @default("quarantined") @db.VarChar(16)
+  attached_by         String               @db.Uuid
+  intent_id           String               @db.VarChar(128)
+  created_at          DateTime             @default(now()) @db.Timestamptz(6)
+  tenants             tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations       organizations        @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  attachment_logbooks attachment_logbooks  @relation(fields: [logbook_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, logbook_id, intent_id], map: "placement_log_evidence_intent_key")
+  @@index([tenant_id, logbook_id], map: "idx_placement_log_evidence_logbook")
+  @@schema("public")
+}
+
+/// feature-92 FR-001: published placement requirement per programme version. No row means no requirement.
+model placement_requirements {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  program_id          String   @db.Uuid
+  requirement_version Int
+  placement_required  Boolean
+  created_by          String?  @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  tenants             tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  programs            programs @relation(fields: [program_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, program_id, requirement_version], map: "placement_requirements_version_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-002: append-only evidence per site or plan and evidence class.
+model placement_evidence_records {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  subject_kind    String   @db.VarChar(8)
+  subject_id      String   @db.Uuid
+  evidence_class  String   @db.VarChar(40)
+  version         Int
+  owner_user_id   String?  @db.Uuid
+  owner_role      String?  @db.VarChar(64)
+  valid_from      DateTime @db.Timestamptz(6)
+  valid_until     DateTime @db.Timestamptz(6)
+  digest          String   @db.VarChar(128)
+  recorded_by     String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  tenants         tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, subject_kind, subject_id, evidence_class, version], map: "placement_evidence_version_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-006: append-only plan obligations (duration, attendance, evidence). No default.
+model placement_plan_obligations {
+  id                      String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String               @db.Uuid
+  placement_id            String               @db.Uuid
+  version                 Int
+  intent_id               String               @db.VarChar(128)
+  duration_days           Int
+  attendance_min_percent  Int
+  log_frequency_days      Int
+  min_evidence_items      Int
+  evidence_obligations    Json                 @default("[]")
+  published_by            String?              @db.Uuid
+  created_at              DateTime             @default(now()) @db.Timestamptz(6)
+  tenants                 tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  industry_attachments    industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  placement_starts        placement_starts[]
+
+  @@unique([tenant_id, placement_id, version], map: "placement_plan_obligations_version_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_plan_obligations_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-005: one immutable start per placement, bound to its approval and obligations.
+model placement_starts {
+  id                     String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String                    @db.Uuid
+  placement_id           String                    @db.Uuid
+  intent_id              String                    @db.VarChar(128)
+  approval_id            String                    @db.Uuid
+  obligations_id         String                    @db.Uuid
+  obligations_version    Int
+  duration_days          Int
+  attendance_min_percent Int
+  log_frequency_days     Int
+  min_evidence_items     Int
+  evidence_obligations   Json                      @default("[]")
+  started_by             String                    @db.Uuid
+  started_at             DateTime                  @default(now()) @db.Timestamptz(6)
+  tenants                tenants                   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  industry_attachments   industry_attachments      @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  placement_approvals    placement_approvals       @relation(fields: [approval_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  placement_plan_obligations placement_plan_obligations @relation(fields: [obligations_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, placement_id], map: "placement_starts_placement_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_starts_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-009: the plan's supervisor of record, versioned by validity window.
+/// An external_contact row is a recorded name only (no login in release 1) and can never attest.
+model placement_supervisor_assignments {
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String               @db.Uuid
+  organization_id       String               @db.Uuid
+  placement_id          String               @db.Uuid
+  kind                  String               @db.VarChar(16)
+  staff_user_id         String?              @db.Uuid
+  external_contact_name String?              @db.VarChar(255)
+  valid_from            DateTime             @default(now()) @db.Timestamptz(6)
+  valid_to              DateTime?            @db.Timestamptz(6)
+  assigned_by           String               @db.Uuid
+  intent_id             String               @db.VarChar(128)
+  reason                String
+  replaces_id           String?              @db.Uuid
+  created_at            DateTime             @default(now()) @db.Timestamptz(6)
+  industry_attachments  industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_supervisor_assignments_intent_key")
+  @@index([tenant_id, staff_user_id], map: "placement_supervisor_assignments_staff_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-009: a dispute holds one exact entry version from attestation until a human resolves it.
+model placement_log_disputes {
+  id              String                             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                             @db.Uuid
+  organization_id String                             @db.Uuid
+  logbook_id      String                             @db.Uuid
+  entry_version   Int
+  raised_by       String                             @db.Uuid
+  raised_as       String                             @db.VarChar(16)
+  reason          String
+  intent_id       String                             @db.VarChar(128)
+  created_at      DateTime                           @default(now()) @db.Timestamptz(6)
+  attachment_logbooks attachment_logbooks            @relation(fields: [logbook_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  resolutions     placement_log_dispute_resolutions[]
+
+  @@unique([tenant_id, logbook_id, intent_id], map: "placement_log_disputes_intent_key")
+  @@index([tenant_id, logbook_id, entry_version], map: "placement_log_disputes_entry_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-009: the human adjudication of a dispute. Never written by a timer.
+model placement_log_dispute_resolutions {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                 @db.Uuid
+  organization_id String                 @db.Uuid
+  dispute_id      String                 @db.Uuid
+  outcome         String                 @db.VarChar(16)
+  reason          String
+  resolved_by     String                 @db.Uuid
+  intent_id       String                 @db.VarChar(128)
+  created_at      DateTime               @default(now()) @db.Timestamptz(6)
+  placement_log_disputes placement_log_disputes @relation(fields: [dispute_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, dispute_id], map: "placement_log_dispute_resolutions_dispute_key")
+  @@unique([tenant_id, dispute_id, intent_id], map: "placement_log_dispute_resolutions_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-010: versioned, append-only approved placement assessment schema per programme. No default.
+model placement_assessment_schemas {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  program_id      String   @db.Uuid
+  schema_version  Int
+  accreditor_ref  String   @db.VarChar(255)
+  intent_id       String   @db.VarChar(128)
+  published_by    String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  programs        programs @relation(fields: [program_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  components      placement_assessment_schema_components[]
+  placement_assessment_components placement_assessment_components[]
+
+  @@unique([tenant_id, program_id, schema_version], map: "placement_assessment_schemas_version_key")
+  @@unique([tenant_id, program_id, intent_id], map: "placement_assessment_schemas_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-010: one component of a schema: scale, passing rule, optional weight, required assessor roles.
+model placement_assessment_schema_components {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  schema_id       String   @db.Uuid
+  component_key   String   @db.VarChar(64)
+  label           String   @db.VarChar(255)
+  scale_kind      String   @db.VarChar(16)
+  scale_values    Json?
+  scale_min       Decimal? @db.Decimal(10, 2)
+  scale_max       Decimal? @db.Decimal(10, 2)
+  passing_values  Json?
+  passing_min     Decimal? @db.Decimal(10, 2)
+  weight_percent  Decimal? @db.Decimal(5, 2)
+  required_roles  Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  placement_assessment_schemas placement_assessment_schemas @relation(fields: [schema_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, schema_id, component_key], map: "placement_assessment_schema_components_key")
+  @@index([tenant_id, schema_id], map: "placement_assessment_schema_components_schema_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-011: immutable component outcome by one independently authorized assessor. No score, no weight.
+model placement_assessment_components {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String               @db.Uuid
+  organization_id String               @db.Uuid
+  placement_id    String               @db.Uuid
+  schema_id       String               @db.Uuid
+  schema_version  Int
+  component_key   String               @db.VarChar(64)
+  role            String               @db.VarChar(64)
+  assessor_id     String               @db.Uuid
+  outcome         String               @db.VarChar(64)
+  intent_id       String               @db.VarChar(128)
+  created_at      DateTime             @default(now()) @db.Timestamptz(6)
+  industry_attachments         industry_attachments         @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  placement_assessment_schemas placement_assessment_schemas @relation(fields: [schema_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, placement_id, schema_id, component_key, role], map: "placement_assessment_components_role_key")
+  @@unique([tenant_id, placement_id, schema_id, component_key, assessor_id], map: "placement_assessment_components_assessor_key")
+  @@unique([tenant_id, placement_id, intent_id, component_key], map: "placement_assessment_components_intent_key")
+  @@index([tenant_id, placement_id], map: "placement_assessment_components_placement_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-012: immutable, reasoned placement outcome decision. Never written by an end date or timer.
+model placement_outcomes {
+  id              String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                @db.Uuid
+  organization_id String                @db.Uuid
+  placement_id    String                @db.Uuid
+  outcome_kind    String                @db.VarChar(16)
+  base_version    Int
+  reason          String
+  evidence_refs   Json                  @default("[]")
+  schema_version  Int?
+  rule_snapshot   Json                  @default("{}")
+  decided_by      String                @db.Uuid
+  intent_id       String                @db.VarChar(128)
+  supersedes      String?               @db.Uuid
+  created_at      DateTime              @default(now()) @db.Timestamptz(6)
+  industry_attachments industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  predecessor     placement_outcomes?   @relation("placement_outcome_supersedes", fields: [supersedes], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  successors      placement_outcomes[]  @relation("placement_outcome_supersedes")
+  placement_case_routes placement_case_routes[]
+
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_outcomes_intent_key")
+  @@unique([tenant_id, placement_id, base_version], map: "placement_outcomes_base_version_key")
+  @@index([tenant_id, placement_id, created_at(sort: Desc)], map: "placement_outcomes_placement_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-013: immutable, appealable placement result versions (append-only; RLS deny-direct).
+/// Composite FKs (supersedes, appeal_id, result_version_id scoped by tenant_id + placement_id) live in
+/// supabase/migrations/20261112063034_placement_result_versions.sql; no Prisma relations are declared
+/// so industry_attachments / placement_outcomes need no back-relation edits.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model placement_result_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  placement_id    String   @db.Uuid
+  version_no      Int
+  outcome_id      String   @db.Uuid
+  outcome_kind    String   @db.VarChar(16)
+  basis           String   @db.VarChar(24)
+  appeal_id       String?  @db.Uuid
+  appeal_decision String?  @db.VarChar(16)
+  reason          String
+  rule_snapshot   Json     @default("{}")
+  published_by    String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  supersedes      String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, placement_id, id], map: "placement_result_versions_scope_key")
+  @@unique([tenant_id, placement_id, version_no], map: "placement_result_versions_version_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_result_versions_intent_key")
+  @@unique([tenant_id, supersedes], map: "placement_result_versions_supersedes_key")
+  @@unique([tenant_id, appeal_id], map: "placement_result_versions_appeal_key")
+  @@index([tenant_id, organization_id, placement_id, version_no(sort: Desc)], map: "placement_result_versions_latest_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-013: an appeal against one published result version; open while no version names it.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model placement_result_appeals {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  placement_id      String   @db.Uuid
+  result_version_id String   @db.Uuid
+  grounds           String
+  opened_by         String   @db.Uuid
+  intent_id         String   @db.VarChar(128)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, placement_id, id], map: "placement_result_appeals_scope_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_result_appeals_intent_key")
+  @@unique([tenant_id, result_version_id], map: "placement_result_appeals_version_key")
+  @@index([tenant_id, organization_id, placement_id, created_at(sort: Desc)], map: "placement_result_appeals_placement_idx")
+  @@schema("public")
+}
+
+model placement_cases {
+  id                       String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String                  @db.Uuid
+  organization_id          String                  @db.Uuid
+  placement_id             String                  @db.Uuid
+  kind                     String                  @db.VarChar(32)
+  state                    String                  @default("open") @db.VarChar(16)
+  case_version             Int                     @default(1)
+  owner_id                 String                  @db.Uuid
+  placement_base_version   Int
+  placement_status_at_open String                  @db.VarChar(50)
+  suspended_placement      Boolean                 @default(false)
+  subject_id               String?                 @db.Uuid
+  declared_unsynced_count  Int?
+  synced_entry_count       Int?
+  reason                   String
+  intent_id                String                  @db.VarChar(128)
+  opened_by                String                  @db.Uuid
+  created_at               DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime                @default(now()) @db.Timestamptz(6)
+  industry_attachments     industry_attachments    @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  routes                   placement_case_routes[]
+
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_cases_intent_key")
+  @@index([tenant_id, organization_id, placement_id, created_at(sort: Desc)], map: "placement_cases_placement_idx")
+  @@schema("public")
+}
+
+model placement_case_routes {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String              @db.Uuid
+  organization_id    String              @db.Uuid
+  case_id            String              @db.Uuid
+  route              String              @db.VarChar(32)
+  base_case_version  Int
+  outcome_id         String?             @db.Uuid
+  closes_case        Boolean             @default(false)
+  reason             String
+  decided_by         String              @db.Uuid
+  intent_id          String              @db.VarChar(128)
+  created_at         DateTime            @default(now()) @db.Timestamptz(6)
+  placement_cases    placement_cases     @relation(fields: [case_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  placement_outcomes placement_outcomes? @relation(fields: [outcome_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, case_id, intent_id], map: "placement_case_routes_intent_key")
+  @@unique([tenant_id, case_id, base_case_version], map: "placement_case_routes_version_key")
+  @@index([tenant_id, case_id, created_at], map: "placement_case_routes_case_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-014 / US-92.7: immutable learner log-entry sync provenance (append-only; RLS deny-direct).
+model placement_log_sync_records {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String               @db.Uuid
+  organization_id      String               @db.Uuid
+  placement_id         String               @db.Uuid
+  logbook_id           String               @db.Uuid
+  author_id            String               @db.Uuid
+  client_entry_id      String               @db.Uuid
+  device_id            String               @db.VarChar(128)
+  device_seq           BigInt
+  origin               String               @db.VarChar(16)
+  content_digest       String               @db.VarChar(64)
+  entry_version        Int
+  client_authored_at   DateTime?            @db.Timestamptz(6)
+  server_received_at   DateTime             @default(now()) @db.Timestamptz(6)
+  intent_id            String               @db.VarChar(128)
+  tenants              tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations        organizations        @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  industry_attachments industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  attachment_logbooks  attachment_logbooks  @relation(fields: [logbook_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, placement_id, author_id, client_entry_id], map: "placement_log_sync_identity_key")
+  @@unique([tenant_id, placement_id, author_id, device_id, device_seq], map: "placement_log_sync_device_seq_key")
+  @@unique([tenant_id, logbook_id], map: "placement_log_sync_logbook_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_log_sync_intent_key")
+  @@index([tenant_id, organization_id, placement_id], map: "idx_placement_log_sync_scope")
   @@schema("public")
 }

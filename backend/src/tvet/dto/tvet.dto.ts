@@ -363,6 +363,14 @@ export class CreateAttachmentDto {
   @IsString()
   @MaxLength(50)
   status?: string;
+
+  @ApiPropertyOptional({
+    description: 'Industry site (industry partner) hosting the placement',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  site_partner_id?: string;
 }
 
 // R55-sib: `notes` is NOT a column on industry_attachments — when present in a

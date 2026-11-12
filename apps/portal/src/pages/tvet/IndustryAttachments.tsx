@@ -247,6 +247,23 @@ export default function IndustryAttachments() {
                       <DescriptionIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                       Logbook
                     </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      sx={{ flex: 1 }}
+                      onClick={() => { void navigate(`/tvet/attachments/${attachment.id}/placement`); }}
+                      aria-label={`Open placement detail for ${attachment.company_name}`}
+                    >
+                      Open detail
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      sx={{ flex: 1 }}
+                      onClick={() => { void navigate(`/tvet/supervisor/placements/${attachment.id}/logbook`); }}
+                    >
+                      Supervisor logbook
+                    </Button>
                   </Box>
                 </CardContent>
               </Card>

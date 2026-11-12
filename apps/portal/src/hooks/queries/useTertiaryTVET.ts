@@ -109,12 +109,12 @@ export function useCreateAttachment() {
 
 export function useApproveAttachment() {
   const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
+  const { profile } = useAuth();
   return useMutation({
-    mutationFn: async (attachmentId: string) => {
+    mutationFn: async ({ attachmentId, baseVersion, reason }: { attachmentId: string; baseVersion: number; reason: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "industry_attachments", attachmentId);
-      const result = await approveIndustryAttachment(attachmentId, user?.id || '');
+      const result = await approveIndustryAttachment(attachmentId, { baseVersion, reason });
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.approved", entityType: "industry_attachment", entityId: attachmentId, details: { approved: true } });
       return result;
     },

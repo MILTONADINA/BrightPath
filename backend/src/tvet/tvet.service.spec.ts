@@ -6,6 +6,7 @@ import { TvetAssessmentsService } from './tvet-assessments.service';
 import { TvetAttachmentsService } from './tvet-attachments.service';
 import { TvetLogbookService } from './tvet-logbook.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 describe('TvetService', () => {
   let service: TvetService;
@@ -30,6 +31,16 @@ describe('TvetService', () => {
       count: jest.fn(),
       groupBy: jest.fn(),
     },
+    placement_starts: { findFirst: jest.fn(), create: jest.fn() },
+    placement_approvals: { findFirst: jest.fn(), create: jest.fn() },
+    placement_conflict_declarations: {
+      findFirst: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+      create: jest.fn(),
+    },
+    placement_plan_obligations: { findFirst: jest.fn() },
+    student_program_enrollments: { findFirst: jest.fn() },
+    placement_requirements: { findFirst: jest.fn().mockResolvedValue(null) },
     industry_attachments: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -110,6 +121,10 @@ describe('TvetService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: AuditService,
+          useValue: { logAwait: jest.fn().mockResolvedValue(undefined) },
         },
       ],
     }).compile();
@@ -1101,124 +1116,176 @@ describe('TvetService', () => {
   });
 
   describe('approveAttachment', () => {
-    it('should approve a pending attachment', async () => {
-      // Atomic compare-and-set claims the pending row (count 1), then re-reads.
+    const APPROVE_INPUT = {
+      intent_id: 'intent-approve-01',
+      base_version: 1,
+      reason: 'Site and plan evidence reviewed',
+    };
+
+    it('should approve a pending attachment as one recorded decision (FR-003/FR-004)', async () => {
+      // Replay lookup (none), row read, then the re-read after the commit.
+      mockPrismaService.placement_approvals.findFirst.mockResolvedValue(null);
+      mockPrismaService.industry_attachments.findFirst
+        .mockResolvedValueOnce({
+          id: 'ia1',
+          status: 'pending',
+          proposed_by: 'proposer-1',
+          placement_version: 1,
+          enrollment_id: 'enr-1',
+          site_partner_id: null,
+          requirement_version: null,
+        })
+        .mockResolvedValueOnce({ id: 'ia1', status: 'approved' });
       mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-        status: 'approved',
+      mockPrismaService.placement_approvals.create.mockResolvedValue({
+        id: 'dec-1',
       });
 
       const result = (await service.approveAttachment(
         'ia1',
         't1',
         'approver-1',
-      )) as { status: string };
+        APPROVE_INPUT,
+      )) as { approval: { id: string }; attachment: { status: string } };
 
-      expect(result.status).toBe('approved');
+      expect(result.approval.id).toBe('dec-1');
+      expect(result.attachment.status).toBe('approved');
       const claim =
         mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
       expect(claim.where).toEqual({
         id: 'ia1',
         tenant_id: 't1',
         status: 'pending',
+        placement_version: 1,
       });
     });
 
     it('should throw ConflictException when not pending', async () => {
-      // The guarded updateMany matches nothing (wrong source state)...
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 0,
-      });
-      // ...but the row exists in-tenant, so it's a 409 not a 404.
+      mockPrismaService.placement_approvals.findFirst.mockResolvedValue(null);
+      // The row exists in-tenant but is no longer pending: 409, not 404.
       mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
+        status: 'approved',
+        proposed_by: 'proposer-1',
+        placement_version: 1,
+        enrollment_id: 'enr-1',
+        site_partner_id: null,
+        requirement_version: null,
       });
 
       await expect(
-        service.approveAttachment('ia1', 't1', 'approver-1'),
+        service.approveAttachment('ia1', 't1', 'approver-1', APPROVE_INPUT),
       ).rejects.toThrow('Attachment is not pending approval');
+      expect(
+        mockPrismaService.industry_attachments.updateMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
   describe('startAttachment', () => {
-    it('should start an approved attachment', async () => {
+    const START_INPUT = { intent_id: 'intent-start-01' };
+    const OBLIGATIONS = {
+      id: 'ob-1',
+      version: 1,
+      duration_days: 90,
+      attendance_min_percent: 80,
+      log_frequency_days: 7,
+      min_evidence_items: 2,
+      evidence_obligations: [],
+    };
+
+    it('should start an approved attachment (FR-005: immutable start bound to the plan obligations)', async () => {
+      mockPrismaService.placement_starts.findFirst.mockResolvedValue(null);
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'ia1',
+        status: 'approved',
+        placement_version: 2,
+        enrollment_id: 'enr-1',
+        site_partner_id: null,
+        requirement_version: null,
+      });
+      mockPrismaService.placement_approvals.findFirst.mockResolvedValue({
+        id: 'appr-1',
+      });
+      mockPrismaService.placement_plan_obligations.findFirst.mockResolvedValue(
+        OBLIGATIONS,
+      );
       mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-        status: 'ongoing',
+      mockPrismaService.placement_starts.create.mockResolvedValue({
+        id: 'start-1',
+        duration_days: 90,
       });
 
-      const result = (await service.startAttachment('ia1', 't1')) as {
-        status: string;
-      };
+      const result = (await service.startAttachment(
+        'ia1',
+        't1',
+        'actor-1',
+        START_INPUT,
+      )) as { id: string; duration_days: number };
 
-      expect(result.status).toBe('ongoing');
+      expect(result.id).toBe('start-1');
       const claim =
         mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
       expect(claim.where).toEqual({
         id: 'ia1',
         tenant_id: 't1',
         status: 'approved',
+        placement_version: 2,
       });
+      expect(claim.data.status).toBe('ongoing');
+      expect(
+        mockPrismaService.placement_starts.create.mock.calls[0][0].data,
+      ).toEqual(
+        expect.objectContaining({
+          placement_id: 'ia1',
+          approval_id: 'appr-1',
+          obligations_id: 'ob-1',
+          duration_days: 90,
+          started_by: 'actor-1',
+        }),
+      );
     });
 
     it('should throw ConflictException when not approved', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 0,
-      });
+      mockPrismaService.placement_starts.findFirst.mockResolvedValue(null);
       mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
+        status: 'pending',
+        placement_version: 1,
       });
 
-      await expect(service.startAttachment('ia1', 't1')).rejects.toThrow(
-        'Attachment must be approved first',
-      );
+      await expect(
+        service.startAttachment('ia1', 't1', 'actor-1', START_INPUT),
+      ).rejects.toThrow('Attachment must be approved first');
+      expect(
+        mockPrismaService.industry_attachments.updateMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
   describe('completeAttachment', () => {
-    it('should complete an ongoing attachment', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 1,
-      });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-        status: 'completed',
-        final_score: 85,
-      });
-
-      const result = (await service.completeAttachment('ia1', 't1', 85)) as {
-        status: string;
-        final_score: number;
-      };
-
-      expect(result.status).toBe('completed');
-      expect(result.final_score).toBe(85);
-      const claim =
-        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
-      expect(claim.where).toEqual({
-        id: 'ia1',
-        tenant_id: 't1',
-        status: 'ongoing',
-      });
-    });
-
-    it('should throw ConflictException when not ongoing', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 0,
-      });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-      });
-
-      await expect(service.completeAttachment('ia1', 't1', 85)).rejects.toThrow(
-        'Attachment is not ongoing',
-      );
+    it('FR-012 refuses completion by score and writes neither a status nor a final score', () => {
+      expect.assertions(3);
+      try {
+        service.completeAttachment();
+      } catch (err) {
+        expect(err).toMatchObject({
+          code: 'PLACEMENT.OUTCOME.REQUIRED',
+          response: {
+            details: { replacement: 'POST /tvet/attachments/:id/outcomes' },
+          },
+        });
+      }
+      expect(
+        mockPrismaService.industry_attachments.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.industry_attachments.update,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1492,44 +1559,24 @@ describe('TvetService', () => {
   });
 
   describe('gradeAttachment', () => {
-    it('should grade an ongoing attachment and calculate final score', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 1,
-      });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-        status: 'completed',
-        final_score: 82.5,
-      });
-
-      const result = (await service.gradeAttachment('ia1', 't1', {
-        industry_supervisor_score: 80,
-        institution_assessor_score: 85,
-      })) as { status: string; final_score: number };
-
-      expect(result.final_score).toBe(82.5);
-      expect(result.status).toBe('completed');
-      // The computed final score is written via the guarded compare-and-set.
-      const claim =
-        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
-      expect(claim.where.status).toBe('ongoing');
-      expect(claim.data.final_score).toBe(82.5);
-    });
-
-    it('should throw when attachment is not ongoing', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 0,
-      });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-      });
-
-      await expect(
-        service.gradeAttachment('ia1', 't1', {
-          industry_supervisor_score: 80,
-          institution_assessor_score: 85,
-        }),
-      ).rejects.toThrow('Attachment must be ongoing to grade');
+    it('FR-011 refuses the retired two-score average and writes nothing', () => {
+      expect.assertions(3);
+      try {
+        service.gradeAttachment();
+      } catch (err) {
+        expect(err).toMatchObject({
+          code: 'PLACEMENT.SCHEMA.MISMATCH',
+          response: {
+            details: { replacement: 'POST /tvet/attachments/:id/assessments' },
+          },
+        });
+      }
+      expect(
+        mockPrismaService.industry_attachments.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.industry_attachments.update,
+      ).not.toHaveBeenCalled();
     });
   });
 

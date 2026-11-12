@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DomainException } from '../../common/errors';
 import { appendAuditFact, runAuditedTransaction } from './audit-fact-writer.helper';
@@ -26,6 +26,8 @@ export const AUDIT_EVENTS_SEARCH_OPERATION = 'audit.events.search';
  */
 @Injectable()
 export class AuditEventsService {
+  private readonly logger = new Logger(AuditEventsService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async search(
@@ -111,8 +113,12 @@ export class AuditEventsService {
       'DENIED',
       'capability_or_scope_denied',
     );
-    await this.prisma
-      .$transaction((tx) => appendAuditFact(tx, fact))
-      .catch(() => undefined);
+    // FR-017: awaited, and a failed denial record is reported (category only),
+    // never silently dropped; the refusal itself still stands.
+    try {
+      await this.prisma.$transaction((tx) => appendAuditFact(tx, fact));
+    } catch {
+      this.logger.error('audit_denial_fact_write_failed');
+    }
   }
 }

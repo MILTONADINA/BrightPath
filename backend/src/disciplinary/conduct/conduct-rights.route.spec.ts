@@ -24,6 +24,10 @@ const TENANT = 'tenant-1';
 const ORG = 'org-1';
 const HEARING = 'hearing-1';
 const INCIDENT = 'incident-1';
+// FR-020: the service takes the server-derived actor (here the executor, a
+// tenant-wide admin) and the named approval separately from the sanction body.
+const ACTOR = { tenantId: TENANT, actorId: 'executor-1' };
+const APPROVAL = { approvalReference: 'approval-7', approverId: 'approver-1' };
 
 interface Receipt {
   receipt_kind: string;
@@ -38,7 +42,14 @@ function prismaWith(
     measure?: boolean;
   } = {},
 ) {
-  return {
+  const prisma = {
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    $transaction: jest.fn(),
     behavior_incidents: {
       findFirst: jest
         .fn()
@@ -98,6 +109,10 @@ function prismaWith(
       create: jest.fn().mockResolvedValue({ id: 'sanction-1' }),
     },
   };
+  prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) =>
+    cb(prisma),
+  );
+  return prisma;
 }
 
 async function build(prisma: object): Promise<DisciplinaryHearingsService> {
@@ -110,20 +125,21 @@ async function build(prisma: object): Promise<DisciplinaryHearingsService> {
   return moduleRef.get(DisciplinaryHearingsService);
 }
 
-function sanctionData(overrides: Record<string, unknown> = {}) {
+function sanctionData(overrides: Record<string, string> = {}) {
   return {
-    tenant_id: TENANT,
     incident_id: INCIDENT,
     student_id: 'student-1',
     hearing_id: HEARING,
     sanction_type: 'suspension',
-    start_date: new Date('2026-11-12T00:00:00Z'),
-    approval_reference: 'approval-7',
-    approved_by: 'approver-1',
-    imposed_by: 'executor-1',
+    start_date: '2026-11-12',
     ...overrides,
   };
 }
+
+const sanction = (
+  service: DisciplinaryHearingsService,
+  overrides: Record<string, string> = {},
+) => service.createSanction(ACTOR, sanctionData(overrides), APPROVAL);
 
 async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
   try {
@@ -136,7 +152,7 @@ async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
 }
 
 const finalize = (service: DisciplinaryHearingsService, decision = 'substantiated') =>
-  service.recordHearingOutcome(HEARING, TENANT, {
+  service.recordHearingOutcome(HEARING, ACTOR, {
     decision,
     notes: 'Reasons recorded.',
   });
@@ -220,7 +236,7 @@ describe('US-60.7 restorative participation is voluntary and non-retaliatory', (
     const prisma = prismaWith();
     const service = await build(prisma);
 
-    const result = service.recordHearingOutcome(HEARING, TENANT, {
+    const result = service.recordHearingOutcome(HEARING, ACTOR, {
       decision: 'substantiated',
       notes: 'Reasons recorded.',
       sanctionRecommended: 'restorative_conference',
@@ -239,9 +255,7 @@ describe('US-60.7 restorative participation is voluntary and non-retaliatory', (
     });
     const service = await build(prisma);
 
-    const result = service.createSanction(
-      sanctionData({ sanction_type: 'restorative_circle' }),
-    );
+    const result = sanction(service, { sanction_type: 'restorative_circle' });
 
     expect(await codeOf(result)).toBe(ErrorCode.CONDUCT_RESTORATIVE_COERCED);
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -253,7 +267,7 @@ describe('FR-017 sanction creation honours protected rights', () => {
     const prisma = prismaWith({ escalated: true, measure: false });
     const service = await build(prisma);
 
-    expect(await codeOf(service.createSanction(sanctionData()))).toBe(
+    expect(await codeOf(sanction(service))).toBe(
       ErrorCode.CONDUCT_LOCAL_CUSTOM_BYPASS,
     );
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
@@ -263,9 +277,7 @@ describe('FR-017 sanction creation honours protected rights', () => {
     const prisma = prismaWith({ escalated: true, measure: false });
     const service = await build(prisma);
 
-    const error = await service
-      .createSanction(sanctionData())
-      .catch((caught: unknown) => caught);
+    const error = await sanction(service).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(DomainException);
     const body = JSON.stringify((error as DomainException).getResponse());

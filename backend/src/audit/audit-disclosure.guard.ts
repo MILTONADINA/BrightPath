@@ -18,6 +18,10 @@ import {
   authorizeAuditDisclosure,
   type AuditRequestLike,
 } from './audit-disclosure.helper';
+import {
+  recordPlatformReadDenial,
+  writePlatformReadReceipt,
+} from './audit-read-scope.helper';
 
 export const AUDIT_DISCLOSURE_ROUTE_KEY = 'audit_disclosure_route';
 
@@ -40,8 +44,8 @@ export const AuditDisclosureRoute = (options: AuditDisclosureRouteOptions) =>
  * FR-009 / FR-010 / FR-013 guard for existing audit-read paths. Runs after
  * SupabaseGuard and RolesGuard. A support principal (platform operator or an
  * impersonation session) without an active exceptional grant is denied with
- * the identity-opaque error; an allowed tenant read writes its disclosure
- * receipt before the handler reads any fact.
+ * the identity-opaque error; an allowed tenant or platform read writes its
+ * disclosure receipt before the handler reads any fact (FR-010).
  */
 @Injectable()
 export class AuditDisclosureGuard implements CanActivate {
@@ -63,10 +67,14 @@ export class AuditDisclosureGuard implements CanActivate {
     if (options.scope === 'platform') {
       if (
         principal.impersonating ||
+        !principal.userId ||
         !this.capabilities.holds(principal.roles, SECURITY_AUDIT_CAPABILITIES.PLATFORM_READ)
       ) {
+        await recordPlatformReadDenial(this.prisma, { req, actorId: principal.userId, route: options.route });
         throw auditDisclosureDenied();
       }
+      // FR-010: the platform read's receipt is written before the handler reads.
+      await writePlatformReadReceipt(this.prisma, { req, actorId: principal.userId, route: options.route });
       return true;
     }
     await authorizeAuditDisclosure(this.prisma, this.capabilities, {

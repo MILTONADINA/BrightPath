@@ -6,6 +6,7 @@ import {
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
+import { authoritativeAuditLogWhere } from '../audit/audit-read-scope.helper';
 
 export function buildAuditLogWhere(filters: SearchAuditLogsDto) {
   const where: Prisma.audit_logsWhereInput = {};
@@ -29,7 +30,9 @@ export function buildAuditLogWhere(filters: SearchAuditLogsDto) {
       { resource_type: { contains: filters.search, mode: 'insensitive' } },
     ];
   }
-  return where;
+  // FR-013 (feature 78): authoritative facts only on every statement (page,
+  // cursor and count); applied last so no filter can widen it.
+  return authoritativeAuditLogWhere(where);
 }
 
 export async function searchAuditLogPage(

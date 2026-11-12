@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { authoritativeAuditLogWhere } from '../audit/audit-read-scope.helper';
 import { toIso } from './revenue-math.util';
 import {
   PlatformRevenueSeriesService,
@@ -120,7 +121,8 @@ export class PlatformRevenueService {
   /** GET /platform/audit-logs/actions — distinct action values for a filter. */
   async getAuditActions(): Promise<string[]> {
     const rows = await this.prisma.audit_logs.findMany({
-      // FR-012 (feature 78): bounded vocabulary, no per-tenant counts.
+      // FR-012/FR-013 (feature 78): bounded authoritative vocabulary, no counts.
+      where: authoritativeAuditLogWhere(),
       distinct: ['action'],
       take: 100,
       select: { action: true },
@@ -132,6 +134,7 @@ export class PlatformRevenueService {
   /** GET /platform/audit-logs/entity-types — distinct resource_type values. */
   async getAuditEntityTypes(): Promise<string[]> {
     const rows = await this.prisma.audit_logs.findMany({
+      where: authoritativeAuditLogWhere(),
       distinct: ['resource_type'],
       take: 100,
       select: { resource_type: true },

@@ -1,6 +1,18 @@
 import { HttpException } from '@nestjs/common';
 import { AuditAccessGrantService } from './audit-access-grant.service';
 import { authorizeAuditDisclosure } from './audit-disclosure.helper';
+import { AuditDisclosureGuard } from './audit-disclosure.guard';
+import {
+  PLATFORM_AUDIT_READ_PURPOSE,
+  PLATFORM_DISCLOSURE_SCOPE,
+} from './audit-read-scope.helper';
+import {
+  SECURITY_AUDIT_CAPABILITIES,
+  SECURITY_AUDIT_CAPABILITY_GRANTS,
+  deniedByDefaultSecurityAuditCapabilities,
+  type SecurityAuditCapabilitySource,
+} from '../common/capabilities/security-audit.capabilities';
+import type { Reflector } from '@nestjs/core';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -96,5 +108,101 @@ describe('FR-010 auditor of the auditor and two-person exceptional grants', () =
       route: 'GET /security/audit-logs',
       correlation_id: 'req-9',
     });
+  });
+});
+
+describe('FR-010 platform audit reads are audited by the separate receipt path', () => {
+  const ROUTE = 'GET /platform/audit-logs/search';
+  const OPERATOR = '55555555-5555-4555-8555-555555555555';
+
+  function guardWith(
+    prisma: ReturnType<typeof prismaMock>,
+    holds: SecurityAuditCapabilitySource['holds'],
+  ) {
+    return new AuditDisclosureGuard(
+      { getAllAndOverride: () => ({ route: ROUTE, scope: 'platform' }) } as unknown as Reflector,
+      prisma as unknown as PrismaService,
+      { holds },
+    );
+  }
+
+  function ctx(user: Record<string, unknown>, headers: Record<string, string> = {}) {
+    return {
+      getHandler: () => undefined,
+      getClass: () => undefined,
+      switchToHttp: () => ({
+        getRequest: () => ({ user, userRoles: ['platform_admin'], headers, query: { tenant_id: TENANT } }),
+      }),
+    } as never;
+  }
+
+  it('keeps the platform capability deny-by-default (grants table empty)', () => {
+    expect(SECURITY_AUDIT_CAPABILITY_GRANTS[SECURITY_AUDIT_CAPABILITIES.PLATFORM_READ]).toEqual([]);
+    expect(
+      deniedByDefaultSecurityAuditCapabilities.holds(['platform_admin', 'super_admin'], SECURITY_AUDIT_CAPABILITIES.PLATFORM_READ),
+    ).toBe(false);
+  });
+
+  it('writes a PLATFORM READ receipt (route, purpose, no payload) before the handler reads', async () => {
+    const prisma = prismaMock();
+    const allowed = await guardWith(prisma, (_r, cap) => cap === SECURITY_AUDIT_CAPABILITIES.PLATFORM_READ)
+      .canActivate(ctx({ sub: OPERATOR }, { 'x-request-id': 'req-7' }));
+    expect(allowed).toBe(true);
+    expect(prisma.audit_disclosure_receipts.create).toHaveBeenCalledTimes(1);
+    const { data } = prisma.audit_disclosure_receipts.create.mock.calls[0][0];
+    expect(data).toEqual({
+      tenant_id: null,
+      disclosure_scope: PLATFORM_DISCLOSURE_SCOPE,
+      organization_id: null,
+      actor_id: OPERATOR,
+      actor_kind: 'SUPPORT',
+      kind: 'READ',
+      route: ROUTE,
+      purpose: PLATFORM_AUDIT_READ_PURPOSE,
+      correlation_id: 'req-7',
+    });
+    // No payload, filter value or count is ever copied onto the receipt.
+    expect(JSON.stringify(data)).not.toContain(TENANT);
+  });
+
+  it('fails closed when the platform receipt cannot be written', async () => {
+    const prisma = prismaMock();
+    prisma.audit_disclosure_receipts.create.mockRejectedValueOnce(new Error('db down'));
+    await expect(
+      guardWith(prisma, () => true).canActivate(ctx({ sub: OPERATOR })),
+    ).rejects.toThrow('db down');
+  });
+
+  it('denies without the capability, records a DENIED receipt, and stays identity-opaque', async () => {
+    const prisma = prismaMock();
+    const err = await guardWith(prisma, deniedByDefaultSecurityAuditCapabilities.holds)
+      .canActivate(ctx({ sub: OPERATOR }))
+      .catch((e: unknown) => e);
+    expect((err as HttpException).getStatus()).toBe(403);
+    expect((err as HttpException).getResponse()).toMatchObject({ code: 'AUDIT.EXPORT.NOT_AUTHORIZED' });
+    expect(prisma.audit_disclosure_receipts.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: null,
+      disclosure_scope: PLATFORM_DISCLOSURE_SCOPE,
+      kind: 'DENIED',
+      route: ROUTE,
+    });
+  });
+
+  it('denies an impersonation session even with the capability, with the same answer', async () => {
+    const prisma = prismaMock();
+    const err = await guardWith(prisma, () => true)
+      .canActivate(ctx({ sub: OPERATOR, impersonationSessionId: 'imp-1' }))
+      .catch((e: unknown) => e);
+    expect((err as HttpException).getResponse()).toMatchObject({ code: 'AUDIT.EXPORT.NOT_AUTHORIZED' });
+    expect(prisma.audit_disclosure_receipts.create.mock.calls[0][0].data.kind).toBe('DENIED');
+  });
+
+  it('a denial that cannot be receipted still answers the same opaque denial', async () => {
+    const prisma = prismaMock();
+    prisma.audit_disclosure_receipts.create.mockRejectedValueOnce(new Error('db down'));
+    const err = await guardWith(prisma, () => false)
+      .canActivate(ctx({ sub: OPERATOR }))
+      .catch((e: unknown) => e);
+    expect((err as HttpException).getResponse()).toMatchObject({ code: 'AUDIT.EXPORT.NOT_AUTHORIZED' });
   });
 });

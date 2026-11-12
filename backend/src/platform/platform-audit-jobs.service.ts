@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { isUndefinedTableError } from '../common/pg-error.util';
 import { findScheduledJobTenantId } from './platform-audit-tenant.helper';
 import { listSecurityAuditPage } from './platform-security-audit-pagination.helper';
+import { authoritativeAuditLogSql } from '../audit/audit-read-scope.helper';
 
 @Injectable()
 export class PlatformAuditJobsService {
@@ -161,10 +162,10 @@ export class PlatformAuditJobsService {
   }
 
   async getLiveActivityFeed(limit = 50) {
-    const safeLimit = Math.min(Math.max(1, Number(limit) || 50), 500);
+    // FR-012/FR-013 (feature 78): authoritative facts only, at most 100 rows.
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 50), 100);
     try {
-      return await this.prisma
-        .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${safeLimit}`;
+      return await this.prisma.$queryRaw`SELECT * FROM audit_logs WHERE ${authoritativeAuditLogSql()} ORDER BY created_at DESC LIMIT ${safeLimit}`;
     } catch (error) {
       this.logger.error(
         'getLiveActivityFeed failed',

@@ -1,9 +1,20 @@
 /**
  * Competency Summary
- * View the TVET competency-unit catalogue for a program
+ * Feature 91 (FR-011, US-91.6): the learner/instructor competency Progress
+ * view for the selected learner and programme (exact denominator, rule
+ * versions, a separate count per state and the stated formula), followed by
+ * the programme's unit catalogue. Learner and programme may be passed as
+ * ?studentId=&programId=.
  */
 
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import Alert from "@mui/material/Alert";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import { useAuth } from "@/contexts/AuthContext";
+import { UUID_RE } from "./competency-attempts/competency-contract";
+import { CompetencyProgressView } from "./competency-progress/CompetencyProgressView";
 
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -15,8 +26,6 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useCompetencyUnits } from "@/hooks/queries/useTertiaryTVET";
 
 import Box from "@mui/material/Box";
@@ -28,14 +37,15 @@ interface CompetencyUnit { id: string; unit_code: string; unit_title: string; le
 
 export default function CompetencySummaryPage() {
 
-  const [programId, setProgramId] = useState("");
+  const { getCurrentOrganizationId } = useAuth();
+  const organizationId = getCurrentOrganizationId();
+  const [params] = useSearchParams();
+  const [studentInput, setStudentInput] = useState(params.get("studentId") ?? "");
+  const [programId, setProgramId] = useState(params.get("programId") ?? "");
+  const studentId = UUID_RE.test(studentInput.trim()) ? studentInput.trim() : "";
+  const progressProgramId = UUID_RE.test(programId.trim()) ? programId.trim() : "";
 
   const { data: competencies, isLoading, error, refetch } = useCompetencyUnits(programId);
-
-  // INV-TRUTH-001: a failed competency read is not a zero-unit, zero-hour
-  // catalogue or a genuine "No competencies" result.
-  if (programId && !isLoading && error) return <ErrorState error={error}
-    title="Failed to load competencies" retry={() => void refetch()} />;
 
   const typedCompetencies = (competencies || []) as unknown as CompetencyUnit[];
   const coreUnits = typedCompetencies.filter(c => c.is_core);
@@ -44,18 +54,46 @@ export default function CompetencySummaryPage() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Competency Summary" description="Browse TVET competency units by program" />
+      <PageHeader title="Competency Summary" description="Learner competency progress and the programme's units" />
 
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
-        <Label>Program ID</Label>
-        <Input value={programId} onChange={(e) => setProgramId(e.target.value)} placeholder="Enter program ID to view competencies..." />
-      </Box>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ maxWidth: '56rem' }}>
+        <TextField
+          label="Learner ID"
+          value={studentInput}
+          onChange={(e) => setStudentInput(e.target.value)}
+          error={studentInput !== '' && !studentId}
+          helperText={studentInput !== '' && !studentId ? 'Enter the learner identifier shown on the record.' : ' '}
+          sx={{ flex: 1 }}
+        />
+        <TextField
+          label="Programme ID"
+          value={programId}
+          onChange={(e) => setProgramId(e.target.value)}
+          helperText=" "
+          sx={{ flex: 1 }}
+        />
+      </Stack>
+
+      {!organizationId ? (
+        <Alert severity="warning">No school is selected for this account.</Alert>
+      ) : studentId && progressProgramId ? (
+        <CompetencyProgressView scope={{ organizationId, studentId, programId: progressProgramId }} />
+      ) : (
+        <Alert severity="info">Enter a learner and a programme to see competency progress.</Alert>
+      )}
 
       {programId && isLoading && (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>
       )}
 
-      {programId && !isLoading && (
+      {/* INV-TRUTH-001: a failed catalogue read is not a zero-unit, zero-hour
+          catalogue or a genuine "No competencies" result. It does not hide the
+          learner's progress, which is a separate read. */}
+      {programId && !isLoading && error && (
+        <ErrorState error={error} title="Failed to load competencies" retry={() => void refetch()} />
+      )}
+
+      {programId && !isLoading && !error && (
         <>
           <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
@@ -121,8 +159,8 @@ export default function CompetencySummaryPage() {
       {!programId && (
         <EmptyState
           icon={AssessmentIcon}
-          title="Enter Program ID"
-          description="Enter a program ID above to view competency progress."
+          title="Enter Programme ID"
+          description="Enter a programme ID above to view its competency units."
           sx={{ py: 6 }}
         />
       )}

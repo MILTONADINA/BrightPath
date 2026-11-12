@@ -209,13 +209,11 @@ describe('FinanceDashboardService', () => {
       expect(where.OR).toBeUndefined();
     });
 
-    it('keeps legacy NULL rows for a KES tenant', async () => {
+    it('never folds legacy NULL rows into a KES tenant total (FR-009)', async () => {
       await service.getOverdueFees(U);
       const where = prisma.invoices.count.mock.calls.at(-1)[0].where;
-      expect(where.OR).toEqual([
-        { currency: { equals: 'KES', mode: 'insensitive' } },
-        { currency: null },
-      ]);
+      expect(where.currency).toEqual({ equals: 'KES', mode: 'insensitive' });
+      expect(where.OR).toBeUndefined();
     });
 
     it('subtracts with Decimal, not float', async () => {

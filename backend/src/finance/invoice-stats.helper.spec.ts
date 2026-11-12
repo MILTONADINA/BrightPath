@@ -67,14 +67,25 @@ describe('computeInvoiceStats — coherent exact summary', () => {
     expect(query.values).toContain('NGN');
   });
 
-  it('uses the default currency and includes legacy NULL-currency rows', async () => {
+  it('FR-009: refuses a tenant with no currency instead of assuming KES or folding NULL rows', async () => {
     const { prisma, $queryRaw } = makePrisma(null);
+    await expect(computeInvoiceStats(prisma, TENANT)).rejects.toMatchObject({
+      code: 'FINANCE.CURRENCY.UNRESOLVED',
+      status: 422,
+    });
+    expect($queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('FR-009: sums only rows in the tenant unit, never legacy NULL-currency rows', async () => {
+    const { prisma, $queryRaw } = makePrisma('KES');
     const result = await computeInvoiceStats(prisma, TENANT);
     expect(result.currency).toBe('KES');
-    const sql = (
-      $queryRaw.mock.calls.at(-1)![0] as { strings: string[] }
-    ).strings.join('?');
-    expect(sql).toContain('i.currency IS NULL');
+    const query = $queryRaw.mock.calls.at(-1)![0] as {
+      strings: string[];
+      values: unknown[];
+    };
+    expect(query.strings.join('?')).not.toContain('i.currency IS NULL');
+    expect(query.values).toContain('KES');
   });
 
   it('binds organization and dates into the same statement as every result', async () => {

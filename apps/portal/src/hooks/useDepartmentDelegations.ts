@@ -1,17 +1,19 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import * as staffApi from "@/lib/api/staff";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
 import {
   fetchHodDepartmentId,
+  fetchDepartmentDelegations,
   fetchDelegationsWithProfiles,
   revokeDelegationById,
   type DelegationWithProfile,
+  type DepartmentDelegation,
 } from "@/lib/api/hod";
 
 // Re-export types from API
-export type { DelegationPermission, Delegation } from "@/lib/api/staff";
-export type { DelegationWithProfile };
+/** A delegated permission code, e.g. `verify_grades`. */
+export type DelegationPermission = string;
+export type { DepartmentDelegation as Delegation, DelegationWithProfile };
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 
@@ -25,17 +27,18 @@ export function useDepartmentDelegations(departmentId?: string) {
     queryKey: ["user-delegations", user?.id, departmentId],
     queryFn: async () => {
       if (!user?.id || !departmentId) return [];
-      return staffApi.fetchUserDelegations(user.id, departmentId);
+      const rows = await fetchDepartmentDelegations(departmentId);
+      return rows.filter((d) => d.is_active && d.delegate_id === user.id);
     },
     enabled: !!user?.id && !!departmentId,
     staleTime: 300000, // 5 minutes
   });
 
-  const hasDelegatedPermission = (permission: staffApi.DelegationPermission): boolean => {
-    return delegations?.some((d) => d.permission === permission) || false;
+  const hasDelegatedPermission = (permission: DelegationPermission): boolean => {
+    return delegations?.some((d) => d.permissions.includes(permission)) || false;
   };
 
-  const hasAnyDelegatedPermission = (permissions: staffApi.DelegationPermission[]): boolean => {
+  const hasAnyDelegatedPermission = (permissions: DelegationPermission[]): boolean => {
     return permissions.some((perm) => hasDelegatedPermission(perm));
   };
 
@@ -54,7 +57,7 @@ export function useHodDepartment() {
   const { user, profile } = useAuth();
   return useQuery({
     queryKey: ["hod-department", user?.id],
-    queryFn: () => fetchHodDepartmentId(profile!.id!),
+    queryFn: () => fetchHodDepartmentId(),
     enabled: !!user?.id && !!profile?.id,
     staleTime: 60 * 60 * 1000,
   });

@@ -33,6 +33,9 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
   },
   admin: {
     routes: [
+      // Feature 21 (FR-007): exact paths only; the backend authorizes each call.
+      '/identity/invitations',
+      '/learners/:learnerId/relationships',
       '/dashboard',
       '/admin/dashboard',
       '/admin/users-roles',
@@ -143,6 +146,9 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
   },
   school_admin: {
     routes: [
+      // Feature 21 (FR-007): exact paths only; the backend authorizes each call.
+      '/identity/invitations',
+      '/learners/:learnerId/relationships',
       '/dashboard',
       '/admin/dashboard',
       '/admin/users-roles',

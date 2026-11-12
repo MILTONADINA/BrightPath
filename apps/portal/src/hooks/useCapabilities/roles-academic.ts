@@ -3,6 +3,9 @@ import type { RoleCapabilities } from "./types";
 export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   principal: {
     routes: [
+      // Feature 21 (FR-007): exact paths only; the backend authorizes each call.
+      '/identity/invitations',
+      '/learners/:learnerId/relationships',
       '/dashboard',
       '/grading/verification',
       '/principal/dashboard',

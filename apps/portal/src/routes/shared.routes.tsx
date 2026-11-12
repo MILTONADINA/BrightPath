@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { RouteObject } from "react-router-dom";
 import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { identityRoutes } from "./identity.routes";
 
 // All lazy-loaded page imports are centralized in shared.routes.imports.ts
 import {
@@ -293,4 +294,5 @@ export const sharedRoutes: RouteObject[] = [
   // Advanced Features
   rbacRoute("/houses", HouseManagement),
   rbacRoute("/clinic", ClinicManagement),
+  ...identityRoutes, // Feature 21 (FR-007)
 ];

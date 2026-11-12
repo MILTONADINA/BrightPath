@@ -101,7 +101,7 @@ export const IDENTITY_COPY = {
     confirm: "Confirm",
     cancel: "Cancel",
     narrowTitle: "Narrow this relationship",
-    narrowBody: "Choose an earlier end date. Access ends at that time.",
+    narrowBody: "Choose an earlier end date. Access for this purpose ends at the start of that day, in the school time zone.",
     disputeTitle: "Mark this relationship as disputed",
     disputeBody: "Access for this purpose is paused while the dispute is reviewed.",
     revokeTitle: "Revoke this relationship",

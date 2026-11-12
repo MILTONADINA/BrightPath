@@ -13,6 +13,7 @@ import type { IdentityContext } from "@/lib/api/identity/identity-api-types";
 import type { IdentityOutcome } from "@/lib/api/identity/identity-error-map";
 import { IDENTITY_COPY } from "./identity-copy";
 import { IDENTITY_TARGET_SX, type IdentityViewState } from "./identity-state";
+import { identityContextLabel } from "./identity-context-label";
 import { IdentityOutcomeMessage } from "./IdentityOutcomeMessage";
 import { IdentityStateSwitch } from "./IdentityStateSwitch";
 import { IdentityLoading, IdentityOffline } from "./IdentityStates";
@@ -28,15 +29,6 @@ interface ContextPickerProps {
 }
 
 const C = IDENTITY_COPY.context;
-
-/** A readable label: the server name when sent, else a neutral label plus a short reference. */
-function contextLabel(context: IdentityContext): { title: string; reference: string | null } {
-  if (context.display_name && context.display_name.trim() !== "") {
-    return { title: context.display_name, reference: null };
-  }
-  if (context.organization_id === null) return { title: C.tenantWide, reference: null };
-  return { title: C.unnamedSchool, reference: context.organization_id.slice(-8) };
-}
 
 function contextKey(context: IdentityContext): string {
   return `${context.tenant_id}:${context.organization_id ?? "tenant"}`;
@@ -67,7 +59,7 @@ export function ContextPicker({
             {(contexts) => (
               <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0 }} aria-labelledby="identity-context-title">
                 {contexts.map((context) => {
-                  const { title, reference } = contextLabel(context);
+                  const { title, reference } = identityContextLabel(context);
                   const current =
                     currentOrganizationId !== undefined &&
                     context.organization_id === currentOrganizationId;

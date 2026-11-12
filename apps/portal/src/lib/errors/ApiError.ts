@@ -3,7 +3,25 @@
  * 
  * Domain-specific error types for wrapping database and API errors
  * with user-friendly messages and context.
+ *
+ * Feature 25 (BP-ERROR-CONTRACT-001, FR-005): an HTTP failure from the NestJS
+ * API carries its decoded registry envelope (`envelope`, `registryCode`,
+ * `correlationId`, `clientTransition`, `retryability`). Mapping logic lives in
+ * ./error-envelope-mapping.ts.
  */
+import type {
+  ErrorClientTransition,
+  ErrorOutcome,
+  ErrorRetryability,
+} from '@brightpath/shared/api';
+import {
+  copyForOutcome,
+  isAutoRetryable,
+  isHttpFailureLike,
+  legacyCodeForOutcome,
+  outcomeFromHttpFailure,
+  statusForOutcome,
+} from './error-envelope-mapping';
 
 export type ErrorCode = 
   | 'NOT_FOUND'
@@ -32,6 +50,14 @@ export class ApiError extends Error {
   public readonly context?: ApiErrorContext;
   public readonly isRetryable: boolean;
   public readonly statusCode: number;
+  /** Decoded registry envelope outcome (null for non-HTTP errors). */
+  public readonly envelope: ErrorOutcome | null;
+  /** Stable registry code, e.g. `SYNC.CONFLICT` (null when none decoded). */
+  public readonly registryCode: string | null;
+  /** Support lookup id the user can copy (null when none was returned). */
+  public readonly correlationId: string | null;
+  public readonly clientTransition: ErrorClientTransition | null;
+  public readonly retryability: ErrorRetryability | null;
 
   constructor(
     message: string,
@@ -41,6 +67,7 @@ export class ApiError extends Error {
       context?: ApiErrorContext;
       isRetryable?: boolean;
       statusCode?: number;
+      envelope?: ErrorOutcome | null;
     }
   ) {
     super(message);
@@ -50,6 +77,24 @@ export class ApiError extends Error {
     this.context = options?.context;
     this.isRetryable = options?.isRetryable ?? false;
     this.statusCode = options?.statusCode ?? 500;
+    this.envelope = options?.envelope ?? null;
+    this.registryCode = this.envelope?.code ?? null;
+    this.correlationId = this.envelope?.correlationId ?? null;
+    this.clientTransition = this.envelope?.transition ?? null;
+    this.retryability = this.envelope?.retryability ?? null;
+  }
+
+  /**
+   * Create an ApiError from a decoded envelope outcome. The message is the
+   * transition's safe copy, never the server text (FR-003).
+   */
+  static fromEnvelope(outcome: ErrorOutcome, operation?: string): ApiError {
+    return new ApiError(copyForOutcome(outcome).title, legacyCodeForOutcome(outcome), {
+      context: operation ? { operation } : undefined,
+      isRetryable: isAutoRetryable(outcome),
+      statusCode: statusForOutcome(outcome),
+      envelope: outcome,
+    });
   }
 
   /**
@@ -109,6 +154,7 @@ export class ApiError extends Error {
    * Get user-friendly message
    */
   getUserMessage(): string {
+    if (this.envelope) return copyForOutcome(this.envelope).body;
     switch (this.code) {
       case 'NOT_FOUND':
         return this.context?.entity 
@@ -144,6 +190,9 @@ export class ApiError extends Error {
       statusCode: this.statusCode,
       isRetryable: this.isRetryable,
       context: this.context,
+      // Safe summary only: no body, URL or token (FR-003).
+      envelope: this.envelope?.safeSummary ?? null,
+      correlationId: this.correlationId,
       stack: this.stack,
     };
   }
@@ -203,7 +252,12 @@ export function isApiError(error: unknown): error is ApiError {
  */
 export function wrapError(error: unknown, context?: string): ApiError {
   if (isApiError(error)) return error;
-  
+
+  // An Axios failure from the NestJS API: decode its registry envelope.
+  if (isHttpFailureLike(error)) {
+    return ApiError.fromEnvelope(outcomeFromHttpFailure(error), context);
+  }
+
   if (error instanceof Error) {
     // Check for Supabase-like error shape
     const supabaseError = error as { code?: string; details?: string };

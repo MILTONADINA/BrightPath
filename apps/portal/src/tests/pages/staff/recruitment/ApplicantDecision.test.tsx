@@ -139,3 +139,80 @@ describe('US-32.4 ApplicantDecision', () => {
     expect(screen.getByText(/original decision retained/)).toBeInTheDocument();
   });
 });
+
+// D4 journey anchors (features/anchors/BPA-RECRUITMENT.json, PRODUCT-D4 VITEST
+// rows). The case names below are the contract strings and must stay verbatim.
+describe('D4 journey anchors: ApplicantDecision', () => {
+  it('journey: BP-RECRUITMENT-HUMAN-DECISION-AC-001: A completeness or factual calculation cannot auto-rank, recommend', async () => {
+    renderPage();
+    await pick();
+    expect(await screen.findByText('Amina Otieno', { selector: 'dd' })).toBeInTheDocument();
+    const packetRegion = document.querySelector('[aria-label="Reviewer packet"]') as HTMLElement;
+    expect(packetRegion).not.toBeNull();
+    // No score, rank, recommendation or fit inference appears in the packet, as text or as a column.
+    expect(within(packetRegion).queryByText(/score|rank|recommend|culture fit|honesty|suitab|match %|total/i)).toBeNull();
+    expect(within(packetRegion).queryAllByRole('columnheader')).toHaveLength(0);
+    expect(within(packetRegion).queryByRole('progressbar')).toBeNull();
+    // Loading the packet decides nothing: no mutation is sent until a person records one.
+    expect(post).not.toHaveBeenCalled();
+
+    // Completeness never pre-fills a decision: the outcome, reason and conflict declaration start empty.
+    const open = await screen.findByRole('button', { name: 'Record decision' });
+    await waitFor(() => expect(open).toBeEnabled());
+    fireEvent.click(open);
+    const dialog = await screen.findByRole('dialog', { name: 'Record decision' });
+    expect(within(dialog).getByRole('radio', { name: 'Proceed' })).not.toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: 'Decline' })).not.toBeChecked();
+    expect(within(dialog).getByLabelText('Reason 1')).toHaveValue('');
+    expect(within(dialog).getByRole('checkbox')).not.toBeChecked();
+    expect(within(dialog).getByRole('button', { name: 'Record decision' })).toBeDisabled();
+    expect(within(dialog).queryByText(/recommend|suggest|rank|score/i)).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('journey: BP-RECRUITMENT-HUMAN-DECISION-AC-002: An authorized conflict-checked reviewer records one decision and its source-linked reasons using', async () => {
+    post
+      .mockRejectedValueOnce(new Error('Network Error'))
+      .mockRejectedValueOnce({ response: { status: 409, data: { error: { code: 'RECRUITMENT.DECISION.STALE_EVIDENCE', message: 'Evidence changed' } }, headers: { 'x-request-id': 'corr-stale' } } });
+    renderPage();
+    const dialog = await openDialog();
+    const submit = within(dialog).getByRole('button', { name: 'Record decision' });
+
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Proceed' }));
+    // A reason with no linked criterion cannot be recorded.
+    fireEvent.change(within(dialog).getByLabelText('Reason 1'), { target: { value: 'Strong lesson plan' } });
+    fireEvent.click(within(dialog).getByRole('checkbox'));
+    expect(submit).toBeDisabled();
+    // Link the reason to the published criterion; the conflict declaration is still required.
+    fireEvent.click(within(dialog).getByRole('checkbox'));
+    fireEvent.mouseDown(within(dialog).getByLabelText('Criterion for reason 1'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Subject knowledge' }));
+    expect(submit).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole('checkbox'));
+    expect(submit).toBeEnabled();
+
+    fireEvent.click(submit);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    const [url, body, config] = post.mock.calls[0];
+    expect(url).toBe('/recruitment/applications/app-1/decisions');
+    expect(body).toMatchObject({
+      application_version: 2,
+      criteria_revision: 4,
+      evidence_digest: DIGEST,
+      outcome: 'proceed',
+      reasons: ['[Subject knowledge] Strong lesson plan'],
+    });
+    expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
+
+    // The response was lost: the retry reuses the same intent, and the backend answers 409 stale.
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Record decision' })).toBeEnabled());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Record decision' }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post.mock.calls[1][1]).toEqual(body);
+    expect(await screen.findByText('Code: RECRUITMENT.DECISION.STALE_EVIDENCE')).toBeInTheDocument();
+    expect(screen.getByText('corr-stale')).toBeInTheDocument();
+    expect(screen.queryByText(/Decision recorded/)).toBeNull();
+    // Only the decision endpoint was called: no offer, conversion, grant or notification request.
+    expect(post.mock.calls.every(([path]) => path === '/recruitment/applications/app-1/decisions')).toBe(true);
+  });
+});

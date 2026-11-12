@@ -122,3 +122,54 @@ describe('US-32.3 InterviewScorecard', () => {
     expect(post.mock.calls[0][2].headers['Idempotency-Key']).toBe(post.mock.calls[0][1].intent_id);
   });
 });
+
+// D4 journey anchors (features/anchors/BPA-RECRUITMENT.json, PRODUCT-D4 VITEST
+// rows). The case name below is the contract string and must stay verbatim.
+describe('D4 journey anchors: InterviewScorecard', () => {
+  it('journey: BP-RECRUITMENT-ASSESSMENT-RIGHTS-AC-001: Interviewers use the same approved criterion version and minimized notes', async () => {
+    post.mockResolvedValue({ data: { id: 'asm-1' } });
+
+    // Interviewer one scores against the published revision with minimised, bounded notes.
+    const first = renderPage();
+    await pick();
+    expect(await screen.findByText(/Criterion version: revision 4/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Subject knowledge'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Classroom practice'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Interview notes (minimised)'), { target: { value: 'x'.repeat(600) } });
+    expect(screen.getByLabelText('Interview notes (minimised)')).toHaveValue('x'.repeat(500));
+    expect(screen.getByText(/Do not include accommodation or health details/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Record scorecard' }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    first.unmount();
+
+    // Interviewer two, in a separate session, scores the same application.
+    renderPage();
+    await pick();
+    expect(await screen.findByText(/Criterion version: revision 4/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Subject knowledge'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Classroom practice'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record scorecard' }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+
+    const [firstBody, secondBody] = [post.mock.calls[0][1], post.mock.calls[1][1]];
+    expect(post.mock.calls[0][0]).toBe('/recruitment/applications/app-1/assessments');
+    expect(post.mock.calls[1][0]).toBe('/recruitment/applications/app-1/assessments');
+    expect(firstBody.criterion_version).toBe(4);
+    expect(secondBody.criterion_version).toBe(4);
+    expect(Object.keys(firstBody.scores).sort()).toEqual(Object.keys(secondBody.scores).sort());
+    expect(firstBody.notes).toHaveLength(500);
+    expect(secondBody).not.toHaveProperty('notes');
+    // Accommodations stay out of the scorecard payload.
+    expect(firstBody).not.toHaveProperty('accommodation');
+    expect(firstBody).not.toHaveProperty('note');
+
+    // The disputed source is flagged and cannot inform a decision; the undisputed one can.
+    const table = await screen.findByRole('table', { name: 'Checks' });
+    const disputedRow = within(table).getByText('Ref A').closest('tr') as HTMLElement;
+    expect(within(disputedRow).getByText('No – excluded from decisions')).toBeInTheDocument();
+    const cleanRow = within(table).getByText('Ref B').closest('tr') as HTMLElement;
+    expect(within(cleanRow).getByText('Yes')).toBeInTheDocument();
+    // No total or ranking across interviewers is shown.
+    expect(screen.queryByText(/total|rank|recommend/i)).toBeNull();
+  });
+});

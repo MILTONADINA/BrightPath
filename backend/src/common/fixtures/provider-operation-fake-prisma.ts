@@ -20,6 +20,8 @@ function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
+    // Prisma `{ col: null }` matches SQL NULL; an unset fake column is NULL.
+    if (cond === null) return row[key] == null;
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
       const c = cond as Row;
       if ('in' in c) return (c.in as unknown[]).includes(row[key]);
@@ -100,11 +102,24 @@ export function createProviderOperationFakePrisma() {
     mandates: new Table([['tenant_id', 'intent_ref']]),
     payouts: new Table([['tenant_id', 'intent_ref']]),
     audit_logs: new Table(),
+    /** FR-014: seeded fee invoices a PROMPT or mandate reserves against. */
+    invoices: new Table(),
+    /** FR-014: one entitlement hold per intent (`provider_operation_reservations_intent_key`). */
+    provider_operation_reservations: new Table([['tenant_id', 'intent_ref']]),
+  };
+  /** Every raw statement (advisory locks), in order, as its SQL text. */
+  const rawStatements: string[] = [];
+  const raw = async (query: unknown): Promise<number> => {
+    const sql = query as { strings?: readonly string[]; sql?: string };
+    rawStatements.push(sql.sql ?? (sql.strings ?? []).join('?'));
+    return 1;
   };
   const snapshot = () =>
     Object.fromEntries(Object.entries(tables).map(([k, t]) => [k, t.rows.map((r) => ({ ...r }))]));
   const fake = {
     ...tables,
+    $executeRaw: raw,
+    rawStatements,
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
       const before = snapshot();
       try {

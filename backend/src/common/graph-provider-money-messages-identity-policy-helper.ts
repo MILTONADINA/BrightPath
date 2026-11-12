@@ -194,14 +194,15 @@ export function admitProviderOperation(
       note('currency_mismatch');
       continue;
     }
-    if (d.revokedAt !== null && d.revokedAt.getTime() <= now.getTime()) {
+    // Written as negated "still current" tests so an Invalid Date (NaN) on the
+    // clock or on any validity bound fails CLOSED: every NaN comparison is
+    // false, so the old `<=` / `<` / `>=` form silently admitted (FR-009).
+    const nowMs = now.getTime();
+    if (d.revokedAt !== null && !(d.revokedAt.getTime() > nowMs)) {
       note('authority_revoked');
       continue;
     }
-    if (
-      now.getTime() < d.validFrom.getTime() ||
-      now.getTime() >= d.validTo.getTime()
-    ) {
+    if (!(nowMs >= d.validFrom.getTime() && nowMs < d.validTo.getTime())) {
       note('authority_stale');
       continue;
     }

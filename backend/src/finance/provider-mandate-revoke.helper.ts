@@ -39,6 +39,7 @@ import {
 } from './provider-operation-store.helper';
 import { dispatchRequestFor } from './provider-operation-dispatch.helper';
 import { recordOperationRecordStatus } from './provider-operation-records.helper';
+import { releaseReservation } from './provider-operation-reservation.helper';
 import type { ProviderMandateRevokeDto } from './dto/provider-mandate-revoke.dto';
 
 /**
@@ -163,11 +164,73 @@ export class ProviderMandateRevoker {
       });
       if (!won) return false;
       await recordOperationRecordStatus(tx, intent);
+      await releaseReservation(tx, intent);
       await this.audit(tx, intent, actor, dto, 'mandate.revoked', 'REVOKED');
       return true;
     });
     if (!moved) return this.afterLostRace(actor, intent, effect);
     return toOperationView(intent, effect);
+  }
+
+  /**
+   * FR-014 edge case: the school's entitlement lapsed, so the standing
+   * mandate enters the revocation path with no user actor. This is
+   * containment, not a new effect: BLUEPRINT 16.3 keeps the minimum
+   * containment of an already initiated effect available after revocation,
+   * so the decision is NOT re-required here (a stale decision must never
+   * keep a lapsed mandate debiting). As on the user path, only a
+   * provider-confirmed, account-matching revoke records REVOKED; otherwise
+   * the mandate stays SUCCEEDED, every later mandate-backed debit is still
+   * denied by the lapse guard, and the attempt is audited for operators.
+   */
+  async revokeForEntitlementLapse(
+    intent: IntentRow,
+    effect: EffectRow,
+  ): Promise<'REVOKED' | 'REVOCATION_PENDING'> {
+    if (intent.operation !== 'MANDATE' || intent.state === 'REVOKED') return 'REVOKED';
+    if (!canTransition('MANDATE', intent.state as OperationState, 'REVOKED')) {
+      return 'REVOCATION_PENDING';
+    }
+    const result = await this.sendRevoke(dispatchRequestFor(intent, effect));
+    const confirmed =
+      result.outcome === 'SUCCEEDED' &&
+      !containsCardNumberDeep(result) &&
+      providerResultMatchesDecision(
+        { accountRef: intent.account_ref, currency: intent.currency },
+        { accountRef: result.accountRef ?? '', currency: result.currency },
+      );
+    if (!confirmed) {
+      await this.lapseAudit(this.prisma, intent, `NOT_CONFIRMED:${result.outcome}`);
+      return 'REVOCATION_PENDING';
+    }
+    const moved = await this.prisma.$transaction(async (tx) => {
+      const won = await transitionOperation(tx, intent, effect, 'REVOKED', { actorId: null });
+      if (!won) return false;
+      await recordOperationRecordStatus(tx, intent);
+      await releaseReservation(tx, intent);
+      await this.lapseAudit(tx, intent, 'REVOKED');
+      return true;
+    });
+    return moved ? 'REVOKED' : 'REVOCATION_PENDING';
+  }
+
+  private lapseAudit(db: ProviderOperationDb, intent: IntentRow, outcome: string): Promise<unknown> {
+    return db.audit_logs.create({
+      data: {
+        tenant_id: intent.tenant_id,
+        school_id: intent.organization_id,
+        user_id: null,
+        action: 'mandate.revoked',
+        resource_type: 'provider_operation',
+        resource_id: intent.id,
+        status: outcome,
+        changes: {
+          operation: 'MANDATE',
+          decision_id: intent.decision_id,
+          trigger: 'entitlement_lapsed',
+        },
+      },
+    });
   }
 
   /** A provider error or post-send timeout is an UNCONFIRMED revoke, never a success. */

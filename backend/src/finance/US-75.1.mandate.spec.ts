@@ -13,6 +13,8 @@ import { ForbiddenException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
 import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+// FR-014: this row is not about entitlement, so it binds approving entitlement ports.
+import { approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -101,7 +103,7 @@ function setup(enabled: MoneyOperation[], decisionOver: Record<string, unknown> 
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
     revoker: new ProviderMandateRevoker(prisma, fixture, GRANTS),
   };
 }

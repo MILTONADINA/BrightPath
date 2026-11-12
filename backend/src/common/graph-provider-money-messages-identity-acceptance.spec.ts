@@ -1,6 +1,10 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from './encryption.service';
-import { FixtureProvider } from './fixtures/provider-operation-fixture-provider';
+import { Prisma } from '@prisma/client';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from './fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -13,6 +17,8 @@ import type { ProviderOperationActor } from '../finance/provider-money-messages-
 
 const T = '11111111-1111-4111-8111-111111111111';
 const S = '22222222-2222-4222-8222-222222222222';
+/** FR-014: a payable fee invoice a PROMPT reserves headroom against. */
+const INVOICE = '99999999-9999-4999-8999-999999999999';
 const PAYER = '33333333-3333-4333-8333-333333333333';
 const PAN_CANARY = '4242424242424242';
 
@@ -65,6 +71,16 @@ function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation
 function setup(enabled: MoneyOperation[]) {
   const db = createProviderOperationFakePrisma();
   for (const op of enabled) seedDecision(db, op);
+  db.invoices.rows.push({
+    id: INVOICE,
+    tenant_id: T,
+    organization_id: S,
+    total_amount: new Prisma.Decimal('100.00'),
+    amount_paid: new Prisma.Decimal('0.00'),
+    currency: 'KES',
+    status: 'pending',
+    deleted_at: null,
+  });
   const fixture = new FixtureProvider();
   const encryption = {
     encrypt: (v: string) => `ciphertext:${Buffer.from(v).toString('base64')}`,
@@ -74,6 +90,7 @@ function setup(enabled: MoneyOperation[]) {
     encryption,
     fixture,
     GRANTS,
+    approvingFixtureEntitlements(),
   );
   return { db, fixture, service };
 }
@@ -180,7 +197,7 @@ describe('provider money messages identity acceptance', () => {
   it('BP-BLUEPRINT-0450-PROMPT-AC-001 Mobile payment prompt advances only when admitted and sends no duplicate', async () => {
     const { db, fixture, service } = setup(['PROMPT']);
     fixture.setScript({ PROMPT: 'TIMEOUT_AFTER_SEND' });
-    const dto = { ...base(), amount_minor: '1000', currency: 'KES', payer_id: PAYER, obligation_ref: 'inv-1' };
+    const dto = { ...base(), amount_minor: '1000', currency: 'KES', payer_id: PAYER, obligation_ref: INVOICE };
     const first = await service.createPrompt(PREPARER, dto);
     expect(first.state).toBe('INDETERMINATE');
     for (let i = 0; i < 100; i += 1) {
@@ -242,6 +259,7 @@ describe('provider money messages identity acceptance', () => {
       { encrypt: (v: string) => v } as unknown as EncryptionService,
       leaky,
       GRANTS,
+      approvingFixtureEntitlements(),
     );
     const quarantined = await canaryService.startTokenization(PREPARER, { ...base(), payer_id: PAYER });
     expect(quarantined.state).toBe('FAILED');

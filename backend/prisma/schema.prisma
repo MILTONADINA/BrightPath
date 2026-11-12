@@ -27632,3 +27632,27 @@ model asset_condition_events {
   @@index([tenant_id, asset_id, version_no], map: "idx_asset_condition_events_tenant_asset")
   @@schema("public")
 }
+
+/// Feature 75 FR-014 entitlement hold: one per money-bearing provider intent, written
+/// before dispatch under the tenant finance lock. Money in integer minor units with an explicit currency.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model provider_operation_reservations {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  intent_ref      String    @db.Uuid
+  effect_ref      String    @db.Uuid
+  operation       String    @db.VarChar(16)
+  obligation_kind String    @db.VarChar(24)
+  obligation_ref  String    @db.VarChar(120)
+  amount_minor    BigInt
+  currency        String    @db.Char(3)
+  state           String    @default("HELD") @db.VarChar(16)
+  released_at     DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_ref], map: "provider_operation_reservations_intent_key")
+  @@index([tenant_id, organization_id, obligation_kind, obligation_ref, currency, state], map: "provider_operation_reservations_obligation_idx")
+  @@schema("public")
+}

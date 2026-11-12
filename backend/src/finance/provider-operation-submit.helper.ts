@@ -26,6 +26,7 @@ import {
   loadExactDecisions,
 } from './provider-operation-store.helper';
 import { insertOperationRecord } from './provider-operation-records.helper';
+import { containsCardNumber } from '../common/provider-card-canary.helper';
 
 export interface SubmittedOperation {
   intent: IntentRow;
@@ -48,6 +49,12 @@ export async function submitProviderOperation(
   command: ProviderOperationCommand,
   now: Date,
 ): Promise<SubmittedOperation> {
+  // FR-011: a card number is never an opaque reference; refuse before any row.
+  const refs = [command.accountRef, command.recipientRef, command.obligationRef];
+  const isUuid = (ref: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ref);
+  if (refs.some((ref) => typeof ref === 'string' && !isUuid(ref) && containsCardNumber(ref))) {
+    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'Reference is not opaque');
+  }
   const amount = exactAmount(command);
   const digest = operationInputDigest(digestInputs(command));
   const replay = await replayIfKnown(prisma, actor.tenantId, command, digest);

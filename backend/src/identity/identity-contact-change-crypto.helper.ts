@@ -1,4 +1,5 @@
 import { createHmac, randomInt, timingSafeEqual } from 'crypto';
+import { validatedSecret } from '../config/validated-secrets';
 import { relationshipRequestDigest } from './learner-relationship-write.helper';
 
 /**
@@ -20,9 +21,11 @@ const CODE_SPACE = 1_000_000;
 const CODE_DIGITS = 6;
 
 function key(): string {
-  const secret = process.env.ENCRYPTION_KEY;
-  if (!secret) throw new Error('Contact change key is unavailable');
-  return secret;
+  try {
+    return validatedSecret('ENCRYPTION_KEY');
+  } catch {
+    throw new Error('Contact change key is unavailable');
+  }
 }
 
 /** Email: trim and lower-case. Phone: keep `+` and digits only. */

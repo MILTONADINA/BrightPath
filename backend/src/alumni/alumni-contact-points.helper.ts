@@ -1,6 +1,7 @@
 import { createHmac, pbkdf2Sync } from 'crypto';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { validatedSecret } from '../config/validated-secrets';
 import type { EncryptionService } from '../common/encryption.service';
 import type {
   AlumniContactKind,
@@ -39,7 +40,12 @@ export function normaliseContact(kind: AlumniContactKind, value: string) {
 let cachedHmacKey: Buffer | null = null;
 function hmacKey(): Buffer {
   if (cachedHmacKey) return cachedHmacKey;
-  const secret = process.env.ENCRYPTION_KEY;
+  let secret: string | undefined;
+  try {
+    secret = validatedSecret('ENCRYPTION_KEY');
+  } catch {
+    secret = undefined;
+  }
   if (!secret || secret.length < 32) {
     throw new Error('ENCRYPTION_KEY must be at least 32 characters');
   }

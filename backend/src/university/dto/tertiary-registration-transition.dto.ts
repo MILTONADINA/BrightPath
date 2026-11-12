@@ -68,3 +68,21 @@ export class RegistrationTransitionDto {
   @Min(0)
   capacity_version!: number;
 }
+
+/**
+ * FR-009 / BP-BLUEPRINT-0508-001: body of the drop and swap transitions. It adds
+ * the optional late permission that lets a post-deadline drop or swap proceed
+ * under the exact published override policy that permission names. Add,
+ * correct and withdraw keep the plain body and never take a late permission.
+ */
+export class TertiaryRegistrationLateTransitionDto extends RegistrationTransitionDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description:
+      'Approved late permission or accommodation bound to this learner, offering, swap target and transition kind. Honoured only after the add/drop deadline together with a published override policy; otherwise the request is refused.',
+  })
+  @IsOptional()
+  @IsUUID()
+  late_permission_id?: string;
+}

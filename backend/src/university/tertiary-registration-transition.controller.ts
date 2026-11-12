@@ -17,7 +17,10 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { RegistrationTransitionDto } from './dto/tertiary-registration-transition.dto';
+import {
+  RegistrationTransitionDto,
+  TertiaryRegistrationLateTransitionDto,
+} from './dto/tertiary-registration-transition.dto';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
@@ -47,7 +50,7 @@ export class TertiaryRegistrationTransitionController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      'Drop a held seat as one idempotent, versioned transition; the seat history is kept (FR-012)',
+      'Drop a held seat as one idempotent, versioned transition; the seat history is kept. After the deadline it needs an approved late permission under a published override policy (FR-012, FR-009)',
   })
   @ApiResponse({ status: 200, description: 'Drop applied or replayed' })
   @ApiResponse({ status: 400, description: 'Invalid transition' })
@@ -55,14 +58,16 @@ export class TertiaryRegistrationTransitionController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({
     status: 409,
-    description: 'Stale base, changed capacity or reused intent',
+    description:
+      'Stale base, changed capacity, reused intent or late permission already used',
   })
   @ApiResponse({
     status: 422,
-    description: 'Closed window or seat not held',
+    description:
+      'Closed window, seat not held, late permission not approved or not applicable, or override policy not published',
   })
   dropRegistration(
-    @Body() dto: RegistrationTransitionDto,
+    @Body() dto: TertiaryRegistrationLateTransitionDto,
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.transition(

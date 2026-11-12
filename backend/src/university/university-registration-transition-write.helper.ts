@@ -1,5 +1,10 @@
 import { Prisma } from '@prisma/client';
 import type { RegistrationTransitionKind } from '../academic/tertiary-registration.helper';
+import {
+  consumeLatePermission,
+  lateOverrideColumns,
+  type LateOverride,
+} from './university-registration-late-override.helper';
 
 /** Every transition kind the write path can apply. */
 export type WiredTransitionKind = RegistrationTransitionKind;
@@ -7,7 +12,10 @@ export type WiredTransitionKind = RegistrationTransitionKind;
 /**
  * FR-009 write phase: the transition row, the seat changes, the checked
  * enrolled projection and the in-transaction audit row. Called only after the
- * pure rules returned 'applied'; every write is predicated on the tenant.
+ * pure rules returned 'applied'; every write is predicated on the tenant. A
+ * late override (FR-009) records its exact policy version, permission id,
+ * notation and pending notice/refund decisions on the transition row, consumes
+ * the permission and is named in the audit row; it applies no money.
  */
 export async function writeTransitionEffects(
   tx: Prisma.TransactionClient,
@@ -24,6 +32,7 @@ export async function writeTransitionEffects(
     offeringId: string;
     targetOfferingId: string | null;
     fromVersion: number;
+    lateOverride?: LateOverride | null;
   },
 ): Promise<{ id: string }> {
   const { tenantId, kind, offeringId, targetOfferingId } = input;
@@ -42,8 +51,17 @@ export async function writeTransitionEffects(
       from_version: input.fromVersion,
       to_version: input.fromVersion + 1,
       actor_id: input.actorId,
+      ...lateOverrideColumns(input.lateOverride),
     },
   });
+  if (input.lateOverride) {
+    await consumeLatePermission(tx, {
+      tenantId,
+      organizationId: input.organizationId,
+      permissionId: input.lateOverride.permissionId,
+      transitionRowId: transition.id,
+    });
+  }
   if (kind === 'add') {
     // Add holds no earlier seat: it only reserves the offering it names.
     await tx.tertiary_course_reservations.create({
@@ -103,6 +121,7 @@ export async function writeTransitionEffects(
         target_offering_id: targetOfferingId,
         from_version: input.fromVersion,
         to_version: input.fromVersion + 1,
+        ...lateOverrideColumns(input.lateOverride),
       },
       status: 'success',
     },

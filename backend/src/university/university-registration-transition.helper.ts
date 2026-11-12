@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { WiredTransitionKind } from './university-registration-transition-write.helper';
+import { lateOverrideResultOf } from './university-registration-late-override.helper';
 import type {
   RegistrationSeat,
   RegistrationSeatStatus,
@@ -134,6 +135,8 @@ export interface RegistrationTransitionResult {
   offering_id: string;
   target_offering_id: string | null;
   membership_version: number;
+  /** FR-009: the exact late policy and permission applied, or null in-window. */
+  late_override: ReturnType<typeof lateOverrideResultOf>;
 }
 
 /** A stored transition row, as read back for replay or returned after a write. */
@@ -146,6 +149,11 @@ export interface StoredTransition {
   student_id: string;
   academic_year_id: string;
   semester: number;
+  late_policy_version?: number | null;
+  late_permission_id?: string | null;
+  academic_notation?: string | null;
+  notice_decision?: string | null;
+  refund_decision?: string | null;
 }
 
 export function intentReused(): ConflictException {
@@ -155,7 +163,10 @@ export function intentReused(): ConflictException {
   });
 }
 
-/** A replay must name the same kind, learner, period, offering and target. */
+/**
+ * A replay must name the same kind, learner, period, offering, target and late
+ * permission (FR-009: a permission is stored only when it was applied).
+ */
 export function sameTransitionIntent(
   prior: StoredTransition,
   kind: string,
@@ -164,6 +175,7 @@ export function sameTransitionIntent(
     academic_year_id: string;
     semester: number;
     offering_id: string;
+    late_permission_id?: string;
   },
   targetId: string | null,
 ): boolean {
@@ -173,7 +185,8 @@ export function sameTransitionIntent(
     prior.academic_year_id === dto.academic_year_id &&
     prior.semester === dto.semester &&
     prior.offering_id === dto.offering_id &&
-    prior.target_offering_id === targetId
+    prior.target_offering_id === targetId &&
+    (prior.late_permission_id ?? null) === (dto.late_permission_id ?? null)
   );
 }
 
@@ -188,5 +201,6 @@ export function transitionResultOf(
     offering_id: row.offering_id,
     target_offering_id: row.target_offering_id,
     membership_version: row.to_version,
+    late_override: lateOverrideResultOf(row),
   };
 }

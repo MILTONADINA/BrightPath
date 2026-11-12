@@ -6,7 +6,7 @@ import {
   type RegistrationTransitionRequest,
 } from '../academic/tertiary-registration.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
-import type { RegistrationTransitionDto } from './dto/tertiary-registration-transition.dto';
+import type { TertiaryRegistrationLateTransitionDto } from './dto/tertiary-registration-transition.dto';
 import {
   transitionResultOf,
   intentReused,
@@ -25,6 +25,7 @@ import {
   writeTransitionEffects,
   type WiredTransitionKind,
 } from './university-registration-transition-write.helper';
+import { resolveTransitionWindow } from './university-registration-late-override.helper';
 
 export type { WiredTransitionKind } from './university-registration-transition-write.helper';
 export type { RegistrationTransitionResult } from './university-registration-transition.helper';
@@ -35,7 +36,9 @@ export type { RegistrationTransitionResult } from './university-registration-tra
  * Serializable transaction replays by intent, loads and locks the offerings,
  * applies the pure transition rules, then writes the transition row, seat
  * changes, the checked enrolled projection and the audit row. A refusal throws
- * before any write.
+ * before any write. After the add/drop deadline a drop or swap proceeds only
+ * under an approved late permission and its published override policy; capacity
+ * is still revalidated against the caller's base in the same transaction.
  */
 @Injectable()
 export class UniversityRegistrationTransitionService {
@@ -44,7 +47,7 @@ export class UniversityRegistrationTransitionService {
   async transition(
     kind: WiredTransitionKind,
     context: UniversityAuthorizationContext,
-    dto: RegistrationTransitionDto,
+    dto: TertiaryRegistrationLateTransitionDto,
   ): Promise<RegistrationTransitionResult> {
     try {
       return await this.prisma.$transaction(
@@ -69,7 +72,7 @@ export class UniversityRegistrationTransitionService {
     tx: Prisma.TransactionClient,
     kind: WiredTransitionKind,
     context: UniversityAuthorizationContext,
-    dto: RegistrationTransitionDto,
+    dto: TertiaryRegistrationLateTransitionDto,
   ): Promise<RegistrationTransitionResult> {
     const tenantId = context.tenantId;
     const targetId =
@@ -114,6 +117,19 @@ export class UniversityRegistrationTransitionService {
       dto.semester,
     );
     const actedOn = targetId ?? dto.offering_id;
+    const now = new Date();
+    const window = await resolveTransitionWindow(tx, {
+      tenantId,
+      organizationId: state.organizationId,
+      kind,
+      studentId: dto.student_id,
+      offeringId: dto.offering_id,
+      targetOfferingId: targetId ?? null,
+      latePermissionId: dto.late_permission_id,
+      windowOpen: isRegistrationWindowOpen(state.windowSemester, now),
+      windowSemester: state.windowSemester,
+      now,
+    });
     const request: RegistrationTransitionRequest = {
       kind,
       intentId: dto.intent_id,
@@ -121,7 +137,7 @@ export class UniversityRegistrationTransitionService {
       // loadTransitionState refuses every caller outside the offerings' school.
       authorised: true,
       baseVersion: dto.base_version,
-      windowOpen: isRegistrationWindowOpen(state.windowSemester, new Date()),
+      windowOpen: window.windowOpen,
       offeringId: dto.offering_id,
       targetOfferingId: targetId,
       capacityVersion: dto.capacity_version,
@@ -155,7 +171,9 @@ export class UniversityRegistrationTransitionService {
       offeringId: dto.offering_id,
       targetOfferingId: targetId ?? null,
       fromVersion: version,
+      lateOverride: window.lateOverride,
     });
+    const late = window.lateOverride;
     return transitionResultOf(
       {
         transition_id: outcome.transitionId,
@@ -166,6 +184,11 @@ export class UniversityRegistrationTransitionService {
         student_id: dto.student_id,
         academic_year_id: dto.academic_year_id,
         semester: dto.semester,
+        late_policy_version: late?.policyVersion ?? null,
+        late_permission_id: late?.permissionId ?? null,
+        academic_notation: late?.academicNotation ?? null,
+        notice_decision: late?.noticeDecision ?? null,
+        refund_decision: late?.refundDecision ?? null,
       },
       'applied',
     );

@@ -262,6 +262,7 @@ describe('FR-011 correct transition (BP-BLUEPRINT-0508-CORRECT-001)', () => {
       offering_id: 'off-a',
       target_offering_id: 'off-b',
       membership_version: 2,
+      late_override: null,
     });
     expect(state.transitions).toHaveLength(1);
     expect(state.transitions[0]).toMatchObject({
@@ -445,6 +446,7 @@ describe('FR-012 drop transition (BP-BLUEPRINT-0508-DROP-001)', () => {
       offering_id: 'off-a',
       target_offering_id: null,
       membership_version: 2,
+      late_override: null,
     });
     expect(state.reservations).toHaveLength(1);
     expect(state.reservations[0]).toMatchObject({
@@ -584,6 +586,7 @@ describe('FR-014 withdraw transition (BP-BLUEPRINT-0508-WITHDRAW-001)', () => {
       offering_id: 'off-a',
       target_offering_id: null,
       membership_version: 2,
+      late_override: null,
     });
     expect(state.reservations).toHaveLength(1);
     expect(state.reservations[0]).toMatchObject({
@@ -727,6 +730,7 @@ describe('FR-010 add transition (BP-BLUEPRINT-0508-ADD-001)', () => {
       offering_id: 'off-b',
       target_offering_id: null,
       membership_version: 2,
+      late_override: null,
     });
     expect(state.reservations.find((r) => r.id === 'res-held')).toMatchObject({
       outcome: 'reserved',
@@ -887,6 +891,7 @@ describe('FR-013 swap transition (BP-BLUEPRINT-0508-SWAP-001)', () => {
       offering_id: 'off-a',
       target_offering_id: 'off-b',
       membership_version: 2,
+      late_override: null,
     });
     expect(heldSeats().map((r) => r.offering_id)).toEqual(['off-b']);
     expect(state.reservations.find((r) => r.id === 'res-held')).toMatchObject({

@@ -130,7 +130,7 @@ describe('VirtualizedList', () => {
 
   it('creates total height based on items length and itemHeight', () => {
     const items = Array.from({ length: 10 }, (_, i) => `Item ${i}`);
-    const { container } = renderWithTheme(
+    renderWithTheme(
       <VirtualizedList
         items={items}
         renderItem={(item) => <div>{item}</div>}

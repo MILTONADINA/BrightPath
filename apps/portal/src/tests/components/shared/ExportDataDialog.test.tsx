@@ -44,7 +44,7 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/radio-group', () => ({
-  RadioGroup: ({ children, value, onValueChange }: any) => (
+  RadioGroup: ({ children, value }: any) => (
     <div data-testid="radio-group" data-value={value}>{children}</div>
   ),
   RadioGroupItem: ({ value, id }: any) => (
@@ -156,7 +156,7 @@ describe('ExportDataDialog', () => {
 
   it('Export button disabled when no fields selected', () => {
     wrap(<ExportDataDialog {...defaultProps} availableFields={[]} />);
-    const buttons = screen.getAllByTestId('button');
+    const buttons = screen.getAllByTestId<HTMLButtonElement>('button');
     const exportBtn = buttons.find((b: any) => b.textContent?.includes('Export Data'));
     expect(exportBtn?.disabled).toBe(true);
   });

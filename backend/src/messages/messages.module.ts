@@ -21,6 +21,10 @@ import { NotificationModule } from '../notifications/notification.module';
 import { FilesModule } from '../files/files.module';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+import {
+  COMM_CAPABILITY_GRANTS,
+  DenyAllCommCapabilityGrants,
+} from '../communication/outbox/comm-capability-grants';
 
 @Module({
   imports: [PrismaModule, NotificationModule, FilesModule],
@@ -46,6 +50,9 @@ import { ConversationSendPolicyService } from './conversation-send-policy.servic
     MessagesMarkReadService,
     CommunicationSettingsService,
     ConversationSendPolicyService,
+    // FR-024 / OWNER-GRANT-001: the same deny-by-default grant source the
+    // communication module binds; no grant source exists, so sends refuse.
+    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
   ],
   exports: [MessagesService],
 })

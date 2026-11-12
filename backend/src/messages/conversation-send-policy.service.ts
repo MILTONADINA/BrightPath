@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { resolveActorRoleRows } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
@@ -8,6 +8,11 @@ import {
 } from '../communication/comm-send-permission.guard';
 import { communicationMatrixRowsForChannel } from '../communication/comm-send-permission-channel.helper';
 import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
+import {
+  COMM_CAPABILITY_GRANTS,
+  requireCommCapability,
+  type CommCapabilityGrantSource,
+} from '../communication/outbox/comm-capability-grants';
 import { loadConversationRecipientIds } from './messages-participant-read.helper';
 import { listAuthorizedRelationshipConversationRecipientIds } from './conversation-recipient-directory.helper';
 import {
@@ -23,6 +28,8 @@ export class ConversationSendPolicyService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: CommunicationSettingsService,
+    @Inject(COMM_CAPABILITY_GRANTS)
+    private readonly grants: CommCapabilityGrantSource,
   ) {}
 
   /**
@@ -67,6 +74,16 @@ export class ConversationSendPolicyService {
     tenantId: string,
     claimDailySlot: boolean,
   ): Promise<ReadonlySet<string>> {
+    // FR-024: the explicit capability is the authority; a role label or the legacy
+    // role matrix never grants a send. Conversations carry no school id, so the
+    // grant is requested tenant-wide. The participant, relationship and tenant
+    // policy checks below still apply after a grant.
+    await requireCommCapability(this.grants, {
+      tenantId,
+      organizationId: null,
+      actorId: senderId,
+      capability: 'communication.message.send',
+    });
     const targets = [...new Set(recipientIds.filter((id) => id !== senderId))];
     // FR-001: a block suppresses delivery per recipient; the send is refused only
     // when nobody addressed remains deliverable. Nothing is written before this.
@@ -138,6 +155,11 @@ export class ConversationSendPolicyService {
     return suppressed;
   }
 
+  /**
+   * FR-024: the legacy matrix only narrows a granted send (a configured deny,
+   * requires_approval, daily_limit). Its unconfigured-role allowance is not a grant:
+   * the capability check above has already decided whether the send is authorized.
+   */
   private async matrixVerdict(
     tenantId: string,
     senderRoles: string[],

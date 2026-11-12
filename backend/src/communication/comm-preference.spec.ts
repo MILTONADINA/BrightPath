@@ -88,7 +88,10 @@ function harness(
     prisma,
     rows,
     audit,
-    service: new CommPreferenceService(prisma as never),
+    service: new CommPreferenceService(prisma as never, {
+    // FR-024: these cases exercise the checks that follow a granted capability.
+    isGranted: () => Promise.resolve(true),
+  }),
   };
 }
 

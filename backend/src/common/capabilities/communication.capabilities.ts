@@ -1,10 +1,17 @@
 /**
  * features/feature-09 FR-024 (BP-COMMS-CAPABILITY-001). The capability ids the
- * communication outbox operations require. A role label never grants one of these:
+ * communication operations require (send, block, report, preference, outbox,
+ * moderation, emergency, voice). A role label never grants one of these:
  * a capability-gated operation refuses until a grant source says otherwise, and no
  * grant source exists yet (OWNER-GRANT-001), so every grant check denies by default.
  */
 export const COMMUNICATION_CAPABILITIES = [
+  // FR-024: participant acts. Each one also needs the current relationship,
+  // resource and purpose check its service already makes; neither half suffices.
+  'communication.message.send',
+  'communication.block',
+  'communication.report',
+  'communication.preference.set',
   'communication.outbox.enqueue',
   'communication.outbox.read',
   'communication.moderation.view',

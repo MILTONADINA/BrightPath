@@ -16,9 +16,8 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { SkipRoles } from '../auth/skip-roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import {
@@ -29,26 +28,26 @@ import {
 import { UserBlockService } from './user-block.service';
 
 /**
- * features/feature-09 FR-001 (BP-COMMS-BLOCK-001). Block and lift routes. Authority
- * is the authenticated caller acting on its own block; there is no role matrix
- * here, and the blocker is always the server-derived actor.
+ * features/feature-09 FR-001 (BP-COMMS-BLOCK-001). Block and lift routes. FR-024:
+ * authority is the communication.block capability (deny by default until a grant
+ * source exists) plus the caller acting on its own block; no role label grants it,
+ * and the blocker is always the server-derived actor.
  */
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiForbiddenResponse({ description: 'COMM_CAPABILITY_NOT_GRANTED or not the actor’s own record' })
 @Controller('communication/user-blocks')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class UserBlockController {
   constructor(private readonly blocks: UserBlockService) {}
 
   @Post()
-  @SkipRoles()
   @ApiOperation({ summary: 'Block one other user as the caller' })
   @ApiOkResponse({ type: UserBlockResponseDto })
   block(
     @Body() dto: BlockUserDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: AuthenticatedRequest,
   ): Promise<UserBlockResponseDto> {
     return this.blocks.block(
       requireTenantId(req.user?.tenant_id),
@@ -58,13 +57,12 @@ export class UserBlockController {
   }
 
   @Patch(':id')
-  @SkipRoles()
   @ApiOperation({ summary: 'Lift one of the caller’s own blocks' })
   @ApiOkResponse({ type: UserBlockResponseDto })
   lift(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LiftUserBlockDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: AuthenticatedRequest,
   ): Promise<UserBlockResponseDto> {
     return this.blocks.lift(
       requireTenantId(req.user?.tenant_id),

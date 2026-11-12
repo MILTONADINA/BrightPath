@@ -1,9 +1,15 @@
 import {
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  COMM_CAPABILITY_GRANTS,
+  requireCommCapability,
+  type CommCapabilityGrantSource,
+} from './outbox/comm-capability-grants';
 import type {
   CommPreferenceListResponseDto,
   CommPreferenceResponseDto,
@@ -23,11 +29,16 @@ import {
  * purpose preference, withdraws consent or re-subscribes. Each change is a new
  * append-only version written with its audit row in one transaction; nothing is erased.
  * Authority is identity: only the guardian's own linked user may write or read the
- * person's preferences; any other caller gets the same refusal.
+ * person's preferences; any other caller gets the same refusal. FR-024: a write also
+ * needs the communication.preference.set capability from the grant source.
  */
 @Injectable()
 export class CommPreferenceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(COMM_CAPABILITY_GRANTS)
+    private readonly grants: CommCapabilityGrantSource,
+  ) {}
 
   private async assertOwnPerson(
     tenantId: string,
@@ -48,6 +59,14 @@ export class CommPreferenceService {
     actorId: string,
     dto: CommPreferenceSetDto,
   ): Promise<CommPreferenceResponseDto> {
+    // FR-024: explicit capability first (deny by default, OWNER-GRANT-001); the
+    // ownership and relationship checks below still apply after a grant.
+    await requireCommCapability(this.grants, {
+      tenantId,
+      organizationId: null,
+      actorId: actorId,
+      capability: 'communication.preference.set',
+    });
     await this.assertOwnPerson(tenantId, actorId, dto.person_ref);
     const now = new Date();
     const effectiveAt = resolveEffectiveAt(dto.effective_at, now);

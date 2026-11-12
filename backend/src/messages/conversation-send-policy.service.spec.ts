@@ -56,6 +56,8 @@ describe('ConversationSendPolicyService', () => {
     service = new ConversationSendPolicyService(
       prisma as unknown as PrismaService,
       settings as unknown as CommunicationSettingsService,
+      // FR-024: these cases exercise the checks after a granted capability.
+      { isGranted: () => Promise.resolve(true) },
     );
   });
 

@@ -99,7 +99,10 @@ function harness(seed: Row[] = [], options: { targetInTenant?: boolean } = {}) {
     },
     audit_logs: { create: audit },
   };
-  const service = new UserBlockService(prisma as never);
+  const service = new UserBlockService(prisma as never, {
+    // FR-024: these cases exercise the checks that follow a granted capability.
+    isGranted: () => Promise.resolve(true),
+  });
   return { service, prisma, rows, comm, audit };
 }
 

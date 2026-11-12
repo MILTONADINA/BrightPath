@@ -1,10 +1,16 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  COMM_CAPABILITY_GRANTS,
+  requireCommCapability,
+  type CommCapabilityGrantSource,
+} from './outbox/comm-capability-grants';
 import {
   BlockUserDto,
   LiftUserBlockDto,
@@ -44,13 +50,25 @@ function toResponse(row: UserBlockRow): UserBlockResponseDto {
  */
 @Injectable()
 export class UserBlockService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(COMM_CAPABILITY_GRANTS)
+    private readonly grants: CommCapabilityGrantSource,
+  ) {}
 
   async block(
     tenantId: string,
     actorId: string,
     dto: BlockUserDto,
   ): Promise<UserBlockResponseDto> {
+    // FR-024: explicit capability first (deny by default, OWNER-GRANT-001); the
+    // ownership and relationship checks below still apply after a grant.
+    await requireCommCapability(this.grants, {
+      tenantId,
+      organizationId: null,
+      actorId: actorId,
+      capability: 'communication.block',
+    });
     if (dto.blockee_id === actorId) {
       throw new BadRequestException('USER_BLOCK_SELF_REFUSED');
     }
@@ -121,6 +139,14 @@ export class UserBlockService {
     id: string,
     dto: LiftUserBlockDto,
   ): Promise<UserBlockResponseDto> {
+    // FR-024: explicit capability first (deny by default, OWNER-GRANT-001); the
+    // ownership and relationship checks below still apply after a grant.
+    await requireCommCapability(this.grants, {
+      tenantId,
+      organizationId: null,
+      actorId: actorId,
+      capability: 'communication.block',
+    });
     const row = await this.prisma.comm_user_blocks.findFirst({
       where: { id, tenant_id: tenantId, blocker_id: actorId },
     });

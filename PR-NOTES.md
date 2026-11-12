@@ -159,3 +159,33 @@
 - FR-019: comm-fault-injection.spec.ts covers forged audience, partial cohort and
   replayed/altered batches against the outbox. Callback replay and false-alert cancel are
   not covered because no provider callback route and no emergency workflow exist.
+
+## Round 8 (continuation, 2026-11-12)
+
+### FR-024 capability gate on send, block, report and preference
+
+- New capability ids in backend/src/common/capabilities/communication.capabilities.ts:
+  communication.message.send, communication.block, communication.report and
+  communication.preference.set (the spec API table writes `message.send`; the id follows
+  the existing `communication.*` naming).
+- ConversationSendPolicyService (message send, conversation start, participant add),
+  UserBlockService.block/lift, MessageReportService.create and CommPreferenceService.set
+  call requireCommCapability through the COMM_CAPABILITY_GRANTS token before any read.
+  The existing participant, relationship, owner and tenant-policy checks still run after
+  a grant. RealTimeMessagesModule binds the same DenyAllCommCapabilityGrants provider.
+- The communication_role_permissions matrix is no longer the deciding authority on the
+  conversation send path: its unconfigured-role allowance is not a grant. A configured
+  deny, requires_approval and daily_limit still narrow a granted send.
+- UserBlockController and MessageReportController drop RolesGuard/@SkipRoles; the gate is
+  the capability in the service (same pattern as the moderation routes).
+- Effect: with no grant source (OWNER-GRANT-001) every conversation send, block, lift,
+  report and preference write refuses with COMM_CAPABILITY_NOT_GRANTED.
+- OPEN QUESTION (owner): may a current participant hold message.send, block, report and
+  preference.set by self-service (a grant derived from participation or own identity),
+  or must each be an explicit grant? Until decided these participant acts are disabled.
+- OPEN: the CommSendPermissionGuard routes (broadcast, announcements, SMS, email,
+  extended messages, HOD announcements) still treat the matrix as allow-by-default
+  authority. They are outside this row's conversation path; gating them on a capability
+  disables broadcast and SMS for every tenant, so it needs a decision first.
+- Controllers changed (decorators only): backend/openapi.json needs regeneration
+  (swagger:export) at batch time. Not regenerated here.

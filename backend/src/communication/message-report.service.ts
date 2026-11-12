@@ -1,10 +1,16 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  COMM_CAPABILITY_GRANTS,
+  requireCommCapability,
+  type CommCapabilityGrantSource,
+} from './outbox/comm-capability-grants';
 import {
   CreateMessageReportDto,
   MessageReportResponseDto,
@@ -26,13 +32,25 @@ const REPORT_MESSAGE_UNAVAILABLE = 'REPORT_MESSAGE_UNAVAILABLE';
  */
 @Injectable()
 export class MessageReportService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(COMM_CAPABILITY_GRANTS)
+    private readonly grants: CommCapabilityGrantSource,
+  ) {}
 
   async create(
     tenantId: string,
     reporterId: string,
     dto: CreateMessageReportDto,
   ): Promise<MessageReportResponseDto> {
+    // FR-024: explicit capability first (deny by default, OWNER-GRANT-001); the
+    // ownership and relationship checks below still apply after a grant.
+    await requireCommCapability(this.grants, {
+      tenantId,
+      organizationId: null,
+      actorId: reporterId,
+      capability: 'communication.report',
+    });
     const participant = await this.prisma.conversation_participants.findFirst({
       where: {
         conversation_id: dto.conversation_id,

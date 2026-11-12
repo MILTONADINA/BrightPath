@@ -2,9 +2,10 @@
  * Activities Dashboard (BPA-ACTIVITIES D4, features/feature-03-activities.md).
  * Staff-only, through the canonical backend API. Hosts the read-only register
  * plus the schedule (US-03.3), participation roster (US-03.2), results
- * (US-03.4) and recognition review (US-03.5) panels as tabs. The media
- * publication review (US-03.6) is its own screen component,
- * MediaPublicationReviewPanel, mounted per media object.
+ * (US-03.4) and recognition review (US-03.5) panels as tabs. A result is
+ * selected for recognition review from the Results tab ("Review recognition",
+ * rendered only when ACTIVITY_RECOGNITION_PUBLISH is enabled). The media
+ * publication review (US-03.6) is its own route, MediaPublicationReviewPage.
  *
  * INV-TRUTH-003 and spec line 205: every mutation control renders only when
  * `enabledOperations` contains its operation. OPEN QUESTION: the spec names no
@@ -21,6 +22,7 @@ import Typography from '@mui/material/Typography';
 import {
   NO_ENABLED_ACTIVITY_OPERATIONS,
   type EnabledActivityOperations,
+  type RecognitionState,
 } from './activitiesApi';
 import ActivityRegister, { type ActivitySummary } from './ActivityRegister';
 import EventSchedulePanel from './EventSchedulePanel';
@@ -37,7 +39,7 @@ type TabName = (typeof TABS)[number];
 
 interface Props {
   enabledOperations?: EnabledActivityOperations;
-  /** Result whose recognition is under review; none by default. */
+  /** Result whose recognition is under review at first render; none by default. */
   reviewResultId?: string | null;
   loadRecognitionFacts?: ReviewFactsLoader;
 }
@@ -50,6 +52,9 @@ export default function ActivitiesDashboard({
   const baseId = useId();
   const [tab, setTab] = useState<TabName>('Register');
   const [activity, setActivity] = useState<ActivitySummary | null>(null);
+  const [review, setReview] = useState<{ id: string; state: RecognitionState | null } | null>(
+    reviewResultId ? { id: reviewResultId, state: null } : null,
+  );
   const tabId = (name: TabName) => `${baseId}-tab-${TABS.indexOf(name)}`;
   const panelId = (name: TabName) => `${baseId}-panel-${TABS.indexOf(name)}`;
 
@@ -101,12 +106,21 @@ export default function ActivitiesDashboard({
             enabledOperations={enabledOperations}
           />
         ) : null}
-        {tab === 'Results' ? <ResultsPanel enabledOperations={enabledOperations} /> : null}
+        {tab === 'Results' ? (
+          <ResultsPanel
+            enabledOperations={enabledOperations}
+            onReviewRecognition={(id, state) => {
+              setReview({ id, state });
+              setTab('Recognition review');
+            }}
+          />
+        ) : null}
         {tab === 'Recognition review' ? (
-          reviewResultId ? (
+          review ? (
             <RecognitionReviewPanel
-              key={reviewResultId}
-              resultId={reviewResultId}
+              key={review.id}
+              resultId={review.id}
+              recognitionState={review.state}
               enabledOperations={enabledOperations}
               loadReviewFacts={loadRecognitionFacts}
             />

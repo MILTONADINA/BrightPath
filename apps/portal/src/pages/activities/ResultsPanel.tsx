@@ -4,7 +4,8 @@
  * published" chip; correction dialog with the stale-source error; no rank,
  * merit or conduct column anywhere. Record and correct controls render only
  * when their operation is in `enabledOperations` (INV-TRUTH-003). This screen
- * has no publish control: recognition publication is its own review screen.
+ * has no publish control: recognition publication is its own review screen,
+ * opened per result through `onReviewRecognition` (US-03.5).
  */
 import { useState } from 'react';
 import Box from '@mui/material/Box';
@@ -20,6 +21,7 @@ import {
   fetchResults,
   NO_ENABLED_ACTIVITY_OPERATIONS,
   type EnabledActivityOperations,
+  type RecognitionState,
   type ResultRow,
 } from './activitiesApi';
 import {
@@ -38,6 +40,12 @@ import { CursorPager, useCursorList } from './useCursorList';
 interface Props {
   eventId?: string | null;
   enabledOperations?: EnabledActivityOperations;
+  /**
+   * US-03.5: opens the separate recognition review screen for one result. The
+   * action renders only when the recognition publish operation is enabled
+   * (INV-TRUTH-003); with the default empty set nothing renders.
+   */
+  onReviewRecognition?: (resultId: string, recognitionState: RecognitionState | null) => void;
 }
 
 export function PublicationChip({ row }: { row: ResultRow }) {
@@ -48,7 +56,9 @@ export function PublicationChip({ row }: { row: ResultRow }) {
 export default function ResultsPanel({
   eventId = null,
   enabledOperations = NO_ENABLED_ACTIVITY_OPERATIONS,
+  onReviewRecognition,
 }: Props) {
+  const canReview = Boolean(onReviewRecognition) && enabledOperations.has('ACTIVITY_RECOGNITION_PUBLISH');
   const canRecord = enabledOperations.has('ACTIVITY_RESULT_RECORD');
   const canCorrect = enabledOperations.has('ACTIVITY_RESULT_CORRECT');
   const list = useCursorList('results', fetchResults, { event_id: eventId ?? undefined });
@@ -90,7 +100,7 @@ export default function ResultsPanel({
                   <TableCell>Source</TableCell>
                   <TableCell>Version</TableCell>
                   <TableCell>Publication</TableCell>
-                  {canCorrect ? <TableCell>Actions</TableCell> : null}
+                  {canCorrect || canReview ? <TableCell>Actions</TableCell> : null}
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -103,11 +113,22 @@ export default function ResultsPanel({
                     <TableCell>
                       <PublicationChip row={row} />
                     </TableCell>
-                    {canCorrect ? (
+                    {canCorrect || canReview ? (
                       <TableCell>
-                        <Button size="small" onClick={() => setCorrecting(row)}>
-                          Correct
-                        </Button>
+                        {canCorrect ? (
+                          <Button size="small" onClick={() => setCorrecting(row)}>
+                            Correct
+                          </Button>
+                        ) : null}
+                        {canReview ? (
+                          <Button
+                            size="small"
+                            aria-label={`Review recognition for result ${row.value}`}
+                            onClick={() => onReviewRecognition?.(row.id, row.recognition_state ?? null)}
+                          >
+                            Review recognition
+                          </Button>
+                        ) : null}
                       </TableCell>
                     ) : null}
                   </TableRow>

@@ -93,3 +93,40 @@ describe('US-03.4 results screen', () => {
     );
   });
 });
+
+describe('US-03.5', () => {
+  beforeEach(() => {
+    vi.mocked(backendApi.get).mockReset();
+    vi.mocked(backendApi.post).mockReset();
+    vi.mocked(backendApi.get).mockResolvedValue(page as never);
+  });
+
+  it('US-03.5: no "Review recognition" action renders while the recognition publish operation is not enabled', async () => {
+    const onReview = vi.fn();
+    wrap(<ResultsPanel onReviewRecognition={onReview} />);
+
+    expect(await screen.findByText('12.4 s')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /review recognition/i })).toBeNull();
+    expect(screen.getAllByText('Not published')).toHaveLength(2);
+    expect(onReview).not.toHaveBeenCalled();
+  });
+
+  it('US-03.5: with the operation enabled each result offers "Review recognition" for that result only, and no rank column appears', async () => {
+    const onReview = vi.fn();
+    wrap(
+      <ResultsPanel
+        enabledOperations={new Set<ActivityOperationId>(['ACTIVITY_RECOGNITION_PUBLISH'])}
+        onReviewRecognition={onReview}
+      />,
+    );
+
+    const actions = await screen.findAllByRole('button', { name: /review recognition/i });
+    expect(actions).toHaveLength(2);
+    fireEvent.click(actions[1]);
+    expect(onReview).toHaveBeenCalledWith(rows[1].id, null);
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent ?? '');
+    expect(headers.some((text) => /rank|merit|conduct|position|grade/i.test(text))).toBe(false);
+    expect(screen.getAllByText('Not published')).toHaveLength(2);
+    expect(backendApi.post).not.toHaveBeenCalled();
+  });
+});

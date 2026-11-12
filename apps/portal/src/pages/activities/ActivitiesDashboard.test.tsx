@@ -134,3 +134,42 @@ describe('BPA-ACTIVITIES D4', () => {
     await waitFor(() => expect(screen.queryByText('Chess Club')).toBeNull());
   });
 });
+
+describe('US-03.5', () => {
+  beforeEach(() => {
+    vi.mocked(backendApi.get).mockReset();
+    vi.mocked(backendApi.post).mockReset();
+    vi.mocked(backendApi.get).mockImplementation(((path: string) => routeGet(path)) as never);
+  });
+
+  it('US-03.5: with no enabled operations the Results tab offers no recognition review and the review tab has no result', async () => {
+    wrap(<ActivitiesDashboard />);
+    await screen.findByText('Chess Club');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Results' }));
+    expect(await screen.findByText('Second place, regional round')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /review recognition/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Recognition review' }));
+    expect(screen.getByText(/No result is under recognition review/)).toBeTruthy();
+    expect(backendApi.post).not.toHaveBeenCalled();
+  });
+
+  it('US-03.5: when recognition publish is enabled, "Review recognition" opens the review screen for that result', async () => {
+    wrap(
+      <ActivitiesDashboard
+        enabledOperations={new Set<ActivityOperationId>(['ACTIVITY_RECOGNITION_PUBLISH'])}
+      />,
+    );
+    await screen.findByText('Chess Club');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Results' }));
+    fireEvent.click(await screen.findByRole('button', { name: /review recognition/i }));
+
+    expect(screen.getByRole('tab', { name: 'Recognition review' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Recognition withheld')).toBeTruthy();
+    expect(screen.getByText(/Review facts are unavailable/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Publish recognition' })).toBeNull();
+    expect(backendApi.post).not.toHaveBeenCalled();
+  });
+});

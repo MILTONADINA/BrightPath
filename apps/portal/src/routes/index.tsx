@@ -27,6 +27,7 @@ import { hodRoutes } from "./hod.routes";
 import { supportRoutes, nurseRoutes, counselorRoutes } from "./support.routes";
 import { sharedRoutes } from "./shared.routes";
 import { vendorRoutes } from "./vendor.routes";
+import { admissionsRoutes } from "./admissions.routes";
 
 // Layout wrapper for public pages
 function PublicPageLayout({ children }: { children: React.ReactNode }) {
@@ -90,6 +91,8 @@ export function AppRoutes() {
     ...hodRoutes,
     ...supportRoutes,
     ...vendorRoutes,
+    // Admissions staff screens (feature 04); presentation-gated, backend-authorized
+    ...admissionsRoutes,
   ];
 
   const routesConfig: RouteObject[] = [

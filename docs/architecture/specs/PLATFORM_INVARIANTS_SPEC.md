@@ -8453,6 +8453,33 @@ credential read to cross into the native app unnoticed.
 `brightpath-no-native-storage-key-in-portal` (`.claude/semgrep/brightpath-invariants.yml`,
 ratchet gate 8); `apps/portal/src/theme/FR-011.semantic-tokens.test.ts`;
 `apps/flutter/test/core/theme/us_41_6_theme_test.dart`.
+### INV-SEC-071 — Container and IaC scans MUST prove a non-empty tracked population and fail closed
+
+**Applies to:** every git-tracked Dockerfile/Containerfile, docker compose file
+and GitHub workflow YAML (Feature 80 FR-012, US-80.3)
+
+**Normative:** Every tracked Dockerfile/Containerfile MUST be evaluated by the
+pinned Trivy release (0.71.2, SHA-256 pinned in CI, embedded checks via
+`--skip-check-update`) with a non-zero check count, and every tracked compose
+file and workflow YAML MUST be evaluated by the BP-IAC rules (C001 privileged,
+C002 docker socket mount, C003 host namespace, C004 `cap_add` ALL/SYS_ADMIN,
+W001 a run line ending in `|| true`/`|| :`/`|| exit 0`, W002
+`continue-on-error: true`, W003 a `pull_request_target` checkout of the PR
+head). The gate MUST fail on a removed expected target, a zero population, a
+missing/unparsable/empty report, a non-zero or uncaptured scanner exit, a
+tracked Dockerfile absent from the report, an unknown severity, an uncovered
+HIGH/CRITICAL finding, or an expired/incomplete exception in
+`security/supply-chain-exceptions.json`. Finding ids are file-scoped:
+`trivy:<ID>:<path>`, `bp-iac:<RULE>:<path>`.
+
+**Falsified by:** a scan that passes with zero evaluated files; a HIGH finding
+in one Dockerfile covered by an exception registered for a different file; a
+scanner crash reported as a pass.
+
+**Why:** A scanner that silently evaluates nothing, or whose exit status is
+discarded, reports green on exactly the images and workflows it never saw.
+
+**Enforced by:** gate `[81]` — `scripts/ci-local-gates.sh` runs the pinned Trivy and `scripts/check-container-iac-scan.mjs`, with the test floor on `scripts/feature-80-fr-012-container-iac-scan.test.mjs`; the `container-iac-scan` job in `.github/workflows/security.yml`.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

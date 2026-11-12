@@ -25,6 +25,7 @@ import 'transport_routes.dart';
 import '../../features/offline_attention/offline_attention_routes.dart';
 import 'auth_compliance_routes.dart';
 import '../../features/security_trust/secure_connection_unavailable_view.dart';
+import '../../features/security_trust/security_trust_screen.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
 import '../monitoring/sentry_service.dart';
@@ -169,6 +170,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ...transportRoutes,
           // Feature 25: "Needs attention", side states and their support route
           ...offlineAttentionRoutes,
+          // Feature 80 FR-018 / US-80.5: 'Security & connection' (any role).
+          GoRoute(
+            path: securityTrustRoute,
+            builder: (context, _) => const SecurityTrustScreen(),
+          ),
         ],
       ),
     ],

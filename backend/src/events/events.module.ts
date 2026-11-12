@@ -7,6 +7,26 @@ import { EventsCronController } from './events-cron.controller';
 import { EventsController } from './events.controller';
 import { EventsService } from './events.service';
 
+/**
+ * FR-005 / O-26-1: the cursor MAC key comes only from the dedicated
+ * EVENT_FEED_CURSOR_SECRET. The provider JWT secret is never read here and no
+ * default is invented: a missing key leaves the cursor service without key
+ * material, so its constructor refuses and the module fails closed.
+ */
+export function eventFeedCursorKeyConfig(config: ConfigService): ConfigService {
+  const raw = config.get<string>('EVENT_FEED_CURSOR_SECRET');
+  const secret = typeof raw === 'string' && raw.length > 0 ? raw : undefined;
+  // A closed reader, not `new ConfigService(...)`: ConfigService.get falls
+  // back to process.env, which would silently resurrect SUPABASE_JWT_SECRET.
+  // EventFeedCursorService reads its root under the constructor-config name
+  // below; the only value it can ever see is the dedicated cursor secret.
+  const reader = {
+    get: (name: string): string | undefined =>
+      name === 'SUPABASE_JWT_SECRET' ? secret : undefined,
+  };
+  return reader as unknown as ConfigService;
+}
+
 @Module({
   imports: [PrismaModule],
   controllers: [EventsController, EventsCronController],
@@ -16,15 +36,7 @@ import { EventsService } from './events.service';
       provide: EventFeedCursorService,
       inject: [ConfigService],
       useFactory: (config: ConfigService) =>
-        new EventFeedCursorService(
-          new ConfigService({
-            // FR-005 / O-26-1: the dedicated cursor MAC key wins; the provider
-            // JWT secret is only a fallback until every environment sets it.
-            SUPABASE_JWT_SECRET:
-              config.get<string>('EVENT_FEED_CURSOR_SECRET') ??
-              config.get<string>('SUPABASE_JWT_SECRET'),
-          }),
-        ),
+        new EventFeedCursorService(eventFeedCursorKeyConfig(config)),
     },
     CronSecretGuard,
   ],

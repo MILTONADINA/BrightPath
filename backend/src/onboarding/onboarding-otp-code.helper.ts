@@ -1,44 +1,42 @@
-import { createHmac, timingSafeEqual } from 'crypto';
-import { validatedSecret } from '../config/validated-secrets';
+import {
+  matchesPurposeDigest,
+  purposeDigest,
+} from '../common/purpose-keys.helper';
 
-/** Domain separator so this key cannot be replayed against another ENCRYPTION_KEY use. */
+/** Domain separator inside the ONBOARDING_OTP purpose. */
 const OTP_CODE_DIGEST_NAMESPACE = 'onboarding-otp-code:v1';
 
 /**
  * INV-SEC-062: only this keyed digest of an emailed one-time code is persisted.
  * A 6-digit code is a 10^6 space, so an unkeyed hash is trivially reversed; the
- * HMAC under the server-held ENCRYPTION_KEY means a database read alone cannot
- * recover a live code. The raw code exists only in the delivered message.
+ * HMAC under a server-held key means a database read alone cannot recover a
+ * live code. FR-005: the key is the dedicated ONBOARDING_OTP purpose key (HKDF
+ * from the validated root), never the raw ENCRYPTION_KEY.
  */
 export function hashOnboardingOtpCode(code: string): string {
-  // FR-020: read through the validated configuration, never process.env.
-  const secret = readValidatedSecret('OTP code key is unavailable');
-  return createHmac('sha256', secret)
-    .update(OTP_CODE_DIGEST_NAMESPACE)
-    .update('\0')
-    .update(code, 'utf8')
-    .digest('hex');
+  try {
+    return purposeDigest('ONBOARDING_OTP', [OTP_CODE_DIGEST_NAMESPACE, code]);
+  } catch {
+    throw new Error('OTP code key is unavailable');
+  }
 }
 
 /**
  * INV-SEC-062: compare a submitted code against the STORED digest in constant
  * time. Only digests are compared; a plaintext value left by an older row can
- * never match, so in-flight legacy codes simply fail and expire.
+ * never match. FR-005 overlap: a code digested under the raw root before the
+ * switch still matches only while PURPOSE_KEY_LEGACY_DIGEST_UNTIL is open.
  */
 export function matchesOnboardingOtpCode(
   storedDigest: string,
   code: string,
 ): boolean {
-  const expected = Buffer.from(hashOnboardingOtpCode(code), 'utf8');
-  const stored = Buffer.from(storedDigest, 'utf8');
-  return stored.length === expected.length && timingSafeEqual(stored, expected);
-}
-
-/** Validated ENCRYPTION_KEY; the error names the use, never the value. */
-function readValidatedSecret(message: string): string {
   try {
-    return validatedSecret('ENCRYPTION_KEY');
+    return matchesPurposeDigest('ONBOARDING_OTP', storedDigest, [
+      OTP_CODE_DIGEST_NAMESPACE,
+      code,
+    ]);
   } catch {
-    throw new Error(message);
+    throw new Error('OTP code key is unavailable');
   }
 }

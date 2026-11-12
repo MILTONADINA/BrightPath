@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   operatorPrincipal,
   requireCapability,
@@ -20,6 +22,14 @@ const EVIDENCE_READ_LIMIT = 100;
  * release_evidence is PLATFORM_CONTROL_PLANE data owned by the release
  * authority; tenants cannot read it. Missing evidence answers
  * EVIDENCE_MISSING (503), never a pass.
+ *
+ * FR-014 / US-80.4: the verified artifact digest exists only once the
+ * post-activation check (scripts/verify-vercel-deployment.mjs against the
+ * BuildProvenanceRecord) has recorded a DEPLOYMENT row for that exact
+ * artifact. With no DEPLOYMENT row for the newest artifact the running
+ * artifact is unproven, so the answer is EVIDENCE_MISSING; a failing
+ * DEPLOYMENT row is reported with a null digest so operators see the
+ * rejection.
  */
 @Injectable()
 export class SecurityReleaseEvidenceService {
@@ -44,6 +54,23 @@ export class SecurityReleaseEvidenceService {
         captured_at: true,
       },
     });
-    return summariseEvidence(query.surface, rows);
+    const summary = summariseEvidence(query.surface, rows);
+    const deployment = rows.find(
+      (r) => r.kind === 'DEPLOYMENT' && r.artifact_digest === rows[0].artifact_digest,
+    );
+    if (!deployment)
+      throw new DomainException(
+        ErrorCode.SECURITY_EVIDENCE_MISSING,
+        'No post-activation deployment verification recorded for this artifact',
+      );
+    // The digest is reported only from a passing DEPLOYMENT row of the same
+    // artifact; any other state is a null digest, never a pass.
+    const verified =
+      deployment.result === 'PASS' &&
+      summary.verified_artifact_digest === deployment.artifact_digest;
+    return {
+      ...summary,
+      verified_artifact_digest: verified ? deployment.artifact_digest : null,
+    };
   }
 }

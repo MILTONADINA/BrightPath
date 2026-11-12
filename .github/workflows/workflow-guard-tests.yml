@@ -177,7 +177,7 @@ jobs:
           run_proof scripts/check-governance-bootstrap-source.test.mjs 29
           run_proof scripts/privileged-runner-rule.test.mjs 42
           run_proof scripts/check-portal-coverage-surface.test.mjs 3
-          run_proof scripts/verify-vercel-deployment.test.mjs 8
+          run_proof scripts/verify-vercel-deployment.test.mjs 13
           run_proof scripts/owner-pending-migrations-runbook.test.mjs 2
           run_proof scripts/script-tests-registered.test.mjs 10
           run_proof scripts/masterpiece/dashboard/server.test.mjs 27

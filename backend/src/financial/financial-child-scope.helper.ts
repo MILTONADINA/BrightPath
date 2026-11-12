@@ -8,6 +8,7 @@ import { assertMaterializationWithinLimit } from '../common/materialization-limi
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from '../finance/finance-organization-scope.helper';
 import { Prisma } from '@prisma/client';
+import { narrowGuardianDerivedPaymentStudentIds } from '../parents/parents-live-learners.helper';
 import {
   assertFinanceCohortRelationIntegrity,
   readFinanceCohortSnapshot,
@@ -77,9 +78,17 @@ export async function childStudentIds(
     }),
     allGuardianStudentLinks(prisma, tenantId, userId),
   ]);
+  // FR-012: behind identity.relationships, guardian-derived ids keep only
+  // learners with a live payer relationship; own student rows are unchanged.
+  const guardianIds = await narrowGuardianDerivedPaymentStudentIds(
+    prisma,
+    tenantId,
+    userId,
+    links.map((l) => l.student_id),
+  );
   const ids = new Set<string>();
   for (const s of selfRows) ids.add(s.id);
-  for (const l of links) ids.add(l.student_id);
+  for (const id of guardianIds) ids.add(id);
   return [...ids];
 }
 

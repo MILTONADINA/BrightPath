@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LEARNER_ROLES } from '../auth/role-sets';
 import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
 import { utcCalendarDate } from '../common/utc-calendar-day';
+import { narrowGuardianDerivedPaymentStudentIds } from '../parents/parents-live-learners.helper';
 
 /**
  * Comma-separated value -> Prisma string filter. `pending,processing` becomes
@@ -94,7 +95,10 @@ export function buildPaymentDateRange(
  * another family's payments by guessing invoice ids within the same tenant.
  */
 export async function resolveAccessibleStudentIds(
-  prisma: Pick<PrismaService, 'students' | 'guardians'>,
+  prisma: Pick<
+    PrismaService,
+    'students' | 'guardians' | 'learner_relationships' | 'organizations'
+  >,
   userId: string,
   tenantId: string,
   userRoles: string[],
@@ -114,12 +118,21 @@ export async function resolveAccessibleStudentIds(
     }),
   ]);
 
-  const ids = new Set<string>();
-  for (const s of selfRows) ids.add(s.id);
+  const guardianIds: string[] = [];
   for (const g of guardianRows) {
     for (const sg of g.student_guardians) {
-      if (sg.student_id) ids.add(sg.student_id);
+      if (sg.student_id) guardianIds.push(sg.student_id);
     }
   }
+  const ids = new Set<string>();
+  for (const s of selfRows) ids.add(s.id);
+  // FR-012: flag-gated payer-purpose narrowing of guardian-derived ids only.
+  for (const id of await narrowGuardianDerivedPaymentStudentIds(
+    prisma,
+    tenantId,
+    userId,
+    guardianIds,
+  ))
+    ids.add(id);
   return [...ids];
 }

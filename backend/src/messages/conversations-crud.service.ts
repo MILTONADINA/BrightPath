@@ -19,7 +19,10 @@ import {
 } from './conversation-write-concurrency.helper';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { updateOwnMessageWithHistory } from './conversation-message-history.helper';
-import { visibleConversationHistoryWhere } from './message-visibility.helper';
+import {
+  projectMessagesForViewer,
+  visibleConversationHistoryWhere,
+} from './message-visibility.helper';
 
 /** Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT. */
 @Injectable()
@@ -69,17 +72,7 @@ export class ConversationsCrudService {
     return conv;
   }
 
-  listMessages(
-    conversationId: string,
-    userId: string,
-    tenantId: string,
-    limit: number,
-    before?: string,
-  ): Promise<MessageResponseDto[]> {
-    return this.queryMessages(conversationId, userId, tenantId, limit, before);
-  }
-
-  private async queryMessages(
+  async listMessages(
     conversationId: string,
     userId: string,
     tenantId: string,
@@ -115,10 +108,13 @@ export class ConversationsCrudService {
       take: Math.min(limit, 100),
       include: { users: true },
     });
-    return Promise.all(
-      rows
-        .reverse()
-        .map((m) => this.conversations.toMessageResponse(m, tenantId)),
+    // FR-006: a restricted message is returned only as its moderated projection.
+    return projectMessagesForViewer(
+      this.prisma,
+      tenantId,
+      rows.reverse(),
+      (m, moderated) =>
+        this.conversations.toMessageResponse(m, tenantId, moderated),
     );
   }
 

@@ -3,6 +3,7 @@ import { resolveActorRoleRows } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { listAuthorizedRelationshipConversationRecipientIds } from './conversation-recipient-directory.helper';
 import { classifyConversationRelationshipTargets } from './conversation-send-policy.helper';
+import { findRestrictedMessageIds } from '../communication/moderation/comm-moderation-restriction-enforce.helper';
 
 /**
  * features/feature-09 FR-001 (BP-COMMS-BLOCK-001, BP-BLUEPRINT-0284-R03-AC-001).
@@ -46,7 +47,10 @@ async function blockedCounterparts(
   for (const row of rows.slice(0, VISIBILITY_LOOKUP_CAP)) {
     hidden.add(row.blocker_id === viewerId ? row.blockee_id : row.blocker_id);
   }
-  return { hidden: [...hidden], complete: rows.length <= VISIBILITY_LOOKUP_CAP };
+  return {
+    hidden: [...hidden],
+    complete: rows.length <= VISIBILITY_LOOKUP_CAP,
+  };
 }
 
 /** Relationship-bound counterparts the viewer's current relationship no longer authorizes. */
@@ -164,4 +168,46 @@ export async function visibleConversationHistoryWhere(
     suppressions: { none: { recipient_id: viewerId } },
     sender_id: { notIn: hidden },
   };
+}
+
+/**
+ * features/feature-09 FR-006 (BP-COMMS-MESSAGE-LIFECYCLE-001) with FR-010. The ids
+ * among `messageIds` that a viewer may see only as the moderated projection: a
+ * message-scope moderation restriction is in force on it. When the lookup cannot be
+ * decided every id is treated as moderated (fail closed). Content, versions and
+ * evidence are never deleted; only the read projection changes, and lifting the
+ * restriction (expiry or restoration) restores the ordinary view.
+ */
+export async function moderatedMessageIds(
+  prisma: PrismaService,
+  tenantId: string,
+  messageIds: readonly string[],
+  now: Date = new Date(),
+): Promise<ReadonlySet<string>> {
+  const found = await findRestrictedMessageIds(
+    prisma,
+    tenantId,
+    messageIds,
+    now,
+  );
+  return found.complete ? found.restricted : new Set(messageIds);
+}
+
+/**
+ * Projects a page of message rows, telling the projector which rows are moderated.
+ * One bounded restriction lookup per page; used by every history, preview and detail
+ * read so no read path returns a restricted message body.
+ */
+export async function projectMessagesForViewer<T extends { id: string }, R>(
+  prisma: PrismaService,
+  tenantId: string,
+  rows: readonly T[],
+  project: (row: T, moderated: boolean) => Promise<R>,
+): Promise<R[]> {
+  const moderated = await moderatedMessageIds(
+    prisma,
+    tenantId,
+    rows.map((row) => row.id),
+  );
+  return Promise.all(rows.map((row) => project(row, moderated.has(row.id))));
 }

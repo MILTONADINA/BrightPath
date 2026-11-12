@@ -13,6 +13,7 @@ import {
   requireCommCapability,
   type CommCapabilityGrantSource,
 } from '../communication/outbox/comm-capability-grants';
+import { assertConversationSendNotRestricted } from '../communication/moderation/comm-moderation-restriction-enforce.helper';
 import { loadConversationRecipientIds } from './messages-participant-read.helper';
 import { listAuthorizedRelationshipConversationRecipientIds } from './conversation-recipient-directory.helper';
 import {
@@ -41,6 +42,13 @@ export class ConversationSendPolicyService {
     senderId: string,
     tenantId: string,
   ): Promise<ReadonlySet<string>> {
+    // FR-010/FR-023: a conversation_send restriction in force refuses the send.
+    await assertConversationSendNotRestricted(
+      this.prisma,
+      tenantId,
+      senderId,
+      conversationId,
+    );
     const recipientIds = await loadConversationRecipientIds(
       this.prisma,
       conversationId,

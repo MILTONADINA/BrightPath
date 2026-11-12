@@ -1,7 +1,11 @@
 /**
  * Server-Driven Application Sidebar
- * Renders navigation based ONLY on user capabilities
- * STRICT: No hardcoded items; everything from useRoleNavigation
+ * Feature 41 FR-009 / FR-010: navigation is a projection of
+ * GET /me/capabilities. Candidate entries from useRoleNavigation pass
+ * filterNavigation, so a role label or route row can only remove an entry;
+ * an entry appears only when its atomic operation is admitted. Loading,
+ * failed, unavailable or stale projections render no entries and the
+ * "not available in your release" explanation.
  */
 
 import Box from "@mui/material/Box";
@@ -10,8 +14,10 @@ import { Link, useLocation } from "react-router-dom";
 import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
 import SchoolIcon from "@mui/icons-material/School";
-import SecurityIcon from "@mui/icons-material/Security";
-import { useRoleNavigation } from "@/hooks/useRoleNavigation";
+import {
+  CapabilityNavigationNotice,
+  useProjectedNavigation,
+} from "@/components/navigation/capability-projection";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 // Tooltips temporarily disabled - using title attribute for accessibility
@@ -21,25 +27,10 @@ import { useIsMobile } from "@/hooks/useMobile";
 
 export function AppSidebar() {
   const location = useLocation();
-  const { navigationItems, primaryRole } = useRoleNavigation();
+  const { navigationItems, primaryRole, notice } = useProjectedNavigation();
   const [open, setOpen] = useState(false);
 
   const isMobile = useIsMobile();
-
-  // Debug logging for empty navigation
-  if (navigationItems.length === 0) {
-    import("@/lib/production-logger")
-      .then(({ prodConsole }) => {
-        prodConsole.warn(
-          "[AppSidebar] No navigation items available. User may not have roles assigned.",
-          {
-            primaryRole,
-            pathname: location.pathname,
-          }
-        );
-      })
-      .catch(() => {});
-  }
 
   // Mobile: Full sidebar in sheet
   const MobileNavContent = () => (
@@ -60,13 +51,7 @@ export function AppSidebar() {
       <ScrollArea sx={{ flex: 1, px: 1.5, py: 2 }}>
         <Box component="nav" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {navigationItems.length === 0 ? (
-            <Box sx={{ px: 1.5, py: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
-              <Box component="p" sx={{ mb: 1 }}>Navigation not available.</Box>
-              <Box component="p" sx={{ fontSize: '0.75rem' }}>
-                Please contact your administrator to assign roles and
-                permissions.
-              </Box>
-            </Box>
+            <CapabilityNavigationNotice notice={notice} variant="full" />
           ) : (
             navigationItems.map((item) => {
               const isActive =
@@ -115,12 +100,7 @@ export function AppSidebar() {
       <ScrollArea sx={{ flex: 1, py: 2 }}>
         <Box component="nav" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, px: 1 }}>
           {navigationItems.length === 0 ? (
-            <Box sx={{ px: 1, py: 2, textAlign: 'center' }}>
-              <SecurityIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                Contact your administrator
-              </Box>
-            </Box>
+            <CapabilityNavigationNotice notice={notice} variant="compact" />
           ) : (
             navigationItems.map((item) => {
               const isActive =

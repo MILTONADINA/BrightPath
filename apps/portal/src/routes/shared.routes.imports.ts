@@ -146,7 +146,9 @@ export const CourseMaterialsPage = lazyWithRetry(() => import("@/pages/curriculu
 export const SharedResourcesDashboard = lazyWithRetry(() => import("@/pages/resources/SharedResourcesDashboard"), "SharedResourcesDashboard");
 
 // Staff
-export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/staff/LeaveManagement").then(module => ({ default: module.StaffLeaveManagementPage })), "StaffLeaveManagement");
+// feature-16 FR-001: /staff/leave calls unadmitted staff/leave/* operations, so it renders
+// the neutral contained page until the backend catalogue admits them.
+export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/employment/FeatureNotAvailablePage"), "StaffLeaveManagement");
 
 // Advanced Features
 export const HouseManagement = lazyWithRetry(() => import("@/components/house/HouseManagement").then(module => ({ default: module.HouseManagementPage })), "HouseManagement");

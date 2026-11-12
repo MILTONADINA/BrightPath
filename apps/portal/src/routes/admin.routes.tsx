@@ -6,6 +6,7 @@
 import { RouteObject, Navigate, useLocation } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
+import { CONTAINED_HR_ROUTES } from "@/pages/employment/hrRouteContainment";
 
 /**
  * Redirect that preserves the incoming query string (and hash).
@@ -55,13 +56,11 @@ const OnboardingAnalytics = lazyWithRetry(() => import("@/pages/analytics/Onboar
 const ActivityFeed = lazyWithRetry(() => import("@/pages/admin/ActivityFeed"), "ActivityFeed");
 const ExtraCurricularActivities = lazyWithRetry(() => import("@/pages/admin/ExtraCurricularActivities"), "ExtraCurricularActivities");
 const EventManagement = lazyWithRetry(() => import("@/pages/admin/EventManagement"), "EventManagement");
-const StaffLeaveRequests = lazyWithRetry(() => import("@/pages/hr/StaffLeaveRequests"), "StaffLeaveRequests");
 const SchoolCalendar = lazyWithRetry(() => import("@/pages/admin/SchoolCalendar"), "SchoolCalendar");
 const GuardianManagement = lazyWithRetry(() => import("@/pages/admin/GuardianManagement"), "GuardianManagement");
 const AcademicYearManagement = lazyWithRetry(() => import("@/pages/admin/AcademicYearManagement"), "AcademicYearManagement");
 const GradeLevelManagement = lazyWithRetry(() => import("@/pages/admin/GradeLevelManagement"), "GradeLevelManagement");
 const ClassesManagement = lazyWithRetry(() => import("@/pages/admin/ClassesManagement"), "ClassesManagement");
-const LeaveBalanceManagement = lazyWithRetry(() => import("@/pages/hr/LeaveBalanceManagement"), "LeaveBalanceManagement");
 const AlumniManagement = lazyWithRetry(() => import("@/pages/admin/AlumniManagement"), "AlumniManagement");
 const AnnouncementsManagement = lazyWithRetry(() => import("@/pages/admin/AnnouncementsManagement"), "AnnouncementsManagement");
 const AttendanceReports = lazyWithRetry(() => import("@/pages/analytics/AttendanceReports"), "AttendanceReports");
@@ -74,7 +73,6 @@ const AuditLogViewer = lazyWithRetry(() => import("@/pages/admin/AuditLogViewer"
 const BackendHealthDashboard = lazyWithRetry(() => import("@/pages/admin/BackendHealthDashboard"), "BackendHealthDashboard");
 const BulkOperationsManager = lazyWithRetry(() => import("@/pages/admin/BulkOperationsManager"), "BulkOperationsManager");
 const AdminGuardiansManager = lazyWithRetry(() => import("@/pages/admin/GuardiansManager"), "AdminGuardiansManager");
-const LeaveManagementDashboard = lazyWithRetry(() => import("@/pages/hr/LeaveManagementDashboard"), "LeaveManagementDashboard");
 const BatchOperationsDashboard = lazyWithRetry(() => import("@/pages/admin/BatchOperationsDashboard"), "BatchOperationsDashboard");
 const UsageTrackingDashboard = lazyWithRetry(() => import("@/pages/admin/UsageTrackingDashboard"), "UsageTrackingDashboard");
 const AIToolsPage = lazyWithRetry(() => import("@/pages/admin/AIToolsPage"), "AIToolsPage");
@@ -96,7 +94,13 @@ const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/Syste
 // HR
 const StaffDirectory = lazyWithRetry(() => import("@/pages/hr/StaffDirectory"), "StaffDirectory");
 const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/hr/StaffAssignmentsPage"), "StaffAssignmentsPage");
-const LeaveManagement = lazyWithRetry(() => import("@/pages/hr/LeaveManagement"), "LeaveManagement");
+
+// feature-16 protected employment screens (US-16.1, US-16.3, US-16.4, US-16.6)
+const ReportConcernPage = lazyWithRetry(() => import("@/pages/employment/ReportConcernPage"), "ReportConcernPage");
+const MyConcernsPage = lazyWithRetry(() => import("@/pages/employment/MyConcernsPage"), "MyConcernsPage");
+const CaseWorkspacePage = lazyWithRetry(() => import("@/pages/employment/CaseWorkspacePage"), "CaseWorkspacePage");
+const ExitChecklistPage = lazyWithRetry(() => import("@/pages/employment/ExitChecklistPage"), "ExitChecklistPage");
+const FeatureNotAvailablePage = lazyWithRetry(() => import("@/pages/employment/FeatureNotAvailablePage"), "FeatureNotAvailablePage");
 
 export const adminRoutes: RouteObject[] = [
   // Admin Routes
@@ -167,13 +171,20 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/offline-packs", OfflinePacksPage),
   rbacRoute("/admin/offline-content", OfflinePacksManagement),
 
-  // HR Routes
-  rbacRoute("/hr/leave-requests", StaffLeaveRequests),
-  rbacRoute("/hr/leave-balance", LeaveBalanceManagement),
+  // HR Routes. Only routes whose backend operations are admitted keep a screen.
   rbacRoute("/hr/staff-directory", StaffDirectory),
   rbacRoute("/hr/staff-assignments", StaffAssignmentsPage),
-  rbacRoute("/hr/leave", LeaveManagement),
-  rbacRoute("/hr/leave-management", LeaveManagementDashboard),
+  // feature-16 FR-001: prototype leave screens depend on catalogued, unadmitted
+  // backend operations (backend/src/staff/hr-prototype-containment.catalogue.ts),
+  // so they resolve to a neutral "not available" page and are not linked anywhere.
+  ...CONTAINED_HR_ROUTES.map((route) => rbacRoute(route.path, FeatureNotAvailablePage)),
+
+  // feature-16 protected employment screens; access also needs the route
+  // capability (useCapabilities) and server-side admission of each operation.
+  rbacRoute("/employment/report-concern", ReportConcernPage),
+  rbacRoute("/employment/my-concerns", MyConcernsPage),
+  rbacRoute("/employment/cases/:caseId", CaseWorkspacePage),
+  rbacRoute("/employment/staff/:staffId/exits/:transitionId", ExitChecklistPage),
 
   // Analytics routes under admin
   rbacRoute("/analytics/onboarding", OnboardingAnalytics),

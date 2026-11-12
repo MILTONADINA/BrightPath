@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'tables.dart';
+import '../../features/tvet_placement/data/placement_log_tables.dart';
 import 'daos/attendance_dao.dart';
 import 'daos/classes_dao.dart';
 import 'daos/clinic_visits_dao.dart';
@@ -43,6 +44,8 @@ part 'app_database.g.dart';
     CachedClinicVisits,
     SyncOperations,
     SyncQueueMutexes,
+    TvetPlacementLogDrafts,
+    TvetPlacementLogDevices,
   ],
   daos: [
     AttendanceDao,
@@ -60,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +87,12 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.createTable(syncQueueMutexes);
+          }
+          if (from < 5) {
+            // feature-92 FR-014: learner placement log drafts and per-device
+            // sequence counters (journey flag off until approved).
+            await m.createTable(tvetPlacementLogDrafts);
+            await m.createTable(tvetPlacementLogDevices);
           }
         },
       );

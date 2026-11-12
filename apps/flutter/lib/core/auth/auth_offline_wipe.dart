@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database/database_provider.dart';
+import '../../features/tvet_placement/data/placement_log_tables.dart';
 
 /// R7-20: wipe persisted CACHED READ data (drift DB) on logout so a shared
 /// device never leaves the previous user's cached records behind for the next
@@ -31,6 +32,13 @@ Future<void> wipeOfflineData(Ref ref) async {
         // (R44/R45) forbids destroying unsynced work on an involuntary sign-out,
         // exactly as the secure-storage SyncQueueManager is preserved.
         if (table.actualTableName == 'sync_operations') continue;
+        // feature-92 FR-014 / US-92.7: unsynced placement log entries are
+        // learner evidence; their custody (lock on involuntary sign-out,
+        // purge only after a confirmed warning) is PlacementLogCustody's job.
+        if (table.actualTableName == PlacementLogTableNames.drafts ||
+            table.actualTableName == PlacementLogTableNames.devices) {
+          continue;
+        }
         await db.delete(table).go();
       }
     });

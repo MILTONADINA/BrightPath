@@ -19,6 +19,8 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { useWelfareEvents } from '@/hooks/useBoarding/use-welfare-events';
+import { isDeniedRead, isUnavailableRead } from '@/lib/api/boarding/intent';
 import { isUuid } from '@/components/boarding/transitions/format';
 import { OfflineNotice, ProcedureNotice } from '@/components/boarding/transitions/ScreenStates';
 import { WelfareEventForm } from '@/components/boarding/transitions/WelfareEventForm';
@@ -29,6 +31,11 @@ export default function WelfarePage() {
   const [learnerInput, setLearnerInput] = useState('');
   const [learnerId, setLearnerId] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
+  // FR-010: shares the list's first-page query; when it is denied or not
+  // enabled for this release, the record form is not offered.
+  const events = useWelfareEvents(learnerId);
+  const readBlocked =
+    events.isError && (isDeniedRead(events.error) || isUnavailableRead(events.error));
 
   const open = (event: FormEvent) => {
     event.preventDefault();
@@ -80,8 +87,12 @@ export default function WelfarePage() {
       {learnerId ? (
         <Paper variant="outlined" sx={{ p: 2 }} key={learnerId}>
           <WelfareEventList learnerId={learnerId} />
-          <Divider sx={{ my: 3 }} />
-          <WelfareEventForm learnerId={learnerId} online={online} />
+          {readBlocked ? null : (
+            <>
+              <Divider sx={{ my: 3 }} />
+              <WelfareEventForm learnerId={learnerId} online={online} />
+            </>
+          )}
         </Paper>
       ) : (
         <Typography variant="body2" color="text.secondary">

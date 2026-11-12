@@ -12,8 +12,9 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useOpenRollCall } from '@/hooks/useBoarding/use-roll-call';
+import { useCustodyDormitories } from '@/hooks/useBoarding/use-custody-dashboard';
 import { msg } from '@/components/boarding/custody/custody-messages';
-import { classifyCustodyError } from '@/components/boarding/custody/custody-request';
+import { classifyCustodyError, readErrorKind } from '@/components/boarding/custody/custody-request';
 import {
   CustodyDenied,
   CustodyErrorRetry,
@@ -39,6 +40,10 @@ export default function RollCallPage() {
   const rollCallId = params.get('id');
   const online = useOnlineStatus();
   const open = useOpenRollCall();
+  // FR-010: when the dormitory read is denied or not enabled for this release,
+  // no "open roll call" control is offered (the picker shows the state).
+  const dormitories = useCustodyDormitories();
+  const readBlocked = Boolean(dormitories.error) && readErrorKind(dormitories.error) !== 'error';
   const attempt = useAttemptIntent();
   const [rollDate, setRollDate] = useState(today);
   const [openError, setOpenError] = useState<{ kind: string; error: unknown } | null>(null);
@@ -78,7 +83,7 @@ export default function RollCallPage() {
         value={dormitoryId}
         onChange={(id) => setParams(id ? { dormitory: id } : {}, { replace: true })}
       />
-      {dormitoryId && !rollCallId ? (
+      {dormitoryId && !rollCallId && !readBlocked ? (
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
           <TextField
             type="date"

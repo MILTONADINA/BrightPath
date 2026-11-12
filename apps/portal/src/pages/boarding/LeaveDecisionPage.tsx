@@ -18,6 +18,8 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { useLeaveRequestsPage } from '@/hooks/useBoarding/use-leave-decision';
+import { isDeniedRead, isUnavailableRead } from '@/lib/api/boarding/intent';
 import type { LeaveRequestRow } from '@/lib/api/boarding/leave-decisions';
 import { LeaveDecisionPanel } from '@/components/boarding/transitions/LeaveDecisionPanel';
 import { LeaveList } from '@/components/boarding/transitions/LeaveList';
@@ -30,6 +32,11 @@ export default function LeaveDecisionPage() {
   const online = useOnlineStatus();
   const [selected, setSelected] = useState<LeaveRequestRow | null>(null);
   const [showRequestForm, setShowRequestForm] = useState(false);
+  // FR-010: shares the list's first-page query; when it is denied or not
+  // enabled for this release, no request control is offered.
+  const firstPage = useLeaveRequestsPage('pending');
+  const readBlocked =
+    firstPage.isError && (isDeniedRead(firstPage.error) || isUnavailableRead(firstPage.error));
 
   return (
     <Box sx={{ p: { xs: 2, md: 3 }, maxWidth: 1200, marginInline: 'auto' }}>
@@ -51,7 +58,7 @@ export default function LeaveDecisionPage() {
             emptyTitle="No leave requests here"
           />
           <Divider sx={{ my: 2 }} />
-          {showRequestForm ? (
+          {readBlocked ? null : showRequestForm ? (
             <LeaveRequestForm online={online} />
           ) : (
             <Button variant="outlined" onClick={() => setShowRequestForm(true)} sx={{ minHeight: 48 }}>

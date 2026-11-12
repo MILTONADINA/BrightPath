@@ -7,8 +7,9 @@
  * nothing is queued or stored (FR-006).
  */
 import { useRef, useState, type FormEvent } from 'react';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Link from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { decideCorrection, getSettlement, prepareCorrection } from '@/lib/api/financial/finance-adjustments/client';
 import { offlineFailure, type FinanceAdjustmentsFailure } from '@/lib/api/financial/finance-adjustments/errors';
@@ -27,6 +28,8 @@ import {
   type CorrectionFormErrors,
   type CorrectionFormValues,
 } from './correction-form-helper';
+
+const APPROVALS_PATH = '/finance/adjustments/corrections/approvals';
 
 export default function CorrectionsPage() {
   const online = useOnlineStatus();
@@ -122,10 +125,14 @@ export default function CorrectionsPage() {
       {record ? (
         <CorrectionResultPanel record={record} pending={pending} online={online} onDecide={decide} />
       ) : null}
-      <Alert severity="info" sx={{ mt: 3 }}>
-        Opening a correction prepared by someone else is not available yet. There is no way to read a
-        single correction, so an approver cannot review one here.
-      </Alert>
+      <Box component="nav" aria-label="Correction approvals" sx={{ mt: 3 }}>
+        <Typography>
+          To approve or refuse a correction prepared by someone else, open the list of corrections waiting for approval.
+        </Typography>
+        <Link href={APPROVALS_PATH} sx={{ display: 'inline-block', py: 1.5 }}>
+          Corrections waiting for approval
+        </Link>
+      </Box>
     </AdjustmentsPageShell>
   );
 }

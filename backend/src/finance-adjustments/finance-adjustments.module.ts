@@ -2,11 +2,13 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { FinanceAdjustmentsAdmissionGuard } from './finance-adjustments-admission.guard';
 import { FinanceSettlementsController } from './finance-settlements.controller';
+import { FinanceCorrectionsController } from './finance-corrections.controller';
 import { FinanceLedgerReportsController } from './finance-ledger-reports.controller';
 import { FinancePoliciesController } from './finance-policies.controller';
 import { AidController } from './aid.controller';
 import { FinanceSettlementsService } from './finance-settlements.service';
 import { FinanceCorrectionsService } from './finance-corrections.service';
+import { FinanceCorrectionsReadService } from './finance-corrections-read.service';
 import { FinanceReportsService } from './finance-reports.service';
 import { FinanceExportsService } from './finance-exports.service';
 import { FinancePoliciesService } from './finance-policies.service';
@@ -24,6 +26,7 @@ import { AidAppealsService } from './aid-appeals.service';
   imports: [PrismaModule],
   controllers: [
     FinanceSettlementsController,
+    FinanceCorrectionsController,
     FinanceLedgerReportsController,
     FinancePoliciesController,
     AidController,
@@ -32,6 +35,7 @@ import { AidAppealsService } from './aid-appeals.service';
     FinanceAdjustmentsAdmissionGuard,
     FinanceSettlementsService,
     FinanceCorrectionsService,
+    FinanceCorrectionsReadService,
     FinanceReportsService,
     FinanceExportsService,
     FinancePoliciesService,

@@ -116,6 +116,45 @@ export interface CorrectionRecord extends FinanceAdjustmentsReplayable {
   decided_by: string | null;
 }
 
+/** FinanceAdjustmentsCorrectionListQueryDto */
+export interface CorrectionListQuery {
+  status?: CorrectionState;
+  after?: string;
+  limit?: number;
+}
+
+/** FinanceAdjustmentsCorrectionSummaryDto (no payer, learner or reason). */
+export interface CorrectionSummary {
+  id: string;
+  source_id: string;
+  kind: string;
+  money: FinanceAdjustmentsMoney;
+  state: string;
+  prepared_by: string;
+  caller_is_preparer: boolean;
+  created_at: string;
+}
+
+/** FinanceAdjustmentsCorrectionListResponseDto */
+export interface CorrectionListPage {
+  items: CorrectionSummary[];
+  next_cursor: string | null;
+  completeness: string;
+}
+
+/** FinanceAdjustmentsCorrectionDetailDto */
+export interface CorrectionDetail extends CorrectionRecord {
+  reason: string;
+  evidence_ref: string;
+  destination_ref: string | null;
+  created_at: string;
+  decided_at: string | null;
+  decision_note: string | null;
+  source_remaining: FinanceAdjustmentsMoney;
+  source_version: number;
+  caller_is_preparer: boolean;
+}
+
 // --- Reports and exports ---------------------------------------------------
 
 export const REPORT_KINDS = ['settlements'] as const;

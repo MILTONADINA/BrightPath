@@ -35,7 +35,6 @@ import { ClinicVisitsModule } from './clinic-visits/clinic-visits.module';
 import { ImmunizationsModule } from './immunizations/immunizations.module';
 import { CounselingModule } from './counseling/counseling.module';
 import { GradesModule } from './grades/grades.module';
-import { LeaveModule } from './staff/leave/leave.module';
 import { WorkLeaveModule } from './staff/work-leave/work-leave.module';
 import { SmsModule } from './communication/sms/sms.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
@@ -177,7 +176,6 @@ import { ImportModule } from './import/import.module';
     CounselingModule,
     HealthModule,
     GradesModule,
-    LeaveModule,
     WorkLeaveModule,
     SmsModule,
     ReportCardsModule,

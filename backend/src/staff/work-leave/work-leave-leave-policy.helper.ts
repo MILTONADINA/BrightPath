@@ -138,14 +138,27 @@ export async function readLedgerBalance(deps: WorkLeaveDeps, actor: WorkLeaveAct
       ? self
       : await findStaffInScope(deps.prisma, actor.tenantId, staffId, await requireGrant(deps, actor, CAP.LEAVE_READ));
   const groups = await deps.prisma.leave_balance_ledger.groupBy({
-    by: ['leave_type_code'],
+    by: ['leave_type_code', 'entry_type'],
     where: { tenant_id: actor.tenantId, organization_id: staff.organization_id, staff_id: staff.id },
     _sum: { days: true },
-    orderBy: { leave_type_code: 'asc' },
+    orderBy: [{ leave_type_code: 'asc' }, { entry_type: 'asc' }],
     take: 100,
   });
-  return {
-    staff_id: staff.id,
-    balances: groups.map((g) => ({ leave_type_code: g.leave_type_code, days: (g._sum.days ?? new Prisma.Decimal(0)).toFixed(2) })),
-  };
+  return { staff_id: staff.id, balances: foldBalances(groups) };
+}
+
+/**
+ * One exact SUM per leave type. A type carrying a LEGACY_OPENING entry is
+ * flagged `confirmed_by_policy: false` (O-43-1(a)): a migrated legacy balance
+ * is never presented as a policy entitlement.
+ */
+export function foldBalances(groups: Array<{ leave_type_code: string; entry_type: string; _sum: { days: Prisma.Decimal | null } }>) {
+  const byType = new Map<string, { days: Prisma.Decimal; legacy: boolean }>();
+  for (const g of groups) {
+    const cur = byType.get(g.leave_type_code) ?? { days: new Prisma.Decimal(0), legacy: false };
+    cur.days = cur.days.plus(g._sum.days ?? new Prisma.Decimal(0));
+    cur.legacy = cur.legacy || g.entry_type === 'LEGACY_OPENING';
+    byType.set(g.leave_type_code, cur);
+  }
+  return [...byType.entries()].map(([code, v]) => ({ leave_type_code: code, days: v.days.toFixed(2), confirmed_by_policy: !v.legacy }));
 }

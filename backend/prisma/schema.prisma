@@ -9078,7 +9078,7 @@ model leave_requests {
   organization_id   String   @db.Uuid
   staff_id          String   @db.Uuid
   requester_user_id String   @db.Uuid
-  policy_version_id String   @db.Uuid
+  policy_version_id String?  @db.Uuid
   leave_type_code   String
   category          String
   start_date        DateTime @db.Date

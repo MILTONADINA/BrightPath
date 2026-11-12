@@ -11,6 +11,7 @@ import { WorkLeaveTimesheetController } from './work-leave-timesheet.controller'
 import { WorkLeaveLeaveRequestsController } from './work-leave-leave-requests.controller';
 import { WorkLeaveLeaveAdminController } from './work-leave-leave-admin.controller';
 import { WorkLeaveAssessmentController } from './work-leave-assessment.controller';
+import { LeaveController } from '../leave/leave.controller';
 
 /**
  * BPA-WORK-AND-LEAVE (feature 43). Grants are deny-by-default and every
@@ -20,6 +21,8 @@ import { WorkLeaveAssessmentController } from './work-leave-assessment.controlle
  */
 @Module({
   controllers: [
+    // The re-pointed /staff/leave request, decision, cancel and balance routes.
+    LeaveController,
     WorkLeaveTermsController,
     WorkLeaveTimeController,
     WorkLeaveTimesheetController,

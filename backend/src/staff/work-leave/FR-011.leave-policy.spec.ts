@@ -5,6 +5,9 @@ import { decideLeave } from './work-leave-leave-decision.helper';
 import { publishLeavePolicy } from './work-leave-leave-policy.helper';
 import { WorkLeaveCreateLeaveRequestDto } from './dto/work-leave-leave.dto';
 import { actor, fakeDeps, ORG, uuid } from './work-leave-fixture.spec-helper';
+import { LeaveController } from '../leave/leave.controller';
+import type { WorkLeaveDepsProvider } from './work-leave-deps.provider';
+import type { Request } from 'express';
 
 const policyRow = {
   id: uuid(50),
@@ -43,5 +46,37 @@ describe('FR-011 leave rules come only from the effective policy version', () =>
     const data = f.prisma.leave_policy_versions.create.mock.calls[0][0].data;
     expect(data).toMatchObject({ version: 1, source_ref: 'SIGNED-POLICY-2026' });
     expect(JSON.stringify(data.leave_types)).not.toMatch(/SICK|MATERNITY/);
+  });
+
+  describe('re-pointed legacy routes (POST /staff/leave/requests, /decisions)', () => {
+    const req = { user: { tenant_id: actor.tenantId, sub: actor.actorUserId } } as unknown as Request;
+
+    it('POST /staff/leave/requests with no signed policy refuses: no leave type, accrual or balance exists', async () => {
+      const f = fakeDeps();
+      const ctl = new LeaveController({ deps: f.deps } as unknown as WorkLeaveDepsProvider);
+      await expect(ctl.createRequest({ intent_id: uuid(1), leave_type_code: 'ANNUAL', start_date: '2026-04-06', end_date: '2026-04-06' }, req)).rejects.toMatchObject({ code: 'WORK_LEAVE.POLICY.NOT_CONFIGURED' });
+      expect(f.prisma.leave_balance_ledger.create).not.toHaveBeenCalled();
+    });
+
+    it('the create DTO rejects leave_days_default with the other unknown fields', async () => {
+      const dto = plainToInstance(WorkLeaveCreateLeaveRequestDto, { intent_id: uuid(1), leave_type_code: 'ANNUAL', start_date: '2026-04-06', end_date: '2026-04-06', leave_days_default: 21 });
+      const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+      expect(errors.map((e) => e.property)).toEqual(['leave_days_default']);
+    });
+
+    it('POST /staff/leave/requests/:id/decisions is refused without employment.leave.decide (no role gate)', async () => {
+      const f = fakeDeps({ granted: false });
+      const ctl = new LeaveController({ deps: f.deps } as unknown as WorkLeaveDepsProvider);
+      await expect(ctl.decide(uuid(9), { intent_id: uuid(2), expected_version: 1, outcome: 'APPROVED', reason: 'ok' }, req)).rejects.toMatchObject({ code: 'WORK_LEAVE.CAPABILITY.NOT_GRANTED' });
+      expect(f.grants.scopeFor).toHaveBeenCalledWith(actor.tenantId, actor.actorUserId, 'employment.leave.decide');
+    });
+
+    it('a LEGACY request (no policy version) cannot be decided until a policy is signed', async () => {
+      const f = fakeDeps({ ports: { conflicts: { isConflicted: async () => false } } });
+      f.prisma.leave_requests.findFirst.mockResolvedValue({ id: uuid(9), organization_id: ORG, requester_user_id: uuid(70), policy_version_id: null, state: 'REQUESTED', version: 1 });
+      const ctl = new LeaveController({ deps: f.deps } as unknown as WorkLeaveDepsProvider);
+      await expect(ctl.decide(uuid(9), { intent_id: uuid(2), expected_version: 1, outcome: 'APPROVED', reason: 'ok' }, req)).rejects.toMatchObject({ code: 'WORK_LEAVE.POLICY.NOT_CONFIGURED' });
+      expect(f.prisma.leave_balance_ledger.create).not.toHaveBeenCalled();
+    });
   });
 });

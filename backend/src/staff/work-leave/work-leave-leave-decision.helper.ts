@@ -47,6 +47,9 @@ export async function decideLeave(deps: WorkLeaveFullDeps, actor: WorkLeaveActor
     assertSameDigest(prior.request_digest, digest);
     return projectDecision(prior);
   }
+  // A LEGACY-provenance request has no signed policy version: nothing debits
+  // the ledger until the school publishes one (O-43-1(a)).
+  if (request.policy_version_id === null) return refuse(deps, actor, 'leave.decide', ErrorCode.WORK_LEAVE_POLICY_NOT_CONFIGURED);
   if (!DECIDABLE.includes(request.state)) return refuse(deps, actor, 'leave.decide', ErrorCode.WORK_LEAVE_DECISION_EXISTS);
   const conflicted = await deps.ports.conflicts.isConflicted(actor.tenantId, actor.actorUserId, request.staff_id, 'LEAVE_DECISION');
   const approvedDays =

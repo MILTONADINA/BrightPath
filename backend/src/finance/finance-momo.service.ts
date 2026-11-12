@@ -18,6 +18,7 @@ import * as momo from './momo-request-to-pay.helper';
 import { createMomoPendingPayment } from './momo-pending-payment.helper';
 import { raiseMomoAndRecordOutcome } from './momo-initiation-outcome.helper';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
+import { resolveSchoolFeeMerchantBinding as bindMerchant } from './merchant-initiation-binding.guard';
 
 type MoMoResult = {
   success: boolean;
@@ -122,6 +123,8 @@ export class FinanceMomoService {
         paymentId: dup.id,
       };
     }
+    // FR-014: bind to the school leaf's single verified merchant before any effect.
+    const merchant = await bindMerchant(this.prisma, { tenantId: t, organizationId: ctx.organizationId, gateway, config: cfg });
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
@@ -155,6 +158,7 @@ export class FinanceMomoService {
         gateway,
         reference,
         reservationToken: reservation.token,
+        merchant,
       });
     } catch {
       await releaseInvoicePaymentAttempt(this.prisma, reservation, gateway);

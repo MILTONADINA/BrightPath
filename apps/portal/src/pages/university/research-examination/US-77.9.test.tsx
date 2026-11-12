@@ -27,7 +27,8 @@ function issueApproved() {
   fireEvent.change(screen.getByLabelText(/^reason 1/i), { target: { value: 'Approved by examiners' } });
   fireEvent.change(screen.getByLabelText(/source for reason 1/i), { target: { value: 'Minute 7' } });
   fireEvent.click(screen.getByRole('button', { name: /issue result/i }));
-  fireEvent.click(screen.getAllByRole('button', { name: /issue result/i }).at(-1)!);
+  const issueButtons = screen.getAllByRole('button', { name: /issue result/i });
+  fireEvent.click(issueButtons[issueButtons.length - 1]);
 }
 
 describe('US-77.9 research approval is not graduation', () => {

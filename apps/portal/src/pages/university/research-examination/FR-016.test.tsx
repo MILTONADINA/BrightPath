@@ -16,7 +16,8 @@ function fillResult() {
 
 function issue() {
   fireEvent.click(screen.getByRole('button', { name: /issue result/i }));
-  fireEvent.click(screen.getAllByRole('button', { name: /issue result/i }).at(-1)!);
+  const issueButtons = screen.getAllByRole('button', { name: /issue result/i });
+  fireEvent.click(issueButtons[issueButtons.length - 1]);
 }
 
 describe('FR-016 research result issuance', () => {

@@ -4,7 +4,8 @@ import { Test } from '@nestjs/testing';
 import { DepartmentsController } from '../../departments/departments.controller';
 import { DepartmentsService } from '../../departments/departments.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { RolesGuard } from '../../auth/roles.guard';
+import { DepartmentCapabilityGuard } from '../../departments/department-capability.guard';
+import { DepartmentReleaseProfileGuard } from '../../departments/department-release-profile.guard';
 import { HttpExceptionFilter } from '../filters/http-exception.filter';
 import { ResponseInterceptor } from '../interceptors/response.interceptor';
 import { BrightPathValidationPipe } from './brightpath-validation.pipe';
@@ -12,11 +13,12 @@ import { BrightPathValidationPipe } from './brightpath-validation.pipe';
 /**
  * Spec-only harness (feature 53 FR-002 / FR-004 / FR-005 / FR-007): the REAL
  * DepartmentsController behind the real global pipe, filter and interceptor.
- * Only the service (the first thing that could write) and the two guards
+ * Only the service (the first thing that could write) and the guards
  * (credential intake is feature 51) are replaced, so a test can assert that a
  * rejected request never reached the service.
  */
 export const DEPARTMENTS_FIXTURE_TENANT = 'tenant-departments-1';
+export const DEPARTMENTS_FIXTURE_LEAF = 'org-departments-1';
 
 export interface DepartmentsServiceSpies {
   create: jest.Mock;
@@ -69,8 +71,25 @@ export async function createDepartmentsContractApp(
         return true;
       },
     })
-    .overrideGuard(RolesGuard)
+    // The department family's release-profile and leaf-capability guards
+    // replaced RolesGuard; the capability guard is what establishes the leaf
+    // scope the controller passes on, so the double grants one fixture leaf.
+    .overrideGuard(DepartmentReleaseProfileGuard)
     .useValue({ canActivate: () => true })
+    .overrideGuard(DepartmentCapabilityGuard)
+    .useValue({
+      canActivate: (context: ExecutionContext) => {
+        const req = context.switchToHttp().getRequest<{
+          departmentScope?: unknown;
+        }>();
+        req.departmentScope = {
+          tenantId: DEPARTMENTS_FIXTURE_TENANT,
+          organizationIds: [DEPARTMENTS_FIXTURE_LEAF],
+          actorUserId: 'user-departments-1',
+        };
+        return true;
+      },
+    })
     .compile();
   const app = moduleRef.createNestApplication();
   app.useGlobalPipes(new BrightPathValidationPipe());

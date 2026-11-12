@@ -37,6 +37,21 @@ import { PendingMigrationException } from './pending-schema.helper';
 
 type Any = any;
 
+/**
+ * Department writes now commit with their audit fact in one transaction
+ * (department-audit.helper): the double runs the callback on itself and
+ * accepts the audit write.
+ */
+const auditedDb = (models: Record<string, unknown>): Any => {
+  const db: Any = {
+    schools: { findMany: jest.fn().mockResolvedValue([]) },
+    audit_logs: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    ...models,
+  };
+  db.$transaction = (fn: (tx: Any) => unknown) => fn(db);
+  return db;
+};
+
 /** The error Postgres/Prisma raise for a column the database does not have. */
 const missingColumn = (column: string) =>
   Object.assign(
@@ -92,12 +107,16 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
     });
 
     it('DepartmentsService.create never names departments.school_id', async () => {
-      const create = jest.fn().mockResolvedValue({ id: 'dept-1' });
-      const service = new DepartmentsService({
-        organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o1' }) },
-        staff: { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) },
-        departments: { create },
-      } as Any);
+      const create = jest
+        .fn()
+        .mockResolvedValue({ id: 'dept-1', organization_id: 'o1' });
+      const service = new DepartmentsService(
+        auditedDb({
+          organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o1' }) },
+          staff: { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) },
+          departments: { create },
+        }),
+      );
 
       await service.create({ name: 'Maths', school_id: 'o1' } as Any, {
         tenantId: 't1',
@@ -111,12 +130,17 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
     });
 
     it('DepartmentsService.createBulk never names departments.school_id', async () => {
-      const createMany = jest.fn().mockResolvedValue({ count: 1 });
-      const service = new DepartmentsService({
-        organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o1' }) },
-        staff: { findFirst: jest.fn() },
-        departments: { createMany },
-      } as Any);
+      // Bulk create returns the inserted rows so each gets its audit fact.
+      const createMany = jest
+        .fn()
+        .mockResolvedValue([{ id: 'dept-1', organization_id: 'o1' }]);
+      const service = new DepartmentsService(
+        auditedDb({
+          organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o1' }) },
+          staff: { findFirst: jest.fn() },
+          departments: { createManyAndReturn: createMany },
+        }),
+      );
 
       await service.createBulk([{ name: 'Maths', school_id: 'o1' }] as Any, {
         tenantId: 't1',
@@ -153,13 +177,19 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
     });
 
     it('DepartmentsService.findOne and update omit departments.school_id', async () => {
-      const findFirst = jest.fn().mockResolvedValue({ id: 'dept-1' });
-      const update = jest.fn().mockResolvedValue({ id: 'dept-1' });
-      const service = new DepartmentsService({
-        organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o1' }) },
-        staff: { findFirst: jest.fn() },
-        departments: { findFirst, update },
-      } as Any);
+      const findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'dept-1', organization_id: 'o1' });
+      const update = jest
+        .fn()
+        .mockResolvedValue({ id: 'dept-1', organization_id: 'o1' });
+      const service = new DepartmentsService(
+        auditedDb({
+          organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o1' }) },
+          staff: { findFirst: jest.fn() },
+          departments: { findFirst, update },
+        }),
+      );
 
       await service.findOne('dept-1', {
         tenantId: 't1',

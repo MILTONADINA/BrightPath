@@ -1,4 +1,5 @@
 import { ForbiddenException, Logger } from '@nestjs/common';
+import { requestSnapshotPrisma } from '../testing/request-snapshot-prisma.spec-helper';
 import { Reflector } from '@nestjs/core';
 import { RolesGuard } from '../../auth/roles.guard';
 import { PlatformSystemController } from '../../platform/platform-system.controller';
@@ -57,14 +58,15 @@ describe('BPA-SESSION-CUSTODY operator readiness denial', () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-    const prisma = {
+    // FR-014: RolesGuard reads one per-request snapshot of the live rows.
+    const prisma = requestSnapshotPrisma(TENANT, {
       user_roles: {
         findMany: jest
           .fn()
           .mockResolvedValue([{ role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL }]),
         findFirst: jest.fn(),
       },
-    };
+    });
     const guard = new RolesGuard(new Reflector(), prisma as never);
     const request = {
       method: 'GET',

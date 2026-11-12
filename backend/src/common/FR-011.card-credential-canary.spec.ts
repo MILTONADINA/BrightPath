@@ -14,6 +14,7 @@
  *
  * Drives the real service through a FixtureProvider double and the fake prisma.
  */
+import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { join, resolve } from 'path';
@@ -136,9 +137,25 @@ function seedDecisions(db: ProviderOperationFakePrisma, tenantId = T): void {
   }
 }
 
+/** FR-014: the fee invoice a PROMPT reserves against (payable, KES, headroom). */
+const INVOICE = '99999999-9999-4999-8999-99999999f010';
+function seedInvoice(db: ProviderOperationFakePrisma): void {
+  db.invoices.rows.push({
+    id: INVOICE,
+    tenant_id: T,
+    organization_id: S,
+    total_amount: new Prisma.Decimal('100000.00'),
+    amount_paid: new Prisma.Decimal('0.00'),
+    currency: 'KES',
+    status: 'pending',
+    deleted_at: null,
+  });
+}
+
 function setup(fixture: FixtureProvider = new FixtureProvider()) {
   const db = createProviderOperationFakePrisma();
   seedDecisions(db);
+  seedInvoice(db);
   const encryption = {
     encrypt: (v: string) => `ciphertext:${Buffer.from(v).toString('base64')}`,
   } as unknown as EncryptionService;
@@ -168,7 +185,7 @@ function dtoFor(operation: SeparatedOperation, overrides: Overrides = {}): Overr
     case 'PAYOUT':
       return { ...base(), amount_minor: '50000', currency: 'KES', recipient_ref: 'rcpt-1', ...overrides };
     case 'PROMPT':
-      return { ...base(), amount_minor: '2500', currency: 'KES', payer_id: PAYER, obligation_ref: `inv-${uuid()}`, ...overrides };
+      return { ...base(), amount_minor: '2500', currency: 'KES', payer_id: PAYER, obligation_ref: INVOICE, ...overrides };
     default:
       return { ...base(), payer_id: PAYER, ...overrides };
   }

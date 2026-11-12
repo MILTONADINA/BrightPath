@@ -108,7 +108,6 @@
     "staff/dto/create-staff.dto.ts::CreateStaffDto.role",
     "staff/dto/hod-query.dto.ts::EligibleHodQueryDto.schoolId",
     "staff/dto/staff-query.dto.ts::StaffStatsQueryDto.organizationId",
-    "staff/leave/dto/create-leave-request.dto.ts::CreateLeaveRequestDto.tenant_id",
     "students/dto/create-student.dto.ts::CreateStudentDto.organization_id",
     "students/dto/create-student.dto.ts::CreateStudentDto.tenant_id",
     "students/dto/import-student-row.dto.ts::ImportStudentRowDto.organization_id",

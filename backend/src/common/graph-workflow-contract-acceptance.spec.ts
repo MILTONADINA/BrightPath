@@ -185,10 +185,25 @@ describe('Graph workflow-contract acceptance', () => {
       .set('x-workflow-contract-version', '999')
       .send(BODY)
       .expect(422);
-    expect(res.body.error).toEqual({
+    // Only the versioned typed-envelope fields leave; never `details`.
+    expect(res.body.error).toMatchObject({
       code: 'WORKFLOW.VERSION.UNKNOWN',
       message: 'This action is no longer available.',
     });
+    expect(Object.keys(res.body.error).sort()).toEqual([
+      'client_transition',
+      'code',
+      'correlation_id',
+      'envelope_version',
+      'message',
+      'message_key',
+      'next_action',
+      'reconciliation',
+      'request_id',
+      'retryability',
+      'retryable',
+      'user_key',
+    ]);
     expect(JSON.stringify(res.body)).not.toMatch(
       /draft|published|superseded|tenant-1|actor-1/,
     );

@@ -188,11 +188,17 @@ describe('feature 27 acceptance (D5, backend lanes)', () => {
     // queue, and the legacy generic replay route refuses every record type
     // (including the old queue's arbitrary targets) before any write.
     expect(portalReplayAllowed()).toBe(false);
-    const legacy = new SyncController(upsert as never);
+    // Stage-3 feature 57 merge: POST /sync/:table reads no table, body or
+    // service; whatever record type is requested it answers DISABLED.
+    const legacy = new SyncController();
     for (const table of [...ALLOWED_SYNC_TABLES, 'messages', 'invoices']) {
-      await expect(
-        legacy.syncTable(staff, table, { id: 'q1' } as never),
-      ).rejects.toMatchObject(DISABLED);
+      let refused: unknown;
+      try {
+        legacy.refuseTableEnvelope();
+      } catch (e) {
+        refused = e;
+      }
+      expect({ table, refused }).toMatchObject({ table, refused: DISABLED });
     }
     expect(upsert.upsert).not.toHaveBeenCalled();
     const manifest = await new OfflineBoundariesHelper(prisma as never).manifest('portal', NOW);

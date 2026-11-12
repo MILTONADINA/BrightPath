@@ -34,6 +34,7 @@ import { SyncConflictResolutionDto } from '../sync/dto/sync-conflict-resolution.
 import { SyncRepairAdvisoryDto } from '../sync/dto/sync-repair-advisory.dto';
 import { SyncController } from '../sync/sync.controller';
 import { SyncOfflineController } from '../sync/sync-offline.controller';
+import * as syncOfflineAdmission from '../sync/sync-offline-admission.helper';
 import { SyncConflictResolutionService } from '../sync/sync-conflict-resolution.service';
 import { SyncDeleteAuthzService } from '../sync/sync-delete-authz.service';
 import { SyncHelperService } from '../sync/sync-helper.service';
@@ -185,6 +186,15 @@ const pullBinding = (
 const pullRequest = (sub = 'user-1', tenant = TENANT) =>
   ({ user: { sub, tenant_id: tenant }, userRoles: ['admin'] }) as never;
 
+// FR-001 offline envelope admission: these pull cases run with an admitted
+// envelope (sync-offline.controller.spec uses the same stub).
+const admittedEnvelopes = () =>
+  ({
+    requireAdmitted: jest
+      .fn()
+      .mockReturnValue({ journey_id: 'legacy.sync.offline_pack' }),
+  }) as never;
+
 function pullHelper(overrides: Record<string, jest.Mock> = {}) {
   return {
     resolvePullScope: jest
@@ -201,10 +211,20 @@ async function pull(
   body: Record<string, unknown>,
   request = pullRequest(),
 ): Promise<Record<string, unknown>> {
-  return (await controller.getOfflinePack(request, body as never)) as Record<
-    string,
-    unknown
-  >;
+  // Feature 27 FR-010 gates the pack on the release profile (deny by default);
+  // these pull-protocol cases run as if the pack's operation were admitted,
+  // as sync-offline.controller.spec does.
+  const admitted = jest
+    .spyOn(syncOfflineAdmission, 'assertSyncOfflinePackAdmitted')
+    .mockImplementation(() => undefined);
+  try {
+    return (await controller.getOfflinePack(request, body as never)) as Record<
+      string,
+      unknown
+    >;
+  } finally {
+    admitted.mockRestore();
+  }
 }
 
 const lease = (overrides: Partial<SyncLeaseRow> = {}): SyncLeaseRow => ({
@@ -548,7 +568,9 @@ describe('graph api-sync acceptance', () => {
   it('BP-BLUEPRINT-0674-AC-001: A service worker never caches signed private URLs or generic mutations', () => {
     // Server half: the generic mutation path a worker could replay is refused.
     expect(() => new SyncController().refuseTableEnvelope()).toThrow(
-      expect.objectContaining({ code: ErrorCode.SYNC_ENVELOPE_REFUSED }),
+      // Stage-3 feature 57 merge: POST /sync/:table answers the registered
+      // disabled-operation response and never writes.
+      expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
     );
     const check = policy.evaluateServiceWorkerPolicy([
       { url: '/assets/app.js', method: 'GET', authenticated: false, kind: 'public_shell' },
@@ -654,7 +676,9 @@ describe('graph api-sync acceptance', () => {
 
   it('BP-BLUEPRINT-0070-R01-AC-001: Arbitrary table names, credentials and unsupported payloads are refused before saving', async () => {
     expect(() => new SyncController().refuseTableEnvelope()).toThrow(
-      expect.objectContaining({ code: ErrorCode.SYNC_ENVELOPE_REFUSED }),
+      // Stage-3 feature 57 merge: POST /sync/:table answers the registered
+      // disabled-operation response and never writes.
+      expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
     );
     const forged = {
       ...attendance(),
@@ -1007,7 +1031,7 @@ describe('graph api-sync acceptance', () => {
   it('BP-OFFLINE-PULL-AC-001: Tombstone, order, crash, tamper, gap and revocation cannot skip or cross partitions', async () => {
     const cursors = cursorService();
     const helper = pullHelper({ queryTombstonesSafe: jest.fn().mockResolvedValue(['gone-1']) });
-    const controller = new SyncOfflineController(helper as never, cursors);
+    const controller = new SyncOfflineController(helper as never, admittedEnvelopes(), cursors);
     const full = await pull(controller, { tables: ['classes'], school_id: SCHOOL_A });
     expect(typeof full.cursor).toBe('string');
     const incremental = await pull(controller, { tables: ['classes'], school_id: SCHOOL_A, cursor: full.cursor });
@@ -1044,7 +1068,7 @@ describe('graph api-sync acceptance', () => {
 
   it('BP-BLUEPRINT-0069-R01-AC-001: A principal or school switch mid-pull fences the old partition', async () => {
     const cursors = cursorService();
-    const controller = new SyncOfflineController(pullHelper() as never, cursors);
+    const controller = new SyncOfflineController(pullHelper() as never, admittedEnvelopes(), cursors);
     const a = await pull(controller, { tables: ['classes'], school_id: SCHOOL_A });
     const school = await caught(() => pull(controller, { tables: ['classes'], school_id: SCHOOL_B, cursor: a.cursor }));
     expect(codeOf(school)).toBe(ErrorCode.SYNC_CURSOR_PARTITION);
@@ -1062,7 +1086,7 @@ describe('graph api-sync acceptance', () => {
   it('BP-BLUEPRINT-0311-R01-AC-001: A crash mid-tombstone page keeps the old cursor', async () => {
     const cursors = cursorService();
     const tombstones = jest.fn().mockRejectedValueOnce(new Error('crash mid-page'));
-    const controller = new SyncOfflineController(pullHelper({ queryTombstonesSafe: tombstones }) as never, cursors);
+    const controller = new SyncOfflineController(pullHelper({ queryTombstonesSafe: tombstones }) as never, admittedEnvelopes(), cursors);
     const full = await pull(controller, { tables: ['classes'], school_id: SCHOOL_A });
     const crashed = await pull(controller, { tables: ['classes'], school_id: SCHOOL_A, cursor: full.cursor });
     expect(crashed.partial).toBe(true);
@@ -1098,7 +1122,7 @@ describe('graph api-sync acceptance', () => {
 
   it('BP-BLUEPRINT-0406-AC-001: Another school\'s cursor is denied and a gap demands a bounded full resync', async () => {
     const cursors = cursorService();
-    const controller = new SyncOfflineController(pullHelper() as never, cursors);
+    const controller = new SyncOfflineController(pullHelper() as never, admittedEnvelopes(), cursors);
     const a = await pull(controller, { tables: ['classes'], school_id: SCHOOL_A });
     expect(codeOf(await caught(() => pull(controller, { tables: ['classes'], school_id: SCHOOL_B, cursor: a.cursor })))).toBe(
       ErrorCode.SYNC_CURSOR_PARTITION,
@@ -1116,10 +1140,12 @@ describe('graph api-sync acceptance', () => {
 
   it('BP-BLUEPRINT-0484-R01-AC-001: Generic table mutation and foreign cursor are denied and the loss RPO stays explicit', async () => {
     expect(() => new SyncController().refuseTableEnvelope()).toThrow(
-      expect.objectContaining({ code: ErrorCode.SYNC_ENVELOPE_REFUSED }),
+      // Stage-3 feature 57 merge: POST /sync/:table answers the registered
+      // disabled-operation response and never writes.
+      expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
     );
     const cursors = cursorService();
-    const controller = new SyncOfflineController(pullHelper() as never, cursors);
+    const controller = new SyncOfflineController(pullHelper() as never, admittedEnvelopes(), cursors);
     const mine = await pull(controller, { tables: ['classes'], school_id: SCHOOL_A });
     const foreign = await caught(() =>
       pull(controller, { tables: ['classes'], school_id: SCHOOL_A, cursor: mine.cursor }, pullRequest('user-9', 'tenant-2')),
@@ -1417,7 +1443,8 @@ describe('graph api-sync acceptance', () => {
       paths: Record<string, unknown>;
     };
     const offenders = Object.keys(spec.paths).filter((p) =>
-      /peer|p2p|predictive|guaranteed|background-delivery|bluetooth|mesh/i.test(p),
+      // Whole path words only: `timesheets` is not a `mesh` transport.
+      /(^|[/_{}-])(peer|p2p|predictive|guaranteed|background-delivery|bluetooth|mesh)([/_{}-]|$)/i.test(p),
     );
     expect(offenders).toEqual([]);
     for (const t of policy.UNPROVEN_TRANSPORTS) {
@@ -1429,7 +1456,7 @@ describe('graph api-sync acceptance', () => {
 
   it('BP-OFFLINE-VERIFICATION-AC-001: Real mutants and two-device cases prove the offline boundaries', async () => {
     const cursors = cursorService();
-    const controller = new SyncOfflineController(pullHelper() as never, cursors);
+    const controller = new SyncOfflineController(pullHelper() as never, admittedEnvelopes(), cursors);
     const minted = await pull(controller, { tables: ['classes'], school_id: SCHOOL_A });
     const token = minted.cursor as string;
 

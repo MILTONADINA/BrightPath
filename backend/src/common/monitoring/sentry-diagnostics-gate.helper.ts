@@ -52,7 +52,14 @@ export function crashBeforeSend(
   return (event) => {
     const masked = gateDiagnosticsEvent(event as DiagnosticsEventIn);
     if (!masked) return null;
-    const kept = gate.filterEvent(masked as unknown as SentryEvent);
+    // The feature-74 allowlist drops `user` and `transaction`; the feature-83
+    // minimiser keeps only a UUID user id and a route template from them
+    // (feature 83 FR-010 "route template ... opaque ids"), and needs the id so
+    // a consent withdrawal (US-83.4) can stop the subject's events.
+    const subject: SentryEvent = { ...(masked as unknown as SentryEvent) };
+    if (event.user !== undefined) subject.user = event.user;
+    if (event.transaction !== undefined) subject.transaction = event.transaction;
+    const kept = gate.filterEvent(subject);
     return kept ? scrubCrashEventDeviceStatus(kept) : null;
   };
 }

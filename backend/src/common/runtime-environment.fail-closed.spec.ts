@@ -68,6 +68,9 @@ describe('an unset NODE_ENV fails closed (INV-SEC-057)', () => {
         .fn()
         .mockResolvedValue({ code: '424242', challengeId: 'challenge-1' }),
       sendVerificationCode: jest.fn().mockResolvedValue(undefined),
+      // FR-015 factor admission: delivery admitted, so a code is minted and
+      // the response is what is under test.
+      verificationDeliveryDenied: jest.fn().mockResolvedValue(false),
     }));
     // ECHO_CODE is fixed when the module loads, so load it under the unset env.
     const { AuthVerificationService } = jest.requireActual<

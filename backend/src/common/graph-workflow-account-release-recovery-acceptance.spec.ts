@@ -8,7 +8,6 @@ import type { AuditService } from '../audit/audit.service';
 import type { NotificationService } from '../notifications/notification.service';
 import type { SubscriptionStatusService } from '../subscriptions/subscription-status.service';
 import type { OrganizationDunningService } from '../organization/organization-dunning.service';
-import type { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { DomainException } from './errors/domain.exception';
 import { isRetainedDuringRestriction } from './graph-workflow-account-release-recovery-policy-helper';
 import {
@@ -32,7 +31,8 @@ import { SaasReactivationDependencyAdapter } from '../subscriptions/lifecycle/sa
 import { SaasRenewalService } from '../subscriptions/lifecycle/saas-renewal.service';
 import { SubscriptionLifecycleService } from '../subscriptions/subscription-lifecycle.service';
 import { processDunningForTenant } from '../subscriptions/dunning-tenant-processor';
-import { PlatformTenantsService } from '../platform/platform-tenants.service';
+import { PlatformSubscriptionsController } from '../platform/platform-subscriptions.controller';
+import type { PlatformService } from '../platform/platform.service';
 import {
   makeSubscription,
   makeTx,
@@ -170,6 +170,9 @@ describe('Graph workflow-account-release-recovery acceptance', () => {
 
   it('BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant', async () => {
     const f = makeTx();
+    // The paid period runs past the database now, so a period-end cancel is
+    // in the future and within the service end.
+    f.state.sub.current_period_end = new Date('2027-02-28T00:00:00Z');
     const svc = new SaasCancellationService(
       f.prisma as unknown as PrismaService,
       f.audit as unknown as AuditService,
@@ -185,7 +188,9 @@ describe('Graph workflow-account-release-recovery acceptance', () => {
     const dto = {
       intent_id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
       base_version: 3,
-      effective_at: '2027-01-31T00:00:00.000Z',
+      // Period end, after the database now (2027-01-31): with no policy an
+      // immediate cancellation is refused (validateCancellationEffectiveAt).
+      effective_at: '2027-02-28T00:00:00.000Z',
       reason: 'Moving to another provider',
     };
     const first = await svc.cancel(TENANT, dto, schoolAdmin);
@@ -373,29 +378,38 @@ describe('Graph workflow-account-release-recovery acceptance', () => {
     ).toBe(history);
     expect(f.tx.subscription_reactivations.create).not.toHaveBeenCalled();
 
-    // The legacy platform upsert cannot bypass the blockers either.
+    // The legacy platform upsert cannot bypass the blockers either: feature 36
+    // (US-36.2) retired it, so it refuses before reading any body and names
+    // the catalogued operations that now own activation.
     const upsert = {
       tenant_subscription: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ tenant_id: TENANT, status: 'cancelled' }),
+        findUnique: jest.fn(),
         update: jest.fn(),
         create: jest.fn(),
       },
     };
-    const platform = new PlatformTenantsService(
-      upsert as unknown as PrismaService,
-      {
-        invalidateTenantCache: jest.fn(),
-      } as unknown as SubscriptionCacheService,
+    const platform = new PlatformSubscriptionsController(
+      upsert as unknown as PlatformService,
     );
-    await expect(
-      platform.upsertTenantSubscription(TENANT, {
-        plan_id: 'p1',
-        status: 'active',
-      }),
-    ).rejects.toMatchObject({ code: 'SUBSCRIPTION.REACTIVATION_BLOCKED' });
+    let retired: unknown;
+    try {
+      platform.upsertTenantSubscription(TENANT);
+    } catch (e) {
+      retired = e;
+    }
+    expect(retired).toBeInstanceOf(DomainException);
+    expect(retired).toMatchObject({
+      code: 'PLATFORM.OPERATION.RETIRED',
+      details: {
+        replacements: [
+          'POST /platform/tenants/:tenantId/subscriptions',
+          'POST /platform/tenants/:tenantId/trials',
+        ],
+      },
+    });
+    expect(upsert.tenant_subscription.findUnique).not.toHaveBeenCalled();
     expect(upsert.tenant_subscription.update).not.toHaveBeenCalled();
+    expect(upsert.tenant_subscription.create).not.toHaveBeenCalled();
   });
 
   it('BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals', async () => {

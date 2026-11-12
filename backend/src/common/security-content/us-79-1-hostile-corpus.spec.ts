@@ -6,6 +6,10 @@ import { Reflector } from '@nestjs/core';
 import { Prisma } from '@prisma/client';
 import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { AuthorityFieldGuard } from './authority-field.guard';
+import {
+  BRIGHTPATH_VALIDATION_PIPE_OPTIONS,
+  BrightPathValidationPipe,
+} from '../validation/brightpath-validation.pipe';
 import { PRISMA_RAW_CALL, RAW_SQL_ALLOWLIST, UNSAFE_RAW_API } from './raw-sql-allowlist';
 import { listSourceFiles } from './route-inventory.helper';
 import { admitUploadOrThrow, NEUTRAL_UPLOAD_MIME } from './upload-disposition.helper';
@@ -117,9 +121,12 @@ describe('US-79.1 bounded input, safe queries and quarantined uploads (hostile c
 
   describe('unknown and authority fields are rejected with a typed 400', () => {
     it('the global ValidationPipe is configured to whitelist and forbid unknown fields', () => {
+      // Feature 53 FR-002: the one global pipe is BrightPathValidationPipe.
       const setup = read('app-setup.ts');
-      expect(setup).toMatch(/new ValidationPipe\(\{[\s\S]*?whitelist:\s*true/);
-      expect(setup).toMatch(/new ValidationPipe\(\{[\s\S]*?forbidNonWhitelisted:\s*true/);
+      expect(setup).toMatch(/useGlobalPipes\(new BrightPathValidationPipe\(\)\)/);
+      expect(BRIGHTPATH_VALIDATION_PIPE_OPTIONS.whitelist).toBe(true);
+      expect(BRIGHTPATH_VALIDATION_PIPE_OPTIONS.forbidNonWhitelisted).toBe(true);
+      expect(new BrightPathValidationPipe().brightPathOptions).toBe(BRIGHTPATH_VALIDATION_PIPE_OPTIONS);
     });
 
     it.each([
@@ -225,11 +232,19 @@ describe('US-79.1 bounded input, safe queries and quarantined uploads (hostile c
     it.each([
       'assignments/assignment-file-uploads.service.ts',
       'lms/lms-material-upload.helper.ts',
-      'storage/storage-files.service.ts',
       'content/documents-upload-admission.helper.ts',
     ])('%s admits by detected type and never stores the raw client label', (rel) => {
       const src = read(rel);
       expect(src).toMatch(/admit(AssignmentUpload|UploadOrThrow|StorageUpload|Upload)\(/);
+      expect(src).not.toMatch(/contentType:\s*(safeContentType|StorageFilesService\.safeContentType)\(\s*file\.mimetype/);
+      expect(src).not.toMatch(/contentType:\s*file\.mimetype/);
+    });
+
+    it('storage/storage-files.service.ts refuses the client-path upload and never stores the raw client label', () => {
+      // Feature 26 FR-012: the legacy proxy upload is disabled (deny by
+      // default); bytes arrive only through a server-issued reservation.
+      const src = read('storage/storage-files.service.ts');
+      expect(src).toMatch(/upload\(\):\s*never\s*\{[\s\S]*?refuseLegacyDirectUpload\(/);
       expect(src).not.toMatch(/contentType:\s*(safeContentType|StorageFilesService\.safeContentType)\(\s*file\.mimetype/);
       expect(src).not.toMatch(/contentType:\s*file\.mimetype/);
     });

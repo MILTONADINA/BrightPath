@@ -70,8 +70,9 @@ describe('Graph workflow-files-offline-jobs acceptance', () => {
     expect(db.complete('j1', c.lease_token!)).toBe(true);
     expect(rows[0]).toMatchObject({ status: 'completed', attempts: 1 });
     // The service holds no in-memory queue: its only state is injected collaborators.
-    const svc = new JobDrainService({} as PrismaService, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never);
-    const ownState = Object.keys(svc).filter((k) => !['logger', 'prisma', 'reaper', 'emailProcessor', 'smsProcessor', 'reportProcessor', 'importProcessor', 'sentry'].includes(k));
+    const svc = new JobDrainService({} as PrismaService, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never);
+    // intentAuthority is the injected queued-intent authority gate.
+    const ownState = Object.keys(svc).filter((k) => !['logger', 'prisma', 'reaper', 'emailProcessor', 'smsProcessor', 'reportProcessor', 'importProcessor', 'sentry', 'intentAuthority'].includes(k));
     expect(ownState).toEqual([]);
   });
 

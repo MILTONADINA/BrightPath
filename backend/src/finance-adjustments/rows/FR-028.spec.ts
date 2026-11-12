@@ -70,6 +70,8 @@ const NOT_INVENTORIED: Record<string, string> = {
   'POST /finance/invoices/:id/payments': 'platform subscription invoice, not school-fee money',
   'POST /internal/stripe/reconcile-subscription': 'platform subscription settlement, not school-fee money',
   'POST /finance/payments/:id/reversals': 'school-fee writer missing from the spec inventory: OQ-S18-LEGACY-002',
+  'POST /finance/subscription-payments/stripe/intent': 'platform subscription payment initiation, not school-fee money',
+  'POST /finance/subscription-payments/mpesa/initiate': 'platform subscription payment initiation, not school-fee money',
 };
 
 function context(controller: object, handler: object): ExecutionContext {

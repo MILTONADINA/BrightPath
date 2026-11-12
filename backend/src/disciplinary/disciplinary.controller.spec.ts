@@ -19,6 +19,15 @@ import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { COUNSELING_ROLES } from '../counseling/counseling.access';
 import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
 import { Request } from 'express';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  CreateActionDto,
+  CreateHearingDto,
+  CreateCounselingSessionDto,
+  CreateSanctionDto,
+  UpdateIncidentDto,
+} from './dto/disciplinary.dto';
 
 describe('DisciplinaryController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -185,50 +194,48 @@ describe('DisciplinaryController', () => {
     });
   });
 
+  // FR-020 (feature 60): every handler forwards the server-derived actor
+  // (tenant + principal from the verified token) and the validated DTO, never a
+  // merged pass-through body, so the client sets neither tenant_id, assigner,
+  // executor nor status.
+  const ACTOR = { tenantId: 'tenant-1', actorId: 'user-1' };
+
   // ========== INCIDENTS ==========
-  describe('createIncident', () => {
-    it('should call service with tenant_id and reported_by merged into data', () => {
-      const data = {
-        student_id: 's1',
-        description: 'Fighting',
-        severity: 'high',
-      } as any;
-      mockDisciplinaryService.createIncident.mockResolvedValue({ id: 'i1' });
-      controller.createIncident(data, mockReq());
-      // FR-001 (feature 60): the server sets the learner status to "allegation".
-      expect(mockDisciplinaryService.createIncident).toHaveBeenCalledWith({
-        ...data,
-        tenant_id: 'tenant-1',
-        reported_by: 'user-1',
-        status: 'allegation',
-      });
+  describe('createIncident (FR-020 retired)', () => {
+    it('refuses with the registered conduct code and never reaches the service', () => {
+      let caught: unknown;
+      try {
+        controller.createIncident();
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(DomainException);
+      expect((caught as DomainException).code).toBe(
+        ErrorCode.CONDUCT_INTAKE_LEGACY_RETIRED,
+      );
+      expect(mockDisciplinaryService.createIncident).not.toHaveBeenCalled();
     });
 
-    it('should throw ForbiddenException when tenant_id is empty string', () => {
-      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createIncident({} as any, req)).toThrow(
-        ForbiddenException,
-      );
+    it('refuses even a caller with no tenant (no identity-dependent oracle)', () => {
+      expect(() => controller.createIncident()).toThrow(DomainException);
     });
   });
 
   describe('findAllIncidents', () => {
-    it('should call service with tenant_id and filters', () => {
+    it('should call service with the actor and filters', () => {
       mockDisciplinaryService.findAllIncidents.mockResolvedValue([]);
       controller.findAllIncidents(mockReq(), {
         studentId: 's1',
         severity: 'high',
-        status: 'open',
         incidentType: 'fighting',
         fromDate: '2024-01-01',
         toDate: '2024-12-31',
       });
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         {
           studentId: 's1',
           severity: 'high',
-          status: 'open',
           incidentType: 'fighting',
           fromDate: new Date('2024-01-01'),
           toDate: new Date('2024-12-31'),
@@ -239,11 +246,10 @@ describe('DisciplinaryController', () => {
     it('should pass undefined dates when not provided', () => {
       controller.findAllIncidents(mockReq());
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         {
           studentId: undefined,
           severity: undefined,
-          status: undefined,
           incidentType: undefined,
           fromDate: undefined,
           toDate: undefined,
@@ -253,109 +259,105 @@ describe('DisciplinaryController', () => {
   });
 
   describe('findIncident', () => {
-    it('should call service with id and tenant_id', () => {
+    it('should call service with id and the actor', () => {
       mockDisciplinaryService.findIncidentById.mockResolvedValue({ id: 'i1' });
       controller.findIncident('i1', mockReq());
       expect(mockDisciplinaryService.findIncidentById).toHaveBeenCalledWith(
         'i1',
-        'tenant-1',
+        ACTOR,
       );
     });
   });
 
   describe('updateIncident', () => {
-    it('should call service with id, tenant_id, and data', () => {
-      const data = { description: 'Updated' } as any;
+    it('should call service with id, the actor, and data', () => {
+      const data = { description: 'Updated' };
       controller.updateIncident('i1', data, mockReq());
       expect(mockDisciplinaryService.updateIncident).toHaveBeenCalledWith(
         'i1',
-        'tenant-1',
+        ACTOR,
         data,
       );
     });
 
     // Regression: "Mark parent notified" (parent_notified/notification_date) must
-    // flow through — the DTO now whitelists them + the columns exist, so the
-    // action persists instead of 400-ing under forbidNonWhitelisted.
+    // flow through — the DTO whitelists them + the columns exist.
     it('forwards parent_notified + notification_date to the service', () => {
       const data = {
         parent_notified: true,
         notification_date: '2026-07-03T10:00:00.000Z',
-      } as any;
+      };
       controller.updateIncident('i1', data, mockReq());
       expect(mockDisciplinaryService.updateIncident).toHaveBeenCalledWith(
         'i1',
-        'tenant-1',
+        ACTOR,
         data,
       );
     });
 
-    // Regression: resolveIncident (status/resolution_date/resolution_notes) must
-    // flow through — same DTO-whitelist + column family as parent_notified.
-    it('forwards resolution_date + resolution_notes to the service', () => {
-      const data = {
-        status: 'resolved',
-        resolution_date: '2026-07-03T10:00:00.000Z',
-        resolution_notes: 'Mediation completed',
-      } as any;
-      controller.updateIncident('i1', data, mockReq());
-      expect(mockDisciplinaryService.updateIncident).toHaveBeenCalledWith(
-        'i1',
-        'tenant-1',
-        data,
-      );
+    // FR-003: a resolution (status/resolution_date/resolution_notes) mixes a
+    // finding into notes and is no longer an UpdateIncidentDto field; the
+    // whitelist pipe rejects it before the handler (disciplinary.dto.spec).
+    it('UpdateIncidentDto carries no status or resolution fields', () => {
+      const dto = new UpdateIncidentDto();
+      for (const field of ['status', 'resolution_date', 'resolution_notes']) {
+        expect(Object.keys(dto)).not.toContain(field);
+      }
     });
   });
 
-  describe('deleteIncident', () => {
-    it('should call service with id and tenant_id', () => {
-      controller.deleteIncident('i1', mockReq());
-      expect(mockDisciplinaryService.deleteIncident).toHaveBeenCalledWith(
-        'i1',
-        'tenant-1',
-      );
+  describe('deleteIncident (FR-020 retired)', () => {
+    it('no legacy controller exposes an incident delete handler', () => {
+      expect(Reflect.get(controller, 'deleteIncident')).toBeUndefined();
     });
   });
 
   // ========== ACTIONS ==========
   describe('createAction', () => {
-    it('should call service with tenant_id and assigned_by merged', () => {
-      const data = { incident_id: 'i1', action_type: 'detention' } as any;
+    it('should call service with the actor (server-derived assigner) and the dto', () => {
+      const data = {
+        incident_id: 'i1',
+        action_type: 'detention',
+        action_date: '2026-03-02',
+      };
       controller.createAction(data, mockReq());
-      expect(mockDisciplinaryService.createAction).toHaveBeenCalledWith({
-        ...data,
-        tenant_id: 'tenant-1',
-        assigned_by: 'user-1',
-      });
+      expect(mockDisciplinaryService.createAction).toHaveBeenCalledWith(
+        ACTOR,
+        data,
+      );
     });
 
     it('should throw ForbiddenException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createAction({} as any, req)).toThrow(
+      expect(() => controller.createAction(new CreateActionDto(), req)).toThrow(
         ForbiddenException,
       );
+      expect(mockDisciplinaryService.createAction).not.toHaveBeenCalled();
     });
   });
 
   describe('updateAction', () => {
-    it('should call service with id, tenant_id, and data', () => {
-      const data = { notes: 'Updated' } as any;
+    it('should call service with id, the actor, and data', () => {
+      const data = { notes: 'Updated' };
       controller.updateAction('a1', data, mockReq());
       expect(mockDisciplinaryService.updateAction).toHaveBeenCalledWith(
         'a1',
-        'tenant-1',
+        ACTOR,
         data,
       );
     });
   });
 
   describe('completeAction', () => {
-    it('should call service with id, tenant_id, and notes from dto', () => {
-      const data = { notes: 'Completed successfully' } as any;
-      controller.completeAction('a1', data, mockReq());
+    it('should call service with id, the actor, and notes from dto', () => {
+      controller.completeAction(
+        'a1',
+        { notes: 'Completed successfully' },
+        mockReq(),
+      );
       expect(mockDisciplinaryService.completeAction).toHaveBeenCalledWith(
         'a1',
-        'tenant-1',
+        ACTOR,
         'Completed successfully',
       );
     });
@@ -363,75 +365,71 @@ describe('DisciplinaryController', () => {
 
   // ========== HEARINGS ==========
   describe('scheduleHearing', () => {
-    it('should call service with tenant_id merged into data', () => {
-      const data = { incident_id: 'i1', scheduled_date: '2024-06-01' } as any;
+    it('should call service with the actor and the dto', () => {
+      const data = {
+        incident_id: 'i1',
+        hearing_date: '2024-06-01',
+        panel_members: ['Principal'],
+      };
       controller.scheduleHearing(data, mockReq());
-      expect(mockDisciplinaryService.scheduleHearing).toHaveBeenCalledWith({
-        ...data,
-        tenant_id: 'tenant-1',
-      });
+      expect(mockDisciplinaryService.scheduleHearing).toHaveBeenCalledWith(
+        ACTOR,
+        data,
+      );
     });
 
     it('should throw ForbiddenException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.scheduleHearing({} as any, req)).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        controller.scheduleHearing(new CreateHearingDto(), req),
+      ).toThrow(ForbiddenException);
+      expect(mockDisciplinaryService.scheduleHearing).not.toHaveBeenCalled();
     });
   });
 
   describe('findHearings', () => {
-    it('should call service with tenant_id and filters', () => {
+    it('should call service with the actor and filters', () => {
       controller.findHearings(mockReq(), {
         incidentId: 'i1',
         studentId: 's1',
-        status: 'scheduled',
         upcoming: true,
       });
-      expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
-        'tenant-1',
-        {
-          incidentId: 'i1',
-          studentId: 's1',
-          status: 'scheduled',
-          upcoming: true,
-        },
-      );
+      expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(ACTOR, {
+        incidentId: 'i1',
+        studentId: 's1',
+        upcoming: true,
+      });
     });
 
     it('should set upcoming to false when not "true"', () => {
       controller.findHearings(mockReq(), { upcoming: false });
-      expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
-        'tenant-1',
-        {
-          incidentId: undefined,
-          studentId: undefined,
-          status: undefined,
-          upcoming: false,
-        },
-      );
+      expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(ACTOR, {
+        incidentId: undefined,
+        studentId: undefined,
+        upcoming: false,
+      });
     });
   });
 
   describe('updateHearing', () => {
-    it('should call service with id, tenant_id, and data', () => {
-      const data = { location: 'Room 101' } as any;
+    it('should call service with id, the actor, and data', () => {
+      const data = { venue: 'Room 101' };
       controller.updateHearing('h1', data, mockReq());
       expect(mockDisciplinaryService.updateHearing).toHaveBeenCalledWith(
         'h1',
-        'tenant-1',
+        ACTOR,
         data,
       );
     });
   });
 
   describe('recordHearingOutcome', () => {
-    it('should call service with id, tenant_id, and data', () => {
-      const data = { outcome: 'suspension', notes: 'Severe case' } as any;
+    it('should call service with id, the actor, and data', () => {
+      const data = { decision: 'substantiated', notes: 'Severe case' };
       controller.recordHearingOutcome('h1', data, mockReq());
       expect(mockDisciplinaryService.recordHearingOutcome).toHaveBeenCalledWith(
         'h1',
-        'tenant-1',
+        ACTOR,
         data,
       );
     });
@@ -439,48 +437,51 @@ describe('DisciplinaryController', () => {
 
   // ========== SANCTIONS ==========
   describe('createSanction', () => {
-    it('should call service with tenant_id and imposed_by merged', () => {
+    it('should call service with the actor, the sanction fields and the named approval', () => {
       const data = {
+        incident_id: 'i1',
         student_id: 's1',
         sanction_type: 'suspension',
+        start_date: '2026-03-02',
         approval_reference: 'approval-1',
         approver_user_id: 'user-2',
-      } as any;
+      };
       controller.createSanction(data, mockReq());
-      expect(mockDisciplinaryService.createSanction).toHaveBeenCalledWith({
-        student_id: 's1',
-        sanction_type: 'suspension',
-        approval_reference: 'approval-1',
-        approved_by: 'user-2',
-        tenant_id: 'tenant-1',
-        imposed_by: 'user-1',
-      });
+      expect(mockDisciplinaryService.createSanction).toHaveBeenCalledWith(
+        ACTOR,
+        {
+          incident_id: 'i1',
+          student_id: 's1',
+          sanction_type: 'suspension',
+          start_date: '2026-03-02',
+        },
+        { approvalReference: 'approval-1', approverId: 'user-2' },
+      );
     });
 
     it('should throw ForbiddenException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createSanction({} as any, req)).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        controller.createSanction(new CreateSanctionDto(), req),
+      ).toThrow(ForbiddenException);
+      expect(mockDisciplinaryService.createSanction).not.toHaveBeenCalled();
     });
   });
 
   describe('findSanctions', () => {
-    it('should call service with tenant_id and all filters', () => {
+    it('should call service with the actor and all filters', () => {
       controller.findSanctions(mockReq(), {
         studentId: 's1',
         incidentId: 'i1',
         type: 'suspension',
-        status: 'active',
         active: true,
       });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         {
           studentId: 's1',
           incidentId: 'i1',
           type: 'suspension',
-          status: 'active',
           active: true,
         },
       );
@@ -489,12 +490,11 @@ describe('DisciplinaryController', () => {
     it('should set active to false when not "true"', () => {
       controller.findSanctions(mockReq(), { active: false });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         {
           studentId: undefined,
           incidentId: undefined,
           type: undefined,
-          status: undefined,
           active: false,
         },
       );
@@ -502,25 +502,27 @@ describe('DisciplinaryController', () => {
   });
 
   describe('updateSanction', () => {
-    it('should call service with id, tenant_id, and data', () => {
-      const data = { notes: 'Extended' } as any;
+    it('should call service with id, the actor, and data', () => {
+      const data = { notes: 'Extended' };
       controller.updateSanction('s1', data, mockReq());
       expect(mockDisciplinaryService.updateSanction).toHaveBeenCalledWith(
         's1',
-        'tenant-1',
+        ACTOR,
         data,
       );
     });
   });
 
   describe('completeSanction', () => {
-    it('should call service with id, tenant_id, and notes', () => {
-      const data = { notes: 'Sanction completed' } as any;
-      controller.completeSanction('s1', data, mockReq());
+    it('should call service with id, the actor (the executor), and notes', () => {
+      controller.completeSanction(
+        's1',
+        { notes: 'Sanction completed' },
+        mockReq(),
+      );
       expect(mockDisciplinaryService.completeSanction).toHaveBeenCalledWith(
         's1',
-        'tenant-1',
-        'user-1',
+        ACTOR,
         'Sanction completed',
       );
     });
@@ -528,44 +530,44 @@ describe('DisciplinaryController', () => {
 
   // ========== COUNSELING ==========
   describe('createCounselingSession', () => {
-    it('resolves the caller staff row and stamps its id as counselor_id', async () => {
-      mockPrisma.staff.findFirst.mockResolvedValueOnce({ id: 'staff-9' });
-      const data = { student_id: 's1', session_type: 'individual' } as any;
+    const data = {
+      student_id: 's1',
+      reason: 'Follow-up',
+      session_date: '2026-03-02',
+      session_type: 'individual',
+    };
+
+    it('forwards the actor and the dto; the counselor staff row is server-resolved', async () => {
       await controller.createCounselingSession(data, mockReq());
-      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { user_id: 'user-1', tenant_id: 'tenant-1', deleted_at: null },
-        select: { id: true },
-      });
       expect(
         mockDisciplinaryService.createCounselingSession,
-      ).toHaveBeenCalledWith({
-        ...data,
-        tenant_id: 'tenant-1',
-        counselor_id: 'staff-9',
-      });
-    });
-
-    it('stamps counselor_id null when the caller has no staff row', async () => {
-      mockPrisma.staff.findFirst.mockResolvedValueOnce(null);
-      await controller.createCounselingSession({} as any, mockReq());
+      ).toHaveBeenCalledWith(ACTOR, data);
+      // counselor_id is never taken from the body; the service resolves it
+      // from the actor (disciplinary-counseling.service.spec).
       expect(
-        mockDisciplinaryService.createCounselingSession,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({ counselor_id: null, tenant_id: 'tenant-1' }),
-      );
+        mockDisciplinaryService.createCounselingSession.mock.calls[0][1],
+      ).not.toHaveProperty('counselor_id');
     });
 
-    it('should throw ForbiddenException when tenant_id is empty', async () => {
+    it('audits the CREATE before forwarding', async () => {
+      await controller.createCounselingSession(data, mockReq());
+      expect(mockAudit.log).toHaveBeenCalledTimes(1);
+    });
+
+    it('should throw ForbiddenException when tenant_id is empty', () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      await expect(
-        controller.createCounselingSession({} as any, req),
-      ).rejects.toThrow(ForbiddenException);
+      expect(() => controller.createCounselingSession(data, req)).toThrow(
+        ForbiddenException,
+      );
+      expect(
+        mockDisciplinaryService.createCounselingSession,
+      ).not.toHaveBeenCalled();
       expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
     });
   });
 
   describe('findCounselingSessions', () => {
-    it('should call service with tenant_id and filters', () => {
+    it('should call service with the actor and filters', () => {
       controller.findCounselingSessions(
         mockReq(),
         's1',
@@ -576,7 +578,7 @@ describe('DisciplinaryController', () => {
       );
       expect(
         mockDisciplinaryService.findCounselingSessions,
-      ).toHaveBeenCalledWith('tenant-1', {
+      ).toHaveBeenCalledWith(ACTOR, {
         studentId: 's1',
         counselorId: 'c1',
         type: 'individual',
@@ -589,7 +591,7 @@ describe('DisciplinaryController', () => {
       controller.findCounselingSessions(mockReq());
       expect(
         mockDisciplinaryService.findCounselingSessions,
-      ).toHaveBeenCalledWith('tenant-1', {
+      ).toHaveBeenCalledWith(ACTOR, {
         studentId: undefined,
         counselorId: undefined,
         type: undefined,
@@ -600,33 +602,33 @@ describe('DisciplinaryController', () => {
   });
 
   describe('updateCounselingSession', () => {
-    it('should call service with id, tenant_id, and data', () => {
-      const data = { notes: 'Follow-up needed' } as any;
+    it('should call service with id, the actor, and data', () => {
+      const data = { notes: 'Follow-up needed' };
       controller.updateCounselingSession('cs1', data, mockReq());
       expect(
         mockDisciplinaryService.updateCounselingSession,
-      ).toHaveBeenCalledWith('cs1', 'tenant-1', data);
+      ).toHaveBeenCalledWith('cs1', ACTOR, data);
     });
   });
 
   // ========== SUMMARIES & STATS ==========
   describe('getStudentBehaviorSummary', () => {
-    it('should call service with studentId and tenant_id', () => {
+    it('should call service with studentId and the actor', () => {
       mockDisciplinaryService.getStudentBehaviorSummary.mockResolvedValue({
         incidents: 2,
       });
       controller.getStudentBehaviorSummary('s1', mockReq());
       expect(
         mockDisciplinaryService.getStudentBehaviorSummary,
-      ).toHaveBeenCalledWith('s1', 'tenant-1');
+      ).toHaveBeenCalledWith('s1', ACTOR);
     });
   });
 
   describe('getStats', () => {
-    it('should call service with tenant_id and date range', () => {
+    it('should call service with the actor and date range', () => {
       controller.getStats(mockReq(), '2024-01-01', '2024-12-31');
       expect(mockDisciplinaryService.getDisciplinaryStats).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         {
           from: new Date('2024-01-01'),
           to: new Date('2024-12-31'),
@@ -637,7 +639,7 @@ describe('DisciplinaryController', () => {
     it('should pass undefined date range when dates not provided', () => {
       controller.getStats(mockReq());
       expect(mockDisciplinaryService.getDisciplinaryStats).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         undefined,
       );
     });
@@ -678,20 +680,10 @@ describe('DisciplinaryController', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
     const _reqEmpty = () => ({ user: {} }) as unknown as Request;
 
-    // createIncident — missing tenant_id is refused AND missing sub is refused → throws
-    it('createIncident with missing tenant_id should throw', () => {
-      expect(() => controller.createIncident({} as any, reqNoTenant())).toThrow(
-        ForbiddenException,
-      );
-    });
-
-    it('createIncident with missing sub (has tenant) is refused with a 401', () => {
-      const reqNoSub = () =>
-        ({ user: { tenant_id: 't1' } }) as unknown as Request;
-      mockDisciplinaryService.createIncident.mockReturnValue({});
-      expect(() => controller.createIncident({}, reqNoSub())).toThrow(
-        UnauthorizedException,
-      );
+    // createIncident — FR-020 retired: refused for every caller, before any
+    // identity read, so the refusal is no tenant/actor oracle.
+    it('createIncident is refused (retired) whatever the identity', () => {
+      expect(() => controller.createIncident()).toThrow(DomainException);
       expect(mockDisciplinaryService.createIncident).not.toHaveBeenCalled();
     });
 
@@ -711,7 +703,7 @@ describe('DisciplinaryController', () => {
         toDate: '2024-12-31',
       });
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({
           fromDate: expect.any(Date),
           toDate: expect.any(Date),
@@ -739,13 +731,9 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.updateIncident).not.toHaveBeenCalled();
     });
 
-    // deleteIncident — missing tenant_id is refused
-    it('deleteIncident with missing tenant_id', async () => {
-      await expect(
-        Promise.resolve().then(() =>
-          controller.deleteIncident('i1', reqNoTenant()),
-        ),
-      ).rejects.toThrow(ForbiddenException);
+    // deleteIncident — FR-020 retired: no handler remains to call.
+    it('deleteIncident has no handler', () => {
+      expect(Reflect.get(controller, 'deleteIncident')).toBeUndefined();
       expect(mockDisciplinaryService.deleteIncident).not.toHaveBeenCalled();
     });
 
@@ -794,7 +782,7 @@ describe('DisciplinaryController', () => {
     it('findHearings with upcoming=true', () => {
       controller.findHearings(mockReq(), { upcoming: true });
       expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({ upcoming: true }),
       );
     });
@@ -839,7 +827,7 @@ describe('DisciplinaryController', () => {
     it('findSanctions with active=true', () => {
       controller.findSanctions(mockReq(), { active: true });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({ active: true }),
       );
     });
@@ -867,8 +855,16 @@ describe('DisciplinaryController', () => {
     // createCounselingSession — missing tenant_id is refused → throws before any staff lookup
     it('createCounselingSession with missing tenant_id should throw', async () => {
       await expect(
-        controller.createCounselingSession({} as any, reqNoTenant()),
+        Promise.resolve().then(() =>
+          controller.createCounselingSession(
+            new CreateCounselingSessionDto(),
+            reqNoTenant(),
+          ),
+        ),
       ).rejects.toThrow(ForbiddenException);
+      expect(
+        mockDisciplinaryService.createCounselingSession,
+      ).not.toHaveBeenCalled();
     });
 
     // findCounselingSessions — missing tenant_id is refused + ternaries on fromDate/toDate
@@ -895,7 +891,7 @@ describe('DisciplinaryController', () => {
       expect(
         mockDisciplinaryService.findCounselingSessions,
       ).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({
           fromDate: expect.any(Date),
           toDate: expect.any(Date),
@@ -944,33 +940,18 @@ describe('DisciplinaryController', () => {
       ({ user: { tenant_id: 't1' } }) as unknown as Request;
 
     // ── createIncident: sub present ──
-    it('createIncident uses sub when present', () => {
-      controller.createIncident({ description: 'test' } as any, mockReq());
-      expect(mockDisciplinaryService.createIncident).toHaveBeenCalledWith(
-        expect.objectContaining({
-          reported_by: 'user-1',
-          tenant_id: 'tenant-1',
-        }),
-      );
-    });
-
-    // ── createIncident: sub missing → 401 ──
-    it('createIncident with missing sub is refused with a 401', () => {
-      const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
-      expect(() => controller.createIncident({}, req)).toThrow(
-        UnauthorizedException,
-      );
+    it('createIncident (retired) never forwards a reporter or tenant', () => {
+      expect(() => controller.createIncident()).toThrow(DomainException);
       expect(mockDisciplinaryService.createIncident).not.toHaveBeenCalled();
     });
 
     // ── createAction: sub present ──
     it('createAction uses sub when present', () => {
       controller.createAction({} as any, mockReq());
+      // FR-020: the assigner is the actor, never a body field.
       expect(mockDisciplinaryService.createAction).toHaveBeenCalledWith(
-        expect.objectContaining({
-          assigned_by: 'user-1',
-          tenant_id: 'tenant-1',
-        }),
+        ACTOR,
+        {},
       );
     });
 
@@ -989,11 +970,11 @@ describe('DisciplinaryController', () => {
         { approval_reference: 'approval-1', approver_user_id: 'user-2' } as any,
         mockReq(),
       );
+      // FR-020: the executor is the actor; the approval travels separately.
       expect(mockDisciplinaryService.createSanction).toHaveBeenCalledWith(
-        expect.objectContaining({
-          imposed_by: 'user-1',
-          tenant_id: 'tenant-1',
-        }),
+        ACTOR,
+        {},
+        { approvalReference: 'approval-1', approverId: 'user-2' },
       );
     });
 
@@ -1007,26 +988,29 @@ describe('DisciplinaryController', () => {
     });
 
     // ── createCounselingSession: staff resolved from sub ──
-    it('createCounselingSession stamps the resolved staff id', async () => {
-      mockPrisma.staff.findFirst.mockResolvedValueOnce({ id: 'staff-7' });
-      await controller.createCounselingSession({} as any, mockReq());
+    it('createCounselingSession forwards the actor for server-side staff resolution', async () => {
+      const dto = new CreateCounselingSessionDto();
+      await controller.createCounselingSession(dto, mockReq());
+      // The service resolves the counselor staff row from the actor
+      // (disciplinary-counseling.service.spec); the controller stamps nothing.
       expect(
         mockDisciplinaryService.createCounselingSession,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          counselor_id: 'staff-7',
-          tenant_id: 'tenant-1',
-        }),
-      );
+      ).toHaveBeenCalledWith(ACTOR, dto);
+      expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
     });
 
     // ── createCounselingSession: sub missing → 401 before any staff lookup ──
     it('createCounselingSession with missing sub is refused with a 401 before any staff lookup', async () => {
       mockPrisma.staff.findFirst.mockClear();
       const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
-      await expect(controller.createCounselingSession({}, req)).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.createCounselingSession(
+            new CreateCounselingSessionDto(),
+            req,
+          ),
+        ),
+      ).rejects.toThrow(UnauthorizedException);
       expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
       expect(
         mockDisciplinaryService.createCounselingSession,
@@ -1040,7 +1024,7 @@ describe('DisciplinaryController', () => {
         toDate: '2026-12-31',
       });
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({
           fromDate: expect.any(Date),
           toDate: expect.any(Date),
@@ -1051,7 +1035,7 @@ describe('DisciplinaryController', () => {
     it('findAllIncidents without dates passes undefined', () => {
       controller.findAllIncidents(mockReq());
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({
           fromDate: undefined,
           toDate: undefined,
@@ -1062,7 +1046,7 @@ describe('DisciplinaryController', () => {
     it('findAllIncidents with only fromDate', () => {
       controller.findAllIncidents(mockReq(), { fromDate: '2026-06-01' });
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({
           fromDate: expect.any(Date),
           toDate: undefined,
@@ -1081,7 +1065,7 @@ describe('DisciplinaryController', () => {
         toDate: '2026-12-31',
       });
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({
           studentId: 'stu-1',
           severity: 'high',
@@ -1095,7 +1079,7 @@ describe('DisciplinaryController', () => {
     it('findHearings with upcoming=true', () => {
       controller.findHearings(mockReq(), { upcoming: true });
       expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({ upcoming: true }),
       );
     });
@@ -1103,7 +1087,7 @@ describe('DisciplinaryController', () => {
     it('findHearings with upcoming=false (string)', () => {
       controller.findHearings(mockReq(), { upcoming: false });
       expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({ upcoming: false }),
       );
     });
@@ -1111,7 +1095,7 @@ describe('DisciplinaryController', () => {
     it('findHearings without upcoming param', () => {
       controller.findHearings(mockReq());
       expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({ upcoming: false }),
       );
     });
@@ -1123,22 +1107,19 @@ describe('DisciplinaryController', () => {
         status: 'scheduled',
         upcoming: true,
       });
-      expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
-        'tenant-1',
-        {
-          incidentId: 'inc-1',
-          studentId: 'stu-1',
-          status: 'scheduled',
-          upcoming: true,
-        },
-      );
+      expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(ACTOR, {
+        incidentId: 'inc-1',
+        studentId: 'stu-1',
+        status: 'scheduled',
+        upcoming: true,
+      });
     });
 
     // ── findSanctions: active === 'true' vs other ──
     it('findSanctions with active=true', () => {
       controller.findSanctions(mockReq(), { active: true });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({ active: true }),
       );
     });
@@ -1146,7 +1127,7 @@ describe('DisciplinaryController', () => {
     it('findSanctions with active=false', () => {
       controller.findSanctions(mockReq(), { active: false });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({ active: false }),
       );
     });
@@ -1154,7 +1135,7 @@ describe('DisciplinaryController', () => {
     it('findSanctions without active', () => {
       controller.findSanctions(mockReq());
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({ active: false }),
       );
     });
@@ -1168,7 +1149,7 @@ describe('DisciplinaryController', () => {
         active: true,
       });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         {
           studentId: 'stu-1',
           incidentId: 'inc-1',
@@ -1185,7 +1166,7 @@ describe('DisciplinaryController', () => {
       expect(
         mockDisciplinaryService.findCounselingSessions,
       ).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({
           fromDate: undefined,
           toDate: undefined,
@@ -1204,7 +1185,7 @@ describe('DisciplinaryController', () => {
       expect(
         mockDisciplinaryService.findCounselingSessions,
       ).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         expect.objectContaining({
           fromDate: expect.any(Date),
           toDate: undefined,
@@ -1223,7 +1204,7 @@ describe('DisciplinaryController', () => {
       );
       expect(
         mockDisciplinaryService.findCounselingSessions,
-      ).toHaveBeenCalledWith('tenant-1', {
+      ).toHaveBeenCalledWith(ACTOR, {
         studentId: 'stu-1',
         counselorId: 'coun-1',
         type: 'behavioral',
@@ -1236,7 +1217,7 @@ describe('DisciplinaryController', () => {
     it('getStats with both fromDate and toDate creates date range', () => {
       controller.getStats(mockReq(), '2026-01-01', '2026-12-31');
       expect(mockDisciplinaryService.getDisciplinaryStats).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         {
           from: expect.any(Date),
           to: expect.any(Date),
@@ -1282,7 +1263,12 @@ describe('DisciplinaryController', () => {
         [
           expect.objectContaining({
             action: 'READ',
-            changes: { scope: 'list' },
+            // Purpose-tagged welfare read (no payload echoed).
+            changes: {
+              scope: 'list',
+              category: 'session',
+              purpose: 'counseling.session.read',
+            },
           }),
         ],
         [
@@ -1297,7 +1283,7 @@ describe('DisciplinaryController', () => {
     it('getStats with no dates passes undefined for range', () => {
       controller.getStats(mockReq());
       expect(mockDisciplinaryService.getDisciplinaryStats).toHaveBeenCalledWith(
-        'tenant-1',
+        ACTOR,
         undefined,
       );
     });
@@ -1307,7 +1293,7 @@ describe('DisciplinaryController', () => {
       controller.findIncident('i1', mockReq());
       expect(mockDisciplinaryService.findIncidentById).toHaveBeenCalledWith(
         'i1',
-        'tenant-1',
+        ACTOR,
       );
     });
 
@@ -1315,24 +1301,21 @@ describe('DisciplinaryController', () => {
       controller.updateIncident('i1', {} as any, mockReq());
       expect(mockDisciplinaryService.updateIncident).toHaveBeenCalledWith(
         'i1',
-        'tenant-1',
+        ACTOR,
         {},
       );
     });
 
-    it('deleteIncident with tenant present', () => {
-      controller.deleteIncident('i1', mockReq());
-      expect(mockDisciplinaryService.deleteIncident).toHaveBeenCalledWith(
-        'i1',
-        'tenant-1',
-      );
+    it('deleteIncident is retired even with a tenant present (FR-020)', () => {
+      expect(Reflect.get(controller, 'deleteIncident')).toBeUndefined();
+      expect(mockDisciplinaryService.deleteIncident).not.toHaveBeenCalled();
     });
 
     it('updateAction with tenant present', () => {
       controller.updateAction('a1', {} as any, mockReq());
       expect(mockDisciplinaryService.updateAction).toHaveBeenCalledWith(
         'a1',
-        'tenant-1',
+        ACTOR,
         {},
       );
     });
@@ -1341,7 +1324,7 @@ describe('DisciplinaryController', () => {
       controller.completeAction('a1', { notes: 'done' } as any, mockReq());
       expect(mockDisciplinaryService.completeAction).toHaveBeenCalledWith(
         'a1',
-        'tenant-1',
+        ACTOR,
         'done',
       );
     });
@@ -1350,7 +1333,7 @@ describe('DisciplinaryController', () => {
       controller.updateHearing('h1', {} as any, mockReq());
       expect(mockDisciplinaryService.updateHearing).toHaveBeenCalledWith(
         'h1',
-        'tenant-1',
+        ACTOR,
         {},
       );
     });
@@ -1359,7 +1342,7 @@ describe('DisciplinaryController', () => {
       controller.recordHearingOutcome('h1', {} as any, mockReq());
       expect(mockDisciplinaryService.recordHearingOutcome).toHaveBeenCalledWith(
         'h1',
-        'tenant-1',
+        ACTOR,
         {},
       );
     });
@@ -1368,17 +1351,17 @@ describe('DisciplinaryController', () => {
       controller.updateSanction('s1', {} as any, mockReq());
       expect(mockDisciplinaryService.updateSanction).toHaveBeenCalledWith(
         's1',
-        'tenant-1',
+        ACTOR,
         {},
       );
     });
 
     it('completeSanction with tenant present', () => {
       controller.completeSanction('s1', { notes: 'served' } as any, mockReq());
+      // FR-012: the executor is the actor itself, not a separate argument.
       expect(mockDisciplinaryService.completeSanction).toHaveBeenCalledWith(
         's1',
-        'tenant-1',
-        'user-1',
+        ACTOR,
         'served',
       );
     });
@@ -1387,7 +1370,7 @@ describe('DisciplinaryController', () => {
       controller.getStudentBehaviorSummary('stu-1', mockReq());
       expect(
         mockDisciplinaryService.getStudentBehaviorSummary,
-      ).toHaveBeenCalledWith('stu-1', 'tenant-1');
+      ).toHaveBeenCalledWith('stu-1', ACTOR);
     });
   });
 

@@ -42,6 +42,8 @@ export const ASSET_JOURNEY_OPERATIONS = [
   'asset.report.valuation',
   'asset.report.maintenance',
   'asset.report.missing',
+  'asset.report.custody',
+  'asset.report.stock',
   'asset.class.activate',
   'asset.scan.intents',
   'asset.advisory.list',

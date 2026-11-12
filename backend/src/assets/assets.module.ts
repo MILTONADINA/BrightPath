@@ -29,6 +29,7 @@ import { AssetJourneyMaintenanceService } from './journeys/asj-maintenance.servi
 import { AssetJourneyDisposalService } from './journeys/asj-disposal.service';
 import { AssetJourneyDisposalCorrectionsService } from './journeys/asj-disposal-corrections.service';
 import { AssetJourneyReportsService } from './journeys/asj-reports.service';
+import { AssetJourneyCustodyReportService } from './journeys/asj-reports-custody.service';
 import { AssetJourneyScanIntentsService } from './journeys/asj-scan-intents.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -77,6 +78,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetJourneyDisposalService,
     AssetJourneyDisposalCorrectionsService,
     AssetJourneyReportsService,
+    AssetJourneyCustodyReportService,
     AssetJourneyScanIntentsService,
   ],
   exports: [AssetsService],

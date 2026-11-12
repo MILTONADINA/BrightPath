@@ -12,6 +12,7 @@ import {
   VALUATION_POLICY_STATUS,
 } from './asj-reports.helper';
 import { asOfStatuses } from './asj-reports-asof.helper';
+import { assertReportFieldsAuthorized } from './asj-reports-identity.helper';
 import type { AssetJourneyReportQueryDto } from './dto/asj-reports.dto';
 
 const REGISTER_SELECT = {
@@ -34,6 +35,8 @@ export class AssetJourneyReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
   private async cohort(actorId: string, query: AssetJourneyReportQueryDto) {
+    // Identity fields deny before any read (US-58.5); never stripped silently.
+    assertReportFieldsAuthorized(query.fields);
     const scope = await resolveJourneyScope(this.prisma, actorId, 'asset.report.view', query.organizationId);
     const asOf = parseAsOf(query.asOf, new Date());
     const where = {
@@ -101,6 +104,7 @@ export class AssetJourneyReportsService {
 
   /** Open faults and out-of-service controls (maintenance cohort). */
   async maintenance(actorId: string, query: AssetJourneyReportQueryDto) {
+    assertReportFieldsAuthorized(query.fields);
     const scope = await resolveJourneyScope(this.prisma, actorId, 'asset.report.view', query.organizationId);
     const take = clampJourneyLimit(query.limit);
     const rows = await this.prisma.maintenance_out_of_service.findMany({
@@ -115,6 +119,7 @@ export class AssetJourneyReportsService {
 
   /** Missing-asset investigation cohort: applied LOST transitions. */
   async missing(actorId: string, query: AssetJourneyReportQueryDto) {
+    assertReportFieldsAuthorized(query.fields);
     const scope = await resolveJourneyScope(this.prisma, actorId, 'asset.report.view', query.organizationId);
     const take = clampJourneyLimit(query.limit);
     const rows = await this.prisma.asset_assignment_transitions.findMany({

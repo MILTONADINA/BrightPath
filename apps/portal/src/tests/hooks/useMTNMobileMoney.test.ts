@@ -121,7 +121,7 @@ describe('mtn initiation failure is never silent', () => {
     });
     const { result } = renderHook(() => useInitiateMTNPayment(), { wrapper });
     await act(async () => {
-      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: 100, currency: 'USD' });
+      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: '100.00', currency: 'USD' });
     });
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('Payment already pending for invoice'),
@@ -136,7 +136,7 @@ describe('mtn initiation failure is never silent', () => {
     });
     const { result } = renderHook(() => useInitiateMTNPayment(), { wrapper });
     await act(async () => {
-      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: 100, currency: 'USD' });
+      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: '100.00', currency: 'USD' });
     });
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(

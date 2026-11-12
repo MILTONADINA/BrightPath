@@ -1,9 +1,20 @@
 /**
  * LMS API - Course Materials, Assignments & Submissions
+ * Feature 64 cutover: submit and grade use the journey routes (POST /assignments/:id/attempts,
+ * POST /assignments/submissions/:attemptId/results) through the shared core transport, which
+ * sends intent_id + Idempotency-Key. No `file_urls` field remains (FR-007): attachments are
+ * opaque file ids, and no learner id is ever sent (staff never submit for learners).
  */
 
 import { backendApi } from '../backendApi';
 import { fetchCompleteAssignments } from '../assignments/pages';
+import {
+  gradeSubmission as recordJourneyResult,
+  submitAssignment as submitJourneyAttempt,
+  type AssignmentAttemptReceipt,
+  type AssignmentResultReceipt,
+  type JourneyResultAction,
+} from '../assignments/core';
 
 // ============================================================================
 // TYPES
@@ -35,7 +46,7 @@ export interface LMSAssignment {
 
 export interface AssignmentSubmission {
   id: string; tenant_id: string; assignment_id: string; student_id: string;
-  submission_text?: string | null; file_urls?: string[] | null; submitted_at?: string | null;
+  submission_text?: string | null; submitted_at?: string | null;
   status: 'draft' | 'submitted' | 'graded' | 'returned'; score?: number | null;
   feedback?: string | null; graded_by?: string | null; graded_at?: string | null;
   created_at: string; updated_at: string;
@@ -101,12 +112,30 @@ export async function deleteLMSAssignment(id: string): Promise<void> { await bac
 // SUBMISSIONS
 // ============================================================================
 
-export async function submitAssignment(assignmentId: string, _studentId: string, input: { submission_text?: string; file_urls?: string[] }): Promise<AssignmentSubmission> {
-  const { data } = await backendApi.post<AssignmentSubmission>(`/lms/assignments/${assignmentId}/submit`, input); return data;
+/**
+ * Learner self-submission through the journey. `_callerId` is never sent: the learner is the
+ * verified principal on the server, so this cannot submit on anyone else's behalf.
+ */
+export async function submitAssignment(
+  assignmentId: string,
+  _callerId: string,
+  input: { submission_text?: string; linkUrl?: string; fileIds?: string[]; intent_id?: string },
+): Promise<AssignmentAttemptReceipt> {
+  return submitJourneyAttempt(assignmentId, {
+    text_content: input.submission_text,
+    linkUrl: input.linkUrl,
+    fileIds: input.fileIds,
+    intent_id: input.intent_id,
+  });
 }
 
-export async function gradeAssignmentSubmission(submissionId: string, _userId: string, input: { score: number; feedback?: string }): Promise<AssignmentSubmission> {
-  const { data } = await backendApi.post<AssignmentSubmission>(`/assignments/submissions/${submissionId}/grade`, input); return data;
+/** Versioned result for a journey attempt; score is an exact decimal (string preferred). */
+export async function gradeAssignmentSubmission(
+  attemptId: string,
+  _graderId: string,
+  input: { score: string | number; feedback?: string; action?: JourneyResultAction; baseResultVersion?: number; intent_id?: string },
+): Promise<AssignmentResultReceipt> {
+  return recordJourneyResult({ submission_id: attemptId, ...input });
 }
 
 export async function fetchAssignmentSubmissions(assignmentId: string): Promise<AssignmentSubmission[]> {

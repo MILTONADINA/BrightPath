@@ -3,6 +3,8 @@
  * attempt list (GET /assignments/:id/attempts): attempt number, assignment version,
  * outcome, lateness fact, file states and the latest result version. Learners appear by
  * display name only. Marking and history address the journey attempt id.
+ * US-64.4: optional "Lateness" (facts + typed review) and "Extend" (extension grant)
+ * actions are shown only when the caller mounts them.
  */
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
@@ -13,6 +15,8 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import GradeIcon from '@mui/icons-material/Grade';
 import HistoryIcon from '@mui/icons-material/History';
+import ScheduleIcon from '@mui/icons-material/Schedule';
+import MoreTimeIcon from '@mui/icons-material/MoreTime';
 import type { JourneyGraderAttempt } from '@/hooks/queries/useLmsAssignmentJourney';
 import { FileStateChip, JourneyStatusChip, LatenessChip } from './JourneyChips';
 import { type JourneyLabel, labelFor } from './journeyLabels';
@@ -34,9 +38,13 @@ interface GraderAttemptTableProps {
   rows: JourneyGraderAttempt[];
   onMark: (row: JourneyGraderAttempt) => void;
   onHistory: (row: JourneyGraderAttempt) => void;
+  /** US-64.4: open the lateness facts panel for this attempt. */
+  onLateness?: (row: JourneyGraderAttempt) => void;
+  /** US-64.4: grant an extension fact for this learner. */
+  onExtend?: (row: JourneyGraderAttempt) => void;
 }
 
-export function GraderAttemptTable({ rows, onMark, onHistory }: GraderAttemptTableProps) {
+export function GraderAttemptTable({ rows, onMark, onHistory, onLateness, onExtend }: GraderAttemptTableProps) {
   return (
     <Table aria-label="Submissions">
       <TableHead>
@@ -85,6 +93,16 @@ export function GraderAttemptTable({ rows, onMark, onHistory }: GraderAttemptTab
                 >
                   History
                 </Button>
+                {onLateness && (
+                  <Button size="small" startIcon={<ScheduleIcon aria-hidden />} onClick={() => onLateness(row)} aria-label={`Lateness facts for ${name}`}>
+                    Lateness
+                  </Button>
+                )}
+                {onExtend && (
+                  <Button size="small" startIcon={<MoreTimeIcon aria-hidden />} onClick={() => onExtend(row)} aria-label={`Grant extension for ${name}`}>
+                    Extend
+                  </Button>
+                )}
               </TableCell>
             </TableRow>
           );

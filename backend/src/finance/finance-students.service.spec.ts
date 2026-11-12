@@ -99,10 +99,12 @@ describe('FinanceStudentsService', () => {
     ...over,
   });
 
+  // FR-009: statement rows carry their recorded unit.
   const statementPayment = (over = {}) => ({
     id: 'pay-1',
     tenant_id: T,
     student_id: 's-1',
+    currency: 'KES',
     invoice_id: null,
     invoices: null,
     ...over,
@@ -245,8 +247,8 @@ describe('FinanceStudentsService', () => {
   it('getStatement sums invoiced/paid/outstanding per currency from the owing-status groups', async () => {
     // Rows and totals are both unbounded within the same repeatable-read snapshot.
     prisma.invoices.findMany.mockResolvedValueOnce([
-      { total_amount: 10000 },
-      { total_amount: 5000 },
+      { total_amount: 10000, currency: 'KES' },
+      { total_amount: 5000, currency: 'KES' },
     ]);
     // Totals come only from the per-currency owing-status groups (FR-033).
     prisma.invoices.groupBy.mockResolvedValueOnce([
@@ -336,14 +338,27 @@ describe('FinanceStudentsService', () => {
     expect(res.meta.currencies).toEqual(['KES', 'USD']);
   });
 
-  // A stored NULL is a legacy KES row (the column has DEFAULT 'KES' and
-  // predates being populated). Folding it into KES stops an old single-currency
-  // tenant from reading as "mixed" against itself.
-  it('getStatement folds a null currency into legacy KES', async () => {
+  // FR-009: a stored NULL is an unrecorded unit, not a legacy KES row. It is
+  // refused (422) rather than folded into KES, which would misstate a mixed
+  // ledger as single-currency.
+  it('getStatement refuses a null-currency aggregate instead of folding it into KES', async () => {
     prisma.invoices.findMany.mockResolvedValueOnce([]);
     prisma.payments.findMany.mockResolvedValueOnce([]);
     prisma.invoices.groupBy.mockResolvedValueOnce([
       { currency: null, _sum: { total_amount: 200, amount_paid: 0 } },
+      { currency: 'kes', _sum: { total_amount: 300, amount_paid: 50 } },
+    ]);
+
+    await expect(service.getStatement(U, 's-1')).rejects.toMatchObject({
+      code: 'FINANCE.CURRENCY.UNRESOLVED',
+      status: 422,
+    });
+  });
+
+  it('getStatement canonicalizes a recorded lower-case unit', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([]);
+    prisma.payments.findMany.mockResolvedValueOnce([]);
+    prisma.invoices.groupBy.mockResolvedValueOnce([
       { currency: 'kes', _sum: { total_amount: 300, amount_paid: 50 } },
     ]);
 
@@ -353,9 +368,9 @@ describe('FinanceStudentsService', () => {
     expect(res.data.summary.byCurrency).toEqual([
       {
         currency: 'KES',
-        totalInvoiced: '500.00',
+        totalInvoiced: '300.00',
         totalPaid: '50.00',
-        totalOutstanding: '450.00',
+        totalOutstanding: '250.00',
       },
     ]);
   });
@@ -364,8 +379,8 @@ describe('FinanceStudentsService', () => {
     // The aggregate remains authoritative for owing statuses and cannot be
     // replaced with a capped display-array sum.
     prisma.invoices.findMany.mockResolvedValueOnce([
-      { total_amount: 6000 },
-      { total_amount: 3000 },
+      { total_amount: 6000, currency: 'KES' },
+      { total_amount: 3000, currency: 'KES' },
     ]);
     prisma.invoices.groupBy.mockResolvedValueOnce([
       { currency: 'KES', _sum: { total_amount: 250000, amount_paid: 100000 } },
@@ -415,7 +430,7 @@ describe('FinanceStudentsService', () => {
     // invoice.amount_paid to 6000 but left the payment row status 'completed'.
     // The OLD code summed 'completed' payments (10000) and reported 0 owed; the
     // ledger groups (amount_paid 6000) correctly report 4000 still owed.
-    prisma.invoices.findMany.mockResolvedValueOnce([{ total_amount: 10000 }]);
+    prisma.invoices.findMany.mockResolvedValueOnce([{ total_amount: 10000, currency: 'KES' }]);
     prisma.invoices.groupBy.mockResolvedValueOnce([
       { currency: 'KES', _sum: { total_amount: 10000, amount_paid: 6000 } },
     ]);
@@ -433,7 +448,7 @@ describe('FinanceStudentsService', () => {
   });
 
   it('getStatement treats null aggregates as zero invoiced/paid', async () => {
-    prisma.invoices.findMany.mockResolvedValueOnce([{ total_amount: 8000 }]);
+    prisma.invoices.findMany.mockResolvedValueOnce([{ total_amount: 8000, currency: 'KES' }]);
     prisma.invoices.groupBy.mockResolvedValueOnce([
       { currency: 'KES', _sum: { total_amount: 8000, amount_paid: null } },
     ]);
@@ -484,6 +499,7 @@ describe('FinanceStudentsService', () => {
     prisma.invoices.findMany.mockResolvedValueOnce([
       {
         id: 'inv-1',
+        currency: 'KES',
         total_amount: new Prisma.Decimal('10'),
         amount_paid: new Prisma.Decimal('0.3'),
       },
@@ -514,9 +530,24 @@ describe('FinanceStudentsService', () => {
     });
   });
 
-  it('emits canonical units for legacy invoice and payment statement rows', async () => {
+  it('FR-009: refuses a legacy statement invoice row with no recorded unit', async () => {
     prisma.invoices.findMany.mockResolvedValueOnce([
       { id: 'invoice-legacy', currency: null },
+    ]);
+    prisma.payments.findMany.mockResolvedValueOnce([]);
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'KES', _sum: { total_amount: 0, amount_paid: 0 } },
+    ]);
+
+    await expect(service.getStatement(U, 's-1')).rejects.toMatchObject({
+      code: 'FINANCE.CURRENCY.UNRESOLVED',
+      status: 422,
+    });
+  });
+
+  it('emits canonical units for statement rows; a unit-less payment takes its linked invoice unit', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      { id: 'invoice-legacy', currency: 'kes' },
     ]);
     prisma.payments.findMany.mockResolvedValueOnce([
       statementPayment({
@@ -627,6 +658,7 @@ describe('FinanceStudentsService', () => {
     const invoiceRows = Array.from({ length: 501 }, (_, index) => ({
       id: `invoice-${String(index + 1).padStart(3, '0')}`,
       tag: `tagged-invoice-${index + 1}`,
+      currency: 'KES',
       total_amount: index === 500 ? 1000 : 1,
       amount_paid: index === 500 ? 350 : 0,
     }));

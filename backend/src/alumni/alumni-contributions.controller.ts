@@ -16,11 +16,14 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiOkResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -28,6 +31,17 @@ import { CreateContributionDto } from './dto/alumni.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { AlumniContributionReadQueryDto } from './dto/alumni-contribution-read.dto';
+import {
+  AlumniContributionDonationStatsDto,
+  AlumniContributionDonationStatsQueryDto,
+} from './dto/alumni-contribution-donation-stats.dto';
+import {
+  DeprecatedContributionRead,
+  legacyContributionList,
+  refuseLegacyAcknowledgment,
+} from './alumni-contributions-legacy.helper';
+
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -38,6 +52,7 @@ export class AlumniContributionsController {
   constructor(
     private readonly alumniService: AlumniService,
     private readonly statsService: AlumniStatsService,
+    private readonly prisma: PrismaService,
   ) {}
   @Get('statistics')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -49,57 +64,44 @@ export class AlumniContributionsController {
     );
   }
   @Get('donations')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'List alumni donations (contributions)' })
+  @DeprecatedContributionRead('use GET /alumni/contributions (FR-005)')
   findDonations(
     @Req() req: RoleScopedRequest,
-    @Query('alumniId') alumniId?: string,
-    @Query('year') year?: string,
+    @Query() query: AlumniContributionReadQueryDto,
   ) {
-    const y = year ? parseInt(year, 10) : undefined;
-    return this.alumniService.findContributions(
-      requireTenantId(req.user?.tenant_id),
-      {
-        alumniId,
-        fromDate: y ? new Date(`${y}-01-01T00:00:00Z`) : undefined,
-        toDate: y ? new Date(`${y}-12-31T00:00:00Z`) : undefined,
-      },
-      ...alumniRouteScopeArgs(req),
-    );
+    return legacyContributionList(this.prisma, req, query);
   }
   @Get('donations/stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Alumni donation statistics by type' })
+  @DeprecatedContributionRead(
+    'per-currency totals from finance-ledger settlements only (FR-006, US-44.3)',
+    { type: AlumniContributionDonationStatsDto },
+  )
   getDonationStats(
     @Req() req: RoleScopedRequest,
-    @Query('year') year?: string,
+    @Query() query: AlumniContributionDonationStatsQueryDto,
   ) {
-    const y = year ? parseInt(year, 10) : undefined;
     return this.statsService.getDonationStats(
       requireTenantId(req.user?.tenant_id),
-      y && !Number.isNaN(y) ? y : undefined,
+      query.year,
       ...alumniRouteScopeArgs(req),
     );
   }
-
   @Post('donations/:donationId/thank-you')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
-    summary: "Mark a donation's thank-you (acknowledgment) sent",
+    summary:
+      'DEPRECATED: refused 422 ALUMNI.CONTRIBUTION.ACKNOWLEDGMENT_MOVED (feature 48 owns acknowledgment)',
+    deprecated: true,
   })
+  @ApiOkResponse({ description: 'Never returned: the route always refuses' })
+  @ApiUnprocessableEntityResponse({ description: 'Always; nothing is written' })
   markThankYouSent(
-    @Param('donationId', ParseUUIDPipe) donationId: string,
+    @Param('donationId', ParseUUIDPipe) _donationId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.markContributionAcknowledged(
-      donationId,
-      tenantId,
-      ...alumniRouteScopeArgs(req),
-    );
+    return refuseLegacyAcknowledgment(req);
   }
-
   @Post(':alumniId/contributions')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Refused 422: use contribution-offers' })
@@ -113,37 +115,20 @@ export class AlumniContributionsController {
       code: 'contribution_family_invalid',
     });
   }
-
   @Get('contributions/all')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'List all contributions' })
+  @DeprecatedContributionRead('use GET /alumni/contributions (FR-005)')
   findContributions(
     @Req() req: RoleScopedRequest,
-    @Query('alumniId') alumniId?: string,
-    @Query('type') type?: string,
-    @Query('fromDate') fromDate?: string,
-    @Query('toDate') toDate?: string,
+    @Query() query: AlumniContributionReadQueryDto,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.findContributions(
-      tenantId,
-      {
-        alumniId,
-        type,
-        fromDate: fromDate ? new Date(fromDate) : undefined,
-        toDate: toDate ? new Date(toDate) : undefined,
-      },
-      ...alumniRouteScopeArgs(req),
-    );
+    return legacyContributionList(this.prisma, req, query);
   }
-
   @Get('stats/overview')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get alumni statistics' })
   getStats(@Req() req: RoleScopedRequest) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService.getAlumniStats(
-      tenantId,
+      requireTenantId(req.user?.tenant_id),
       ...alumniRouteScopeArgs(req),
     );
   }

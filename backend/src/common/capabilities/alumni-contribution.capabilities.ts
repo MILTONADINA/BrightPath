@@ -7,8 +7,10 @@ import { SetMetadata } from '@nestjs/common';
  * Each contribution operation names exactly one capability. The names are
  * vocabulary only: no role, rank or wildcard grants any of them. Grants are
  * DENY BY DEFAULT because the owner grant decision (OWNER-GRANT-001) is not
- * made; until it is, routes stay behind their existing Roles gate and the
- * release-admission guard, and this file grants nothing new.
+ * made. AlumniContributionCapabilityGuard (alumni-contribution-capability.guard.ts)
+ * ENFORCES the capability on every contribution controller (model, custody,
+ * read, index and the deprecated legacy reads), after the Roles gate; with the
+ * grant table empty, every such request is refused with 403.
  */
 export const ALUMNI_CONTRIBUTION_CAPABILITIES = {
   READ: 'alumni.contribution.read',
@@ -65,8 +67,9 @@ export const ALUMNI_CONTRIBUTION_CAPABILITY_METADATA =
   'alumni_contribution_capability';
 
 /**
- * Names the capability an operation requires, for the operation catalogue and
- * a future enforcing guard. It does not grant or enforce anything by itself.
+ * Names the capability an operation requires. The operation catalogue reads
+ * it, and AlumniContributionCapabilityGuard enforces it; a route on a guarded
+ * controller without this decorator is refused (fail closed).
  */
 export const RequiresAlumniContributionCapability = (
   capability: AlumniContributionCapability,

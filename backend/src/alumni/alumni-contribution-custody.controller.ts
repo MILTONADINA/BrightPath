@@ -7,7 +7,6 @@ import {
   ParseUUIDPipe,
   Post,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -21,8 +20,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { UseAlumniContributionGuards } from '../common/capabilities/alumni-contribution-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
@@ -52,7 +50,7 @@ import {
   AlumniContributionEngagementTransitionResponseDto,
 )
 @Controller('alumni/contributions')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseAlumniContributionGuards()
 export class AlumniContributionCustodyController {
   constructor(
     private readonly prisma: PrismaService,

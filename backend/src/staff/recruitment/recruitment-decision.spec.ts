@@ -393,7 +393,7 @@ describe('US-32.4 human decision primitives (BP-RECRUITMENT-HUMAN-DECISION)', ()
     expect(store.touched).toEqual([]);
     expect(
       audit.logAwait.mock.calls.map(
-        (call) => (call[0] as { resourceType: string }).resourceType,
+        (call: unknown[]) => (call[0] as { resourceType: string }).resourceType,
       ),
     ).toEqual(['recruitment_decision', 'recruitment_appeal']);
     for (const { where } of store.queries) {

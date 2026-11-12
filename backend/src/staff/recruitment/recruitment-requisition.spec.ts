@@ -342,7 +342,7 @@ describe('US-32.1 requisition primitives (BP-RECRUITMENT-CRITERIA)', () => {
       expect(store.touched).toEqual([]);
       expect(
         audit.logAwait.mock.calls.map(
-          (call) => (call[0] as { resourceType: string }).resourceType,
+          (call: unknown[]) => (call[0] as { resourceType: string }).resourceType,
         ),
       ).toEqual(['recruitment_requisition', 'recruitment_requisition']);
     }

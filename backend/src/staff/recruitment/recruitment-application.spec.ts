@@ -444,7 +444,7 @@ describe('US-32.2 application primitives (BP-RECRUITMENT-DATA-MINIMIZATION)', ()
     expect(
       new Set(
         audit.logAwait.mock.calls.map(
-          (call) => (call[0] as { resourceType: string }).resourceType,
+          (call: unknown[]) => (call[0] as { resourceType: string }).resourceType,
         ),
       ),
     ).toEqual(new Set(['recruitment_application']));

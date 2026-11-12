@@ -45,7 +45,37 @@ describe('OrganizationTenantRootGuard', () => {
       params: {},
       body: {},
     } as RoleScopedRequest;
+    // FR-014: RolesGuard decides from one live authorization snapshot
+    // (profile, tenant state, roles, security settings, session state).
     const prisma = {
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          organization_id: null,
+          status: 'active',
+          updated_at: new Date('2026-01-01T00:00:00Z'),
+          must_change_password: false,
+        }),
+      },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({
+          status: 'active',
+          is_active: true,
+          subscription_status: 'active',
+        }),
+      },
+      tenant_security_settings: { findUnique: jest.fn().mockResolvedValue(null) },
+      public_users: {
+        findFirst: jest.fn().mockResolvedValue({
+          status: 'active',
+          deleted_at: null,
+          tenant_id: 'tenant-1',
+        }),
+      },
+      user_sessions: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       user_roles: {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -56,7 +86,7 @@ describe('OrganizationTenantRootGuard', () => {
         ]),
         findFirst: jest.fn(),
       },
-      organizations: { findMany: jest.fn() },
+      organizations: { findMany: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
       schools: { findMany: jest.fn() },
     } as unknown as PrismaService;
     const routeContext = {

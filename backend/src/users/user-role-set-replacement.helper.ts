@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { endTenantAssuranceInTransaction } from '../security/factor-removal-revocation.helper';
 import { normalizeRole } from '../auth/app-roles';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 import { scopeFromRoleRows } from '../common/organization-scope.helper';
@@ -131,6 +132,8 @@ async function replaceInsideTransaction(
         role: { in: rawRolesToRemove },
       },
     });
+    // Feature 42 FR-016: role removal ends the tenant-scope assurance.
+    await endTenantAssuranceInTransaction(tx, { userId, tenantId });
   }
   if (toAdd.length > 0) {
     await tx.user_roles.createMany({

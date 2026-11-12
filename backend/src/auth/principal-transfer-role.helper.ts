@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { APP_ROLES } from './app-roles';
+import { endTenantAssuranceInTransaction } from '../security/factor-removal-revocation.helper';
 import { assertActivePrincipalMember } from '../common/principal-transfer-member.guard';
 
 export const TRANSFERABLE_PRINCIPAL_ROLES = [
@@ -74,6 +75,12 @@ export async function transferResolvedPrincipalAssignment(
       'Source principal role changed before the transfer completed',
     );
   }
+  // Feature 42 FR-016: the source principal's role removal ends its
+  // tenant-scope assurance in the same transaction.
+  await endTenantAssuranceInTransaction(tx as Prisma.TransactionClient, {
+    userId: fromUserId,
+    tenantId,
+  });
   await tx.user_roles.create({
     data: {
       user_id: toUserId,

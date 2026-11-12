@@ -12,10 +12,11 @@ import {
   type MfaChallengeFactor,
   type MfaFactorProof,
 } from './security-mfa-factor-version.helper';
+import { createOrRotateMfaEnrollment } from './security-mfa-applied-schema-write.helper';
 import {
-  createOrRotateMfaEnrollment,
-  disableMfaEnrollments,
-} from './security-mfa-applied-schema-write.helper';
+  disableFactorsAndEndAssurance,
+  removeFactorByIdAndEndAssurance,
+} from './factor-removal-revocation.helper';
 
 @Injectable()
 export class SecurityMfaService {
@@ -68,10 +69,10 @@ export class SecurityMfaService {
   }
 
   /** Remove a specific MFA method (by row id), tenant-scoped. */
+  // Feature 42 FR-010: removal ends the owner's elevations and sessions in
+  // the same transaction (factor-removal-revocation.helper).
   async removeMfaMethodById(callerId: string, mfaId: string) {
-    await this.findMfaInTenant(callerId, mfaId);
-    await this.prisma.user_mfa.delete({ where: { id: mfaId } });
-    return { success: true };
+    return removeFactorByIdAndEndAssurance(this.prisma, callerId, mfaId);
   }
 
   async getMFAStatus(userId: string) {
@@ -126,7 +127,7 @@ export class SecurityMfaService {
   }
 
   async disableMFA(userId: string) {
-    return disableMfaEnrollments(this.prisma, userId);
+    return disableFactorsAndEndAssurance(this.prisma, userId);
   }
 
   private hashBackupCode(code: string): string {

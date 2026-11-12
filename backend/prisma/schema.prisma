@@ -5460,6 +5460,9 @@ model tenants {
 
   rights_cases                                      rights_cases[]
   processing_restrictions                           processing_restrictions[]
+  consent_scope_grants                              consent_scope_grants[]
+  rights_access_exports                             rights_access_exports[]
+  rights_export_capabilities                        rights_export_capabilities[]
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
   @@schema("public")
@@ -8887,6 +8890,8 @@ model rights_cases {
   rights_work_items           rights_work_items[]
   rights_receipts             rights_receipts?
   correction_links            correction_links[]
+  rights_access_exports       rights_access_exports[]
+  rights_export_capabilities  rights_export_capabilities[]
 
   @@unique([id, tenant_id], map: "uq_rights_cases_id_tenant")
   @@unique([tenant_id, intent_id], map: "uq_rights_cases_tenant_intent")
@@ -8975,5 +8980,98 @@ model correction_links {
 
   @@unique([tenant_id, intent_id], map: "uq_correction_links_tenant_intent")
   @@index([tenant_id, case_id], map: "idx_correction_links_tenant_case")
+  @@schema("public")
+}
+
+/// Feature 83 (BP-BLUEPRINT-0434-CONSENT-001, FR-007 / FR-008 / US-83.5):
+/// one specific, versioned, authorised consent grant. Rows are never rewritten
+/// except to record a withdrawal or supersession. Migration
+/// supabase/migrations/20261112070145_83_consent_scope_and_rights_export.sql.
+/// The partial unique index uq_consent_scope_grants_active
+/// (tenant_id, subject_kind, subject_ref, purpose, audience) WHERE
+/// withdrawn_at IS NULL lives in SQL only (Prisma cannot express it).
+model consent_scope_grants {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  subject_kind       String    @db.VarChar(10)
+  subject_ref        String    @db.Uuid
+  grantor_ref        String    @db.Uuid
+  authority          String    @db.VarChar(20)
+  age_basis          String    @db.VarChar(10)
+  age_policy_version String    @db.VarChar(100)
+  purpose            String    @db.VarChar(100)
+  fields             String[]  @db.VarChar(100)
+  audience           String    @db.VarChar(100)
+  notice_version     String    @db.VarChar(100)
+  granted_at         DateTime  @default(now()) @db.Timestamptz(6)
+  withdrawn_at       DateTime? @db.Timestamptz(6)
+  withdrawn_by       String?   @db.Uuid
+  superseded_by      String?   @db.Uuid
+  version            Int       @default(1)
+  intent_id          String    @db.Uuid
+  withdraw_intent_id String?   @db.Uuid
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  tenants            tenants   @relation(fields: [tenant_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "uq_consent_scope_grants_tenant_intent")
+  @@unique([tenant_id, withdraw_intent_id], map: "uq_consent_scope_grants_tenant_withdraw_intent")
+  @@index([tenant_id, organization_id, subject_kind, subject_ref, purpose, audience, granted_at(sort: Desc)], map: "idx_consent_scope_grants_subject_latest")
+  @@schema("public")
+}
+
+/// Feature 83 FR-015 (BP-RIGHTS-ACCESS-001): one stable access/portability
+/// export manifest per case. Records are not stored; artifact_ref is NULL
+/// while byte storage is disabled. Append-only (trigger in SQL).
+model rights_access_exports {
+  id                          String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String                       @db.Uuid
+  organization_id             String?                      @db.Uuid
+  case_id                     String                       @db.Uuid
+  subject_ref                 String                       @db.Uuid
+  digest                      String                       @db.Char(64)
+  record_count                Int
+  redacted_third_party_fields Int
+  withheld                    Json                         @default("[]")
+  copies                      Json                         @default("[]")
+  appeal_path                 String
+  artifact_ref                String?                      @db.VarChar(500)
+  intent_id                   String                       @db.Uuid
+  created_by                  String                       @db.Uuid
+  created_at                  DateTime                     @default(now()) @db.Timestamptz(6)
+  tenants                     tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  rights_cases                rights_cases                 @relation(fields: [case_id, tenant_id], references: [id, tenant_id], onDelete: Restrict, onUpdate: NoAction)
+  rights_export_capabilities  rights_export_capabilities[]
+
+  @@unique([id, tenant_id], map: "uq_rights_access_exports_id_tenant")
+  @@unique([tenant_id, case_id], map: "uq_rights_access_exports_tenant_case")
+  @@unique([tenant_id, intent_id], map: "uq_rights_access_exports_tenant_intent")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "idx_rights_access_exports_scope_created")
+  @@schema("public")
+}
+
+/// Feature 83 FR-015: single-use, short-lived export capability bound to the
+/// verified requester and case. Only the token digest is stored. At most one
+/// active capability per case (partial unique index in SQL). Never deleted.
+model rights_export_capabilities {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                @db.Uuid
+  organization_id       String?               @db.Uuid
+  case_id               String                @db.Uuid
+  export_id             String                @db.Uuid
+  requester_ref         String                @db.Uuid
+  token_digest          String                @unique(map: "uq_rights_export_capabilities_token") @db.Char(64)
+  issued_at             DateTime              @default(now()) @db.Timestamptz(6)
+  expires_at            DateTime              @db.Timestamptz(6)
+  consumed_at           DateTime?             @db.Timestamptz(6)
+  revoked_at            DateTime?             @db.Timestamptz(6)
+  intent_id             String                @db.Uuid
+  issued_by             String                @db.Uuid
+  tenants               tenants               @relation(fields: [tenant_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  rights_cases          rights_cases          @relation(fields: [case_id, tenant_id], references: [id, tenant_id], onDelete: Restrict, onUpdate: NoAction)
+  rights_access_exports rights_access_exports @relation(fields: [export_id, tenant_id], references: [id, tenant_id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "uq_rights_export_capabilities_tenant_intent")
+  @@index([tenant_id, case_id], map: "idx_rights_export_capabilities_tenant_case")
   @@schema("public")
 }

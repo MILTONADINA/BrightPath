@@ -11537,3 +11537,315 @@ model employment_transfers {
   @@unique([id, tenant_id, staff_id])
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// Feature 18 finance adjustments (features/feature-18-finance-adjustments.md).
+// Append-only ledger facts; tenant_id + leaf organization_id NOT NULL on every
+// row; money as integer minor units with an explicit ISO 4217 currency.
+// ---------------------------------------------------------------------------
+
+model ledger_settlements {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  kind                   String   @db.VarChar(10)
+  reference_namespace    String   @db.VarChar(20)
+  reference              String   @db.VarChar(64)
+  student_id             String   @db.Uuid
+  payer_ref              String   @db.Uuid
+  captured_on            DateTime @db.Date
+  amount_minor           BigInt
+  currency               String   @db.Char(3)
+  custody_evidence_ref   String   @db.VarChar(200)
+  custody_holder_id      String   @db.Uuid
+  proposed_obligation_id String?  @db.Uuid
+  recorded_by            String   @db.Uuid
+  intent_id              String   @db.Uuid
+  request_digest         String   @db.Char(64)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, kind, reference], map: "ledger_settlements_reference_key")
+  @@unique([tenant_id, intent_id], map: "ledger_settlements_intent_key")
+  @@index([tenant_id, organization_id, created_at], map: "idx_ledger_settlements_scope_created")
+  @@index([tenant_id, organization_id, payer_ref], map: "idx_ledger_settlements_payer")
+  @@schema("public")
+}
+
+model ledger_corrections {
+  id                  String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String                       @db.Uuid
+  organization_id     String                       @db.Uuid
+  source_kind         String                       @db.VarChar(20)
+  source_id           String                       @db.Uuid
+  prior_correction_id String?                      @db.Uuid
+  kind                String                       @db.VarChar(20)
+  amount_minor        BigInt
+  currency            String                       @db.Char(3)
+  base_version        Int
+  reason              String                       @db.VarChar(500)
+  evidence_ref        String                       @db.VarChar(200)
+  destination_ref     String?                      @db.VarChar(200)
+  payer_ref           String                       @db.Uuid
+  student_id          String                       @db.Uuid
+  prepared_by         String                       @db.Uuid
+  intent_id           String                       @db.Uuid
+  request_digest      String                       @db.Char(64)
+  created_at          DateTime                     @default(now()) @db.Timestamptz(6)
+  decision            ledger_correction_decisions?
+
+  @@unique([tenant_id, intent_id], map: "ledger_corrections_intent_key")
+  @@index([tenant_id, organization_id, source_id], map: "idx_ledger_corrections_source")
+  @@index([tenant_id, organization_id, payer_ref, currency], map: "idx_ledger_corrections_payer")
+  @@schema("public")
+}
+
+model ledger_correction_decisions {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String             @db.Uuid
+  organization_id String             @db.Uuid
+  correction_id   String             @unique @db.Uuid
+  decision        String             @db.VarChar(10)
+  decided_by      String             @db.Uuid
+  note            String?            @db.VarChar(500)
+  intent_id       String             @db.Uuid
+  request_digest  String             @db.Char(64)
+  created_at      DateTime           @default(now()) @db.Timestamptz(6)
+  correction      ledger_corrections @relation(fields: [correction_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "ledger_correction_decisions_intent_key")
+  @@schema("public")
+}
+
+model finance_approval_policies {
+  id                          String                             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String                             @db.Uuid
+  organization_id             String                             @db.Uuid
+  currency                    String                             @db.Char(3)
+  version                     Int
+  single_approver_limit_minor BigInt
+  aggregation_window_days     Int
+  effective_from              DateTime                           @db.Timestamptz(6)
+  policy_source_ref           String                             @db.VarChar(500)
+  prepared_by                 String                             @db.Uuid
+  intent_id                   String                             @db.Uuid
+  request_digest              String                             @db.Char(64)
+  created_at                  DateTime                           @default(now()) @db.Timestamptz(6)
+  approval                    finance_approval_policy_approvals?
+
+  @@unique([tenant_id, organization_id, currency, version], map: "finance_approval_policies_version_key")
+  @@unique([tenant_id, intent_id], map: "finance_approval_policies_intent_key")
+  @@schema("public")
+}
+
+model finance_approval_policy_approvals {
+  id              String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                    @db.Uuid
+  organization_id String                    @db.Uuid
+  policy_id       String                    @unique @db.Uuid
+  approved_by     String                    @db.Uuid
+  intent_id       String                    @db.Uuid
+  request_digest  String                    @db.Char(64)
+  created_at      DateTime                  @default(now()) @db.Timestamptz(6)
+  policy          finance_approval_policies @relation(fields: [policy_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "finance_approval_policy_approvals_intent_key")
+  @@schema("public")
+}
+
+model finance_collection_policies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  action_kind     String   @db.VarChar(30)
+  version         Int
+  basis_ref       String   @db.VarChar(500)
+  notice_ref      String   @db.VarChar(500)
+  hardship_ref    String   @db.VarChar(500)
+  dispute_ref     String   @db.VarChar(500)
+  cost_ref        String   @db.VarChar(500)
+  prepared_by     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, action_kind, version], map: "finance_collection_policies_version_key")
+  @@unique([tenant_id, intent_id], map: "finance_collection_policies_intent_key")
+  @@schema("public")
+}
+
+model finance_plan_agreements {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  student_id      String   @db.Uuid
+  payer_ref       String   @db.Uuid
+  currency        String   @db.Char(3)
+  total_minor     BigInt
+  installments    Json
+  supersedes_id   String?  @unique @db.Uuid
+  proposed_by     String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, student_id], map: "idx_finance_plan_agreements_student")
+  @@schema("public")
+}
+
+model finance_plan_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  agreement_id    String   @db.Uuid
+  event           String   @db.VarChar(30)
+  actor_id        String   @db.Uuid
+  detail          Json?
+  intent_id       String?  @db.Uuid
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "finance_plan_events_intent_key")
+  @@index([tenant_id, organization_id, agreement_id, created_at], map: "idx_finance_plan_events_agreement")
+  @@schema("public")
+}
+
+model finance_exports {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  kind                String    @db.VarChar(30)
+  as_of               DateTime  @db.Timestamptz(6)
+  cohort_digest       String    @db.Char(64)
+  row_count           Int
+  purpose             String    @db.VarChar(200)
+  snapshot            Json
+  download_expires_at DateTime  @db.Timestamptz(6)
+  revoked_at          DateTime? @db.Timestamptz(6)
+  revoked_by          String?   @db.Uuid
+  created_by          String    @db.Uuid
+  intent_id           String    @db.Uuid
+  request_digest      String    @db.Char(64)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "finance_exports_intent_key")
+  @@schema("public")
+}
+
+model aid_policies {
+  id                     String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String          @db.Uuid
+  organization_id        String          @db.Uuid
+  version                Int
+  name                   String          @db.VarChar(200)
+  supersedes_id          String?         @unique @db.Uuid
+  eligibility_ref        String          @db.VarChar(500)
+  prohibited_proxies     Json
+  appeal_policy_ref      String          @db.VarChar(500)
+  appeal_window_days     Int
+  currency               String          @db.Char(3)
+  budget_minor           BigInt
+  applications_open_from DateTime        @db.Timestamptz(6)
+  applications_close_at  DateTime        @db.Timestamptz(6)
+  published_by           String          @db.Uuid
+  intent_id              String          @db.Uuid
+  request_digest         String          @db.Char(64)
+  created_at             DateTime        @default(now()) @db.Timestamptz(6)
+  decisions              aid_decisions[]
+
+  @@unique([tenant_id, intent_id], map: "aid_policies_intent_key")
+  @@schema("public")
+}
+
+model aid_applications {
+  id                      String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String         @db.Uuid
+  organization_id         String         @db.Uuid
+  policy_id               String         @db.Uuid
+  student_id              String         @db.Uuid
+  submitted_by            String         @db.Uuid
+  evidence_refs           Json
+  conflicted_reviewer_ids Json
+  intent_id               String         @db.Uuid
+  request_digest          String         @db.Char(64)
+  created_at              DateTime       @default(now()) @db.Timestamptz(6)
+  decision                aid_decisions?
+
+  @@unique([tenant_id, policy_id, student_id], map: "aid_applications_one_per_learner_key")
+  @@unique([tenant_id, intent_id], map: "aid_applications_intent_key")
+  @@schema("public")
+}
+
+model aid_decisions {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String           @db.Uuid
+  organization_id String           @db.Uuid
+  application_id  String           @unique @db.Uuid
+  policy_id       String           @db.Uuid
+  outcome         String           @db.VarChar(10)
+  award_minor     BigInt
+  currency        String           @db.Char(3)
+  reason          String           @db.VarChar(1000)
+  notice_ref      String           @db.VarChar(200)
+  decided_by      String           @db.Uuid
+  intent_id       String           @db.Uuid
+  request_digest  String           @db.Char(64)
+  created_at      DateTime         @default(now()) @db.Timestamptz(6)
+  application     aid_applications @relation(fields: [application_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  policy          aid_policies     @relation(fields: [policy_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  appeals         aid_appeals[]
+
+  @@unique([tenant_id, intent_id], map: "aid_decisions_intent_key")
+  @@index([tenant_id, organization_id, policy_id], map: "idx_aid_decisions_policy")
+  @@schema("public")
+}
+
+model aid_credits {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  decision_id     String   @db.Uuid
+  obligation_id   String   @db.Uuid
+  amount_minor    BigInt
+  currency        String   @db.Char(3)
+  applied_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "aid_credits_intent_key")
+  @@index([tenant_id, organization_id, decision_id], map: "idx_aid_credits_decision")
+  @@schema("public")
+}
+
+model aid_appeals {
+  id              String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                @db.Uuid
+  organization_id String                @db.Uuid
+  decision_id     String                @db.Uuid
+  submitted_by    String                @db.Uuid
+  grounds         String                @db.VarChar(2000)
+  evidence_refs   Json
+  intent_id       String                @db.Uuid
+  request_digest  String                @db.Char(64)
+  created_at      DateTime              @default(now()) @db.Timestamptz(6)
+  decision        aid_decisions         @relation(fields: [decision_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  outcome         aid_appeal_decisions?
+
+  @@unique([tenant_id, intent_id], map: "aid_appeals_intent_key")
+  @@schema("public")
+}
+
+model aid_appeal_decisions {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String      @db.Uuid
+  organization_id String      @db.Uuid
+  appeal_id       String      @unique @db.Uuid
+  outcome         String      @db.VarChar(12)
+  reason          String      @db.VarChar(1000)
+  decided_by      String      @db.Uuid
+  intent_id       String      @db.Uuid
+  request_digest  String      @db.Char(64)
+  created_at      DateTime    @default(now()) @db.Timestamptz(6)
+  appeal          aid_appeals @relation(fields: [appeal_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "aid_appeal_decisions_intent_key")
+  @@schema("public")
+}

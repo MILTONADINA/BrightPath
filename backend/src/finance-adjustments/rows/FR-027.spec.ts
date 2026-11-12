@@ -1,0 +1,24 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { FINANCE_ACCEPTANCE_MATRIX, matrixComplete } from '../finance-acceptance-matrix';
+
+describe('FR-027 named acceptance matrix with RED/GREEN mutation evidence', () => {
+  it('names every boundary the verification criterion lists', () => {
+    const text = FINANCE_ACCEPTANCE_MATRIX.map((b) => b.boundary).join(' | ');
+    for (const word of ['duplicate', 'scope', 'callback', 'race', 'paging', 'revocation', 'rounding', 'currencies', 'stale', 'reused', 'unallocated', 'timeout', 'dispute', 'document-version', 'offline']) {
+      expect(text).toContain(word);
+    }
+  });
+
+  it('every in-feature boundary points at an existing row spec', () => {
+    for (const b of FINANCE_ACCEPTANCE_MATRIX.filter((x) => x.spec.endsWith('.spec.ts'))) {
+      expect(existsSync(path.join(__dirname, b.spec))).toBe(true);
+    }
+  });
+
+  it('is not complete until every boundary carries a real mutation receipt', () => {
+    expect(matrixComplete()).toBe(false);
+    const recorded = FINANCE_ACCEPTANCE_MATRIX.map((b) => ({ ...b, mutation: 'RECORDED' as const, receipt: 'r' }));
+    expect(matrixComplete(recorded)).toBe(true);
+  });
+});

@@ -1,0 +1,44 @@
+import { Module } from '@nestjs/common';
+import { PrismaModule } from '../prisma/prisma.module';
+import { FinanceAdjustmentsAdmissionGuard } from './finance-adjustments-admission.guard';
+import { FinanceSettlementsController } from './finance-settlements.controller';
+import { FinanceLedgerReportsController } from './finance-ledger-reports.controller';
+import { FinancePoliciesController } from './finance-policies.controller';
+import { AidController } from './aid.controller';
+import { FinanceSettlementsService } from './finance-settlements.service';
+import { FinanceCorrectionsService } from './finance-corrections.service';
+import { FinanceReportsService } from './finance-reports.service';
+import { FinanceExportsService } from './finance-exports.service';
+import { FinancePoliciesService } from './finance-policies.service';
+import { FinancePlanAgreementsService } from './finance-plan-agreements.service';
+import { AidIntakeService } from './aid-intake.service';
+import { AidAwardsService } from './aid-awards.service';
+import { AidAppealsService } from './aid-appeals.service';
+
+/**
+ * Feature 18 finance adjustments. Every route is dark: the admission guard
+ * answers 404 RELEASE.OPERATION.DISABLED until an approved release profile
+ * admits the operation (FR-005).
+ */
+@Module({
+  imports: [PrismaModule],
+  controllers: [
+    FinanceSettlementsController,
+    FinanceLedgerReportsController,
+    FinancePoliciesController,
+    AidController,
+  ],
+  providers: [
+    FinanceAdjustmentsAdmissionGuard,
+    FinanceSettlementsService,
+    FinanceCorrectionsService,
+    FinanceReportsService,
+    FinanceExportsService,
+    FinancePoliciesService,
+    FinancePlanAgreementsService,
+    AidIntakeService,
+    AidAwardsService,
+    AidAppealsService,
+  ],
+})
+export class FinanceAdjustmentsModule {}

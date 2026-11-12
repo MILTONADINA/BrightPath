@@ -82,6 +82,7 @@ import { UniversityModule } from './university/university.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { LabModule } from './lab/lab.module';
 import { SettingsModule } from './settings/settings.module';
+import { LocalePolicyModule } from './locale-policy/locale-policy.module';
 import { HodModule } from './hod/hod.module';
 import { OwnerModule } from './owner/owner.module';
 import { FinancialModule } from './financial/financial.module';
@@ -240,6 +241,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     TimetableModule,
     LabModule,
     SettingsModule,
+    LocalePolicyModule,
     HodModule,
     OwnerModule,
     OnboardingModule,

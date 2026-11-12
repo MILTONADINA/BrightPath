@@ -1,0 +1,79 @@
+/**
+ * FR-006 (BP-GLOBAL-AC-005): feature 24 is online-only. The portal queues,
+ * caches and replays nothing for it, and an offline screen says nothing is
+ * saved or queued.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
+
+const ORG = '70000000-0000-4000-8000-000000000024';
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+  },
+}));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => ORG }),
+}));
+
+import { LOCALE_POLICY_OFFLINE_CAPABLE } from '@/lib/api/locale-policy';
+import LevelStructuresPage from './LevelStructuresPage';
+import SubjectVersionsPage from './SubjectVersionsPage';
+import { OFFLINE_NOTICE } from './LocalePolicyScreenState';
+
+const FEATURE_FILES = [
+  '../../../lib/api/locale-policy.ts',
+  './LevelStructuresPage.tsx',
+  './SubjectVersionsPage.tsx',
+  './LocalePolicyPage.tsx',
+  './LocalePolicyScreenState.tsx',
+];
+
+function renderScreen(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+
+describe('FR-006 online-only: nothing queued, cached or replayed', () => {
+  let onLine: PropertyDescriptor | undefined;
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockPost.mockReset();
+    onLine = Object.getOwnPropertyDescriptor(window.navigator, 'onLine');
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
+  });
+  afterEach(() => {
+    if (onLine) Object.defineProperty(window.navigator, 'onLine', onLine);
+    else delete (window.navigator as unknown as Record<string, unknown>).onLine;
+  });
+
+  it('declares the feature not offline-capable', () => {
+    expect(LOCALE_POLICY_OFFLINE_CAPABLE).toBe(false);
+  });
+
+  it('uses no offline queue, IndexedDB, localStorage, service worker or Cache Storage', () => {
+    for (const file of FEATURE_FILES) {
+      const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+      expect(source).not.toMatch(/offlineQueue|enqueue|indexedDB|idb-keyval|localStorage|sessionStorage|serviceWorker|caches\.open|supabase/i);
+    }
+  });
+
+  it('shows the offline state and makes no request while offline', () => {
+    renderScreen(<LevelStructuresPage />);
+    expect(screen.getByText(OFFLINE_NOTICE)).toBeInTheDocument();
+    expect(mockGet).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('subjects screen also stays offline with no request', () => {
+    renderScreen(<SubjectVersionsPage />);
+    expect(screen.getByText(OFFLINE_NOTICE)).toBeInTheDocument();
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+});

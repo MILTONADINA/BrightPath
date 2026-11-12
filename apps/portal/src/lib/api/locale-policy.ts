@@ -1,0 +1,191 @@
+/**
+ * Feature 24 (BPA-LOCALE-POLICY) portal client. Same-origin BFF through
+ * backendApi only.
+ *
+ * FR-006: this feature is online-only. Nothing here is queued, stored on the
+ * device or replayed in the background. A lost response is
+ * retried online by the user with the SAME intent id, so the server returns the
+ * first outcome (ZERO_OR_ONE) instead of a second effect.
+ *
+ * The request/response types mirror backend DTOs until the pinned OpenAPI
+ * generation is re-run for this feature (CLAUDE.md rule 10).
+ */
+import { backendApi } from '@/lib/backend-api';
+
+export const LOCALE_POLICY_OFFLINE_CAPABLE = false as const;
+
+export interface LocalePolicyPage<T> {
+  data: T[];
+  meta: { nextCursor: string | null; complete: boolean };
+}
+
+export interface LocalePolicyLevel {
+  id: string;
+  code: string;
+  name: string;
+  ordinal: number;
+}
+
+export interface LocalePolicyLevelStructure {
+  id: string;
+  organization_id: string;
+  institution_type: string;
+  schema_variant_id: string;
+  version_no: number;
+  status: 'current' | 'superseded';
+  effective_from: string;
+  effective_to: string | null;
+  prior_version_id: string | null;
+  levels: LocalePolicyLevel[];
+}
+
+export interface LocalePolicySubject {
+  id: string;
+  subject_key: string;
+  organization_id: string;
+  code: string;
+  name: string;
+  curriculum_version: string;
+  schema_variant_id: string;
+  status: 'active' | 'superseded' | 'archived';
+  version_no: number;
+  prior_version_id: string | null;
+}
+
+export interface LocalePolicyVariant {
+  id: string;
+  kind: string;
+  code: string;
+  name: string;
+  version: string;
+  availability: 'available' | 'unavailable_pending_schema';
+}
+
+export interface LocalePolicyView {
+  organization_id: string;
+  institution_type: string;
+  jurisdiction: {
+    status: 'configured' | 'not_configured';
+    country_code: string | null;
+    matrix_version: string | null;
+    rights_deadline_policy_ref: string | null;
+    retention_policy_ref: string | null;
+  };
+  variants: LocalePolicyVariant[];
+  variants_truncated: boolean;
+}
+
+/** A fresh intent per user action; reused on retry of the same action. */
+export function newLocalePolicyIntentId(): string {
+  return `lp-${crypto.randomUUID()}`;
+}
+
+const intentHeaders = (intentId: string) => ({ headers: { 'Idempotency-Key': intentId } });
+
+export async function fetchLevelStructures(organizationId: string, after?: string) {
+  const { data } = await backendApi.get<LocalePolicyPage<LocalePolicyLevelStructure>>(
+    '/academic/level-structures',
+    { params: { organization_id: organizationId, limit: 25, ...(after ? { after } : {}) } },
+  );
+  return data;
+}
+
+export async function createLevelStructure(body: {
+  intent_id: string;
+  organization_id: string;
+  schema_variant_id: string;
+  effective_from: string;
+  levels: Array<{ code: string; name: string; ordinal: number }>;
+}) {
+  const { data } = await backendApi.post<LocalePolicyLevelStructure>(
+    '/academic/level-structures',
+    body,
+    intentHeaders(body.intent_id),
+  );
+  return data;
+}
+
+export async function fetchSubjects(organizationId: string, includeHistory: boolean, after?: string) {
+  const { data } = await backendApi.get<LocalePolicyPage<LocalePolicySubject>>(
+    '/academic/subject-versions',
+    {
+      params: {
+        organization_id: organizationId,
+        limit: 25,
+        include_history: includeHistory,
+        ...(after ? { after } : {}),
+      },
+    },
+  );
+  return data;
+}
+
+export async function archiveSubject(
+  organizationId: string,
+  subject: Pick<LocalePolicySubject, 'id' | 'version_no'>,
+  intentId: string,
+) {
+  const { data } = await backendApi.post<LocalePolicySubject>(
+    `/academic/subject-versions/${encodeURIComponent(subject.id)}/archive`,
+    { intent_id: intentId, base_version_no: subject.version_no },
+    { ...intentHeaders(intentId), params: { organization_id: organizationId } },
+  );
+  return data;
+}
+
+export async function fetchLocalePolicyView(organizationId: string) {
+  const { data } = await backendApi.get<LocalePolicyView>('/settings/locale-policy', {
+    params: { organization_id: organizationId },
+  });
+  return data;
+}
+
+export interface LocalePolicyErasureWorkItem {
+  id: string;
+  copy_kind: 'primary' | 'search' | 'cache' | 'device' | 'provider' | 'backup' | 'tombstone';
+  copy_ref: string;
+  state: 'pending' | 'completed' | 'failed' | 'lawfully_excepted';
+  exception_ground: string | null;
+  failure_class: string | null;
+  attempts: number;
+}
+
+export interface LocalePolicyRightsCase {
+  id: string;
+  organization_id: string;
+  right_kind: string;
+  state: string;
+  clock_origin: string;
+  deadline_policy_ref: string | null;
+  matrix_version: string | null;
+  request_count: number;
+  work_items: LocalePolicyErasureWorkItem[];
+}
+
+/**
+ * Read-only case receipt (GET /privacy/rights-cases/:id). Disabled in V1
+ * (LB-08-RIGHTS-INCIDENT): the server answers RELEASE.OPERATION.DISABLED.
+ * The portal exposes no intake, approve or execute call (FR-005).
+ */
+export async function fetchRightsCase(organizationId: string, caseId: string) {
+  const { data } = await backendApi.get<LocalePolicyRightsCase>(
+    `/privacy/rights-cases/${encodeURIComponent(caseId)}`,
+    { params: { organization_id: organizationId } },
+  );
+  return data;
+}
+
+/** Discriminates by the registered code, never by HTTP status alone. */
+export function localePolicyErrorKind(error: unknown): 'denied' | 'disabled' | 'conflict' | 'error' {
+  const response = (error as { response?: { status?: number; data?: { code?: string } } })?.response;
+  const code = response?.data?.code;
+  if (code === 'RELEASE.OPERATION.DISABLED') return 'disabled';
+  if (response?.status === 403) return 'denied';
+  if (response?.status === 409) return 'conflict';
+  return 'error';
+}
+
+export function localePolicyRequestId(error: unknown): string | null {
+  const headers = (error as { response?: { headers?: Record<string, string> } })?.response?.headers;
+  return headers?.['x-request-id'] ?? null;
+}

@@ -15,7 +15,7 @@ import {
   Students, Staff, StaffDetails, StaffDetailsEdit, Departments, Settings, Reports, Analytics,
   LibraryPage, Communication, HouseholdsPage, CommunicationHub,
   StudentDetails, Calendar, ClassesManagement,
-  LibraryDashboard, OverdueBooks, BorrowingHistory,
+  LibraryDashboard, LibraryCatalogue, OverdueBooks, BorrowingHistory,
   ClassTimetable, TimetableViewer, TimetableGeneratorPage, ScheduleCreator, AdvancedScheduling,
   AnnouncementsPage, SMSBroadcast,
   InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager,
@@ -140,6 +140,7 @@ export const sharedRoutes: RouteObject[] = [
   // Library
   rbacRoute("/library", LibraryPage),
   rbacRoute("/library/dashboard", LibraryDashboard),
+  rbacRoute("/library/catalogue", LibraryCatalogue),
   rbacRoute("/library/overdue", OverdueBooks),
   rbacRoute("/library/borrowing-history", BorrowingHistory),
 

@@ -61,54 +61,55 @@ class BoundaryController {
 
 /** Real Nest/Express/Passport/guards and crypto; account/store DBs are test doubles.
  * This composition is a wiring contract, NOT evidence AppModule is activated.
+ * The harness is shared by every describe below through installIntakeHarness().
  */
-describe('BFF request intake composed before global policy guards over HTTP', () => {
-  let app: INestApplication;
-  let bearer: string;
-  const previous = {
-    secret: process.env.SUPABASE_JWT_SECRET,
-    url: process.env.SUPABASE_URL,
-  };
-  const crypto = new BffSessionCrypto('v1', [
-    {
-      id: 'v1',
-      handleKey: Buffer.alloc(32, 19),
-      encryptionKey: Buffer.alloc(32, 27),
-    },
-  ]);
-  const policy = new BffHttpPolicy(origin, 3600, crypto);
-  const handle = crypto.createHandle().handle;
-  const store = { load: jest.fn() };
-  const prisma = {
-    profiles: { findUnique: jest.fn() },
-    tenants: { findUnique: jest.fn() },
-    user_sessions: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      updateMany: jest.fn(),
-      create: jest.fn(),
-    },
-    tenant_subscription: { findUnique: jest.fn() },
-    tenant_security_settings: { findUnique: jest.fn() },
-    user_mfa: { findFirst: jest.fn() },
-    $executeRaw: jest.fn(),
-    $transaction: jest.fn(),
-  };
-  const profile = {
-    tenant_id: tenantId,
-    status: 'active',
-    must_change_password: false,
-  };
-  const headers = (overrides: Record<string, string> = {}) => ({
-    Cookie: `${BFF_COOKIE}=${handle}`,
-    Origin: origin,
-    'Sec-Fetch-Site': 'same-origin',
-    'Sec-Fetch-Mode': 'cors',
-    'Sec-Fetch-Dest': 'empty',
-    'X-BP-CSRF': policy.csrfToken(handle),
-    ...overrides,
-  });
+let app: INestApplication;
+let bearer: string;
+const previous = {
+  secret: process.env.SUPABASE_JWT_SECRET,
+  url: process.env.SUPABASE_URL,
+};
+const crypto = new BffSessionCrypto('v1', [
+  {
+    id: 'v1',
+    handleKey: Buffer.alloc(32, 19),
+    encryptionKey: Buffer.alloc(32, 27),
+  },
+]);
+const policy = new BffHttpPolicy(origin, 3600, crypto);
+const handle = crypto.createHandle().handle;
+const store = { load: jest.fn() };
+const prisma = {
+  profiles: { findUnique: jest.fn() },
+  tenants: { findUnique: jest.fn() },
+  user_sessions: {
+    findMany: jest.fn(),
+    findFirst: jest.fn(),
+    updateMany: jest.fn(),
+    create: jest.fn(),
+  },
+  tenant_subscription: { findUnique: jest.fn() },
+  tenant_security_settings: { findUnique: jest.fn() },
+  user_mfa: { findFirst: jest.fn() },
+  $executeRaw: jest.fn(),
+  $transaction: jest.fn(),
+};
+const profile = {
+  tenant_id: tenantId,
+  status: 'active',
+  must_change_password: false,
+};
+const headers = (overrides: Record<string, string> = {}) => ({
+  Cookie: `${BFF_COOKIE}=${handle}`,
+  Origin: origin,
+  'Sec-Fetch-Site': 'same-origin',
+  'Sec-Fetch-Mode': 'cors',
+  'Sec-Fetch-Dest': 'empty',
+  'X-BP-CSRF': policy.csrfToken(handle),
+  ...overrides,
+});
 
+function installIntakeHarness(): void {
   beforeEach(async () => {
     jest.resetAllMocks();
     process.env.SUPABASE_JWT_SECRET = secret;
@@ -195,6 +196,10 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
     if (previous.url === undefined) delete process.env.SUPABASE_URL;
     else process.env.SUPABASE_URL = previous.url;
   });
+}
+
+describe('BFF request intake composed before global policy guards over HTTP', () => {
+  installIntakeHarness();
 
   it('authenticates a real HTTP cookie request before all global policy checks', async () => {
     const result = await request(app.getHttpServer())
@@ -363,5 +368,62 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
       .send({})
       .expect(401);
     expect(effect).not.toHaveBeenCalled();
+  });
+});
+
+// Feature 51 D4 anchor (US-51.3): ambiguous credentials fail closed.
+describe('BPB-API-AUTHORITY journey', () => {
+  installIntakeHarness();
+
+  it('BP-BLUEPRINT-0383-AC-001 rejects cookie plus bearer, spoofed origin and forwarded headers and a missing CSRF value before credential selection and mutation', async () => {
+    const { 'X-BP-CSRF': _omitted, ...withoutCsrf } = headers();
+    const ambiguous: Array<[string, Record<string, string>]> = [
+      ['cookie plus bearer', headers({ Authorization: `Bearer ${bearer}` })],
+      [
+        'spoofed origin with matching forwarded headers',
+        headers({
+          Origin: 'https://evil.example',
+          'X-Forwarded-Host': 'evil.example',
+          'X-Forwarded-Proto': 'https',
+          Forwarded: 'host=evil.example;proto=https',
+        }),
+      ],
+      [
+        'forwarded headers naming the configured origin with a foreign Origin',
+        headers({
+          Origin: 'https://portal.brightpath.example.evil.example',
+          'X-Forwarded-Host': 'portal.brightpath.example',
+          Forwarded: 'host=portal.brightpath.example;proto=https',
+        }),
+      ],
+      ['missing CSRF value', withoutCsrf],
+    ];
+    for (const [, invalid] of ambiguous) {
+      for (const path of ['effect', 'public']) {
+        const result = await request(app.getHttpServer())
+          .post(`/bff-fixture/${path}`)
+          .set(invalid)
+          .send({})
+          .expect(403);
+        // Coarse denial: nothing names the failing signal or echoes a credential.
+        expect(JSON.stringify(result.body)).not.toContain(bearer);
+        expect(JSON.stringify(result.body)).not.toContain(handle);
+        expect(result.headers['set-cookie']).toBeUndefined();
+      }
+    }
+    // Rejected before the cookie credential was selected or a principal derived.
+    expect(store.load).not.toHaveBeenCalled();
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(prisma.user_sessions.findMany).not.toHaveBeenCalled();
+    expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
+    // And no mutation ran on either the authenticated or the public route.
+    expect(effect).not.toHaveBeenCalled();
+    // The configured exact origin still admits the unmodified request.
+    await request(app.getHttpServer())
+      .post('/bff-fixture/effect')
+      .set(headers())
+      .send({})
+      .expect(201);
+    expect(effect).toHaveBeenCalledTimes(1);
   });
 });

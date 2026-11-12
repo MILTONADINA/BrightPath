@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AssignInvestigatorDto } from '../dto/conduct-investigation.dto';
 import { assertConflictCleared } from './conduct-conflict-gate';
+import { assertInvestigationPreconditions } from './conduct-investigation-gate';
 import { intakeRequestDigest } from './conduct-intake.helper';
 
 const INVESTIGATOR_REUSED_MESSAGE =
@@ -25,6 +26,8 @@ function isUniqueViolation(error: unknown): boolean {
  * foreign or other-school case or person is 404. The investigator must hold a
  * clear latest 'investigator' conflict check (no check or a declared conflict is
  * refused) before the assignment row and its audit row are written together.
+ * Triage must precede the assignment and the active policy version is bound to
+ * it (conduct-investigation-gate.ts).
  */
 @Injectable()
 export class ConductInvestigationService {
@@ -35,6 +38,7 @@ export class ConductInvestigationService {
     actorId: string,
     incidentId: string,
     dto: AssignInvestigatorDto,
+    now: Date = new Date(),
   ): Promise<{ id: string; replayed: boolean }> {
     const incident = await this.prisma.behavior_incidents.findFirst({
       where: { id: incidentId, tenant_id: tenantId, deleted_at: null },
@@ -69,6 +73,15 @@ export class ConductInvestigationService {
     });
     if (replay) return this.replayOrRefuse(replay, digest);
 
+    // FR-009 / US-60.1: triage precedes investigation, and the assignment binds
+    // the policy version active for the case school (both before any write).
+    const { policyVersionId } = await assertInvestigationPreconditions(
+      this.prisma,
+      tenantId,
+      organizationId,
+      incident.id,
+      now,
+    );
     // FR-009: an investigator needs a current, unconflicted conflict check.
     await assertConflictCleared(
       this.prisma,
@@ -89,6 +102,8 @@ export class ConductInvestigationService {
             intent_id: dto.intent_id,
             request_digest: digest,
             assigned_by: actorId,
+            assigned_at: now,
+            policy_version_id: policyVersionId,
           },
         });
         await tx.audit_logs.create({

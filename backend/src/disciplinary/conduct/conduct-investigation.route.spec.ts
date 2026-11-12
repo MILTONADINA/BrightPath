@@ -72,6 +72,23 @@ function prismaWith(opts: {
           opts.check === undefined ? { conflict_declared: false } : opts.check,
         ),
     },
+    // FR-009 / US-60.1 preconditions: a triaged allegation and an active policy.
+    conduct_allegations: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'alg-1' }),
+    },
+    conduct_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'pv-1',
+        organization_id: ORG,
+        jurisdiction: 'KE',
+        effective_from: new Date('2026-01-01T00:00:00.000Z'),
+        effective_until: null,
+        appeal_window_days: 10,
+        proof_standard: null,
+        aggregate_min_cell_size: null,
+        allowed_outcome_types: [],
+      }),
+    },
     conduct_investigations: {
       findFirst: jest.fn().mockResolvedValue(opts.replay ?? null),
       create: jest.fn(async ({ data }: { data: object }) => ({

@@ -2167,6 +2167,7 @@ model conduct_policy_versions {
   created_by         String?   @db.Uuid
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
 
+  @@unique([id, tenant_id, organization_id], map: "conduct_policy_versions_scope_key")
   @@index([tenant_id, organization_id, effective_from], map: "idx_conduct_policy_versions_school")
   @@schema("public")
 }
@@ -2333,6 +2334,9 @@ model conduct_investigations {
   request_digest       String
   assigned_by          String   @db.Uuid
   assigned_at          DateTime @default(now()) @db.Timestamptz(6)
+  /// FR-009: policy version in force at assignment; null only on rows written
+  /// before the binding existed (a NOT VALID check requires it on new rows).
+  policy_version_id    String?  @db.Uuid
 
   @@unique([tenant_id, intent_id], map: "conduct_investigations_intent_key")
   @@index([tenant_id, behavior_incident_id, assigned_at(sort: Desc)], map: "idx_conduct_investigations_case")

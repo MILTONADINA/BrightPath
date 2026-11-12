@@ -37,7 +37,10 @@ describe('LeaveBalanceTxHelper retirement (no universal leave defaults)', () => 
 
   it('no leave source file carries a default allowance table', () => {
     const offenders = [...sources(LEAVE_DIR), ...sources(join(LEAVE_DIR, '..', 'work-leave'))].filter((p) =>
-      /DEFAULT_DAYS|annual:\s*21|sick:\s*14/.test(readFileSync(p, 'utf8')),
+      // Code only: a doc comment may cite the forbidden example ("annual: 21").
+      /DEFAULT_DAYS|annual:\s*21|sick:\s*14/.test(
+        readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''),
+      ),
     );
     expect(offenders).toEqual([]);
   });

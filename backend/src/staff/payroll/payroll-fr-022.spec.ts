@@ -90,8 +90,7 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
   ) {
     const evidenceId = `pev-${id}`;
     const evidenceRef = `bank-settle-${id}`;
-    return (await f.evidence
-      .ingest(f.actor(APPROVER), runId, {
+    const ingested = await f.evidence.ingest(f.actor(APPROVER), runId, {
         evidenceId,
         instructionId,
         kind: 'SETTLEMENT',
@@ -104,8 +103,8 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
           evidenceRef,
           environment,
         }),
-      }))
-      .then((ingested) => ({ ingested, evidenceId }));
+      });
+    return { ingested, evidenceId };
   }
 
   async function reconcile(

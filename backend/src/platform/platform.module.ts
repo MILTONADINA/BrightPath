@@ -15,6 +15,8 @@ import { PlatformInsightsController } from './platform-insights.controller';
 import { PlatformRevenueController } from './platform-revenue.controller';
 import { PlatformBulkController } from './platform-bulk.controller';
 import { PlatformHodAuditController } from './platform-hod-audit.controller';
+import { PlatformReleaseReadinessController } from './platform-release-readiness.controller';
+import { PlatformReleaseReadinessReader } from './platform-release-readiness.helper';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformInsightsService } from './platform-insights.service';
@@ -59,6 +61,7 @@ import { SessionCustodyModule } from '../common/session-custody/session-custody.
     PlatformRevenueController,
     PlatformBulkController,
     PlatformHodAuditController,
+    PlatformReleaseReadinessController,
   ],
   providers: [
     PlatformService,
@@ -92,6 +95,7 @@ import { SessionCustodyModule } from '../common/session-custody/session-custody.
     FullPlatformCoverageService,
     FULL_PLATFORM_COVERAGE_REGISTER_PROVIDER,
     ACTIVE_RELEASE_PROFILE_PROVIDER,
+    PlatformReleaseReadinessReader,
   ],
   exports: [PlatformService],
 })

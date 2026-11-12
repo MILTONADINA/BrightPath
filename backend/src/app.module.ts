@@ -157,6 +157,8 @@ import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
 import { ReleaseControlModule } from './release-control/release-control.module';
 import { ReleaseCatalogueModule } from './release-catalogue/release-catalogue.module';
 import { WorkflowTransitionGuard } from './common/guards/workflow-transition.guard';
+import { CredentialChannelGuard as SurfaceCredentialChannelGuard } from './common/guards/credential-channel.guard';
+import { ClientVersionInterceptor } from './common/interceptors/client-version.interceptor';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -425,6 +427,11 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // password, MFA, route guards and every handler. Unconditional: with BFF
     // off no request carries BFF_SESSION, so an enabled op fails closed (503).
     { provide: APP_GUARD, useClass: CredentialChannelGuard },
+    // Feature 35 FR-010: a Bearer request to an operation whose
+    // @CredentialChannels entry names only BFF_SESSION (or cookie+Bearer) is
+    // refused here, after intake verified any cookie principal and before any
+    // handler or business effect. Unmarked operations are unchanged (ADR-007).
+    { provide: APP_GUARD, useClass: SurfaceCredentialChannelGuard },
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).
@@ -459,6 +466,11 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // the idempotency fingerprint and every pipe (must stay BEFORE the
     // idempotency interceptor so rooted:true/false fingerprint identically).
     { provide: APP_INTERCEPTOR, useClass: DeviceClaimStripInterceptor },
+    // Feature 35 FR-016 (O-35-1/2/4): out-of-window web builds answer
+    // CLIENT.VERSION.UNSUPPORTED 426 before any handler; deprecated builds get
+    // Deprecation/Sunset/Link. Native is log-only; no verified policy means
+    // report-only. Registered before idempotency so a refusal reserves no key.
+    { provide: APP_INTERCEPTOR, useClass: ClientVersionInterceptor },
     // Global idempotency interceptor (Batch 6.5)
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
   ],

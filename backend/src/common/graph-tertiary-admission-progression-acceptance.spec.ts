@@ -914,16 +914,17 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
       g.w.db.rows('tertiary_awards'),
     ]);
     const clearance = services(g.w, TertiaryClearanceService);
+    const recorded: Record<string, { id: string }> = {};
     for (const [n, kind] of ['debt', 'library', 'accommodation'].entries()) {
-      expect(
-        await clearance.record(g.w.actor, {
-          organization_id: SCHOOL,
-          learner_ref: 'learner-1',
-          kind,
-          status: 'OPEN',
-          intent_id: `intent-clear-${n}`,
-        } as never),
-      ).toMatchObject({ kind, status: 'OPEN' });
+      const row = await clearance.record(g.w.actor, {
+        organization_id: SCHOOL,
+        learner_ref: 'learner-1',
+        kind,
+        status: 'OPEN',
+        intent_id: `intent-clear-${n}`,
+      } as never);
+      expect(row).toMatchObject({ kind, status: 'OPEN' });
+      recorded[kind] = row as { id: string };
     }
     // Academic truth is retained and reported separately from clearance.
     expect(
@@ -958,7 +959,11 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
         restriction_scope: 'withhold-transcript',
       }),
     ).rejects.toMatchObject(code(ErrorCode.TERTIARY_RESTRICTION_REFUSED));
-    const ok = await restrict({ policy_version_id: clearancePolicy.id });
+    // A change names the latest clearance record of that kind (supersedes_id).
+    const ok = await restrict({
+      policy_version_id: clearancePolicy.id,
+      supersedes_id: recorded.debt.id,
+    });
     expect(ok).toMatchObject({
       status: 'RESTRICTED',
       restriction_scope: 'ceremony-only',
@@ -1413,8 +1418,10 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
     expect((await s.reinstate(d.id)).id).toBe(r.id);
     expect(await s.status()).toMatchObject({ state: 'ACTIVE' });
     // Only a current decision of this school counts; a title or unknown record issues nothing.
-    await expect(s.reinstate(UNKNOWN_ID)).rejects.toMatchObject(
-      code(ErrorCode.TERTIARY_NOT_FOUND),
-    );
+    // A fresh intent: reusing intent-reinstate-1 for another record is an
+    // idempotency-key conflict, decided before the lookup.
+    await expect(
+      s.reinstate(UNKNOWN_ID, { intent_id: 'intent-reinstate-unknown' }),
+    ).rejects.toMatchObject(code(ErrorCode.TERTIARY_NOT_FOUND));
   });
 });

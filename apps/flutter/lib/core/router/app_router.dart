@@ -22,6 +22,7 @@ import '../../features/security/screens/incident_form_screen.dart';
 import '../../features/security/screens/security_log_screen.dart';
 import 'auth_compliance_routes.dart';
 import '../../features/security_trust/secure_connection_unavailable_view.dart';
+import '../../features/security_trust/security_trust_screen.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
 import '../monitoring/sentry_service.dart';
@@ -138,6 +139,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/security/log',
             builder: (context, _) => const SecurityLogScreen(),
+          ),
+          // Feature 80 FR-018 / US-80.5: 'Security & connection' (any role).
+          GoRoute(
+            path: securityTrustRoute,
+            builder: (context, _) => const SecurityTrustScreen(),
           ),
         ],
       ),

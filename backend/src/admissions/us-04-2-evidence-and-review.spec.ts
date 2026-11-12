@@ -10,6 +10,9 @@ import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
 import { AdmissionsReviewController } from './admissions-review.controller';
 import { AdmissionsReviewService } from './admissions-review.service';
+import { AdmissionsApplicationQueryService } from './admissions-application-query.service';
+import { ADMISSIONS_REVIEWER_PACKET_FIELDS } from './admissions-reviewer-packet.helper';
+import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { RecordReviewDto } from './dto/record-review.dto';
 import { RequestEvidenceDto } from './dto/request-evidence.dto';
 import { outboxDelegate } from './testing/admissions-outbox-test-double';
@@ -327,10 +330,114 @@ describe('BPA-ADMISSIONS US-04.2 evidence request and conflict-checked review', 
     );
   });
 
+  it('BP-APPLICATION-REVIEW-AC-001: reviewers see minimum permitted fields and the source versions they reviewed', async () => {
+    // The store answers every column (as if `select` were ignored), including
+    // evidence custody paths, a free-text reason and person ids: the packet must
+    // still return only the closed allowlist.
+    const rows: Record<string, Row[]> = {
+      admission_reviews: [
+        {
+          id: 'rev-1',
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          application_id: APPLICATION,
+          reviewer_id: REVIEWER,
+          review_state: 'IN_REVIEW',
+          source_versions: { evidence_criteria_version: 2, application_version: 1 },
+          created_at: new Date('2026-11-10T12:10:00Z'),
+        },
+      ],
+      admission_corrections: [],
+      admission_evidence_requests: [
+        {
+          id: 'req-1',
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          application_id: APPLICATION,
+          purpose: 'BIRTH_CERTIFICATE',
+          delivery_state: 'PENDING',
+          requested_by: REVIEWER,
+          storage_path: 'private/evidence/req-1.pdf',
+          created_at: new Date('2026-11-10T12:20:00Z'),
+        },
+      ],
+      admission_offers: [],
+      admission_capacity_reservations: [],
+      admission_offer_responses: [],
+    };
+    const delegate = (name: string) => ({
+      findMany: (args: { where?: Row }) =>
+        Promise.resolve(
+          (rows[name] ?? []).filter((row) =>
+            Object.entries(args.where ?? {}).every(([key, value]) =>
+              value && typeof value === 'object' && 'in' in value
+                ? (value as { in: unknown[] }).in.includes(row[key])
+                : row[key] === value,
+            ),
+          ),
+        ),
+    });
+    const prisma = {
+      admission_applications: {
+        findFirst: () =>
+          Promise.resolve({
+            id: APPLICATION,
+            organization_id: SCHOOL,
+            state: 'UNDER_REVIEW',
+            version: 2,
+            created_at: new Date('2026-11-10T12:00:00Z'),
+            updated_at: new Date('2026-11-10T12:10:00Z'),
+          }),
+      },
+      ...Object.fromEntries(Object.keys(rows).map((n) => [n, delegate(n)])),
+    };
+    const queries = new AdmissionsApplicationQueryService(
+      prisma as unknown as PrismaService,
+      new AdmissionsSchoolScope({
+        grantedScope: (_tenant, actor, capability) =>
+          Promise.resolve(
+            actor === REVIEWER && capability === 'admissions.review'
+              ? { tenantWide: false, organizationIds: [SCHOOL] }
+              : null,
+          ),
+      }),
+    );
+
+    const packet = await queries.reviewPacket(
+      TENANT,
+      REVIEWER,
+      APPLICATION,
+      SCHOOL,
+    );
+    expect(Object.keys(packet).sort()).toEqual(
+      [...ADMISSIONS_REVIEWER_PACKET_FIELDS.packet].sort(),
+    );
+    expect(packet.evidence_requests).toEqual([
+      {
+        id: 'req-1',
+        purpose: 'BIRTH_CERTIFICATE',
+        delivery_state: 'PENDING',
+        created_at: new Date('2026-11-10T12:20:00Z'),
+      },
+    ]);
+    expect(packet.latest_review).toEqual({
+      review_state: 'IN_REVIEW',
+      source_versions: { evidence_criteria_version: 2, application_version: 1 },
+      created_at: new Date('2026-11-10T12:10:00Z'),
+    });
+    // The request arrived after the review: the queue banner must say so.
+    expect(packet.evidence_changed_since_review).toBe(true);
+    const text = JSON.stringify(packet);
+    expect(text).not.toContain('private/evidence');
+    expect(text).not.toContain(REVIEWER);
+    for (const key of VERIFICATION_KEYS) expect(packet).not.toHaveProperty(key);
+
+    // A caller without the review capability sees nothing.
+    await expect(
+      queries.reviewPacket(TENANT, OUTSIDER, APPLICATION, SCHOOL),
+    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+  });
   it.todo(
-    'BP-APPLICATION-REVIEW-AC-001: GAP reviewers see minimum permitted fields (no reviewer packet read endpoint with a field allowlist exists in FR-003)',
-  );
-  it.todo(
-    'BP-APPLICATION-REVIEW-AC-001: GAP reviewers cannot infer eligibility from prohibited proxies (no prohibited-proxy catalogue or redaction exists; spec names none)',
+    'BP-APPLICATION-REVIEW-AC-001: OPEN QUESTION reviewers cannot infer eligibility from prohibited proxies (spec and BLUEPRINT name no prohibited-proxy catalogue; the reviewer packet infers nothing and keeps a closed allowlist until one is approved)',
   );
 });

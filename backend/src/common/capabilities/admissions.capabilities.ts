@@ -21,6 +21,10 @@ export const ADMISSIONS_CAPABILITIES = [
   'admissions.correct',
   'admissions.appeal_file',
   'admissions.appeal_resolve',
+  // Read side (FR-003, FR-005, FR-018): the applications queue and application
+  // read model. Holding it grants no transition; the reviewer packet still needs
+  // 'admissions.review' and lead follow-up history reuses 'admissions.lead_review'.
+  'admissions.application_read',
   'admissions.lead_review',
   'admissions.lead_follow_up',
   'admissions.lead_convert',

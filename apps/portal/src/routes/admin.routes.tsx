@@ -71,6 +71,7 @@ const StudentBulkImport = lazyWithRetry(() => import("@/pages/admin/StudentBulkI
 const DocumentManager = lazyWithRetry(() => import("@/pages/admin/DocumentManager"), "DocumentManager");
 const ExtraCurricularManager = lazyWithRetry(() => import("@/pages/admin/ExtraCurricularManager"), "ExtraCurricularManager");
 const AuditLogViewer = lazyWithRetry(() => import("@/pages/admin/AuditLogViewer"), "AuditLogViewer");
+const DurableAuditSearchPage = lazyWithRetry(() => import("@/pages/admin/durable-audit/DurableAuditSearchPage"), "DurableAuditSearchPage");
 const BackendHealthDashboard = lazyWithRetry(() => import("@/pages/admin/BackendHealthDashboard"), "BackendHealthDashboard");
 const BulkOperationsManager = lazyWithRetry(() => import("@/pages/admin/BulkOperationsManager"), "BulkOperationsManager");
 const AdminGuardiansManager = lazyWithRetry(() => import("@/pages/admin/GuardiansManager"), "AdminGuardiansManager");
@@ -150,6 +151,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/ai-assistant", AIAssistant),
   rbacRoute("/admin/houses", HousesList),
   rbacRoute("/admin/audit-logs", AuditLogViewer),
+  rbacRoute("/admin/audit-search", DurableAuditSearchPage),
   rbacRoute("/admin/backend-health", BackendHealthDashboard),
   rbacRoute("/admin/bulk-operations", BulkOperationsManager),
   rbacRoute("/admin/guardians-manager", AdminGuardiansManager),

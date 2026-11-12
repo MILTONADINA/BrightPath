@@ -27,6 +27,10 @@ import {
   markMpesaInitiationUnknown,
   type MpesaInitiationAttempt,
 } from '../financial/financial-mpesa-initiation.helper';
+import {
+  admitCollect,
+  FinanceProviderGate,
+} from './finance-provider-decision-gate.helper';
 
 type MpesaResult = {
   paymentId: string;
@@ -42,6 +46,7 @@ export class FinanceGatewayPaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateways: FinanceGatewaySettingsService,
+    private readonly providerGate?: FinanceProviderGate,
   ) {}
 
   /**
@@ -113,6 +118,8 @@ export class FinanceGatewayPaymentsService {
       nowMs,
     });
     if (dupResp) return dupResp;
+    // Feature 73 FR-016/FR-018: exact decision before a NEW provider effect.
+    await admitCollect(this.providerGate, t, 'mpesa', ctx.currency, cfg);
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,

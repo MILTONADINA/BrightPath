@@ -52,7 +52,7 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, onValueChange }: any) => (
+  Select: ({ children }: any) => (
     <div data-testid="select">{children}</div>
   ),
   SelectContent: ({ children }: any) => <div>{children}</div>,

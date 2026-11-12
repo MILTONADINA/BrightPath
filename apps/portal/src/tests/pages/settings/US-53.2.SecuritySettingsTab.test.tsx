@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import React from "react";
 import { SecuritySettingsTab } from "@/pages/settings/SecuritySettingsTab";
 
 /** Feature 53 US-53.2: the session-settings form shows typed inline errors. */

@@ -6,7 +6,6 @@
 // nothing is written to localStorage, sessionStorage or IndexedDB.
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen, act } from '@testing-library/react';
-import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { draftFromRoster } from '@/pages/attendance-configured-submit';

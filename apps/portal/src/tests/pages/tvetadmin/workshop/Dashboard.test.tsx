@@ -41,7 +41,7 @@ vi.mock('@/pages/tvetadmin/workshop/EquipmentTab', () => ({
 }));
 
 vi.mock('@/pages/tvetadmin/workshop/WorkshopTabs', () => ({
-  MaintenanceTab: (props: any) => <div data-testid="maintenancetab" />,
+  MaintenanceTab: () => <div data-testid="maintenancetab" />,
   UsageTab: () => <div data-testid="usagetab" />,
   SafetyTab: () => <div data-testid="safetytab" />,
   MaintenanceDialog: (props: any) => props.open ? <div data-testid="maintenancedialog" /> : null,

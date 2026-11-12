@@ -41,11 +41,11 @@ vi.mock('@/lib/api/transport', () => ({
 }));
 
 vi.mock('@/pages/support/transport/TransportTabContent', () => ({
-  TransportTabContent: (props: any) => <div data-testid="TransportTabContent" />,
+  TransportTabContent: () => <div data-testid="TransportTabContent" />,
 }));
 
 vi.mock('@/pages/support/transport/ScheduleTripDialog', () => ({
-  ScheduleTripDialog: (props: any) => <div data-testid="ScheduleTripDialog" />,
+  ScheduleTripDialog: () => <div data-testid="ScheduleTripDialog" />,
 }));
 
 vi.mock('@/components/ui/card', () => ({

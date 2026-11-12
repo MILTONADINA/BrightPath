@@ -33,11 +33,11 @@ vi.mock('@/hooks/useStores', () => ({
 }));
 
 vi.mock('@/pages/support/stores/StoresTabContent', () => ({
-  StoresTabContent: (props: any) => <div data-testid="StoresTabContent" />,
+  StoresTabContent: () => <div data-testid="StoresTabContent" />,
 }));
 
 vi.mock('@/pages/support/stores/StockAdjustmentDialog', () => ({
-  StockAdjustmentDialog: (props: any) => <div data-testid="StockAdjustmentDialog" />,
+  StockAdjustmentDialog: () => <div data-testid="StockAdjustmentDialog" />,
 }));
 
 vi.mock('@/pages/support/stores/StoresReportsPanel', () => ({

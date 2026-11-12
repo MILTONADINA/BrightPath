@@ -41,7 +41,7 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 
 vi.mock('@/pages/university/department-chair/CourseOverviewTab', () => ({
-  CourseOverviewTab: (props: any) => <div data-testid="courseoverviewtab" />
+  CourseOverviewTab: () => <div data-testid="courseoverviewtab" />
 }));
 
 // Capture the onAssign callback wired into the Staff Allocation tab so we can

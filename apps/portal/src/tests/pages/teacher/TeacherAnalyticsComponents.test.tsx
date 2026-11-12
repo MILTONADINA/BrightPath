@@ -17,7 +17,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/progress', () => ({
-  Progress: (props: any) => <div data-testid="progress" />
+  Progress: () => <div data-testid="progress" />
 }));
 
 import {

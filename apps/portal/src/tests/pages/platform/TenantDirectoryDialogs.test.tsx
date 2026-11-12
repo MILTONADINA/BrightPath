@@ -39,7 +39,7 @@ vi.mock('@/components/platform/ImpersonateUserDialog', () => ({
 }));
 
 vi.mock('@/components/platform/TenantSubscriptionManager', () => ({
-  TenantSubscriptionManager: (props: any) => <div data-testid="TenantSubscriptionManager">TenantSubscriptionManager</div>,
+  TenantSubscriptionManager: () => <div data-testid="TenantSubscriptionManager">TenantSubscriptionManager</div>,
 }));
 
 vi.mock('@/lib/api/platform', () => ({

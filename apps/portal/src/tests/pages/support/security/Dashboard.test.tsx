@@ -31,7 +31,7 @@ vi.mock('@/hooks/useSecurity', () => ({
 }));
 
 vi.mock('@/pages/support/security/VisitorCheckInDialog', () => ({
-  VisitorCheckInDialog: (props: any) => <div data-testid="VisitorCheckInDialog" />,
+  VisitorCheckInDialog: () => <div data-testid="VisitorCheckInDialog" />,
 }));
 
 vi.mock('@/components/ui/card', () => ({

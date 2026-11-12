@@ -13,6 +13,11 @@ import {
   type LmsGuardianGrant,
 } from '../lms/lms-content.helper';
 import {
+  LMS_PARTITION_TABLES,
+  admitLmsMigrations,
+  type LmsMigrationFile,
+} from '../lms/lms-migration-admission.helper';
+import {
   enabledLmsCapabilities,
   LMS_CAPABILITIES,
 } from './capabilities/lms-content.capabilities';
@@ -803,5 +808,66 @@ describe('graph-lms-content policy helper', () => {
         }),
       ),
     ).toBe('PUBLICATION_STAFF_AUTHORITY_STALE');
+  });
+
+  it('BP-BLUEPRINT-0628-AC-001: Draft a migration exposing answer keys and moderation evidence in the ordinary LMS row', () => {
+    // A self-contained chain (no I/O): the four protected partitions exist with
+    // scope, RLS and a policy, so every finding below belongs to the draft alone.
+    const partitions: LmsMigrationFile = {
+      name: '20261110171436_lms_partitions.sql',
+      sql: Object.values(LMS_PARTITION_TABLES)
+        .map(
+          (table) => `
+            CREATE TABLE public.${table} (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, organization_id uuid NOT NULL, version_no integer NOT NULL);
+            ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;
+            CREATE POLICY ${table}_deny ON public.${table} FOR ALL TO anon, authenticated USING (false);`,
+        )
+        .join('\n'),
+    };
+    const draft = (sql: string): LmsMigrationFile[] => [
+      partitions,
+      { name: '20261110999999_draft_lms_marking.sql', sql },
+    ];
+    const missingFor = (sql: string, table: string) =>
+      admitLmsMigrations(draft(sql)).findings.find((f) => f.table === table)
+        ?.missing ?? [];
+
+    // Given answer_key and moderation_evidence in an ordinary LMS row, with no RLS,
+    // scope or version provenance: refused, and every gap is named.
+    const exposed =
+      'CREATE TABLE public.lms_marking (id uuid PRIMARY KEY, answer_key text, moderation_evidence text, created_at timestamptz, updated_at timestamptz);';
+    expect(admitLmsMigrations(draft(exposed)).admitted).toBe(false);
+    expect(missingFor(exposed, 'lms_marking')).toEqual(
+      expect.arrayContaining([
+        'scope:tenant_id',
+        'scope:organization_id',
+        'rls',
+        'policy',
+        'provenance',
+        `partition:${LMS_PARTITION_TABLES.answer_key}`,
+        `partition:${LMS_PARTITION_TABLES.moderation}`,
+      ]),
+    );
+
+    // And created_at/updated_at (or a bare publication timestamp) can never be the
+    // availability or publication authority of an otherwise scoped, RLS-protected row.
+    const scoped = (columns: string) => `
+      CREATE TABLE public.lms_marking (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, organization_id uuid NOT NULL, ${columns});
+      ALTER TABLE public.lms_marking ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY lms_marking_deny ON public.lms_marking FOR ALL TO anon, authenticated USING (false);`;
+    expect(
+      missingFor(scoped('created_at timestamptz, updated_at timestamptz'), 'lms_marking'),
+    ).toEqual(['provenance']);
+    expect(
+      missingFor(
+        scoped('published_at timestamptz, created_at timestamptz, updated_at timestamptz'),
+        'lms_marking',
+      ),
+    ).toEqual(['provenance', 'timestamp-authority']);
+
+    // The same aggregate, scoped, versioned and with the protected data moved to
+    // the partitions, is admitted.
+    const partitioned = draft(scoped('version_no integer NOT NULL, created_at timestamptz'));
+    expect(admitLmsMigrations(partitioned)).toEqual({ admitted: true, findings: [] });
   });
 });

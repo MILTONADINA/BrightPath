@@ -8878,9 +8878,11 @@ model lms_content_policies {
   description_max_chars      Int
   review_separation_required Boolean
   signed_by                  String   @db.Uuid
+  intent_id                  String   @db.Uuid
   created_at                 DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, version_no], map: "lms_content_policies_version_key")
+  @@unique([tenant_id, intent_id], map: "lms_content_policies_intent_key")
   @@schema("public")
 }
 

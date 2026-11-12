@@ -5,6 +5,18 @@ import { PlatformBulkService } from '../platform/platform-bulk.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { QueueService } from './queue.service';
 import type { NotificationPushService } from '../notifications/notification-push.service';
+import type { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
+import type { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+
+// Collaborators outside FR-001's scope: authority stamping (feature 36 FR-003,
+// covered by queued-intent-authority.FR-003.spec) passes the payload through,
+// and the privacy stop boundary (FR-008/FR-017) admits the recipient.
+const passThroughStamp = {
+  stampPayload: async (payload: unknown) => payload,
+} as unknown as QueuedIntentAuthorityGate;
+const admitAll = {
+  check: async () => ({ run: true }),
+} as unknown as DependentProcessingGate;
 
 /**
  * A transactional fake: writes made on the tx client are buffered and only
@@ -98,7 +110,10 @@ describe('FR-001 transactional outbox', () => {
 
   it('FR-001 the queue facade routes through the caller transaction when given one', async () => {
     const standalone = jest.fn();
-    const svc = new PgQueueService({ job_queue: { create: standalone } } as unknown as PrismaService);
+    const svc = new PgQueueService(
+      { job_queue: { create: standalone } } as unknown as PrismaService,
+      passThroughStamp,
+    );
     const t = tx();
     await expect(
       svc.processImport(
@@ -129,6 +144,7 @@ describe('FR-001 transactional outbox', () => {
       prisma as unknown as PrismaService,
       queue,
       { sendPushNotification: jest.fn() } as unknown as NotificationPushService,
+      admitAll,
     );
     await expect(
       svc.sendNotification(
@@ -149,11 +165,15 @@ describe('FR-001 transactional outbox', () => {
       profiles: { findFirst: jest.fn().mockResolvedValue({ email: 'a@b.c', phone: null }) },
       notifications: { update: jest.fn() },
     };
-    const queue = new PgQueueService({ job_queue: { create: jest.fn() } } as unknown as PrismaService);
+    const queue = new PgQueueService(
+      { job_queue: { create: jest.fn() } } as unknown as PrismaService,
+      passThroughStamp,
+    );
     const svc = new NotificationDeliveryService(
       prisma as unknown as PrismaService,
       queue as unknown as QueueService,
       { sendPushNotification: jest.fn() } as unknown as NotificationPushService,
+      admitAll,
     );
     await svc.sendNotification(
       { userId: 'u1', tenantId: 't1', title: 'T', message: 'M', type: 'info', channels: ['email'] } as never,

@@ -15,6 +15,10 @@ describe('ProvisioningCleanupService', () => {
   const resolveAudit = jest.fn();
   const updateUserById = jest.fn();
   const deleteUser = jest.fn();
+  // Feature 36 FR-003: removing the role rows bumps the principal's authority
+  // generation (raw upsert) and audits it inside the same transaction.
+  const bumpGeneration = jest.fn();
+  const auditCreate = jest.fn();
 
   const tx = {
     students: { deleteMany: studentDelete },
@@ -24,6 +28,8 @@ describe('ProvisioningCleanupService', () => {
     user_roles: { deleteMany: roleDelete },
     profiles: { deleteMany: profileDelete },
     security_audit_events: { updateMany: resolveAudit },
+    $queryRaw: bumpGeneration,
+    audit_logs: { create: auditCreate },
   };
   const transaction = jest.fn(
     async (work: (client: typeof tx) => Promise<void>) => work(tx),
@@ -66,6 +72,8 @@ describe('ProvisioningCleanupService', () => {
     roleDelete.mockResolvedValue({ count: 1 });
     profileDelete.mockResolvedValue({ count: 1 });
     resolveAudit.mockResolvedValue({ count: 1 });
+    bumpGeneration.mockResolvedValue([{ generation: BigInt(2) }]);
+    auditCreate.mockResolvedValue({});
     service = new ProvisioningCleanupService(
       prisma as unknown as PrismaService,
       supabase as unknown as SupabaseService,
@@ -102,6 +110,21 @@ describe('ProvisioningCleanupService', () => {
     expect(roleDelete).toHaveBeenCalledWith({
       where: { user_id: 'user-one', tenant_id: 'tenant-one' },
     });
+    // The role removal is an authority sink: the generation bump and its
+    // audit row commit with it (feature 36 FR-003).
+    expect(bumpGeneration).toHaveBeenCalledTimes(1);
+    expect(roleDelete.mock.invocationCallOrder[0]).toBeLessThan(
+      bumpGeneration.mock.invocationCallOrder[0],
+    );
+    expect(auditCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-one',
+          action: 'AUTHORITY_GENERATION_BUMP',
+          resource_id: 'user-one',
+        }),
+      }),
+    );
     expect(profileDelete).toHaveBeenCalledWith({
       where: { id: 'user-one', tenant_id: 'tenant-one' },
     });

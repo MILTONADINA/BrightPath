@@ -28,7 +28,9 @@ describe('JobResultService', () => {
       ]),
     },
     staff: { findFirst: jest.fn() },
-    classes: { findFirst: jest.fn() },
+    // FR-011: the job's class resolves to its school inside the tenant; the
+    // caller's tenant-wide capability row covers it.
+    classes: { findFirst: jest.fn().mockResolvedValue({ organization_id: null }) },
     timetable_entries: { findFirst: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
     subject_assignments: { findFirst: jest.fn() },
@@ -61,6 +63,7 @@ describe('JobResultService', () => {
       status: 'completed',
       payload: { classId: 'class-r101', result: manifest },
       last_error: null,
+      organization_id: null, // job row carries its school (FR-011)
     });
 
     await expect(getAsAdmin('job-r101')).resolves.toEqual({
@@ -89,6 +92,7 @@ describe('JobResultService', () => {
         status,
         payload: { classId: 'class-r101' },
         last_error: null,
+        organization_id: null, // job row carries its school (FR-011)
       });
 
       await expect(getAsAdmin('job-r101')).resolves.toEqual({
@@ -96,6 +100,7 @@ describe('JobResultService', () => {
         status,
         result: null,
         error: null,
+        error_code: null,
       });
     },
   );
@@ -106,6 +111,7 @@ describe('JobResultService', () => {
       status: 'failed',
       payload: { classId: 'class-r101' },
       last_error: 'signer unavailable R101',
+      organization_id: null, // job row carries its school (FR-011)
     });
 
     await expect(getAsAdmin('job-r101')).resolves.toEqual({
@@ -113,6 +119,8 @@ describe('JobResultService', () => {
       status: 'failed',
       result: null,
       error: PUBLIC_QUEUE_FAILURE_MESSAGE,
+      // FR-011: only the registered error code accompanies the public message.
+      error_code: 'JOB.EXECUTION.FAILED',
     });
     expect(JSON.stringify(await getAsAdmin('job-r101'))).not.toContain(
       'signer unavailable R101',
@@ -128,6 +136,7 @@ describe('JobResultService', () => {
         result: { count: 0, urls: [], files: [] },
       },
       last_error: null,
+      organization_id: null, // job row carries its school (FR-011)
     });
 
     await expect(getAsAdmin('job-empty')).resolves.toMatchObject({
@@ -142,6 +151,7 @@ describe('JobResultService', () => {
       status: 'completed',
       payload: { classId: 'class-r101' },
       last_error: null,
+      organization_id: null, // job row carries its school (FR-011)
     });
 
     await expect(getAsAdmin('job-broken')).rejects.toBeInstanceOf(
@@ -178,6 +188,7 @@ describe('JobResultService', () => {
       status: 'completed',
       payload: { classId: 'class-r101', result: manifest },
       last_error: null,
+      organization_id: null, // job row carries its school (FR-011)
     });
     prisma.staff.findFirst.mockResolvedValue({ id: 'staff-unassigned' });
     prisma.classes.findFirst.mockResolvedValue({ class_teacher_id: null });
@@ -197,6 +208,7 @@ describe('JobResultService', () => {
       status: 'completed',
       payload: { classId: 'class-r101', result: manifest },
       last_error: null,
+      organization_id: null, // job row carries its school (FR-011)
     });
     prisma.staff.findFirst.mockResolvedValue({ id: 'staff-subject' });
     prisma.classes.findFirst.mockResolvedValue({ class_teacher_id: null });

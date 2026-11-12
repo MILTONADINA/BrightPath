@@ -114,6 +114,7 @@ export const MFASettingsPage = lazyWithRetry(() => import("@/pages/security/MFAS
 
 // Activities
 export const ActivitiesDashboard = lazyWithRetry(() => import("@/pages/activities/ActivitiesDashboard"), "ActivitiesDashboard");
+export const MediaPublicationReviewPage = lazyWithRetry(() => import("@/pages/activities/MediaPublicationReviewPage"), "MediaPublicationReviewPage");
 export const UsageTrackingPage = lazyWithRetry(() => import("@/pages/analytics/UsageTrackingPage"), "UsageTrackingPage");
 export const ActivityFeed = lazyWithRetry(() => import("@/pages/admin/ActivityFeed"), "ActivityFeed");
 

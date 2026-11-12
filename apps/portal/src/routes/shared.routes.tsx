@@ -34,7 +34,7 @@ import {
   SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
   PrivacySettingsPage,
   SessionManagementDashboard, ImpersonationAuditDashboard, MFASettingsPage, Profile, SubscriptionRequired,
-  ActivitiesDashboard, UsageTrackingPage, ActivityFeed,
+  ActivitiesDashboard, MediaPublicationReviewPage, UsageTrackingPage, ActivityFeed,
   CalendarEventsManager,
   TransportDashboard, TransportFleet, TransportRouteManagement,
   MedicalRecordsPage, ClinicVisitsPage,
@@ -271,6 +271,7 @@ export const sharedRoutes: RouteObject[] = [
   universalRoute("/subscription-required", SubscriptionRequired),
   // Activities
   rbacRoute("/activities/dashboard", ActivitiesDashboard),
+  rbacRoute("/activities/media-publications/review/:mediaObjectId", MediaPublicationReviewPage),
 
   // Analytics
   rbacRoute("/analytics/activity-feed", ActivityFeed),

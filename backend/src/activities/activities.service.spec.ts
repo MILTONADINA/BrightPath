@@ -5,6 +5,27 @@ import { ActivitiesParticipationService } from './activities-participation.servi
 import { ActivitiesSessionsService } from './activities-sessions.service';
 import { ActivitiesSportsService } from './activities-sports.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotFoundException } from '@nestjs/common';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  ACTIVITY_ID,
+  ACTOR,
+  ENROL_INTENT,
+  LEARNER_ID,
+  OTHER_LEAF,
+  OTHER_TENANT,
+  PERIOD_ID,
+  SCOPE,
+} from './testing/activities-behaviour.fixtures';
+import {
+  FOREIGN_AUTHORITY_MODELS,
+  JUDGMENT_KEY,
+  buildActivityServices,
+  domainCodeOf,
+  programmableFacts,
+  seededStore,
+  type ProgrammableFacts,
+} from './testing/activities-us-acceptance.fixtures';
 
 /**
  * PENDING-MIGRATION-COVERAGE: activity_session_attendance @ 20260817020000_w008_activity_session_attendance.sql
@@ -2044,5 +2065,139 @@ describe('ActivitiesService', () => {
         mockPrismaService.extra_curricular_activities.deleteMany,
       ).toHaveBeenCalledWith({ where: { id: 'a1', tenant_id: 't1' } });
     });
+  });
+});
+
+/**
+ * BPA-ACTIVITIES D3 anchor (features/feature-03-activities.md, Test Coverage
+ * Map). Drives the real FR-002 participation primitive
+ * (ActivitiesRecordsService.enrolLearner) over the in-memory store: each
+ * missing fact refuses with its typed code, writes no participation and leaves
+ * one refusal audit fact; only all three current facts record a participation
+ * that cites the consent and custody it was checked against.
+ */
+describe('BPA-ACTIVITIES D3', () => {
+  const enrol = {
+    learner_id: LEARNER_ID,
+    period_id: PERIOD_ID,
+    intent_id: ENROL_INTENT,
+  };
+
+  const refusals: Array<
+    [string, (facts: ProgrammableFacts) => void, ErrorCode]
+  > = [
+    [
+      'missing consent',
+      (f) => f.setConsent(LEARNER_ID, 'activity_participation', 'MISSING'),
+      ErrorCode.ACTIVITY_CONSENT_MISSING,
+    ],
+    [
+      'revoked consent',
+      (f) => f.setConsent(LEARNER_ID, 'activity_participation', 'REVOKED'),
+      ErrorCode.ACTIVITY_CONSENT_MISSING,
+    ],
+    [
+      'unresolved custody',
+      (f) => f.setCustody(LEARNER_ID, 'UNRESOLVED'),
+      ErrorCode.ACTIVITY_CUSTODY_UNRESOLVED,
+    ],
+    [
+      'ineligible learner',
+      (f) => f.setEligible(LEARNER_ID, false),
+      ErrorCode.ACTIVITY_NOT_ELIGIBLE,
+    ],
+    [
+      'missing consent with unresolved custody (consent reported first)',
+      (f) => {
+        f.setConsent(LEARNER_ID, 'activity_participation', 'MISSING');
+        f.setCustody(LEARNER_ID, 'UNRESOLVED');
+        f.setEligible(LEARNER_ID, false);
+      },
+      ErrorCode.ACTIVITY_CONSENT_MISSING,
+    ],
+  ];
+
+  it('BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation', async () => {
+    for (const [label, arrange, code] of refusals) {
+      const store = seededStore();
+      const facts = programmableFacts();
+      const services = await buildActivityServices(store, facts);
+      arrange(facts);
+
+      const refused = await domainCodeOf(
+        services.records.enrolLearner(SCOPE, ACTOR, ACTIVITY_ID, enrol),
+      );
+
+      expect([label, refused]).toEqual([label, code]);
+      expect(store.rows('activity_participation_records')).toEqual([]);
+      expect(store.writtenModels()).toEqual(['audit_logs']);
+      expect(store.rows('audit_logs')).toEqual([
+        expect.objectContaining({
+          action: 'activity.participation.refused',
+          status: 'refused',
+          tenant_id: SCOPE.tenantId,
+          school_id: SCOPE.organizationId,
+          changes: expect.objectContaining({ code }),
+        }),
+      ]);
+      // Every fact was read fresh for this learner in this leaf.
+      expect(facts.port.readConsent).toHaveBeenCalledWith(
+        SCOPE,
+        LEARNER_ID,
+        'activity_participation',
+      );
+      expect(facts.port.readCustody).toHaveBeenCalledWith(SCOPE, LEARNER_ID);
+      expect(facts.port.learnerEligibleInLeaf).toHaveBeenCalledWith(
+        SCOPE,
+        LEARNER_ID,
+      );
+    }
+
+    // All three facts current: one participation that cites its evidence.
+    const store = seededStore();
+    const facts = programmableFacts();
+    const services = await buildActivityServices(store, facts);
+    const row = (await services.records.enrolLearner(
+      SCOPE,
+      ACTOR,
+      ACTIVITY_ID,
+      enrol,
+    )) as { id: string };
+    expect(store.rows('activity_participation_records')).toEqual([
+      expect.objectContaining({
+        id: row.id,
+        status: 'enrolled',
+        tenant_id: SCOPE.tenantId,
+        organization_id: SCOPE.organizationId,
+        learner_id: LEARNER_ID,
+        consent_ref: expect.stringContaining('activity_participation'),
+        custody_ref: 'custody-ref-1',
+        consent_checked_at: expect.any(Date),
+        custody_checked_at: expect.any(Date),
+        eligibility_checked_at: expect.any(Date),
+        intent_id: ENROL_INTENT,
+        created_by: ACTOR,
+      }),
+    ]);
+    const [stored] = store.rows('activity_participation_records');
+    expect(Object.keys(stored).filter((k) => JUDGMENT_KEY.test(k))).toEqual([]);
+    expect(store.writtenModels()).toEqual([
+      'activity_participation_records',
+      'audit_logs',
+    ]);
+    for (const model of FOREIGN_AUTHORITY_MODELS) {
+      expect(store.accessed.has(model)).toBe(false);
+    }
+
+    // Another tenant or a sibling leaf cannot enrol into this activity.
+    for (const scope of [OTHER_TENANT, OTHER_LEAF]) {
+      await expect(
+        services.records.enrolLearner(scope, ACTOR, ACTIVITY_ID, {
+          ...enrol,
+          intent_id: `intent-enrol-${scope.organizationId}`,
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    }
+    expect(store.rows('activity_participation_records')).toHaveLength(1);
   });
 });

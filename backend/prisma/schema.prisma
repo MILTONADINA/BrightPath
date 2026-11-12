@@ -315,6 +315,7 @@ model activity_assessments {
 model activity_participation {
   id                          String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String                      @db.Uuid
+  organization_id             String?                     @db.Uuid
   activity_id                 String                      @db.Uuid
   student_id                  String                      @db.Uuid
   academic_year_id            String                      @db.Uuid
@@ -335,6 +336,7 @@ model activity_participation {
   @@index([student_id], map: "idx_activity_participation_student")
   @@index([tenant_id], map: "idx_activity_participation_tenant")
   @@index([academic_year_id], map: "idx_activity_participation_year")
+  @@index([tenant_id, organization_id, activity_id], map: "idx_activity_participation_scope")
   @@schema("public")
 }
 
@@ -344,6 +346,7 @@ model activity_participation {
 model activity_sessions {
   id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String                        @db.Uuid
+  organization_id             String?                       @db.Uuid
   activity_id                 String                        @db.Uuid
   session_type                String?                       @db.VarChar(50)
   session_date                DateTime                      @db.Date
@@ -366,6 +369,7 @@ model activity_sessions {
   @@index([activity_id], map: "idx_activity_sessions_activity")
   @@index([session_date(sort: Desc)], map: "idx_activity_sessions_date")
   @@index([tenant_id], map: "idx_activity_sessions_tenant")
+  @@index([tenant_id, organization_id, activity_id], map: "idx_activity_sessions_scope")
   @@schema("public")
 }
 

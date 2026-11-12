@@ -15,6 +15,9 @@ export const ACTIVITY_OPERATION_CAPABILITY: Readonly<
   ACTIVITY_RECOGNITION_WITHDRAW: 'activity.recognition.withdraw',
   ACTIVITY_MEDIA_PUBLISH: 'activity.media.publish',
   ACTIVITY_MEDIA_WITHDRAW: 'activity.media.withdraw',
+  ACTIVITY_EVENT_LIST: 'activity.event.read',
+  ACTIVITY_PARTICIPATION_LIST: 'activity.participation.read',
+  ACTIVITY_RESULT_LIST: 'activity.result.read',
 };
 
 /**

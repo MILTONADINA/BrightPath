@@ -16,6 +16,9 @@ export const ACTIVITY_CAPABILITIES = [
   'activity.recognition.withdraw',
   'activity.media.publish',
   'activity.media.withdraw',
+  'activity.event.read',
+  'activity.participation.read',
+  'activity.result.read',
 ] as const;
 
 export type ActivityCapability = (typeof ACTIVITY_CAPABILITIES)[number];

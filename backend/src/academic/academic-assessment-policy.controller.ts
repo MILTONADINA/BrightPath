@@ -13,21 +13,21 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
-  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  PublishAssessmentPolicyApi,
+  SupersedeAssessmentPolicyApi,
+} from './academic-assessment-throttle.decorator';
 import { AssessmentPolicyVersionsService } from './assessment-policy-versions.service';
 import {
   ACADEMIC_DEFINE_ROLES,
@@ -46,7 +46,8 @@ const READ_ROLES = [...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES];
 
 /**
  * BP-ASSESSMENT-POLICY-001 routes (US-02.1, FR-001), relative to /api/v1. Publishing and
- * superseding are the policy capability only; reads are open to staff of the school.
+ * superseding are the policy capability only and share one per-actor rate-limit bucket
+ * (academic-assessment-throttle.decorator.ts); reads are open to staff of the school.
  */
 @ApiTags('Academic Structure')
 @ApiBearerAuth('supabase-jwt')
@@ -61,19 +62,7 @@ export class AcademicAssessmentPolicyController {
 
   @Post('assessment-policies')
   @Roles(...ACADEMIC_POLICY_ROLES)
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({
-    summary:
-      'Publish the first grading policy version of a school (BP-ASSESSMENT-POLICY-001)',
-  })
-  @ApiUnprocessableEntityResponse({
-    description:
-      'WEIGHTS_OVERLAP, WEIGHTS_INCOMPLETE, ROUNDING_POLICY_UNKNOWN, DATE_INVALID',
-  })
-  @ApiCreatedResponse({ type: AssessmentPolicyVersionDto })
-  @ApiConflictResponse({
-    description: 'STALE_BASE_VERSION: a current version exists; supersede it',
-  })
+  @PublishAssessmentPolicyApi()
   publish(
     @Request() req: AcademicRequest,
     @Body() dto: PublishAssessmentPolicyDto,
@@ -90,13 +79,7 @@ export class AcademicAssessmentPolicyController {
 
   @Post('assessment-policies/:id/supersede')
   @Roles(...ACADEMIC_POLICY_ROLES)
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({
-    summary:
-      'Supersede the current policy version; prior grades keep their version',
-  })
-  @ApiCreatedResponse({ type: AssessmentPolicyVersionDto })
-  @ApiConflictResponse({ description: 'STALE_BASE_VERSION (nothing written)' })
+  @SupersedeAssessmentPolicyApi()
   supersede(
     @Request() req: AcademicRequest,
     @Param('id', ParseUUIDPipe) id: string,

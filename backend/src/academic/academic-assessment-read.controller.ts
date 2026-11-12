@@ -22,6 +22,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { PreviewAssessmentApi } from './academic-assessment-throttle.decorator';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
 import { assessmentReadActor } from './assessment-read-actor.helper';
 import {
@@ -31,7 +32,6 @@ import {
 } from './academic-structure.helper';
 import {
   AssessmentListQueryDto,
-  AssessmentPreviewDto,
   AssessmentVersionListQueryDto,
   PreviewAssessmentDto,
 } from './dto/academic-structure.dto';
@@ -100,11 +100,7 @@ export class AcademicAssessmentReadController {
   @Post('assessments/:id/preview')
   @HttpCode(200)
   @Roles(...ACADEMIC_DEFINE_ROLES)
-  @ApiOperation({
-    summary:
-      'Preview a contribution from exact source values; nothing is stored (preview: true)',
-  })
-  @ApiOkResponse({ type: AssessmentPreviewDto })
+  @PreviewAssessmentApi()
   preview(
     @Request() req: AcademicRequest,
     @Param('id', ParseUUIDPipe) id: string,

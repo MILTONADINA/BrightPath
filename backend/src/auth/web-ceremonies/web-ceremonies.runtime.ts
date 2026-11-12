@@ -4,6 +4,7 @@ import type { BffHttpPolicy } from '../bff-http-policy.helper';
 import { BffSessionCrypto } from '../bff-session-crypto.helper';
 import { BffSessionStore } from '../bff-session.store';
 import type { BffWebSessionRuntime } from '../bff-web-session.runtime';
+import { PurposeElevationVerifier } from '../web-credentials/purpose-elevation.helper';
 import { SessionElevationStore } from '../web-credentials/session-elevation.store';
 import { CeremonyBudgetStore } from './ceremony-budget.store';
 import { webCeremoniesRegistered } from './ceremony-config.helper';
@@ -31,6 +32,8 @@ export interface WebCeremoniesRuntime {
   readonly recovery: RecoveryCeremony;
   readonly mfa: MfaCeremony;
   readonly elevation: ElevationProofCeremony;
+  /** FR-009: live purpose-bound elevation check for the elevation guards. */
+  readonly purposeElevation: PurposeElevationVerifier;
   readonly providerFlow: ProviderCeremonyFlow;
   readonly gate: SessionCreationGate;
   readonly signals: CeremonySignalSink;
@@ -78,6 +81,7 @@ export function createWebCeremoniesRuntime(
     }),
     mfa: new MfaCeremony({ bindings, budget, provider, elevations, sessions, signals }),
     elevation: new ElevationProofCeremony({ bindings, budget, provider, elevations, signals }),
+    purposeElevation: new PurposeElevationVerifier({ bindings, elevations }),
     providerFlow: new ProviderCeremonyFlow({
       attempts: new ProviderAttemptStore(prisma),
       signals,

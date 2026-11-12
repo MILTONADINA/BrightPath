@@ -1,0 +1,57 @@
+import type { ElevationPurpose } from './session-elevation.policy';
+
+/**
+ * Feature 42 FR-009 / US-42.4: route-to-purpose map for purpose-bound
+ * elevation, keyed by controller class name and handler name (the values Nest
+ * exposes as `context.getClass().name` / `context.getHandler().name`). Class
+ * names are used instead of class references so the map can be imported by
+ * the guards that those controllers themselves import (no import cycle).
+ *
+ * On the BFF_SESSION credential channel every mapped route needs a live,
+ * unexpired `session_elevations` grant for exactly this purpose, bound to the
+ * exact session, generation, principal, tenant and current factor. A route
+ * guarded by RecentReauthGuard but absent from this map is DENIED on the BFF
+ * channel (deny by default): adding a step-up route means adding it here.
+ *
+ * OPEN QUESTION (FR-009, s42): the spec names the TENANT_LIFECYCLE purpose but
+ * not the exact operations. create, delete and PATCH (which carries the
+ * status change) of a tenant are mapped; whether a non-status PATCH field
+ * should need elevation is undecided, so the whole PATCH is gated (stricter).
+ */
+export const ELEVATION_PURPOSE_ROUTES: Readonly<
+  Record<string, Readonly<Record<string, ElevationPurpose>>>
+> = Object.freeze({
+  UserRolesController: Object.freeze({
+    assignRole: 'ROLE_GRANT',
+    updateAccount: 'ROLE_GRANT',
+    setRoles: 'ROLE_GRANT',
+  }),
+  RolesContextsController: Object.freeze({
+    createRoleContext: 'ROLE_GRANT',
+    updateRoleContext: 'ROLE_GRANT',
+    deleteRoleContext: 'ROLE_GRANT',
+  }),
+  // Deprovisioning removes every grant of the account: a role-grant change.
+  UsersDeprovisionController: Object.freeze({
+    remove: 'ROLE_GRANT',
+  }),
+  PlatformTenantsController: Object.freeze({
+    createTenant: 'TENANT_LIFECYCLE',
+    updateTenant: 'TENANT_LIFECYCLE',
+    deleteTenant: 'TENANT_LIFECYCLE',
+  }),
+});
+
+/** The purpose a route needs, or null when the route is not mapped. */
+export function elevationPurposeFor(
+  controllerName: string | undefined,
+  handlerName: string | undefined,
+): ElevationPurpose | null {
+  if (!controllerName || !handlerName) return null;
+  if (!Object.prototype.hasOwnProperty.call(ELEVATION_PURPOSE_ROUTES, controllerName))
+    return null;
+  const handlers = ELEVATION_PURPOSE_ROUTES[controllerName];
+  return Object.prototype.hasOwnProperty.call(handlers, handlerName)
+    ? handlers[handlerName]
+    : null;
+}

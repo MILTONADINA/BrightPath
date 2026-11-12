@@ -95,6 +95,7 @@ import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { BffIntakeGate } from './auth/bff-intake.gate';
 import { CredentialChannelGuard } from './auth/web-credentials/credential-channel.guard';
+import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.guard';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { EventsModule } from './events/events.module';
@@ -276,6 +277,8 @@ import { ImportModule } from './import/import.module';
     // password, MFA, route guards and every handler. Unconditional: with BFF
     // off no request carries BFF_SESSION, so an enabled op fails closed (503).
     { provide: APP_GUARD, useClass: CredentialChannelGuard },
+    // Feature 42 FR-009: purpose-bound elevation on mapped routes (BFF channel).
+    { provide: APP_GUARD, useClass: PurposeElevationGuard },
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).

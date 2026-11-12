@@ -1,0 +1,50 @@
+import {
+  Inject,
+  Injectable,
+  Optional,
+  type CanActivate,
+  type ExecutionContext,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.runtime';
+import { deriveCredentialChannel } from './credential-channel';
+import { elevationPurposeFor } from './elevation-purpose-routes';
+import {
+  requirePurposeElevation,
+  type PurposeElevationRuntime,
+} from './purpose-elevation.helper';
+
+/**
+ * Feature 42 FR-009 / US-42.4 global elevation stage.
+ *
+ * Registered as an APP_GUARD right after CredentialChannelGuard, so it runs
+ * after the BFF intake (the only authenticator that has run at that point)
+ * and before every route guard and handler. For a route named in
+ * ELEVATION_PURPOSE_ROUTES and a request on the BFF_SESSION channel, a live
+ * elevation for that exact purpose, session, principal and tenant is required
+ * (403 AUTH.ELEVATION.REQUIRED). This is how tenant-lifecycle routes are
+ * protected without growing their controller.
+ *
+ * Other channels are untouched here: a native Bearer principal is only
+ * established later by the route's SupabaseGuard, and its existing behaviour
+ * (RecentReauthGuard proof on role-grant routes) is unchanged. Unmapped
+ * routes are left to RecentReauthGuard, which denies them on the BFF channel.
+ */
+@Injectable()
+export class PurposeElevationGuard implements CanActivate {
+  constructor(
+    @Optional()
+    @Inject(WEB_CEREMONIES_RUNTIME)
+    private readonly runtime: PurposeElevationRuntime | null = null,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (context.getType() !== 'http') return true;
+    const purpose = elevationPurposeFor(context.getClass()?.name, context.getHandler()?.name);
+    if (purpose === null) return true;
+    const request = context.switchToHttp().getRequest<Request>();
+    if (deriveCredentialChannel(request) !== 'BFF_SESSION') return true;
+    await requirePurposeElevation(this.runtime ?? null, request, purpose);
+    return true;
+  }
+}

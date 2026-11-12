@@ -9073,3 +9073,207 @@ model evidence_holds {
   @@index([tenant_id, target_type, target_id], map: "evidence_holds_target_idx")
   @@schema("public")
 }
+
+// Feature 15 FR-007/FR-009/FR-011/FR-012 file objects
+model file_objects {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String               @db.Uuid
+  organization_id    String               @db.Uuid
+  state              String               @default("RESERVED")
+  server_path        String               @unique(map: "file_objects_server_path_key")
+  purpose            String
+  bytes              BigInt
+  checksum           String
+  content_type       String
+  policy_version     String?
+  legal_hold         Boolean              @default(false)
+  created_by         String               @db.Uuid
+  created_at         DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime             @default(now()) @db.Timestamptz(6)
+  file_reservations  file_reservations[]
+  file_scan_evidence file_scan_evidence[]
+
+  @@unique([id, tenant_id, organization_id], map: "file_objects_scope_key")
+  @@index([tenant_id, state], map: "idx_file_objects_tenant_state")
+  @@schema("public")
+}
+
+model file_reservations {
+  ref                 String       @id
+  object_id           String       @db.Uuid
+  tenant_id           String       @db.Uuid
+  organization_id     String       @db.Uuid
+  caller              String       @db.Uuid
+  expires_at          DateTime     @db.Timestamptz(6)
+  acknowledged_offset BigInt       @default(0)
+  intent_id           String       @db.Uuid
+  created_at          DateTime     @default(now()) @db.Timestamptz(6)
+  file_objects        file_objects @relation(fields: [object_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], map: "file_reservations_object_fk", onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, caller, intent_id], map: "file_reservations_intent_key")
+  @@index([tenant_id, expires_at], map: "idx_file_reservations_tenant_expiry")
+  @@index([object_id], map: "idx_file_reservations_object")
+  @@schema("public")
+}
+
+model file_scan_evidence {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  object_id       String       @db.Uuid
+  tenant_id       String       @db.Uuid
+  organization_id String       @db.Uuid
+  policy_version  String
+  outcome         String
+  evidence_ref    String
+  created_at      DateTime     @default(now()) @db.Timestamptz(6)
+  file_objects    file_objects @relation(fields: [object_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], map: "file_scan_evidence_object_fk", onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([object_id, evidence_ref], map: "file_scan_evidence_ref_key")
+  @@index([object_id, policy_version, created_at], map: "idx_file_scan_evidence_object_policy")
+  @@schema("public")
+}
+
+// Feature 15 FR-001/FR-013/FR-014/FR-015 release activation and versions
+/// CONTROL-PLANE closed class: no tenant_id; scope = server-validated profile_id.
+model release_activations {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_id        String
+  manifest_digest   String
+  manifest_sequence BigInt
+  state             String
+  receipt_id        String   @db.Uuid
+  row_version       Int      @default(1)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([profile_id, manifest_digest], map: "release_activations_profile_manifest_key")
+  @@index([profile_id, manifest_sequence(sort: Desc)], map: "release_activations_profile_sequence_idx")
+  @@schema("public")
+}
+
+/// CONTROL-PLANE closed class, append-only (trigger). outcome COMMITTED | REJECTED.
+model release_receipts {
+  receipt_id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_id        String
+  manifest_digest   String
+  manifest_sequence BigInt?
+  from_state        String
+  to_state          String
+  outcome           String
+  failure_code      String?
+  signers           String[] @default([])
+  receipt_ref       String
+  intent_id         String   @db.Uuid
+  actor_id          String   @db.Uuid
+  committed_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([profile_id, committed_at(sort: Desc)], map: "release_receipts_profile_committed_idx")
+  @@schema("public")
+}
+
+/// Append-only announcement versions (tenant + school scoped).
+model announcement_versions {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String    @db.Uuid
+  organization_id          String    @db.Uuid
+  announcement_id          String    @db.Uuid
+  version_no               Int
+  kind                     String
+  title                    String
+  content                  String
+  content_digest           String
+  audience_ref             String
+  target_class_id          String?   @db.Uuid
+  effective_at             DateTime  @db.Timestamptz(6)
+  expires_at               DateTime? @db.Timestamptz(6)
+  audience_estimate        Int?
+  audience_committed       Int       @default(0)
+  audience_excluded        Int       @default(0)
+  materialization_complete Boolean   @default(false)
+  author_id                String    @db.Uuid
+  intent_id                String    @db.Uuid
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([announcement_id, version_no], map: "announcement_versions_version_key")
+  @@unique([tenant_id, intent_id], map: "announcement_versions_intent_key")
+  @@index([tenant_id, organization_id, announcement_id, version_no(sort: Desc)], map: "announcement_versions_scope_idx")
+  @@schema("public")
+}
+
+/// Append-only message versions: ORIGINAL (v1), EDIT, RETRACTION (content null).
+model message_versions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  message_id        String   @db.Uuid
+  conversation_id   String   @db.Uuid
+  version_no        Int
+  kind              String
+  content           String?
+  content_digest    String
+  attachments       Json     @default("[]")
+  audience_user_ids String[] @db.Uuid
+  editor_id         String   @db.Uuid
+  intent_id         String?  @db.Uuid
+  evidence_held     Boolean  @default(false)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([message_id, version_no], map: "message_versions_version_key")
+  @@unique([tenant_id, message_id, intent_id], map: "message_versions_intent_key")
+  @@index([tenant_id, organization_id, message_id, version_no(sort: Desc)], map: "message_versions_scope_idx")
+  @@schema("public")
+}
+
+/// Safeguarding / legal evidence holds. organization_id NULL = tenant-wide hold.
+/// Shared with g4-files-use (reads target_type 'file_object').
+model evidence_holds {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String?   @db.Uuid
+  target_type     String
+  target_id       String    @db.Uuid
+  purpose         String
+  legal_hold      Boolean   @default(false)
+  expires_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, target_type, target_id], map: "evidence_holds_target_idx")
+  @@schema("public")
+}
+
+// Feature 15 FR-006/FR-008/FR-010 file attachments and cleanup
+model file_attachments {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  object_id       String    @unique(map: "file_attachments_one_link_per_object_key") @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  record_type     String
+  record_id       String    @db.Uuid
+  purpose         String
+  intent_id       String    @db.Uuid
+  created_by      String    @db.Uuid
+  revoked_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([object_id, record_type, record_id, purpose], map: "file_attachments_object_record_purpose_key")
+  @@unique([tenant_id, created_by, intent_id], map: "file_attachments_intent_key")
+  @@index([tenant_id, organization_id, record_type, record_id], map: "idx_file_attachments_tenant_record")
+  @@schema("public")
+}
+
+model file_cleanup_attempts {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  object_id         String    @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  claim_token       String    @db.Uuid
+  outcome           String
+  observed_state    String
+  observed_checksum String
+  lease_expires_at  DateTime  @db.Timestamptz(6)
+  next_eligible_at  DateTime? @db.Timestamptz(6)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  completed_at      DateTime? @db.Timestamptz(6)
+
+  @@index([object_id, outcome, next_eligible_at], map: "idx_file_cleanup_attempts_object")
+  @@schema("public")
+}

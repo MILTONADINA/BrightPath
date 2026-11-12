@@ -567,4 +567,120 @@ CREATE POLICY evidence_holds_deny_direct ON public.evidence_holds
 
 REVOKE ALL ON public.evidence_holds FROM anon, authenticated;
 
+-- ====================================================================
+-- Section: g4-files-use
+-- ====================================================================
+-- BrightPath feature 15 (durable process), group files-use.
+-- Spec: features/feature-15-durable-process.md FR-006 (attach), FR-008
+-- (cleanup), FR-010 (read), Data Model row file_attachments.
+--
+-- Ships DORMANT: OWNER-FILE-001 keeps every file operation absent from
+-- release 1 and the backend profile gate refuses before any read or claim.
+-- Additive only. Applies after 20261112070401_f15_file_objects_reservations.sql
+-- (file_objects and its (id, tenant_id, organization_id) scope key).
+--
+-- * file_attachments       one link from one USABLE object to one business
+--                          record and purpose. Unique per (object, record,
+--                          purpose); one object links to one record (service
+--                          rule, backed by the object-scoped unique below).
+-- * file_cleanup_attempts  durable cleanup claims and outcomes. The partial
+--                          unique index is the claim CAS: at most one live
+--                          CLAIMED row per object, so a duplicate worker loses
+--                          the insert. A purge is recorded only after the
+--                          provider removal is verified.
+CREATE TABLE IF NOT EXISTS public.file_attachments (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  object_id        uuid NOT NULL,
+  tenant_id        uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id  uuid NOT NULL,
+  record_type      text NOT NULL CHECK (record_type ~ '^[a-z][a-z0-9_]{0,63}$'),
+  record_id        uuid NOT NULL,
+  purpose          text NOT NULL CHECK (purpose ~ '^[a-z][a-z0-9_]{0,63}$'),
+  intent_id        uuid NOT NULL,
+  created_by       uuid NOT NULL,
+  revoked_at       timestamptz NULL,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  -- Same-scope composite FK: the link can never cross tenant or school.
+  CONSTRAINT file_attachments_object_fk FOREIGN KEY (object_id, tenant_id, organization_id)
+    REFERENCES public.file_objects (id, tenant_id, organization_id) ON DELETE RESTRICT,
+  CONSTRAINT file_attachments_org_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE CASCADE,
+  CONSTRAINT file_attachments_object_record_purpose_key
+    UNIQUE (object_id, record_type, record_id, purpose),
+  -- One object, one link (active or revoked; a revoked link is not revived).
+  CONSTRAINT file_attachments_one_link_per_object_key UNIQUE (object_id),
+  CONSTRAINT file_attachments_intent_key UNIQUE (tenant_id, created_by, intent_id),
+  CONSTRAINT file_attachments_revoked_after_create
+    CHECK (revoked_at IS NULL OR revoked_at >= created_at)
+);
+
+CREATE INDEX IF NOT EXISTS idx_file_attachments_tenant_record
+  ON public.file_attachments (tenant_id, organization_id, record_type, record_id);
+
+CREATE TABLE IF NOT EXISTS public.file_cleanup_attempts (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  object_id          uuid NOT NULL,
+  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id    uuid NOT NULL,
+  claim_token        uuid NOT NULL,
+  outcome            text NOT NULL CHECK (outcome IN (
+    'CLAIMED', 'PURGED', 'PURGED_ALREADY_ABSENT', 'BLOCKED_REFERENCE',
+    'BLOCKED_HOLD', 'STATE_CHANGED', 'UNSAFE_PATH', 'SHARED_PATH',
+    'PROVIDER_FAILED', 'INDETERMINATE', 'RESTORE_REVIEW'
+  )),
+  observed_state     text NOT NULL CHECK (observed_state IN (
+    'RESERVED', 'QUARANTINED', 'USABLE', 'REJECTED', 'EXPIRED', 'PURGED'
+  )),
+  observed_checksum  text NOT NULL CHECK (observed_checksum ~ '^[0-9a-f]{64}$'),
+  lease_expires_at   timestamptz NOT NULL,
+  next_eligible_at   timestamptz NULL,
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  completed_at       timestamptz NULL,
+  CONSTRAINT file_cleanup_attempts_object_fk FOREIGN KEY (object_id, tenant_id, organization_id)
+    REFERENCES public.file_objects (id, tenant_id, organization_id) ON DELETE RESTRICT,
+  CONSTRAINT file_cleanup_attempts_org_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE CASCADE,
+  CONSTRAINT file_cleanup_attempts_completed_when_closed
+    CHECK ((outcome = 'CLAIMED') = (completed_at IS NULL))
+);
+
+-- The claim CAS: one live claim per object.
+CREATE UNIQUE INDEX IF NOT EXISTS file_cleanup_attempts_one_live_claim
+  ON public.file_cleanup_attempts (object_id)
+  WHERE outcome = 'CLAIMED';
+
+CREATE INDEX IF NOT EXISTS idx_file_cleanup_attempts_object
+  ON public.file_cleanup_attempts (object_id, outcome, next_eligible_at);
+
+CREATE INDEX IF NOT EXISTS idx_file_cleanup_attempts_stale
+  ON public.file_cleanup_attempts (lease_expires_at)
+  WHERE outcome = 'CLAIMED';
+
+CREATE INDEX IF NOT EXISTS idx_file_objects_cleanup_due
+  ON public.file_objects (state, updated_at, id)
+  WHERE state IN ('REJECTED', 'EXPIRED') AND legal_hold = false;
+
+ALTER TABLE public.file_attachments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.file_cleanup_attempts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS file_attachments_deny_direct ON public.file_attachments;
+CREATE POLICY file_attachments_deny_direct ON public.file_attachments
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
+DROP POLICY IF EXISTS file_cleanup_attempts_deny_direct ON public.file_cleanup_attempts;
+CREATE POLICY file_cleanup_attempts_deny_direct ON public.file_cleanup_attempts
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
+REVOKE ALL ON public.file_attachments FROM anon, authenticated;
+REVOKE ALL ON public.file_cleanup_attempts FROM anon, authenticated;
+REVOKE ALL ON public.file_attachments FROM service_role;
+REVOKE ALL ON public.file_cleanup_attempts FROM service_role;
+-- No DELETE: links are revoked, attempts are history.
+GRANT SELECT, INSERT, UPDATE ON public.file_attachments TO service_role;
+GRANT SELECT, INSERT, UPDATE ON public.file_cleanup_attempts TO service_role;
+
 COMMIT;

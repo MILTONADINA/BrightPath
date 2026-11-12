@@ -1,48 +1,37 @@
-import { Controller, Get, Logger, UseGuards } from '@nestjs/common';
+import { Controller, Get, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
-import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
-import { STORAGE_BUCKET } from './files-storage.service';
-import { purgeExpiredFileObjects } from './files-storage-gc.helper';
+import {
+  FilesUseOperationGate,
+  FilesUseProfileGuard,
+} from './usage/files-use-profile.guard';
+import { FilesCleanupService } from './usage/files-cleanup.service';
+import { DurableProcessCleanupResultDto } from './usage/dto/files-use-cleanup.dto';
 
 /**
- * Internal scheduled-task endpoint: destroy the storage objects of files that
- * were soft-deleted longer ago than the retention window.
+ * Legacy scheduled-task endpoint, migrated onto the feature 15 FR-008 cleanup
+ * contract (current-state delta item 2: no parallel second file API).
  *
- * GET /api/v1/internal/cron/file-purge — invoked by Vercel Cron
- * (CronSecretGuard / CRON_SECRET bearer), mirroring
- * subscription-cron.controller: an in-process @Cron does not fire on
- * request-scoped serverless functions.
+ * GET /api/v1/internal/cron/file-purge used to run the `file_records` reaper
+ * (files-storage-gc.helper purgeExpiredFileObjects) directly. It is now a thin
+ * alias of POST /internal/files/cleanup: the same FilesCleanupService runs
+ * one claim-CAS reconciliation of one object. Vercel Cron can only issue GET,
+ * which is why the alias exists at all.
  *
- * This is the job the delete path's comment used to promise and never had —
- * without it, deleted PII bytes stay retrievable from the bucket forever.
- * Excluded from the public OpenAPI surface.
+ * While OWNER-FILE-001 holds, the files-use profile gate denies this route
+ * before any stale-claim recovery, selection or claim; the deployed cron entry
+ * is to be removed from backend/vercel.json by the integrator (see the stage
+ * notes). Excluded from the public OpenAPI surface.
  */
 @ApiExcludeController()
 @Controller('internal/cron')
-@UseGuards(CronSecretGuard)
+@UseGuards(FilesUseProfileGuard, CronSecretGuard)
 export class FilesCronController {
-  private readonly logger = new Logger(FilesCronController.name);
-
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly supabase: SupabaseService,
-  ) {}
+  constructor(private readonly cleanup: FilesCleanupService) {}
 
   @Get('file-purge')
-  async run(): Promise<{
-    ok: true;
-    scanned: number;
-    purged: number;
-    failed: number;
-  }> {
-    const result = await purgeExpiredFileObjects({
-      prisma: this.prisma,
-      client: this.supabase.getClient(),
-      logger: this.logger,
-      bucket: STORAGE_BUCKET,
-    });
-    return { ok: true, ...result };
+  @FilesUseOperationGate('cleanup')
+  run(): Promise<DurableProcessCleanupResultDto> {
+    return this.cleanup.runOnce();
   }
 }

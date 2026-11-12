@@ -11,6 +11,7 @@ import {
 } from './lifecycle/file-lifecycle-intake.providers';
 import { FILE_OBJECT_STORE } from './lifecycle/file-object-store';
 import { FILE_SCANNER_ADAPTER } from './lifecycle/file-scanner.adapter';
+import { FilesUsageModule } from './usage/files-usage.module';
 
 /**
  * Files Module
@@ -21,6 +22,8 @@ import { FILE_SCANNER_ADAPTER } from './lifecycle/file-scanner.adapter';
  * Depends on SupabaseModule (global) for storage access.
  */
 @Module({
+  // Feature 15 files-use: attach / read / cleanup services and routes.
+  imports: [FilesUsageModule],
   controllers: [
     FilesController,
     FilesManagementController,

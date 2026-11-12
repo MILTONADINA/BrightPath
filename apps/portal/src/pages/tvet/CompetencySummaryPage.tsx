@@ -157,12 +157,13 @@ export default function CompetencySummaryPage() {
       )}
 
       {!programId && (
-        <EmptyState
-          icon={AssessmentIcon}
-          title="Enter Programme ID"
-          description="Enter a programme ID above to view its competency units."
-          sx={{ py: 6 }}
-        />
+        <Box sx={{ py: 6 }}>
+          <EmptyState
+            icon={AssessmentIcon}
+            title="Enter Programme ID"
+            description="Enter a programme ID above to view its competency units."
+          />
+        </Box>
       )}
     </Box>
   );

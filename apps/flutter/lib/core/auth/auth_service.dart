@@ -8,7 +8,7 @@ import '../api/api_client.dart';
 import '../notifications/push_unregister.dart';
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_service.dart';
-import 'auth_offline_wipe.dart';
+import '../offline/conduct_draft_custody.dart';
 import 'sync_session_fence.dart';
 import '../../features/messaging/providers/messages_providers.dart';
 import '../../features/dashboard/screens/home_screen.dart';
@@ -96,6 +96,7 @@ class AuthNotifier extends Notifier<AuthState> {
       tenantTimezone: sameUser ? state.tenantTimezone : null,
       organizationId: sameUser ? state.organizationId : null,
     );
+    if (!sameUser) await purgeConductDraftsOfOthers(ref, session.user.id);
     try {
       await _storeTokens(session);
       final identity = await _fetchIdentity(session.user.id);
@@ -106,8 +107,8 @@ class AuthNotifier extends Notifier<AuthState> {
       }
       if (hadLiveAuthority &&
           previousOrganizationId != identity.organizationId) {
-        // Preserve the owner-fenced outbox but purge stale school read models.
-        await wipeOfflineData(ref);
+        // Keep the owner-fenced outbox; purge school read models + conduct.
+        await wipeOfflineDataAndConductDrafts(ref);
         if (generation != _hydrationGeneration) return;
       }
       await writeSyncSessionTenantFence(secureStorage, identity.tenantId);
@@ -182,14 +183,13 @@ class AuthNotifier extends Notifier<AuthState> {
       debugPrint('[Auth] Provider invalidation failed (non-fatal): $e');
     }
 
-    await wipeOfflineData(ref); // R7-20: wipe cached PII + queued ops on logout
+    await wipeOfflineDataAndConductDrafts(ref); // R7-20 + FR-018 on logout
     await Supabase.instance.client.auth.signOut();
     await _clearTokens();
   }
 
   Future<void> _storeTokens(Session session) =>
       storeAuthTokens(secureStorage, session);
-
   Future<void> _clearTokens() => clearAuthTokens(secureStorage);
 
   @visibleForTesting

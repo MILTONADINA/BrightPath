@@ -9,6 +9,7 @@ import 'tables.dart';
 import 'daos/attendance_dao.dart';
 import 'daos/classes_dao.dart';
 import 'daos/clinic_visits_dao.dart';
+import 'daos/conduct_drafts_dao.dart';
 import 'daos/grades_dao.dart';
 import 'daos/messages_dao.dart';
 import 'daos/students_dao.dart';
@@ -43,11 +44,13 @@ part 'app_database.g.dart';
     CachedClinicVisits,
     SyncOperations,
     SyncQueueMutexes,
+    ConductDrafts,
   ],
   daos: [
     AttendanceDao,
     ClassesDao,
     ClinicVisitsDao,
+    ConductDraftsDao,
     GradesDao,
     MessagesDao,
     StudentsDao,
@@ -60,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +87,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.createTable(syncQueueMutexes);
+          }
+          if (from < 5) {
+            // FR-018: durable, encrypted, partition-bounded conduct drafts.
+            await m.createTable(conductDrafts);
           }
         },
       );

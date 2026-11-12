@@ -160,11 +160,22 @@ export const OFFLINE_RECOVERY_POLICY_INPUT: OfflineRecoveryPolicyInput =
 /**
  * The tuples a policy input actually admits at runtime. A non-activating
  * input admits nothing whatever it lists; there is no flag that bypasses this.
+ *
+ * US-28.1 / SC-001: every listed tuple is also re-checked at admission as the
+ * support claim it projects (`tupleClaimRefusal`). A tuple whose claim lacks
+ * its exact operation id or evidence cohort id, cites an unknown or incomplete
+ * cohort, or cites another country's or institution variant's cohort (a Kenyan
+ * cohort used for a Ugandan or university tuple) contributes nothing. A
+ * superseded cohort is NOT dropped here: its tuple stays visible as stale in
+ * the operator read and `decideAdmission` refuses it at the next boundary.
  */
 export function runtimeAdmittedTuples(
   input: OfflineRecoveryPolicyInput,
 ): readonly OfflineRecoveryAdmissionTuple[] {
-  return input.activating ? input.tuples : [];
+  if (!input.activating) return [];
+  return input.tuples.filter(
+    (tuple) => tupleClaimRefusal(tuple, input.cohorts) === null,
+  );
 }
 
 // ---------------------------------------------------------------- verdicts
@@ -187,6 +198,70 @@ const isSuperseded = (
   !!cohort?.supersededAt && cohort.supersededAt.getTime() <= now.getTime();
 
 /**
+ * The time-independent part of a support-claim check: exact operation ids,
+ * a named, recorded and complete evidence cohort of the SAME country and
+ * institution variant. Superseding is time-dependent and checked by callers.
+ */
+function structuralClaimCheck(
+  claim: OfflineRecoverySupportClaim,
+  cohorts: readonly OfflineRecoveryEvidenceCohort[],
+):
+  | { readonly cohort: OfflineRecoveryEvidenceCohort }
+  | { readonly reason: Exclude<OfflineRecoveryClaimRefusal, 'cohort_superseded'> } {
+  if (!claim.operations || claim.operations.length === 0) {
+    return { reason: 'operations_missing' };
+  }
+  if (!claim.operations.every(isOfflineRecoveryOperation)) {
+    return { reason: 'operation_unknown' };
+  }
+  if (
+    typeof claim.evidenceCohortId !== 'string' ||
+    claim.evidenceCohortId.trim() === ''
+  ) {
+    return { reason: 'cohort_missing' };
+  }
+  const cohort = cohorts.find((c) => c.cohortId === claim.evidenceCohortId);
+  if (!cohort) return { reason: 'cohort_unknown' };
+  if (!cohortComplete(cohort)) return { reason: 'cohort_incomplete' };
+  if (
+    typeof claim.countryCode !== 'string' ||
+    norm(cohort.countryCode) !== norm(claim.countryCode)
+  ) {
+    return { reason: 'cohort_country_mismatch' };
+  }
+  if (
+    typeof claim.institutionType !== 'string' ||
+    norm(cohort.institutionType) !== norm(claim.institutionType)
+  ) {
+    return { reason: 'cohort_institution_mismatch' };
+  }
+  return { cohort };
+}
+
+/**
+ * US-28.1 claim refusal at admission: re-checks one listed tuple as the
+ * single-operation support claim it projects. Returns the refusal reason, or
+ * null when the tuple's claim is structurally admissible. Superseding is left
+ * to `decideAdmission` so a superseded claim stays visible as stale.
+ */
+export function tupleClaimRefusal(
+  tuple: OfflineRecoveryAdmissionTuple,
+  cohorts: readonly OfflineRecoveryEvidenceCohort[],
+): Exclude<OfflineRecoveryClaimRefusal, 'cohort_superseded'> | null {
+  const verdict = structuralClaimCheck(
+    {
+      profileId: tuple.profileId,
+      countryCode: tuple.countryCode,
+      institutionType: tuple.institutionType,
+      operations: tuple.operation ? [tuple.operation] : [],
+      evidenceCohortId: tuple.evidenceCohortId,
+    },
+    cohorts,
+  );
+  return 'reason' in verdict ? verdict.reason : null;
+}
+
+/**
  * US-28.1 / FR-001 / FR-002: a support claim is accepted only when it names
  * its exact operation ids and an evidence cohort recorded for the SAME
  * country and institution variant. Another country's or variant's cohort
@@ -199,26 +274,11 @@ export function evaluateSupportClaim(
   profileGeneration: number,
   now: Date,
 ): OfflineRecoveryClaimVerdict {
-  if (!claim.operations || claim.operations.length === 0) {
-    return { accepted: false, reason: 'operations_missing' };
+  const structural = structuralClaimCheck(claim, cohorts);
+  if ('reason' in structural) {
+    return { accepted: false, reason: structural.reason };
   }
-  if (!claim.operations.every(isOfflineRecoveryOperation)) {
-    return { accepted: false, reason: 'operation_unknown' };
-  }
-  if (!claim.evidenceCohortId || claim.evidenceCohortId.trim() === '') {
-    return { accepted: false, reason: 'cohort_missing' };
-  }
-  const cohort = cohorts.find((c) => c.cohortId === claim.evidenceCohortId);
-  if (!cohort) return { accepted: false, reason: 'cohort_unknown' };
-  if (!cohortComplete(cohort)) {
-    return { accepted: false, reason: 'cohort_incomplete' };
-  }
-  if (norm(cohort.countryCode) !== norm(claim.countryCode)) {
-    return { accepted: false, reason: 'cohort_country_mismatch' };
-  }
-  if (norm(cohort.institutionType) !== norm(claim.institutionType)) {
-    return { accepted: false, reason: 'cohort_institution_mismatch' };
-  }
+  const { cohort } = structural;
   if (isSuperseded(cohort, now)) {
     return { accepted: false, reason: 'cohort_superseded' };
   }

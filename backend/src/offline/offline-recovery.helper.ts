@@ -24,6 +24,7 @@ import {
   type OfflineRecoveryProfileKey,
 } from '../common/graph-offline-recovery-policy-helper';
 import { resolveActorRoleRows } from '../common/organization-scope.helper';
+import { offlineRecoveryDenialReason } from './offline-recovery-claims.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   OfflineRecoveryAdmissionPageDto,
@@ -228,9 +229,12 @@ export class ProfileAdmissionPolicy {
 
   /** Redacted denial: operation class, profile id, reason and code only. */
   private deny(operation: string, reason: string): never {
+    const logged = isOfflineRecoveryOperation(operation)
+      ? offlineRecoveryDenialReason(this.input, operation, reason)
+      : reason;
     this.logger.warn(
       `offline_recovery_admission_denied operation_class=${operation} ` +
-        `profile_id=${this.input.profileId} reason=${reason} ` +
+        `profile_id=${this.input.profileId} reason=${logged} ` +
         `code=${OFFLINE_RECOVERY_UNAVAILABLE.code}`,
     );
     throw offlineRecoveryUnavailable();

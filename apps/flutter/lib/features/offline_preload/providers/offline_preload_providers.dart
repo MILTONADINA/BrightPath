@@ -1,0 +1,123 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/auth/app_secure_storage.dart';
+import '../../../core/auth/auth_service.dart';
+import '../../../core/database/database_provider.dart';
+import '../../../core/offline/pull/drift_pull_stores.dart';
+import '../../../core/offline/pull/journey_descriptor.dart';
+import '../../../core/offline/pull/lease_holder.dart';
+import '../../../core/offline/pull/offline_profile_gate.dart';
+import '../../../core/offline/pull/pull_client.dart';
+import '../../../core/offline/pull/pull_page.dart';
+import '../../../core/offline/pull/pull_partition.dart';
+import '../../../core/offline/pull/pull_stores.dart';
+import '../../../core/offline/pull/retained_report_client.dart';
+import '../data/offline_preload_repository.dart';
+
+/// The one named dataset this screen preloads (closed list).
+const offlinePreloadDatasetId = 'staff_offline_preload';
+
+/// The process-wide partition fence; one active partition at a time.
+final partitionFenceProvider =
+    Provider<PartitionFence>((ref) => PartitionFence());
+
+/// Local projection for pulled/preloaded rows. Deny by default until an
+/// approved partition-keyed projection exists (open question in notes).
+final pullPageSinkProvider =
+    Provider<PullPageSink>((ref) => const DenyingPullPageSink());
+
+final pullCheckpointStoreProvider = Provider<PullCheckpointStore>(
+  (ref) => DriftPullCheckpointStore(ref.watch(appDatabaseProvider)),
+);
+
+final datasetDescriptorStoreProvider = Provider<DatasetDescriptorStore>(
+  (ref) => DriftDatasetDescriptorStore(ref.watch(appDatabaseProvider)),
+);
+
+final localTransactionRunnerProvider = Provider<LocalTransactionRunner>(
+  (ref) => DriftTransactionRunner(ref.watch(appDatabaseProvider)),
+);
+
+/// The active preload partition derived from the authenticated session, or
+/// null (fail closed) when principal, tenant, school or roles are unknown.
+final activePreloadPartitionProvider = Provider<PullPartition?>((ref) {
+  final auth = ref.watch(authProvider);
+  if (auth.status != AuthStatus.authenticated) return null;
+  return partitionFromSession(
+    principalId: auth.user?.id,
+    tenantId: auth.tenantId,
+    schoolId: auth.organizationId,
+    roles: auth.roles,
+    datasetId: offlinePreloadDatasetId,
+    schemaVersion: staffPreloadJourney.schemaVersion!,
+  );
+});
+
+/// Applies the fence whenever the session partition changes: another owner
+/// purges, another school/profile locks (FR-003, FR-017).
+final partitionFenceSyncProvider = FutureProvider<PullPartition?>((ref) async {
+  final next = ref.watch(activePreloadPartitionProvider);
+  if (!ref.watch(offlineProfileGateProvider)) {
+    ref.read(partitionFenceProvider).activate(null);
+    return null;
+  }
+  await switchActivePartition(
+    fence: ref.read(partitionFenceProvider),
+    next: next,
+    checkpoints: ref.read(pullCheckpointStoreProvider),
+    descriptors: ref.read(datasetDescriptorStoreProvider),
+    sink: ref.read(pullPageSinkProvider),
+    transactions: ref.read(localTransactionRunnerProvider),
+  );
+  return next;
+});
+
+final leaseHolderProvider = Provider<LeaseHolder>((ref) {
+  final dio = ref.watch(apiClientProvider).dio;
+  return LeaseHolder(
+    store: ref.watch(datasetDescriptorStoreProvider),
+    post: (path, {data, options}) =>
+        dio.post<dynamic>(path, data: data, options: options),
+    fence: ref.watch(partitionFenceProvider),
+    profileEnabled: ref.watch(offlineProfileGateProvider),
+  );
+});
+
+final offlinePreloadRepositoryProvider =
+    Provider<OfflinePreloadRepository>((ref) {
+  final api = ref.watch(apiClientProvider);
+  return OfflinePreloadRepository(
+    get: (path, {queryParameters}) =>
+        api.get<dynamic>(path, queryParameters: queryParameters),
+    descriptors: ref.watch(datasetDescriptorStoreProvider),
+    leases: ref.watch(leaseHolderProvider),
+    transactions: ref.watch(localTransactionRunnerProvider),
+    sink: ref.watch(pullPageSinkProvider),
+    fence: ref.watch(partitionFenceProvider),
+    profileEnabled: ref.watch(offlineProfileGateProvider),
+  );
+});
+
+final offlinePullClientProvider = Provider<OfflinePullClient>((ref) {
+  final api = ref.watch(apiClientProvider);
+  return OfflinePullClient(
+    post: (path, {data}) => api.post<dynamic>(path, data: data),
+    fence: ref.watch(partitionFenceProvider),
+    checkpoints: ref.watch(pullCheckpointStoreProvider),
+    descriptors: ref.watch(datasetDescriptorStoreProvider),
+    transactions: ref.watch(localTransactionRunnerProvider),
+    sink: ref.watch(pullPageSinkProvider),
+    profileEnabled: ref.watch(offlineProfileGateProvider),
+  );
+});
+
+final retainedReportClientProvider = Provider<RetainedReportClient>((ref) {
+  final api = ref.watch(apiClientProvider);
+  return RetainedReportClient(
+    get: (path) => api.get<dynamic>(path),
+    storage: appSecureStorage,
+    fence: ref.watch(partitionFenceProvider),
+    profileEnabled: ref.watch(offlineProfileGateProvider),
+  );
+});

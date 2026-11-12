@@ -694,4 +694,207 @@ class AppLocalizationsAm extends AppLocalizations {
   String partialResultsNotice(int count) {
     return 'የመጀመሪያዎቹ $count ውጤቶች እየታዩ ነው። ተጨማሪ ሊኖሩ ይችላሉ።';
   }
+
+  @override
+  String get syncStatusSynchronized => 'All changes synced';
+
+  @override
+  String get syncStatusPending => 'Changes waiting to sync';
+
+  @override
+  String get syncStatusAttention => 'Changes need your attention';
+
+  @override
+  String get syncStatusUnreachable =>
+      'Not synchronized: the BrightPath server is unreachable';
+
+  @override
+  String get syncStatusReview => 'Review';
+
+  @override
+  String syncStatusSemantics(String status) {
+    return 'Sync status: $status';
+  }
+
+  @override
+  String get syncConflictTitle => 'Sync conflict';
+
+  @override
+  String get syncConflictExplicit =>
+      'These versions conflict. Both are kept until someone with current authority resolves the conflict.';
+
+  @override
+  String get syncConflictAuthoredVersion => 'Your version (authored)';
+
+  @override
+  String get syncConflictServerVersion => 'Server version';
+
+  @override
+  String get syncConflictNoServerVersion => 'No server version is recorded.';
+
+  @override
+  String get syncConflictStateOpen => 'Open conflict';
+
+  @override
+  String get syncConflictStateResolved =>
+      'Resolved. Both versions are retained.';
+
+  @override
+  String get syncConflictKeepServer => 'Keep server version';
+
+  @override
+  String get syncConflictApplyAuthored => 'Apply my version';
+
+  @override
+  String get syncConflictNoGradePublish =>
+      'Resolving never publishes a grade. A draft stays a draft.';
+
+  @override
+  String get syncConflictConfirmTitle => 'Resolve this conflict?';
+
+  @override
+  String syncConflictConfirmBody(int version) {
+    return 'Both versions stay in the record. Resolution $version is recorded under your current authority.';
+  }
+
+  @override
+  String get syncConflictResolved =>
+      'Resolution recorded. Both versions are retained.';
+
+  @override
+  String get syncConflictStale =>
+      'This conflict changed since you opened it. Review the latest version before resolving.';
+
+  @override
+  String get syncConflictForbidden =>
+      'You no longer hold the authority to resolve this conflict.';
+
+  @override
+  String get syncConflictNotFound => 'Conflict not found.';
+
+  @override
+  String get syncConflictNotRecorded =>
+      'Your choice was not recorded. Try again when the server is reachable.';
+
+  @override
+  String get syncConflictHistory => 'Resolution history';
+
+  @override
+  String get syncConflictLocalTitle => 'Conflicts on this device';
+
+  @override
+  String get syncConflictLocalEmpty => 'No conflicts on this device.';
+
+  @override
+  String syncConflictLocalKept(String table) {
+    return 'Kept on this device and not sent ($table).';
+  }
+
+  @override
+  String get syncConflictLocalNoServerId =>
+      'The server conflict record for this change is not yet available on this device.';
+
+  @override
+  String get syncActionNotEnabled =>
+      'This action is not enabled for this release.';
+
+  @override
+  String get syncRepairTitle => 'Sync repair';
+
+  @override
+  String syncRepairUnsyncedCount(int count) {
+    return '$count unsynced changes on this device';
+  }
+
+  @override
+  String syncRepairRecoveryPoint(String point) {
+    return 'Recovery point: changes made on this device since $point are not on the server.';
+  }
+
+  @override
+  String get syncRepairRecoveryPointNone =>
+      'Recovery point: every change from this account has reached the server.';
+
+  @override
+  String get syncRepairRpoHeading => 'What can be recovered';
+
+  @override
+  String get syncRepairAttentionHeading => 'Needs attention';
+
+  @override
+  String get syncRepairNoAttention => 'Nothing needs attention.';
+
+  @override
+  String get syncRepairExport => 'Copy details';
+
+  @override
+  String get syncRepairExportDone => 'Details copied';
+
+  @override
+  String get syncRepairExportUnavailable => 'Details unavailable';
+
+  @override
+  String get syncRepairQuarantine => 'Quarantine';
+
+  @override
+  String get syncRepairReset => 'Delete failed changes';
+
+  @override
+  String get syncRepairResetWarningTitle => 'Delete unsynced changes?';
+
+  @override
+  String get syncRepairResetConfirm => 'Delete';
+
+  @override
+  String get syncRepairCancel => 'Cancel';
+
+  @override
+  String get syncRepairAdvisoryFailed =>
+      'Nothing was deleted: the server did not acknowledge the reset.';
+
+  @override
+  String syncRepairDone(int count) {
+    return '$count changes deleted from this device.';
+  }
+
+  @override
+  String syncRepairLocked(int count) {
+    return '$count changes belong to another account on this device. They stay locked and are never sent or deleted here.';
+  }
+
+  @override
+  String get syncNextNone => 'Waiting to send';
+
+  @override
+  String get syncNextRetryWhenOnline =>
+      'Will retry when the server is reachable';
+
+  @override
+  String get syncNextRetryLater => 'Will retry shortly';
+
+  @override
+  String get syncNextSignInAgain => 'Sign in again to send this change';
+
+  @override
+  String get syncNextReviewConflict => 'Review the conflict';
+
+  @override
+  String get syncNextReconcile =>
+      'Checking whether the server received this change';
+
+  @override
+  String get syncNextCopyThenDiscard => 'Copy the details, then decide';
+
+  @override
+  String messageCustodyRetained(int count) {
+    return '$count messages are saved on this device and not yet sent.';
+  }
+
+  @override
+  String messageCustodyLocked(int count) {
+    return '$count messages from another account on this device are locked. They are not shown, sent or deleted.';
+  }
+
+  @override
+  String get messageCustodyOpenRepair => 'Open sync repair';
 }

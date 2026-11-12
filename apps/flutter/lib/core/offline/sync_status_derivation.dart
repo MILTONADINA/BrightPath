@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'connectivity_monitor.dart' show isOnlineProvider;
 import 'sync_state.dart';
 
@@ -27,6 +28,25 @@ String syncDisplayStatusLabel(SyncDisplayStatus status) => switch (status) {
       SyncDisplayStatus.pending => 'Waiting',
       SyncDisplayStatus.attention => 'Attention',
       SyncDisplayStatus.unreachable => 'Unreachable',
+    };
+
+/// "All changes synced" is true only for [SyncDisplayStatus.synchronized]: an
+/// unreachable server, a pending intent, a failure or one open conflict keep it
+/// false (FR-025).
+bool allChangesSynced(SyncDisplayStatus status) =>
+    status == SyncDisplayStatus.synchronized;
+
+/// Localized production label. The unreachable label states "not
+/// synchronized" in words; it never reuses the synchronized copy.
+String localizedSyncDisplayStatus(
+  AppLocalizations l10n,
+  SyncDisplayStatus status,
+) =>
+    switch (status) {
+      SyncDisplayStatus.synchronized => l10n.syncStatusSynchronized,
+      SyncDisplayStatus.pending => l10n.syncStatusPending,
+      SyncDisplayStatus.attention => l10n.syncStatusAttention,
+      SyncDisplayStatus.unreachable => l10n.syncStatusUnreachable,
     };
 
 final syncDisplayStatusProvider = Provider<SyncDisplayStatus>((ref) {

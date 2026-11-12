@@ -2,9 +2,10 @@
  * Feature 39 (BPA-TYPED-OFFLINE) capability vocabulary.
  *
  * Deny by default: no role is granted any of these (OWNER-GRANT-001 is
- * undecided). Release control is additionally enforced today by the
- * PLATFORM_ADMIN role plus the BFF session channel in
- * release-control.controller.ts; these labels create no authority on their own.
+ * undecided). release-control.controller.ts requires the BFF session channel,
+ * the PLATFORM_ADMIN route role AND the operation's capability below
+ * (release-control-capability.helper.ts, FR-015), so with these grants empty
+ * every release-control operation, emergency disable included, is denied.
  */
 export const TYPED_OFFLINE_CAPABILITIES = [
   'release.control.admit',

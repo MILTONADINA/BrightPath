@@ -11,6 +11,8 @@
  * receipt exist (FR-004). Nothing here activates anything.
  */
 
+import { releaseManifestSchemaViolations } from '../release-control/schemas/release-control-schemas';
+
 // ----------------------------------------------------------- machine schema
 
 /** FR-004: machine schema version of the manifest wire shape. */
@@ -115,6 +117,8 @@ export interface ManifestContext {
 
 export type ManifestRefusal =
   | 'SCHEMA_INVALID'
+  /** FR-004: the manifest fails the release-manifest machine schema. */
+  | 'MACHINE_SCHEMA_VIOLATION'
   | 'MISSING_REQUIREMENT'
   | 'DUPLICATE_REQUIREMENT'
   | 'UNKNOWN_DEPENDENCY'
@@ -182,6 +186,11 @@ export function validateManifest(
   for (const field of RELEASE_MANIFEST_REQUIRED_FIELDS) {
     if ((manifest as unknown as Record<string, unknown>)[field] === undefined) push('SCHEMA_INVALID', field);
   }
+  if (refusals.length > 0) return { ok: false, refusals };
+  // FR-004: structure is checked against the machine schema before any
+  // semantic check reads it; a malformed manifest stops here with its own
+  // typed reason (subject = JSON pointer and failing keyword).
+  for (const v of releaseManifestSchemaViolations(manifest)) push('MACHINE_SCHEMA_VIOLATION', `${v.path || '/'}:${v.keyword}`);
   if (refusals.length > 0) return { ok: false, refusals };
   if (manifest.schema_version !== RELEASE_MANIFEST_SCHEMA_VERSION) push('SCHEMA_INVALID', 'schema_version');
   checkSelfChosenTrust(manifest, push);

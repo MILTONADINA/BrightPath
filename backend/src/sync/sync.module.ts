@@ -8,8 +8,17 @@ import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncConflictReadController } from './sync-conflict-read.controller';
 import { SyncConflictReadService } from './sync-conflict-read.service';
+import { TypedOperationIntakeController } from './typed-operation-intake.controller';
+import { TypedOperationIntakeService } from './typed-operation-intake.service';
+import { TypedOperationRegistry } from './typed-operation-intake.helper';
+import { ReleaseControlModule } from '../release-control/release-control.module';
 
 @Module({
+  // ReleaseDisableStateService (emergency disable) feeds the PROFILE fact of
+  // the typed-operation intake (feature 39 FR-009).
+  imports: [ReleaseControlModule],
+  // TypedOperationIntakeController (POST /sync/operations) is listed before
+  // SyncController for the same shadowing reason as below.
   // SyncOfflineController and SyncRecordController are listed before
   // SyncController so their more specific routes (POST /sync/offline-pack,
   // /sync/record/:table) register before POST /sync/:table (prevents
@@ -18,6 +27,7 @@ import { SyncConflictReadService } from './sync-conflict-read.service';
     SyncConflictReadController,
     SyncOfflineController,
     SyncRecordController,
+    TypedOperationIntakeController,
     SyncController,
   ],
   providers: [
@@ -25,7 +35,11 @@ import { SyncConflictReadService } from './sync-conflict-read.service';
     SyncUpsertService,
     SyncDeleteAuthzService,
     SyncConflictReadService,
+    TypedOperationRegistry,
+    TypedOperationIntakeService,
     PrismaService,
   ],
+  // Journey modules register their typed handlers into the (empty) registry.
+  exports: [TypedOperationRegistry],
 })
 export class SyncModule {}

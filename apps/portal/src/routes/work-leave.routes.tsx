@@ -7,9 +7,10 @@
  * feature is disabled in FIRST_SCHOOL_PORTAL_V1). The backend still authorizes
  * every call. The legacy /hr/leave* routes are untouched.
  *
- * The time day-view (/hr/work-leave/time) and capture-settings
- * (/hr/work-leave/capture-settings) screens have no page yet, so they are not
- * registered (deny by default) until those pages land.
+ * The time day-view (/hr/work-leave/time) and the read-only capture-settings
+ * (/hr/work-leave/capture-settings) screens are registered the same way; they
+ * stay unreachable until a role capability entry and the release profile
+ * admit them.
  */
 import type { RouteObject } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
@@ -24,6 +25,14 @@ const TimesheetApprovalPage = lazyWithRetry(
   () => import("@/pages/hr/work-leave/assessments/TimesheetApprovalPage"),
   "WorkLeaveTimesheetApprovalPage",
 );
+const TimeDayViewPage = lazyWithRetry(
+  () => import("@/pages/hr/work-leave/time/TimeDayViewPage"),
+  "WorkLeaveTimeDayViewPage",
+);
+const CaptureSettingsPage = lazyWithRetry(
+  () => import("@/pages/hr/work-leave/capture/CaptureSettingsPage"),
+  "WorkLeaveCaptureSettingsPage",
+);
 const AssessmentsPage = lazyWithRetry(
   () => import("@/pages/hr/work-leave/assessments/AssessmentsPage"),
   "WorkLeaveAssessmentsPage",
@@ -34,6 +43,8 @@ export const WORK_LEAVE_ROUTE_PATHS = {
   leaveQueue: "/hr/work-leave/leave/queue",
   timesheets: "/hr/work-leave/timesheets",
   assessments: "/hr/work-leave/assessments",
+  time: "/hr/work-leave/time",
+  captureSettings: "/hr/work-leave/capture-settings",
 } as const;
 
 export const workLeaveRoutes: RouteObject[] = [
@@ -41,4 +52,6 @@ export const workLeaveRoutes: RouteObject[] = [
   rbacRoute(WORK_LEAVE_ROUTE_PATHS.leaveQueue, ManagerLeaveQueuePage),
   rbacRoute(WORK_LEAVE_ROUTE_PATHS.timesheets, TimesheetApprovalPage),
   rbacRoute(WORK_LEAVE_ROUTE_PATHS.assessments, AssessmentsPage),
+  rbacRoute(WORK_LEAVE_ROUTE_PATHS.time, TimeDayViewPage),
+  rbacRoute(WORK_LEAVE_ROUTE_PATHS.captureSettings, CaptureSettingsPage),
 ];

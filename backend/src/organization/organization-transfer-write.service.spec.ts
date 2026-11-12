@@ -1,4 +1,12 @@
 import {
+  INSTITUTION_AUTHORITY_OPERATIONS as F62OPS,
+  assertCurrentAssignment as f62AssertCurrentAssignment,
+  assertLeafAuthority as f62AssertLeafAuthority,
+  overrideInstitutionAuthorityForTest as f62OverrideAuthority,
+} from '../common/capabilities/institution-model-authority.capabilities';
+import { OrganizationStaffAssignmentsService as F62StaffAssignmentsService } from './organization-staff-assignments.service';
+import * as F62A from './organization-authority.spec-fixture';
+import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
@@ -546,4 +554,94 @@ describe('OrganizationTransferWriteService', () => {
     expect(tx.user_roles.deleteMany).toHaveBeenCalledTimes(1);
     expect(tx.user_roles.create).toHaveBeenCalledTimes(1);
   });
+});
+
+// ── Feature 62 D3 anchor (features/feature-62-institution-model.md) ──────────
+// A principal transfer moves a role row; it is not a staff-to-leaf
+// assignment. The feature-62 assignment service records each assignment as
+// one effective-dated transition, and only the still-current one permits its
+// exact operation: a role row (for example a transferred principal's) or a
+// group directory entry permits nothing, and no assignment reaches a third
+// leaf. Written, not run.
+it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation', async () => {
+  const LEAF_ADMIN = '8e000000-0000-4000-8000-000000000001';
+  const STAFF = '8e000000-0000-4000-8000-000000000002';
+  const admin = { tenantId: F62A.TENANT, userId: LEAF_ADMIN };
+  const staff = { tenantId: F62A.TENANT, userId: STAFF };
+  const restore = f62OverrideAuthority({
+    [F62OPS.STAFF_ASSIGNMENT_CREATE]: ['principal'],
+    [F62OPS.STAFF_ASSIGNMENT_REVOKE]: ['principal'],
+    [F62OPS.COMMUNICATION_COMPOSE]: ['teacher', 'principal'],
+  });
+  try {
+    const prisma = F62A.createAuthorityPrisma();
+    F62A.grantRole(prisma, LEAF_ADMIN, F62A.LEAF_A, 'principal');
+    F62A.grantRole(prisma, LEAF_ADMIN, F62A.LEAF_B, 'principal');
+    prisma.staff.rows.push({
+      id: 'directory-entry',
+      tenant_id: F62A.TENANT,
+      organization_id: F62A.GROUP_ROOT,
+      user_id: STAFF,
+    });
+    const service = new F62StaffAssignmentsService(prisma);
+    const create = (organization_id: string, intent_id: string) => ({
+      organization_id,
+      intent_id,
+      staff_user_id: STAFF,
+      operation_id: F62OPS.COMMUNICATION_COMPOSE,
+      effective_from: '2026-01-01T00:00:00Z',
+    });
+
+    const a = await service.create(
+      admin,
+      create(F62A.LEAF_A, '8e000000-0000-4000-8000-0000000000a1') as never,
+    );
+    await service.create(
+      admin,
+      create(F62A.LEAF_B, '8e000000-0000-4000-8000-0000000000b1') as never,
+    );
+    await service.revoke(admin, a.id, {
+      organization_id: F62A.LEAF_A,
+      intent_id: '8e000000-0000-4000-8000-0000000000a2',
+      reason: 'moved to school B',
+    });
+    const actions = prisma.audit_logs.rows.map((r: { action: string }) => r.action);
+    expect(actions.length).toBe(3);
+
+    const at = new Date('2026-06-01T00:00:00Z');
+    const verdict = async (leaf: string, op: string) =>
+      (await F62A.statusOf(f62AssertCurrentAssignment(prisma, staff, leaf, op as never, at))).status;
+    expect(await verdict(F62A.LEAF_A, F62OPS.COMMUNICATION_COMPOSE)).toBe(403);
+    expect(await verdict(F62A.LEAF_B, F62OPS.COMMUNICATION_COMPOSE)).toBe(200);
+    expect(await verdict(F62A.LEAF_B, F62OPS.COMMUNICATION_DISPATCH)).toBe(403);
+    expect(await verdict(F62A.LEAF_C, F62OPS.COMMUNICATION_COMPOSE)).toBe(403);
+
+    // A role row alone (what a principal transfer moves) permits nothing.
+    F62A.grantRole(prisma, STAFF, F62A.LEAF_C, 'principal');
+    await expect(
+      F62A.statusOf(
+        f62AssertLeafAuthority(prisma, staff, F62A.LEAF_C, F62OPS.COMMUNICATION_COMPOSE, at),
+      ),
+    ).resolves.toEqual({
+      status: 403,
+      code: 'INSTITUTION_AUTHORITY.ASSIGNMENT.NOT_CURRENT',
+    });
+    // The group directory entry grants nothing either.
+    await expect(
+      F62A.statusOf(
+        f62AssertLeafAuthority(prisma, staff, F62A.GROUP_ROOT, F62OPS.COMMUNICATION_COMPOSE, at),
+      ),
+    ).resolves.toMatchObject({ status: 404 });
+
+    const reads = prisma.staff_leaf_assignments.findFirst.mock.calls.map(
+      (call: Array<{ where: Record<string, unknown> }>) => call[0].where,
+    );
+    expect(reads.length).toBeGreaterThan(0);
+    for (const where of reads) {
+      expect(where.tenant_id).toBe(F62A.TENANT);
+      expect(where.organization_id).toEqual(expect.any(String));
+    }
+  } finally {
+    restore();
+  }
 });

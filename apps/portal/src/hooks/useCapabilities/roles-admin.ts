@@ -12,6 +12,8 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/platform-admin/feature-flags',
       '/platform-admin/audit-logs',
       '/platform-admin/announcements',
+      // Feature 95 US-95.2: control-plane job schedules (PLATFORM_ADMIN only).
+      '/platform/job-schedules',
     ],
     features: ['manage_tenants', 'manage_subscriptions', 'manage_platform_settings', 'view_all_data', 'manage_feature_flags'],
     actions: ['create_tenant', 'edit_tenant', 'suspend_tenant', 'manage_plans', 'view_audit_logs', 'impersonate_support'],

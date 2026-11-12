@@ -57,6 +57,9 @@ const PrincipalTransferPage = lazyWithRetry(() => import("@/pages/platform/Princ
 const NetworkManagement = lazyWithRetry(() => import("@/pages/platform/NetworkManagement"), "NetworkManagement");
 const NetworkWizard = lazyWithRetry(() => import("@/pages/platform/NetworkWizard"), "NetworkWizard");
 const NetworkDetail = lazyWithRetry(() => import("@/pages/platform/NetworkDetail"), "NetworkDetail");
+// Feature 95 US-95.2: platform-operator (PLATFORM_ADMIN) control-plane schedules
+// page; the backend jobs.schedule.* capability check remains the authority.
+const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -121,4 +124,5 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/networks", NetworkManagement),
   rbacRoute("/platform/networks/create", NetworkWizard),
   rbacRoute("/platform/networks/:id", NetworkDetail),
+  rbacRoute("/platform/job-schedules", JobSchedulesPage),
 ];

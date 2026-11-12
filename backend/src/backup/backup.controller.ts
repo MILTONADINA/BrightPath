@@ -16,6 +16,7 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
   ApiHeader,
+  ApiNotFoundResponse,
 } from '@nestjs/swagger';
 import { BackupService } from './backup.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -26,6 +27,7 @@ import { BackupRestoreResultDto } from './dto/backup-restore-result.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireRestoreIdempotencyKey } from './backup-restore-hardening.helper';
+import { BackupOperation, BackupProfileGuard } from './backup-profile.guard';
 
 /**
  * Feature 81 FR-003: provisional per-route limit for the bulk export and the
@@ -38,13 +40,19 @@ const BACKUP_CEREMONY_THROTTLE = { long: { ttl: 3_600_000, limit: 3 } };
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiNotFoundResponse({
+  description:
+    'RELEASE.OPERATION.DISABLED: not admitted by the release profile (O-81-1; FIRST_SCHOOL_PORTAL_V1 admits no /backup operation)',
+})
 @Controller('backup')
-@UseGuards(SupabaseGuard, RolesGuard)
+// FR-003 O-81-1: release admission runs before roles and any service call.
+@UseGuards(SupabaseGuard, BackupProfileGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class BackupController {
   constructor(private readonly backupService: BackupService) {}
 
   @Get('status')
+  @BackupOperation('backup.status')
   @ApiOperation({ summary: 'Get backup status for the tenant' })
   @ApiResponse({
     status: 200,
@@ -57,6 +65,7 @@ export class BackupController {
   }
 
   @Post('export')
+  @BackupOperation('backup.export')
   @Throttle(BACKUP_CEREMONY_THROTTLE)
   @ApiOperation({ summary: 'Export all tenant data as JSON' })
   @ApiResponse({ status: 201, description: 'Exported tenant data' })
@@ -67,6 +76,7 @@ export class BackupController {
   }
 
   @Post('restore')
+  @BackupOperation('backup.restore')
   @ApiOperation({ summary: 'Restore tenant data from a JSON backup' })
   @ApiResponse({
     status: 201,

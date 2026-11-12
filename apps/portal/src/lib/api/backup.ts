@@ -52,3 +52,23 @@ export async function restoreBackup(
   );
   return data;
 }
+
+/** O-53-4 registered code for a profile-disabled operation (feature 81 O-81-1). */
+export const RELEASE_OPERATION_DISABLED_CODE = 'RELEASE.OPERATION.DISABLED' as const;
+
+/** True for the 404 RELEASE.OPERATION.DISABLED answer; discriminates by code only. */
+export function isBackupOperationDisabled(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const response = (error as { response?: { status?: number; data?: unknown } }).response;
+  if (response?.status !== 404 || typeof response.data !== 'object' || response.data === null) {
+    return false;
+  }
+  const body = response.data as { code?: unknown; error?: { code?: unknown } | null };
+  return (
+    body.code === RELEASE_OPERATION_DISABLED_CODE ||
+    body.error?.code === RELEASE_OPERATION_DISABLED_CODE
+  );
+}
+
+/** Plain copy shown when the release profile does not admit a backup operation. */
+export const BACKUP_NOT_AVAILABLE_MESSAGE = 'Backup and restore are not available in this release.';

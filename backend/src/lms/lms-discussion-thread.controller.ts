@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -32,6 +33,7 @@ import {
   LmsDiscussionCapabilityGuard,
   RequiresLmsDiscussionCapability,
 } from './lms-discussion-capability.guard';
+import { LmsDiscussionThreadPageDto } from './dto/lms-discussion-read.dto';
 import { LmsDiscussionCorrectService } from './lms-discussion-correct.service';
 import { LmsDiscussionPublishService } from './lms-discussion-publish.service';
 import { LmsDiscussionReadService } from './lms-discussion-read.service';
@@ -115,8 +117,8 @@ export class LmsDiscussionThreadController {
     summary: 'Read a thread with the server-applied moderation state',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({
-    status: 200,
+  @ApiOkResponse({
+    type: LmsDiscussionThreadPageDto,
     description: 'One keyset page (at most 100 rows)',
   })
   thread(

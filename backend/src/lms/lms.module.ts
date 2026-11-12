@@ -18,6 +18,8 @@ import { LmsForumsService } from './lms-forums.service';
 import { LmsDiscussionUnlockingController } from './lms-discussion-unlocking.controller';
 import { LmsDiscussionThreadController } from './lms-discussion-thread.controller';
 import { LmsDiscussionCurationController } from './lms-discussion-curation.controller';
+import { LmsDiscussionTopicsController } from './lms-discussion-topics.controller';
+import { LmsDiscussionTopicsReadService } from './lms-discussion-topics-read.service';
 import { LmsUnlockingController } from './lms-unlocking.controller';
 import { LmsDiscussionCapabilityService } from './lms-discussion-capability.service';
 import { LmsDiscussionCapabilityGuard } from './lms-discussion-capability.guard';
@@ -62,6 +64,7 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsDiscussionUnlockingController,
     LmsDiscussionThreadController,
     LmsDiscussionCurationController,
+    LmsDiscussionTopicsController,
     LmsUnlockingController,
   ],
   providers: [
@@ -86,6 +89,7 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsDiscussionPublishService,
     LmsDiscussionReplyService,
     LmsDiscussionReadService,
+    LmsDiscussionTopicsReadService,
     LmsDiscussionRetentionService,
     LmsUnlockingGraphService,
     LmsUnlockingStateService,

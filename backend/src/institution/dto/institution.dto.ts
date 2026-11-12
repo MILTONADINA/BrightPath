@@ -63,8 +63,12 @@ export class CreateActivityAssessmentDto {
   @IsUUID()
   student_id!: string;
 
-  @ApiProperty({ description: 'Type of activity being assessed' })
+  @ApiProperty({
+    description: 'Type of activity being assessed',
+    maxLength: 50,
+  })
   @IsString()
+  @MaxLength(50)
   activity_type!: string;
 
   @ApiPropertyOptional({
@@ -88,11 +92,13 @@ export class CreateActivityAssessmentDto {
   @ApiPropertyOptional({
     description: 'Skills the child demonstrated during the activity',
     type: [String],
+    maxItems: 100,
   })
-  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @IsOptional()
+  @ArrayMaxSize(100)
+  @MaxLength(255, { each: true })
   skill_demonstrated?: string[];
 
   @ApiPropertyOptional({
@@ -104,9 +110,10 @@ export class CreateActivityAssessmentDto {
   @IsOptional()
   observations?: string;
 
-  @ApiPropertyOptional({ description: 'Assessment notes' })
+  @ApiPropertyOptional({ description: 'Assessment notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 
   @ApiPropertyOptional({ description: 'Assessment score' })
@@ -140,9 +147,13 @@ export class RecordMilestoneProgressDto {
   @IsIn(MILESTONE_STATUSES)
   status!: string;
 
-  @ApiPropertyOptional({ description: 'Notes on milestone progress' })
+  @ApiPropertyOptional({
+    description: 'Notes on milestone progress',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 
   @ApiPropertyOptional({ description: 'Date milestone was achieved' })
@@ -165,39 +176,55 @@ export class CreateDailyReportDto {
   @IsDateString()
   report_date!: string;
 
-  @ApiPropertyOptional({ description: 'Student mood' })
+  @ApiPropertyOptional({ description: 'Student mood', maxLength: 50 })
   @IsString()
   @IsOptional()
+  @MaxLength(50)
   mood?: string;
 
-  @ApiPropertyOptional({ description: 'Activities description' })
+  @ApiPropertyOptional({
+    description: 'Activities description',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   activities?: string;
 
-  @ApiPropertyOptional({ description: 'General notes' })
+  @ApiPropertyOptional({ description: 'General notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 
-  @ApiPropertyOptional({ description: 'Summary of activities' })
+  @ApiPropertyOptional({
+    description: 'Summary of activities',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   activities_summary?: string;
 
-  @ApiPropertyOptional({ description: 'Learning highlights' })
+  @ApiPropertyOptional({ description: 'Learning highlights', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   learning_highlights?: string;
 
-  @ApiPropertyOptional({ description: 'Areas that need improvement' })
+  @ApiPropertyOptional({
+    description: 'Areas that need improvement',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   areas_to_work_on?: string;
 
-  @ApiPropertyOptional({ description: 'Bathroom notes' })
+  @ApiPropertyOptional({ description: 'Bathroom notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   bathroom_notes?: string;
 
   @ApiPropertyOptional({ description: 'Nap summary' })
@@ -206,14 +233,16 @@ export class CreateDailyReportDto {
   @IsOptional()
   nap_summary?: string;
 
-  @ApiPropertyOptional({ description: 'Meal summary' })
+  @ApiPropertyOptional({ description: 'Meal summary', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   meal_summary?: string;
 
-  @ApiPropertyOptional({ description: 'Teacher notes' })
+  @ApiPropertyOptional({ description: 'Teacher notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   teacher_notes?: string;
 
   @ApiPropertyOptional({ description: 'Whether report was sent to parent' })
@@ -236,19 +265,22 @@ export class RecordFeedingLogDto {
   @MaxLength(50)
   meal_type!: string;
 
-  @ApiPropertyOptional({ description: 'Food items consumed' })
+  @ApiPropertyOptional({ description: 'Food items consumed', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   food_items?: string;
 
-  @ApiPropertyOptional({ description: 'Amount consumed' })
+  @ApiPropertyOptional({ description: 'Amount consumed', maxLength: 50 })
   @IsString()
   @IsOptional()
+  @MaxLength(50)
   amount_consumed?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 
   @ApiProperty({ description: 'Log date in ISO 8601 format' })
@@ -282,9 +314,10 @@ export class RecordNapLogDto {
   @MaxLength(50)
   quality?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 
   @ApiProperty({ description: 'Log date in ISO 8601 format' })
@@ -308,8 +341,9 @@ export class RecordToiletLogDto {
   @IsDateString()
   log_time!: string;
 
-  @ApiProperty({ description: 'Toilet event type' })
+  @ApiProperty({ description: 'Toilet event type', maxLength: 50 })
   @IsString()
+  @MaxLength(50)
   type!: string;
 
   @ApiPropertyOptional({ description: 'Whether the attempt was successful' })
@@ -317,9 +351,10 @@ export class RecordToiletLogDto {
   @IsOptional()
   successful?: boolean;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 
   @ApiProperty({ description: 'Log date in ISO 8601 format' })
@@ -331,9 +366,13 @@ export class RecordToiletLogDto {
   @MaxLength(50) // persisted into toilet_training_logs.type VarChar(50); cap to 400 not 500
   event_type!: string;
 
-  @ApiPropertyOptional({ description: 'Who initiated the event' })
+  @ApiPropertyOptional({
+    description: 'Who initiated the event',
+    maxLength: 100,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   initiated_by?: string;
 }
 
@@ -426,9 +465,10 @@ export class RecordReadingAssessmentDto {
   @IsOptional()
   assessment_date?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -437,17 +477,23 @@ export class RecordReadingAssessmentDto {
 // =============================================================================
 
 export class CreatePracticalAssessmentDto {
-  @ApiProperty({ description: 'Assessment name' })
+  @ApiProperty({ description: 'Assessment name', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   name!: string;
 
-  @ApiProperty({ description: 'Subject name' })
+  @ApiProperty({ description: 'Subject name', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   subject!: string;
 
-  @ApiPropertyOptional({ description: 'Assessment description' })
+  @ApiPropertyOptional({
+    description: 'Assessment description',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Maximum score' })
@@ -466,11 +512,17 @@ export class CreatePracticalAssessmentDto {
   @IsOptional()
   due_date?: string;
 
-  @ApiPropertyOptional({ description: 'Skills assessed', type: [String] })
+  @ApiPropertyOptional({
+    description: 'Skills assessed',
+    type: [String],
+    maxItems: 100,
+  })
   @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @IsOptional()
+  @ArrayMaxSize(100)
+  @MaxLength(255, { each: true })
   skills_assessed?: string[];
 }
 
@@ -491,25 +543,32 @@ export class RecordPracticalScoreDto {
   @Max(999.99)
   score!: number;
 
-  @ApiPropertyOptional({ description: 'Feedback for the student' })
+  @ApiPropertyOptional({
+    description: 'Feedback for the student',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   feedback?: string;
 }
 
 export class CreateCareerActivityDto {
-  @ApiProperty({ description: 'Activity name' })
+  @ApiProperty({ description: 'Activity name', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Activity category' })
+  @ApiPropertyOptional({ description: 'Activity category', maxLength: 100 })
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   category?: string;
 
-  @ApiPropertyOptional({ description: 'Activity description' })
+  @ApiPropertyOptional({ description: 'Activity description', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Activity date in ISO 8601 format' })
@@ -519,14 +578,17 @@ export class CreateCareerActivityDto {
 
   @ApiPropertyOptional({
     description: 'Activity type (career_exploration_activities.activity_type)',
+    maxLength: 100,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   activity_type?: string;
 
-  @ApiPropertyOptional({ description: 'Facilitator name' })
+  @ApiPropertyOptional({ description: 'Facilitator name', maxLength: 255 })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   facilitator?: string;
 
   @ApiPropertyOptional({ description: 'Maximum participants' })
@@ -545,13 +607,15 @@ export class RecordCareerInterestDto {
   @IsOptional()
   student_id?: string;
 
-  @ApiProperty({ description: 'Career interest' })
+  @ApiProperty({ description: 'Career interest', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   interest!: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -567,18 +631,21 @@ export class JoinClubDto {
 }
 
 export class CreateClubDto {
-  @ApiProperty({ description: 'Club name' })
+  @ApiProperty({ description: 'Club name', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Club category' })
+  @ApiPropertyOptional({ description: 'Club category', maxLength: 100 })
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   category?: string;
 
-  @ApiPropertyOptional({ description: 'Club description' })
+  @ApiPropertyOptional({ description: 'Club description', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -589,14 +656,16 @@ export class CreateClubDto {
   @IsOptional()
   patron_id?: string;
 
-  @ApiPropertyOptional({ description: 'Meeting schedule' })
+  @ApiPropertyOptional({ description: 'Meeting schedule', maxLength: 255 })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   meeting_schedule?: string;
 
-  @ApiPropertyOptional({ description: 'Meeting location' })
+  @ApiPropertyOptional({ description: 'Meeting location', maxLength: 255 })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   meeting_location?: string;
 
   @ApiPropertyOptional({ description: 'Maximum number of members' })
@@ -606,26 +675,33 @@ export class CreateClubDto {
   @Max(100_000)
   max_members?: number;
 
-  @ApiPropertyOptional({ description: 'Requirements for joining' })
+  @ApiPropertyOptional({
+    description: 'Requirements for joining',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   requirements?: string;
 }
 
 export class UpdateClubDto {
-  @ApiPropertyOptional({ description: 'Club name' })
+  @ApiPropertyOptional({ description: 'Club name', maxLength: 255 })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   name?: string;
 
-  @ApiPropertyOptional({ description: 'Club category' })
+  @ApiPropertyOptional({ description: 'Club category', maxLength: 100 })
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   category?: string;
 
-  @ApiPropertyOptional({ description: 'Club description' })
+  @ApiPropertyOptional({ description: 'Club description', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -636,14 +712,16 @@ export class UpdateClubDto {
   @IsOptional()
   patron_id?: string;
 
-  @ApiPropertyOptional({ description: 'Meeting schedule' })
+  @ApiPropertyOptional({ description: 'Meeting schedule', maxLength: 255 })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   meeting_schedule?: string;
 
-  @ApiPropertyOptional({ description: 'Meeting location' })
+  @ApiPropertyOptional({ description: 'Meeting location', maxLength: 255 })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   meeting_location?: string;
 
   @ApiPropertyOptional({ description: 'Maximum number of members' })
@@ -653,9 +731,13 @@ export class UpdateClubDto {
   @Max(100_000)
   max_members?: number;
 
-  @ApiPropertyOptional({ description: 'Requirements for joining' })
+  @ApiPropertyOptional({
+    description: 'Requirements for joining',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   requirements?: string;
 
   @ApiPropertyOptional({ description: 'Whether the club is active' })
@@ -684,8 +766,9 @@ export class AppointPrefectDto {
   @IsUUID()
   student_id!: string;
 
-  @ApiProperty({ description: 'Prefect position title' })
+  @ApiProperty({ description: 'Prefect position title', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   position!: string;
 
   @ApiPropertyOptional({ description: 'Appointment date in ISO 8601 format' })
@@ -696,29 +779,39 @@ export class AppointPrefectDto {
   @ApiPropertyOptional({
     description: 'Board category',
     enum: ['school', 'house', 'class', 'department'],
+    maxLength: 50,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(50)
   category?: string;
 
-  @ApiPropertyOptional({ description: 'House name (for house prefects)' })
+  @ApiPropertyOptional({
+    description: 'House name (for house prefects)',
+    maxLength: 255,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   house_name?: string;
 
   @ApiPropertyOptional({
     description: 'Duties/responsibilities',
     type: [String],
+    maxItems: 100,
   })
   @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @IsOptional()
+  @ArrayMaxSize(100)
+  @MaxLength(255, { each: true })
   responsibilities?: string[];
 
-  @ApiPropertyOptional({ description: 'Academic term' })
+  @ApiPropertyOptional({ description: 'Academic term', maxLength: 100 })
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   term?: string;
 }
 
@@ -793,9 +886,10 @@ export class UpdateUniversityApplicationDto {
   @IsOptional()
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 
   @ApiPropertyOptional({ description: 'Decision date in ISO 8601 format' })
@@ -814,14 +908,19 @@ export class CreateCareerAssessmentDto {
   @MaxLength(100)
   assessment_type!: string;
 
-  @ApiPropertyOptional({ description: 'Assessment results' })
+  @ApiPropertyOptional({ description: 'Assessment results', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   results?: string;
 
-  @ApiPropertyOptional({ description: 'Recommendations based on assessment' })
+  @ApiPropertyOptional({
+    description: 'Recommendations based on assessment',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   recommendations?: string;
 
   @ApiPropertyOptional({ description: 'Counselor session notes' })
@@ -833,11 +932,14 @@ export class CreateCareerAssessmentDto {
   @ApiPropertyOptional({
     description: 'Recommended career paths for the student',
     type: [String],
+    maxItems: 100,
   })
   @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @IsOptional()
+  @ArrayMaxSize(100)
+  @MaxLength(255, { each: true })
   recommended_careers?: string[];
 
   @ApiPropertyOptional({ description: 'Assessment date in ISO 8601 format' })
@@ -858,22 +960,25 @@ export class AssignPrefectDutyDto {
   @IsUUID()
   prefect_id!: string;
 
-  @ApiProperty({ description: 'Duty description' })
+  @ApiProperty({ description: 'Duty description', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   duty!: string;
 
   @ApiProperty({ description: 'Duty date in ISO 8601 format' })
   @IsDateString()
   duty_date!: string;
 
-  @ApiPropertyOptional({ description: 'Duty shift' })
+  @ApiPropertyOptional({ description: 'Duty shift', maxLength: 100 })
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   shift?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -894,20 +999,32 @@ export class CreateSubjectCombinationDto {
   @IsOptional()
   stream?: string;
 
-  @ApiProperty({ description: 'List of subject identifiers', type: [String] })
+  @ApiProperty({
+    description: 'List of subject identifiers',
+    type: [String],
+    maxItems: 100,
+  })
   @IsString({ each: true })
+  @ArrayMaxSize(100)
+  @MaxLength(255, { each: true })
   subjects!: string[];
 
-  @ApiPropertyOptional({ description: 'Requirements for the combination' })
+  @ApiPropertyOptional({
+    description: 'Requirements for the combination',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   requirements?: string;
 
   @ApiPropertyOptional({
     description: 'Career paths associated with this combination',
+    maxLength: 5000,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   career_paths?: string;
 
   @ApiPropertyOptional({ description: 'Maximum capacity' })
@@ -961,8 +1078,12 @@ export class WithdrawSubjectCombinationDto {
   @IsUUID()
   registration_id!: string;
 
-  @ApiPropertyOptional({ description: 'Reason for withdrawal' })
+  @ApiPropertyOptional({
+    description: 'Reason for withdrawal',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   reason?: string;
 }

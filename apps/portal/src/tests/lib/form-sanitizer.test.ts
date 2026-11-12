@@ -23,13 +23,14 @@ import { sanitizeFormData, createSanitizedChangeHandler } from '@/lib/form-sanit
 
 describe('form-sanitizer', () => {
   describe('sanitizeFormData', () => {
-    it('sanitizes string values by removing HTML tags', () => {
+    it('normalises string values as plain text without lossy stripping', () => {
+      // Feature 79 FR-006: plain text is kept as text (React encodes it on render);
+      // only control characters are removed and the value trimmed.
       const result = sanitizeFormData({
-        name: '<script>alert("xss")</script>John',
+        name: '  <script>alert("xss")</script>John\u0000 ',
         age: 25,
       });
-      expect(result.name).not.toContain('<');
-      expect(result.name).not.toContain('>');
+      expect(result.name).toBe('<script>alert("xss")</script>John');
       expect(result.age).toBe(25);
     });
 
@@ -56,9 +57,9 @@ describe('form-sanitizer', () => {
         tags: ['<b>bold</b>', 'normal', '<script>bad</script>'],
       });
       const tags = result.tags as string[];
-      expect(tags[0]).not.toContain('<');
+      expect(tags[0]).toBe('<b>bold</b>');
       expect(tags[1]).toBe('normal');
-      expect(tags[2]).not.toContain('<');
+      expect(tags[2]).toBe('<script>bad</script>');
     });
 
     it('preserves non-string array items', () => {
@@ -76,7 +77,7 @@ describe('form-sanitizer', () => {
         },
       });
       const user = result.user as Record<string, unknown>;
-      expect(user.name).not.toContain('<');
+      expect(user.name).toBe('<img src=x onerror=alert(1)>John');
       expect(user.email).toBe('john@example.com');
     });
 
@@ -110,7 +111,7 @@ describe('form-sanitizer', () => {
 
       handler({
         target: {
-          value: '<script>bad</script>Good text',
+          value: '<script>bad</script>Good text\u0007 ',
           type: 'text',
           name: 'field',
         },
@@ -118,8 +119,8 @@ describe('form-sanitizer', () => {
 
       expect(setter).toHaveBeenCalledTimes(1);
       const calledWith = setter.mock.calls[0][0];
-      expect(calledWith).not.toContain('<');
-      expect(calledWith).toContain('Good text');
+      // Per keystroke: control characters removed, never trimmed.
+      expect(calledWith).toBe('<script>bad</script>Good text ');
     });
 
     it('does not sanitize password fields', () => {

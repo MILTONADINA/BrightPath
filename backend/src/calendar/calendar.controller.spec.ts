@@ -328,7 +328,7 @@ describe('CalendarController', () => {
       );
       expect(mockRes.setHeader).toHaveBeenCalledWith(
         'Content-Disposition',
-        expect.stringContaining('attachment; filename=calendar-'),
+        expect.stringContaining('attachment; filename="calendar-'),
       );
       expect(mockRes.send).toHaveBeenCalledWith(
         'BEGIN:VCALENDAR\nEND:VCALENDAR',

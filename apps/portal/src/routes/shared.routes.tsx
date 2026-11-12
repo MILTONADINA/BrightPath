@@ -8,6 +8,7 @@ import { Suspense, lazy } from "react";
 import { RouteObject } from "react-router-dom";
 import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
 import { routesInBuild } from "./release-profile-routes";
+import { RosterBatchRoutePage } from "@/pages/students/roster-batch/RosterBatchRoute";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { identityRoutes } from "./identity.routes";
 
@@ -111,6 +112,7 @@ export const sharedRoutes: RouteObject[] = [
         path: ":id/details",
         element: createRBACRoute("/students/:id/details", StudentDetails),
       },
+      { path: "roster-batch", element: createRBACRoute("/students/roster-batch", RosterBatchRoutePage) },
     ],
   },
   {

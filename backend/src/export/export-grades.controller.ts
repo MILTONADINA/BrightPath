@@ -40,6 +40,7 @@ import {
   requireExportLifecycle,
 } from './export-lifecycle.helper';
 import { loadGradeExportRows } from './export-grades-query.helper';
+import { setDownloadHeaders } from '../common/security-content/download-headers.helper';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -114,11 +115,10 @@ export class ExportGradesController {
     );
 
     applyCompletenessHeaders(res, completeness);
-    res.setHeader('Content-Type', file.mimeType);
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=grades-${Date.now()}.${file.extension}`,
-    );
+    setDownloadHeaders(res, {
+      contentType: file.mimeType,
+      filename: `grades-${Date.now()}.${file.extension}`,
+    });
     res.send(file.data);
   }
 }

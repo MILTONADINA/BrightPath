@@ -5,6 +5,7 @@
 
 import { z } from 'zod';
 import { getConfig } from './config';
+import { normalizePlainText } from './plain-text';
 
 // Email validation
 export const emailSchema = z.string()
@@ -114,11 +115,14 @@ export const scoreSchema = z.number()
   .finite('Score must be a valid number');
 
 // Sanitization helpers
+/**
+ * Plain-text normalisation (Feature 79 FR-006/FR-007). Despite the historical
+ * name this does NOT parse or strip HTML: plain text is encoded by React on
+ * render and validated by the backend. Removes control characters and trims.
+ * Rich text must use the backend's allowlisted sanitizer, never this.
+ */
 export function sanitizeHtml(input: string): string {
-  return input
-    .replace(/[<>]/g, '')
-    .replace(/javascript:/gi, '')
-    .replace(/on\w+=/gi, '');
+  return normalizePlainText(input);
 }
 
 export function sanitizeFilename(filename: string): string {

@@ -25,6 +25,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
+import { CATALOGUE_OPERATION_KEY } from '../subscriptions/release/release-operation.decorator';
+import {
+  ACTIVE_RELEASE_PROFILE,
+  admitOperation,
+  findBinding,
+} from '../subscriptions/release/release-operation-catalogue';
 
 describe('AuthController', () => {
   let controller: any;
@@ -1012,7 +1018,7 @@ describe('AuthController', () => {
   });
 
   describe('endImpersonation', () => {
-    it('should throw 400 when session already expired (F-035)', async () => {
+    it('FR-011 should throw 403 SUPPORT_ELEVATION_EXPIRED when session already expired', async () => {
       const pastDate = new Date(Date.now() - 1000);
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: pastDate, ended_at: null },
@@ -1020,7 +1026,10 @@ describe('AuthController', () => {
 
       await expect(
         controller.endImpersonation(mockReq() as any, 'session-1', {}),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
     });
 
     it('should throw 400 when session already ended (F-035)', async () => {
@@ -1085,7 +1094,7 @@ describe('AuthController', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('should throw ForbiddenException when session expired', async () => {
+    it('FR-011 should throw 403 SUPPORT_ELEVATION_EXPIRED when session expired', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         {
           expires_at: new Date(Date.now() - 1000),
@@ -1097,7 +1106,10 @@ describe('AuthController', () => {
         controller.logImpersonationAction(mockReq() as any, 'session-1', {
           action: 'view.profile',
         }),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
     });
 
     it('should log action successfully for active session', async () => {
@@ -1369,18 +1381,18 @@ describe('AuthController', () => {
   // Branch coverage — endImpersonation with null expires_at
   // =========================================================================
   describe('branch coverage — endImpersonation null expires_at', () => {
-    it('should proceed when expires_at is null (no expiration set)', async () => {
+    it('FR-011 refuses a null expires_at as expired (no non-expiring elevation)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: null, ended_at: null },
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await controller.endImpersonation(
-        mockReq() as any,
-        'session-1',
-        {},
-      );
-      expect(result.success).toBe(true);
+      await expect(
+        controller.endImpersonation(mockReq() as any, 'session-1', {}),
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
     });
   });
 
@@ -1388,21 +1400,21 @@ describe('AuthController', () => {
   // Branch coverage — logImpersonationAction null expires_at
   // =========================================================================
   describe('branch coverage — logImpersonationAction null expires_at', () => {
-    it('should proceed when expires_at is null (session never expires)', async () => {
+    it('FR-011 refuses an action on a null expires_at session (closed hole)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: null, ended_at: null },
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await controller.logImpersonationAction(
-        mockReq() as any,
-        'session-1',
-        {
+      await expect(
+        controller.logImpersonationAction(mockReq() as any, 'session-1', {
           action: 'view.profile',
           details: 'test',
-        },
-      );
-      expect(result.success).toBe(true);
+        }),
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
     });
   });
 
@@ -1824,5 +1836,76 @@ describe('BPB-API-DTO-ERRORS journey', () => {
       prisma.$executeRaw.mock.calls.length +
         prisma.tenant_settings.upsert.mock.calls.length,
     ).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * Feature 93 Test Coverage Map, task D4 (US-93.1). The auth surface is where
+ * an account-link or release-control operation would be asked for. A caller
+ * whose only "authority" is a SaaS family label or a plan string gets a
+ * denial from the permission preflight, and no auth handler is bound to
+ * either operation, so there is nothing a label could reach directly.
+ */
+describe('AuthController', () => {
+  const OPERATIONS = ['account.identity.link', 'release.activation.apply'];
+
+  it('BP-BLUEPRINT-0487-AC-001 denies account link and release operations activated through a SaaS family label', async () => {
+    // The caller's role rows carry only SaaS family labels and plan strings.
+    const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([
+        { role: 'SAAS', organization_id: null },
+        { role: 'plan:premium', organization_id: null },
+        { role: 'saas.subscription.cancel', organization_id: null },
+      ]),
+    };
+    const ctrl = new AuthController(prisma as never, {} as never);
+    const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as never;
+
+    for (const operation of OPERATIONS) {
+      for (const body of [
+        { action: operation },
+        { action: 'create', entityType: operation },
+      ]) {
+        const out = await ctrl.checkPermission(req, body as never);
+        expect(out).toEqual({
+          allowed: false,
+          roles: ['SAAS', 'plan:premium', 'saas.subscription.cancel'],
+        });
+      }
+      // The release catalogue keeps the operation in its own group with its
+      // own authority, and the active profile admits it for nobody.
+      const binding = findBinding(operation)!;
+      expect(binding.group).not.toBe('SAAS');
+      expect(binding.acceptance_id).toBe('BP-BLUEPRINT-0487-AC-001');
+      expect(binding.path).toBeNull();
+      expect(admitOperation(operation, ACTIVE_RELEASE_PROFILE).admitted).toBe(
+        false,
+      );
+    }
+
+    // No auth handler is bound to either operation (or to any SaaS one).
+    for (const controller of [
+      AuthController,
+      AuthSessionController,
+      AuthDevController,
+      AuthIdentityController,
+      AuthUsernameController,
+      AuthImpersonationController,
+    ]) {
+      const proto = controller.prototype as unknown as Record<string, unknown>;
+      for (const name of Object.getOwnPropertyNames(proto)) {
+        if (name === 'constructor' || typeof proto[name] !== 'function') {
+          continue;
+        }
+        const bound = Reflect.getMetadata(
+          CATALOGUE_OPERATION_KEY,
+          proto[name] as object,
+        ) as string | undefined;
+        expect(OPERATIONS).not.toContain(bound);
+      }
+      expect(
+        Reflect.getMetadata(CATALOGUE_OPERATION_KEY, controller),
+      ).toBeUndefined();
+    }
   });
 });

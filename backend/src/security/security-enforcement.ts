@@ -43,7 +43,72 @@ export interface SecurityEnforcementView {
   session_policy: boolean;
   /** Human-readable caveats for anything partially enforced. */
   notes: string[];
+  /**
+   * Feature 80 US-80.3 / US-80.4: supply-chain and key-version posture of the
+   * RUNNING artifact. Each control is true only with current passing,
+   * populated evidence bound to this artifact; the pure default is all false.
+   */
+  supply_chain?: SupplyChainPostureView;
 }
+
+/** Controls the supply-chain posture block reports, in note order. */
+export const SUPPLY_CHAIN_CONTROLS = [
+  'supply_chain_scans',
+  'build_provenance',
+  'sbom',
+  'security_headers',
+  'key_versioning',
+] as const;
+export type SupplyChainControl = (typeof SUPPLY_CHAIN_CONTROLS)[number];
+
+export type SupplyChainPostureFlags = Record<SupplyChainControl, boolean>;
+
+export interface SupplyChainPostureView extends SupplyChainPostureFlags {
+  /** One static note per control, in SUPPLY_CHAIN_CONTROLS order; no secrets, digests or ids. */
+  notes: string[];
+}
+
+const POSTURE_NOTES: Record<SupplyChainControl, [string, string]> = {
+  supply_chain_scans: [
+    'Security scans passed with a non-empty scanned population for the running artifact.',
+    'No current passing, populated scan evidence exists for the running artifact.',
+  ],
+  build_provenance: [
+    'Build provenance for the running artifact is recorded and passing.',
+    'No current passing provenance evidence exists for the running artifact.',
+  ],
+  sbom: [
+    'A software bill of materials for the running artifact is recorded and passing.',
+    'No current passing SBOM evidence exists for the running artifact.',
+  ],
+  security_headers: [
+    'HTTP security-header checks passed for the running artifact.',
+    'No current passing security-header evidence exists for the running artifact.',
+  ],
+  key_versioning: [
+    'Every key purpose has exactly one active key version.',
+    'Key versioning is not proven: some key purpose lacks exactly one active version.',
+  ],
+};
+
+/** Pure: notes are a function of the booleans only. */
+export function supplyChainPostureView(
+  flags: SupplyChainPostureFlags,
+): SupplyChainPostureView {
+  return {
+    ...flags,
+    notes: SUPPLY_CHAIN_CONTROLS.map((c) => POSTURE_NOTES[c][flags[c] ? 0 : 1]),
+  };
+}
+
+/** Deny by default: nothing is reported as enforced without evidence. */
+export const NO_SUPPLY_CHAIN_EVIDENCE: SupplyChainPostureFlags = Object.freeze({
+  supply_chain_scans: false,
+  build_provenance: false,
+  sbom: false,
+  security_headers: false,
+  key_versioning: false,
+});
 
 /**
  * Enforcement is a property of the CODE and of the deployment's configuration,
@@ -73,5 +138,6 @@ export function buildEnforcement(): SecurityEnforcementView {
         'access-token lifetime is governed by Supabase Auth. Signed-in devices ' +
         'ARE now tracked and can be revoked individually.',
     ],
+    supply_chain: supplyChainPostureView(NO_SUPPLY_CHAIN_EVIDENCE),
   };
 }

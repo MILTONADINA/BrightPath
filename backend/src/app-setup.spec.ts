@@ -72,8 +72,9 @@ describe('configureApp — shared bootstrap across both entries', () => {
       expect(fake.useGlobalPipes).toHaveBeenCalledWith(
         expect.any(ValidationPipe),
       );
-      // helmet + no-store cache-control + video webhook raw + express.json + express.urlencoded
-      expect(fake.use).toHaveBeenCalledTimes(5);
+      // helmet + no-store cache-control + video webhook raw + per-route body
+      // cap (feature 79 FR-015) + express.json + express.urlencoded
+      expect(fake.use).toHaveBeenCalledTimes(6);
       expect(fake.trustProxySet).toHaveBeenCalledWith('trust proxy', 1);
     }
     expect(server.use.mock.calls.length).toBe(serverless.use.mock.calls.length);

@@ -46,6 +46,7 @@ export class UpdateDocumentDto {
   folder?: string;
 
   @ApiPropertyOptional({
+    maxItems: 50,
     type: [String],
     description: 'Accepted for contract parity; not persisted (no column).',
   })
@@ -53,6 +54,8 @@ export class UpdateDocumentDto {
   @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  @ArrayMaxSize(50)
   tags?: string[];
 
   @ApiPropertyOptional()

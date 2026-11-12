@@ -7,6 +7,10 @@ import {
 } from './usage/files-use-profile.guard';
 import { FilesCleanupService } from './usage/files-cleanup.service';
 import { DurableProcessCleanupResultDto } from './usage/dto/files-use-cleanup.dto';
+import {
+  CronOperation,
+  CronOperationAdmissionGuard,
+} from '../common/guards/cron-operation-admission.guard';
 
 /**
  * Legacy scheduled-task endpoint, migrated onto the feature 15 FR-008 cleanup
@@ -25,12 +29,14 @@ import { DurableProcessCleanupResultDto } from './usage/dto/files-use-cleanup.dt
  */
 @ApiExcludeController()
 @Controller('internal/cron')
-@UseGuards(FilesUseProfileGuard, CronSecretGuard)
+@UseGuards(FilesUseProfileGuard, CronSecretGuard, CronOperationAdmissionGuard)
 export class FilesCronController {
   constructor(private readonly cleanup: FilesCleanupService) {}
 
   @Get('file-purge')
   @FilesUseOperationGate('cleanup')
+  // Feature 95 FR-006: denied unless the active profile admits it.
+  @CronOperation('file-purge')
   run(): Promise<DurableProcessCleanupResultDto> {
     return this.cleanup.runOnce();
   }

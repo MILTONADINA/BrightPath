@@ -1,65 +1,47 @@
 /**
- * Sentry Node.js Integration for BrightPath Backend
+ * Sentry Node.js integration for the BrightPath backend (feature 83 FR-010 /
+ * FR-011, US-83.4, BP-CRASH-EVENT-001).
  *
- * This service wraps @sentry/node so the rest of the application never
- * hard-depends on it. If the package is not installed or the DSN is missing
- * the service degrades silently — nothing crashes.
- *
- * Install (when ready to enable):
- *   cd backend && npm install @sentry/node @sentry/profiling-node
- *
- * Required env var:
- *   SENTRY_DSN=https://xxxx@oXXX.ingest.sentry.io/XXX
+ * Crash diagnostics leave the process only when ALL hold: SENTRY_DSN is set
+ * (removing it is the kill switch, LB-26), the release manifest carries an
+ * APPROVED CRASH inventory of its own (an operational approval is never
+ * borrowed), the payload carries no denied data class, and the subject has
+ * not withdrawn (CrashCaptureGate). Every event is rebuilt from the
+ * minimiseSentryEvent field allowlist; breadcrumbs, transactions, traces and
+ * replay are never sent. If @sentry/node is absent the service degrades.
  */
-
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import {
-  DiagnosticsEventIn,
-  DiagnosticsEventOut,
-  maskDiagnosticsEvent,
-} from '../graph-provider-data-exchange-diagnostics-helper';
-import { diagnosticsProfileStore } from './diagnostics-profile.store';
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import {
+  CrashCaptureGate,
+  CrashCountOutcome,
+  PendingCrash,
+} from '../../privacy-rights/crash-diagnostic.helper';
+import { TelemetryInventory } from '../../privacy-rights/telemetry-inventory.helper';
+import {
+  TELEMETRY_INVENTORIES,
+  TELEMETRY_RELEASE_MANIFEST,
+} from '../../privacy-rights/telemetry-release-manifest';
+import {
+  crashBeforeSend,
+  type SentryInitOptions,
+} from './sentry-diagnostics-gate.helper';
 
-type SentryEvent = DiagnosticsEventIn;
-
-/**
- * US-74.3 / FR-007..FR-010: the DSN only names a destination; it is never
- * authority to transmit. Every event passes the runtime gate (approved,
- * enabled profile for this environment, kill switch off) and is rebuilt from
- * an allowlist BEFORE provider code sends it, so credentials, bodies,
- * breadcrumbs, user/device data and attachments never leave by default.
- */
-export function gateDiagnosticsEvent(
-  event: SentryEvent,
-  random: () => number = Math.random,
-): DiagnosticsEventOut | null {
-  const decision = diagnosticsProfileStore.gate().decide();
-  if (!decision.transmit) return null;
-  if (random() >= decision.sampling) return null;
-  return maskDiagnosticsEvent(event);
-}
+export { gateDiagnosticsEvent } from './sentry-diagnostics-gate.helper';
 
 interface SentryScope {
-  setExtras: (extras: Record<string, unknown>) => void;
+  setTag: (key: string, value: string) => void;
 }
 
-interface SentryInitOptions {
-  dsn: string;
-  environment: string;
-  tracesSampleRate: number;
-  sendDefaultPii: boolean;
-  maxBreadcrumbs: number;
-  defaultIntegrations: false;
-  integrations: unknown[];
-  beforeBreadcrumb: () => null;
-  beforeSendTransaction: () => null;
-  beforeSend: (event: SentryEvent) => DiagnosticsEventOut | null;
-}
-
-// Structural type for the subset of @sentry/node we actually use. Loaded
-// via dynamic require() so the app still boots when the package is absent.
+// Structural subset of @sentry/node, loaded via require() so boot never fails.
 interface SentryNodeModule {
   init: (opts: SentryInitOptions) => void;
+  httpIntegration: (opts: { tracing: boolean }) => unknown;
   captureException: (exception: unknown) => void;
   withScope: (cb: (scope: SentryScope) => void) => void;
   setUser: (user: { id: string } | null) => void;
@@ -69,100 +51,101 @@ interface SentryNodeModule {
 @Injectable()
 export class SentryService implements OnModuleInit {
   private readonly logger = new Logger(SentryService.name);
+  private readonly gate: CrashCaptureGate;
   private sentry: SentryNodeModule | null = null;
   private initialised = false;
+
+  constructor(
+    @Optional()
+    @Inject(TELEMETRY_INVENTORIES)
+    inventories?: readonly TelemetryInventory[],
+  ) {
+    this.gate = new CrashCaptureGate(
+      inventories ?? TELEMETRY_RELEASE_MANIFEST,
+      (outcome, n) => this.count(outcome, n),
+    );
+  }
 
   async onModuleInit() {
     await this.init();
   }
 
-  // `init` is conceptually async: today the body's only awaits are inside
-  // the dynamic require() pathway, but the SentryNode.init API call is
-  // expected to become async in @sentry/node v9. Keeping the signature
-  // async preserves the API contract callers rely on.
   // eslint-disable-next-line @typescript-eslint/require-await
   async init(): Promise<void> {
     const dsn = process.env.SENTRY_DSN;
-
     if (!dsn || dsn.includes('***REMOVED***') || dsn.startsWith('<')) {
+      this.logger.warn('SENTRY_DSN not configured; crash diagnostics off.');
+      return;
+    }
+    if (!this.gate.crashAdmitted()) {
       this.logger.warn(
-        'SENTRY_DSN not configured — error tracking disabled. ' +
-          'Set SENTRY_DSN to enable Sentry on the backend.',
+        'Crash diagnostics off: no approved CRASH inventory (FR-011).',
       );
       return;
     }
-
     try {
-      // Dynamic require so the app starts even when @sentry/node is not installed
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const SentryNode = require('@sentry/node') as SentryNodeModule;
-
       const environment = process.env.NODE_ENV ?? 'development';
-
       SentryNode.init({
         dsn,
         environment,
-        // FR-007: crash diagnostics only; operational tracing is a separate
-        // channel and is never sent through the diagnostics provider.
         tracesSampleRate: 0,
         sendDefaultPii: false,
         maxBreadcrumbs: 0,
         // No library default integration may add request bodies, headers,
-        // breadcrumbs, context lines or device data (FR-009).
+        // breadcrumbs, context lines or device data (feature 74 FR-009);
+        // request isolation only (per-request scope), no spans are traced.
         defaultIntegrations: false,
-        integrations: [],
+        integrations: [SentryNode.httpIntegration({ tracing: false })],
         beforeBreadcrumb: () => null,
+        beforeSend: crashBeforeSend(this.gate),
         beforeSendTransaction: () => null,
-        beforeSend: (event: SentryEvent) => gateDiagnosticsEvent(event),
       });
-
       this.sentry = SentryNode;
       this.initialised = true;
-
-      this.logger.log(
-        `Sentry initialised — environment: ${environment}, DSN: ${dsn.slice(0, 20)}...`,
-      );
+      this.logger.log(`Crash diagnostics on, environment: ${environment}`);
+      for (const item of this.gate.takeReplay()) this.send(item);
     } catch (err) {
-      // @sentry/node not installed — warn once, then continue normally
       this.logger.warn(
-        `Sentry could not be initialised (${(err as Error).message}). ` +
-          'Run: cd backend && npm install @sentry/node',
+        `Sentry could not be initialised (${(err as Error).name}).`,
       );
     }
   }
 
   /**
-   * Capture an exception and send it to Sentry.
-   * Safe to call even when Sentry is not initialised.
+   * Capture an exception. Extras contribute field NAMES to the canary check
+   * and an opaque requestId tag only; their values never reach the SDK.
+   * Captures before init completes are held (bounded) and replayed through
+   * the same gate.
    */
-  captureException(exception: unknown, extras?: Record<string, unknown>): void {
-    if (!this.sentry || !this.initialised) return;
-
-    try {
-      if (extras && Object.keys(extras).length > 0) {
-        this.sentry.withScope((scope: SentryScope) => {
-          scope.setExtras(extras);
-          this.sentry!.captureException(exception);
-        });
-      } else {
-        this.sentry.captureException(exception);
-      }
-    } catch {
-      // Never let Sentry errors crash the app
-    }
+  captureException(
+    exception: unknown,
+    extras?: Record<string, unknown>,
+    subjectId?: string,
+  ): void {
+    if (!this.gate.crashAdmitted()) return;
+    const item = this.gate.toPending(exception, extras, subjectId);
+    if (!this.sentry || !this.initialised) return this.gate.hold(item);
+    this.send(item);
   }
 
   /**
-   * Attach user/tenant context to the current Sentry scope.
-   * Call this after authentication succeeds.
+   * FR-011 / US-83.4 consent-withdrawal hook: the subject's future crashes are
+   * refused and its queued crash replay drops immediately. Returns the count
+   * of dropped queued captures.
    */
+  onConsentWithdrawn(subjectId: string): number {
+    return this.gate.withdraw(subjectId);
+  }
+
   setUser(userId: string, tenantId?: string): void {
     if (!this.sentry || !this.initialised) return;
     try {
       this.sentry.setUser({ id: userId });
       if (tenantId) this.sentry.setTag('tenant_id', tenantId);
     } catch {
-      // Ignore
+      // Never let Sentry errors crash the app
     }
   }
 
@@ -177,5 +160,31 @@ export class SentryService implements OnModuleInit {
 
   get isInitialised(): boolean {
     return this.initialised;
+  }
+
+  get pendingCount(): number {
+    return this.gate.pendingCount;
+  }
+
+  private send(item: PendingCrash): void {
+    if (!this.gate.sendAdmitted(item)) return;
+    const sentry = this.sentry as SentryNodeModule;
+    const requestId = item.requestId;
+    try {
+      if (requestId === null) return sentry.captureException(item.exception);
+      sentry.withScope((scope) => {
+        scope.setTag('request_id', requestId);
+        sentry.captureException(item.exception);
+      });
+    } catch {
+      // Never let Sentry errors crash the app
+    }
+  }
+
+  /** crash_events_scrubbed_total{outcome}: bounded log-derived counter. */
+  private count(outcome: CrashCountOutcome, value: number): void {
+    this.logger.log(
+      JSON.stringify({ metric: 'crash_events_scrubbed_total', outcome, value }),
+    );
   }
 }

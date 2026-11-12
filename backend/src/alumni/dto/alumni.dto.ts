@@ -247,9 +247,10 @@ export class UpdateEventDto {
   @MaxLength(255)
   event_name?: string;
 
-  @ApiPropertyOptional({ description: 'Event description' })
+  @ApiPropertyOptional({ description: 'Event description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Event date' })

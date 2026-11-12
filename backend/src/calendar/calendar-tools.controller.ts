@@ -34,6 +34,7 @@ import {
   resolveCalendarDateRange,
 } from './calendar-tools-date-input.helper';
 import { CALENDAR_EVENT_EXPORT_ROLES } from './calendar-event-policy.roles';
+import { setDownloadHeaders } from '../common/security-content/download-headers.helper';
 
 @ApiTags('Calendar')
 @ApiBearerAuth('supabase-jwt')
@@ -79,11 +80,10 @@ export class CalendarToolsController {
       { userId: user.sub, capabilityRoles: CALENDAR_EVENT_EXPORT_ROLES },
     );
     const ical = await this.calendarService.exportToICal(events);
-    res.setHeader('Content-Type', 'text/calendar');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=calendar-${Date.now()}.ics`,
-    );
+    setDownloadHeaders(res, {
+      contentType: 'text/calendar',
+      filename: `calendar-${Date.now()}.ics`,
+    });
     res.send(ical);
   }
 

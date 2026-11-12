@@ -1,11 +1,20 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RolesGuard } from './roles.guard';
 import { Reflector } from '@nestjs/core';
-import { ExecutionContext } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES } from './app-roles';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import { ForbiddenException } from '@nestjs/common';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { ROLES_KEY } from './roles.decorator';
+import { SaasRenewalPlatformController } from '../subscriptions/lifecycle/saas-renewal-platform.controller';
+import {
+  SAAS_LIFECYCLE_GUARD_INVENTORY,
+  type MutationRecord,
+} from '../subscriptions/lifecycle/saas-lifecycle-guard-inventory';
 
 describe('RolesGuard', () => {
   let guard: RolesGuard;
@@ -675,5 +684,218 @@ describe('RolesGuard — additional coverage', () => {
         /* guard */
       }
     });
+  });
+});
+
+/**
+ * Feature 82 D3 anchor (BP-BLUEPRINT-0420-AC-001, FR-009, US-82.4). Authority
+ * is the LIVE user_roles read of this request: a cached rank, a role claim on
+ * the token or a still-visible navigation entry never keeps access alive, and
+ * a same-tenant other-school role is not unioned into the authority.
+ */
+describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
+  const SCHOOL_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const SCHOOL_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+  function build(rows: Array<{ role: string; organization_id: string | null }>) {
+    const prisma = {
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(rows.map((r) => ({ ...r, tenant_id: 'tenant-1' }))),
+        findFirst: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      },
+      organizations: {
+        findMany: jest.fn(({ where }: { where: { id: { in: string[] } } }) =>
+          Promise.resolve(where.id.in.map((id) => ({ id }))),
+        ),
+      },
+      schools: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const reflector = {
+      getAllAndOverride: jest.fn((key: string) =>
+        key === SKIP_ROLES_KEY || key === IS_PUBLIC_KEY
+          ? undefined
+          : key === 'roles'
+            ? [APP_ROLES.ADMIN]
+            : undefined,
+      ),
+    } as unknown as Reflector;
+    return {
+      prisma,
+      guard: new RolesGuard(reflector, prisma as unknown as PrismaService),
+    };
+  }
+
+  function cachedAdminRequest(organizationId: string) {
+    const request: Record<string, unknown> = {
+      // Cached authority the client still holds: a rank claim on the token,
+      // a previously attached role list and a visible navigation entry.
+      user: { sub: 'admin-1', tenant_id: 'tenant-1', roles: ['admin'], role: 'admin' },
+      userRoles: [APP_ROLES.ADMIN],
+      headers: { 'x-nav-visible': 'admin.staff' },
+      params: {},
+      query: { organization_id: organizationId },
+      body: {},
+    };
+    const context = {
+      switchToHttp: () => ({ getRequest: () => request }),
+      getHandler: () => ({}),
+      getClass: () => ({}),
+    } as unknown as ExecutionContext;
+    return { request, context };
+  }
+
+  it('BP-BLUEPRINT-0420-AC-001 Cached admin rank does not survive revocation of the exact leaf or resource grant', async () => {
+    // Before revocation: the live admin@school-A row authorizes school A.
+    const before = build([{ role: 'admin', organization_id: SCHOOL_A }]);
+    await expect(
+      before.guard.canActivate(cachedAdminRequest(SCHOOL_A).context),
+    ).resolves.toBe(true);
+
+    // After revoking admin@school-A, only teacher@school-B is live: the cached
+    // rank, token role claim and navigation entry do not keep access alive.
+    const revoked = build([{ role: 'teacher', organization_id: SCHOOL_B }]);
+    await expect(
+      revoked.guard.canActivate(cachedAdminRequest(SCHOOL_A).context),
+    ).rejects.toThrow(ForbiddenException);
+    expect(revoked.prisma.user_roles.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { user_id: 'admin-1', tenant_id: 'tenant-1' },
+      }),
+    );
+
+    // A same-tenant admin row at ANOTHER school is not unioned into school A.
+    const otherSchool = build([{ role: 'admin', organization_id: SCHOOL_B }]);
+    await expect(
+      otherSchool.guard.canActivate(cachedAdminRequest(SCHOOL_A).context),
+    ).rejects.toThrow(ForbiddenException);
+  });
+});
+
+/**
+ * Feature 93 Test Coverage Map, task D3 (US-93.3): an in-process mutation
+ * drill of the inventoried actor guard G93-RENEW-ACTOR. The acceptance is
+ * "a school administrator cannot request a renewal; the platform operator
+ * can". Weakening only the @Roles(PLATFORM_ADMIN) policy of the renewal
+ * controller must make that acceptance fail, and restoring it must make it
+ * pass again. The drill runs the real RolesGuard with the real Reflector.
+ */
+describe('RolesGuard', () => {
+  const SUB = '11111111-1111-4111-8111-111111111111';
+  const ROWS = [
+    { user_id: 'school-admin', tenant_id: 'tenant-1', role: 'admin' },
+    { user_id: 'operator', tenant_id: null, role: 'platform_admin' },
+  ];
+
+  function guardWithRows(): RolesGuard {
+    const prisma = {
+      user_roles: {
+        findMany: jest.fn(
+          async ({
+            where,
+          }: {
+            where: { user_id: string; tenant_id: string | null };
+          }) =>
+            ROWS.filter(
+              (r) =>
+                r.user_id === where.user_id && r.tenant_id === where.tenant_id,
+            ).map((r) => ({
+              role: r.role,
+              tenant_id: r.tenant_id,
+              organization_id: null,
+            })),
+        ),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    };
+    return new RolesGuard(new Reflector(), prisma as unknown as PrismaService);
+  }
+
+  const contextFor = (
+    controller: object,
+    user: { sub: string; tenant_id?: string },
+  ): ExecutionContext =>
+    ({
+      getHandler: () => SaasRenewalPlatformController.prototype.renew,
+      getClass: () => controller,
+      switchToHttp: () => ({
+        getRequest: () => ({
+          user,
+          headers: {},
+          query: {},
+          body: {},
+          params: { id: SUB },
+        }),
+      }),
+    }) as unknown as ExecutionContext;
+
+  /** The acceptance anchor's invalid-actor and valid-actor cases. */
+  async function acceptance(controller: object): Promise<boolean> {
+    const guard = guardWithRows();
+    const schoolAdmin = await Promise.resolve(
+      guard.canActivate(
+        contextFor(controller, { sub: 'school-admin', tenant_id: 'tenant-1' }),
+      ),
+    )
+      .then(() => 'allowed')
+      .catch((e: unknown) =>
+        e instanceof ForbiddenException ? 'denied' : 'error',
+      );
+    const operator = await guard
+      .canActivate(contextFor(controller, { sub: 'operator' }))
+      .catch(() => false);
+    return schoolAdmin === 'denied' && operator === true;
+  }
+
+  it('BP-BLUEPRINT-0491-AC-001 fails the acceptance when one controlling guard is removed and passes when restored', async () => {
+    const inventoried = SAAS_LIFECYCLE_GUARD_INVENTORY.find(
+      (g) => g.guard_id === 'G93-RENEW-ACTOR',
+    )!;
+    expect(inventoried.kind).toBe('actor');
+    expect(inventoried.location).toContain(
+      'saas-renewal-platform.controller.ts#@Roles(PLATFORM_ADMIN)',
+    );
+    expect(Reflect.getMetadata(ROLES_KEY, SaasRenewalPlatformController)).toEqual(
+      [APP_ROLES.PLATFORM_ADMIN],
+    );
+    // The handler carries no role override, so the class policy controls it.
+    expect(
+      Reflect.getMetadata(ROLES_KEY, SaasRenewalPlatformController.prototype.renew),
+    ).toBeUndefined();
+
+    // Mutation: the same route with the actor guard weakened to admit a
+    // tenant administrator. Nothing else differs.
+    class WeakenedRenewalController {}
+    Reflect.defineMetadata(
+      ROLES_KEY,
+      [APP_ROLES.PLATFORM_ADMIN, APP_ROLES.ADMIN],
+      WeakenedRenewalController,
+    );
+
+    await expect(acceptance(SaasRenewalPlatformController)).resolves.toBe(true);
+    await expect(acceptance(WeakenedRenewalController)).resolves.toBe(false);
+    await expect(acceptance(SaasRenewalPlatformController)).resolves.toBe(true);
+
+    // The checked-in record names this guard and never claims a drill result
+    // it did not run.
+    const records = JSON.parse(
+      readFileSync(
+        join(
+          __dirname,
+          '../../../docs/audit/guard-mutations/feature-93-mutation-records.json',
+        ),
+        'utf8',
+      ),
+    ) as { mutation_records: MutationRecord[] };
+    const record = records.mutation_records.find(
+      (r) => r.guard_id === 'G93-RENEW-ACTOR',
+    );
+    expect(record).toBeDefined();
+    expect(record!.drill_status).not.toBe('SURVIVED');
+    if (record!.drill_status === 'KILLED') {
+      expect(record!.failing_tests.length).toBeGreaterThan(0);
+      expect(record!.restoring_change).toBeTruthy();
+    }
   });
 });

@@ -100,7 +100,7 @@ export class ActivitiesSportsController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.getSportsEvents(tenantId, {
       upcoming: query.upcoming === 'true',
-      limit: query.limit ? parseInt(query.limit, 10) : 15,
+      limit: Number(query.limit ?? 15),
     });
   }
 }

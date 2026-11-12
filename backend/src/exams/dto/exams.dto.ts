@@ -161,9 +161,10 @@ export class CreateExamTimetableEntryDto {
 // ============ SEATING ============
 
 export class RoomDto {
-  @ApiProperty({ description: 'Room name', example: 'Hall A' })
+  @ApiProperty({ description: 'Room name', example: 'Hall A', maxLength: 255 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(255)
   name!: string;
 
   @ApiProperty({ description: 'Room capacity', example: 40 })
@@ -248,9 +249,10 @@ export class AssignInvigilatorDto {
   @MaxLength(50)
   role?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 

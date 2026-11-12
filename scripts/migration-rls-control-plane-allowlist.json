@@ -196,6 +196,16 @@
       "reason": "Feature 39 content-addressed trusted-computing-base components admitted by the boot policy; platform-wide."
     },
     {
+      "table": "redirect_allowlist",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 79 CONTROL_PLANE (STRUCT-CLOSED-CLASS): exact redirect/return-target origins and paths per surface; operator-managed with two-person review, no tenant route."
+    },
+    {
+      "table": "response_policy_evidence",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 79 CONTROL_PLANE (STRUCT-CLOSED-CLASS): append-only deployed response-header evidence per release artifact; written by release tooling, no tenant route."
+    },
+    {
       "table": "role_permissions",
       "class": "GLOBAL_REFERENCE",
       "reason": "Shared role-to-permission mapping catalogue; not tenant data."
@@ -204,6 +214,10 @@
       "table": "security_profile_versions",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 34 approved, versioned security profile (algorithms, lifetimes, abuse limits) for one provider project and environment; platform-level, append-only, never tenant-keyed."
+    },
+    {
+      "table": "sanitizer_policies",
+      "reason": "Feature 79 CONTROL_PLANE (STRUCT-CLOSED-CLASS): versioned rich-text sanitiser allowlists; operator-managed with two-person review, no tenant route."
     },
     {
       "table": "signup_intents",
@@ -289,6 +303,31 @@
       "table": "webauthn_challenges",
       "class": "IDENTITY_CONTROL_PLANE",
       "reason": "Passkey ceremony challenges keyed by user_id with short expiry."
+    },
+    {
+      "table": "encryption_key_versions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 key version metadata by purpose (key id, state, 12-hex fingerprint); no material; platform-operator capability only."
+    },
+    {
+      "table": "key_rotation_requests",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 two-person key rotation requests; platform-operator capability only."
+    },
+    {
+      "table": "release_evidence",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 append-only release evidence (scan, provenance, SBOM, deployment) owned by the release authority; tenants cannot read it."
+    },
+    {
+      "table": "secret_inventory",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 secret inventory (purpose, owner, consumers, procedures, fingerprint prefix); never values; platform-operator only."
+    },
+    {
+      "table": "security_exceptions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 time-bound supply-chain exceptions with owner and expiry; release-authority control plane."
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RequestDataErasureDto {
@@ -6,8 +6,9 @@ export class RequestDataErasureDto {
   @IsUUID()
   userId!: string;
 
-  @ApiPropertyOptional({ description: 'Reason for data erasure request' })
+  @ApiPropertyOptional({ description: 'Reason for data erasure request', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   reason?: string;
 }

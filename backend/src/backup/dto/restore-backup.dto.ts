@@ -10,10 +10,12 @@ import {
   ValidateNested,
   Min,
   Validate,
+  Equals,
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { RESTORE_CONFIRMATION_LITERAL } from '../backup-restore-hardening.helper';
 
 /**
  * Structural guard for the heterogeneous `tables` map. Each table is restored
@@ -87,4 +89,16 @@ export class RestoreBackupDto {
   @ValidateNested()
   @Type(() => BackupMetadataDto)
   metadata!: BackupMetadataDto;
+
+  /**
+   * Feature 81 FR-003 / INV-SEC-013: typed destructive confirmation, the
+   * exact literal only (no truthiness or coercion).
+   */
+  @ApiProperty({
+    enum: [RESTORE_CONFIRMATION_LITERAL],
+    description: 'Exact literal confirming the destructive restore',
+  })
+  @IsString()
+  @Equals(RESTORE_CONFIRMATION_LITERAL)
+  confirmation!: typeof RESTORE_CONFIRMATION_LITERAL;
 }

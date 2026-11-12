@@ -44,9 +44,10 @@ export class CreateFacultyDto {
   @IsOptional()
   dean_id?: string;
 
-  @ApiPropertyOptional({ description: 'Faculty description' })
+  @ApiPropertyOptional({ description: 'Faculty description', maxLength: 2000 })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -90,9 +91,10 @@ export class UpdateFacultyDto {
   @IsOptional()
   dean_id?: string | null;
 
-  @ApiPropertyOptional({ description: 'Faculty description' })
+  @ApiPropertyOptional({ description: 'Faculty description', maxLength: 2000 })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({

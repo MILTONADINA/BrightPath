@@ -65,6 +65,7 @@ describe('InvitationsManagementService.list cursor pagination (INV-TRUTH-022)', 
     role: 'teacher',
     status: 'pending',
     created_at: new Date(Date.UTC(2026, 0, 1) + i * 60_000),
+    updated_at: new Date(Date.UTC(2026, 0, 1) + i * 60_000),
   }));
 
   const mockPrisma = {

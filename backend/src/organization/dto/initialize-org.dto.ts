@@ -35,26 +35,33 @@ export class InitializeOrgDto {
   @MaxLength(255)
   slug!: string;
 
-  @ApiProperty({ description: 'Country preset identifier' })
+  @ApiProperty({ description: 'Country preset identifier', maxLength: 64 })
   @IsString()
+  @MaxLength(64)
   countryPresetId!: string;
 
   @ApiProperty({ description: 'Currency code (e.g. KES, USD)' })
   @IsCanonicalCurrencyCode()
   currency!: string;
 
-  @ApiProperty({ description: 'Timezone identifier (e.g. Africa/Nairobi)' })
+  @ApiProperty({
+    description: 'Timezone identifier (e.g. Africa/Nairobi)',
+    maxLength: 100,
+  })
   @IsString()
+  @MaxLength(100)
   timezone!: string;
 
-  @ApiProperty({ description: 'Locale code (e.g. en, sw)' })
+  @ApiProperty({ description: 'Locale code (e.g. en, sw)', maxLength: 35 })
   @IsString()
+  @MaxLength(35)
   locale!: string;
 
   // Contact (Optional)
-  @ApiPropertyOptional({ description: 'Physical address' })
+  @ApiPropertyOptional({ description: 'Physical address', maxLength: 500 })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   address?: string;
 
   @ApiPropertyOptional({ description: 'City name' })
@@ -88,17 +95,23 @@ export class InitializeOrgDto {
   website?: string;
 
   // School Characteristics (Optional)
-  @ApiPropertyOptional({ description: 'Curriculum type (e.g. CBC, O-Level)' })
+  @ApiPropertyOptional({
+    description: 'Curriculum type (e.g. CBC, O-Level)',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   curriculum?: string;
 
   @ApiPropertyOptional({
     description:
       'Institution level / school type (pre_primary/primary/secondary/tertiary/k12)',
+    maxLength: 50,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   schoolType?: string;
 
   @ApiPropertyOptional({

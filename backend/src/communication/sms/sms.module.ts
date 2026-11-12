@@ -13,10 +13,13 @@ import { CommSendPermissionGuard } from '../comm-send-permission.guard';
 import { IntegrationsModule } from '../../integrations/integrations.module';
 import { SmsProviderGate } from './sms-provider-decision-gate.helper';
 import { CommunicationProviderAdmissionService } from '../communication-provider-admission.service';
+import { ConsentsModule } from '../../consents/consents.module';
+import { DependentProcessingGate } from '../../privacy-rights/dependent-processing-gate.helper';
 
 @Module({
   // Feature 73 FR-017: provider decisions gate every real SMS dispatch.
-  imports: [PrismaModule, EntitlementsModule, IntegrationsModule],
+  // Feature 83 FR-008/FR-017: the provider path stops at the privacy gate.
+  imports: [PrismaModule, EntitlementsModule, IntegrationsModule, ConsentsModule],
   controllers: [SmsController, SmsMessagesController, SmsBudgetController],
   providers: [
     SmsService,
@@ -27,6 +30,7 @@ import { CommunicationProviderAdmissionService } from '../communication-provider
     CommSendPermissionGuard,
     SmsProviderGate,
     CommunicationProviderAdmissionService,
+    DependentProcessingGate,
   ],
   exports: [SmsService, SmsSenderService],
 })

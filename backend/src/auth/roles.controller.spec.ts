@@ -868,3 +868,122 @@ describe('RolesController', () => {
     } catch (_) {}
   });
 });
+
+/**
+ * BPB-SECURITY-PRINCIPAL-THREAT D4 surface (US-82.2, BP-BLUEPRINT-0418-AC-001).
+ * Transport and data-plane trust signals (a valid TLS hop, a row policy that
+ * would pass, a valid signed URL) reach the roles surface, but the current
+ * principal holds no grant on the named school. Each application boundary
+ * denies on its own explicit predicate: RolesGuard from the per-request
+ * authorization snapshot, the handler from its tenant + school predicate. The
+ * denial carries opaque ids only.
+ */
+describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
+  const SCHOOL_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const SCHOOL_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const PRINCIPAL_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const TARGET_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+
+  const trustSignalHeaders = {
+    'x-forwarded-proto': 'https',
+    'x-ssl-client-verify': 'SUCCESS',
+    'x-signed-url-valid': 'true',
+    'x-rls-would-pass': 'true',
+  };
+
+  it('BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource', async () => {
+    // Boundary 1 (CLIENT_TO_NESTJS): RolesGuard decides from the snapshot.
+    const prisma = {
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', tenant_id: 'tenant-1', organization_id: SCHOOL_A },
+        ]),
+        findFirst: jest.fn(),
+      },
+      organizations: {
+        findMany: jest.fn().mockResolvedValue([{ id: SCHOOL_B }]),
+      },
+      schools: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const reflector = {
+      getAllAndOverride: jest.fn((key: string) =>
+        key === 'roles' ? ['admin'] : undefined,
+      ),
+    };
+    const guard = new RolesGuard(reflector as never, prisma as never);
+    const warn = jest
+      .spyOn((guard as unknown as { logger: { warn: jest.Mock } }).logger, 'warn')
+      .mockImplementation(() => undefined);
+    const request: Record<string, unknown> = {
+      user: { sub: PRINCIPAL_ID, tenant_id: 'tenant-1' },
+      headers: { ...trustSignalHeaders },
+      params: {},
+      query: { organization_id: SCHOOL_B, signature: 'valid-signed-url' },
+      body: {},
+    };
+    const context = {
+      switchToHttp: () => ({ getRequest: () => request }),
+      getHandler: () => ({}),
+      getClass: () => ({}),
+    };
+
+    const denial = await guard
+      .canActivate(context as never)
+      .then(() => null)
+      .catch((error: unknown) => error);
+    expect(denial).toBeInstanceOf(ForbiddenException);
+    const message = (denial as Error).message;
+    expect(message).not.toContain(SCHOOL_B);
+    expect(message).not.toContain(PRINCIPAL_ID);
+    // The named school was resolved under the explicit tenant predicate.
+    expect(prisma.organizations.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: [SCHOOL_B] }, tenant_id: 'tenant-1' },
+      }),
+    );
+    // The snapshot holds only the school-A leaf grant; no trust signal or
+    // header became a grant.
+    const snapshot = (request as { authorizationSnapshot?: any })
+      .authorizationSnapshot;
+    expect(snapshot.authority.grants).toEqual([
+      expect.objectContaining({ scope: 'SCHOOL', organizationId: SCHOOL_A }),
+    ]);
+    // The denial is logged with opaque references only.
+    expect(warn).toHaveBeenCalledTimes(1);
+    const logged = String(warn.mock.calls[0][0]);
+    expect(logged).not.toContain(SCHOOL_B);
+    expect(logged).not.toContain(SCHOOL_A);
+    expect(logged).not.toContain(PRINCIPAL_ID);
+
+    // Boundary 2 (NESTJS_TO_DATA_PLANE): the handler called directly applies
+    // its own tenant + school predicate. A row policy that "would pass" is not
+    // consulted: the service-role read is bound to school A and returns no row.
+    const handlerPrisma = {
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce([{ role: 'admin', organization_id: SCHOOL_A }])
+          .mockResolvedValueOnce([]),
+      },
+    };
+    const handler = new RolesController(handlerPrisma as never);
+    await expect(
+      handler.getEffectiveRoles(
+        {
+          user: { sub: PRINCIPAL_ID, tenant_id: 'tenant-1' },
+          headers: { ...trustSignalHeaders },
+        } as never,
+        TARGET_ID,
+      ),
+    ).resolves.toEqual([]);
+    expect(handlerPrisma.user_roles.findMany).toHaveBeenLastCalledWith({
+      where: {
+        user_id: TARGET_ID,
+        tenant_id: 'tenant-1',
+        organization_id: { in: [SCHOOL_A] },
+      },
+      orderBy: { created_at: 'desc' },
+    });
+    warn.mockRestore();
+  });
+});

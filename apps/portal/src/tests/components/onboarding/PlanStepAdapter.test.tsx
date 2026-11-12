@@ -31,6 +31,13 @@ describe('PlanStepAdapter (feature 36 FR-009 / FR-012)', () => {
     vi.clearAllMocks();
   });
 
+  it('explains operator activation (feature 93 US-93.2 / FR-003)', () => {
+    render(<PlanStepAdapter {...props()} />);
+    expect(screen.getByTestId('operator-activation-notice')).toBeTruthy();
+    expect(screen.queryByText('Use Free Starter')).toBeNull();
+    expect(screen.queryByTestId('select-plan')).toBeNull();
+  });
+
   it('shows the read-only approved-offer panel', () => {
     render(<PlanStepAdapter {...props()} />);
     expect(screen.getByTestId('offers-panel')).toHaveTextContent('Your commercial offer');

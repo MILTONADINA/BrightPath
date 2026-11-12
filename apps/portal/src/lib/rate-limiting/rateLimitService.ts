@@ -3,7 +3,7 @@
  * Provides client-side rate limiting for various operations
  */
 
-import { supabase } from "@/lib/auth/supabase-client"; // For auth only
+import { getPortalAuthUser } from "@/lib/bff/web-session/principal-identity"; // FR-005
 import { backendApi } from "@/lib/api/backendApi";
 
 export interface RateLimitCheck {
@@ -17,9 +17,9 @@ export interface RateLimitCheck {
 }
 
 async function getAuthenticatedUser() {
-  const { data, error } = await supabase.auth.getUser();
+  const { user, error } = await getPortalAuthUser();
   if (error) throw error;
-  return data.user;
+  return user;
 }
 
 /**

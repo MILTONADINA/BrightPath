@@ -20,7 +20,7 @@ function fakeDb() {
           tenant_id: 'tenant-1',
           admin_id: 'admin-1',
           target_user_id: 'target-1',
-          expires_at: null,
+          expires_at: new Date(Date.now() + 30 * 60_000),
           ended_at: state.ended ? new Date() : null,
           organization_id: 'school-a',
           school_id: 'school-a',

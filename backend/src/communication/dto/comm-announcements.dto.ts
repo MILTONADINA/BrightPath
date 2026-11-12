@@ -17,9 +17,10 @@ import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 // @Query() PaginationQueryDto param would trip forbidNonWhitelisted on the
 // filter keys (and vice versa) → 400 on any filter or page param.
 export class CommAnnouncementsQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ description: 'Filter by announcement type' })
+  @ApiPropertyOptional({ description: 'Filter by announcement type', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   type?: string;
 
   @ApiPropertyOptional({

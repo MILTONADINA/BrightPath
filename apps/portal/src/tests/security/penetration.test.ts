@@ -133,18 +133,16 @@ describe('Security Tests - Penetration Testing', () => {
       '<body onload=alert(1)>',
     ];
 
-    it.each(XSS_PAYLOADS)('strips tag delimiters and handlers from %s', (payload) => {
-      const sanitized = sanitizeString(payload);
-
-      expect(sanitized).not.toContain('<');
-      expect(sanitized).not.toContain('>');
-      expect(sanitized).not.toMatch(/on\w+\s*=/i);
-      expect(sanitized.toLowerCase()).not.toContain('javascript:');
+    // Feature 79 FR-006/FR-007: the payload is kept as TEXT (React encodes
+    // it on render; the backend is authoritative). A lossy regex strip is not
+    // a substitute for context encoding, so the contract is "unchanged text".
+    it.each(XSS_PAYLOADS)('keeps %s as inert text', (payload) => {
+      expect(sanitizeString(payload)).toBe(payload.trim());
     });
 
-    it('applies the same stripping through sanitizeInput, the form entry point', () => {
-      expect(sanitizeInput('<script>alert(1)</script>')).toBe('scriptalert(1)/script');
-      expect(sanitizeInput('  <b>Grace</b>  ')).toBe('bGrace/b');
+    it('applies the same plain-text normalisation through sanitizeInput', () => {
+      expect(sanitizeInput('<script>alert(1)</script>')).toBe('<script>alert(1)</script>');
+      expect(sanitizeInput('  <b>Grace</b>\u0000  ')).toBe('<b>Grace</b>');
     });
 
     it('sanitizes every string in a submitted form object, including nested ones', () => {
@@ -156,10 +154,10 @@ describe('Security Tests - Penetration Testing', () => {
         age: 12,
       });
 
-      expect(submitted.fullName).toBe('scriptalert(1)/scriptGrace');
-      expect(submitted.notes).not.toMatch(/on\w+\s*=/i);
-      expect((submitted.guardian as { name: string }).name).toBe('bAmina/b');
-      expect((submitted.tags as string[])[0]).toBe('iday/i');
+      expect(submitted.fullName).toBe('<script>alert(1)</script>Grace');
+      expect(submitted.notes).toBe('<img src=x onerror="steal()">');
+      expect((submitted.guardian as { name: string }).name).toBe('<b>Amina</b>');
+      expect((submitted.tags as string[])[0]).toBe('<i>day</i>');
       // Non-strings must survive untouched — a sanitizer that nulls everything
       // would pass the assertions above and break every form in the portal.
       expect(submitted.age).toBe(12);
@@ -207,10 +205,10 @@ describe('Security Tests - Penetration Testing', () => {
       expect(escapeSQLWildcards('Grace Owusu')).toBe('Grace Owusu');
     });
 
-    it('sanitizeSearchQuery both strips markup and escapes wildcards', () => {
+    it('sanitizeSearchQuery normalises plain text and escapes wildcards', () => {
       // The composed pipeline the search boxes call — order matters, so assert
-      // the composition, not each half.
-      expect(sanitizeSearchQuery('<script>%_</script>')).toBe('script\\%\\_/script');
+      // the composition, not each half. Feature 79 FR-006: markup stays text.
+      expect(sanitizeSearchQuery('<script>%_</script>')).toBe('<script>\\%\\_</script>');
       expect(sanitizeSearchQuery("'; DROP TABLE students; --")).toBe(
         "'; DROP TABLE students; --",
       );
@@ -301,7 +299,7 @@ describe('Security Tests - Penetration Testing', () => {
       });
       expect(validateEmail('<script>@x')).toEqual({
         valid: false,
-        sanitized: 'script@x',
+        sanitized: '<script>@x',
         error: 'Invalid email format',
       });
     });

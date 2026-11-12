@@ -79,9 +79,10 @@ export class UpdateStaffDto {
   @MaxLength(20)
   phone_secondary?: string;
 
-  @ApiPropertyOptional({ description: 'Physical address' })
+  @ApiPropertyOptional({ description: 'Physical address', maxLength: 500 })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   address?: string;
 
   @ApiPropertyOptional({
@@ -152,9 +153,10 @@ export class UpdateStaffDto {
   @IsDateString()
   termination_date?: string;
 
-  @ApiPropertyOptional({ description: 'Termination reason' })
+  @ApiPropertyOptional({ description: 'Termination reason', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   termination_reason?: string;
 
   @ApiPropertyOptional({ description: 'TSC number', maxLength: 100 })

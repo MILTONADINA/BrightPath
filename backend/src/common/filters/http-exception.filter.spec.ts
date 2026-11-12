@@ -670,6 +670,75 @@ describe('HttpExceptionFilter', () => {
       }
     });
   });
+
+  // Feature 79 D3 anchor (BP-BLUEPRINT-0424-AC-001).
+  it('error responses carry no-store cache control, nosniff and the typed envelope without stack or internal paths', () => {
+    const headers: Record<string, string> = { 'cache-control': 'public, max-age=600' };
+    const response = {
+      headersSent: false,
+      setHeader: jest.fn((k: string, v: string) => {
+        headers[k.toLowerCase()] = v;
+      }),
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+    };
+    const host = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ method: 'GET', path: '/api/v1/x', url: '/api/v1/x?sig=s3cret', headers: {} }),
+      }),
+    };
+    const err = new Error('boom at /var/task/dist/main.js:1:1');
+    new HttpExceptionFilter().catch(err, host as never);
+    expect(headers['cache-control']).toMatch(/\bno-store\b/);
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    const body = response.json.mock.calls[0][0];
+    expect(body).toMatchObject({ success: false, data: null, error: { code: 'INTERNAL_SERVER_ERROR' } });
+    expect(JSON.stringify(body)).not.toMatch(/\/var\/task|main\.js|s3cret/);
+  });
+});
+
+describe('HttpExceptionFilter', () => {
+  it('BP-BLUEPRINT-0466-AC-001 renders unknown state, transition and version refusals as the typed envelope without revealing the state graph', () => {
+    const cases: Array<[ErrorCode, number]> = [
+      [ErrorCode.WORKFLOW_STATE_UNKNOWN, 422],
+      [ErrorCode.WORKFLOW_TRANSITION_UNKNOWN, 422],
+      [ErrorCode.WORKFLOW_VERSION_UNKNOWN, 422],
+      [ErrorCode.WORKFLOW_VERSION_STALE, 409],
+      [ErrorCode.WORKFLOW_TRANSITION_NOT_ALLOWED, 409],
+    ];
+    for (const [code, status] of cases) {
+      const json = jest.fn();
+      const res = { status: jest.fn().mockReturnThis(), json };
+      const host = {
+        switchToHttp: () => ({
+          getResponse: () => res,
+          getRequest: () => ({
+            url: '/api/v1/attendance/policies/x/publish',
+            path: '/api/v1/attendance/policies/x/publish',
+            method: 'POST',
+          }),
+        }),
+      };
+      new HttpExceptionFilter().catch(
+        new DomainException(code, 'This action is no longer available.'),
+        host as never,
+      );
+      expect(res.status).toHaveBeenCalledWith(status);
+      const body = json.mock.calls[0][0] as {
+        success: boolean;
+        error: Record<string, unknown>;
+      };
+      expect(body.success).toBe(false);
+      expect(body.error).toEqual({
+        code,
+        message: 'This action is no longer available.',
+      });
+      expect(JSON.stringify(body)).not.toMatch(
+        /from_state|to_state|draft|superseded|states/,
+      );
+    }
+  });
 });
 
 // Feature 40 D4 anchor, rows FR-009, FR-010 (BP-UX-ERROR-RECOVERY-001): server-supplied facet only; the UI

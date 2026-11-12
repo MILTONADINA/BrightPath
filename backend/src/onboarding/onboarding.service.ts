@@ -13,6 +13,8 @@ import { resolveInvitationOrganization } from './onboarding-invitation-organizat
 import { persistCustomInvitation } from './onboarding-invitation-persistence.helper';
 import { assertCustomInvitationRoleSupported } from './custom-invitation-role.policy';
 import { normalizeRole } from '../auth/app-roles';
+import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
+import { admitPortalReturnTarget } from '../common/security-content/return-target.helper';
 import {
   INVITATION_EXPIRY_HOURS,
   INVITATION_EXPIRY_MS,
@@ -27,6 +29,7 @@ export class OnboardingService {
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
     private readonly otpService: OnboardingOtpService,
+    private readonly redirects: RedirectAllowlistService,
   ) {}
 
   async createInvitation(
@@ -87,6 +90,14 @@ export class OnboardingService {
       );
     }
 
+    // Feature 79 FR-008: admit the invitation return target BEFORE any write,
+    // so a refused target (REDIRECT_NOT_ALLOWED) leaves no orphan invitation.
+    const acceptBase = await admitPortalReturnTarget(
+      this.redirects,
+      this.configService.get<string>('FRONTEND_URL') ||
+        'https://bright-path-ten.vercel.app',
+      '/accept',
+    );
     const token = issueInvitationToken();
     const expiresAt = new Date(Date.now() + INVITATION_EXPIRY_MS);
 
@@ -103,10 +114,9 @@ export class OnboardingService {
       expiresAt,
     });
 
-    const frontendUrl =
-      this.configService.get<string>('FRONTEND_URL') ||
-      'https://bright-path-ten.vercel.app';
-    const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
+    // Feature 96 O-96-3: the token travels in the fragment (/accept#t=), never
+    // a query string; the base is still admitted by the redirect allowlist.
+    const invitationUrl = `${acceptBase}#t=${token}`;
 
     const emailResult = await this.sendInvitationEmail(
       lowerEmail,

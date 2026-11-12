@@ -26,16 +26,16 @@ export class CreateOnboardingStateDto {
   @Min(1)
   total_steps!: number;
 
-  @ApiProperty({ description: 'Indices of completed steps', type: [Number] })
-  @ArrayMaxSize(100)
+  @ApiProperty({ description: 'Indices of completed steps', type: [Number], maxItems: 100 })
   @IsArray()
   @IsNumber({}, { each: true })
+  @ArrayMaxSize(100)
   completed_steps!: number[];
 
-  @ApiProperty({ description: 'Indices of skipped steps', type: [Number] })
-  @ArrayMaxSize(100)
+  @ApiProperty({ description: 'Indices of skipped steps', type: [Number], maxItems: 100 })
   @IsArray()
   @IsNumber({}, { each: true })
+  @ArrayMaxSize(100)
   skipped_steps!: number[];
 
   @ApiProperty({

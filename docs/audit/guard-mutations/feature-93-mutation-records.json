@@ -1,0 +1,240 @@
+{
+  "feature": "93 BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY",
+  "requirement": "BP-BLUEPRINT-0491-001 (FR-005, FR-006)",
+  "note": "Drill not executed: the owner forbids running tests until the platform is coded. Every record is NOT_RUN; failing_tests and restoring_change are filled only by an executed revert -> watch fail -> restore -> watch pass run.",
+  "replay_matrix": {
+    "operation_admission": {
+      "invalid_edge": "NOT_RUN",
+      "wrong_actor_tenant_school_resource": "NOT_RUN",
+      "stale_or_revoked_authority_or_profile": "NOT_RUN",
+      "same_key_same_payload": "NOT_RUN",
+      "same_key_different_payload": "NOT_RUN",
+      "concurrency": "NOT_RUN",
+      "reordered_dependency": "NOT_RUN",
+      "crash_before_commit": "NOT_RUN",
+      "crash_after_commit_before_response": "NOT_RUN",
+      "external_timeout_late_result": "NOT_RUN",
+      "partial_batch": "NOT_RUN",
+      "correction_appeal": "NOT_RUN",
+      "recovery": "NOT_RUN"
+    },
+    "renewal_requested": {
+      "invalid_edge": "NOT_RUN",
+      "wrong_actor_tenant_school_resource": "NOT_RUN",
+      "stale_or_revoked_authority_or_profile": "NOT_RUN",
+      "same_key_same_payload": "NOT_RUN",
+      "same_key_different_payload": "NOT_RUN",
+      "concurrency": "NOT_RUN",
+      "reordered_dependency": "NOT_RUN",
+      "crash_before_commit": "NOT_RUN",
+      "crash_after_commit_before_response": "NOT_RUN",
+      "external_timeout_late_result": "NOT_RUN",
+      "partial_batch": "NOT_RUN",
+      "correction_appeal": "NOT_RUN",
+      "recovery": "NOT_RUN"
+    },
+    "collection_reconciled": {
+      "invalid_edge": "NOT_RUN",
+      "wrong_actor_tenant_school_resource": "NOT_RUN",
+      "stale_or_revoked_authority_or_profile": "NOT_RUN",
+      "same_key_same_payload": "NOT_RUN",
+      "same_key_different_payload": "NOT_RUN",
+      "concurrency": "NOT_RUN",
+      "reordered_dependency": "NOT_RUN",
+      "crash_before_commit": "NOT_RUN",
+      "crash_after_commit_before_response": "NOT_RUN",
+      "external_timeout_late_result": "NOT_RUN",
+      "partial_batch": "NOT_RUN",
+      "correction_appeal": "NOT_RUN",
+      "recovery": "NOT_RUN"
+    },
+    "past_due_entered": {
+      "invalid_edge": "NOT_RUN",
+      "wrong_actor_tenant_school_resource": "NOT_RUN",
+      "stale_or_revoked_authority_or_profile": "NOT_RUN",
+      "same_key_same_payload": "NOT_RUN",
+      "same_key_different_payload": "NOT_RUN",
+      "concurrency": "NOT_RUN",
+      "reordered_dependency": "NOT_RUN",
+      "crash_before_commit": "NOT_RUN",
+      "crash_after_commit_before_response": "NOT_RUN",
+      "external_timeout_late_result": "NOT_RUN",
+      "partial_batch": "NOT_RUN",
+      "correction_appeal": "NOT_RUN",
+      "recovery": "NOT_RUN"
+    },
+    "past_due_cleared": {
+      "invalid_edge": "NOT_RUN",
+      "wrong_actor_tenant_school_resource": "NOT_RUN",
+      "stale_or_revoked_authority_or_profile": "NOT_RUN",
+      "same_key_same_payload": "NOT_RUN",
+      "same_key_different_payload": "NOT_RUN",
+      "concurrency": "NOT_RUN",
+      "reordered_dependency": "NOT_RUN",
+      "crash_before_commit": "NOT_RUN",
+      "crash_after_commit_before_response": "NOT_RUN",
+      "external_timeout_late_result": "NOT_RUN",
+      "partial_batch": "NOT_RUN",
+      "correction_appeal": "NOT_RUN",
+      "recovery": "NOT_RUN"
+    },
+    "cancelled": {
+      "invalid_edge": "NOT_RUN",
+      "wrong_actor_tenant_school_resource": "NOT_RUN",
+      "stale_or_revoked_authority_or_profile": "NOT_RUN",
+      "same_key_same_payload": "NOT_RUN",
+      "same_key_different_payload": "NOT_RUN",
+      "concurrency": "NOT_RUN",
+      "reordered_dependency": "NOT_RUN",
+      "crash_before_commit": "NOT_RUN",
+      "crash_after_commit_before_response": "NOT_RUN",
+      "external_timeout_late_result": "NOT_RUN",
+      "partial_batch": "NOT_RUN",
+      "correction_appeal": "NOT_RUN",
+      "recovery": "NOT_RUN"
+    },
+    "reactivated": {
+      "invalid_edge": "NOT_RUN",
+      "wrong_actor_tenant_school_resource": "NOT_RUN",
+      "stale_or_revoked_authority_or_profile": "NOT_RUN",
+      "same_key_same_payload": "NOT_RUN",
+      "same_key_different_payload": "NOT_RUN",
+      "concurrency": "NOT_RUN",
+      "reordered_dependency": "NOT_RUN",
+      "crash_before_commit": "NOT_RUN",
+      "crash_after_commit_before_response": "NOT_RUN",
+      "external_timeout_late_result": "NOT_RUN",
+      "partial_batch": "NOT_RUN",
+      "correction_appeal": "NOT_RUN",
+      "recovery": "NOT_RUN"
+    }
+  },
+  "mutation_records": [
+    {
+      "guard_id": "G93-ADMIT-EXACT",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-ADMIT-GROUP",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-PROTOTYPE",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-RENEW-ACTOR",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-RENEW-UNIQUE",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-RENEW-CONTIGUOUS",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-RENEW-VERSION",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-RECON-EFFECT",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-RECON-EVIDENCE",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-PASTDUE-POLICY",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-PASTDUE-AMBIGUOUS",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-PASTDUE-SKEW",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-PASTDUE-EXIT-EVIDENCE",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-CANCEL-TENANT",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-CANCEL-INTENT",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-CANCEL-EFFECTIVE",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-REACT-BLOCKERS",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    },
+    {
+      "guard_id": "G93-REACT-INTENT",
+      "mutation": "remove guard",
+      "failing_tests": [],
+      "restoring_change": null,
+      "drill_status": "NOT_RUN"
+    }
+  ]
+}

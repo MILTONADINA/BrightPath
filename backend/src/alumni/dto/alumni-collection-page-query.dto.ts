@@ -7,6 +7,7 @@ import {
   IsUUID,
   Max,
   Min,
+  MaxLength,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -19,9 +20,10 @@ class AlumniCollectionPageQueryDto {
   @Max(100)
   limit: number = 100;
 
-  @ApiPropertyOptional({ description: 'Opaque cursor from the prior page' })
+  @ApiPropertyOptional({ description: 'Opaque cursor from the prior page', maxLength: 2048 })
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
   after?: string;
 }
 

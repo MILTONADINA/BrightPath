@@ -38,9 +38,10 @@ export class AcademicCreateCourseMaterialDto {
   @MaxLength(500)
   title!: string;
 
-  @ApiPropertyOptional({ description: 'Material description' })
+  @ApiPropertyOptional({ description: 'Material description', maxLength: 2000 })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Course identifier', format: 'uuid' })
@@ -68,27 +69,32 @@ export class AcademicCreateCourseMaterialDto {
   category?: (typeof MATERIAL_TYPES)[number];
 
   @ApiPropertyOptional({
+    maxLength: 1024,
     description:
       'Deprecated and always refused with 400: Storage keys are server-minted. Send the bytes as the multipart `file` part instead.',
     deprecated: true,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(1024)
   file_path?: string;
 
-  @ApiPropertyOptional({ description: 'External URL (for link materials)' })
+  @ApiPropertyOptional({ description: 'External URL (for link materials)', maxLength: 2048 })
   @IsString()
   @IsOptional()
+  @MaxLength(2048)
   external_url?: string;
 
-  @ApiPropertyOptional({ description: 'Original file name' })
+  @ApiPropertyOptional({ description: 'Original file name', maxLength: 255 })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   file_name?: string;
 
-  @ApiPropertyOptional({ description: 'File MIME type' })
+  @ApiPropertyOptional({ description: 'File MIME type', maxLength: 255 })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   file_type?: string;
 
   @ApiPropertyOptional({

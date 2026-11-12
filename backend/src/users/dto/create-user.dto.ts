@@ -60,8 +60,9 @@ export class UpdateUserDto {
   @MaxLength(20)
   phone?: string;
 
-  @ApiPropertyOptional({ description: 'Avatar URL' })
+  @ApiPropertyOptional({ description: 'Avatar URL', maxLength: 2048 })
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
   avatar_url?: string;
 }

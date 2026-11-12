@@ -2,21 +2,21 @@ import { useNavigate } from "react-router-dom";
 import { AcceptInvitationError as AcceptInvitationErrorView } from "./acceptInvitationViews";
 
 interface AcceptInvitationErrorProps {
-  error: string;
+  /**
+   * Ignored for the wording: feature 96 (FR-009, US-96.3) shows ONE generic
+   * message for every invalid-link cause, so a caller-supplied reason such as
+   * "expired" or "revoked" can never reach the screen. Kept for call-site
+   * compatibility.
+   */
+  error?: string;
 }
 
-/** Route-level wrapper over the shared MUI error view (same copy and actions). */
-export function AcceptInvitationError({ error }: AcceptInvitationErrorProps) {
+/** Router-bound wrapper around the single generic invalid-invitation view. */
+export function AcceptInvitationError(_props: AcceptInvitationErrorProps) {
   const navigate = useNavigate();
-  const isExpired = error === "This invitation has expired";
-
   return (
     <AcceptInvitationErrorView
-      error={error}
-      isExpired={isExpired}
-      onNavigate={(path: string) => {
-        void navigate(path); // void: router navigation does not reject unhandled
-      }}
+      onNavigate={(path: string) => { void navigate(path); /* void: router navigation does not reject unhandled */ }}
     />
   );
 }

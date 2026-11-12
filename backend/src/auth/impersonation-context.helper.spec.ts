@@ -26,6 +26,8 @@ describe('effective impersonation context', () => {
               email: 'target@example.test',
               status: 'active',
               target_organization_id: 'school-a',
+              // Feature 82 FR-011: an active elevation always carries an expiry.
+              expires_at: new Date(Date.now() + 30 * 60_000),
             },
           ],
     );
@@ -104,4 +106,42 @@ describe('effective impersonation context', () => {
       shouldApplyImpersonation({ originalUrl: '/api/v1/students' } as never),
     ).toBe(true);
   });
+});
+
+describe('US-82.5 effective impersonation honours the support-elevation contract', () => {
+  const prisma = { $queryRaw: jest.fn(), $executeRaw: jest.fn() };
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    ['an expired elevation', new Date(Date.now() - 1_000)],
+    ['a NULL expiry (never non-expiring)', null],
+  ])(
+    'FR-011 refuses %s with 403 SUPPORT_ELEVATION_EXPIRED and audits nothing',
+    async (_label, expiresAt) => {
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          target_user_id: 'target-1',
+          tenant_id: 'tenant-1',
+          email: null,
+          status: 'active',
+          target_organization_id: 'school-a',
+          started_at: new Date(Date.now() - 61 * 60_000),
+          expires_at: expiresAt,
+        },
+      ]);
+      await expect(
+        resolveEffectiveImpersonation(
+          prisma as never,
+          'actor-1',
+          `impersonation_${SESSION}`,
+        ),
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      const sql = (prisma.$queryRaw.mock.calls[0][0] as string[]).join('?');
+      expect(sql).not.toContain('expires_at IS NULL OR');
+    },
+  );
 });

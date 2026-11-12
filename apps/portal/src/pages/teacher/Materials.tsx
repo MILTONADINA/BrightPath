@@ -36,6 +36,7 @@ import {
 import { MaterialsListCard } from "./MaterialsList";
 import { type CourseMaterial } from "./MaterialsList.helpers";
 import { MaterialUploadDialog } from "./MaterialUploadDialog";
+import { openSafeUrl } from '@/lib/safe-url';
 
 interface Course {
   id: string;
@@ -127,7 +128,7 @@ const Materials = () => {
         fileName: material.file_name,
       });
     } else if (material.file_url) {
-      window.open(material.file_url, "_blank");
+      openSafeUrl(material.file_url);
     }
   };
 

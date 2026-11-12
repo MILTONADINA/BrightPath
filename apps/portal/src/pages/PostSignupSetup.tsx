@@ -7,7 +7,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAuth } from "@/contexts/AuthContext";
-// import { supabase } from "@/lib/auth/supabase-client";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 import { Button } from "@/components/ui/button";

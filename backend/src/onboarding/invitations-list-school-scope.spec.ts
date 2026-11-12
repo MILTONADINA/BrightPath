@@ -28,6 +28,7 @@ const invitations = [
     role: 'teacher',
     status: 'pending',
     created_at: new Date('2026-11-02T00:00:00Z'),
+    updated_at: new Date('2026-11-02T00:00:00Z'),
   },
   {
     id: 'inv-school-b',
@@ -37,6 +38,7 @@ const invitations = [
     role: 'teacher',
     status: 'pending',
     created_at: new Date('2026-11-03T00:00:00Z'),
+    updated_at: new Date('2026-11-03T00:00:00Z'),
   },
 ];
 

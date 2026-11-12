@@ -42,6 +42,7 @@ export class PaginationQueryDto {
   limit?: number = 25;
 
   @ApiPropertyOptional({
+    maxLength: 2048,
     description:
       'Cursor for forward pagination (opaque string from previous response)',
     maxLength: PAGINATION_CURSOR_MAX_LENGTH,
@@ -55,6 +56,7 @@ export class PaginationQueryDto {
   after?: string;
 
   @ApiPropertyOptional({
+    maxLength: 2048,
     description: 'Cursor for backward pagination',
     maxLength: PAGINATION_CURSOR_MAX_LENGTH,
   })

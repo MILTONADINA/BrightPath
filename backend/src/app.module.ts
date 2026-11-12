@@ -6,6 +6,7 @@ import { PrismaService } from './prisma/prisma.service';
 import { PostgresThrottlerStorage } from './cache/postgres-throttler.storage';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
+import { DeviceClaimStripInterceptor } from './common/interceptors/device-claim-strip.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -40,6 +41,7 @@ import { RecordBoundariesReportCardIssuesModule } from './record-boundaries/repo
 import { RecordBoundariesTransfersModule } from './record-boundaries/transfers/transfers.module';
 import { RecordBoundariesFinanceModule } from './record-boundaries/finance/record-boundaries-finance.module';
 import { RecordBoundariesMessagesModule } from './record-boundaries/messages/record-boundaries-messages.module';
+import { WorkflowContractModule } from './workflow-contract/workflow-contract.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
 import { HealthModule } from './health/health.module';
@@ -87,6 +89,7 @@ import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { RecruitmentModule } from './recruitment/recruitment.module';
 import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
+import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
@@ -94,6 +97,8 @@ import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
 import { AssetsModule } from './assets/assets.module';
 import { CommonModule } from './common/common.module';
+import { SecurityContentModule } from './common/security-content/security-content.module';
+import { AuthorityFieldGuard } from './common/security-content/authority-field.guard';
 import { SupabaseModule } from './supabase/supabase.module';
 import { InstitutionModule } from './institution/institution.module';
 import { OrganizationModule } from './organization/organization.module';
@@ -112,6 +117,7 @@ import { HodModule } from './hod/hod.module';
 import { OwnerModule } from './owner/owner.module';
 import { FinancialModule } from './financial/financial.module';
 import { SecurityModule } from './security/security.module';
+import { SecurityKeysSupplyChainModule } from './auth/security-keys-supply-chain.module';
 import { ParentsModule } from './parents/parents.module';
 import { EnrollmentsModule } from './enrollments/enrollments.module';
 import { GdprModule } from './gdpr/gdpr.module';
@@ -137,6 +143,7 @@ import { AuditModule } from './audit/audit.module';
 import { ReportProjectionModule } from './reports/report-projection.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
+import { SaasLifecycleModule } from './subscriptions/lifecycle/saas-lifecycle.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
@@ -149,6 +156,7 @@ import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
 import { ReleaseControlModule } from './release-control/release-control.module';
 import { ReleaseCatalogueModule } from './release-catalogue/release-catalogue.module';
+import { WorkflowTransitionGuard } from './common/guards/workflow-transition.guard';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -173,6 +181,7 @@ import { AnnouncementVersionsModule } from './communication/announcement-version
 import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
+import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 
 @Module({
   imports: [
@@ -209,6 +218,8 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
       }),
     }),
     CommonModule,
+    // Feature 79: redirect allowlist and response-policy evidence services.
+    SecurityContentModule,
     SupabaseModule,
     PrismaModule,
     // In-process cache + Postgres-native rate limiter (Render→Vercel Phase 3)
@@ -243,6 +254,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     RecordBoundariesReportCardIssuesModule,
     RecordBoundariesAttendanceExportsModule,
     RecordBoundariesAttendanceProjectionsModule,
+    WorkflowContractModule,
     AnalyticsModule,
     GuardiansModule,
     MedicalRecordsModule,
@@ -284,6 +296,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     AlumniOutcomesModule,
     AlumniModule,
     RecruitmentModule,
+    TertiaryModule,
     BoardingModule,
     DisciplinaryModule,
     TvetModule,
@@ -319,6 +332,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     VideoRecordingModule,
     FinancialModule,
     SecurityModule,
+    SecurityKeysSupplyChainModule,
     ParentsModule,
     // Misc owns the literal /enrollments/batch-operations route. It must be
     // inserted before EnrollmentsModule, whose GET /enrollments/:id would
@@ -351,6 +365,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     AuditModule,
     ReportProjectionModule,
     SubscriptionModule,
+    SaasLifecycleModule,
     // Real-time SSE event streaming (SG-18)
     EventsModule,
     // Feature flags system (SG-10)
@@ -383,6 +398,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     // Feature 39 FR-007/008/012: typed catalogue, startup totality, request gate.
     ReleaseCatalogueModule,
     ApiReplayModule,
+    PrivacyRightsModule,
   ],
   controllers: [AppController],
   providers: [
@@ -395,6 +411,9 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     // Feature 39: emergency disable, legacy generic-sync denial and the
     // closed-catalogue gate (FR-008/010/012/015).
     { provide: APP_GUARD, useClass: ReleaseOperationGuard },
+    // Feature 94: handlers bound with @WorkflowTransition must resolve to a
+    // published contract entry. Runs after the release containment guard.
+    { provide: APP_GUARD, useClass: WorkflowTransitionGuard },
     // ADR-005 web-session intake (AUTH-WEB-AC-004). Registered only when
     // BFF_WEB_SESSION_ENABLED=true (INV-SEC-035); placed before the throttler
     // so per-user metering and every policy guard see the cookie principal.
@@ -414,6 +433,10 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     // the same durable PostgresThrottlerStorage; env-configured, fails closed
     // when unbound, address ceiling report-only until the LB-34 measurement.
     { provide: APP_GUARD, useClass: LoginBudgetGuard },
+    // Feature 79 FR-002: prototype-pollution keys are refused on every route,
+    // and the full authority-field rule on handlers that opt in, before any
+    // policy guard, pipe or handler reads the body.
+    { provide: APP_GUARD, useClass: AuthorityFieldGuard },
     // Global subscription enforcement guard (SG-3)
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
     { provide: APP_GUARD, useClass: SubscriptionGuard },
@@ -432,6 +455,10 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).
+    // Feature 81 FR-004/US-81.2: strip untrusted client device claims before
+    // the idempotency fingerprint and every pipe (must stay BEFORE the
+    // idempotency interceptor so rooted:true/false fingerprint identically).
+    { provide: APP_INTERCEPTOR, useClass: DeviceClaimStripInterceptor },
     // Global idempotency interceptor (Batch 6.5)
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
   ],

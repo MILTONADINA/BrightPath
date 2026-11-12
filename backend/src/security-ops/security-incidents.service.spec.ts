@@ -1,3 +1,9 @@
+/*
+ * PENDING-MIGRATION-COVERAGE: privacy_incidents @ 20261110184757_81_privacy_incident_register.sql
+ * PENDING-MIGRATION-COVERAGE: privacy_incident_events @ 20261110184757_81_privacy_incident_register.sql
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { SecurityIncidentsService } from './security-incidents.service';
@@ -212,5 +218,60 @@ describe('SecurityIncidentsService', () => {
       expect(sql.strings.join('?')).toContain('reporter.organization_id IN');
       expect(sql.values).toContain('school-A');
     });
+  });
+});
+
+// Feature 81 (BPB-SECURITY-OPERATIONS-INCIDENTS) D3 domain anchors: the
+// privacy-incident register (privacy_incidents*, DC-2) is a separate record
+// family from this patrol/campus-incident service.
+import { randomUUID as f81Uuid } from 'node:crypto';
+import { TRACKED_ITEMS as F81_ITEMS } from '../common/graph-security-operations-incidents-policy-helper';
+import { HANDLER as F81_HANDLER, NOW as F81_NOW, STRANGER as F81_STRANGER, privacyIncidentWorld as f81World } from './testing/privacy-incident-world';
+import { refusalOf as f81Refusal } from './testing/privacy-incident-refusal';
+
+describe('BPB-SECURITY-OPERATIONS-INCIDENTS domain', () => {
+  it('BP-INCIDENT-MANAGE-AC-001 Clock origin, scope, evidence, deadline, recipients, provider, recovery and exercise fail independently', async () => {
+    for (const left of F81_ITEMS) {
+      const w = await f81World();
+      await w.toCorrection([left]);
+      const r = await f81Refusal(w.helper.transition(F81_HANDLER, w.id, { intent_id: f81Uuid(), to: 'CLOSED', baseVersion: w.version() }, 'c', F81_NOW));
+      expect(r.details).toMatchObject({ refusal: 'INCIDENT_NOT_CLOSABLE', unresolvedItems: [left] });
+    }
+  });
+
+  it('BP-BLUEPRINT-0439-AC-001 Uncertain harm and missing jurisdiction policy route the decision without inventing a deadline', async () => {
+    const w = await f81World();
+    await w.step('TRIAGE');
+    await w.step('CONTAINMENT');
+    await w.step('EVIDENCE');
+    await w.step('ASSESSMENT', { evidence_digest: 'sha256:f' });
+    expect(await w.step('NOTIFICATION_DECISION')).toMatchObject({ deadlineBasis: 'UNDECIDED', deadlineState: 'UNDECIDED', routeTo: 'COMPETENT_AUTHORITY' });
+    expect(w.prisma.privacy_incidents.rows[0].deadline_basis).toBe('UNDECIDED');
+  });
+
+  it('BP-BLUEPRINT-0490-AC-001 Skipping from report to notified on an unverified story is refused', async () => {
+    const w = await f81World();
+    const r = await f81Refusal(w.helper.transition(F81_HANDLER, w.id, { intent_id: f81Uuid(), to: 'NOTIFIED', baseVersion: 1 }, 'k', F81_NOW));
+    expect(r).toMatchObject({ code: 'PRIVACY_INCIDENT.TRANSITION.NOT_ALLOWED', details: { refusal: 'TRANSITION_NOT_ALLOWED' } });
+    expect(w.prisma.privacy_incident_events.rows.some((e) => e.kind === 'REFUSAL' && e.refusal_code === 'TRANSITION_NOT_ALLOWED')).toBe(true);
+  });
+
+  it('BP-INCIDENT-MANAGE-AC-001 Suspected and confirmed states, unknown scope and deadlines stay visible with least-privilege access', async () => {
+    const w = await f81World();
+    expect(await w.helper.get(F81_HANDLER, w.id, F81_NOW)).toMatchObject({ suspectedOrConfirmed: 'SUSPECTED', scopeUncertain: true, open: true });
+    expect((await f81Refusal(w.helper.get(F81_STRANGER, w.id, F81_NOW))).code).toBe('RESOURCE.NOT_FOUND');
+  });
+});
+
+describe('feature 81 incident register is not yet deployed', () => {
+  // The tables come from 20261110184757_81_privacy_incident_register.sql; this file's fixtures model them
+  // before deployment, so the deployment-catalog gate requires this label.
+  const pendingSchema = () =>
+    readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');
+  it('declares the Prisma model the pending migration creates [PENDING MIGRATION — NOT DEPLOYED: privacy_incidents]', () => {
+    expect(pendingSchema()).toMatch(/^model privacy_incidents \{/m);
+  });
+  it('declares the Prisma model the pending migration creates [PENDING MIGRATION — NOT DEPLOYED: privacy_incident_events]', () => {
+    expect(pendingSchema()).toMatch(/^model privacy_incident_events \{/m);
   });
 });

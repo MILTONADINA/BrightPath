@@ -10,6 +10,18 @@ import { NotificationTriggersService } from './notification-triggers.service';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import { QueueService } from '../queues/queue.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+// Feature 83 FR-008/FR-017: the per-recipient stop gate admits every item here.
+const admitAllPrivacyGate = {
+  provide: DependentProcessingGate,
+  useValue: {
+    check: jest.fn().mockResolvedValue({
+      run: true,
+      code: 'PRIVACY.DISPATCH.ADMITTED',
+      exceptions: [],
+    }),
+  },
+};
 
 describe('NotificationService', () => {
   let service: NotificationService;
@@ -116,6 +128,7 @@ describe('NotificationService', () => {
         NotificationRecordsService,
         NotificationTriggersService,
         NotificationDeviceTokensService,
+        admitAllPrivacyGate,
         {
           provide: QueueService,
           useValue: mockQueueService,

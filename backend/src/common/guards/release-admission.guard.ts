@@ -97,13 +97,7 @@ export class ReleaseAdmissionGuard implements CanActivate {
     this.logger.warn(
       `release_admission_denied_total{reason=${decision.reason}} missing=${decision.missing.length}`,
     );
-    throw new ServiceUnavailableException({
-      statusCode: 503,
-      error: 'Service Unavailable',
-      code: 'RELEASE_AUTHORITY_UNAVAILABLE',
-      message:
-        'This BrightPath release is not authorized to serve product traffic.',
-    });
+    throw releaseAuthorityUnavailable();
   }
 
   /**
@@ -140,6 +134,17 @@ export class ReleaseAdmissionGuard implements CanActivate {
       return null;
     }
   }
+}
+
+/** The single registered response for an unadmitted operation (today's form). */
+export function releaseAuthorityUnavailable(): ServiceUnavailableException {
+  return new ServiceUnavailableException({
+    statusCode: 503,
+    error: 'Service Unavailable',
+    code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+    message:
+      'This BrightPath release is not authorized to serve product traffic.',
+  });
 }
 
 /** Exported for exhaustive environment-boundary tests. */

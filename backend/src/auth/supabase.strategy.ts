@@ -23,6 +23,7 @@ import {
   shouldApplyImpersonation,
 } from './impersonation-context.helper';
 import { atNullableTimestampVersion } from '../common/timestamp-version';
+import { serverAuthorityClaims } from './native-signal-authority.helper';
 
 /**
  * JWT Authentication Strategy for Supabase
@@ -257,6 +258,9 @@ export class SupabaseStrategy extends PassportStrategy(
       }
     }
 
+    // Feature 82 FR-012..014: local presence, device risk and distribution
+    // claims are projected out before anything downstream can read them.
+    const claims = serverAuthorityClaims(payload);
     // Return effective identity while retaining the original actor for audit.
     return {
       sub: effectiveUserId,
@@ -270,9 +274,9 @@ export class SupabaseStrategy extends PassportStrategy(
       sessionId: sessionIdFromPayload(payload),
       iat: typeof payload.iat === 'number' ? payload.iat : undefined,
       exp: typeof payload.exp === 'number' ? payload.exp : undefined,
-      amr: Array.isArray(payload.amr) ? payload.amr : undefined,
-      appMetadata: payload.app_metadata,
-      userMetadata: payload.user_metadata,
+      amr: claims.amr,
+      appMetadata: claims.appMetadata,
+      userMetadata: claims.userMetadata,
       actorSub: impersonationSessionId ? userId : undefined,
       impersonationSessionId,
     };

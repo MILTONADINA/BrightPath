@@ -39,21 +39,27 @@ export class UpdateOnboardingStateDto {
   @ApiPropertyOptional({
     description: 'List of completed step identifiers',
     type: [String],
+    maxItems: 100,
   })
   @IsOptional()
   @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
+  @ArrayMaxSize(100)
+  @MaxLength(255, { each: true })
   completed_steps?: string[];
 
   @ApiPropertyOptional({
     description: 'List of skipped step identifiers',
     type: [String],
+    maxItems: 100,
   })
   @IsOptional()
   @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
+  @ArrayMaxSize(100)
+  @MaxLength(255, { each: true })
   skipped_steps?: string[];
 
   @ApiPropertyOptional({

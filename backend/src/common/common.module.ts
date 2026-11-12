@@ -10,6 +10,7 @@ import { SentryContextInterceptor } from './monitoring/sentry-context.intercepto
 import { EncryptionService } from './encryption.service';
 import { ApiDtoErrorsContractController } from './validation/api-dto-errors-contract.controller';
 import { ApiDtoErrorsContractService } from './validation/api-dto-errors-contract.service';
+import { WorkflowTransitionService } from './workflow-contract/workflow-transition.service';
 
 @Global()
 @Module({
@@ -24,6 +25,7 @@ import { ApiDtoErrorsContractService } from './validation/api-dto-errors-contrac
     SentryService,
     ApiDtoErrorsContractService,
     EncryptionService,
+    WorkflowTransitionService,
     {
       provide: APP_INTERCEPTOR,
       useClass: ResponseInterceptor,
@@ -39,6 +41,6 @@ import { ApiDtoErrorsContractService } from './validation/api-dto-errors-contrac
       useClass: HttpExceptionFilter,
     },
   ],
-  exports: [SentryService, EncryptionService],
+  exports: [SentryService, EncryptionService, WorkflowTransitionService],
 })
 export class CommonModule {}

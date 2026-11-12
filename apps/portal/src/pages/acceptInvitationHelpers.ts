@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { getBffAuthAdapter } from "@/lib/bff/web-session/auth-adapter";
+import { BFF_CEREMONY_UNAVAILABLE_MESSAGE } from "@/lib/bff/web-session/provider-ceremony";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import {
   getRedeemableInvitationEmail,
   USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE,
@@ -38,10 +41,14 @@ export function validatePasswordForm(
   }
 }
 
+/**
+ * Feature 96 (FR-009, Screen Requirements "Accept screen"): the preview never
+ * returns the full address, username or display name, so sign-up carries only
+ * the address the invitee typed. The backend binds the profile name from the
+ * invitation itself and refuses any address other than the bound one.
+ */
 export interface InvitationForSignup {
   email: string | null | undefined;
-  display_name: string;
-  username: string;
 }
 
 type InvitedAuthResult = {
@@ -91,6 +98,10 @@ export async function signUpInvitedUser(
     return { userId: null, error: PROVIDER_AUTH_DISABLED_MESSAGE };
   }
 
+  // FR-005: no BFF signup ceremony exists yet, and the BFF principal carries no
+  // email to match the invitation against. BFF mode fails closed.
+  if (isBffSessionMode()) return { userId: null, error: BFF_CEREMONY_UNAVAILABLE_MESSAGE };
+
   const authenticatedInvitee = await findAuthenticatedInvitee(normalizedEmail);
   if (authenticatedInvitee) return authenticatedInvitee;
 
@@ -99,10 +110,6 @@ export async function signUpInvitedUser(
     email: normalizedEmail,
     password: password,
     options: {
-      data: {
-        full_name: invitation.display_name,
-        username: invitation.username,
-      },
       emailRedirectTo: `${window.location.origin}/`,
     },
   });
@@ -144,6 +151,12 @@ export async function signUpInvitedUser(
  */
 export async function signInInvitedUser(email: string, password: string): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
+  if (isBffSessionMode()) {
+    // Same-origin web-session login; the adapter's errors are already opaque.
+    const result = await getBffAuthAdapter().signIn(normalizedEmail, password);
+    if (result.error || !result.principal) throw result.error ?? new Error(GENERIC_LOGIN_FAILURE);
+    return;
+  }
   if (!isLegacyProviderAuthAllowed()) throw new Error(PROVIDER_AUTH_DISABLED_MESSAGE);
   const authenticatedInvitee = await findAuthenticatedInvitee(normalizedEmail);
   if (authenticatedInvitee?.userId) return;

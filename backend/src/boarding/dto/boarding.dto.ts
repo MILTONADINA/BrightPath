@@ -44,9 +44,10 @@ export class CreateDormitoryDto {
   @MaxLength(50)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Dormitory description' })
+  @ApiPropertyOptional({ description: 'Dormitory description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -120,9 +121,10 @@ export class UpdateDormitoryDto {
   @MaxLength(50)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Dormitory description' })
+  @ApiPropertyOptional({ description: 'Dormitory description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Gender restriction', maxLength: 20 })
@@ -252,9 +254,10 @@ export class CreateRoomDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -313,9 +316,10 @@ export class UpdateRoomDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -416,9 +420,10 @@ export class CreateExeatRequestDto {
   @IsDateString()
   leave_end!: string;
 
-  @ApiProperty({ description: 'Reason for leave request' })
+  @ApiProperty({ description: 'Reason for leave request', maxLength: 2000 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   reason!: string;
 
   @ApiPropertyOptional({ description: 'Destination', maxLength: 255 })
@@ -460,16 +465,18 @@ export class CreateExeatRequestDto {
   @MaxLength(20)
   pickup_person_phone?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
 export class RejectExeatDto {
-  @ApiProperty({ description: 'Reason for rejection' })
+  @ApiProperty({ description: 'Reason for rejection', maxLength: 2000 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   reason!: string;
 }
 
@@ -533,9 +540,10 @@ export class CreateMessBillDto {
   @IsDateString()
   due_date?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -574,9 +582,10 @@ export class UpdateMessBillDto {
   @IsDateString()
   due_date?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 

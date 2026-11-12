@@ -32573,6 +32573,221 @@
         ]
       }
     },
+    "/api/v1/workflow-contract/admissions": {
+      "post": {
+        "operationId": "WorkflowAdmissionController_evaluate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowOutcomeDeclarationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evaluation recorded or replayed; a refusal names each unapproved element",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WorkflowAdmissionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Evaluate a workflow declaration for atomic-outcome admission (idempotent by intent_id)",
+        "tags": [
+          "Workflow contract"
+        ]
+      },
+      "get": {
+        "operationId": "WorkflowAdmissionController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "verdict",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "admitted_spec_only",
+                "refused"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page meta.nextCursor",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cursor page of admissions"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List recorded admissions, newest first (max 100 per page)",
+        "tags": [
+          "Workflow contract"
+        ]
+      }
+    },
+    "/api/v1/workflow-contract/admissions/entries": {
+      "post": {
+        "operationId": "WorkflowAdmissionController_evaluateEntry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowEntryAdmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evaluation recorded or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WorkflowAdmissionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+          },
+          "422": {
+            "description": "WORKFLOW.TRANSITION.UNKNOWN: no such published entry"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Evaluate the declaration a published contract entry makes (idempotent by intent_id)",
+        "tags": [
+          "Workflow contract"
+        ]
+      }
+    },
     "/api/v1/analytics/dashboard/stats": {
       "get": {
         "operationId": "AnalyticsController_getDashboardStats",
@@ -120243,6 +120458,219 @@
           "base_version_no",
           "status",
           "reason"
+        ]
+      },
+      "WorkflowOutcomeDeclarationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent; a replay returns the same evaluation"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School the evaluation is filed under; defaults to the caller single authorized school"
+          },
+          "declaration_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "owning_requirement_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The approved atomic row the declaration claims to be bound to"
+          },
+          "actors": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,119}$"
+            }
+          },
+          "thresholds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,119}$"
+            }
+          },
+          "providers": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,119}$"
+            }
+          },
+          "sanctions": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,119}$"
+            }
+          },
+          "schedules": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,119}$"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "declaration_id",
+          "actors",
+          "thresholds",
+          "providers",
+          "sanctions",
+          "schedules"
+        ]
+      },
+      "WorkflowUnapprovedElementDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "actor",
+              "threshold",
+              "provider",
+              "sanction",
+              "schedule"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ]
+      },
+      "WorkflowAdmissionViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_kind": {
+            "type": "string",
+            "enum": [
+              "declaration",
+              "contract_entry"
+            ]
+          },
+          "declaration_id": {
+            "type": "string"
+          },
+          "owning_requirement_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "admitted_spec_only",
+              "refused"
+            ]
+          },
+          "missing_owning_row": {
+            "type": "boolean"
+          },
+          "unapproved_elements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowUnapprovedElementDto"
+            }
+          },
+          "reachable": {
+            "type": "boolean",
+            "description": "Always false: no outcome is reachable from a declaration"
+          },
+          "reachability_reason": {
+            "type": "string",
+            "enum": [
+              "declaration_refused",
+              "release_authority_unavailable",
+              "no_profile_enables_outcome"
+            ]
+          },
+          "enabled_in_profiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "signed_decision": {
+            "type": "string",
+            "enum": [
+              "absent"
+            ]
+          },
+          "contract_version": {
+            "type": "string"
+          },
+          "contract_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "subject_kind",
+          "declaration_id",
+          "owning_requirement_id",
+          "verdict",
+          "missing_owning_row",
+          "unapproved_elements",
+          "reachable",
+          "reachability_reason",
+          "enabled_in_profiles",
+          "signed_decision",
+          "contract_version",
+          "contract_digest",
+          "created_at"
+        ]
+      },
+      "WorkflowEntryAdmissionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent; a replay returns the same evaluation"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_transition_id": {
+            "type": "string",
+            "description": "Subject only: names the published contract entry to evaluate; it selects nothing to execute and grants no authority",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "intent_id",
+          "subject_transition_id"
         ]
       },
       "DashboardStatsResponseDto": {

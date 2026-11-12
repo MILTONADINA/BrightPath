@@ -84,13 +84,13 @@ export async function getTenantSubscription(tenantId: string): Promise<TenantSub
  * Subscriptions activate server-side only from approved terms plus any
  * required conclusive collection evidence. Approved offers are read through
  * `fetchTenantOffers` in `@/lib/api/tenant/offers`.
+ *
+ * Feature 93 (US-93.2, FR-003, BP-BLUEPRINT-0488-001): the prototype routes
+ * POST /entitlements/subscription (saas.subscription.create) and
+ * POST /entitlements/subscription/cancel (saas.subscription.cancel_legacy)
+ * have no accepted requirement, acceptance or ADR, so no portal surface may
+ * advertise or call them. The former `subscribeToPlan`, `cancelSubscription`
+ * and `subscribeCurrentTenantToPlan` exports are removed; cancellation is the
+ * profile-gated POST /subscription/cancellations in `@/lib/api/saas-lifecycle`,
+ * rendered only when the server admits it.
  */
-
-/**
- * Cancel subscription (at period end)
- */
-export async function cancelSubscription(tenantId: string): Promise<void> {
-  // The backend uses the JWT tenant_id
-  void tenantId;
-  await backendApi.post('/entitlements/subscription/cancel');
-}

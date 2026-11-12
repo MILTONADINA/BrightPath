@@ -80,8 +80,9 @@ export class CreateStudentWithProfileDto {
   @IsOptional()
   @IsUUID()
   p_guardian_id?: string;
-  @ApiPropertyOptional({ type: String, nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   p_medical_info!: string | null;
 }

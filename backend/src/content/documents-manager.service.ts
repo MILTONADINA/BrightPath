@@ -10,13 +10,16 @@ import {
   type DocumentDto,
   type DocumentRow,
 } from './documents.mapper';
-import { releaseDocumentDownload } from './document-download.helper';
+import { serveDocumentDownload } from './document-download.helper';
 import {
   listDocumentAccess,
   recordDocumentAccess,
   type DocumentAccessLogDto,
 } from './document-access-log.helper';
-import { listVisibleDocuments } from './documents-list.helper';
+import {
+  listVisibleDocuments,
+  LIVE_USABLE_DOCUMENT,
+} from './documents-list.helper';
 import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import type { DocumentListResponseDto } from './dto/document-response.dto';
 import { atTimestampVersion } from '../common/timestamp-version';
@@ -52,7 +55,7 @@ export class DocumentsManagerService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
     const row = await this.prisma.documents.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: { id, tenant_id: tenantId, ...LIVE_USABLE_DOCUMENT },
       select: DOCUMENT_SELECT,
     });
     if (!row) return null;
@@ -104,15 +107,15 @@ export class DocumentsManagerService {
     id: string,
     roles?: readonly AppRole[],
   ): Promise<{ url: string }> {
-    const row = await this.ownedDoc(userId, id, roles);
-    if (!row) throw new NotFoundException('Document not found');
-    const url = await releaseDocumentDownload(
-      this.prisma,
-      this.supabase,
-      row,
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) throw new NotFoundException('Document not found');
+    // Feature 79: attachment name, FILE_NOT_USABLE for quarantined/rejected.
+    return serveDocumentDownload(this.prisma, this.supabase, {
+      tenantId,
       userId,
-    );
-    return { url };
+      id,
+      roles,
+    });
   }
 
   /**

@@ -275,6 +275,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
       },
     };
 
+    // Feature 79 FR-013: an error carries the same no-store and nosniff as a
+    // successful sensitive response, even when a handler set a cacheable
+    // header before it failed.
+    if (!response.headersSent && typeof response.setHeader === 'function') {
+      response.setHeader(
+        'Cache-Control',
+        'no-store, no-cache, must-revalidate, proxy-revalidate',
+      );
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+    }
     response.status(status).json(errorResponse);
   }
 

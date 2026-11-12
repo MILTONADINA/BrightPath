@@ -21,6 +21,7 @@ import type {
   StudentAssignmentView,
   StudentSubmissionView,
 } from "./types";
+import { openSafeUrl } from '@/lib/safe-url';
 
 interface StudentAssignmentInfoProps {
   assignment: StudentAssignmentView;
@@ -105,7 +106,7 @@ export function StudentAssignmentInfo({
                     variant="ghost"
                     aria-label={`Download ${file.file_name}`}
                     onClick={() =>
-                      window.open(file.file_url || "", "_blank")
+                      openSafeUrl(file.file_url || "")
                     }
                   >
                     <DownloadIcon sx={{ height: 16, width: 16 }} />

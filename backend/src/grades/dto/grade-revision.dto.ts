@@ -80,7 +80,7 @@ export class GradeRevisionHistoryQueryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(GRADE_REVISION_POLICY.historyPageMaxLimit)
+  @Max(100) // == GRADE_REVISION_POLICY.historyPageMaxLimit (FR-014 literal)
   @Transform(({ value }) => queryInt(value))
   limit?: number = GRADE_REVISION_POLICY.historyPageDefaultLimit;
 }

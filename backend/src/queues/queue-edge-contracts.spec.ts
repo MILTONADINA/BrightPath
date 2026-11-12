@@ -19,6 +19,7 @@ import {
 } from '../integrations/testing/webhook-prisma.fixture';
 import { PROVIDER_SANDBOX_CASES } from './provider-sandbox-case.helper';
 import { ProviderSandboxRecorderService } from './provider-sandbox-recorder.service';
+import { planFires as planFires95 } from './job-schedule-tick.helper';
 
 describe('queue durable-result edge contracts', () => {
   it('rejects absent import results, absent payloads, and unsupported entity types', () => {
@@ -281,5 +282,36 @@ describe('provisioning cleanup fail-closed metadata', () => {
         where: expect.objectContaining({ id: 'event-1', resolved: false }),
       }),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 95 D3 anchor (BP-BLUEPRINT-0486-AC-001): versioned schedule policy.
+// ---------------------------------------------------------------------------
+
+describe('queue edge contracts', () => {
+  it('BP-BLUEPRINT-0486-AC-001 honours versioned timezone misfire fairness and disable policy without duplicate or starved effects', () => {
+    const v3 = {
+      id: 'p3', policy_key: 'nightly', version: 3, timezone: 'Europe/London', local_times: ['01:30'], weekdays: [],
+      gap_rule: 'skip', repeated_hour_rule: 'first', misfire_rule: 'skip_and_record', misfire_grace_seconds: 86_400 * 3,
+      overlap_rule: 'allow', enabled: true, effective_at: new Date('2026-10-01T00:00:00Z'),
+      target_queue: 'report', target_job_name: 'nightly',
+    };
+    // Europe/London falls back on 2026-10-25: 01:30 repeats, yet one key, one run.
+    const planned = planFires95({
+      versions: [v3], from: new Date('2026-10-24T00:00:00Z'), to: new Date('2026-10-26T12:00:00Z'),
+      runInFlight: false, maxFires: 20,
+    });
+    const keys = planned.map((p) => p.fire.local_key);
+    expect(keys.filter((k) => k === '2026-10-25T01:30')).toHaveLength(1);
+    expect(new Set(keys).size).toBe(keys.length);
+    // Disable is a new version: no fire after it runs.
+    const v4 = { ...v3, id: 'p4', version: 4, enabled: false, effective_at: new Date('2026-10-25T12:00:00Z') };
+    const after = planFires95({
+      versions: [v3, v4], from: new Date('2026-10-24T00:00:00Z'), to: new Date('2026-10-27T12:00:00Z'),
+      runInFlight: false, maxFires: 20,
+    }).filter((p) => p.fire.nominal_at >= v4.effective_at);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.every((p) => p.verdict.action === 'skip')).toBe(true);
   });
 });

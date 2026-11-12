@@ -361,3 +361,41 @@ describe('SecurityRoundsService', () => {
     });
   });
 });
+
+// Feature 81 (BPB-SECURITY-OPERATIONS-INCIDENTS) D3 domain anchors for the
+// assurance policy consumed by the release guard (a build-time gate, not a
+// route): an empty/suppressed scan and an unowned critical exception block.
+import {
+  evaluateReleaseSecurity as f81Release,
+  evaluateScanResult as f81Scan,
+} from '../common/graph-security-operations-incidents-policy-helper';
+
+describe('BPB-SECURITY-OPERATIONS-INCIDENTS domain', () => {
+  const allow = { id: 'dast-staging', origins: ['https://staging.example.test'] };
+  const base = { scanner: 'zap', target: 'https://staging.example.test', exitStatus: 0 as number | null, exitSuppressed: false, reportExists: true, reportBytes: 100, parsedFindingCount: 0 as number | null, scannedTargets: ['https://staging.example.test'], reportDigest: 'sha256:r', artifactDigest: 'sha256:a' };
+
+  it('BP-BLUEPRINT-0438-AC-001 Scanner against an empty target or with a suppressed exit stays failed', () => {
+    expect(f81Scan(base, allow).verdict).toBe('PASSED');
+    for (const patch of [{ target: '' }, { target: undefined }, { exitSuppressed: true }, { exitStatus: null }, { reportBytes: 0 }, { parsedFindingCount: null }, { target: 'https://prod.example.test' }]) {
+      expect(f81Scan({ ...base, ...patch }, allow).verdict).toBe('FAILED');
+    }
+  });
+
+  it('BP-BLUEPRINT-0440-AC-001 Critical threat exception without owner or recovery proof blocks the exact artifact', () => {
+    const exception = { exceptionId: 'ex-1', decisionId: 'T-1', artifactDigest: 'sha256:a', profileId: 'P', ownerRef: 'owner', ownerActive: true, expiresAt: null, recoveryProofRef: 'proof' };
+    const input = {
+      artifactDigest: 'sha256:a', profileId: 'P',
+      decisions: [{ decisionId: 'T-1', severity: 'CRITICAL' as const, kind: 'THREAT' as const, resolution: 'EXCEPTED' as const }],
+      exceptions: [exception],
+      controls: [{ controlId: 'C', mutationProofRef: 'm' }],
+      signals: [{ signalId: 'S', available: true }],
+      recoveryPaths: [{ pathId: 'R', ownerRef: 'owner', available: true }],
+      scans: [f81Scan(base, allow)],
+      required: { controlIds: ['C'], signalIds: ['S'], recoveryPathIds: ['R'], scanners: ['zap'] },
+      now: new Date('2026-11-10T12:00:00Z'),
+    };
+    expect(f81Release(input).verdict).toBe('ELIGIBLE');
+    expect(f81Release({ ...input, exceptions: [{ ...exception, ownerRef: null }] }).reasons).toEqual([{ code: 'exception_unowned', ref: 'ex-1' }]);
+    expect(f81Release({ ...input, exceptions: [{ ...exception, recoveryProofRef: null }] }).reasons).toEqual([{ code: 'exception_recovery_proof_missing', ref: 'ex-1' }]);
+  });
+});

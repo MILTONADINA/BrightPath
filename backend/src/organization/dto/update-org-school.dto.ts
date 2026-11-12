@@ -100,9 +100,10 @@ export class UpdateOrgSchoolDto {
   @MaxLength(100)
   code?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 500 })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   address?: string;
 
   @ApiPropertyOptional({ maxLength: 100 })

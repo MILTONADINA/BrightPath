@@ -13,6 +13,13 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/platform-admin/audit-logs',
       '/admin/security/audit-evidence',
       '/platform-admin/announcements',
+      // Feature 80: presentation-only; backend security.* capabilities are the authority.
+      '/platform/security-posture',
+      // Feature 93: exact paths only (no '/platform' prefix over-grant).
+      '/platform/saas-lifecycle/subscriptions',
+      '/platform/saas-lifecycle/release-operations',
+      // Feature 95 US-95.2: control-plane job schedules (PLATFORM_ADMIN only).
+      '/platform/job-schedules',
     ],
     features: ['manage_tenants', 'manage_subscriptions', 'manage_platform_settings', 'view_all_data', 'manage_feature_flags'],
     actions: ['create_tenant', 'edit_tenant', 'suspend_tenant', 'manage_plans', 'view_audit_logs', 'impersonate_support'],
@@ -28,7 +35,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
     actions: ['view_subscriptions', 'view_transfers', 'export_financial_data'],
   },
   school_owner: {
-    routes: ['/owner', '/owner/dashboard', '/owner/console', '/owner/schools', '/owner/assign-principals', '/owner/transfer-requests', '/owner/billing', '/owner/settings', '/owner/analytics', '/owner/policies', '/owner/network', '/finance/bank-transfers', '/resources/shared'],
+    routes: ['/owner', '/owner/dashboard', '/owner/console', '/owner/schools', '/owner/assign-principals', '/owner/transfer-requests', '/owner/billing', '/owner/settings', '/owner/analytics', '/owner/policies', '/owner/network', '/finance/bank-transfers', '/resources/shared', '/settings/billing/standing'],
     features: ['manage_network', 'view_organization_analytics', 'manage_schools', 'assign_principals', 'manage_org_billing'],
     actions: ['add_school', 'assign_principal', 'create_transfer_request', 'view_org_billing', 'manage_org_settings'],
   },
@@ -142,6 +149,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/jss',
       '/secondary',
       '/resources/shared',
+      '/tertiary/graduation',
     ],
     features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export', 'manage_finance', 'view_all_data'],
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export', 'create_invoice', 'record_payment'],
@@ -253,6 +261,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/jss',
       '/secondary',
       '/resources/shared',
+      '/tertiary/graduation',
     ],
     features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export', 'manage_finance'],
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export', 'create_invoice', 'record_payment'],

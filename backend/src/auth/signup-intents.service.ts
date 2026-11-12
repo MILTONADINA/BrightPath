@@ -3,6 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { escapeHtml } from '../common/escape-html';
+import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
+import {
+  admitPortalReturnTarget,
+  isRedirectRefusal,
+} from '../common/security-content/return-target.helper';
 
 export interface SignupIntentResponse {
   id: string;
@@ -29,6 +34,7 @@ export class SignupIntentsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly email: EmailService,
+    private readonly redirects: RedirectAllowlistService,
   ) {}
 
   async findByToken(token: string): Promise<SignupIntentResponse> {
@@ -68,7 +74,17 @@ export class SignupIntentsService {
     const frontendUrl =
       this.config.get<string>('FRONTEND_URL') ||
       'https://bright-path-ten.vercel.app';
-    const resumeUrl = `${frontendUrl}/resume-signup?token=${row.token}&email=${encodeURIComponent(row.email)}`;
+    // Feature 79 FR-008: the resume link is admitted by the exact allowlist.
+    // A refusal sends nothing and answers like a missing row (anti-enumerate);
+    // the payload-free `redirect.refused` signal is the operator evidence.
+    let resumeBase: string;
+    try {
+      resumeBase = await admitPortalReturnTarget(this.redirects, frontendUrl, '/resume-signup', now);
+    } catch (error) {
+      if (isRedirectRefusal(error)) return { success: true };
+      throw error;
+    }
+    const resumeUrl = `${resumeBase}?token=${encodeURIComponent(row.token)}&email=${encodeURIComponent(row.email)}`;
     // INV-SEC-060: full_name is user-supplied; it reaches the email as text only.
     const html = `
       <p>Hello ${escapeHtml(row.full_name)},</p>

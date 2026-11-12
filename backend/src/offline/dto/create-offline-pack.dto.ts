@@ -90,8 +90,9 @@ export class CreateOfflinePackDto {
   @IsBoolean()
   is_published?: boolean;
 
-  @ApiPropertyOptional({ type: String, nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 64 })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   published_at?: string | null;
 }

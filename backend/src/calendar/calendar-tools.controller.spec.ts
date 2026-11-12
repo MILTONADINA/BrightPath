@@ -82,7 +82,7 @@ describe('CalendarToolsController', () => {
       expect(r.setHeader).toHaveBeenCalledWith('Content-Type', 'text/calendar');
       expect(r.setHeader).toHaveBeenCalledWith(
         'Content-Disposition',
-        expect.stringMatching(/attachment; filename=calendar-\d+\.ics/),
+        expect.stringMatching(/^attachment; filename="calendar-\d+\.ics"; filename\*=UTF-8''calendar-\d+\.ics$/),
       );
       expect(r.send).toHaveBeenCalledWith('BEGIN:VCALENDAR...END');
     });

@@ -2,6 +2,14 @@ import {
   callerMayEvaluateOthers,
   evaluatePermissionCheck,
 } from './permission-check.policy';
+import {
+  evaluateJourneyAdmission,
+  evaluateMissingInventory,
+  securityLifecycleState,
+} from '../common/graph-security-principal-threat-policy-helper';
+  catalogueOperationOf,
+  evaluateReleaseAwarePermissionCheck,
+} from './release-operation-permission-check.helper';
 
 /**
  * INV-SEC-003 — every branch of an authorization decision needs a test that
@@ -280,5 +288,149 @@ describe('callerMayEvaluateOthers', () => {
     expect(callerMayEvaluateOthers(['admin'])).toBe(true);
     expect(callerMayEvaluateOthers(['librarian'])).toBe(false);
     expect(callerMayEvaluateOthers(['teacher'])).toBe(false);
+  });
+});
+
+/**
+ * Feature 82 D3 anchors (BP-BLUEPRINT-0416-AC-001 / 0417-AC-001). The
+ * permission preflight is advisory and fails closed: a document-status label
+ * is not a role, and an un-inventoried health journey is refused admission
+ * before any grant is consulted.
+ */
+describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
+  it('BP-BLUEPRINT-0416-AC-001 Approved security draft heading without journey evidence confers nothing', () => {
+    for (const label of ['approved', 'security_approved', 'APPROVED']) {
+      expect(
+        evaluatePermissionCheck([label], {
+          action: 'create',
+          entityType: 'clinic_visits',
+        }),
+      ).toBe(false);
+      expect(callerMayEvaluateOthers([label])).toBe(false);
+    }
+    const lifecycle = securityLifecycleState({
+      requirementId: 'BP-BLUEPRINT-0416-001',
+      journeyId: 'J-CLINIC-VISIT',
+      documentStatus: 'approved',
+    });
+    expect(lifecycle.capabilityCreated).toBe(false);
+    expect(lifecycle.missing).toContain('journey_evidence');
+  });
+
+  it('BP-BLUEPRINT-0417-AC-001 Health-data journey on a shared device without an inventory is caught before admission', () => {
+    const admission = evaluateMissingInventory('J-CLINIC-VISIT');
+    expect(admission.admitted).toBe(false);
+    expect(admission.missingThreats).toEqual(
+      expect.arrayContaining(['SHARED_DEVICE_CUSTODY', 'SENSITIVE_DISCLOSURE']),
+    );
+    // The preflight never infers an entity: no entityType fails closed even
+    // for the role that holds the specialist clinic grant.
+    expect(
+      evaluatePermissionCheck(['nurse'], { action: 'create' }),
+    ).toBe(false);
+    expect(
+      evaluateJourneyAdmission({
+        journeyId: 'J-CLINIC-VISIT',
+        version: 1,
+        assets: ['HEALTH_RECORD'],
+        actors: ['nurse'],
+        subjects: [{ kind: 'student', minor: true }],
+        deviceContexts: ['SHARED_DEVICE'],
+        threats: [],
+        boundariesCrossed: ['CLIENT_TO_NESTJS'],
+        capabilityOwner: null,
+        reviewReceipt: null,
+      }).refusals,
+    ).toEqual(['MISSING_THREAT', 'NO_CAPABILITY_OWNER', 'NO_REVIEW_RECEIPT']);
+  });
+});
+
+/**
+ * Feature 93 Test Coverage Map, task D3 (US-93.1): a SaaS family label, a plan
+ * string or a role is never release authority for an account-link or
+ * release-control operation.
+ */
+describe('permission check policy', () => {
+  const OPERATIONS = ['account.identity.link', 'release.activation.apply'];
+  const SAAS_LABELS = [
+    'SAAS',
+    'saas',
+    'plan:premium',
+    'premium',
+    'BP-SAAS-CANCEL-001',
+    'saas.subscription.cancel',
+  ];
+
+  it('BP-BLUEPRINT-0487-AC-001 denies account link and release operations activated through a SaaS family label', () => {
+    for (const operation of OPERATIONS) {
+      for (const request of [
+        { action: operation },
+        { action: 'create', entityType: operation },
+      ]) {
+        // Labels are not roles: the ordinary policy already denies them.
+        expect(evaluatePermissionCheck(SAAS_LABELS, request)).toBe(false);
+        expect(evaluateReleaseAwarePermissionCheck(SAAS_LABELS, request)).toBe(
+          false,
+        );
+        // A blanket-admin role is not release authority either: the active
+        // release profile admits neither operation.
+        for (const roles of [['admin'], ['platform_admin'], ['owner']]) {
+          expect(evaluateReleaseAwarePermissionCheck(roles, request)).toBe(
+            false,
+          );
+        }
+        expect(catalogueOperationOf(request)).toBe(operation);
+      }
+    }
+
+    // A profile carrying the SaaS label and SaaS group still admits nothing
+    // outside the SaaS group.
+    const saasProfile = {
+      profile_id: 'fixture-saas-family',
+      enabled_operation_ids: ['SAAS', 'saas.*', ...SAAS_LABELS],
+      granted_groups: ['SAAS'] as const,
+      labels: SAAS_LABELS,
+      signed_decision: true,
+    };
+    for (const operation of OPERATIONS) {
+      expect(
+        evaluateReleaseAwarePermissionCheck(
+          ['admin'],
+          { action: operation },
+          saasProfile,
+        ),
+      ).toBe(false);
+    }
+
+    // Only the operation's own exact id plus its own group admits it, and
+    // even then a label is still not a role.
+    const linkProfile = {
+      profile_id: 'fixture-identity',
+      enabled_operation_ids: ['account.identity.link'],
+      granted_groups: ['ACCOUNT_IDENTITY'] as const,
+      signed_decision: true,
+    };
+    expect(
+      evaluateReleaseAwarePermissionCheck(
+        ['admin'],
+        { action: 'account.identity.link' },
+        linkProfile,
+      ),
+    ).toBe(true);
+    expect(
+      evaluateReleaseAwarePermissionCheck(
+        SAAS_LABELS,
+        { action: 'account.identity.link' },
+        linkProfile,
+      ),
+    ).toBe(false);
+
+    // A request naming no catalogued operation is answered unchanged.
+    expect(catalogueOperationOf({ action: 'delete.students' })).toBeNull();
+    expect(
+      evaluateReleaseAwarePermissionCheck(['admin'], {
+        action: 'delete.students',
+      }),
+    ).toBe(evaluatePermissionCheck(['admin'], { action: 'delete.students' }));
   });
 });

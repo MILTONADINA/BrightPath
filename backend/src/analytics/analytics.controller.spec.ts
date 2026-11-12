@@ -6,6 +6,18 @@ import { InsightsService } from './insights.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY } from '../auth/roles.decorator';
+import {
+  SignalDefinition,
+  assertSignalInventoryShape,
+  reviewSignalInventory,
+  telemetryAdmitted,
+} from '../privacy-rights/telemetry-inventory.helper';
+import {
+  TELEMETRY_SIGNAL_INVENTORY,
+  TELEMETRY_SIGNAL_REVIEW,
+} from '../privacy-rights/telemetry-signal-inventory';
+import { TelemetrySignalHealthService } from '../privacy-rights/telemetry-signal-health.service';
+import { TELEMETRY_RELEASE_MANIFEST } from '../privacy-rights/telemetry-release-manifest';
 
 describe('AnalyticsController', () => {
   let controller: AnalyticsController;
@@ -333,5 +345,235 @@ describe('AnalyticsController', () => {
     try {
       await controller.getAcademicPerformance({ userId: '' }, tenantWideReq);
     } catch (_) {}
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 83 FR-001 / FR-002 / FR-003 / US-83.1 (BP-OPS-TELEMETRY-001).
+// ---------------------------------------------------------------------------
+
+const readySignal = (
+  over: Partial<SignalDefinition> = {},
+): SignalDefinition => ({
+  ...TELEMETRY_SIGNAL_INVENTORY[0],
+  retentionPolicyRef: 'policy:telemetry-retention:v1',
+  residency: 'platform region',
+  threshold: '5xx ratio > 1% for 15 minutes',
+  ...over,
+});
+
+describe('FR-001 the typed signal inventory is a release dependency', () => {
+  it('names every LB-26 Option A source and states each FR-001 field', () => {
+    const providers = new Set(
+      TELEMETRY_SIGNAL_INVENTORY.map((s) => s.provider),
+    );
+    expect([...providers].sort()).toEqual([
+      'sentry-backend-scrubbed',
+      'synthetic-probe',
+      'vercel-runtime-logs',
+      'vercel-runtime-metrics',
+    ]);
+    for (const s of TELEMETRY_SIGNAL_INVENTORY) {
+      expect(s.owner).toBe('OWNER-OPS-001');
+      expect(s.runbook).toMatch(/^docs\/ops\/RUNBOOKS\/.+\.md$/);
+      expect(s.unit).not.toBe('');
+    }
+  });
+
+  it('keeps every signal INCOMPLETE while counsel retention and owner thresholds are open', () => {
+    expect(TELEMETRY_SIGNAL_REVIEW.structural).toEqual([]);
+    expect(TELEMETRY_SIGNAL_REVIEW.ready).toEqual([]);
+    for (const i of TELEMETRY_SIGNAL_REVIEW.incomplete) {
+      expect(i.missingFields).toEqual(
+        expect.arrayContaining([
+          'retentionPolicyRef',
+          'residency',
+          'threshold',
+        ]),
+      );
+    }
+  });
+});
+
+describe('FR-002 identifiers, unbounded labels and forbidden fields fail closed at module start', () => {
+  it.each([
+    [{ labels: [{ name: 'tenant_id', values: ['a'] }] }, 'LABEL_IS_IDENTIFIER'],
+    [{ labels: [{ name: 'route', values: [] }] }, 'LABEL_UNBOUNDED'],
+    [{ fields: ['requestBody'] }, 'FIELD_FORBIDDEN'],
+    [{ fields: ['studentName'] }, 'FIELD_FORBIDDEN'],
+    [{ provider: 'posthog' }, 'PROVIDER_NOT_APPROVED'],
+  ] as const)('rejects %j as %s', (over, kind) => {
+    const bad = readySignal(over as Partial<SignalDefinition>);
+    expect(reviewSignalInventory([bad]).structural).toContainEqual(
+      expect.objectContaining({ kind }),
+    );
+    expect(() => assertSignalInventoryShape([bad])).toThrow(kind);
+    const svc = new TelemetrySignalHealthService([bad]);
+    expect(() => svc.onModuleInit()).toThrow(kind);
+  });
+
+  it('rejects a duplicate signal name', () => {
+    expect(() =>
+      assertSignalInventoryShape([readySignal(), readySignal()]),
+    ).toThrow('DUPLICATE_SIGNAL');
+  });
+});
+
+describe('FR-003 a missing signal or telemetry outage is visible and never a healthy SLO', () => {
+  const now = new Date('2026-11-12T08:00:00Z');
+  const emission = {
+    signal: 'backend_request',
+    unit: 'ms',
+    outcome: 'SUCCESS' as const,
+    value: 12,
+    labels: { status_class: '2xx', method: 'GET' },
+    fields: { routeTemplate: '/x', note: 'a@b.com' },
+  };
+
+  it('the release inventory reports every signal MISSING with owner and runbook', () => {
+    const svc = new TelemetrySignalHealthService();
+    svc.onModuleInit();
+    const views = svc.snapshot(now);
+    expect(views).toHaveLength(TELEMETRY_SIGNAL_INVENTORY.length);
+    for (const v of views) {
+      expect(v.inventory).toBe('INCOMPLETE');
+      expect(v.health).toEqual(
+        expect.objectContaining({ state: 'MISSING', owner: 'OWNER-OPS-001' }),
+      );
+      expect(v.slo).toEqual({ state: 'UNKNOWN', reason: 'SIGNAL_MISSING' });
+    }
+  });
+
+  it('a reporting signal with no approved target is UNKNOWN, never MET', () => {
+    const svc = new TelemetrySignalHealthService([readySignal()]);
+    expect(svc.record(emission, now).ok).toBe(true);
+    const [view] = svc.snapshot(now);
+    expect(view.health.state).toBe('REPORTING');
+    expect(view.slo).toEqual({ state: 'UNKNOWN', reason: 'NO_TARGET' });
+  });
+
+  it('a telemetry outage turns a reporting signal into MISSING', () => {
+    const svc = new TelemetrySignalHealthService([readySignal()]);
+    svc.record(emission, now);
+    const [view] = svc.snapshot(now, {
+      telemetryAvailable: false,
+      targets: { backend_request: 0.99 },
+    });
+    expect(view.health.state).toBe('MISSING');
+    expect(view.slo.state).toBe('UNKNOWN');
+  });
+
+  it('silence beyond missingAfterSeconds is MISSING even with a target', () => {
+    const svc = new TelemetrySignalHealthService([readySignal()]);
+    svc.record(emission, now);
+    const later = new Date(now.getTime() + 901_000);
+    const [view] = svc.snapshot(later, { targets: { backend_request: 0.5 } });
+    expect(view.health.state).toBe('MISSING');
+    expect(view.slo).toEqual({ state: 'UNKNOWN', reason: 'SIGNAL_MISSING' });
+  });
+
+  it('evaluates MET and BREACHED only from real measurements', () => {
+    const svc = new TelemetrySignalHealthService([readySignal()]);
+    svc.record(emission, now);
+    svc.record({ ...emission, outcome: 'FAILURE' }, now);
+    expect(
+      svc.snapshot(now, { targets: { backend_request: 0.5 } })[0].slo,
+    ).toEqual({
+      state: 'MET',
+      ratio: 0.5,
+    });
+    expect(
+      svc.snapshot(now, { targets: { backend_request: 0.9 } })[0].slo,
+    ).toEqual({
+      state: 'BREACHED',
+      ratio: 0.5,
+    });
+  });
+});
+
+describe('BPB-SECURITY-PRIVACY-TELEMETRY surface', () => {
+  it('BP-OPS-SIGNAL-AC-001 Exact-artifact semantic test with PII, secret and cardinality mutation proves the signal', () => {
+    const def = readySignal();
+    const svc = new TelemetrySignalHealthService([def]);
+    const now = new Date('2026-11-12T08:00:00Z');
+    const base = {
+      signal: def.name,
+      unit: def.unit,
+      outcome: 'FAILURE' as const,
+      value: 2300,
+      labels: { status_class: '5xx', method: 'POST' },
+      fields: {
+        routeTemplate:
+          'token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NSJ9.abcdefghij for a@b.com',
+        clientIp: '10.0.0.1',
+      },
+    };
+    // Unit and outcome are correct; PII and secret are redacted; extra fields dropped.
+    const ok = svc.record(base, now);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.emission.unit).toBe('ms');
+      expect(ok.emission.outcome).toBe('FAILURE');
+      const text = JSON.stringify(ok.emission.fields);
+      expect(text).not.toContain('a@b.com');
+      expect(text).not.toContain('eyJhbGci');
+      expect(text).not.toContain('10.0.0.1');
+    }
+    // An unbounded label value and an identifier label are refused.
+    expect(
+      svc.record({ ...base, labels: { status_class: '599' } }, now),
+    ).toEqual(
+      expect.objectContaining({ ok: false, code: 'TELEMETRY.LABEL.UNBOUNDED' }),
+    );
+    expect(svc.record({ ...base, labels: { user_id: 'u' } }, now)).toEqual(
+      expect.objectContaining({
+        ok: false,
+        code: 'TELEMETRY.LABEL.IDENTIFIER',
+      }),
+    );
+    expect(svc.record({ ...base, unit: 's' }, now)).toEqual(
+      expect.objectContaining({
+        ok: false,
+        code: 'TELEMETRY.SIGNAL.UNIT_MISMATCH',
+      }),
+    );
+    // Removing the signal raises a missing-signal alert with owner and runbook.
+    const removed = new TelemetrySignalHealthService([def]);
+    const [view] = removed.snapshot(now);
+    expect(view.health).toEqual({
+      state: 'MISSING',
+      owner: def.owner,
+      runbook: def.runbook,
+      lastSeenAt: null,
+    });
+    // Retention matches the inventory: none is defaulted in the release inventory.
+    expect(
+      TELEMETRY_SIGNAL_INVENTORY.every((s) => s.retentionPolicyRef === null),
+    ).toBe(true);
+  });
+
+  it('BP-BLUEPRINT-0433-R01-AC-001 Operational counters approved alone leave crash and replay inventories off', () => {
+    const operational = {
+      ...TELEMETRY_RELEASE_MANIFEST[0],
+      status: 'APPROVED' as const,
+      approvalReceiptRef: 'receipt:ops:1',
+    };
+    const keys = new Set(['VERCEL', 'SENTRY_DSN']);
+    expect(telemetryAdmitted('OPERATIONAL', [operational], keys).admitted).toBe(
+      true,
+    );
+    for (const kind of ['CRASH', 'REPLAY', 'ANALYTICS'] as const) {
+      expect(telemetryAdmitted(kind, [operational], keys)).toEqual({
+        admitted: false,
+        code: 'TELEMETRY.INVENTORY.MISSING',
+        missingKind: kind,
+      });
+    }
+    // Missing telemetry never converts to a healthy SLO.
+    const svc = new TelemetrySignalHealthService([readySignal()]);
+    expect(
+      svc.snapshot(new Date(), { targets: { backend_request: 0 } })[0].slo
+        .state,
+    ).toBe('UNKNOWN');
   });
 });

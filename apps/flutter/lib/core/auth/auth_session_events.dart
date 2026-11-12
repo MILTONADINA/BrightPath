@@ -49,6 +49,9 @@ extension AuthSessionEvents on AuthNotifier {
     state = state.signedOut();
     // ignore: invalid_use_of_protected_member
     ref.invalidate(syncStateProvider);
+    // FR-005/FR-011: stop crash capture, purge queued envelopes, close the SDK.
+    // withdraw() is idempotent and never throws, so sign-out is unchanged.
+    unawaited(CrashConsentQueue.instance.withdraw());
     SentryService.setUser();
   }
 }

@@ -32,6 +32,14 @@ import { ProviderSandboxRecordsController } from './provider-sandbox-records.con
 import { WebhookCronController } from './webhook-cron.controller';
 import { WebhookAdmissionGuard } from '../integrations/webhook-admission.guard';
 import { WebhookCapabilityGuard } from '../integrations/webhook-capability.guard';
+import { SecurityContentModule } from '../common/security-content/security-content.module';
+import { CronOperationAdmissionGuard } from '../common/guards/cron-operation-admission.guard';
+import { WorkflowFilesOfflineJobsController } from './workflow-files-offline-jobs.controller';
+import { JobMaintenanceCronController } from './job-maintenance-cron.controller';
+import { JobSchedulePolicyService } from './job-schedule-policy.service';
+import { JobScheduleTickService } from './job-schedule-tick.service';
+import { JobRetentionPurgeService } from './job-retention-purge.service';
+import { JobEffectReconcileService } from './job-effect-reconcile.service';
 
 /**
  * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
@@ -50,11 +58,14 @@ import { WebhookCapabilityGuard } from '../integrations/webhook-capability.guard
     SmsModule,
     forwardRef(() => ReportCardsModule),
     ImportModule,
+    SecurityContentModule,
   ],
   controllers: [
     JobQueueController,
     QueueStatusController,
     JobResultController,
+    WorkflowFilesOfflineJobsController,
+    JobMaintenanceCronController,
     ProviderWebhookDeliveryController,
     ProviderSandboxRecordsController,
     WebhookCronController,
@@ -67,6 +78,11 @@ import { WebhookCapabilityGuard } from '../integrations/webhook-capability.guard
     QueueStatusService,
     JobResultService,
     CronSecretGuard,
+    CronOperationAdmissionGuard,
+    JobSchedulePolicyService,
+    JobScheduleTickService,
+    JobRetentionPurgeService,
+    JobEffectReconcileService,
     EmailProcessor,
     ReportProcessor,
     SmsProcessor,
@@ -90,6 +106,7 @@ import { WebhookCapabilityGuard } from '../integrations/webhook-capability.guard
     DurableLeaseService,
     WebhookOutboxService,
     WebhookRetentionService,
+    JobEffectReconcileService,
   ],
 })
 export class QueueModule {

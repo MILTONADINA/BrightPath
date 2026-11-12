@@ -100,7 +100,7 @@ export default function NewSignupFlow() {
             });
 
             if (signUpError) throw signUpError;
-            if (!authData.user) throw new Error("Failed to create account");
+            if (!authData?.user) throw new Error("Failed to create account");
             setUserId(authData.user.id);
             setCurrentStep("email_verification");
             toast({

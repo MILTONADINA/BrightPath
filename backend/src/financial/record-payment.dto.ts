@@ -60,8 +60,9 @@ export class RecordPaymentDto {
   @MaxLength(255)
   transaction_reference?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }

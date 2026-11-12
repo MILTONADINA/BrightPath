@@ -3,6 +3,23 @@ import { dirname, join, relative, resolve } from 'path';
 import ts = require('typescript');
 import { buildApiAuthorityInventory } from './api-inventory/api-authority-inventory.builder';
 import { detectApiAuthorityHandlerContractViolations } from './api-inventory/api-authority-handler-conformance.helper';
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { WORKFLOW_TRANSITION_KEY } from './decorators/workflow-transition.decorator';
+import {
+  evaluateWorkflowOutcomeAdmission,
+  projectWorkflowClientModel,
+  workflowDeclarationForEntry,
+} from './graph-workflow-contract-policy-helper';
+import { WORKFLOW_APPROVED_ATOMIC_ROWS } from './workflow-contract/workflow-contract.approved-rows';
+import { buildWorkflowTransitionContract } from './workflow-contract/workflow-contract.builder';
+import {
+  checkWorkflowAcceptanceCoverage,
+  findWorkflowBindingOrphans,
+  workflowContractWithout,
+  type WorkflowHandlerBinding,
+} from './workflow-contract/workflow-contract.derive';
+import { PUBLISHED_WORKFLOW_CONTRACT as CONTRACT } from './workflow-contract/workflow-contract.registry';
 
 const SRC_ROOT = resolve(__dirname, '..');
 const BACKEND_ROOT = dirname(SRC_ROOT);
@@ -818,5 +835,104 @@ describe('BPB-API-AUTHORITY primitive', () => {
       reason: 'HANDLER_CONTRACT_VIOLATION',
       artifact_binding: null,
     });
+  });
+});
+
+describe('controller contract invariants', () => {
+  const REGISTER = resolve(
+    BACKEND_ROOT,
+    '../docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
+  );
+
+  async function boundHandlers(): Promise<WorkflowHandlerBinding[]> {
+    const bindings: WorkflowHandlerBinding[] = [];
+    const files = sourceFilesUnder(SRC_ROOT).filter((file) =>
+      file.endsWith('.controller.ts'),
+    );
+    for (const file of files) {
+      if (!readFileSync(file, 'utf8').includes('@WorkflowTransition('))
+        continue;
+      const moduleExports = (await import(file)) as Record<string, unknown>;
+      for (const exported of Object.values(moduleExports)) {
+        if (typeof exported !== 'function') continue;
+        const prefix = Reflect.getMetadata(PATH_METADATA, exported) as
+          string | undefined;
+        for (const name of Object.getOwnPropertyNames(exported.prototype)) {
+          const handler = (exported.prototype as Record<string, unknown>)[
+            name
+          ] as object;
+          const id = Reflect.getMetadata(WORKFLOW_TRANSITION_KEY, handler) as
+            string | undefined;
+          if (id === undefined) continue;
+          const verb = Reflect.getMetadata(METHOD_METADATA, handler) as number;
+          const path = Reflect.getMetadata(PATH_METADATA, handler) as string;
+          bindings.push({
+            transition_id: id,
+            method: RequestMethod[verb],
+            path: `${prefix ?? ''}/${path}`.replace(/^\/+/, ''),
+          });
+        }
+      }
+    }
+    return bindings;
+  }
+
+  it('BP-BLUEPRINT-0464-AC-001 admits a mutating route only when an approved atomic row names its actor and thresholds', () => {
+    const register = readFileSync(REGISTER, 'utf8')
+      .split('\n')
+      .map((line) => line.split(','));
+    for (const entry of CONTRACT.transitions) {
+      const row = register.find(
+        (cells) => cells[3] === entry.owning_requirement_id,
+      );
+      expect(row?.[2]).toBe('ATOMIC_REQUIREMENT');
+      expect(row?.[8]).toBe('APPROVED_REQUIREMENT');
+      expect(
+        evaluateWorkflowOutcomeAdmission(
+          workflowDeclarationForEntry(entry),
+          WORKFLOW_APPROVED_ATOMIC_ROWS,
+        ).verdict,
+      ).toBe('admitted_spec_only');
+      // The same route under a row that does not name its actor is refused.
+      const unnamed = WORKFLOW_APPROVED_ATOMIC_ROWS.map((r) => ({
+        ...r,
+        actors: [],
+      }));
+      const refused = evaluateWorkflowOutcomeAdmission(
+        workflowDeclarationForEntry(entry),
+        unnamed,
+      );
+      expect(refused.unapproved_elements).toEqual([
+        { kind: 'actor', name: entry.capability },
+      ]);
+    }
+  });
+
+  it('BP-BLUEPRINT-0465-AC-001 refuses a transition removed from the contract in backend, generated client and acceptance', async () => {
+    const bindings = await boundHandlers();
+    expect(bindings.length).toBeGreaterThan(0);
+    expect(findWorkflowBindingOrphans(CONTRACT, bindings)).toEqual([]);
+
+    // Backend: the bound route with no contract entry is an orphan naming the route.
+    const removed = workflowContractWithout(
+      CONTRACT,
+      bindings[0].transition_id,
+      buildWorkflowTransitionContract,
+    );
+    expect(findWorkflowBindingOrphans(removed, bindings)).toEqual([
+      `handler_without_entry:${bindings[0].method} ${bindings[0].path}`,
+    ]);
+    // Generated client and acceptance: both derive from the same removal.
+    expect(projectWorkflowClientModel(removed).operations).toEqual([]);
+    expect(
+      checkWorkflowAcceptanceCoverage(
+        bindings.map((b) => b.transition_id),
+        removed,
+      ),
+    ).toEqual([`anchor_without_entry:${bindings[0].transition_id}`]);
+    // A contract entry with no handler is also an orphan.
+    expect(findWorkflowBindingOrphans(CONTRACT, [])).toEqual([
+      `entry_without_handler:${CONTRACT.transitions[0].transition_id}`,
+    ]);
   });
 });

@@ -13,6 +13,9 @@ import {
   outcomeSignal,
   redactLogMessage,
 } from './logging-outcome-redaction.helper';
+import { validateHeaderValue } from '../security-content/context-encoders.helper';
+
+const REQUEST_ID_SHAPE = /^[A-Za-z0-9._:-]{1,128}$/;
 
 // Omit the base `route` (typed `any`, required) so we can narrow it to an
 // optional shape without TS2430 (a subtype may not make a required base
@@ -36,13 +39,17 @@ export class LoggingInterceptor implements NestInterceptor {
     const res = context.switchToHttp().getResponse<Response>();
     // Honor an inbound X-Request-Id for end-to-end trace propagation; mint a
     // fresh UUID only when the caller did not supply one.
+    // Feature 79 FR-007 (header context): the inbound id is echoed into a
+    // response header and logs, so it must pass the header-value validator and
+    // a bounded token shape; anything else is replaced, never repaired.
     const inboundId = req.headers['x-request-id'];
+    const candidate = Array.isArray(inboundId) ? inboundId[0] : inboundId;
     const requestId =
-      (typeof inboundId === 'string' && inboundId.trim() !== ''
-        ? inboundId
-        : Array.isArray(inboundId)
-          ? inboundId[0]
-          : undefined) ?? uuidv4();
+      typeof candidate === 'string' &&
+      validateHeaderValue(candidate).ok &&
+      REQUEST_ID_SHAPE.test(candidate)
+        ? candidate
+        : uuidv4();
     const start = Date.now();
 
     req.requestId = requestId;

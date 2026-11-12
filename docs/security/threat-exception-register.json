@@ -1,0 +1,23 @@
+{
+  "schema": "brightpath.threat-exception-register.v1",
+  "purpose": "Feature 81 FR-008 / US-81.4: input to scripts/evaluate-release-security.mjs. No release profile is approved, so requiredByProfile is empty and every verdict is BLOCKED (requirements_missing). Entries marked template: true are ignored and never satisfy or waive anything.",
+  "requiredByProfile": {},
+  "decisions": [],
+  "exceptions": [
+    {
+      "template": true,
+      "exceptionId": "TEMPLATE-EXC-0001",
+      "decisionId": "TEMPLATE-THREAT-DECISION-ID",
+      "artifactDigest": "sha256:<exact artifact digest>",
+      "profileId": "<release profile id>",
+      "ownerRef": "<named owner>",
+      "ownerActive": true,
+      "expiresAt": "<ISO instant or null>",
+      "recoveryProofRef": "<reference to the rehearsed recovery proof>"
+    }
+  ],
+  "controls": [],
+  "signals": [],
+  "recoveryPaths": [],
+  "scans": []
+}

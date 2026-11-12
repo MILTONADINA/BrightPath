@@ -14,7 +14,6 @@ import {
   getActivePlans,
   getPlanFeatures,
   getTenantSubscription,
-  cancelSubscription,
 } from '@/lib/entitlements/planService';
 import * as planService from '@/lib/entitlements/planService';
 
@@ -175,23 +174,10 @@ describe('planService', () => {
     });
   });
 
-  // ------------------------------------------------------------------ cancelSubscription
-  describe('cancelSubscription', () => {
-    it('posts to /entitlements/subscription/cancel', async () => {
-      mockPost.mockResolvedValue({ data: {} });
-      await cancelSubscription('tenant-1');
-      expect(mockPost).toHaveBeenCalledWith('/entitlements/subscription/cancel');
-    });
-
-    it('resolves without a return value', async () => {
-      mockPost.mockResolvedValue({ data: {} });
-      const result = await cancelSubscription('tenant-1');
-      expect(result).toBeUndefined();
-    });
-
-    it('throws on backend error (not caught)', async () => {
-      mockPost.mockRejectedValue(new Error('already cancelled'));
-      await expect(cancelSubscription('tenant-1')).rejects.toThrow('already cancelled');
+  // ----------------------------------------- legacy cancel removed (feature 93 FR-003)
+  describe('legacy cancellation (saas.subscription.cancel_legacy)', () => {
+    it('exposes no cancelSubscription; cancellation lives in @/lib/api/saas-lifecycle', () => {
+      expect(Object.keys(planService)).not.toContain('cancelSubscription');
     });
   });
 });

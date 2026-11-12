@@ -28,9 +28,10 @@ import {
   ImpersonationLogsQueryDto,
   ImpersonationStatsQueryDto,
 } from './dto/auth.dto';
+import { EndImpersonationDto } from './dto/impersonation-end.dto';
+import { SupportElevationIdempotentMutation } from './security-principal-threat.helper';
 import type { RoleScopedRequest } from './roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
-import { EndImpersonationDto } from './dto/impersonation-end.dto';
 import {
   impersonationActorId as actorId,
   impersonationTenant,
@@ -91,6 +92,7 @@ export class AuthImpersonationController {
   @ProjectedResponse(R.ApiDtoErrorsImpersonationStartResponseDto, {
     created: true,
   })
+  @SupportElevationIdempotentMutation('Time-bound support elevation started')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async startImpersonation(
@@ -108,6 +110,7 @@ export class AuthImpersonationController {
   @Post('impersonation/:sessionId/end')
   @ApiOperation({ summary: 'End impersonation session' })
   @ProjectedResponse(SuccessDto, { created: true })
+  @SupportElevationIdempotentMutation('Support elevation ended')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async endImpersonation(

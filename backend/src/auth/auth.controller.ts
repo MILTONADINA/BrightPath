@@ -19,7 +19,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { CheckPermissionDto } from './dto/auth.dto';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
-import { evaluatePermissionCheck } from './permission-check.policy';
+import { evaluateReleaseAwarePermissionCheck } from './release-operation-permission-check.helper';
 import { resolvePermissionCheckRoles } from './auth-permission-target.helper';
 import { readCurrentUserAuthority } from './current-user-authority.helper';
 import { CurrentUserRolesResponseDto } from './dto/current-user-roles-response.dto';
@@ -76,7 +76,7 @@ export class AuthController {
         callerRows,
         { callerId, tenantId, userId: data.userId },
       );
-      const allowed = evaluatePermissionCheck(userRoles, {
+      const allowed = evaluateReleaseAwarePermissionCheck(userRoles, {
         action: data.action,
         entityType: data.entityType,
       });

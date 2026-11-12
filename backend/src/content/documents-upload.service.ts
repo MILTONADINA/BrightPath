@@ -8,7 +8,6 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
-import { safeContentType } from '../common/safe-content-type';
 import {
   putStorageObject,
   insertOrCompensate,
@@ -19,6 +18,13 @@ import {
   toDocumentDto,
   type DocumentDto,
 } from './documents.mapper';
+import {
+  admitUpload,
+  admissionColumns,
+  putQuarantinedObject,
+  quarantinedException,
+  type UploadAdmission,
+} from './documents-upload-admission.helper';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
@@ -36,9 +42,11 @@ export interface UploadedFileLike {
 
 /**
  * DocumentsUploadService — server-side multipart ingestion for the
- * Document-Manager feature. Files are streamed into the tenant-scoped
- * `uploads` storage bucket; metadata is persisted to the `documents` table.
- * Tenant is ALWAYS resolved from the JWT subject, never the request.
+ * Document-Manager feature. Tenant is ALWAYS resolved from the JWT subject.
+ * Feature 79 FR-004: every upload passes `admitUpload` first — the DETECTED
+ * type governs, rejected content never reaches storage (415), and a
+ * mislabeled executable / script-capable / mismatched file is quarantined as
+ * octet-stream with no public or signed URL and answers 409 FILE_NOT_USABLE.
  */
 @Injectable()
 export class DocumentsUploadService {
@@ -71,42 +79,40 @@ export class DocumentsUploadService {
     }
   }
 
-  /** Sanitise a client filename to a safe storage segment. */
-  private safeName(name: string): string {
-    const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200);
-    return cleaned || 'file';
-  }
-
   private bucket(): StorageBucket {
     return this.supabase.getClient().storage.from(STORAGE_BUCKET);
   }
 
-  /** Upload the bytes to storage and return the public URL + object path. */
+  /** Store admitted bytes under the DETECTED type; returns URL + object path. */
   private async putObject(
     tenantId: string,
-    file: UploadedFileLike,
+    buffer: Buffer,
+    admission: UploadAdmission,
   ): Promise<{ url: string; path: string }> {
-    const path = `${tenantId}/documents/${randomUUID()}-${this.safeName(file.originalname)}`;
+    const path = `${tenantId}/documents/${randomUUID()}-${admission.safeName}`;
+    const file = { buffer, mimetype: admission.storedMime };
     const url = await putStorageObject(this.bucket(), path, file, this.logger);
     return { url, path };
   }
 
   /**
    * POST /documents/upload-file — store bytes, return a SHORT-LIVED SIGNED URL
-   * (+ the object path). R76: the `uploads` bucket holds sensitive medical/ID/HR
-   * bytes, so the read path (documents.mapper) deliberately never surfaces the
-   * permanent world-readable getPublicUrl. This endpoint previously returned
-   * exactly that permanent URL — re-exposing what the read path was hardened to
-   * hide. Return a 1-hour signed URL instead; the caller re-signs via the object
-   * path if it needs longer-lived access.
+   * (+ the object path); never the permanent public URL (R76). A quarantined
+   * upload is stored only under the quarantine key and answers 409.
    */
   async uploadFile(
     userId: string,
     file?: UploadedFileLike,
   ): Promise<{ url: string; path: string }> {
     this.assertFile(file);
+    const admission = admitUpload(file); // FR-004: 415 before any I/O
     const tenantId = await this.tenant(userId);
-    const { path } = await this.putObject(tenantId, file);
+    const buffer = file.buffer;
+    if (admission.lifecycleState === 'quarantined') {
+      await putQuarantinedObject(this.bucket(), tenantId, buffer);
+      throw quarantinedException(admission);
+    }
+    const { path } = await this.putObject(tenantId, buffer, admission);
     const signedUrl = await insertOrCompensate(
       this.bucket(),
       path,
@@ -127,18 +133,30 @@ export class DocumentsUploadService {
     return { url: signedUrl, path };
   }
 
-  /** POST /documents — store bytes and persist the document metadata row. */
+  /**
+   * POST /documents — store bytes and persist the document metadata row. A
+   * quarantined upload persists an inert `lifecycle_state = 'quarantined'` row
+   * with an empty file_url (nothing to publish or serve) and answers 409.
+   */
   async create(
     userId: string,
     dto: CreateDocumentDto,
     file?: UploadedFileLike,
   ): Promise<DocumentDto> {
     this.assertFile(file);
+    const admission = admitUpload(file); // FR-004: 415 before any I/O
     const tenantId = await this.tenant(userId);
-    const { url, path } = await this.putObject(tenantId, file);
+    const buffer = file.buffer;
+    const quarantined = admission.lifecycleState === 'quarantined';
+    const { url, path } = quarantined
+      ? {
+          url: '',
+          path: await putQuarantinedObject(this.bucket(), tenantId, buffer),
+        }
+      : await this.putObject(tenantId, buffer, admission);
 
     // Compensate on insert failure so a failed metadata write never orphans the
-    // just-uploaded blob in the public bucket.
+    // just-uploaded blob (admitted or quarantined).
     const created = await insertOrCompensate(
       this.bucket(),
       path,
@@ -148,11 +166,9 @@ export class DocumentsUploadService {
             tenant_id: tenantId,
             title: dto.title,
             description: dto.description ?? null,
-            file_name: this.safeName(file.originalname),
             file_url: url,
-            file_size: BigInt(file.buffer.length),
-            // Persist the SANITISED type so the DB record matches the object.
-            file_type: safeContentType(file.mimetype),
+            file_size: BigInt(buffer.length),
+            ...admissionColumns(admission),
             category: dto.document_type,
             uploaded_by: userId,
             access_level:
@@ -165,7 +181,8 @@ export class DocumentsUploadService {
         }),
       this.logger,
     );
-    this.logger.log(`Document created: ${created.id} in tenant ${tenantId}`);
+    if (quarantined) throw quarantinedException(admission);
+    this.logger.log(`Document created: ${created.id}`);
     return toDocumentDto(created);
   }
 }

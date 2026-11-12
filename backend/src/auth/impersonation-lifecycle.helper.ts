@@ -9,6 +9,7 @@ import {
   assertScopeCoversOrganization,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
+import { assertSupportElevationNotExpired } from './security-principal-threat.helper';
 
 export async function endImpersonationSession(
   prisma: Pick<PrismaService, '$queryRaw' | '$transaction'>,
@@ -48,9 +49,8 @@ export async function endImpersonationSession(
   `);
   const session = rows[0];
   if (!session) throw new NotFoundException('Impersonation session not found');
-  if (session.expires_at && session.expires_at < new Date()) {
-    throw new BadRequestException('Impersonation session has already expired');
-  }
+  // Feature 82 FR-011: expired or expiry-less -> 403 SUPPORT_ELEVATION_EXPIRED.
+  assertSupportElevationNotExpired({ expires_at: session.expires_at }, new Date());
   if (session.ended_at) {
     throw new BadRequestException('Impersonation session has already ended');
   }

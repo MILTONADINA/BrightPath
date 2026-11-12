@@ -73,6 +73,13 @@ const ProfileClaimsPanel = lazyWithRetry(() => import("@/pages/platform/cohort-p
 const SignalDashboard = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/SignalDashboard"), "SignalDashboard");
 const ReleaseControlPage = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/ReleaseControlPage"), "ReleaseControlPage");
 const CoverageCensusPage = lazyWithRetry(() => import("@/pages/platform/coverage-census/CoverageCensusPage"), "CoverageCensusPage");
+const PlatformSecurityPosture = lazyWithRetry(() => import("@/pages/platform/security-posture/PlatformSecurityPosture"), "PlatformSecurityPosture");
+// Feature 93 (US-93.1, US-93.7): operator SaaS lifecycle console and read-only release operations viewer.
+const SaasSubscriptionConsole = lazyWithRetry(() => import("@/pages/platform/saas-lifecycle/SaasSubscriptionConsole"), "SaasSubscriptionConsole");
+const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saas-lifecycle/ReleaseOperationsViewer"), "ReleaseOperationsViewer");
+// Feature 95 US-95.2: platform-operator (PLATFORM_ADMIN) control-plane schedules
+// page; the backend jobs.schedule.* capability check remains the authority.
+const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -155,4 +162,9 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/networks/create", NetworkWizard),
   rbacRoute("/platform/networks/:id", NetworkDetail),
   rbacRoute("/platform/coverage", CoverageCensusPage), // Feature 61 FR-007 operator census (read-only)
+  // Feature 80: operator security posture (key versions, rotation, release evidence).
+  rbacRoute("/platform/security-posture", PlatformSecurityPosture),
+  rbacRoute("/platform/saas-lifecycle/subscriptions", SaasSubscriptionConsole),
+  rbacRoute("/platform/saas-lifecycle/release-operations", ReleaseOperationsViewer),
+  rbacRoute("/platform/job-schedules", JobSchedulesPage),
 ];

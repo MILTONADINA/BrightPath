@@ -38,6 +38,52 @@ export interface ApiResponse<T> {
   };
 }
 
+/**
+ * Feature 79 FR-009 / US-79.3: the Cache-Control value every API response gets
+ * from the global middleware in `app-setup.ts`. It is exported here so that the
+ * middleware and this interceptor share one value.
+ */
+export const SENSITIVE_NO_STORE_CACHE_CONTROL =
+  'no-store, no-cache, must-revalidate, proxy-revalidate';
+
+function isAuthenticatedRequest(request: Request): boolean {
+  const withUser = request as Request & { user?: unknown };
+  if (withUser.user) return true;
+  const authorization = request.headers?.authorization;
+  return typeof authorization === 'string' && authorization.trim() !== '';
+}
+
+/**
+ * Keep `no-store` on authenticated (sensitive) responses. The global
+ * middleware already sets it on every response, so in the normal case this
+ * does nothing. It re-asserts the value only when a handler (`@Header()` or
+ * `res.setHeader`) loosened Cache-Control on an authenticated response.
+ * Unauthenticated public responses keep whatever policy their handler chose.
+ * The deployed-response evidence check (FR-011) judges that policy, not this
+ * interceptor.
+ */
+export function enforceSensitiveNoStore(
+  request: Request,
+  response: Response,
+): void {
+  if (!isAuthenticatedRequest(request)) return;
+  if (response.headersSent) return;
+  if (typeof response.setHeader !== 'function') return;
+  const current =
+    typeof response.getHeader === 'function'
+      ? response.getHeader('Cache-Control')
+      : undefined;
+  const value = Array.isArray(current)
+    ? current.join(',')
+    : current === undefined || current === null
+      ? ''
+      : String(current);
+  if (/\bno-store\b/i.test(value)) return;
+  response.setHeader('Cache-Control', SENSITIVE_NO_STORE_CACHE_CONTROL);
+  response.setHeader('Pragma', 'no-cache');
+  response.setHeader('Surrogate-Control', 'no-store');
+}
+
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<
   T,
@@ -75,6 +121,9 @@ export class ResponseInterceptor<T> implements NestInterceptor<
 
     return next.handle().pipe(
       map((handled: T): ApiResponse<T> => {
+        // Runs after the handler, and therefore after any `@Header()` or
+        // `res.setHeader` it applied, and before the body is written.
+        enforceSensitiveNoStore(request, response);
         // Feature 53 FR-006: project onto the route's declared response DTO.
         const raw = this.project(context, handled);
         // Feature 40 FR-001 / FR-018: the API carries semantic status values,

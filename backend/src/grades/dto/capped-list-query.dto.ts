@@ -33,11 +33,13 @@ export class CappedListQueryDto {
   limit?: number;
 
   @ApiPropertyOptional({
+    maxLength: 2048,
     description:
       'Cursor for the next page (opaque string from the previous meta.nextCursor)',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
   after?: string;
 }
 

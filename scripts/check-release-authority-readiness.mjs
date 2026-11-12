@@ -5,6 +5,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import process from "node:process";
 import ts from "typescript";
+import {
+  DEFAULT_REGISTER_PATH,
+  evaluateRegister,
+  formatReasons,
+  readRegister,
+} from "./evaluate-release-security.mjs";
 
 const EDGE_SERVE_SPECIFIER = "../_shared/release-contained-serve.ts";
 
@@ -236,6 +242,45 @@ export function releaseAuthorityProblems(documents) {
   problems.push(...edgeEntrypointContainmentProblems(edgeEntrypoints));
 
   return problems;
+}
+
+/**
+ * Feature 81 FR-008 / US-81.4: the release security verdict is an extra
+ * blocking check. When a release is being judged (an approved profile, or an
+ * explicit --artifact-digest / --profile), only an ELIGIBLE verdict for that
+ * exact digest and profile passes. While no profile is approved and none is
+ * named, the verdict must stay BLOCKED (fail-closed); nothing here approves
+ * or activates a profile.
+ */
+export function releaseSecurityProblems({
+  product = "",
+  register,
+  artifactDigest = null,
+  profileId = null,
+  now = new Date(),
+}) {
+  const problems = [];
+  if (register === null || register === undefined) {
+    problems.push(
+      `The threat-exception register ${DEFAULT_REGISTER_PATH} must exist and parse as a JSON object.`,
+    );
+  }
+  const verdict = evaluateRegister(register ?? null, artifactDigest, profileId, now);
+  const profileApproved = !product.includes("| Approved release profile | None |");
+  if (profileApproved || artifactDigest || profileId) {
+    if (verdict.verdict !== "ELIGIBLE") {
+      problems.push(
+        `Release security verdict BLOCKED for ${verdict.artifactDigest ?? "-"} / ${
+          verdict.profileId ?? "-"
+        }: ${formatReasons(verdict)}`,
+      );
+    }
+  } else if (verdict.verdict !== "BLOCKED") {
+    problems.push(
+      "The release security verdict must stay BLOCKED while no release profile is approved.",
+    );
+  }
+  return { problems, verdict };
 }
 
 export function edgeEntrypointContainmentProblems(entrypoints) {
@@ -536,7 +581,70 @@ Meilisearch index bootstrap withheld: release authority is unavailable`,
     const candidate = { ...valid, ...mutation };
     assert(releaseAuthorityProblems(candidate).length > 0);
   }
+  releaseSecuritySelftest(valid.product);
   console.log("PASS: release-authority fail-closed selftest");
+}
+
+function releaseSecuritySelftest(product) {
+  const digest = "sha256:selftest";
+  const profile = "SELFTEST_PROFILE";
+  const empty = { requiredByProfile: {}, decisions: [], exceptions: [] };
+  // No profile approved or named: BLOCKED is the passing, fail-closed state.
+  assert.deepEqual(releaseSecurityProblems({ product, register: empty }).problems, []);
+  assert(releaseSecurityProblems({ product, register: null }).problems.length > 0);
+  // Naming a digest and profile demands ELIGIBLE for exactly that pair.
+  assert(
+    releaseSecurityProblems({ product, register: empty, artifactDigest: digest, profileId: profile })
+      .problems.length > 0,
+  );
+  const complete = {
+    requiredByProfile: {
+      [profile]: {
+        controlIds: ["c1"],
+        signalIds: ["s1"],
+        recoveryPathIds: ["r1"],
+        scanners: ["zap"],
+      },
+    },
+    decisions: [{ decisionId: "d1", severity: "CRITICAL", kind: "THREAT", resolution: "EXCEPTED" }],
+    exceptions: [
+      {
+        exceptionId: "e1",
+        decisionId: "d1",
+        artifactDigest: digest,
+        profileId: profile,
+        ownerRef: "owner",
+        ownerActive: true,
+        expiresAt: null,
+        recoveryProofRef: "proof",
+      },
+    ],
+    controls: [{ controlId: "c1", mutationProofRef: "mutation" }],
+    signals: [{ signalId: "s1", available: true }],
+    recoveryPaths: [{ pathId: "r1", ownerRef: "owner", available: true }],
+    scans: [{ scanner: "zap", verdict: "PASSED", artifactDigest: digest }],
+  };
+  assert.deepEqual(
+    releaseSecurityProblems({ product, register: complete, artifactDigest: digest, profileId: profile })
+      .problems,
+    [],
+  );
+  const unowned = structuredClone(complete);
+  unowned.exceptions[0].ownerRef = null;
+  assert(
+    releaseSecurityProblems({ product, register: unowned, artifactDigest: digest, profileId: profile })
+      .problems.length > 0,
+  );
+  assert(
+    releaseSecurityProblems({ product, register: complete, artifactDigest: "sha256:other", profileId: profile })
+      .problems.length > 0,
+  );
+}
+
+function argValue(flag) {
+  const i = process.argv.indexOf(flag);
+  const value = i >= 0 ? process.argv[i + 1] : undefined;
+  return value && !value.startsWith("--") ? value : null;
 }
 
 function main() {
@@ -552,6 +660,13 @@ function main() {
   documents.probeUseFiles = filesContainingDecorator("backend/src");
   documents.edgeEntrypoints = readEdgeEntrypoints("supabase/functions");
   const problems = releaseAuthorityProblems(documents);
+  const security = releaseSecurityProblems({
+    product: documents.product,
+    register: readRegister(DEFAULT_REGISTER_PATH),
+    artifactDigest: argValue("--artifact-digest"),
+    profileId: argValue("--profile"),
+  });
+  problems.push(...security.problems);
   if (problems.length > 0) {
     for (const problem of problems) console.error(`FAIL: ${problem}`);
     process.exit(1);
@@ -560,6 +675,13 @@ function main() {
     `PASS: checked-in no-profile containment covers Nest source and ${
       Object.keys(documents.edgeEntrypoints).length
     } Edge entrypoints; deployment and runtime-envelope evidence remain OPEN.`,
+  );
+  console.log(
+    security.verdict.verdict === "ELIGIBLE"
+      ? `PASS: release security verdict ELIGIBLE for ${security.verdict.artifactDigest} / ${security.verdict.profileId}`
+      : `PASS: release security verdict BLOCKED (fail-closed, no profile approved or named): ${formatReasons(
+          security.verdict,
+        )}`,
   );
 }
 

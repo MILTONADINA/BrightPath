@@ -247,9 +247,11 @@ describe('DocumentsManagerService', () => {
       expect(result.url).toBe('http://127.0.0.1:54321/signed?token=xyz');
       // Signed from the bucket + object path derived from the stored URL, 1h TTL.
       expect(supabase.getClient().storage.from).toHaveBeenCalledWith('uploads');
+      // Feature 79: requested as an attachment under the safe name.
       expect(createSignedUrl).toHaveBeenCalledWith(
         't1/documents/abc-p.pdf',
         3600,
+        { download: 'p.pdf' },
       );
       expect(prisma.$executeRaw.mock.calls[0][0].values).toEqual([
         't1',

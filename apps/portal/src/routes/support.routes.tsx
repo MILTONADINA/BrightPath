@@ -55,6 +55,8 @@ const MentorshipRelationshipDetail = lazyWithRetry(() => import("@/pages/alumni/
 const AlumniDirectorySearchPage = lazyWithRetry(() => import("@/pages/alumni/directory/AlumniDirectorySearch"), "AlumniDirectorySearchPage");
 // Feature 45: programme report with not-collected semantics (mentorship.report, server-authoritative)
 const ProgrammeReport = lazyWithRetry(() => import("@/pages/alumni/programme-report/ProgrammeReport"), "ProgrammeReport");
+// Feature 45: success-story editor (alumni.story.publish, server-authoritative; post-launch, no nav entry)
+const SuccessStoryEditor = lazyWithRetry(() => import("@/pages/alumni/success-stories/SuccessStoryEditor"), "SuccessStoryEditor");
 const SportsCoachDashboard = lazyWithRetry(() => import("@/pages/support/sports/Dashboard"), "SportsCoachDashboard");
 const LabTechnicianDashboard = lazyWithRetry(() => import("@/pages/support/lab/Dashboard"), "LabTechnicianDashboard");
 const TransportOfficerDashboard = lazyWithRetry(() => import("@/pages/support/transport/Dashboard"), "TransportOfficerDashboard");
@@ -109,6 +111,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/alumni/mentorship/relationships/:id", MentorshipRelationshipDetail),
   rbacRoute("/alumni/directory", AlumniDirectorySearchPage),
   rbacRoute("/alumni/mentorship/programme-report", ProgrammeReport),
+  rbacRoute("/alumni/success-stories", SuccessStoryEditor),
   rbacRoute("/sports/dashboard", SportsCoachDashboard),
   rbacRoute("/lab/dashboard", LabTechnicianDashboard),
   rbacRoute("/transport/dashboard", TransportOfficerDashboard),

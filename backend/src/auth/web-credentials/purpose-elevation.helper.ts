@@ -1,0 +1,81 @@
+import type { Request } from 'express';
+import {
+  resolveCeremonyContext,
+  type CeremonyContext,
+  type CeremonyContextDeps,
+} from '../web-ceremonies/ceremony-context.helper';
+import { elevationRequired } from '../web-ceremonies/ceremony-errors.helper';
+import type { MfaBindingStore } from '../web-ceremonies/mfa-binding.store';
+import type { ElevationPurpose } from './session-elevation.policy';
+import type { SessionElevationStore } from './session-elevation.store';
+
+export interface PurposeElevationDeps {
+  readonly bindings: Pick<MfaBindingStore, 'active'>;
+  readonly elevations: Pick<SessionElevationStore, 'decide'>;
+  readonly now?: () => number;
+}
+
+/**
+ * Feature 42 FR-009 / US-42.4: decides whether the exact current BFF session
+ * holds a live elevation for one purpose. The scope (tenant, principal,
+ * session id and generation) comes from the cookie the BFF intake admitted on
+ * this request (resolveCeremonyContext), never from a header, body or claim.
+ * The grant must match one of the principal's CURRENT active factors, so a
+ * removed or replaced factor ends it; a refreshed (rotated) session has a new
+ * generation, so a grant made before rotation is SESSION_ROTATED. A tenantless
+ * (identity-scope) session can never hold elevation.
+ */
+export class PurposeElevationVerifier {
+  private readonly now: () => number;
+
+  constructor(private readonly deps: PurposeElevationDeps) {
+    this.now = deps.now ?? Date.now;
+  }
+
+  async isElevated(ctx: CeremonyContext, purpose: ElevationPurpose): Promise<boolean> {
+    if (ctx.tenantId === null) return false;
+    const actives = await this.deps.bindings.active(ctx.userId);
+    for (const factor of actives) {
+      const decision = await this.deps.elevations.decide(
+        {
+          tenantId: ctx.tenantId,
+          userId: ctx.userId,
+          sessionId: ctx.sessionId,
+          sessionGeneration: ctx.generation,
+          purpose,
+          currentFactor: { id: factor.providerFactorId, version: factor.factorVersion },
+        },
+        this.now(),
+      );
+      if (decision.elevated) return true;
+    }
+    return false;
+  }
+}
+
+/** The slice of the ceremonies runtime the elevation guards need. */
+export interface PurposeElevationRuntime {
+  readonly context: CeremonyContextDeps;
+  readonly purposeElevation: PurposeElevationVerifier;
+}
+
+/**
+ * Throws 403 AUTH.ELEVATION.REQUIRED unless the BFF request holds a live
+ * elevation for `purpose`. There is no fallback to the older purpose-free
+ * reauth proof: a missing runtime, an unresolvable session context or a
+ * denied decision all deny.
+ */
+export async function requirePurposeElevation(
+  runtime: PurposeElevationRuntime | null,
+  request: Request,
+  purpose: ElevationPurpose | null,
+): Promise<void> {
+  if (!runtime || !purpose) throw elevationRequired();
+  let ctx: CeremonyContext;
+  try {
+    ctx = await resolveCeremonyContext(runtime.context, request);
+  } catch {
+    throw elevationRequired();
+  }
+  if (!(await runtime.purposeElevation.isElevated(ctx, purpose))) throw elevationRequired();
+}

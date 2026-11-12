@@ -4,6 +4,7 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
+import { withStepUp } from "@/lib/web-session/step-up-broker";
 
 export interface RoleContext {
   id: string;
@@ -66,7 +67,7 @@ export async function createRoleContext(
   roleData: CreateRoleContextData
 ): Promise<{ success: boolean; roleContext?: RoleContext; error?: string }> {
   try {
-    const { data } = await backendApi.post<RoleContext>('/auth/roles/contexts', roleData);
+    const { data } = await withStepUp('ROLE_GRANT', () => backendApi.post<RoleContext>('/auth/roles/contexts', roleData));
     return { success: true, roleContext: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -83,7 +84,7 @@ export async function updateRoleContext(
   updates: Partial<CreateRoleContextData>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await backendApi.patch(`/auth/roles/contexts/${roleContextId}`, updates);
+    await withStepUp('ROLE_GRANT', () => backendApi.patch(`/auth/roles/contexts/${roleContextId}`, updates));
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -111,7 +112,7 @@ export async function deleteRoleContext(
   roleContextId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await backendApi.delete(`/auth/roles/contexts/${roleContextId}`);
+    await withStepUp('ROLE_GRANT', () => backendApi.delete(`/auth/roles/contexts/${roleContextId}`));
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");

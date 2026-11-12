@@ -153,6 +153,7 @@ import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { BffIntakeGate } from './auth/bff-intake.gate';
 import { CredentialChannelGuard } from './auth/web-credentials/credential-channel.guard';
+import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.guard';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
@@ -434,6 +435,8 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // refused here, after intake verified any cookie principal and before any
     // handler or business effect. Unmarked operations are unchanged (ADR-007).
     { provide: APP_GUARD, useClass: SurfaceCredentialChannelGuard },
+    // Feature 42 FR-009: purpose-bound elevation on mapped routes (BFF channel).
+    { provide: APP_GUARD, useClass: PurposeElevationGuard },
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).

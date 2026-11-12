@@ -15,6 +15,8 @@ import { emitStepUpRequired, emitSupportElevationExpired } from '@/lib/api/step-
 import { stepUpFromError, supportElevationExpiryFromError } from '@/lib/bff/bff-transport';
 import { currentCsrfToken, webSessionRefresh } from './auth/web-session';
 import { CSRF_HEADER, WEB_SESSION_BASE } from './auth/web-session-helpers';
+import { isBffSessionMode } from '@/lib/web-session/session-mode';
+import { MFA_CEREMONY_PATH } from '@/lib/web-session/mfa-requirement';
 
 const config = getConfig();
 
@@ -35,7 +37,8 @@ async function refreshWebSession(): Promise<null> {
 
 function redirectToMfa(): void {
     // MfaPolicyGuard allows the enrolment page itself, avoiding a loop.
-    const target = '/security/mfa';
+    // Feature 42 FR-001: in BFF mode MFA runs only through the NestJS ceremony page.
+    const target = isBffSessionMode() ? MFA_CEREMONY_PATH : '/security/mfa';
     if (typeof window !== 'undefined' && window.location.pathname !== target) {
         window.location.assign(target);
     }

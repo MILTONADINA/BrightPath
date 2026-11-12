@@ -12,7 +12,6 @@
  * 6. Profile + roles are set in React state, isLoading becomes false
  */
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -29,6 +28,10 @@ import {
   webSessionRefresh,
 } from "@/lib/api/auth/web-session";
 import { useNavigate } from "react-router-dom";
+import { AuthContext } from "@/lib/auth/auth-context-object";
+import { BffAuthProvider } from "@/lib/web-session/BffAuthProvider";
+import { StepUpProvider } from "@/components/web-session/useStepUp";
+import { getPortalSessionMode } from "@/lib/web-session/session-mode";
 
 import type { Profile, UserRole, TenantSetupData, AuthContextType } from "./auth-types";
 import { checkHasRole, checkHasAnyRole, checkHasPermission } from "./auth-utils";
@@ -46,9 +49,16 @@ import { purgeTertiaryExamViewCache } from "@/lib/tertiary-exams-cache/view-cach
 // Re-export types for consumers that import from AuthContext
 export type { Profile, UserRole, TenantSetupData, AuthContextType };
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // The mode is fixed for a build, so this branch never changes between renders.
+  const mode = getPortalSessionMode();
+  if (mode === "bff") return <BffAuthProvider><StepUpProvider>{children}</StepUpProvider></BffAuthProvider>;
+  if (mode === "unavailable") return <BffAuthProvider disabled>{children}</BffAuthProvider>;
+  return <LegacyAuthProvider>{children}</LegacyAuthProvider>;
+}
+
+// Feature 05 (FR-011) web-session provider; feature 42 mode switch above.
+function LegacyAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);

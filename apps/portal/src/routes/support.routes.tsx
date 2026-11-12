@@ -53,6 +53,8 @@ const MentorshipReviewQueue = lazyWithRetry(() => import("@/pages/alumni/mentors
 const MentorshipRelationshipDetail = lazyWithRetry(() => import("@/pages/alumni/mentorship/MentorshipRelationshipDetail"), "MentorshipRelationshipDetail");
 // Feature 45: grant-bound alumni directory search (alumni.directory.search, server-authoritative)
 const AlumniDirectorySearchPage = lazyWithRetry(() => import("@/pages/alumni/directory/AlumniDirectorySearch"), "AlumniDirectorySearchPage");
+// Feature 45: programme report with not-collected semantics (mentorship.report, server-authoritative)
+const ProgrammeReport = lazyWithRetry(() => import("@/pages/alumni/programme-report/ProgrammeReport"), "ProgrammeReport");
 const SportsCoachDashboard = lazyWithRetry(() => import("@/pages/support/sports/Dashboard"), "SportsCoachDashboard");
 const LabTechnicianDashboard = lazyWithRetry(() => import("@/pages/support/lab/Dashboard"), "LabTechnicianDashboard");
 const TransportOfficerDashboard = lazyWithRetry(() => import("@/pages/support/transport/Dashboard"), "TransportOfficerDashboard");
@@ -106,6 +108,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/alumni/mentorship/review", MentorshipReviewQueue),
   rbacRoute("/alumni/mentorship/relationships/:id", MentorshipRelationshipDetail),
   rbacRoute("/alumni/directory", AlumniDirectorySearchPage),
+  rbacRoute("/alumni/mentorship/programme-report", ProgrammeReport),
   rbacRoute("/sports/dashboard", SportsCoachDashboard),
   rbacRoute("/lab/dashboard", LabTechnicianDashboard),
   rbacRoute("/transport/dashboard", TransportOfficerDashboard),

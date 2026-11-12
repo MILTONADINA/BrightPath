@@ -1479,3 +1479,76 @@ S10 BACKEND GAPS (FR-005, FR-006, FR-008; coder, not tested, not run)
    depreciation is computed. Versions are keyed by a `policy_ref` (the name
    class policies already carry) so windows do not overlap per policy per
    school: confirm that key, and the method and rounding vocabularies.
+
+## Round 9, group B (legacy authority and held evidence, 2026-11-12)
+
+### FR-024 legacy CommSendPermissionGuard routes (closes the round 8 OPEN item)
+
+- CommSendPermissionGuard now asks an explicit capability through COMM_CAPABILITY_GRANTS
+  before any matrix read: kind 'send' needs communication.message.send, kind 'broadcast'
+  needs the new communication.broadcast.send. The grant request names the caller's tenant
+  and its one school (null when tenant-wide or multi-school). A caller with no tenant or
+  actor is refused (it was previously allowed through).
+- The communication_role_permissions matrix only narrows a granted send: a configured deny,
+  requires_approval and daily_limit still apply; an unconfigured role is no allowance.
+- DenyAllCommCapabilityGrants is bound in SmsModule and HodModule (CommunicationModule
+  already bound it).
+- EFFECT / OPEN QUESTION (owner, OWNER-GRANT-001): every guarded route (in-app broadcasts,
+  announcements, SMS, email, extended messages, communications compose dispatch, HOD
+  announcements) now refuses with COMM_CAPABILITY_NOT_GRANTED for every tenant until a
+  grant source exists. Broadcast and SMS are disabled until the owner decides who holds
+  communication.broadcast.send / communication.message.send and from which source.
+- Existing comm-send-permission.guard.spec.ts constructs the guard with two arguments and
+  expects matrix-only verdicts; it needs a grant-source argument at batch time.
+- Spec (not run): backend/src/communication/fr-024-legacy-guard-capability.spec.ts.
+
+### FR-023 legacy SMS paths
+
+- SmsService.sendBulkSms (class / grade level / all parents) is refused deny-by-default
+  with SMS.BULK.OUTBOX_REQUIRED (403) before any recipient lookup: its request names no
+  purpose, school or learner, so the audience cannot be relationship-resolved. Bulk SMS is
+  accepted only through POST /communication/outbox.
+- POST /sms/send (raw numbers, actorKind 'route') is refused with SMS.DIRECT_SEND.REFUSED
+  (403); SmsService.sendSms also refuses any route-kind dispatch context.
+- The remaining direct path (OTP ceremony, durable system notifications through
+  sms.processor) now runs under the tenant budget row lock (sms-budget-lock.helper.ts):
+  the same FOR UPDATE lock the outbox enqueue takes, held across the provider calls, so
+  direct sends and enqueues are serialised (round 7 OPEN closed). No covering budget
+  refuses SMS_BUDGET_NOT_CONFIGURED; a lock failure before any effect refuses
+  SMS_BUDGET_UNAVAILABLE; a failure after an effect is rethrown. The plan-usage reservation
+  stays autocommit so it survives a lock-transaction rollback.
+- The Africa's Talking client construction moved unchanged into
+  sms-provider-adapter.ts (createAfricasTalkingClientFromEnv) to keep the sender under 200.
+- Existing sms.service.spec.ts / sms.controller.spec.ts exercise the old bulk and route
+  sends (SmsService now takes only SmsSenderService); sms-sender specs need a $transaction
+  mock. Both need updating at batch time.
+- OPEN: the communications compose SMS dispatch (communications-dispatch.helper.ts) calls
+  the Supabase 'send-sms' edge function, outside the outbox. It is now refused at the guard
+  (no grant), but routing it through the outbox is not done (not this group's files).
+- OPEN: the in-app broadcast dispatch still resolves profile ids (no relationship); only the
+  capability gate applies there.
+- Spec (not run): backend/src/communication/sms/fr-023-bulk-sms-outbox.spec.ts.
+
+### FR-004 evidence read and expiry
+
+- GET /communication/evidence-holds/:id/snapshot returns the held snapshot only to a
+  holder of the new capability communication.evidence.read (deny-by-default; asked
+  before any row read, @SkipRoles so no role label admits). Moderators, referrers and the
+  hold placer are refused without it. The read writes an in-transaction READ audit row
+  (hold id and purpose only, never content). Unknown or other-tenant hold: 404
+  COMM.EVIDENCE_HOLD.NOT_FOUND; expired hold: 410 COMM.EVIDENCE_HOLD.EXPIRED.
+- Expiry: holds and snapshots are append-only (trigger), so the state is recorded as a new
+  append-only table comm_evidence_hold_expiries (migration and model staged for the
+  integrator in .git/p5-stage/B-legacy-authority-evidence/). The CronSecretGuard route
+  GET /api/v1/internal/cron/comm-evidence-expiry (evidence-hold-expiry.controller.ts,
+  registered in cli/cron-jobs.ts and vercel.json, hourly at :20) appends one expiry row and
+  one EXPIRE audit row per time-limited hold past hold_until, at most 100 per run. Nothing
+  is deleted or updated. A legal hold never expires by time.
+- OPEN QUESTION (owner): may an evidence.read holder read an expired hold (e.g. for a
+  dispute still open after the time limit)? Refused until decided.
+- OPEN QUESTION (owner): legal-hold release, and whether/when expired evidence is purged
+  (retention), are not specified; nothing is purged.
+- OPEN QUESTION (owner): which safeguarding authority holds communication.evidence.read
+  (OWNER-GRANT-001).
+- backend/openapi.json needs regeneration (new read route, refused SMS routes' docs).
+- Spec (not run): backend/src/communication/fr-004-evidence-read-expiry.spec.ts.

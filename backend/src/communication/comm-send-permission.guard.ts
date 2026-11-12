@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -23,43 +24,36 @@ import type {
   ActorRoleRow,
 } from '../common/organization-scope.helper';
 import { communicationAssignedPolicyRolesFromRequest } from './communication-permission-projection.helper';
+import {
+  COMM_CAPABILITY_GRANTS,
+  COMM_CAPABILITY_NOT_GRANTED,
+  requireCommCapability,
+  type CommCapabilityGrantSource,
+} from './outbox/comm-capability-grants';
+import type { CommunicationCapability } from '../common/capabilities/communication.capabilities';
 
 /**
- * Enforcement point for the `communication_role_permissions` matrix
- * (per-tenant, per-role, per-channel `can_send` / `can_broadcast`).
- *
- * Before this guard the matrix was CRUD-only: the portal let a school
- * configure "teachers may not broadcast SMS" and NO send path consulted it.
- *
- * Wiring (route-level, on the real dispatch entry points):
+ * features/feature-09 FR-024 (BP-COMMS-CAPABILITY-001). Send gate for the legacy
+ * dispatch routes (broadcasts, announcements, SMS, email, extended messages, HOD
+ * announcements).
  *
  *   @UseGuards(SupabaseGuard, RolesGuard, CommSendPermissionGuard)
  *   @CommSendPermission({ kind: 'broadcast', channel: 'in_app' })
- *   sendBroadcast(...) {}
  *
- *   // channel carried by the DTO:
- *   @CommSendPermission({ kind: 'send', bodyChannelField: 'channel' })
+ * Authority is an explicit capability, never a role label and never the legacy
+ * `communication_role_permissions` matrix:
+ * - kind 'send' requires `communication.message.send`, kind 'broadcast' requires
+ *   `communication.broadcast.send`, asked of the COMM_CAPABILITY_GRANTS source for
+ *   the caller's tenant and (when it names exactly one) school. No grant source is
+ *   decided (OWNER-GRANT-001), so the bound DenyAll source refuses every request
+ *   with COMM_CAPABILITY_NOT_GRANTED. A caller with no tenant is refused too.
+ * - After a grant, the matrix may only NARROW the send: a configured deny refuses,
+ *   requires_approval stops an immediate dispatch, and daily_limit is claimed
+ *   atomically. An unconfigured role row is not an allowance; it simply does not
+ *   narrow a send the capability already authorized.
  *
- * Semantics — deliberately fail-CLOSED only where a matrix row exists:
- * - Tenant has NO row for (any of the caller's roles, channel) → ALLOW.
- *   An unconfigured tenant/role keeps working exactly as it did before this
- *   guard existed; rolling this out cannot break existing tenants.
- * - Every one of the caller's roles has a row on the channel and none of
- *   them grants the needed capability → 403.
- * - If ANY of the caller's roles is unconfigured on the channel → ALLOW
- *   (that role retains its legacy allowance; restricting multi-role users
- *   requires configuring each of their roles — least-over-block).
- * - Assigned roles are canonicalized on BOTH sides, so a matrix row saved as
- *   'school_admin' restricts a caller assigned 'admin'. Route-only implied
- *   roles are validation evidence, never additional policy identities.
- *
- * Ordering: place AFTER RolesGuard so `authorizedRoleRows`, `authorizedRoles`,
- * organization scope, and tenant context are populated. Missing or inconsistent
- * role attachments fail closed.
- *
- * Governance fields are enforced after capability resolution. Approval-required
- * roles cannot enter an immediate dispatch route, and daily limits use one
- * atomic Postgres counter shared by every guarded route/server instance.
+ * Ordering: place AFTER RolesGuard so `authorizedRoleRows`, organization scope and
+ * tenant context are populated. Missing or inconsistent role attachments fail closed.
  */
 export type CommSendKind = 'send' | 'broadcast';
 
@@ -79,6 +73,26 @@ export interface CommSendPermissionSpec extends CommChannelSpec {
 }
 
 export const COMM_SEND_PERMISSION_KEY = 'comm_send_permission';
+
+/** FR-024: the capability each guarded dispatch kind requires. */
+export const COMM_SEND_KIND_CAPABILITY: Record<
+  CommSendKind,
+  CommunicationCapability
+> = {
+  send: 'communication.message.send',
+  broadcast: 'communication.broadcast.send',
+};
+
+/**
+ * The school a capability is asked for: the one school the caller's authorizing
+ * rows name, else null (a tenant-wide request a grant source must grant tenant-wide).
+ */
+export function commGrantOrganizationId(
+  scope: ActorOrganizationScope | undefined,
+): string | null {
+  if (!scope || scope.tenantWide) return null;
+  return scope.organizationIds.length === 1 ? scope.organizationIds[0] : null;
+}
 
 export const CommSendPermission = (spec: CommSendPermissionSpec) =>
   SetMetadata(COMM_SEND_PERMISSION_KEY, spec);
@@ -109,8 +123,10 @@ interface CommSendRequest {
 }
 
 /**
- * Pure decision function (exported for tests). `rows` must already be
- * filtered to the (tenant, channel) under evaluation.
+ * Pure NARROWING function (exported for tests). `rows` must already be filtered
+ * to the (tenant, channel) under evaluation. It runs only after the FR-024
+ * capability granted the send: `allowed: true` means "the matrix does not narrow
+ * this send", never "the matrix authorizes it".
  */
 export function evaluateCommSendPermission(
   rows: CommMatrixRow[],
@@ -126,8 +142,8 @@ export function evaluateCommSendPermission(
     byRole.set(key, [...(byRole.get(key) ?? []), row]);
   }
 
-  // Fail CLOSED only where configured: any caller role with no matrix row on
-  // this channel keeps its legacy (pre-matrix) allowance.
+  // Narrow only where configured: a caller role with no matrix row on this
+  // channel adds no restriction to the capability-granted send.
   if (roles.some((r) => !byRole.has(r))) return { allowed: true };
 
   const grants = (row: CommMatrixRow) =>
@@ -161,6 +177,8 @@ export class CommSendPermissionGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
+    @Inject(COMM_CAPABILITY_GRANTS)
+    private readonly grants: CommCapabilityGrantSource,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -172,10 +190,21 @@ export class CommSendPermissionGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<CommSendRequest>();
     // Tenant strictly from the JWT (or RolesGuard's JWT-derived attachment) —
-    // never from client-supplied headers/body. No tenant → the tenant-scoped
-    // matrix cannot apply (platform-scope callers).
+    // never from client-supplied headers/body. FR-024: a send with no tenant has
+    // no grant to hold, so it is refused rather than waved through.
     const tenantId = request.user?.tenant_id ?? request.tenantId;
-    if (!tenantId) return true;
+    const actorId = request.user?.sub ?? request.user?.userId;
+    if (!tenantId || !actorId) {
+      throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
+    }
+    // FR-024: the explicit capability is the authority; it is asked before any
+    // matrix read, so the legacy matrix can never admit a send on its own.
+    await requireCommCapability(this.grants, {
+      tenantId,
+      organizationId: commGrantOrganizationId(request.organizationScope),
+      actorId,
+      capability: COMM_SEND_KIND_CAPABILITY[spec.kind],
+    });
 
     // INV-AUTHZ-027: per-role policy uses the assigned identities carried by
     // the route-authorizing rows. `authorizedRoles` may contain an implied role
@@ -222,6 +251,8 @@ export class CommSendPermissionGuard implements CanActivate {
       });
     const rows = communicationMatrixRowsForChannel(tenantRows, channel);
 
+    // The matrix narrows a granted send only; an unconfigured role is no allowance
+    // because the capability above already decided authority.
     const verdict = evaluateCommSendPermission(rows, roles, spec.kind);
     if (!verdict.allowed) {
       this.logger.warn(
@@ -249,12 +280,7 @@ export class CommSendPermissionGuard implements CanActivate {
     }
 
     if (verdict.dailyLimit != null) {
-      const userId = request.user?.sub ?? request.user?.userId;
-      if (!userId) {
-        throw new ForbiddenException(
-          'Unable to identify the sender for communication limit enforcement',
-        );
-      }
+      const userId = actorId;
       let claimed = false;
       try {
         claimed = await claimCommDailySlot(this.prisma, {

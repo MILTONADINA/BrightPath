@@ -367,7 +367,9 @@ describe('US-57.1 Preload one named, authorized dataset (server half)', () => {
     it('accepts no client clock in the preload query or the renewal body', () => {
       expect(Object.keys(new SyncLeaseRenewDto())).not.toContain('expires_at');
       const query = Object.assign(new SyncDatasetPreloadQueryDto(), { school_id: SCHOOL });
-      expect(Object.keys(query)).toEqual(['school_id']);
+      // The only query fields are the school leaf and the bounded keyset page
+      // (cursor, limit); no field carries a client clock.
+      expect(Object.keys(query).sort()).toEqual(['cursor', 'limit', 'school_id']);
     });
 
     it('renews an active lease monotonically and audits the renewal', async () => {

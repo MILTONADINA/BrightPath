@@ -77,8 +77,10 @@ describe('US-57.7 installability and caching expose no unproven transports (BP-O
   it('US-57.7: POST /sync/:table is refused before any body is read, whatever table is requested', () => {
     const controller = new SyncController();
     expect(controller.refuseTableEnvelope.length).toBe(0);
+    // FR-008/FR-019 with O-53-4/DC-5: the retired generic envelope answers the single
+    // registered disabled-operation response before any body is read.
     expect(() => controller.refuseTableEnvelope()).toThrow(
-      expect.objectContaining({ code: ErrorCode.SYNC_ENVELOPE_REFUSED }),
+      expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
     );
     expect(routesOf(SyncController)).toEqual([
       { method: 'POST', path: ':table' },

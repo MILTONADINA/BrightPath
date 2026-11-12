@@ -104,7 +104,8 @@ describe('SyncUpsertService', () => {
       $queryRaw: jest
         .fn()
         .mockResolvedValue([
-          { id: U.assessment, status: 'draft', max_marks: 100 },
+          // FR-006 (feature 02): the locked parent carries its exact maximum.
+          { id: U.assessment, status: 'draft', max_marks: 100, max_marks_exact: '100.0000' },
         ]),
       attendance_records: {
         findFirst: jest.fn().mockResolvedValue(null),

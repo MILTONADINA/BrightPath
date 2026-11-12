@@ -68,9 +68,25 @@ export class UnavailableCohortExportArtifactStore implements CohortExportArtifac
   }
 }
 
+/**
+ * FR-009/FR-010 domain purposes whose content belongs to the payroll and attendance
+ * features. They are NOT in COHORT_EXPORT_PURPOSES (the request DTO cannot select them)
+ * and no policy admits them, so they are doubly disabled; catalogue ids are working
+ * labels until LB-09/LB-11 assign them (see .git/p5-stage/gen-pipeline/wiring.md).
+ */
+export const COHORT_EXPORT_DOMAIN_PURPOSES = {
+  PAYROLL_BANK_FILE: 'export.payroll_bank_file.request',
+  PAYSLIP: 'export.payslip.request',
+  ATTENDANCE_REGISTER: 'export.attendance_register.request',
+} as const;
+export type CohortExportDomainPurpose =
+  keyof typeof COHORT_EXPORT_DOMAIN_PURPOSES;
+export type CohortExportSourcePurpose =
+  CohortExportPurpose | CohortExportDomainPurpose;
+
 /** One purpose's cohort: resolved under the requester's scope, then read by frozen ids. */
 export interface CohortExportSource {
-  purpose: CohortExportPurpose;
+  purpose: CohortExportSourcePurpose;
   columns: readonly string[];
   format: 'csv';
   template_id: string;
@@ -80,11 +96,23 @@ export interface CohortExportSource {
     scope: ActorOrganizationScope,
     filters: Record<string, string>,
   ): Promise<CohortSnapshotMember[]>;
+  /** `filters` are the job's frozen, allow-listed filters (e.g. the one session id). */
   readRows(
     tenantId: string,
     organizationIds: readonly string[],
     sourceIds: readonly string[],
+    filters: Record<string, string>,
   ): Promise<{ versions: SourceRowVersion[]; rows: Record<string, unknown>[] }>;
+  /**
+   * FR-009: official sources say whether every frozen member's result is published.
+   * A source without this method is treated as unpublished, so it can never issue final.
+   */
+  resultsPublished?(
+    tenantId: string,
+    organizationIds: readonly string[],
+    sourceIds: readonly string[],
+    filters: Record<string, string>,
+  ): Promise<boolean>;
 }
 
 export type CohortExportSources = ReadonlyArray<CohortExportSource>;
@@ -107,5 +135,35 @@ export interface CohortExportActor {
 export class CohortTooLargeError extends Error {
   constructor() {
     super('cohort exceeds the member read ceiling');
+  }
+}
+
+/**
+ * FR-009 issuer port: the issuer key and signature that bind the exact issued bytes.
+ * No live key exists; the default binding has no key and refuses to sign, so every
+ * official purpose stays VERIFIED (never issued) and raises its age signal.
+ */
+export const COHORT_EXPORT_ISSUER = Symbol('COHORT_EXPORT_ISSUER');
+
+export interface CohortExportIssuer {
+  /** The current issuer key for one leaf, or null when none is configured. */
+  currentKey(
+    tenantId: string,
+    organizationId: string,
+  ): Promise<{ key_id: string } | null>;
+  /** Sign one payload digest with `keyId`; returns an opaque signature reference. */
+  sign(
+    tenantId: string,
+    keyId: string,
+    payloadDigest: string,
+  ): Promise<{ signature_ref: string }>;
+}
+
+export class UnavailableCohortExportIssuer implements CohortExportIssuer {
+  currentKey(): Promise<{ key_id: string } | null> {
+    return Promise.resolve(null);
+  }
+  sign(): Promise<{ signature_ref: string }> {
+    return Promise.reject(new Error('export issuer is not configured'));
   }
 }

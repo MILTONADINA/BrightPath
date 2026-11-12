@@ -38,8 +38,8 @@ import {
  * BPB-API-COHORT-EXPORT FR-006, FR-007, FR-010: bind one frozen cohort, then render only
  * that cohort. A source change, cancel, timeout, process failure or revoked requester
  * ends FAILED; a cap ends PARTIAL with truncation evidence; nothing else is READY.
- * Invoked by the durable job runner (feature 95, not wired here); state survives a killed
- * process and a restart re-runs from the frozen snapshot.
+ * Invoked by CohortExportCronController (cohort-export-worker.helper.ts); state survives a
+ * killed process, and an official VERIFIED result is issued by the official-issue helper.
  */
 @Injectable()
 export class CohortExportGenerationService {
@@ -152,6 +152,7 @@ export class CohortExportGenerationService {
       job.tenant_id,
       [job.organization_id],
       members.map((m) => m.source_id),
+      job.filters as Record<string, string>,
     );
     const check = checkSourceAgainstSnapshot(
       frozen,

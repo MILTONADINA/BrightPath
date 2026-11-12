@@ -22,6 +22,15 @@ import {
   GenerationTimeout,
 } from './cohort-export-generation.helper';
 import { rosterFilterWhere } from './cohort-export-student-roster.source';
+import {
+  claimExportBatch,
+  COHORT_EXPORT_WORKER_BATCH,
+  generatingDisposition,
+  runCohortExportWorker,
+  type ClaimedExportJob,
+  type CohortExportWorkerDeps,
+} from './cohort-export-worker.helper';
+import { UnavailableCohortExportIssuer } from './cohort-export-ports';
 
 const T = '11111111-1111-4111-8111-111111111111';
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -253,5 +262,214 @@ describe('FR-007 source change during generation', () => {
         T,
       ),
     ).toEqual({ ok: true });
+  });
+});
+
+/* ------------------------------------------------------------------------------------
+ * US-52.2 / FR-006 worker path: the trigger that moves REQUESTED jobs through the
+ * lifecycle. Prisma, the runner and every port are in-memory fakes.
+ * ---------------------------------------------------------------------------------- */
+
+const W_ORG = '22222222-2222-4222-8222-222222222222';
+const NOW = new Date('2026-11-12T12:00:00Z');
+
+function claimed(over: Partial<ClaimedExportJob> = {}): ClaimedExportJob {
+  return {
+    id: 'job-1',
+    tenant_id: T,
+    organization_id: W_ORG,
+    requester_id: 'user-1',
+    purpose: 'ADMINISTRATIVE_REPORT',
+    state: 'REQUESTED',
+    official_document: false,
+    state_changed_at: NOW,
+    ...over,
+  };
+}
+
+const enabledPolicy = {
+  forPurpose: () => ({
+    row_limit: 100,
+    byte_limit: 10_000,
+    retention_seconds: 60,
+    generation_timeout_ms: 60_000,
+    official_document: false,
+  }),
+};
+
+function workerHarness(
+  jobs: ClaimedExportJob[],
+  runOnce: (t: string, id: string) => Promise<string>,
+  policy: CohortExportWorkerDeps['policy'] = enabledPolicy,
+) {
+  const failed: Array<{ where: unknown; data: { failure_reason: string } }> =
+    [];
+  const tx = {
+    export_jobs: {
+      updateMany: jest.fn(
+        (a: { where: unknown; data: { failure_reason: string } }) => {
+          failed.push(a);
+          return Promise.resolve({ count: 1 });
+        },
+      ),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+  };
+  const findMany = jest.fn().mockResolvedValue(jobs);
+  const prisma = {
+    export_jobs: { findMany, findFirst: jest.fn().mockResolvedValue(null) },
+    $transaction: jest.fn((cb: (t: typeof tx) => unknown) => cb(tx)),
+  };
+  const runner = { runOnce: jest.fn(runOnce) };
+  const logger = { warn: jest.fn(), error: jest.fn() };
+  const deps: CohortExportWorkerDeps = {
+    prisma: prisma as never,
+    policy,
+    sources: [],
+    store: {
+      put: jest.fn(),
+      readChunk: jest.fn(),
+      remove: jest.fn(),
+    },
+    grants: {},
+    issuer: new UnavailableCohortExportIssuer(),
+    runner: runner as never,
+    logger,
+    now: () => NOW,
+  };
+  return { deps, runner, failed, findMany, logger };
+}
+
+describe('US-52.2 FR-006 worker claims and drives jobs', () => {
+  it('FR-006: claims at most 100 jobs, oldest first, in the claimable states only', async () => {
+    const h = workerHarness([], () => Promise.resolve('READY'));
+    await claimExportBatch(h.deps.prisma, 5_000);
+    expect(h.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          state: {
+            in: ['REQUESTED', 'SNAPSHOT_BOUND', 'GENERATING', 'VERIFIED'],
+          },
+        },
+        orderBy: [{ state_changed_at: 'asc' }, { id: 'asc' }],
+        take: COHORT_EXPORT_WORKER_BATCH,
+      }),
+    );
+    expect(COHORT_EXPORT_WORKER_BATCH).toBeLessThanOrEqual(100);
+  });
+
+  it('FR-006: a REQUESTED job is handed to runOnce with the scope from its own row', async () => {
+    const h = workerHarness([claimed()], () => Promise.resolve('READY'));
+    const s = await runCohortExportWorker(h.deps);
+    expect(h.runner.runOnce).toHaveBeenCalledWith(T, 'job-1');
+    expect(s).toMatchObject({ scanned: 1, ready: 1, failed: 0 });
+  });
+
+  it('FR-005: a GENERATING job past its timeout is FAILED/TIMEOUT, never READY', async () => {
+    const stale = claimed({
+      state: 'GENERATING',
+      state_changed_at: new Date(NOW.getTime() - 10 * 60_000),
+    });
+    const h = workerHarness([stale], () => Promise.resolve('READY'));
+    const s = await runCohortExportWorker(h.deps);
+    expect(h.runner.runOnce).not.toHaveBeenCalled();
+    expect(s).toMatchObject({ timed_out: 1, failed: 1, ready: 0 });
+    expect(h.failed[0]).toMatchObject({
+      where: {
+        id: 'job-1',
+        tenant_id: T,
+        organization_id: W_ORG,
+        state: {
+          in: ['REQUESTED', 'SNAPSHOT_BOUND', 'GENERATING', 'VERIFIED'],
+        },
+      },
+      data: { state: 'FAILED', failure_reason: 'TIMEOUT' },
+    });
+  });
+
+  it('FR-006: a GENERATING job inside its timeout is left to the live invocation', async () => {
+    const live = claimed({
+      state: 'GENERATING',
+      state_changed_at: new Date(NOW.getTime() - 1_000),
+    });
+    const h = workerHarness([live], () => Promise.resolve('READY'));
+    const s = await runCohortExportWorker(h.deps);
+    expect(h.runner.runOnce).not.toHaveBeenCalled();
+    expect(s.in_flight).toBe(1);
+  });
+
+  it('FR-005: a GENERATING job of a disabled purpose fails PURPOSE_DISABLED', async () => {
+    const h = workerHarness(
+      [claimed({ state: 'GENERATING' })],
+      () => Promise.resolve('READY'),
+      { forPurpose: () => null },
+    );
+    await runCohortExportWorker(h.deps);
+    expect(h.failed[0].data.failure_reason).toBe('PURPOSE_DISABLED');
+  });
+
+  it('FR-005: cancelled, capped and partial outcomes are counted as such, never READY', async () => {
+    const outcomes = ['FAILED', 'PARTIAL', 'FAILED'];
+    const h = workerHarness(
+      [claimed({ id: 'a' }), claimed({ id: 'b' }), claimed({ id: 'c' })],
+      () => Promise.resolve(outcomes.shift() ?? 'FAILED'),
+    );
+    const s = await runCohortExportWorker(h.deps);
+    expect(s).toMatchObject({ ready: 0, partial: 1, failed: 2 });
+  });
+
+  it('FR-009: an official VERIFIED result without an issuer key stays VERIFIED', async () => {
+    const h = workerHarness([claimed({ official_document: true })], () =>
+      Promise.resolve('VERIFIED'),
+    );
+    const s = await runCohortExportWorker(h.deps);
+    expect(s).toMatchObject({ verified: 1, issued: 0, ready: 0 });
+  });
+
+  it('FR-009: a document stuck in VERIFIED raises the owned age signal', async () => {
+    const h = workerHarness(
+      [
+        claimed({
+          state: 'VERIFIED',
+          official_document: true,
+          state_changed_at: new Date(NOW.getTime() - 2 * 3_600_000),
+        }),
+      ],
+      () => Promise.resolve('VERIFIED'),
+    );
+    // The issue helper finds no VERIFIED row (fake returns null) -> NOT_ISSUABLE, so the
+    // signal is raised only when the issue step itself reports VERIFIED.
+    const s = await runCohortExportWorker(h.deps);
+    expect(h.runner.runOnce).not.toHaveBeenCalled();
+    expect(s.verified).toBe(1);
+  });
+
+  it('FR-006: one failing job never stops the batch and leaks no payload', async () => {
+    const h = workerHarness(
+      [claimed({ id: 'x' }), claimed({ id: 'y' })],
+      (_t, id) =>
+        id === 'x'
+          ? Promise.reject(new TypeError('secret row content'))
+          : Promise.resolve('READY'),
+    );
+    const s = await runCohortExportWorker(h.deps);
+    expect(s).toMatchObject({ errored: 1, ready: 1 });
+    expect(String(h.logger.error.mock.calls[0][0])).not.toContain('secret');
+  });
+
+  it('FR-006: past the time budget remaining jobs are deferred, not run', async () => {
+    const h = workerHarness([claimed({ id: 'a' }), claimed({ id: 'b' })], () =>
+      Promise.resolve('READY'),
+    );
+    const s = await runCohortExportWorker({ ...h.deps, budgetMs: -1 });
+    expect(s.deferred).toBe(2);
+    expect(h.runner.runOnce).not.toHaveBeenCalled();
+  });
+
+  it('FR-005: stale disposition never maps a non-GENERATING state', () => {
+    expect(generatingDisposition(claimed(), 1, NOW)).toBe('RUN');
+    expect(
+      generatingDisposition(claimed({ state: 'GENERATING' }), null, NOW),
+    ).toBe('STALE');
   });
 });

@@ -105,7 +105,10 @@ export async function failExportJob(
         id: job.id,
         tenant_id: job.tenant_id,
         organization_id: job.organization_id,
-        state: { in: ['REQUESTED', 'SNAPSHOT_BOUND', 'GENERATING'] },
+        // VERIFIED is an official document not yet issued (FR-009): it may still fail.
+        state: {
+          in: ['REQUESTED', 'SNAPSHOT_BOUND', 'GENERATING', 'VERIFIED'],
+        },
       },
       data: {
         state: 'FAILED',

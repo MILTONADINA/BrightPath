@@ -18656,3 +18656,422 @@ model surface_offline_boundary {
   @@index([profile_id, surface, effective_from], map: "surface_offline_boundary_lookup_idx")
   @@schema("public")
 }
+
+/// Append-only sandbox provider evidence for payroll instructions (FR-008, FR-017,
+/// FR-018, FR-021). Never updated or deleted (trigger payroll_provider_evidence_append_only).
+/// Backend-only; RLS deny-all for client roles.
+model payroll_provider_evidence {
+  tenant_id          String   @db.Uuid
+  school_id          String   @db.Uuid
+  run_id             String   @db.Uuid
+  evidence_id        String   @db.Text
+  instruction_id     String   @db.Text
+  employee_id        String   @db.Text
+  kind               String   @db.Text
+  amount             Decimal  @db.Decimal(20, 4)
+  currency           String   @db.Char(3)
+  environment        String   @db.Text
+  evidence_ref       String   @db.Text
+  statement_batch_id String   @db.Text
+  authenticated      Boolean
+  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, school_id, run_id, evidence_id])
+  @@index([tenant_id, school_id, run_id, instruction_id], map: "payroll_provider_evidence_instruction_idx")
+  @@schema("public")
+}
+
+// Target: append to backend/prisma/schema.prisma (after model payroll_provider_evidence).
+// Matches supabase/migrations/20261112073158_29_payroll_core.sql. Partial unique
+// indexes (rule-set version per school / tenant-wide, one successor per parent,
+// one batch intent per tenant, one export intent per tenant) live only in SQL.
+// Relations are intentionally omitted (as for payroll_provider_evidence); the
+// composite same-scope foreign keys are enforced by the migration.
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_rule_sets {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String?   @db.Uuid
+  country_code    String    @db.Char(2)
+  currency        String    @db.Char(3)
+  version         String    @db.Text
+  effective_from  DateTime  @db.Date
+  effective_to    DateTime? @db.Date
+  provenance_ref  String?   @db.Text
+  rounding_policy String?   @db.Text
+  status          String    @db.Text
+  document        Json
+  content_digest  String    @db.Text
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, id], map: "payroll_rule_sets_tenant_id_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_runs {
+  id                   String   @id @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  seq                  BigInt   @unique(map: "payroll_runs_seq_key") @default(autoincrement())
+  period_start         DateTime @db.Date
+  period_end           DateTime @db.Date
+  version              Int
+  parent_run_id        String?  @db.Uuid
+  status               String   @db.Text
+  country_code         String   @db.Char(2)
+  currency             String   @db.Char(3)
+  currency_set         String[] @db.Char(3)
+  preparer_id          String   @db.Text
+  separation_required  Boolean
+  rule_set_id          String   @db.Uuid
+  cohort_digest        String   @db.Text
+  snapshot_digest      String   @db.Text
+  member_count         Int
+  initiation_intent_id String?  @db.Text
+  revision             Int      @default(0)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "payroll_runs_scope_key")
+  @@unique([tenant_id, organization_id, period_start, period_end, version], map: "payroll_runs_period_version_key")
+  @@index([tenant_id, organization_id, seq(sort: Desc)], map: "payroll_runs_scope_seq_idx")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_run_grants {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  run_id          String   @db.Uuid
+  principal_id    String   @db.Text
+  capability      String   @db.Text
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, run_id, principal_id, capability])
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_payee_accounts {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  employee_id       String    @db.Text
+  encrypted_account String    @db.Text
+  verified_at       DateTime? @db.Timestamptz(6)
+  effective_from    DateTime  @db.Date
+  effective_to      DateTime? @db.Date
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "payroll_payee_accounts_scope_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_cohort_members {
+  tenant_id               String   @db.Uuid
+  organization_id         String   @db.Uuid
+  run_id                  String   @db.Uuid
+  employee_id             String   @db.Text
+  input_ordinal           Int
+  employment_version_id   String   @db.Text
+  compensation_version_id String   @db.Text
+  payee_account_id        String   @db.Uuid
+  inputs_digest           String   @db.Text
+  user_id                 String?  @db.Text
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, run_id, employee_id])
+  @@unique([tenant_id, organization_id, run_id, input_ordinal], map: "payroll_cohort_members_ordinal_key")
+  @@index([tenant_id, organization_id, user_id], map: "payroll_cohort_members_user_idx")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_cohort_inputs {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  run_id          String   @db.Uuid
+  employee_id     String   @db.Text
+  ordinal         Int
+  input_kind      String   @db.Text
+  input_ref       String?  @db.Text
+  amount          Decimal? @db.Decimal(20, 4)
+  amount_raw      Json?
+  currency_raw    Json?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, run_id, employee_id, ordinal])
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_calculations {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  run_id          String    @db.Uuid
+  version         Int
+  content_digest  String    @db.Text
+  cohort_digest   String    @db.Text
+  cohort_version  Int?
+  rule_set_id     String    @db.Uuid
+  rule_set_ref    String    @db.Text
+  provenance_ref  String    @db.Text
+  currency        String    @db.Char(3)
+  minor_units     Int
+  rounding_mode   String    @db.Text
+  effective_from  DateTime  @db.Date
+  effective_to    DateTime? @db.Date
+  created_by      String    @db.Text
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "payroll_calculations_scope_key")
+  @@unique([tenant_id, organization_id, run_id, version], map: "payroll_calculations_version_key")
+  @@unique([tenant_id, organization_id, run_id, content_digest], map: "payroll_calculations_digest_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_lines {
+  tenant_id       String  @db.Uuid
+  organization_id String  @db.Uuid
+  calculation_id  String  @db.Uuid
+  ordinal         Int
+  employee_id     String  @db.Text
+  kind            String  @db.Text
+  amount          Decimal @db.Decimal(20, 4)
+  amount_text     String  @db.Text
+  currency        String  @db.Char(3)
+  rule_id         String? @db.Text
+  source_ref      String  @db.Text
+
+  @@id([tenant_id, organization_id, calculation_id, ordinal])
+  @@index([tenant_id, organization_id, calculation_id, employee_id], map: "payroll_lines_employee_idx")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_approvals {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  run_id              String   @db.Uuid
+  run_version         Int
+  ordinal             Int
+  approver_id         String   @db.Text
+  preparer_id         String   @db.Text
+  separation_required Boolean
+  cohort_digest       String   @db.Text
+  calculation_digest  String   @db.Text
+  status              String   @default("APPROVED") @db.Text
+  approved_at         DateTime @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "payroll_approvals_scope_key")
+  @@unique([tenant_id, run_id, calculation_digest, approver_id], map: "payroll_approvals_binding_key")
+  @@unique([tenant_id, organization_id, run_id, ordinal], map: "payroll_approvals_ordinal_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_approval_invalidations {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  approval_id     String   @db.Uuid
+  run_id          String   @db.Uuid
+  reason          String   @db.Text
+  invalidated_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, approval_id])
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_exports {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  run_id          String   @db.Uuid
+  run_version     Int
+  ordinal         Int
+  intent_id       String?  @db.Text
+  purpose         String   @db.Text
+  currency        String   @db.Char(3)
+  employee_count  Int
+  content_digest  String   @db.Text
+  sealed_content  String   @db.Text
+  file_ref        String?  @db.Text
+  created_by      String   @db.Text
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "payroll_exports_scope_key")
+  @@unique([tenant_id, organization_id, run_id, ordinal], map: "payroll_exports_ordinal_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_payslips {
+  id                 String   @id @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  seq                BigInt   @unique(map: "payroll_payslips_seq_key") @default(autoincrement())
+  run_id             String   @db.Uuid
+  run_version        Int
+  employee_id        String   @db.Text
+  user_id            String?  @db.Text
+  intent_id          String   @db.Text
+  currency           String   @db.Char(3)
+  calculation_digest String   @db.Text
+  content_digest     String   @db.Text
+  sealed_document    String   @db.Text
+  file_ref           String?  @db.Text
+  issued_by          String   @db.Text
+  issued_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "payroll_payslips_scope_key")
+  @@unique([tenant_id, run_id, employee_id, calculation_digest], map: "payroll_payslips_issue_key")
+  @@index([tenant_id, organization_id, user_id, seq(sort: Desc)], map: "payroll_payslips_owner_idx")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_instructions {
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  id                 String   @db.Text
+  run_id             String   @db.Uuid
+  employee_id        String   @db.Text
+  ordinal            Int
+  intent_id          String   @db.Text
+  batch_intent_id    String   @db.Text
+  effect_id          String   @db.Uuid
+  amount             Decimal  @db.Decimal(20, 4)
+  amount_text        String   @db.Text
+  currency           String   @db.Char(3)
+  correction_version Int      @default(0)
+  initial_state      String   @default("INSTRUCTED") @db.Text
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, id])
+  @@unique([tenant_id, intent_id], map: "payroll_instructions_intent_key")
+  @@unique([tenant_id, run_id, employee_id, correction_version], map: "payroll_instructions_live_key")
+  @@unique([tenant_id, effect_id], map: "payroll_instructions_effect_key")
+  @@unique([tenant_id, organization_id, run_id, ordinal], map: "payroll_instructions_ordinal_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_instruction_facts {
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  instruction_id         String   @db.Text
+  ledger_ordinal         Int
+  fact_id                String   @db.Text
+  run_id                 String   @db.Uuid
+  employee_id            String   @db.Text
+  kind                   String   @db.Text
+  amount                 Decimal? @db.Decimal(20, 4)
+  amount_text            String   @db.Text
+  currency               String   @db.Text
+  evidence_authenticated Boolean?
+  evidence_environment   String?  @db.Text
+  evidence_ref           String?  @db.Text
+  recorded_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, instruction_id, ledger_ordinal])
+  @@unique([tenant_id, organization_id, instruction_id, fact_id], map: "payroll_instruction_facts_fact_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_settlements {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  instruction_id  String   @db.Text
+  fact_id         String   @db.Text
+  run_id          String   @db.Uuid
+  employee_id     String   @db.Text
+  amount          Decimal? @db.Decimal(20, 4)
+  amount_text     String   @db.Text
+  currency        String   @db.Text
+  evidence_ref    String   @db.Text
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, instruction_id, fact_id])
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_returns {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  instruction_id  String   @db.Text
+  fact_id         String   @db.Text
+  run_id          String   @db.Uuid
+  employee_id     String   @db.Text
+  amount          Decimal? @db.Decimal(20, 4)
+  amount_text     String   @db.Text
+  currency        String   @db.Text
+  evidence_ref    String   @db.Text
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, instruction_id, fact_id])
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_reconciliations {
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  run_id               String   @db.Uuid
+  reconciliation_id    String   @db.Text
+  instruction_id       String   @db.Text
+  outcome              String   @db.Text
+  provider_evidence_id String   @db.Text
+  recorded_by          String   @db.Text
+  recorded_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, run_id, reconciliation_id])
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_corrections {
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  run_id                String   @db.Uuid
+  correction_id         String   @db.Text
+  ordinal               Int
+  version_ref           String   @db.Text
+  version               Int
+  parent_version_ref    String?  @db.Text
+  parent_calculation_id String?  @db.Uuid
+  kind                  String?  @db.Text
+  approved_net          Decimal  @db.Decimal(20, 4)
+  approved_net_text     String   @db.Text
+  currency              String   @db.Char(3)
+  headroom_remaining    Decimal? @db.Decimal(20, 4)
+  request_digest        String?  @db.Text
+  initial_status        String   @db.Text
+  preparer_id           String?  @db.Text
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, run_id, correction_id])
+  @@unique([tenant_id, organization_id, run_id, ordinal], map: "payroll_corrections_ordinal_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payroll_correction_approvals {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  run_id          String   @db.Uuid
+  correction_id   String   @db.Text
+  approver_id     String   @db.Text
+  approved_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, run_id, correction_id])
+  @@schema("public")
+}

@@ -46,6 +46,7 @@ import {
   MarkAttendance,
   CareersApplicationIntake,
 } from "./shared.routes.imports";
+import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
 const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject => ({
@@ -291,6 +292,7 @@ export const sharedRoutes: RouteObject[] = [
 
   // Staff
   rbacRoute("/staff/leave", StaffLeaveManagement),
+  ...payrollRoutes, // feature 29: always registered, gated off inside each page
 
   // Careers (feature 32): deny-by-default route; the page renders only the closed state (O-32-1)
   rbacRoute("/careers/apply", CareersApplicationIntake),

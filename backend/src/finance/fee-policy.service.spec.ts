@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +7,13 @@ import { Test } from '@nestjs/testing';
 import { FeePolicyService } from './fee-policy.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { ErrorCode } from '../common/errors/error-codes';
+
+/** FR-015: a stale or lost revision is the typed 409 version conflict. */
+const versionConflict = {
+  code: ErrorCode.FINANCE_FEE_POLICY_VERSION_CONFLICT,
+  status: 409,
+};
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const OTHER_TENANT = '99999999-9999-4999-8999-999999999999';
@@ -85,10 +91,13 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
       create: jest.fn(),
       updateMany: jest.fn(),
     },
+    audit_logs: { create: jest.fn() },
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    // resetAllMocks also drops once-queued values a failed test left behind.
+    jest.resetAllMocks();
+    prisma.audit_logs.create.mockResolvedValue({});
     prisma.academic_years.findFirst.mockResolvedValue({ id: ACADEMIC_YEAR_ID });
     prisma.grade_levels.findFirst.mockImplementation(
       async ({ where }) =>
@@ -106,7 +115,10 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
     prisma.fee_policy_versions.create.mockImplementation(async ({ data }) => ({
       ...data,
     }));
-    prisma.$transaction.mockImplementation(async (ops) => Promise.all(ops));
+    // FR-015: the effect and its audit fact commit on one interactive transaction.
+    prisma.$transaction.mockImplementation(async (work) =>
+      typeof work === 'function' ? work(prisma) : Promise.all(work),
+    );
     const moduleRef = await Test.createTestingModule({
       providers: [
         FeePolicyService,
@@ -134,6 +146,14 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
           organization_id: null,
           created_by: USER,
           updated_by: USER,
+        }),
+      });
+      expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: TENANT,
+          user_id: USER,
+          action: 'finance.fee_policy.draft_created',
+          resource_type: 'FeePolicyVersion',
         }),
       });
     });
@@ -364,7 +384,7 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
           tenantWide,
           TENANT,
         ),
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject(versionConflict);
       expect(prisma.fee_policy_versions.updateMany).not.toHaveBeenCalled();
     });
 
@@ -379,7 +399,7 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
           tenantWide,
           TENANT,
         ),
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toMatchObject(versionConflict);
     });
   });
 

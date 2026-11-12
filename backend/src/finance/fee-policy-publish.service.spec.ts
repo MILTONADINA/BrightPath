@@ -1,14 +1,24 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { Test } from '@nestjs/testing';
 import { FeePolicyPublishService } from './fee-policy-publish.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { ErrorCode } from '../common/errors/error-codes';
+
+/** FR-016 typed refusals (status from ERROR_STATUS_MAP). */
+const versionConflict = {
+  code: ErrorCode.FINANCE_FEE_POLICY_VERSION_CONFLICT,
+  status: 409,
+};
+const separationOfDuties = {
+  code: ErrorCode.FINANCE_SEPARATION_OF_DUTIES,
+  status: 403,
+};
+const ambiguousDraft = {
+  code: ErrorCode.FINANCE_FEE_POLICY_AMBIGUOUS,
+  status: 400,
+};
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const OTHER_TENANT = '99999999-9999-4999-8999-999999999999';
@@ -88,17 +98,31 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
       delete: jest.Mock;
     };
     fee_structures: { findMany: jest.Mock };
+    audit_logs: { create: jest.Mock };
   };
+  /** The draft row the locked read sees; null = not visible in tenant/scope. */
+  let draft: Record<string, unknown> | null;
+  /** A published version already committed for this policy, if any. */
+  let committed: Record<string, unknown> | null;
   let prisma: {
     $transaction: jest.Mock;
     fee_policy_versions: { findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
+    draft = draftRow();
+    committed = null;
     tx = {
       $queryRaw: jest.fn().mockResolvedValue([]),
       fee_policy_versions: {
-        findFirst: jest.fn().mockResolvedValue(draftRow()),
+        // The draft read (status draft), the frozen-version policy lookup
+        // (no status) and the frozen-version read (status published) are
+        // distinct queries; each must keep its tenant and scope predicate.
+        findFirst: jest.fn().mockImplementation(async ({ where }) => {
+          if (where.status === 'draft') return draft;
+          if (where.status === 'published') return committed;
+          return draft ? { policy_id: draft.policy_id } : null;
+        }),
         aggregate: jest.fn().mockResolvedValue({ _max: { version_no: null } }),
         create: jest
           .fn()
@@ -117,6 +141,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
           },
         ]),
       },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     prisma = {
       $transaction: jest.fn((cb) => cb(tx)),
@@ -180,6 +205,31 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
     expect(version).toEqual(
       expect.objectContaining({ status: 'published', version_no: 1 }),
     );
+    expect(tx.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: TENANT,
+        user_id: APPROVER,
+        action: 'finance.fee_policy.published',
+        resource_id: 'v1',
+      }),
+    });
+  });
+
+  it('a lock loser returns the committed version: no second version and no second audit row', async () => {
+    committed = { id: 'frozen-v1', status: 'published', revision: 3, version_no: 1 };
+    await expect(publish()).resolves.toBe(committed);
+    expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+    expect(tx.fee_policy_versions.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          policy_id: DRAFT_ID,
+          tenant_id: TENANT,
+          status: 'published',
+          revision: 3,
+        }),
+      }),
+    );
   });
 
   it('numbers the next version after the latest published version of the same policy', async () => {
@@ -227,20 +277,18 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
   });
 
   it('denies a draft-only drafter publishing their own draft (separation of duties)', async () => {
-    await expect(publish(DRAFTER)).rejects.toThrow(ForbiddenException);
+    await expect(publish(DRAFTER)).rejects.toMatchObject(separationOfDuties);
     expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
   });
 
   it('denies a later editor publishing a draft they last changed (separation of duties)', async () => {
-    tx.fee_policy_versions.findFirst.mockResolvedValue(
-      draftRow({ created_by: DRAFTER, updated_by: APPROVER }),
-    );
-    await expect(publish(APPROVER)).rejects.toThrow(ForbiddenException);
+    draft = draftRow({ created_by: DRAFTER, updated_by: APPROVER });
+    await expect(publish(APPROVER)).rejects.toMatchObject(separationOfDuties);
     expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
   });
 
   it('denies a draft in another tenant (cross-tenant): the read is tenant-predicated and finds nothing', async () => {
-    tx.fee_policy_versions.findFirst.mockResolvedValue(null);
+    draft = null;
     await expect(publish(APPROVER, 3, OTHER_TENANT)).rejects.toThrow(
       NotFoundException,
     );
@@ -257,7 +305,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
   });
 
   it("denies a school-scoped approver publishing another school's draft (cross-school)", async () => {
-    tx.fee_policy_versions.findFirst.mockResolvedValue(null);
+    draft = null;
     await expect(
       publish(APPROVER, 3, TENANT, {
         tenantWide: false,
@@ -273,15 +321,13 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
   });
 
   it('rejects a stale revision so a concurrent edit cannot be published unseen', async () => {
-    await expect(publish(APPROVER, 2)).rejects.toThrow(ConflictException);
+    await expect(publish(APPROVER, 2)).rejects.toMatchObject(versionConflict);
     expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
   });
 
   it('refuses to publish an ambiguous draft (BP-FEE-POLICY-DRAFT-AC-001)', async () => {
-    tx.fee_policy_versions.findFirst.mockResolvedValue(
-      draftRow({ currency: null }),
-    );
-    await expect(publish()).rejects.toThrow(BadRequestException);
+    draft = draftRow({ currency: null });
+    await expect(publish()).rejects.toMatchObject(ambiguousDraft);
     expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
   });
 
@@ -335,12 +381,12 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
 
   it('turns a concurrent duplicate publish into a conflict when no frozen version is visible yet', async () => {
     tx.fee_policy_versions.create.mockRejectedValue(knownRequestError('P2002'));
-    await expect(publish()).rejects.toThrow(ConflictException);
+    await expect(publish()).rejects.toMatchObject(versionConflict);
   });
 
   it('turns a serialization failure into a retryable conflict', async () => {
     prisma.$transaction.mockRejectedValue(knownRequestError('P2034'));
-    await expect(publish()).rejects.toThrow(ConflictException);
+    await expect(publish()).rejects.toMatchObject(versionConflict);
   });
 
   it('passes unrelated database errors through unchanged', async () => {

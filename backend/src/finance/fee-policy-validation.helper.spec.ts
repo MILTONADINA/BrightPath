@@ -1,4 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   assertFeePolicyDraftShape,
   assertFeePolicyPublishable,
@@ -117,14 +119,20 @@ describe('feePolicyAmbiguities (BP-FEE-POLICY-DRAFT-AC-001)', () => {
 });
 
 describe('assertFeePolicyPublishable', () => {
-  it('throws BadRequest naming the ambiguous fields, without ids', () => {
+  it('throws the typed 400 ambiguity error naming the ambiguous fields, without ids', () => {
     let caught: unknown;
     try {
       assertFeePolicyPublishable(complete({ currency: null }));
     } catch (error) {
       caught = error;
     }
-    expect(caught).toBeInstanceOf(BadRequestException);
+    // FR-015 (BP-FEE-POLICY-DRAFT-AC-001): a typed, field-naming refusal.
+    expect(caught).toBeInstanceOf(DomainException);
+    expect(caught).toMatchObject({
+      code: ErrorCode.FINANCE_FEE_POLICY_AMBIGUOUS,
+      status: 400,
+      details: { fields: ['currency'] },
+    });
     expect((caught as Error).message).toContain('currency');
     expect((caught as Error).message).not.toContain(GRADE_LEVEL_ID);
   });

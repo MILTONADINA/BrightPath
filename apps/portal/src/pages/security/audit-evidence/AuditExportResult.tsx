@@ -13,8 +13,7 @@ import {
 } from '@/lib/api/auditEvidence';
 import { AUDIT_EVIDENCE_COPY } from './audit-evidence-copy';
 import { formatAuditDate } from './audit-export-form';
-import { describeVerification } from './audit-verification-text';
-import { AuditErrorView } from './AuditStateViews';
+import { AuditErrorView, AuditVerificationLine } from './AuditStateViews';
 import { useAuditRequest } from './useAuditRequest';
 
 const R = AUDIT_EVIDENCE_COPY.result;
@@ -92,7 +91,7 @@ export function AuditExportResult({
               {R.verification}:
             </Typography>
             <Typography component="dd" sx={{ m: 0 }} aria-live="polite" role="status">
-              {verification.data ? describeVerification(verification.data) : R.notVerified}
+              {verification.data ? <AuditVerificationLine result={verification.data} /> : R.notVerified}
             </Typography>
           </Box>
         </Stack>

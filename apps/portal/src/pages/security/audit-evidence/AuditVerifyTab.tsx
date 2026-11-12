@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
@@ -12,8 +12,7 @@ import {
   type AuditVerifyRequest,
 } from '@/lib/api/auditEvidence';
 import { AUDIT_EVIDENCE_COPY } from './audit-evidence-copy';
-import { describeVerification } from './audit-verification-text';
-import { AuditErrorView } from './AuditStateViews';
+import { AuditErrorView, AuditVerificationLine } from './AuditStateViews';
 import { useAuditRequest } from './useAuditRequest';
 
 const V = AUDIT_EVIDENCE_COPY.verify;
@@ -37,6 +36,8 @@ export function AuditVerifyTab({ online, operator }: { online: boolean; operator
   const [through, setThrough] = useState('');
   const [invalid, setInvalid] = useState(false);
   const result = useAuditRequest<AuditVerification>();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const { reset } = result;
 
   const tenant = operator && tenantId.trim() ? { tenant_id: tenantId.trim() } : {};
 
@@ -44,6 +45,7 @@ export function AuditVerifyTab({ online, operator }: { online: boolean; operator
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    reset();
     const head = await file.slice(0, MANIFEST_READ_BYTES).text();
     const manifest = parseAuditManifestText(head);
     setInvalid(!manifest);
@@ -83,10 +85,17 @@ export function AuditVerifyTab({ online, operator }: { online: boolean; operator
             />
           ) : null}
           <Box>
-            <Button variant="outlined" component="label">
+            <Button variant="outlined" onClick={() => fileInput.current?.click()}>
               {V.file}
-              <input hidden type="file" accept=".json,.ndjson,application/json" onChange={(e) => void onFile(e)} />
             </Button>
+            <input
+              ref={fileInput}
+              hidden
+              type="file"
+              accept=".json,.ndjson,application/json"
+              aria-label={V.file}
+              onChange={(e) => void onFile(e)}
+            />
           </Box>
           <TextField
             multiline
@@ -97,6 +106,7 @@ export function AuditVerifyTab({ online, operator }: { online: boolean; operator
             onChange={(e) => {
               setText(e.target.value);
               setInvalid(false);
+              reset();
             }}
             error={invalid}
             helperText={invalid ? V.invalid : undefined}
@@ -121,8 +131,8 @@ export function AuditVerifyTab({ online, operator }: { online: boolean; operator
             {V.liveTitle}
           </Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
-            <TextField type="number" label={V.fromSequence} value={from} onChange={(e) => setFrom(e.target.value)} slotProps={{ htmlInput: { min: 1 } }} />
-            <TextField type="number" label={V.throughSequence} value={through} onChange={(e) => setThrough(e.target.value)} slotProps={{ htmlInput: { min: 1 } }} />
+            <TextField type="number" label={V.fromSequence} value={from} onChange={(e) => { setFrom(e.target.value); reset(); }} slotProps={{ htmlInput: { min: 1 } }} />
+            <TextField type="number" label={V.throughSequence} value={through} onChange={(e) => { setThrough(e.target.value); reset(); }} slotProps={{ htmlInput: { min: 1 } }} />
           </Box>
           <Box>
             <Button
@@ -144,7 +154,7 @@ export function AuditVerifyTab({ online, operator }: { online: boolean; operator
 
       <Box role="status" aria-live="polite" aria-label={V.resultLabel}>
         {result.data ? (
-          <Typography sx={{ fontWeight: 600 }}>{describeVerification(result.data)}</Typography>
+          <AuditVerificationLine result={result.data} />
         ) : null}
       </Box>
       {result.error ? <AuditErrorView error={result.error} /> : null}

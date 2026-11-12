@@ -100,7 +100,7 @@ export function AuditSearchTab() {
   );
 
   const rows = page.data?.data ?? [];
-  const nextCursor = page.data?.meta.nextCursor ?? null;
+  const nextCursor = page.data?.meta?.nextCursor ?? null;
 
   return (
     <Stack spacing={2}>
@@ -121,7 +121,7 @@ export function AuditSearchTab() {
         </Box>
       </Box>
 
-      {page.pending ? (
+      {page.pending || (!page.data && !page.error) ? (
         <AuditLoadingSkeleton />
       ) : page.error ? (
         <AuditErrorView error={page.error} onRetry={() => void load()} />

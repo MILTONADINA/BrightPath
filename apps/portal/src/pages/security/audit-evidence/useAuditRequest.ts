@@ -27,6 +27,8 @@ export function useAuditRequest<T>(): AuditRequestState<T> {
     const ticket = ++latest.current;
     setPending(true);
     setError(null);
+    // A new call never leaves the previous result on screen.
+    setData(null);
     try {
       const value = await task();
       if (ticket === latest.current) setData(value);

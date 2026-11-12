@@ -150,6 +150,9 @@ export interface AuditSearchPage {
 /** Interactive pages never exceed 100 rows (FR-012). */
 export const AUDIT_PAGE_SIZE_MAX = 100;
 
+/** How long the transient object URL for a saved artifact survives. */
+const DOWNLOAD_URL_LIFETIME_MS = 1_000;
+
 export function newAuditIntentId(): string {
   return crypto.randomUUID();
 }
@@ -209,7 +212,9 @@ export async function requestAuditExportDownload(id: string, tenantId?: string):
     anchor.click();
     anchor.remove();
   } finally {
-    URL.revokeObjectURL(url);
+    // Revoking synchronously after click() can cancel the save in some
+    // browsers; release the transient URL shortly after instead.
+    setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS);
   }
 }
 

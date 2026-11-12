@@ -5,8 +5,13 @@ import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
-import type { AuditEvidenceError, AuditEvidenceErrorKind } from '@/lib/api/auditEvidence';
+import type {
+  AuditEvidenceError,
+  AuditEvidenceErrorKind,
+  AuditVerification,
+} from '@/lib/api/auditEvidence';
 import { AUDIT_EVIDENCE_COPY } from './audit-evidence-copy';
+import { describeVerification } from './audit-verification-text';
 
 const S = AUDIT_EVIDENCE_COPY.states;
 
@@ -44,6 +49,23 @@ export function AuditUnavailableView() {
       <Typography sx={{ fontWeight: 600 }}>{S.unavailable}</Typography>
       <Typography sx={{ color: 'text.secondary', mt: 1 }}>{S.unavailableDetail}</Typography>
     </Paper>
+  );
+}
+
+/** Verification sentence (text status, not colour) plus the machine class code. */
+export function AuditVerificationLine({ result }: { result: AuditVerification }) {
+  const { sentence, breakClass } = describeVerification(result);
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', flexWrap: 'wrap', gap: 1, alignItems: 'baseline' }}>
+      <Box component="span" sx={{ fontWeight: 600 }}>
+        {sentence}
+      </Box>
+      {breakClass ? (
+        <Box component="code" sx={{ fontFamily: 'monospace' }}>
+          {breakClass}
+        </Box>
+      ) : null}
+    </Box>
   );
 }
 

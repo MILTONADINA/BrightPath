@@ -35,6 +35,16 @@ export const RECORD_BOUNDARY_OPERATIONS = {
   MESSAGE_CLASS_SEND: 'record-boundaries.message.class.send',
   MESSAGE_DIRECT_SEND: 'record-boundaries.message.direct.send',
   MESSAGE_GROUP_SEND: 'record-boundaries.message.group.send',
+  ATTENDANCE_PROJECTION_LEARNER_READ:
+    'record-boundaries.attendance-projection.learner.read',
+  ATTENDANCE_PROJECTION_ROSTER_READ:
+    'record-boundaries.attendance-projection.roster.read',
+  /**
+   * FR-015: showing an attendance warning is its own capability. Unapproved, a
+   * projection carries no warning claim at all; a percentage alone never
+   * creates one.
+   */
+  ATTENDANCE_WARNING_DISPLAY: 'record-boundaries.attendance-warning.display',
 } as const;
 
 export type RecordBoundaryOperation =
@@ -69,6 +79,9 @@ export const RECORD_BOUNDARY_GRANTS: Readonly<
   [OPS.MESSAGE_CLASS_SEND]: [],
   [OPS.MESSAGE_DIRECT_SEND]: [],
   [OPS.MESSAGE_GROUP_SEND]: [],
+  [OPS.ATTENDANCE_PROJECTION_LEARNER_READ]: [],
+  [OPS.ATTENDANCE_PROJECTION_ROSTER_READ]: [],
+  [OPS.ATTENDANCE_WARNING_DISPLAY]: [],
 });
 
 /** The roles a route declares with @Roles for one operation (empty = denied). */

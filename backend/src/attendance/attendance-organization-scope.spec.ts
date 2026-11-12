@@ -17,13 +17,22 @@ describe('attendance school-wide figures — organization scope', () => {
   const makePrisma = (
     profile: Record<string, unknown> | null,
     organizations: { id: string }[] = [{ id: 'only-school' }],
-  ) => ({
-    profiles: { findUnique: jest.fn().mockResolvedValue(profile) },
-    organizations: { findMany: jest.fn().mockResolvedValue(organizations) },
-    attendance_entries: { groupBy: jest.fn().mockResolvedValue([]) },
-    $queryRaw: jest.fn().mockResolvedValue([]),
-    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-  });
+  ) => {
+    const db = {
+      profiles: { findUnique: jest.fn().mockResolvedValue(profile) },
+      organizations: { findMany: jest.fn().mockResolvedValue(organizations) },
+      attendance_entries: { groupBy: jest.fn().mockResolvedValue([]) },
+      // FR-014: the labelled projection reads policy + counts in one snapshot.
+      attendance_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn(),
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+    };
+    db.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
+      Promise.resolve(work(db)),
+    );
+    return db;
+  };
 
   it('filters the school stats by the caller school, through the register class', async () => {
     const prisma = makePrisma({

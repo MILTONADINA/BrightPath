@@ -5,6 +5,7 @@ import {
   AUTHORITY_FIELD_DENYLIST,
   AUTHORITY_FIELD_DENYLIST_VERSION,
   isAuthorityFieldName,
+  isDeclaredAuthorityInput,
 } from './authority-field-denylist';
 
 /**
@@ -121,8 +122,10 @@ describe('FR-004 DTOs do not declare caller-supplied authority fields', () => {
   });
 
   // A property that carries an input validator is accepted from the caller.
+  // A reviewed, explicitly declared authority input is not debt.
   const current = properties
     .filter((property) => isAuthorityFieldName(property.property))
+    .filter((property) => !isDeclaredAuthorityInput(property.id))
     .map((property) => property.id);
 
   it('FR-004 introduces no new DTO that accepts an authority field as input', () => {

@@ -8,6 +8,11 @@ import {
 import { assertMayOpenAppeal } from './employment-appeal.rules';
 import { CreateEmploymentAppealDto } from './dto/employment-appeal.dto';
 import { appendAppealEvent } from './employment-appeal-history.helper';
+import {
+  EMPLOYMENT_RESTORATION_REMEDY_KINDS,
+  type EmploymentRestorationRemedyKind,
+  type EmploymentRestorationRemedyStatus,
+} from './dto/employment-restoration-remedy.dto';
 
 export type Tx = Prisma.TransactionClient;
 
@@ -144,4 +149,99 @@ export async function openAppealInTransaction(
   });
   await auditAppealEvent(tx, tenantId, actorUserId, appeal, 'opened', {});
   return appeal;
+}
+
+/** A stored remedy row, with the follow-up the caller must not skip (FR-014). */
+export function toRemedyRecord(row: {
+  id: string;
+  restoration_id: string;
+  kind: string;
+  status: string;
+  reason: string | null;
+  reconciled_by: string | null;
+  reconciled_at: Date | null;
+}) {
+  return {
+    id: row.id,
+    restoration_id: row.restoration_id,
+    kind: row.kind as EmploymentRestorationRemedyKind,
+    status: row.status as EmploymentRestorationRemedyStatus,
+    reason: row.reason,
+    reconciled_by: row.reconciled_by,
+    reconciled_at: row.reconciled_at,
+    // An access remedy never recreates a revoked grant (edge case: restoration after
+    // a dismissal); a separate, authorized human grant is required.
+    requires_separate_grant: row.kind === 'access',
+  };
+}
+
+/** The remedies of one restoration; bounded by the four remedy kinds. */
+export async function loadRestorationRemedies(
+  tx: Tx,
+  tenantId: string,
+  restoration: { id: string; organization_id: string },
+) {
+  const rows = await tx.employment_restoration_remedies.findMany({
+    where: {
+      tenant_id: tenantId,
+      organization_id: restoration.organization_id,
+      restoration_id: restoration.id,
+    },
+    orderBy: [{ kind: 'asc' }],
+    take: EMPLOYMENT_RESTORATION_REMEDY_KINDS.length,
+  });
+  return rows.map(toRemedyRecord);
+}
+
+/** A stored restoration returned together with its remedies (replay path). */
+export async function withRestorationRemedies<
+  R extends { id: string; organization_id: string },
+>(tx: Tx, tenantId: string, restoration: R) {
+  return {
+    ...restoration,
+    remedies: await loadRestorationRemedies(tx, tenantId, restoration),
+  };
+}
+
+/**
+ * feature-16 FR-014: record the restoration as a NEW row linked to the upheld appeal,
+ * and one pending remedy row per requested kind. Nothing here edits the original
+ * transition, writes user_roles, or calls payroll: each remedy is a separate work item
+ * reconciled later by its own act. Duplicate kinds are collapsed (the DTO refuses them).
+ */
+export async function createRestorationWithRemedies(
+  tx: Tx,
+  args: {
+    tenantId: string;
+    appeal: { id: string; staff_id: string; organization_id: string };
+    intentId: string;
+    actorUserId: string;
+    remedies: readonly EmploymentRestorationRemedyKind[];
+  },
+) {
+  const kinds = EMPLOYMENT_RESTORATION_REMEDY_KINDS.filter((kind) =>
+    args.remedies.includes(kind),
+  );
+  if (kinds.length === 0) {
+    throw new BadRequestException('Name at least one restoration remedy');
+  }
+  const restoration = await tx.employment_restorations.create({
+    data: {
+      tenant_id: args.tenantId,
+      organization_id: args.appeal.organization_id,
+      staff_id: args.appeal.staff_id,
+      appeal_id: args.appeal.id,
+      intent_id: args.intentId,
+      restored_by: args.actorUserId,
+    },
+  });
+  await tx.employment_restoration_remedies.createMany({
+    data: kinds.map((kind) => ({
+      tenant_id: args.tenantId,
+      organization_id: args.appeal.organization_id,
+      restoration_id: restoration.id,
+      kind,
+    })),
+  });
+  return withRestorationRemedies(tx, args.tenantId, restoration);
 }

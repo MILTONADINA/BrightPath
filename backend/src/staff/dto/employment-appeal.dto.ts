@@ -1,7 +1,18 @@
-import { IsIn, IsUUID } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsIn,
+  IsUUID,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { EMPLOYMENT_APPEAL_OUTCOMES } from '../employment-appeal.rules';
 import type { EmploymentAppealOutcome } from '../employment-appeal.rules';
+import {
+  EMPLOYMENT_RESTORATION_REMEDY_KINDS,
+  type EmploymentRestorationRemedyKind,
+} from './employment-restoration-remedy.dto';
 
 /** Open an appeal against one attributable exit transition (feature-16 US-16.4). */
 export class CreateEmploymentAppealDto {
@@ -33,7 +44,11 @@ export class ResolveEmploymentAppealDto {
   outcome!: EmploymentAppealOutcome;
 }
 
-/** Record the restoration remedy for an upheld appeal (feature-16 FR-014). */
+/**
+ * Record the restoration for an upheld appeal (feature-16 FR-014): RestorationDto
+ * {remedies[]}. Each named remedy becomes its own pending work item, reconciled
+ * separately; none of them recreates a revoked grant or moves pay.
+ */
 export class CreateEmploymentRestorationDto {
   @ApiProperty({
     description:
@@ -41,4 +56,19 @@ export class CreateEmploymentRestorationDto {
   })
   @IsUUID()
   intent_id!: string;
+
+  @ApiProperty({
+    description:
+      'Remedies to reconcile separately; each kind at most once. An access remedy never recreates a revoked grant; a payroll remedy records intent only',
+    enum: EMPLOYMENT_RESTORATION_REMEDY_KINDS,
+    isArray: true,
+    minItems: 1,
+    maxItems: EMPLOYMENT_RESTORATION_REMEDY_KINDS.length,
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(EMPLOYMENT_RESTORATION_REMEDY_KINDS.length)
+  @ArrayUnique()
+  @IsIn(EMPLOYMENT_RESTORATION_REMEDY_KINDS, { each: true })
+  remedies!: EmploymentRestorationRemedyKind[];
 }

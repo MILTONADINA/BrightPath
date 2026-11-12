@@ -57,3 +57,53 @@ export class RecordEvidenceItemDto {
   @Length(1, 200)
   provenance_ref!: string;
 }
+
+/**
+ * Mark an investigation complete (feature-16 US-16.2). The body has no outcome, finding,
+ * score or category field: completing an investigation can never create a finding
+ * (FR-009). Whitelisted validation rejects any such field.
+ */
+export class CompleteEmploymentInvestigationDto {
+  @ApiProperty({
+    description:
+      'Client-generated intent id; a replay returns the same completion',
+  })
+  @IsUUID()
+  intent_id!: string;
+}
+
+/** The stored completion of one investigation. Carries counts only, no evidence text. */
+export class EmploymentInvestigationCompletionRecordDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  investigation_id!: string;
+
+  @ApiProperty({ enum: ['completed'] })
+  status!: 'completed';
+
+  @ApiProperty({ format: 'uuid' })
+  investigator_staff_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  completed_by!: string;
+
+  @ApiProperty({ minimum: 0 })
+  evidence_item_count!: number;
+
+  @ApiProperty({
+    minimum: 0,
+    description: "Employee's permitted responses attributable to this investigation",
+  })
+  employee_response_count!: number;
+
+  @ApiProperty({
+    minimum: 0,
+    description: 'Accommodation records attributable to this investigation',
+  })
+  accommodation_count!: number;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  completed_at!: Date;
+}

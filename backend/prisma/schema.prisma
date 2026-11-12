@@ -8415,6 +8415,7 @@ model employment_restorations {
 
   @@unique([tenant_id, intent_id])
   @@unique([appeal_id])
+  @@unique([id, tenant_id, organization_id], map: "employment_restorations_id_scope_key")
   @@schema("public")
 }
 
@@ -8509,6 +8510,7 @@ model employment_investigations {
   @@unique([tenant_id, intent_id])
   @@unique([tenant_id, complaint_id])
   @@unique([id, tenant_id])
+  @@unique([id, tenant_id, organization_id], map: "employment_investigations_id_scope_key")
   @@schema("public")
 }
 
@@ -8555,6 +8557,47 @@ model employment_case_roles {
   @@unique([tenant_id, intent_id], map: "employment_case_roles_intent_key")
   @@unique([id, tenant_id, organization_id], map: "employment_case_roles_scope_key")
   @@index([tenant_id, organization_id, complaint_id, created_at(sort: Desc)], map: "idx_employment_case_roles_case")
+  @@schema("public")
+}
+
+/// One completed state per investigation (feature-16 US-16.2); append-only, no finding.
+model employment_investigation_completions {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  organization_id         String   @db.Uuid
+  investigation_id        String   @db.Uuid
+  intent_id               String   @db.Uuid
+  status                  String   @default("completed")
+  investigator_staff_id   String   @db.Uuid
+  completed_by            String   @db.Uuid
+  evidence_item_count     Int
+  employee_response_count Int
+  accommodation_count     Int
+  completed_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "employment_investigation_completions_intent_key")
+  @@unique([tenant_id, investigation_id], map: "employment_investigation_completions_investigation_key")
+  @@index([tenant_id, organization_id, completed_at(sort: Desc)], map: "idx_employment_investigation_completions_scope")
+  @@schema("public")
+}
+
+/// One reconcilable remedy per kind per restoration (feature-16 FR-014).
+model employment_restoration_remedies {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  restoration_id      String    @db.Uuid
+  kind                String
+  status              String    @default("pending")
+  reason              String?
+  reconcile_intent_id String?   @db.Uuid
+  reconciled_by       String?   @db.Uuid
+  reconciled_at       DateTime? @db.Timestamptz(6)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, restoration_id, kind], map: "employment_restoration_remedies_kind_key")
+  @@unique([tenant_id, reconcile_intent_id], map: "employment_restoration_remedies_intent_key")
+  @@index([tenant_id, organization_id, status], map: "idx_employment_restoration_remedies_scope")
   @@schema("public")
 }
 

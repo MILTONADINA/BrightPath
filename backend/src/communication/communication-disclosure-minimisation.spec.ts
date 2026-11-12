@@ -11,6 +11,7 @@ import { SmsService } from './sms/sms.service';
 import { SmsSenderService } from './sms/sms-sender.service';
 import { SmsRecipientsService } from './sms/sms-recipients.service';
 import { createSmsDispatchContext } from './sms/sms-dispatch-governance.helper';
+import { ErrorCode } from '../common/errors/error-codes';
 import { findSensitivePreviewCategories } from './communication-preview-minimisation.helper';
 
 /**
@@ -103,9 +104,12 @@ describe('FR-017 BP-COMMS-SMS-DISCLOSURE-AC-001 SMS preview minimisation', () =>
     };
   }
 
-  const routeContext = createSmsDispatchContext({
-    actorId: 'user-1',
-    actorKind: 'route',
+  // features/feature-09 FR-023: a route-originated direct send is refused outright,
+  // so the minimisation boundary is exercised on the remaining direct producer, a
+  // durable system notification (the OTP ceremony is the documented exemption).
+  const systemContext = createSmsDispatchContext({
+    actorId: 'system:notification',
+    actorKind: 'system_notification',
     audience: 'send',
   });
 
@@ -125,7 +129,7 @@ describe('FR-017 BP-COMMS-SMS-DISCLOSURE-AC-001 SMS preview minimisation', () =>
           message,
           undefined,
           't-1',
-          routeContext,
+          systemContext,
         )
         .catch((e: unknown) => e);
       expect(thrown).toBeInstanceOf(BadRequestException);
@@ -141,17 +145,12 @@ describe('FR-017 BP-COMMS-SMS-DISCLOSURE-AC-001 SMS preview minimisation', () =>
   );
 
   it('refuses a sensitive broadcast before recipients are resolved', async () => {
+    // FR-023: the legacy bulk path is refused outright (bulk SMS is accepted only
+    // through the outbox), so no sensitive broadcast body reaches recipient lookup.
     const { sms, sendSms, recipientsMock } = await smsModule();
-    await expect(
-      sms.sendBulkSms(
-        'all_parents',
-        'Fees overdue for Form 2',
-        't-1',
-        undefined,
-        'routine',
-        routeContext,
-      ),
-    ).rejects.toThrow(BadRequestException);
+    await expect(sms.sendBulkSms()).rejects.toMatchObject({
+      code: ErrorCode.SMS_BULK_OUTBOX_REQUIRED,
+    });
     expect(recipientsMock.getAllParentPhones).not.toHaveBeenCalled();
     expect(sendSms).not.toHaveBeenCalled();
   });
@@ -183,7 +182,7 @@ describe('FR-017 BP-COMMS-SMS-DISCLOSURE-AC-001 SMS preview minimisation', () =>
         'Please call the school office today',
         undefined,
         't-1',
-        routeContext,
+        systemContext,
       ),
     ).resolves.toEqual([{ success: true }]);
     expect(sendSms).toHaveBeenCalledTimes(1);
@@ -196,14 +195,14 @@ describe('FR-017 BP-COMMS-SMS-DISCLOSURE-AC-001 SMS preview minimisation', () =>
       '<b>Reminder</b>: <a href="https://evil.example">open the notice</a>',
       undefined,
       't-1',
-      routeContext,
+      systemContext,
     );
     expect(sendSms).toHaveBeenCalledWith(
       [{ phone: '+254****0000' }],
       'Reminder: open the notice',
       undefined,
       't-1',
-      routeContext,
+      systemContext,
     );
   });
 });

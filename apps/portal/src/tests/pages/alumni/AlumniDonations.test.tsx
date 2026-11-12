@@ -4,6 +4,11 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 let donationStatsError: Error | null = null;
+let donationsData: unknown[] = [];
+let donationStatsData: unknown = [];
+let online = true;
+
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -15,8 +20,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
-  useAlumniDonations: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAlumniDonationStats: () => ({ data: [], isLoading: false, error: donationStatsError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAlumniDonations: () => ({ data: donationsData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useAlumniDonationStats: () => ({ data: donationStatsData, isLoading: false, error: donationStatsError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/hooks/useAlumni', () => ({
@@ -82,5 +87,64 @@ describe('AlumniDonations', () => {
     const { container } = wrap(<AlumniDonations />);
     expect(container.textContent).toContain('Active Alumni');
     expect(container.textContent).toContain('7');
+  });
+
+  it('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey BP-BLUEPRINT-0732-AC-001 a populated donations screen and a donation prototype show no completion or availability claim without consent privacy money and release evidence', () => {
+    donationsData = [
+      { id: 'd1', donor_name: 'Sample Donor', amount: '1500.00', currency: 'UGX', donation_type: 'monetary', donation_date: '2026-03-01', thank_you_sent: true },
+      { id: 'd2', donor_name: 'Second Donor', amount: '20.00', currency: null, donation_type: 'monetary', donation_date: '2026-03-02', thank_you_sent: false },
+    ];
+    donationStatsData = {
+      totalDonations: 2, totalAmount: null, currency: null, mixedCurrency: true, unknownCurrency: true,
+      amountsByCurrency: [{ currency: 'UGX', amount: '1500.00' }, { currency: null, amount: '20.00' }],
+    };
+    try {
+      const { getByTestId, container } = wrap(<AlumniDonations />);
+      const notice = getByTestId('donations-prototype-notice');
+      const noticeText = notice.textContent ?? '';
+      // The prototype label names every missing evidence class.
+      expect(noticeText).toMatch(/prototype/i);
+      for (const evidence of ['consent', 'privacy', 'money', 'release evidence']) {
+        expect(noticeText.toLowerCase()).toContain(evidence);
+      }
+      // Outside the notice, a populated screen makes no completion/availability claim.
+      const rest = (container.textContent ?? '').replace(noticeText, '');
+      expect(rest).not.toMatch(/\b(complete|completed|available|ready|live|launched)\b/i);
+      expect(rest).not.toMatch(/track and manage/i);
+      // No hardcoded currency: a gift without a recorded currency is never KES or $.
+      expect(rest).toContain('UGX 1500.00');
+      expect(rest).toContain('20.00 (currency not recorded)');
+      expect(rest).not.toMatch(/KES|KSh|\$/);
+      // Mixed denominations are never averaged.
+      expect(rest).toContain('—');
+    } finally {
+      donationsData = [];
+      donationStatsData = [];
+    }
+  });
+
+  it('FR-013 offline is explicit: nothing saved locally, no cached donation shown', () => {
+    online = false;
+    donationsData = [{ id: 'd1', donor_name: 'Cached Donor', amount: '5.00', currency: 'GHS', donation_type: 'monetary', donation_date: '2026-03-01', thank_you_sent: false }];
+    try {
+      const { getByTestId, container } = wrap(<AlumniDonations />);
+      expect(getByTestId('donations-offline').textContent).toMatch(/nothing is saved on this device/i);
+      expect(getByTestId('donations-offline').textContent).toMatch(/no donation is cached or queued/i);
+      expect(container.textContent).not.toContain('Cached Donor');
+    } finally {
+      online = true;
+      donationsData = [];
+    }
+  });
+
+  it('denied is distinct from an outage', () => {
+    donationStatsError = Object.assign(new Error('forbidden'), { response: { status: 403 } });
+    try {
+      const { getByTestId, queryByTestId } = wrap(<AlumniDonations />);
+      expect(getByTestId('donations-denied')).toBeTruthy();
+      expect(queryByTestId('errorstate')).toBeNull();
+    } finally {
+      donationStatsError = null;
+    }
   });
 });

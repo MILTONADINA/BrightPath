@@ -1,6 +1,13 @@
 /**
- * Alumni Donations
- * Track and manage alumni donations
+ * Alumni Donations — PROTOTYPE records view.
+ *
+ * FR-012 / US-49.6 (BP-BLUEPRINT-0732): populated screens and a donation
+ * prototype never make a capability complete or available. Donations have no
+ * consent, privacy, money or release evidence, so this screen makes no
+ * completion or availability claim and says so. No hardcoded currency: a gift
+ * without a recorded currency is shown as such (donation-money.ts).
+ * FR-013: online only. Offline shows an explicit state; nothing is saved on
+ * the device and no donation effect is cached or queued.
  */
 
 import { useState } from "react";
@@ -21,8 +28,33 @@ import { useAlumniStats } from "@/hooks/useAlumni";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
-import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
+import { normalizeCurrencyCode } from "@/lib/fee-currency";
 import { divideExactMoneyByInteger } from "@/lib/exact-money";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { formatAlumniDonationMoney, formatAlumniDonationTotal } from "./international/donation-money";
+
+const PAGE_TITLE = "Alumni Donations";
+const PAGE_DESCRIPTION = "Prototype records view. Not a released capability.";
+
+function isForbidden(error: unknown): boolean {
+  const status = (error as { response?: { status?: number } } | null)?.response?.status;
+  return status === 401 || status === 403;
+}
+
+/** FR-012: the capability is a prototype without its evidence. */
+function PrototypeNotice() {
+  return (
+    <Alert severity="warning" data-testid="donations-prototype-notice">
+      <AlertTitle>Prototype: not a working donation capability</AlertTitle>
+      This screen only lists donation records already entered by staff. Alumni giving has no
+      consent, privacy, money or release evidence yet, so it is not offered to alumni and these
+      records do not show that the feature is finished. No payment, M-Pesa, SMS or WhatsApp
+      provider is connected.
+    </Alert>
+  );
+}
 
 // `amount` is @db.Decimal(12,2) — an exact decimal STRING on the wire.
 interface Donation { id: string; donor_name: string; amount: string; currency: string | null; donation_type: string; donation_date: string; thank_you_sent: boolean; }
@@ -52,6 +84,7 @@ interface DonationStats {
 }
 
 export default function AlumniDonations() {
+  const isOnline = useOnlineStatus();
   const [year, setYear] = useState<number | undefined>(new Date().getFullYear());
 
   const { data: donations, isLoading, error: donationsError, refetch: refetchDonations } = useAlumniDonations({});
@@ -59,13 +92,39 @@ export default function AlumniDonations() {
   // GET /alumni/stats/overview returns activeAlumni; /alumni/statistics does not.
   const { data: alumniStats, error: alumniStatsError, refetch: refetchAlumniStats } = useAlumniStats();
 
+  // FR-013: explicit offline state; nothing held on the device is shown as current.
+  if (!isOnline) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
+        <PrototypeNotice />
+        <Alert severity="info" role="status" data-testid="donations-offline">
+          <AlertTitle>Offline</AlertTitle>
+          You are offline. Nothing is saved on this device and no donation is cached or queued.
+          Reconnect to load the records.
+        </Alert>
+      </Box>
+    );
+  }
+
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
+    return <Box role="status" aria-label="Loading donation records" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
   const error = donationsError || donationStatsError || alumniStatsError;
   // INV-TRUTH-001: failed donation/alumni reads cannot become zero gifts or donors.
+  if (error && isForbidden(error)) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
+        <Alert severity="error" role="alert" data-testid="donations-denied">
+          <AlertTitle>Access denied</AlertTitle>
+          You do not have permission to view donation records for this school.
+        </Alert>
+      </Box>
+    );
+  }
   if (error) {
     return (
       <ErrorState
@@ -82,21 +141,14 @@ export default function AlumniDonations() {
 
   // A `null` total is the server saying "there is no single number that means
   // anything here" — never 0, and never a dollar sign over a shilling ledger.
-  const donationTotal = (): string => {
-    const buckets = typedStats.amountsByCurrency ?? [];
-    if (typedStats.totalAmount === null || typedStats.totalAmount === undefined) {
-      return buckets.length > 0
-        ? buckets
-            .map((b) => formatStoredFeeMoney(b.amount, b.currency))
-            .join(" + ")
-        : "Amount unavailable";
-    }
-    return formatStoredFeeMoney(typedStats.totalAmount, typedStats.currency);
-  };
+  const donationTotal = (): string =>
+    formatAlumniDonationTotal(typedStats.totalAmount, typedStats.currency, typedStats.amountsByCurrency);
 
   const averageDonation = (): string => {
     // Dividing a coerced 0 by the count produced a confident "$0" average for a
-    // tenant whose gifts simply span two currencies.
+    // tenant whose gifts simply span two currencies. No known single currency,
+    // no average: a denomination is never assumed.
+    if (!normalizeCurrencyCode(typedStats.currency)) return "—";
     const average = divideExactMoneyByInteger(
       typedStats.totalAmount,
       typedStats.totalDonations,
@@ -104,7 +156,7 @@ export default function AlumniDonations() {
     if (average === null) {
       return "—";
     }
-    return formatStoredFeeMoney(average, typedStats.currency);
+    return formatAlumniDonationMoney(average, typedStats.currency);
   };
 
   const currentYear = new Date().getFullYear();
@@ -112,7 +164,8 @@ export default function AlumniDonations() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Alumni Donations" description="Track and manage alumni donations" />
+      <PageHeader title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
+      <PrototypeNotice />
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
@@ -154,24 +207,24 @@ export default function AlumniDonations() {
       </Box>
 
       <Card>
-        <CardHeader><CardTitle>Recent Donations</CardTitle><CardDescription>{typedDonations.length} donations</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Donation records</CardTitle><CardDescription>{typedDonations.length} records entered by staff</CardDescription></CardHeader>
         <CardContent>
           {typedDonations.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Donor</TableHead><TableHead>Amount</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Thank You</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Donor</TableHead><TableHead>Amount</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Thank-you recorded</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedDonations.map((don) => (
                   <TableRow key={don.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{don.donor_name}</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{formatStoredFeeMoney(don.amount, don.currency)}</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{formatAlumniDonationMoney(don.amount, don.currency)}</TableCell>
                     <TableCell><Badge variant="outline">{don.donation_type}</Badge></TableCell>
                     <TableCell>{formatDbDate(don.donation_date, "MMM d, yyyy")}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={don.thank_you_sent ? "default" : "secondary"}>{don.thank_you_sent ? "Sent" : "Pending"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={don.thank_you_sent ? "default" : "secondary"}>{don.thank_you_sent ? "Recorded" : "Not recorded"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><VolunteerActivismIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No donations found</p></Box>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><VolunteerActivismIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No donation records for this school.</p></Box>)}
         </CardContent>
       </Card>
     </Box>

@@ -26,18 +26,12 @@
     "apps/portal/src/pages/teacher/MaterialUploadDialog.tsx"
   ],
   "providerClientPaths": [
-    "apps/portal/src/components/auth/SocialLoginButtons.tsx",
-    "apps/portal/src/contexts/AuthContext.tsx",
-    "apps/portal/src/contexts/auth-helpers.ts",
     "apps/portal/src/contexts/auth-types.ts",
     "apps/portal/src/contexts/useProfileManager.ts",
-    "apps/portal/src/contexts/useSessionManager.ts",
     "apps/portal/src/integrations/supabase/client.ts",
     "apps/portal/src/lib/api/vendor.ts",
-    "apps/portal/src/lib/auth/authService.ts",
     "apps/portal/src/lib/auth/supabase-client.ts",
     "apps/portal/src/lib/services/storageService.ts",
-    "apps/portal/src/lib/tenancy/dbFactory.ts",
     "apps/portal/src/types/database.types.ts"
   ],
   "nativeProviderPaths": [],

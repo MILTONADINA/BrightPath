@@ -161,6 +161,20 @@ describe('FR-009 browsers use same-origin /api; no provider business APIs', () =
       ),
     ).toEqual([]);
   });
+
+  it('flags value imports, re-exports and dynamic imports of supabase-js but not a type-only import', () => {
+    const flagged = (src: string) =>
+      scanPortalSourceForProviderClients('t.ts', src).map((f) => f.subject);
+    expect(flagged(`import type { Session, User } from '@supabase/supabase-js';`)).toEqual([]);
+    expect(flagged(`import type {\n  User,\n} from "@supabase/supabase-js";`)).toEqual([]);
+    for (const src of [
+      `import { SupabaseClient } from '@supabase/supabase-js';`,
+      `import {\n  type User,\n  SupabaseClient,\n} from '@supabase/supabase-js';`,
+      `export { createClient } from '@supabase/supabase-js';`,
+      `const m = await import('@supabase/supabase-js');`,
+    ])
+      expect(flagged(src)).toContain('t.ts:supabase-js-import');
+  });
 });
 
 describe('FR-010 mixed credentials and BFF_SESSION-only Bearer are rejected before effect', () => {

@@ -190,6 +190,7 @@ const UNIVERSITY_CONTROLLERS = [
 
 @Module({
   imports: [PrismaModule],
+  controllers: [...UNIVERSITY_CONTROLLERS],
   providers: [
     UniversityService,
     UniversityChairSectionsService,

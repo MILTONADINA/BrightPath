@@ -107,6 +107,7 @@ const TVET_CONTROLLERS = [
 
 @Module({
   imports: [PrismaModule],
+  controllers: [...TVET_CONTROLLERS],
   providers: [
     TvetService,
     TvetLogbookService,

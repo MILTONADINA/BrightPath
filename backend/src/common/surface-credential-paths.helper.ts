@@ -210,7 +210,12 @@ export function classifyClientRequest(target: ClientRequestTarget): {
 }
 
 const PROVIDER_CLIENT_PATTERNS: readonly { re: RegExp; label: string }[] = [
-  { re: /from\s+['"]@supabase\/supabase-js['"]/, label: 'supabase-js-import' },
+  // A value import or re-export (or a dynamic import) can construct a client;
+  // a type-only `import type` is erased at compile time and cannot (FR-009).
+  {
+    re: /^(?!\s*(?:import|export)\s+type\s)\s*(?:import|export)\b[^;]*?from\s+['"]@supabase\/supabase-js['"]|\bimport\s*\(\s*['"]@supabase\/supabase-js['"]\s*\)/m,
+    label: 'supabase-js-import',
+  },
   { re: /\bcreateClient\s*(?:<[^>]*>)?\s*\(/, label: 'create-client' },
   { re: /\bsupabase\s*\.\s*from\s*\(/, label: 'database' },
   { re: /\bsupabase\s*\.\s*rpc\s*\(/, label: 'rpc' },

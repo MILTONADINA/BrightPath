@@ -79,6 +79,17 @@ import 'package:brightpath_api/src/model/assessment_weight_dto.dart';
 import 'package:brightpath_api/src/model/assessments_list_controller_get_grades200_response.dart';
 import 'package:brightpath_api/src/model/assessments_list_controller_workflow200_response.dart';
 import 'package:brightpath_api/src/model/assessments_read_controller_get_statistics200_response.dart';
+import 'package:brightpath_api/src/model/asset_approval_declaration_dto.dart';
+import 'package:brightpath_api/src/model/asset_categories_controller_get_category_policy_status200_response.dart';
+import 'package:brightpath_api/src/model/asset_category_policy_status_dto.dart';
+import 'package:brightpath_api/src/model/asset_policy_version_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_balance_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_correction_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_count_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_item_class_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_ledger_controller_get_balance200_response.dart';
+import 'package:brightpath_api/src/model/asset_stock_movement_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_reservation_dto.dart';
 import 'package:brightpath_api/src/model/asset_transfer_item_dto.dart';
 import 'package:brightpath_api/src/model/assign_asset_dto.dart';
 import 'package:brightpath_api/src/model/assign_competency_instructor_dto.dart';
@@ -1349,6 +1360,17 @@ part 'serializers.g.dart';
   AssessmentsListControllerGetGrades200Response,
   AssessmentsListControllerWorkflow200Response,
   AssessmentsReadControllerGetStatistics200Response,
+  AssetApprovalDeclarationDto,
+  AssetCategoriesControllerGetCategoryPolicyStatus200Response,
+  AssetCategoryPolicyStatusDto,
+  AssetPolicyVersionDto,
+  AssetStockBalanceDto,
+  AssetStockCorrectionDto,
+  AssetStockCountDto,
+  AssetStockItemClassDto,
+  AssetStockLedgerControllerGetBalance200Response,
+  AssetStockMovementDto,
+  AssetStockReservationDto,
   AssetTransferItemDto,
   AssignAssetDto,
   AssignCompetencyInstructorDto,

@@ -17,6 +17,7 @@ part 'create_maintenance_request_dto.g.dart';
 /// * [category]
 /// * [priority]
 /// * [location]
+/// * [organizationId] - School (organization) the work order belongs to. Required unless the caller or tenant has exactly one school.
 @BuiltValue()
 abstract class CreateMaintenanceRequestDto
     implements
@@ -36,6 +37,10 @@ abstract class CreateMaintenanceRequestDto
 
   @BuiltValueField(wireName: r'location')
   String? get location;
+
+  /// School (organization) the work order belongs to. Required unless the caller or tenant has exactly one school.
+  @BuiltValueField(wireName: r'organization_id')
+  String? get organizationId;
 
   CreateMaintenanceRequestDto._();
 
@@ -93,6 +98,13 @@ class _$CreateMaintenanceRequestDtoSerializer
       yield r'location';
       yield serializers.serialize(
         object.location,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
         specifiedType: const FullType(String),
       );
     }
@@ -159,6 +171,13 @@ class _$CreateMaintenanceRequestDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.location = valueDes;
+          break;
+        case r'organization_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.organizationId = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -11,6 +11,7 @@ part 'create_inventory_item_dto.g.dart';
 /// CreateInventoryItemDto
 ///
 /// Properties:
+/// * [organizationId] - School (organization) the item belongs to. Required unless the caller or tenant has exactly one school.
 /// * [itemName] - Item name
 /// * [itemCode] - Item code
 /// * [category] - Category
@@ -23,6 +24,10 @@ part 'create_inventory_item_dto.g.dart';
 @BuiltValue()
 abstract class CreateInventoryItemDto
     implements Built<CreateInventoryItemDto, CreateInventoryItemDtoBuilder> {
+  /// School (organization) the item belongs to. Required unless the caller or tenant has exactly one school.
+  @BuiltValueField(wireName: r'organization_id')
+  String? get organizationId;
+
   /// Item name
   @BuiltValueField(wireName: r'item_name')
   String get itemName;
@@ -89,6 +94,13 @@ class _$CreateInventoryItemDtoSerializer
     CreateInventoryItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'item_name';
     yield serializers.serialize(
       object.itemName,
@@ -177,6 +189,13 @@ class _$CreateInventoryItemDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'organization_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.organizationId = valueDes;
+          break;
         case r'item_name':
           final valueDes = serializers.deserialize(
             value,

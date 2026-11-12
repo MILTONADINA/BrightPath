@@ -175,8 +175,11 @@ describe('provisionImportedStaffProfile', () => {
         staff_id: 'staff-1',
         tenant_id: 't1',
         email: 'amina@school.ke',
+        requested_role: 'teacher',
+        access_granted: false,
       }),
     );
-    expect(prisma.user_roles.create).toHaveBeenCalled();
+    // FR-013: hiring writes no authority row.
+    expect(prisma.user_roles.create).not.toHaveBeenCalled();
   });
 });

@@ -16,7 +16,6 @@ function makeTx() {
     profiles: { upsert: jest.fn().mockResolvedValue({}) },
     public_users: { upsert: jest.fn().mockResolvedValue({}) },
     staff: { create: staffCreate },
-    user_roles: { create: jest.fn().mockResolvedValue({}) },
   };
   return { tx, staffCreate };
 }

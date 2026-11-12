@@ -172,7 +172,6 @@ describe('tenant seat quota enforcement', () => {
       },
       profiles: { upsert: profileUpsert },
       public_users: { upsert: jest.fn() },
-      user_roles: { create: jest.fn() },
     };
 
     await expect(

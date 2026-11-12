@@ -16,9 +16,11 @@ interface CreateStaffDatabaseRowsParams {
 }
 
 /**
- * Persist every authoritative staff-provisioning row in one transaction.
- * Supabase metadata is only invitation UX; user_roles is the authorization
- * source of truth and must commit or roll back with the profile/staff rows.
+ * Persist the employment record (profile, public user, staff) in one
+ * transaction. FR-013 (BP-GRANT-ISSUE-001): hiring MUST NOT create roles,
+ * grants or sessions. The requested role is only a label kept on the hiring
+ * audit; authority comes solely from the separate effective-dated grant-issue
+ * path (principal-capabilities), deny-by-default until a grant is issued.
  */
 export async function createStaffDatabaseRows({
   tx,
@@ -104,15 +106,6 @@ export async function createStaffDatabaseRows({
     },
   });
 
-  await tx.user_roles.create({
-    data: {
-      user_id: userId,
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      role: createStaffDto.role,
-    },
-  });
-
   auditService.log({
     tenantId,
     userId: creatorId,
@@ -123,7 +116,9 @@ export async function createStaffDatabaseRows({
       email: createStaffDto.email,
       staffNumber,
       designation: createStaffDto.designation,
-      role: createStaffDto.role,
+      // Display label only: no user_roles or access_grants row is written.
+      requestedRole: createStaffDto.role,
+      accessGranted: false,
     },
   });
 

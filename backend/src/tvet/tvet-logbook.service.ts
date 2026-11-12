@@ -18,12 +18,14 @@ import {
 } from './tvet-logbook-read.helper';
 import { optionalLogbookOrganizationWhere } from './tvet-organization-scope.helper';
 import { normalizeLogbookOwner } from './tvet-logbook-owner-context.helper';
+import {
+  assertLogbookActivityOpen,
+  LOG_ENTRY_ACTIVITY,
+} from './tvet-logbook-activity-guard.helper';
 
 /**
- * Named-field shapes that map 1:1 to the writable `attachment_logbooks`
- * columns. Building the Prisma data object from these explicitly (instead of a
- * blind `...dto as UncheckedCreateInput` cast) makes future DTO/column drift a
- * compile error, not a runtime 500 / NOT-NULL violation.
+ * Named-field shapes mapping 1:1 to writable `attachment_logbooks` columns (no
+ * blind cast), so DTO/column drift is a compile error, not a runtime 500.
  */
 export interface AddLogbookEntryInput {
   attachment_id: string;
@@ -72,14 +74,15 @@ export class TvetLogbookService {
     );
     // R62: a student caller may only write to their OWN attachment's logbook.
     await assertAttachmentOwnedBySelf(this.prisma, owner, input.attachment_id);
-    // Attestation escalation: the supervisor_comments / supervisor_signature_url
-    // fields are the SUPERVISOR's sign-off. A trainee (student-only caller)
-    // writes only their own logbook content — strip the attestation so a student
-    // cannot self-forge a supervisor signature. Only a supervisor/instructor
-    // (staff) role may set them. Mirrors assertAttachmentOwnedBySelf's tier gate.
+    // FR-017: no new entry on a suspended/terminated placement.
+    await assertLogbookActivityOpen(this.prisma, {
+      tenantId: input.tenant_id,
+      placementId: input.attachment_id,
+      operation: LOG_ENTRY_ACTIVITY.create,
+    });
+    // Attestation escalation: supervisor_comments / supervisor_signature_url are
+    // the SUPERVISOR's sign-off; a student-only caller cannot self-forge them.
     const studentCaller = isStudentOnlyCaller(owner.userRoles);
-    // Build the prisma data object from named fields (no blind cast) so a
-    // DTO/column mismatch fails the build, not at runtime.
     return this.prisma.attachment_logbooks.create({
       data: {
         tenant_id: input.tenant_id,
@@ -104,16 +107,10 @@ export class TvetLogbookService {
   ) {
     const context = normalizeLogbookOwner(owner);
     const tenantId = context.tenantId;
-    // Fail-closed tenant scope (R4-04): always filter by tenant_id so a caller
-    // in tenant A cannot read tenant B's logbook by passing a foreign
-    // attachmentId. An empty tenant context matches no rows (no leak) rather
-    // than returning every tenant's entries.
-    //
-    // INV-TRUTH-004: the caller sums and counts this array as the WHOLE
-    // logbook, so it must BE the whole logbook. `take` is the ceiling + 1 —
-    // the extra row is the only evidence the set is larger, and
-    // assertCompleteLogbook turns that into a 413 instead of a silently short
-    // list (see tvet-logbook-read.helper.ts).
+    // Fail-closed tenant scope (R4-04): an empty tenant matches no rows.
+    // INV-TRUTH-004: callers treat this as the WHOLE logbook; `take` is the
+    // ceiling + 1 and assertCompleteLogbook turns the extra row into a 413
+    // instead of a silently short list (see tvet-logbook-read.helper.ts).
     const entries = await this.prisma.attachment_logbooks.findMany({
       where: {
         attachment_id: attachmentId,
@@ -143,12 +140,15 @@ export class TvetLogbookService {
     if (!existing) throw new NotFoundException('Logbook entry not found');
     // R62: a student caller may only edit their OWN attachment's logbook.
     await assertLogbookEntryOwnedBySelf(this.prisma, owner, id);
-    // Attestation escalation: drop the supervisor sign-off fields
-    // (supervisor_comments / supervisor_signature_url) for a student-only
-    // caller — a trainee edits only their own content and may not forge or
-    // overwrite the supervisor's attestation. Only staff may patch them.
+    // FR-017: no entry edit on a suspended/terminated placement.
+    await assertLogbookActivityOpen(this.prisma, {
+      tenantId,
+      placementId: existing.attachment_id,
+      operation: LOG_ENTRY_ACTIVITY.update,
+    });
+    // Attestation escalation: a student-only caller may not forge or overwrite
+    // the supervisor sign-off fields; map only supplied named columns.
     const studentCaller = isStudentOnlyCaller(owner.userRoles);
-    // Map only the fields the caller supplied, from named columns (no cast).
     return this.prisma.attachment_logbooks.update({
       where: { id },
       data: {

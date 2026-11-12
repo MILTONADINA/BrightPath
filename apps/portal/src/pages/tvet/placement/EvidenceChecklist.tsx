@@ -1,13 +1,16 @@
 /**
- * US-92.1 Evidence checklist: a real table (caption + column/row headers) of
- * every site and plan evidence class with owner, validity, status and the
- * action that clears it.
+ * US-92.1 / FR-002 Evidence checklist: a real table (caption + column/row
+ * headers) of every site and plan evidence class with owner, validity,
+ * status and the action that clears it.
  *
- * The backend has no evidence read (OQ-92-PD-1), so statuses come from the
- * most recent typed PLACEMENT.EVIDENCE.MISSING refusal. A refusal lists every
- * gap of a required placement, so a class absent from that list is Current.
- * Before any check every row says "Not checked" rather than guessing.
+ * Statuses come from GET /tvet/attachments/:id/evidence-gaps, which runs the
+ * same evaluator approval and start use. Expiring is never shown: no
+ * requirement defines a notice window. When the read is refused (deny by
+ * default) the typed refusal is shown, and any gaps from the latest
+ * approve/start refusal are still listed because that refusal is itself an
+ * authoritative server answer.
  */
+import { useQuery } from '@tanstack/react-query';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -19,10 +22,13 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import {
+  fetchEvidenceGaps,
   PLACEMENT_EVIDENCE_CLASSES,
   PLACEMENT_SUBJECT_KINDS,
   type PlacementEvidenceGap,
+  type PlacementEvidenceGapsRead,
 } from '@/lib/api/tvet/placement-detail';
+import { placementDetailKeys } from '@/hooks/useTvet/placementDetail';
 import {
   EVIDENCE_CLASS_LABEL,
   SUBJECT_LABEL,
@@ -32,6 +38,8 @@ import {
   gapStatus,
   type ChecklistStatus,
 } from './placementCopy';
+import { classifyPlacementError } from './placementErrors';
+import { LoadErrorView, PanelSkeleton } from './PlacementStateViews';
 
 const STATUS_COLOR: Record<ChecklistStatus, 'success' | 'warning' | 'error' | 'default'> = {
   Current: 'success',
@@ -45,8 +53,12 @@ const STATUS_COLOR: Record<ChecklistStatus, 'success' | 'warning' | 'error' | 'd
 export const RECORD_EVIDENCE_DISABLED_REASON =
   'Adding evidence from the portal is not available yet: there is no approved way to upload the evidence document.';
 
+export const evidenceGapsKey = (id: string) => [...placementDetailKeys.all(id), 'evidence-gaps'] as const;
+
 export interface EvidenceChecklistProps {
-  /** Gaps from the latest refusal; null when no check has run in this session. */
+  /** When given, statuses are read from the server evidence-gap read. */
+  placementId?: string;
+  /** Gaps from the latest approve/start refusal; null when none happened. */
   gaps: PlacementEvidenceGap[] | null;
   /** True once the placement passed the evidence gate at approval. */
   passedAtApproval: boolean;
@@ -62,6 +74,31 @@ interface Row {
   status: ChecklistStatus;
   detail: string | null;
   fix: string;
+}
+
+const SERVER_STATUS: Record<'current' | 'expired' | 'missing', ChecklistStatus> = {
+  current: 'Current',
+  expired: 'Expired',
+  missing: 'Missing',
+};
+
+/** Rows from the server read: one per subject kind and evidence class. */
+function serverRows(read: PlacementEvidenceGapsRead): Row[] {
+  return read.items.map((item) => {
+    const gap: PlacementEvidenceGap | null = item.gap_reason
+      ? { ...item, reason: item.gap_reason }
+      : null;
+    return {
+      key: `${item.subject_kind}.${item.evidence_class}`,
+      subject: SUBJECT_LABEL[item.subject_kind],
+      label: EVIDENCE_CLASS_LABEL[item.evidence_class],
+      owner: gapOwner(gap ?? { ...item, reason: 'missing' as const }),
+      validity: item.valid_until ? item.valid_until.slice(0, 10) : 'No current record',
+      status: SERVER_STATUS[item.status],
+      detail: gap ? gapDetail(gap) : null,
+      fix: gap ? gapFixAction(gap) : 'No action needed.',
+    };
+  });
 }
 
 function buildRows(gaps: PlacementEvidenceGap[] | null, passedAtApproval: boolean): Row[] {
@@ -98,27 +135,69 @@ function buildRows(gaps: PlacementEvidenceGap[] | null, passedAtApproval: boolea
   return rows;
 }
 
-export function EvidenceChecklist({ gaps, passedAtApproval, onCheckAgain }: EvidenceChecklistProps) {
-  const rows = buildRows(gaps, passedAtApproval);
+export function EvidenceChecklist({ placementId, gaps, passedAtApproval, onCheckAgain }: EvidenceChecklistProps) {
+  const server = useQuery({
+    queryKey: evidenceGapsKey(placementId ?? ''),
+    queryFn: () => fetchEvidenceGaps(placementId ?? ''),
+    enabled: !!placementId,
+    retry: false,
+  });
+  const heading = (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mb: 1 }}>
+      <Typography id="placement-evidence-heading" variant="h6" component="h2">
+        Evidence checklist
+      </Typography>
+      {(server.data || (!placementId && gaps)) && (
+        <Button
+          size="small"
+          onClick={() => (placementId ? void server.refetch() : onCheckAgain?.())}
+          disabled={server.isFetching}
+          sx={{ minHeight: 48 }}
+        >
+          Check again
+        </Button>
+      )}
+    </Box>
+  );
+  if (placementId && server.isLoading) {
+    return (
+      <Box component="section" aria-labelledby="placement-evidence-heading" sx={{ mt: 3 }}>
+        {heading}
+        <PanelSkeleton label="Loading evidence" />
+      </Box>
+    );
+  }
+  if (server.data && !server.data.required) {
+    return (
+      <Box component="section" aria-labelledby="placement-evidence-heading" sx={{ mt: 3 }}>
+        {heading}
+        <Typography role="status" variant="body2" color="text.secondary">
+          This programme version publishes no placement requirement, so no site or plan evidence is required.
+        </Typography>
+      </Box>
+    );
+  }
+  const loadError = placementId && server.error ? classifyPlacementError(server.error) : null;
+  if (loadError && !gaps) {
+    return (
+      <Box component="section" aria-labelledby="placement-evidence-heading" sx={{ mt: 3 }}>
+        {heading}
+        <LoadErrorView error={loadError} onRetry={() => void server.refetch()} />
+      </Box>
+    );
+  }
+  const rows = server.data ? serverRows(server.data) : buildRows(gaps, passedAtApproval);
   const blocking = rows.filter((r) => r.status === 'Missing' || r.status === 'Expired').length;
   return (
     <Box component="section" aria-labelledby="placement-evidence-heading" sx={{ mt: 3 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mb: 1 }}>
-        <Typography id="placement-evidence-heading" variant="h6" component="h2">
-          Evidence checklist
-        </Typography>
-        {gaps && onCheckAgain && (
-          <Button size="small" onClick={onCheckAgain} sx={{ minHeight: 48 }}>
-            Check again
-          </Button>
-        )}
-      </Box>
+      {heading}
+      {loadError && <LoadErrorView error={loadError} onRetry={() => void server.refetch()} />}
       <Typography role="status" variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        {gaps === null
-          ? 'Evidence has not been checked in this session.'
+        {!server.data && gaps === null
+          ? 'Evidence has not been checked yet.'
           : blocking > 0
             ? `${blocking} evidence item${blocking === 1 ? '' : 's'} must be fixed before approval or start.`
-            : 'All required evidence was current at the last check.'}
+            : 'All required evidence is current.'}
       </Typography>
       <TableContainer sx={{ maxWidth: '100%', overflowX: 'auto' }}>
         <Table size="small">

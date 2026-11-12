@@ -247,7 +247,7 @@ function seedState(o: WorldOptions): WorldState {
           ]
         : [],
     starts: started
-      ? [{ id: 'start-seed', tenant_id: TENANT, placement_id: PLACEMENT, intent_id: 'intent-start-seed' }]
+      ? [{ id: 'start-seed', tenant_id: TENANT, placement_id: PLACEMENT, intent_id: 'intent-start-seed', min_evidence_items: 0 }]
       : [],
     conflicts: [],
     entries: [
@@ -531,6 +531,7 @@ export function world(options: WorldOptions = {}) {
     file_upload_intents: { findFirst: findFirst(() => state.uploadIntents) },
     placement_log_evidence: {
       findFirst: findFirst(() => state.logEvidence),
+      count: count(() => state.logEvidence),
       create: create('placement_log_evidence', () => state.logEvidence),
     },
     // Transactions run one at a time (as conflicting writers serialize in

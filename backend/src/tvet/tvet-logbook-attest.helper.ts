@@ -16,6 +16,7 @@ import { assertEntryAttestable } from './tvet-logbook-hold.helper';
 import { replayOrIntentConflict } from './tvet-placement-intent.helper';
 import { currentSupervisorAssignment } from './tvet-placement-supervisor.helper';
 import { logPlacementDenial } from './tvet-placement-conflict.helper';
+import { assertAttestationMinimumEvidence } from './tvet-logbook-attest-evidence.helper';
 
 /** The entry content an attestation covers (the fields that bump entry_version). */
 export interface LogbookAttestableContent {
@@ -83,7 +84,8 @@ async function loadEntry(prisma: PrismaService, args: AttestArgs) {
 /**
  * Shared tail of both attest routes. A stored attestation for the same intent
  * is the replay only when it is the same signer and version; a stale version,
- * a corrected entry, a suspended placement or a disputed version is refused
+ * a corrected entry, a suspended placement, a disputed version or a version
+ * below the started plan's minimum conclusive evidence is refused
  * before any write; the same signer on the same version returns the stored row.
  * The row and its audit commit together.
  */
@@ -137,6 +139,15 @@ async function recordAttestation(
     where: signerKey,
   });
   if (existing) return existing;
+  await assertAttestationMinimumEvidence(prisma, {
+    tenantId,
+    organizationId: entry.industry_attachments.students.organization_id,
+    organizationScope: ctx.organizationScope,
+    placementId: entry.attachment_id,
+    logbookId: entryId,
+    entryVersion: entry.entry_version,
+    operation: `placement.attest.${kind}`,
+  });
 
   try {
     return await prisma.$transaction(async (tx) => {

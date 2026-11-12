@@ -265,17 +265,33 @@ describe('FR-016 TVET/placement adversarial case matrix (BP-BLUEPRINT-0624-001, 
       expectTenantAndSchoolScoped(w);
     });
 
-    // FAILING-EXPECTATION (FR-017 "unsafe activity MUST be stopped"):
-    // assertPlacementActivityOpen exists but is not wired into the learner
-    // sync write path (syncPlacementLogEntry), so a new log entry is still
-    // accepted on a suspended placement. Flip to `it` once the integrator
-    // wires the guard (see the case group's wiring.md).
-    it.failing('a learner cannot sync a new log entry onto a suspended placement', async () => {
+    // FR-017 "unsafe activity MUST be stopped": syncPlacementLogEntry runs
+    // assertPlacementActivityOpen (via tvet-logbook-activity-guard.helper)
+    // before any write.
+    it('a learner cannot sync a new log entry onto a suspended placement', async () => {
       const w = world();
       const s = services(w);
       await s.cases.open(PLACEMENT, TENANT, COORDINATOR, caseInput('unsafe_placement', 3), SCOPE);
       expect(await codeOf(s.sync.sync(PLACEMENT, learnerCtx(), syncInput()))).toBe(ErrorCode.PLACEMENT_SITE_SUSPENDED);
       expect(w.state.entries).toHaveLength(1);
+      expect(w.state.syncRecords).toHaveLength(0);
+    });
+
+    it('a replay of an entry stored before suspension returns the stored version and writes nothing new', async () => {
+      const w = world();
+      const s = services(w);
+      const first = await s.sync.sync(PLACEMENT, learnerCtx(), syncInput());
+      await s.cases.open(PLACEMENT, TENANT, COORDINATOR, caseInput('unsafe_placement', 3), SCOPE);
+      const again = await s.sync.sync(PLACEMENT, learnerCtx(), syncInput({ intent_id: 'intent-fr016-sync-replay' }));
+      expect(again).toMatchObject({ outcome: 'duplicate', sync: { logbook_id: first.sync.logbook_id } });
+      expect(w.state.entries).toHaveLength(2);
+      expect(await codeOf(
+        s.sync.sync(PLACEMENT, learnerCtx(), syncInput({
+          client_entry_id: '44444444-4444-4444-8444-444444444444', device_seq: 3, intent_id: 'intent-fr016-sync-new',
+        })),
+      )).toBe(ErrorCode.PLACEMENT_SITE_SUSPENDED);
+      expect(w.state.entries).toHaveLength(2);
+      expectNoCompletion(w);
     });
   });
 

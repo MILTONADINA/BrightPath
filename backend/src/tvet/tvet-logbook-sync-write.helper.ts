@@ -7,6 +7,10 @@ import {
   TvetPlacementLogSyncResultDto,
 } from './dto/logbook-sync.dto';
 import { AttachmentOwnershipContext } from './tvet-attachments.helpers';
+import {
+  assertLogbookActivityOpen,
+  LOG_ENTRY_ACTIVITY,
+} from './tvet-logbook-activity-guard.helper';
 import { PlacementOfflineBoundsSource } from './tvet-logbook-sync-bounds';
 import { assertOfflineOriginAccepted } from './tvet-logbook-sync-offline.helper';
 import {
@@ -116,7 +120,8 @@ async function lastDeviceSeq(
 /**
  * feature-92 FR-014 / FR-015 / US-92.7: commit one learner log entry with
  * stable identity and device/sequence provenance. Order of checks: intent
- * replay, stable-identity duplicate or divergence, attachment refusal,
+ * replay, stable-identity duplicate or divergence, FR-017 stopped-placement
+ * refusal, attachment refusal,
  * offline-origin gate, device-sequence order, then one transaction writing
  * the entry, its sync record and the audit row. The entry is a claim; a
  * timestamp never verifies it.
@@ -151,6 +156,13 @@ export async function syncPlacementLogEntry(
   const byIdentity = await findIdentity();
   if (byIdentity) return resolveStoredIdentity(prisma, args, p, byIdentity, digest);
 
+  // FR-017: a new entry on a suspended/terminated placement is stopped before
+  // any write; the replays above return only what the server already holds.
+  await assertLogbookActivityOpen(prisma, {
+    tenantId: ctx.tenantId,
+    placementId: p.id,
+    operation: LOG_ENTRY_ACTIVITY.sync,
+  });
   assertNoAttachmentIntake(input);
   await assertOfflineOriginAccepted(prisma, deps.grants, deps.bounds, {
     tenantId: ctx.tenantId,

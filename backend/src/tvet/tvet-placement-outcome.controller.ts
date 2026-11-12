@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -11,6 +13,8 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -29,8 +33,15 @@ import {
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
 import { TvetPlacementOutcomeService } from './tvet-placement-outcome.service';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  TvetPlacementOutcomeListResponseDto,
+  TvetPlacementReadsPageQueryDto,
+} from './dto/tvet-placement-reads.dto';
+import { PlacementGrantSource } from './tvet-placement-capability.guard';
+import { listPlacementOutcomes } from './tvet-placement-outcome-read.helper';
 
-/** feature-92 FR-012: the placement outcome transition (replaces /complete). */
+/** feature-92 FR-012: the placement outcome transition (replaces /complete) and its history read. */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -38,7 +49,35 @@ import { TvetPlacementOutcomeService } from './tvet-placement-outcome.service';
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetPlacementOutcomeController {
-  constructor(private readonly outcomes: TvetPlacementOutcomeService) {}
+  constructor(
+    private readonly outcomes: TvetPlacementOutcomeService,
+    private readonly prisma: PrismaService,
+    private readonly grants: PlacementGrantSource,
+  ) {}
+
+  // Route door only: authority is the placement.outcome.read grant (deny by default).
+  @Get('attachments/:id/outcomes')
+  @Roles(...ATTACHMENT_READ_ROLES)
+  @ApiOperation({
+    summary:
+      'Keyset page (max 100) of the immutable outcome history, latest first (capability placement.outcome.read)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: TvetPlacementOutcomeListResponseDto })
+  @ApiNotFoundResponse({ description: 'Unknown or out-of-scope placement' })
+  list(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: TvetPlacementReadsPageQueryDto,
+    @Req() req: Request,
+  ) {
+    return listPlacementOutcomes(this.prisma, this.grants, id, query, {
+      tenantId: requireTenantId(req.user?.tenant_id),
+      actorId: requireActorId(req.user?.sub),
+      organizationScope: tvetOrganizationCaller(
+        req as Request & TvetOrganizationRequest,
+      ).organizationScope,
+    });
+  }
 
   // Route door only: authority is the placement.outcome.record capability grant.
   @Post('attachments/:id/outcomes')

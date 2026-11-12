@@ -105,7 +105,7 @@ export async function latestRequirementVersion(
  * class is the highest version recorded; it blocks when absent, not yet valid,
  * or expired (valid_until <= now). Nothing is inferred from site flags.
  */
-async function evaluatePlacementEvidence(
+export async function evaluatePlacementEvidence(
   prisma: PrismaService,
   placement: PlacementEvidenceSubject,
   now: Date,

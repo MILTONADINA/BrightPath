@@ -5,6 +5,7 @@ import {
   captureDenials,
   caseInput,
   codeOf,
+  detailsOf,
   COORDINATOR,
   elapseFarPastPlannedEnd,
   ENTRY,
@@ -14,6 +15,7 @@ import {
   learnerCtx,
   LEARNER,
   NEW_SUPERVISOR,
+  ORG,
   PHOTO_PATH,
   PLACEMENT,
   SCOPE,
@@ -22,7 +24,60 @@ import {
   SUPERVISOR,
   TENANT,
   world,
+  World,
 } from './tvet-placement-adversarial.spec-helper';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
+
+/** Primitive and `in` predicates, as the evidence count sends them. */
+function evidenceMatches(row: Row, where: Row = {}): boolean {
+  return Object.entries(where).every(([key, value]) => {
+    if (value === undefined) return true;
+    if (value !== null && typeof value === 'object' && 'in' in value) {
+      return (value.in as unknown[]).includes(row[key]);
+    }
+    return row[key] === value;
+  });
+}
+
+/**
+ * The world with the started plan's minimum evidence recorded at start
+ * (placement_starts.min_evidence_items) and a count over log evidence.
+ */
+function evidenceWorld(minEvidenceItems: number | null = 2): World {
+  const w = world();
+  w.state.starts.forEach((start) => {
+    start.min_evidence_items = minEvidenceItems;
+  });
+  const model = w.prisma.placement_log_evidence as unknown as Row;
+  model.count = jest.fn(
+    async ({ where }: Row = {}) => w.state.logEvidence.filter((r) => evidenceMatches(r, where)).length,
+  );
+  return w;
+}
+
+/**
+ * An evidence item already released from quarantine. Release belongs to the
+ * files profile (OWNER-FILE-001), so the world seeds the released state.
+ */
+function seedEvidence(w: World, patch: Row = {}): Row {
+  const row = {
+    id: `released-${w.state.logEvidence.length + 1}`,
+    tenant_id: TENANT,
+    organization_id: ORG,
+    logbook_id: ENTRY,
+    entry_version: 1,
+    purpose: 'document',
+    storage_path: `${TENANT}/placements/${PLACEMENT}/doc-${w.state.logEvidence.length + 1}.pdf`,
+    scan_state: 'released',
+    attached_by: LEARNER,
+    intent_id: `intent-released-${w.state.logEvidence.length + 1}`,
+    ...patch,
+  };
+  w.state.logEvidence.push(row);
+  return row;
+}
 
 /**
  * US-92.4 (BP-BLUEPRINT-0620-001 / BP-BLUEPRINT-0620-AC-001,
@@ -58,7 +113,7 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
   });
 
   it('independent test: photo-only claim, exact-version attestation, outage keeps it pending, replacement stops old authority', async () => {
-    const w = world();
+    const w = evidenceWorld(2);
     const s = services(w);
 
     // A timestamped photo is stored quarantined and attributed; it verifies nothing.
@@ -92,6 +147,16 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
       supervisor_attestation_pending: true,
     });
     jest.useRealTimers();
+
+    // The quarantined photo proves nothing: below the plan minimum, nothing is written.
+    expect(await codeOf(s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1, 'intent-photo-only')))).toBe(
+      ErrorCode.PLACEMENT_EVIDENCE_MISSING,
+    );
+    expect(w.state.attestations).toEqual([]);
+
+    // Two released, purpose-bound items on this exact version meet the minimum.
+    seedEvidence(w);
+    seedEvidence(w, { purpose: 'timestamped_photo' });
 
     // The supervisor of record attests the exact version before being replaced.
     const old = await s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1, 'intent-old-sup'));
@@ -161,7 +226,9 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
   });
 
   it('a duplicate attestation by the same signer on the same version returns the stored row', async () => {
-    const w = world();
+    const w = evidenceWorld(2);
+    seedEvidence(w);
+    seedEvidence(w);
     const s = services(w);
     const first = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1, 'intent-a'));
     const second = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1, 'intent-b'));
@@ -184,19 +251,118 @@ describe('US-92.4 attributable, versioned log attestations (BP-BLUEPRINT-0620-AC
     expect(w.state.attestations).toEqual([]);
   });
 
-  // FAILING-EXPECTATION (US-92.4 Gherkin "attestation requires the exact entry
-  // version and the approved minimum evidence"; FR-008 "a wrong-purpose or
-  // quarantined attachment MUST NOT satisfy minimum evidence"): no attestation
-  // path compares the entry's conclusive evidence with the started plan's
-  // min_evidence_items, so a supervisor can attest an entry whose only
-  // evidence is one quarantined photo. Flip to `it` once it is enforced.
-  it.failing('a supervisor cannot attest an entry whose only evidence is a quarantined photo below the plan minimum', async () => {
-    const w = world();
+  // US-92.4 Gherkin "attestation requires the exact entry version and the
+  // approved minimum evidence"; FR-008 "a wrong-purpose or quarantined
+  // attachment MUST NOT satisfy minimum evidence".
+  it('a supervisor cannot attest an entry whose only evidence is a quarantined photo below the plan minimum', async () => {
+    const w = evidenceWorld(2);
     const s = services(w);
     await s.logEvidence.attachEvidence(ENTRY, learnerCtx(), photo);
     await expect(
       s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1)),
-    ).rejects.toBeDefined();
+    ).rejects.toMatchObject({
+      code: ErrorCode.PLACEMENT_EVIDENCE_MISSING,
+      response: { details: { required: 2, counted: 0 } },
+    });
     expect(w.state.attestations).toEqual([]);
+    expect(w.audit.logAwait).not.toHaveBeenCalledWith(
+      expect.objectContaining({ resourceType: 'placement_log_attestation' }),
+      expect.anything(),
+    );
+    expect(denials.lines()).toContain(
+      `placement authority denied operation=placement.attest.supervisor code=${ErrorCode.PLACEMENT_EVIDENCE_MISSING}`,
+    );
+  });
+
+  it('the learner attestation is held to the same minimum', async () => {
+    const w = evidenceWorld(1);
+    const s = services(w);
+    await s.logEvidence.attachEvidence(ENTRY, learnerCtx(), photo);
+    expect(await codeOf(s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1)))).toBe(
+      ErrorCode.PLACEMENT_EVIDENCE_MISSING,
+    );
+    expect(denials.lines()).toContain(
+      `placement authority denied operation=placement.attest.learner code=${ErrorCode.PLACEMENT_EVIDENCE_MISSING}`,
+    );
+    expect(w.state.attestations).toEqual([]);
+  });
+
+  it('quarantined, wrong-purpose, other-version and foreign-school items never count toward the minimum', async () => {
+    const w = evidenceWorld(2);
+    seedEvidence(w, { scan_state: 'quarantined' });
+    seedEvidence(w, { purpose: 'selfie' });
+    seedEvidence(w, { entry_version: 2 });
+    seedEvidence(w, { organization_id: 'org-2' });
+    seedEvidence(w, { logbook_id: 'another-entry' });
+    seedEvidence(w);
+    const s = services(w);
+    expect(
+      await detailsOf(s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1))),
+    ).toEqual({ required: 2, counted: 1 });
+    expect(w.state.attestations).toEqual([]);
+
+    const countWhere = (w.prisma.placement_log_evidence as unknown as Row).count.mock.calls[0][0].where;
+    expect(countWhere).toEqual({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      logbook_id: ENTRY,
+      entry_version: 1,
+      scan_state: 'released',
+      purpose: { in: ['timestamped_photo', 'document'] },
+    });
+
+    seedEvidence(w, { purpose: 'timestamped_photo' });
+    const row = await s.supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1));
+    expect(row).toMatchObject({ kind: 'supervisor', entry_version: 1, signer_id: SUPERVISOR });
+    expect(w.state.attestations).toHaveLength(1);
+  });
+
+  it('the minimum is the one recorded at start, not a later published obligation', async () => {
+    const w = evidenceWorld(1);
+    w.state.obligations[0].min_evidence_items = 5;
+    seedEvidence(w);
+    const s = services(w);
+    const row = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1));
+    expect(row).toMatchObject({ kind: 'learner', entry_version: 1 });
+  });
+
+  it('a plan minimum of zero permits attestation without evidence', async () => {
+    const w = evidenceWorld(0);
+    const s = services(w);
+    const row = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1));
+    expect(row).toMatchObject({ kind: 'learner', entry_version: 1 });
+    expect((w.prisma.placement_log_evidence as unknown as Row).count).not.toHaveBeenCalled();
+  });
+
+  it('no recorded start, or a start without a minimum, denies attestation by default', async () => {
+    const unstarted = evidenceWorld(2);
+    unstarted.state.starts = [];
+    seedEvidence(unstarted);
+    seedEvidence(unstarted);
+    expect(
+      await codeOf(services(unstarted).supervision.attestAsSupervisor(ENTRY, staffCtx(SUPERVISOR), attestInput(1))),
+    ).toBe(ErrorCode.PLACEMENT_PLAN_UNCONFIGURED);
+    expect(unstarted.state.attestations).toEqual([]);
+
+    const unset = evidenceWorld(null);
+    seedEvidence(unset);
+    expect(await codeOf(services(unset).learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1)))).toBe(
+      ErrorCode.PLACEMENT_PLAN_UNCONFIGURED,
+    );
+    expect(unset.state.attestations).toEqual([]);
+    expect(denials.lines()).toContain(
+      `placement authority denied operation=placement.attest.learner code=${ErrorCode.PLACEMENT_PLAN_UNCONFIGURED}`,
+    );
+  });
+
+  it('a stored attestation replays by intent even when evidence later falls below the minimum', async () => {
+    const w = evidenceWorld(1);
+    seedEvidence(w);
+    const s = services(w);
+    const first = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1, 'intent-replay'));
+    w.state.logEvidence = [];
+    const replay = await s.learnerAttest.attest(ENTRY, learnerCtx(), attestInput(1, 'intent-replay'));
+    expect(replay.id).toBe(first.id);
+    expect(w.state.attestations).toHaveLength(1);
   });
 });

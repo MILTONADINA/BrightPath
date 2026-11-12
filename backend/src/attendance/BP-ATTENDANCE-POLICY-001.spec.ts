@@ -9,6 +9,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AttendancePolicyService } from './attendance-policy.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { WorkflowTransitionService } from '../common/workflow-contract/workflow-transition.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
@@ -66,6 +67,12 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
       create: jest.fn(),
     },
     $executeRaw: jest.fn(),
+    // Feature 94: publish and its TransitionRecord share one transaction.
+    transition_records: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: 'transition-record-1' }),
+    },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -74,8 +81,12 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
       providers: [
         AttendancePolicyService,
         { provide: PrismaService, useValue: prisma },
+        WorkflowTransitionService,
       ],
     }).compile();
+    prisma.$transaction.mockImplementation(
+      (fn: (tx: typeof prisma) => Promise<unknown>) => fn(prisma),
+    );
     service = module.get(AttendancePolicyService);
     (resolveAttendanceScope as jest.Mock).mockResolvedValue({
       tenantId: TENANT,

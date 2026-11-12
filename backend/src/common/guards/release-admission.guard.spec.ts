@@ -11,6 +11,13 @@ import {
   isReleaseRestrictedRuntime,
 } from './release-admission.guard';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
+import { WORKFLOW_TRANSITION_KEY } from '../decorators/workflow-transition.decorator';
+import {
+  decideWorkflowOutcomeReachability,
+  evaluateWorkflowOutcomeAdmission,
+} from '../graph-workflow-contract-policy-helper';
+import { WORKFLOW_APPROVED_ATOMIC_ROWS } from '../workflow-contract/workflow-contract.approved-rows';
+import { releaseAuthorityUnavailable } from './release-admission.guard';
 
 describe('ReleaseAdmissionGuard (INV-AUTHZ-028)', () => {
   const originalEnvironment = { ...process.env };
@@ -146,5 +153,62 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028)', () => {
     expect(() => guard.canActivate(context)).toThrow(
       ServiceUnavailableException,
     );
+  });
+});
+
+describe('ReleaseAdmissionGuard', () => {
+  const original = process.env.NODE_ENV;
+  afterEach(() => {
+    process.env.NODE_ENV = original;
+  });
+
+  it('BP-BLUEPRINT-0464-AC-001 keeps an operation known only from a happy-path declaration unreachable', () => {
+    // A happy-path declaration naming an unapproved actor and threshold is refused...
+    const refused = evaluateWorkflowOutcomeAdmission(
+      {
+        declaration_id: 'happy-path',
+        owning_requirement_id: null,
+        actors: ['registrar'],
+        thresholds: ['80_percent'],
+        providers: [],
+        sanctions: [],
+        schedules: [],
+      },
+      WORKFLOW_APPROVED_ATOMIC_ROWS,
+    );
+    for (const releaseRestrictedRuntime of [true, false]) {
+      expect(
+        decideWorkflowOutcomeReachability({
+          admission: refused,
+          releaseRestrictedRuntime,
+        }),
+      ).toEqual({ reachable: false, reason: 'declaration_refused' });
+    }
+
+    // ...and a bound operation is still refused by release authority, which no
+    // flag, plan string or role label can satisfy (FR-003).
+    process.env.NODE_ENV = 'production';
+    const reflector = new Reflector();
+    const handler = function handler() {};
+    class Bound {}
+    Reflect.defineMetadata(
+      WORKFLOW_TRANSITION_KEY,
+      'attendance_policy.publish',
+      handler,
+    );
+    const context = {
+      getHandler: () => handler,
+      getClass: () => Bound,
+    } as unknown as ExecutionContext;
+    expect(() =>
+      new ReleaseAdmissionGuard(reflector).canActivate(context),
+    ).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({
+          code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+        }),
+      }),
+    );
+    expect(releaseAuthorityUnavailable().getStatus()).toBe(503);
   });
 });

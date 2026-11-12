@@ -1323,6 +1323,11 @@ import 'package:brightpath_api/src/model/withdraw_collection_policy_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_course_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_subject_combination_dto.dart';
+import 'package:brightpath_api/src/model/workflow_admission_controller_evaluate201_response.dart';
+import 'package:brightpath_api/src/model/workflow_admission_view_dto.dart';
+import 'package:brightpath_api/src/model/workflow_entry_admission_dto.dart';
+import 'package:brightpath_api/src/model/workflow_outcome_declaration_dto.dart';
+import 'package:brightpath_api/src/model/workflow_unapproved_element_dto.dart';
 
 part 'serializers.g.dart';
 
@@ -2636,6 +2641,11 @@ part 'serializers.g.dart';
   WithdrawCourseEnrollmentDto,
   WithdrawEnrollmentDto,
   WithdrawSubjectCombinationDto,
+  WorkflowAdmissionControllerEvaluate201Response,
+  WorkflowAdmissionViewDto,
+  WorkflowEntryAdmissionDto,
+  WorkflowOutcomeDeclarationDto,
+  WorkflowUnapprovedElementDto,
 ])
 Serializers serializers =
     (_$serializers.toBuilder()

@@ -1,5 +1,13 @@
 import { HttpException } from '@nestjs/common';
 import { ErrorCode, ERROR_STATUS_MAP, DomainException } from './index';
+import { decideWorkflowBinding } from '../graph-workflow-contract-policy-helper';
+import { buildWorkflowTransitionContract } from '../workflow-contract/workflow-contract.builder';
+import { workflowContractWithout } from '../workflow-contract/workflow-contract.derive';
+import {
+  PUBLISHED_WORKFLOW_CONTRACT,
+  WORKFLOW_PUBLISHED_CONTRACT_VERSIONS,
+  WORKFLOW_TRANSITION_IDS,
+} from '../workflow-contract/workflow-contract.registry';
 
 describe('common/errors barrel exports', () => {
   describe('ErrorCode enum', () => {
@@ -106,5 +114,45 @@ describe('common/errors barrel exports', () => {
       );
       expect(err.getStatus()).toBe(500);
     });
+  });
+});
+
+describe('error code registry', () => {
+  it('BP-BLUEPRINT-0465-AC-001 answers a transition removed from the contract with WORKFLOW.TRANSITION.UNKNOWN', () => {
+    const id = WORKFLOW_TRANSITION_IDS.ATTENDANCE_POLICY_PUBLISH;
+    const removed = workflowContractWithout(
+      PUBLISHED_WORKFLOW_CONTRACT,
+      id,
+      buildWorkflowTransitionContract,
+    );
+    const decision = decideWorkflowBinding(
+      removed,
+      WORKFLOW_PUBLISHED_CONTRACT_VERSIONS,
+      id,
+    );
+    expect(decision).toMatchObject({
+      ok: false,
+      code: ErrorCode.WORKFLOW_TRANSITION_UNKNOWN,
+    });
+    expect(ErrorCode.WORKFLOW_TRANSITION_UNKNOWN).toBe(
+      'WORKFLOW.TRANSITION.UNKNOWN',
+    );
+    expect(ERROR_STATUS_MAP[ErrorCode.WORKFLOW_TRANSITION_UNKNOWN]).toBe(422);
+  });
+
+  it('FR-007 every WORKFLOW.* code has exactly the status the spec assigns', () => {
+    const expected: Record<string, number> = {
+      'WORKFLOW.TRANSITION.UNKNOWN': 422,
+      'WORKFLOW.STATE.UNKNOWN': 422,
+      'WORKFLOW.VERSION.UNKNOWN': 422,
+      'WORKFLOW.VERSION.STALE': 409,
+      'WORKFLOW.TRANSITION.NOT_ALLOWED': 409,
+    };
+    const workflowCodes = Object.values(ErrorCode).filter((code) =>
+      code.startsWith('WORKFLOW.'),
+    );
+    expect([...workflowCodes].sort()).toEqual(Object.keys(expected).sort());
+    for (const code of workflowCodes)
+      expect(ERROR_STATUS_MAP[code]).toBe(expected[code]);
   });
 });

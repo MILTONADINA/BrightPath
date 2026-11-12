@@ -30,6 +30,7 @@ import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
 import { AttendanceConfiguredModule } from './attendance/attendance-configured.module';
 import { TertiaryAttendanceDecisionsModule } from './attendance/tertiary-attendance-decisions.module';
+import { WorkflowContractModule } from './workflow-contract/workflow-contract.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
 import { HealthModule } from './health/health.module';
@@ -127,6 +128,7 @@ import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { BffIntakeGate } from './auth/bff-intake.gate';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { WorkflowTransitionGuard } from './common/guards/workflow-transition.guard';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -207,6 +209,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     EnrolmentCreateModule,
     AttendanceConfiguredModule,
     TertiaryAttendanceDecisionsModule,
+    WorkflowContractModule,
     AnalyticsModule,
     GuardiansModule,
     MedicalRecordsModule,
@@ -333,6 +336,9 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // guard contains every product route in deployed/production runtimes while
     // retaining only explicitly marked tenant-data-free health probes.
     { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+    // Feature 94: handlers bound with @WorkflowTransition must resolve to a
+    // published contract entry. Runs after the release containment guard.
+    { provide: APP_GUARD, useClass: WorkflowTransitionGuard },
     // ADR-005 web-session intake (AUTH-WEB-AC-004). Registered only when
     // BFF_WEB_SESSION_ENABLED=true (INV-SEC-035); placed before the throttler
     // so per-user metering and every policy guard see the cookie principal.

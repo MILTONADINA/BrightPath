@@ -8,6 +8,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { AttendancePolicyService } from './attendance-policy.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { WorkflowTransitionService } from '../common/workflow-contract/workflow-transition.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   AttendancePolicyConfigurationDto,
@@ -53,6 +54,12 @@ describe('BP-ATTENDANCE-POLICY-001 role-bound school scope', () => {
       create: jest.fn(),
     },
     $executeRaw: jest.fn(),
+    // Feature 94: publish and its TransitionRecord share one transaction.
+    transition_records: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: 'transition-record-1' }),
+    },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -61,8 +68,12 @@ describe('BP-ATTENDANCE-POLICY-001 role-bound school scope', () => {
       providers: [
         AttendancePolicyService,
         { provide: PrismaService, useValue: prisma },
+        WorkflowTransitionService,
       ],
     }).compile();
+    prisma.$transaction.mockImplementation(
+      (fn: (tx: typeof prisma) => Promise<unknown>) => fn(prisma),
+    );
     service = module.get(AttendancePolicyService);
     prisma.attendance_policy_versions.findFirst.mockResolvedValue(null);
     prisma.attendance_policy_versions.findMany.mockResolvedValue([]);

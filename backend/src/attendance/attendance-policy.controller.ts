@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { WorkflowTransition } from '../common/decorators/workflow-transition.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   requestActorId,
@@ -116,6 +117,7 @@ export class AttendancePolicyController {
   }
 
   @Post(':id/publish')
+  @WorkflowTransition('ATTENDANCE_POLICY_PUBLISH')
   @Roles(...ATTENDANCE_APPROVER_ROLES)
   @ApiOperation({
     summary:

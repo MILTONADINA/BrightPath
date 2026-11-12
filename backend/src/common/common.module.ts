@@ -8,6 +8,7 @@ import { HealthAdminChecksController } from './health-admin-checks.controller';
 import { SentryService } from './monitoring/sentry.service';
 import { SentryContextInterceptor } from './monitoring/sentry-context.interceptor';
 import { EncryptionService } from './encryption.service';
+import { WorkflowTransitionService } from './workflow-contract/workflow-transition.service';
 
 @Global()
 @Module({
@@ -19,6 +20,7 @@ import { EncryptionService } from './encryption.service';
   providers: [
     SentryService,
     EncryptionService,
+    WorkflowTransitionService,
     {
       provide: APP_INTERCEPTOR,
       useClass: ResponseInterceptor,
@@ -34,6 +36,6 @@ import { EncryptionService } from './encryption.service';
       useClass: HttpExceptionFilter,
     },
   ],
-  exports: [SentryService, EncryptionService],
+  exports: [SentryService, EncryptionService, WorkflowTransitionService],
 })
 export class CommonModule {}

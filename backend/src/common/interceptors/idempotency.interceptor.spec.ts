@@ -10,6 +10,7 @@ import { SkipIdempotency } from '../skip-idempotency.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 import { ProvenNoEffectConflict } from '../errors/proven-no-effect-conflict.exception';
+import { WorkflowTransition } from '../decorators/workflow-transition.decorator';
 
 describe('IdempotencyInterceptor', () => {
   let interceptor: IdempotencyInterceptor;
@@ -1276,6 +1277,119 @@ describe('IdempotencyInterceptor', () => {
           code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
         }),
       });
+    });
+  });
+});
+
+describe('IdempotencyInterceptor', () => {
+  class BoundController {
+    @WorkflowTransition('ATTENDANCE_POLICY_PUBLISH')
+    publish() {}
+  }
+  const store = new Map<string, { response: unknown; expires_at: Date }>();
+  const prisma = {
+    idempotency_keys: {
+      create: jest.fn(
+        async ({
+          data,
+        }: {
+          data: { key: string; response: unknown; expires_at: Date };
+        }) => {
+          if (store.has(data.key))
+            throw Object.assign(new Error('unique'), { code: 'P2002' });
+          store.set(data.key, {
+            response: data.response,
+            expires_at: data.expires_at,
+          });
+        },
+      ),
+      findFirst: jest.fn(
+        async ({ where }: { where: { key: string } }) =>
+          store.get(where.key) ?? null,
+      ),
+      update: jest.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { key: string };
+          data: { response: unknown; expires_at: Date };
+        }) => {
+          store.set(where.key, {
+            response: data.response,
+            expires_at: data.expires_at,
+          });
+        },
+      ),
+      updateMany: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+  } as unknown as PrismaService;
+  const context = (body: unknown): ExecutionContext =>
+    ({
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: 'POST',
+          headers: { 'idempotency-key': 'intent-workflow-publish-01' },
+          path: '/api/v1/attendance/policies/p1/publish',
+          user: { sub: 'actor-1', tenant_id: 'tenant-1' },
+          body,
+          query: {},
+          params: { id: 'p1' },
+        }),
+      }),
+      getHandler: () => BoundController.prototype.publish,
+      getClass: () => BoundController,
+    }) as unknown as ExecutionContext;
+  const run = (body: unknown, response: unknown) =>
+    lastValueFrom(
+      new IdempotencyInterceptor(prisma).intercept(context(body), {
+        handle: () => of(response),
+      }),
+    );
+
+  beforeEach(() => store.clear());
+
+  it('BP-BLUEPRINT-0466-AC-001 treats a replayed key under a stale base version or changed contract digest as a conflict, not a replay', async () => {
+    const original = { intent_id: 'i1', base_version: 3 };
+    await expect(run(original, { id: 'v4' })).resolves.toEqual({ id: 'v4' });
+    // Same key, same request, same contract digest: the original result.
+    await expect(run(original, { id: 'second-run' })).resolves.toEqual({
+      id: 'v4',
+    });
+    // Same key under a different (stale) base version: a conflict, never a replay.
+    await expect(
+      run({ ...original, base_version: 2 }, { id: 'x' }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+      }),
+    });
+    // Same key after a contract revision (the recorded digest differs): a conflict.
+    const [key, row] = [...store.entries()][0];
+    const recorded = row.response as { requestFingerprint: string };
+    store.set(key, {
+      ...row,
+      response: {
+        ...recorded,
+        requestFingerprint: idempotencyFingerprint(
+          'brightpath-idempotency-request-v2',
+          {
+            body: original,
+            query: {},
+            params: { id: 'p1' },
+            workflow: {
+              transition: 'attendance_policy.publish',
+              contractDigest: 'sha256:revised',
+            },
+          },
+        ),
+      },
+    });
+    await expect(run(original, { id: 'y' })).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+      }),
     });
   });
 });

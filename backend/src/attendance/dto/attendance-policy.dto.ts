@@ -83,6 +83,20 @@ export class PublishPolicyDto {
   })
   @IsUUID()
   intent_id!: string;
+
+  @ApiPropertyOptional({
+    type: Number,
+    minimum: 1,
+    nullable: true,
+    description:
+      'Authoritative base version the caller last read (the draft version_no). ' +
+      'The transition, operation and contract version are server-derived and never read from the request. ' +
+      'Under the current report-only contract entry a missing or stale value is logged, not refused.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  base_version?: number | null;
 }
 
 export class PoliciesQueryDto {

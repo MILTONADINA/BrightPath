@@ -115,6 +115,7 @@ import 'package:brightpath_api/src/api/transport_api.dart';
 import 'package:brightpath_api/src/api/university_api.dart';
 import 'package:brightpath_api/src/api/user_roles_api.dart';
 import 'package:brightpath_api/src/api/users_api.dart';
+import 'package:brightpath_api/src/api/workflow_contract_api.dart';
 
 class BrightpathApi {
   static const String basePath = r'http://localhost:3000';
@@ -818,5 +819,11 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   UsersApi getUsersApi() {
     return UsersApi(dio, serializers);
+  }
+
+  /// Get WorkflowContractApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  WorkflowContractApi getWorkflowContractApi() {
+    return WorkflowContractApi(dio, serializers);
   }
 }

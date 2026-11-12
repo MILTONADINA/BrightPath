@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { FileResponseDto, FileCategory } from './dto';
+import { FileResponseDto } from './dto';
 import {
   assertSafeTenantPath,
   assertStoredObjectAllowed,
@@ -10,29 +10,22 @@ import {
 } from './path-safety.helper';
 import { softDeleteFileRecord } from './files-storage-gc.helper';
 import type { ResolvedConfirmUploadDto } from './file-confirmation.helper';
-import { preflightFileConfirmation, registerConfirmedFile } from './file-confirmation.helper';
+import {
+  preflightFileConfirmation,
+  registerConfirmedFile,
+} from './file-confirmation.helper';
+import { inspectForQuarantine } from './file-quarantine.helper';
+import {
+  FileRecord,
+  SIGNED_DOWNLOAD_TTL_SECONDS,
+  toFileResponse,
+} from './files-download.helper';
 
 export const STORAGE_BUCKET = 'uploads';
 
-/** TTL (seconds) for per-request signed download URLs minted on the guarded read. */
-const SIGNED_DOWNLOAD_TTL_SECONDS = 3600;
-
-/** Row shape from the file_records table used to build the response DTO. */
-export interface FileRecord {
-  id: string;
-  tenant_id: string;
-  path: string;
-  file_name: string;
-  mime_type: string;
-  size_bytes: bigint | number;
-  category: string | null;
-  url: string | null;
-  entity_type: string | null;
-  entity_id: string | null;
-  uploaded_by: string | null;
-  created_at: Date;
-  deleted_at: Date | null;
-}
+// Feature 73 FR-010: the signed-URL TTL is the explicit residual lifetime
+// (file-lifecycle-policy.helper); the row/response mapping lives in the helper.
+export type { FileRecord } from './files-download.helper';
 
 /**
  * FilesStorageService — upload/confirm/delete operations split from
@@ -75,14 +68,10 @@ export class FilesStorageService {
         limit: 1,
       });
 
-    if (listError) {
-      this.logger.warn(
-        `Storage list check failed for path "${dto.path}": ${listError.message}`,
-      );
-    }
+    // FR-012: a resolved listing error is never "verified" (refused below).
     // Resolve the REAL stored MIME/size (storage metadata over client claims).
     const { resolvedMime, resolvedSize } = resolveStoredObjectMeta(
-      fileList,
+      listError ? null : fileList,
       dto.path.substring(dto.path.lastIndexOf('/') + 1),
       mimeType,
       fileSize,
@@ -98,7 +87,15 @@ export class FilesStorageService {
       resolvedSize,
       () => client.storage.from(STORAGE_BUCKET).remove([dto.path]),
     );
-    // Consume the intent and claim the path once; deleted rows are tombstones.
+    // Feature 73 FR-008: the exact backend-hashed bytes enter QUARANTINED only.
+    const staged = await inspectForQuarantine(
+      client,
+      STORAGE_BUCKET,
+      dto.path,
+      fileList,
+    );
+    // The DB transaction consumes the caller-bound one-use intent and claims
+    // the path permanently. Deleted rows are tombstones, never new uploads.
     const record = await registerConfirmedFile(this.prisma, {
       tenantId,
       path: dto.path,
@@ -109,6 +106,8 @@ export class FilesStorageService {
       entityType: dto.entityType,
       entityId: dto.entityId,
       intentId: dto.intentId,
+      confirmedHash: staged.sha256,
+      confirmedVersion: staged.version,
     });
     this.logger.log(
       `File registered: ${record.id} (${record.category ?? 'uncategorised'}) by user ${userId} in tenant ${tenantId}`,
@@ -116,13 +115,8 @@ export class FilesStorageService {
     return this.toResponse(record);
   }
 
-  /**
-   * Soft-delete a file. Deliberately non-destructive: the bytes are destroyed
-   * by the reaper (purgeExpiredFileObjects, invoked by Vercel Cron via
-   * files-cron.controller) once FILE_PURGE_RETENTION_DAYS have passed, so an
-   * accidental delete stays recoverable and the DELETE endpoint's documented
-   * retention window is true rather than decorative.
-   */
+  /** Soft-delete; the reaper (purgeExpiredFileObjects) destroys bytes after
+   * FILE_PURGE_RETENTION_DAYS so an accidental delete stays recoverable. */
   async deleteFile(
     fileId: string,
     tenantId: string,
@@ -179,21 +173,6 @@ export class FilesStorageService {
   }
 
   toResponse(record: FileRecord, signedUrl?: string): FileResponseDto {
-    return {
-      id: record.id,
-      tenantId: record.tenant_id,
-      path: record.path,
-      filename: record.file_name,
-      mimeType: record.mime_type,
-      fileSize: Number(record.size_bytes),
-      category: (record.category ?? FileCategory.DOCUMENT) as FileCategory,
-      url: record.url ?? '',
-      signedUrl,
-      entityType: record.entity_type ?? undefined,
-      entityId: record.entity_id ?? undefined,
-      uploadedBy: record.uploaded_by,
-      createdAt: record.created_at.toISOString(),
-      deletedAt: record.deleted_at?.toISOString() ?? null,
-    };
+    return toFileResponse(record, signedUrl);
   }
 }

@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CourseMaterialView } from './lms-materials-create.service';
+import { assertLmsVideoContract } from './lms-video-contract.guard';
 
 export async function resolveMaterialOrganizationId(
   prisma: PrismaService,
@@ -31,7 +32,7 @@ type CreatedMaterial = Prisma.course_materialsGetPayload<object>;
 export function mapCreatedCourseMaterial(
   created: CreatedMaterial,
 ): CourseMaterialView {
-  return {
+  const view: CourseMaterialView = {
     id: created.id,
     tenant_id: created.tenant_id,
     organization_id: created.organization_id,
@@ -57,4 +58,7 @@ export function mapCreatedCourseMaterial(
     created_at: created.created_at.toISOString(),
     updated_at: created.updated_at.toISOString(),
   };
+  // FR-005: never serialize a join secret or raw recording/storage URL.
+  assertLmsVideoContract(view, 'course_material');
+  return view;
 }

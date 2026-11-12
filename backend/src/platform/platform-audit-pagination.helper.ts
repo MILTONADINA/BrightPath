@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
 import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from '../audit/audit-search.constants';
+import { authoritativeAuditLogWhere } from '../audit/audit-read-scope.helper';
 
 /**
  * Feature 37 FR-002 (LB-06-F09, O-37-1): the platform operator's audit search
@@ -42,7 +43,9 @@ export function buildAuditLogWhere(filters: SearchAuditLogsDto) {
       { resource_type: { contains: filters.search, mode: 'insensitive' } },
     ];
   }
-  return where;
+  // FR-013 (feature 78): authoritative facts only on every statement (page,
+  // cursor and count); applied last so no filter can widen it.
+  return authoritativeAuditLogWhere(where);
 }
 
 export async function searchAuditLogPage(

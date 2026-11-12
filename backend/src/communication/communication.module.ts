@@ -85,6 +85,7 @@ import {
   NoConfiguredProviderStatusVerifiers,
 } from './provider-callback/comm-provider-status-verifier';
 import { CommSignalsController } from './cross-cutting/comm-signals.controller';
+import { CommunicationProviderAdmissionService } from './communication-provider-admission.service';
 
 @Module({
   imports: [
@@ -146,6 +147,8 @@ import { CommSignalsController } from './cross-cutting/comm-signals.controller';
       }),
       inject: [SmsSenderService],
     },
+    // FR-015: provider-operation admission for every channel dispatcher.
+    CommunicationProviderAdmissionService,
   ],
   controllers: [
     MessagesController,
@@ -178,6 +181,10 @@ import { CommSignalsController } from './cross-cutting/comm-signals.controller';
     CommProviderCallbackController,
     CommSignalsController,
   ],
-  exports: [CommunicationService, EmailModule],
+  exports: [
+    CommunicationService,
+    EmailModule,
+    CommunicationProviderAdmissionService,
+  ],
 })
 export class CommunicationModule {}

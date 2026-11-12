@@ -11,6 +11,14 @@ import { ProvisioningCleanupService } from './provisioning-cleanup.service';
 import { QUEUE_NAMES } from './queue.constants';
 import { assertReportDeliveryResult } from './report-delivery-result';
 import { readBoundedText } from './processors/bounded-download.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import {
+  ACTOR,
+  TENANT,
+  makeWebhookPrisma,
+} from '../integrations/testing/webhook-prisma.fixture';
+import { PROVIDER_SANDBOX_CASES } from './provider-sandbox-case.helper';
+import { ProviderSandboxRecorderService } from './provider-sandbox-recorder.service';
 
 describe('queue durable-result edge contracts', () => {
   it('rejects absent import results, absent payloads, and unsupported entity types', () => {
@@ -76,6 +84,81 @@ describe('queue durable-result edge contracts', () => {
     ).resolves.toBe('');
     expect(read).toHaveBeenCalledTimes(2);
     expect(cancel).not.toHaveBeenCalled();
+  });
+
+  // Feature 76 US-76.4 (BP-BLUEPRINT-0462-AC-001, D3 anchor): every sandbox
+  // case is recorded as its own row with expected and observed outcome, and
+  // no case may cause a real effect.
+  it('records each sandbox denial and reconciliation for account substitution, callback-before-request, replay, quota exhaustion and revocation', async () => {
+    const prisma = makeWebhookPrisma();
+    const recorder = new ProviderSandboxRecorderService(prisma as never);
+
+    const summary = await recorder.runAndRecord(TENANT, ACTOR, 'sandbox');
+    expect(summary.cases).toBe(PROVIDER_SANDBOX_CASES.length);
+    expect(summary.mismatches).toEqual([]);
+
+    expect(prisma.provider_sandbox_case_records.createMany).toHaveBeenCalledTimes(1);
+    const rows = prisma.provider_sandbox_case_records.createMany.mock.calls[0][0]
+      .data as Array<Record<string, unknown>>;
+    expect(rows).toHaveLength(PROVIDER_SANDBOX_CASES.length);
+    expect(new Set(rows.map((r) => r.case_id)).size).toBe(rows.length);
+    expect(new Set(rows.map((r) => r.run_id)).size).toBe(1);
+    for (const row of rows) {
+      expect(row).toMatchObject({
+        tenant_id: TENANT,
+        environment: 'sandbox',
+        recorded_by: ACTOR,
+        real_effect: false,
+        matched: true,
+      });
+    }
+
+    const byCase = (id: string) => rows.find((r) => r.case_id === id);
+    // Account substitution is denied.
+    expect(byCase('wrong_account')).toMatchObject({
+      expected_outcome: 'DENIED',
+      observed_outcome: 'DENIED',
+      reason_class: 'wrong_account',
+    });
+    // A callback that arrives before its request is parked and reconciled.
+    expect(byCase('callback_before_request')).toMatchObject({
+      expected_outcome: 'RECONCILED',
+      observed_outcome: 'RECONCILED',
+      reason_class: 'parked_until_request',
+    });
+    // A replayed (stale) signature is denied.
+    expect(byCase('replay')).toMatchObject({
+      expected_outcome: 'DENIED',
+      observed_outcome: 'DENIED',
+      reason_class: 'stale_timestamp',
+    });
+    // Quota exhaustion applies backpressure instead of dropping.
+    expect(byCase('quota_exhaustion')).toMatchObject({
+      expected_outcome: 'DENIED',
+      observed_outcome: 'DENIED',
+      reason_class: 'quota_backpressure',
+    });
+    // A revoked subscription is skipped and recorded.
+    expect(byCase('subscription_revocation')).toMatchObject({
+      expected_outcome: 'DENIED',
+      observed_outcome: 'DENIED',
+      reason_class: 'revoked',
+    });
+
+    // A mismatching case is reported by id, not hidden in an aggregate.
+    const drifted = await recorder.runAndRecord(TENANT, ACTOR, 'sandbox', [
+      { id: 'drift', expected: 'DENIED', run: () => ({ outcome: 'RECONCILED', reason: 'allowed' }) },
+    ]);
+    expect(drifted.mismatches).toEqual(['drift']);
+
+    // Any environment other than the exact sandbox is refused before a case runs.
+    const run = jest.fn(() => ({ outcome: 'DENIED' as const, reason: 'x' }));
+    prisma.provider_sandbox_case_records.createMany.mockClear();
+    await expect(
+      recorder.runAndRecord(TENANT, ACTOR, 'live', [{ id: 'live', expected: 'DENIED', run }]),
+    ).rejects.toBeInstanceOf(DomainException);
+    expect(run).not.toHaveBeenCalled();
+    expect(prisma.provider_sandbox_case_records.createMany).not.toHaveBeenCalled();
   });
 });
 

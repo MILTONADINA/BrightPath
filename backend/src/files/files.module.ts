@@ -31,6 +31,9 @@ import { IssuedDocumentIssueService } from './issued-document-issue.service';
 import { IssuedDocumentReadService } from './issued-document-read.service';
 import { IssuedDocumentsController } from './issued-documents.controller';
 import { IssuedDocumentsReadController } from './issued-documents-read.controller';
+import { FileLifecycleController } from './file-lifecycle.controller';
+import { FileLifecycleService } from './file-lifecycle.service';
+import { ProviderCustodyAdmissionGuard } from '../integrations/provider-custody-admission.guard';
 
 /**
  * Files Module
@@ -57,6 +60,8 @@ import { IssuedDocumentsReadController } from './issued-documents-read.controlle
     FileLifecycleReadController,
     IssuedDocumentsController,
     IssuedDocumentsReadController,
+    // Feature 73 quarantine lifecycle (disabled: files.quarantine_lifecycle).
+    FileLifecycleController,
   ],
   providers: [
     FilesService,
@@ -79,6 +84,8 @@ import { IssuedDocumentsReadController } from './issued-documents-read.controlle
     IssuedDocumentGenerationService,
     IssuedDocumentIssueService,
     IssuedDocumentReadService,
+    FileLifecycleService,
+    ProviderCustodyAdmissionGuard,
   ],
   exports: [
     FilesService,

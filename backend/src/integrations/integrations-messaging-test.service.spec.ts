@@ -8,6 +8,71 @@ import { of, throwError } from 'rxjs';
 import { promises as dns } from 'node:dns';
 import * as nodemailer from 'nodemailer';
 import { IntegrationsMessagingTestService } from './integrations-messaging-test.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { ProviderDecisionsService } from './provider-decisions.service';
+import {
+  decideProviderOperation,
+  type ProviderEvidenceKind,
+  type ProviderOperationDecision,
+} from '../common/graph-provider-custody-policy-helper';
+import { ErrorCode } from '../common/errors/error-codes';
+
+const NOW = new Date('2026-11-10T12:00:00Z');
+const SMS_EVIDENCE: ProviderEvidenceKind[] = [
+  'account_contract',
+  'pricing',
+  'purpose_approval',
+];
+
+/** One exact Africa's Talking sandbox SMS decision (FR-017). */
+function smsDecision(
+  over: Partial<ProviderOperationDecision> = {},
+  evidenceOver: Partial<Record<ProviderEvidenceKind, object>> = {},
+): ProviderOperationDecision {
+  return {
+    id: 'd-sms-dispatch',
+    catalogue_operation_id: 'communication.sms.dispatch',
+    provider: 'africastalking',
+    product_version: 'messaging-version1',
+    country: 'KE',
+    currency: null,
+    account_ref: 'sandbox',
+    signing_key_ref: null,
+    environment: 'sandbox',
+    status: 'SANDBOX_VERIFIED',
+    valid_from: new Date('2026-01-01T00:00:00Z'),
+    valid_to: null,
+    evidence: SMS_EVIDENCE.map((kind) => ({
+      kind,
+      digest: `sha256:${kind}`,
+      environment: 'sandbox' as const,
+      valid_to: null,
+      revoked: false,
+      ...(evidenceOver[kind] ?? {}),
+    })),
+    required_evidence: SMS_EVIDENCE,
+    admitted_purposes: ['connection_test.admin'],
+    ...over,
+  };
+}
+
+/** In-memory ProviderDecisionsService over the real D2 policy helper. */
+function fakeDecisions(rows: ProviderOperationDecision[]) {
+  return {
+    evaluate: jest.fn(async (_tenant: string, req: any) =>
+      decideProviderOperation(
+        req,
+        rows.filter((d) => d.provider === req.provider),
+        NOW,
+      ),
+    ),
+  };
+}
+
+// Plain functions (not jest.fn) so afterEach's restoreAllMocks keeps them.
+const prismaDouble = {
+  tenants: { findUnique: async () => ({ country_code: 'KE' }) },
+};
 
 jest.mock('nodemailer', () => ({
   createTransport: jest.fn(),
@@ -29,6 +94,11 @@ describe('IntegrationsMessagingTestService', () => {
       providers: [
         IntegrationsMessagingTestService,
         { provide: HttpService, useValue: mockHttpService },
+        { provide: PrismaService, useValue: prismaDouble },
+        {
+          provide: ProviderDecisionsService,
+          useValue: fakeDecisions([smsDecision()]),
+        },
       ],
     }).compile();
 
@@ -261,21 +331,27 @@ describe('IntegrationsMessagingTestService', () => {
       mockHttpService.get.mockReturnValue(
         of({ data: { UserData: { balance: 'KES 10' } } }),
       );
-      const result = await service.testSms('africastalking', {
-        apiKey: 'k',
-        username: 'u',
-        isSandbox: true,
-      });
+      const result = await service.testSms(
+        'africastalking',
+        { apiKey: 'k', username: 'sandbox' },
+        't1',
+      );
       expect(result.success).toBe(true);
       expect(result.details).toEqual({ balance: 'KES 10' });
+      // FR-021: a sandbox PASS reports SANDBOX, never ENABLED.
+      expect(result.provider_status).toBe('SANDBOX');
+      expect(mockHttpService.get.mock.calls[0][0]).toContain(
+        'https://api.sandbox.africastalking.com/version1/user',
+      );
     });
 
     it('returns invalid-response when UserData missing', async () => {
       mockHttpService.get.mockReturnValue(of({ data: {} }));
-      const result = await service.testSms('africas_talking', {
-        apiKey: 'k',
-        username: 'u',
-      });
+      const result = await service.testSms(
+        'africas_talking',
+        { apiKey: 'k', username: 'sandbox' },
+        't1',
+      );
       expect(result.success).toBe(false);
       expect(result.error).toBe('Invalid response from provider');
     });
@@ -290,10 +366,11 @@ describe('IntegrationsMessagingTestService', () => {
           response: { data: { apiKey: 'secret', providerDetail: 'private' } },
         })),
       );
-      const result = await service.testSms('africas_talking', {
-        apiKey: 'bad',
-        username: 'u',
-      });
+      const result = await service.testSms(
+        'africas_talking',
+        { apiKey: 'bad', username: 'sandbox' },
+        't1',
+      );
       expect(result.success).toBe(false);
       expect(result.error).toBe(
         'Connection failed: unable to reach SMS provider',
@@ -302,10 +379,29 @@ describe('IntegrationsMessagingTestService', () => {
       expect(logError).toHaveBeenCalledWith('AT SMS connection failed');
     });
 
-    it('skips unimplemented providers', async () => {
-      const result = await service.testSms('twilio', {});
-      expect(result.success).toBe(true);
-      expect(result.message).toContain('Not Implemented');
+    // FR-017: only the official integration path may be used; an
+    // unimplemented provider is refused, never reported as a skipped success.
+    it('refuses a provider without an official integration path', async () => {
+      await expect(
+        service.testSms('twilio', { apiKey: 'k', username: 'u' }, 't1'),
+      ).rejects.toMatchObject({
+        code: ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED,
+        details: { reason: 'official_path_absent' },
+      });
+      expect(mockHttpService.get).not.toHaveBeenCalled();
+    });
+
+    it('refuses a live account while ADR-007 is proposed', async () => {
+      await expect(
+        service.testSms(
+          'africastalking',
+          { apiKey: 'k', username: 'school-live' },
+          't1',
+        ),
+      ).rejects.toMatchObject({
+        code: ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED,
+      });
+      expect(mockHttpService.get).not.toHaveBeenCalled();
     });
   });
 
@@ -360,6 +456,61 @@ describe('IntegrationsMessagingTestService', () => {
       expect(JSON.stringify(result)).not.toContain('secret');
       expect(logError).toHaveBeenCalledWith('WhatsApp connection failed');
     });
+  });
+
+  // ===========================================================================
+  // Feature 73 D3 anchor (FR-017, BP-BLUEPRINT-0289-R02-AC-001)
+  // ===========================================================================
+  it('blocks SMS with expired pricing and keeps the separately admitted email contract usable', async () => {
+    const at = { apiKey: 'at-key-tag', username: 'sandbox' };
+    const expiredPricing = fakeDecisions([
+      smsDecision(
+        {},
+        { pricing: { valid_to: new Date('2026-10-31T00:00:00Z') } },
+      ),
+    ]);
+    const unsupportedPurpose = fakeDecisions([
+      smsDecision({ admitted_purposes: ['fee_reminder.guardian'] }),
+    ]);
+
+    for (const [decisions, reason] of [
+      [expiredPricing, 'evidence_expired'],
+      [unsupportedPurpose, 'purpose_not_admitted'],
+    ] as const) {
+      const svc = new IntegrationsMessagingTestService(
+        mockHttpService as any,
+        prismaDouble as any,
+        decisions as any,
+      );
+      await expect(
+        svc.testSms('africastalking', at, 't1'),
+      ).rejects.toMatchObject({
+        code: ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED,
+        details: { reason },
+      });
+      expect(mockHttpService.get).not.toHaveBeenCalled();
+
+      // Email has its own admitted contract and never consults SMS decisions.
+      jest
+        .spyOn(dns, 'lookup')
+        // @ts-expect-error — { all: true } overload returns an array.
+        .mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+      createTransportMock.mockReturnValue({
+        verify: jest.fn().mockResolvedValue(true),
+      });
+      const evaluations = decisions.evaluate.mock.calls.length;
+      const email = await svc.testEmail({
+        smtpHost: 'smtp.example.com',
+        smtpPort: 465,
+        smtpUsername: 'user@test.com',
+        smtpPassword: 'pw',
+      });
+      expect(email).toEqual({
+        success: true,
+        message: 'SMTP Connection Verified',
+      });
+      expect(decisions.evaluate.mock.calls.length).toBe(evaluations);
+    }
   });
 });
 

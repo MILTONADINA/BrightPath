@@ -28,6 +28,7 @@ import { clamp } from './clamp.util';
 import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
 
 /**
  * Security audit events + audit logs. Split out of SecurityController to keep
@@ -77,6 +78,8 @@ export class SecurityEventsController {
   }
 
   @Get('audit-logs')
+  @UseGuards(AuditDisclosureGuard)
+  @AuditDisclosureRoute({ route: 'GET /security/audit-logs', scope: 'tenant' })
   @ApiOperation({ summary: 'Get recent audit logs' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getAuditLogs(

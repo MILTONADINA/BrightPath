@@ -169,6 +169,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/admin/academic-structure` | AcademicStructure.tsx | **PRT** | desktop-heavy | Academic setup |
 | `/admin/enrollment` | Enrollment.tsx | **PRT** | desktop-heavy | Enrollment management |
 | `/admin/integrations` | Integrations.tsx | **PRT** | desktop-heavy | Third-party integrations |
+| `/admin/integrations/video` | VideoProviderProfile.tsx | **PRT** | desktop-heavy | Feature 72 video provider approval profile (read-only; no enable control) |
 | `/admin/communications` | CommunicationsPolicies.tsx | **PRT** | desktop-heavy | Communication policies |
 | `/admin/data-tools` | DataTools.tsx | **PRT** | desktop-heavy | Data import/export |
 | `/admin/transport` | TransportManagement.tsx | **PRT** | desktop-heavy | Transport routes/fleet |
@@ -203,6 +204,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/admin/student-import` | StudentBulkImport.tsx | **PRT** | desktop-heavy | Bulk student import |
 | `/admin/houses` | HouseManagement.tsx | **PRT** | desktop-heavy | House/hostel management |
 | `/admin/audit-logs` | AuditLogViewer.tsx | **PRT** | desktop-heavy | Audit trail |
+| `/reports/exchange` | exchange/ExportsAndSubmissions.tsx | **PRT** | desktop-heavy | Feature 74 exports and submissions; online-only; NestJS capabilities deny-by-default |
 | `/admin/asset-inventory` | AssetInventory.tsx | **PRT** | desktop-heavy | Asset inventory |
 | `/admin/ai-assistant` | AIAssistant.tsx | **PRT** | desktop-heavy | AI tools |
 
@@ -292,6 +294,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/platform-admin/crm` | TenantNotesCRM.tsx | **PLT** | desktop-heavy | Tenant CRM |
 | `/platform-admin/invoices` | InvoiceManagement.tsx | **PLT** | desktop-heavy | Invoice management |
 | `/platform-admin/audit-logs` | PlatformAuditLogs.tsx | **PLT** | desktop-heavy | Audit logs |
+| `/platform-admin/diagnostics` | platform/diagnostics/DiagnosticsSettings.tsx | **PLT** | desktop-heavy | Feature 74 operator diagnostics settings; no school-facing control |
 | `/platform-admin/health` | SystemHealthDashboard.tsx | **PLT** | desktop-heavy | System health |
 
 No portal route is registered for deployment history, maintenance-mode control,
@@ -398,6 +401,7 @@ accepted product and architecture contract before they may be published.
 | `/settings/sessions` | SessionManagementPage.tsx | **PRT** | desktop-heavy | Session management |
 | `/security/events` | SecurityEvents.tsx | **PRT** | desktop-heavy | Security events |
 | `/security/audit-logs` | AuditLogs.tsx | **PRT** | desktop-heavy | Audit logs |
+| `/admin/security/audit-evidence` | audit-evidence/AuditEvidencePage.tsx | **PRT** | desktop-heavy | Feature 78 audit search, evidence export, verify, exceptional access grants (operator and school administrator; export/verify disabled in FIRST_SCHOOL_PORTAL_V1) |
 | `/security/impersonation` | ImpersonationAudit.tsx | **PRT** | desktop-heavy | Impersonation audit |
 | `/settings/locale` | LocaleSettingsPage.tsx | **PRT** | desktop-heavy | Feature 11 country profile selection, contact try-out, label sets and tenant timezone/currency. Online-only (LB-18); profile status shown truthfully, never "enabled". |
 | `/settings/validation` | ValidationRulesPage.tsx | **PRT** | desktop-heavy | Feature 11 plain-language phone/address/name rules of the selected profile. Read-only for tenants: no free-form regex editing (FR-004). |

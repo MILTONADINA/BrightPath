@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { DiscussionOfflineBanner } from '@/components/lms/discussion/DiscussionOfflineBanner';
+import { LmsOfflineBanner } from '@/components/lms-offline/LmsOfflineBanner';
 import { ForumList, coursesOf, useLoadedForums } from '@/components/lms/topics/ForumList';
 import { ModuleAccessSection } from '@/components/lms/unlocking/ModuleAccessSection';
 import { useAuth } from '@/contexts/AuthContext';
@@ -37,6 +38,8 @@ export default function DiscussionForums() {
         description="Course discussions you can take part in"
       />
       <DiscussionOfflineBanner />
+      {/* Feature 69 FR-006: LMS offline state. */}
+      <LmsOfflineBanner />
       <ForumList
         onOpen={(forumId) => {
           void navigate(`/lms/forums/${encodeURIComponent(forumId)}`);

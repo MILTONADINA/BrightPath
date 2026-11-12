@@ -11,6 +11,7 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { LmsOfflineBanner } from '@/components/lms-offline/LmsOfflineBanner';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { JourneyGraderWorkspace } from '@/components/teacher/JourneyGraderWorkspace';
@@ -27,6 +28,7 @@ export default function AssignmentSubmissions() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <LmsOfflineBanner />
       <PageHeader title="Assignment Submissions" description="Review submissions, lateness facts and results" />
 
       {!online && <JourneyOfflineNotice />}

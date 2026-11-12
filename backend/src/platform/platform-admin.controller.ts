@@ -13,7 +13,6 @@ import {
 import {
   ApiBearerAuth,
   ApiOperation,
-  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -32,6 +31,7 @@ import { PlatformPaginationQueryDto } from './dto/platform-tenants-query.dto';
 import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
 import { SupportTicketsQueryDto } from './dto/support-tickets-query.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -66,15 +66,22 @@ export class PlatformAdminController {
 
   @Get('audit-logs')
   @ApiOperation({ summary: 'Get platform audit logs' })
-  @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
+  // Feature 37 FR-002: operator route denied (empty role set) until a
+  // control-plane classification admits it; feature 78 guards stay attached.
   @Roles()
-  async getAuditLogs(@Query('limit') limit = 100) {
-    return this.platformService.getAuditLogs(limit);
+  @UseGuards(AuditDisclosureGuard)
+  @AuditDisclosureRoute({ route: 'GET /platform/audit-logs', scope: 'platform' })
+  async getAuditLogs(@Query() query: PlatformPaginationQueryDto) {
+    return this.platformService.getAuditLogs(query.limit ?? 100);
   }
 
   @Get('audit-logs/security')
   @ApiOperation({ summary: 'Get security audit logs' })
+  // Feature 37 FR-002: operator route denied (empty role set) until a
+  // control-plane classification admits it; feature 78 guards stay attached.
   @Roles()
+  @UseGuards(AuditDisclosureGuard)
+  @AuditDisclosureRoute({ route: 'GET /platform/audit-logs/security', scope: 'platform' })
   async getSecurityAuditLogs(@Query() query: PlatformPaginationQueryDto) {
     return this.platformService.getSecurityAuditLogs(
       query.limit ?? 100,

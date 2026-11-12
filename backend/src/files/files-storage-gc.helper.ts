@@ -324,20 +324,26 @@ export async function purgeExpiredFileObjects(args: {
   // retained indefinitely, which is the exact bug this reaper exists to fix.
   // Rows that cannot be attempted no longer consume the batch budget; the scan
   // walks past them (bounded) until batchSize rows have actually been attempted.
-  const due: Array<{ id: string; path: string; tenant_id: string }> = [];
+  type DueRow = {
+    id: string;
+    path: string;
+    tenant_id: string;
+    promoted_path: string | null;
+  };
+  const due: DueRow[] = [];
   let cursor: string | null = null;
   let skipped = 0;
   for (let page = 0; page < FILE_PURGE_MAX_SCAN_PAGES; page++) {
-    const rows: Array<{ id: string; path: string; tenant_id: string }> =
-      await prisma.file_records.findMany({
-        where: {
-          deleted_at: { not: null, lt: cutoff },
-          ...(cursor ? { id: { gt: cursor } } : {}),
-        },
-        select: { id: true, path: true, tenant_id: true },
-        orderBy: { id: 'asc' },
-        take: batchSize,
-      });
+    const rows: DueRow[] = await prisma.file_records.findMany({
+      where: {
+        deleted_at: { not: null, lt: cutoff },
+        ...(cursor ? { id: { gt: cursor } } : {}),
+      },
+      // Feature 73: the promoted immutable copy is reaped with the staging bytes.
+      select: { id: true, path: true, tenant_id: true, promoted_path: true },
+      orderBy: { id: 'asc' },
+      take: batchSize,
+    });
     if (rows.length === 0) break;
     cursor = rows[rows.length - 1].id;
     for (const r of rows) {
@@ -361,6 +367,23 @@ export async function purgeExpiredFileObjects(args: {
   let purged = 0;
   let failed = 0;
   for (const row of due) {
+    // Feature 73 FR-008: a promoted copy is purged first; any failure keeps
+    // the row (the only pointer to the copy) for the next sweep.
+    const promotedOutcome =
+      row.promoted_path && isPurgeablePath(row.promoted_path, row.tenant_id)
+        ? await purgeStoredObject({
+            prisma,
+            client,
+            logger,
+            bucket,
+            tenantId: row.tenant_id,
+            path: row.promoted_path,
+          })
+        : 'purged';
+    if (promotedOutcome === 'failed') {
+      failed++;
+      continue;
+    }
     const outcome = await purgeStoredObject({
       prisma,
       client,

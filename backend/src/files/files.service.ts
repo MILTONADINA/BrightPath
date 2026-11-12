@@ -9,7 +9,7 @@ import { FilesUploadService } from './files-upload.service';
 import { LEARNER_ROLES } from '../auth/role-sets';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { resolveIntentConfirmPath } from './files-intent-confirm.helper';
-import { resolvePromotedReadTarget } from './file-promoted-read.service';
+import { quarantinedConfirmation, signedReadTarget } from './files-download.helper';
 
 /** Caller identity used to scope file reads for non-staff (PARENT/STUDENT). */
 export interface FileReadCaller {
@@ -47,7 +47,10 @@ export class FilesService {
 
   // ── Delegated to FilesStorageService ──
 
-  /** FR-012: the path comes from the reservation named by `intentId`. */
+  /**
+   * FR-012: the path comes from the reservation named by `intentId`.
+   * FR-008/FR-009: confirmation quarantines; it never reports USABLE.
+   */
   async confirmUpload(
     dto: ConfirmUploadDto,
     tenantId: string,
@@ -64,13 +67,15 @@ export class FilesService {
       clientPath: dto.path,
       entityType: dto.entityType,
     });
-    return this.storageService.confirmUpload(
-      { ...dto, path: resolved.path, organizationId: resolved.organizationId },
-      tenantId,
-      userId,
-      filename,
-      mimeType,
-      fileSize,
+    return quarantinedConfirmation(
+      await this.storageService.confirmUpload(
+        { ...dto, path: resolved.path, organizationId: resolved.organizationId },
+        tenantId,
+        userId,
+        filename,
+        mimeType,
+        fileSize,
+      ),
     );
   }
 
@@ -122,20 +127,17 @@ export class FilesService {
       }
     }
 
-    // Only now — after tenant + ownership both pass — mint a short-lived signed
-    // URL so the (private) bucket bytes are gated by the same guard as the
-    // metadata. The stored record.url is intentionally empty; the permanent
-    // public link was removed so the bytes are never world-readable (SEC).
-    // FR-007: only the promoted immutable version of a USABLE object is ever
-    // signed; the mutable staging path never is.
-    const target = resolvePromotedReadTarget(record);
+    // Feature 73 FR-008/FR-010: only USABLE bytes are served. NULL marks a
+    // legacy row confirmed before the lifecycle existed (backfill pending).
+    if (record.lifecycle_state && record.lifecycle_state !== 'USABLE') {
+      throw new DomainException(ErrorCode.FILE_NOT_USABLE, 'This file is awaiting its safety check');
+    }
+    // Only now — after tenant, ownership and lifecycle pass — mint a short-lived
+    // signed URL from the promoted immutable copy (feature 54 FR-007 or feature
+    // 73 FR-009); the mutable staging path is never signed.
+    const target = signedReadTarget(record);
     const signedUrl = target
-      ? await this.storageService.getSignedDownloadUrl(
-          target.path,
-          record.file_name,
-          record.category,
-          target.bucket,
-        )
+      ? await this.storageService.getSignedDownloadUrl(target.path, record.file_name, record.category, target.bucket)
       : undefined;
 
     return this.storageService.toResponse(record, signedUrl);

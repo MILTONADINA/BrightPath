@@ -12,6 +12,7 @@ import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
 import { AuthVerificationController } from './auth-verification.controller';
 import { AuthVerificationService } from './auth-verification.service';
+import { AuthFactorAdmissionService } from './auth-factor-admission.service';
 import { EmailModule } from '../communication/email/email.module';
 import { ImpersonationService } from './impersonation.service';
 import { ImpersonationAuditService } from './impersonation-audit.service';
@@ -106,6 +107,8 @@ const webNativeCredentialRoutes =
     SupabaseStrategy,
     PrismaService,
     AuthVerificationService,
+    // FR-015: exact provider-factor admission at each factor's provider effect.
+    AuthFactorAdmissionService,
     ImpersonationService,
     ImpersonationAuditService,
     SecurityService,
@@ -154,6 +157,7 @@ const webNativeCredentialRoutes =
     SupabaseStrategy,
     PassportModule,
     RecentReauthGuard,
+    AuthFactorAdmissionService,
     'SUPABASE_CLIENT',
     BFF_WEB_SESSION_RUNTIME,
     WEB_CEREMONIES_RUNTIME,

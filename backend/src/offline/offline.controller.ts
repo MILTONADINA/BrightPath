@@ -1,148 +1,150 @@
-import { requireActorId } from '../common/require-actor-id';
 import {
+  Body,
   Controller,
   Get,
-  Post,
-  Body,
   Param,
-  Query,
-  Request,
-  UseGuards,
-  BadRequestException,
   ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import {
-  ApiTags,
-  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiHeader,
+  ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
-  ApiResponse,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
+  ApiParam,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { OfflineRecoveryOperationGate } from './offline-recovery.helper';
 import {
-  OfflineRecoveryExportThrottle,
-  OfflineRecoveryReadThrottle,
-} from './offline-recovery-throttle.helper';
+  DISABLED,
+  IDEMPOTENCY_HEADER,
+  OfflineControllerDocs,
+  OfflinePackRoute,
+  TOO_MANY,
+} from './offline-pack-route.helper';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { OfflinePacksService, OfflinePackView } from './offline-packs.service';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { lmsOfflineActor } from '../lms/lms-offline-actor';
+import { LmsOfflineIdempotencyGuard } from '../lms/lms-offline-idempotency.guard';
+import { LmsOfflineProfileGuard } from '../lms/lms-offline-profile.guard';
+import {
+  LmsOfflineRateLimit,
+  LmsOfflineRateLimitGuard,
+} from '../lms/lms-offline-rate-limit.guard';
 import { CreateOfflinePackDto } from './dto/create-offline-pack.dto';
-import { RecordDownloadDto } from './dto/record-download.dto';
 import { PwaInstallDto } from './dto/pwa-install.dto';
 import {
-  assertOfflinePacksAdmitted,
-  assertPwaInstallAdmitted,
-} from './offline-boundaries.helper';
-
-const DISABLED_404 = {
-  status: 404,
-  description: 'RELEASE.OPERATION.DISABLED: no admitted offline journey',
-} as const;
-
-interface AuthedRequest extends Request {
-  user?: { sub: string; tenant_id?: string | null };
-}
+  LmsOfflineLegacyOperationId,
+  LmsOfflinePackDownloadDto,
+  LmsOfflinePackDownloadResultDto,
+  LmsOfflinePackDto,
+  LmsOfflinePackListQueryDto,
+  OfflineLmsPackGate,
+  operationDisabled,
+} from './offline-lms-gate.helper';
+import { OfflinePacksService, OfflinePackView } from './offline-packs.service';
+import { assertOfflinePacksAdmitted } from './offline-boundaries.helper';
 
 /**
- * Offline content packs + PWA install logging for the web portal / PWA.
- * Shares the `lms` route prefix with LmsController (NestJS merges them); the
- * paths here are fully-specified so there is no `:param` shadowing risk.
- * Authenticated; tenant is always derived from the JWT, never the body.
- *
- * SECURITY: @SkipRoles() is applied PER-HANDLER (never on the class) only to the
- * routes every authenticated user must reach to consume packs — list, download,
- * install. The authoring write (create/publish) carries an explicit @Roles()
- * staff gate. NOTE: a class-level @SkipRoles() would short-circuit RolesGuard
- * (getAllAndOverride([handler, class]) returns the class value first) and silently
- * defeat any method-level @Roles(), so the skip MUST stay off the class.
+ * Legacy offline packs + PWA install: feature-69 LMS offline authorization
+ * (LmsOfflineProfileGuard, per-school grant) plus feature-28 profile-stamp
+ * admission. Tenant/actor come only from the JWT. @SkipRoles stays
+ * per-handler, never on the class, so create's @Roles gate holds.
  */
-@ApiTags('LMS Offline')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@OfflineControllerDocs()
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, LmsOfflineProfileGuard, RolesGuard)
 export class OfflineController {
-  constructor(private readonly packs: OfflinePacksService) {}
-
-  private tenant(req: AuthedRequest): string {
-    const tenantId = req.user?.tenant_id;
-    if (!tenantId) throw new BadRequestException('Tenant context required');
-    return tenantId;
-  }
+  constructor(
+    private readonly packs: OfflinePacksService,
+    private readonly gate: OfflineLmsPackGate,
+  ) {}
 
   @Get('offline/packs')
-  @OfflineRecoveryOperationGate('offline.pack.list')
-  @OfflineRecoveryReadThrottle()
+  @OfflinePackRoute('offline.pack.list', 'read', 'lms.offline.pack.list')
   @SkipRoles()
-  @ApiOperation({ summary: 'List offline content packs for the tenant' })
-  @ApiResponse({ status: 200, description: 'Packs returned' })
-  @ApiResponse(DISABLED_404)
-  list(
-    @Request() req: AuthedRequest,
-    @Query('classId') classId?: string,
+  @ApiOperation({ summary: "List one school's offline packs (max 100)" })
+  @ApiOkResponse({ type: LmsOfflinePackDto, isArray: true })
+  @ApiNotFoundResponse({ description: DISABLED })
+  async list(
+    @Req() req: RoleScopedRequest,
+    @Query() query: LmsOfflinePackListQueryDto,
   ): Promise<OfflinePackView[]> {
-    const tenantId = this.tenant(req);
-    // Feature 27 FR-010: admission after the JWT-derived scope, before any read.
-    assertOfflinePacksAdmitted('offline.packs.list');
-    return this.packs.list(tenantId, classId, req.user?.sub);
+    const actor = lmsOfflineActor(req);
+    assertOfflinePacksAdmitted('offline.packs.list'); // feature 27 FR-010
+    const org = await this.gate.assertSchoolGrant(
+      actor,
+      query.organization_id,
+      'lms.offline.pack.list',
+    );
+    return this.packs.list(actor.tenantId, org, query, actor.actorId);
   }
 
   @Post('offline/packs')
-  @OfflineRecoveryOperationGate('offline.pack.create')
-  @OfflineRecoveryExportThrottle()
+  @OfflinePackRoute('offline.pack.create', 'export', 'lms.offline.pack.create')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
-  @ApiOperation({ summary: 'Create an offline content pack (staff only)' })
-  @ApiResponse({ status: 201, description: 'Pack created' })
-  @ApiResponse(DISABLED_404)
-  create(
-    @Request() req: AuthedRequest,
+  @UseGuards(LmsOfflineIdempotencyGuard)
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Create an offline content pack for one school' })
+  @ApiCreatedResponse({ type: LmsOfflinePackDto })
+  @ApiNotFoundResponse({ description: DISABLED })
+  async create(
+    @Req() req: RoleScopedRequest,
     @Body() dto: CreateOfflinePackDto,
   ): Promise<OfflinePackView> {
-    const tenantId = this.tenant(req);
-    assertOfflinePacksAdmitted('offline.packs.create');
-    return this.packs.create(tenantId, dto, requireActorId(req.user?.sub));
+    const actor = lmsOfflineActor(req);
+    assertOfflinePacksAdmitted('offline.packs.create'); // feature 27 FR-010
+    const org = await this.gate.assertSchoolGrant(
+      actor,
+      dto.school_id,
+      'lms.offline.pack.create',
+    );
+    return this.packs.create(actor.tenantId, org, dto, actor.actorId);
   }
 
   @Post('offline/packs/:id/download')
-  @OfflineRecoveryOperationGate('offline.pack.download')
-  @OfflineRecoveryReadThrottle()
+  @OfflinePackRoute(
+    'offline.pack.download',
+    'read',
+    'lms.offline.pack.download',
+  )
   @SkipRoles()
-  @ApiOperation({ summary: 'Record an offline pack download' })
-  @ApiResponse({ status: 201, description: 'Download recorded' })
-  @ApiResponse(DISABLED_404)
+  @LmsOfflineRateLimit('preload')
+  @UseGuards(LmsOfflineIdempotencyGuard, LmsOfflineRateLimitGuard)
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Download a pack under a live LMS offline lease' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: LmsOfflinePackDownloadResultDto })
+  @ApiNotFoundResponse({ description: DISABLED })
+  @ApiTooManyRequestsResponse({ description: TOO_MANY })
   async download(
-    @Request() req: AuthedRequest,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: RecordDownloadDto,
-  ): Promise<{ success: true }> {
-    const tenantId = this.tenant(req);
-    const actorId = requireActorId(req.user?.sub);
-    assertOfflinePacksAdmitted('offline.packs.download');
-    await this.packs.recordDownload(tenantId, actorId, id, dto.device_info);
-    return { success: true };
+    @Body() dto: LmsOfflinePackDownloadDto,
+  ): Promise<LmsOfflinePackDownloadResultDto> {
+    const actor = lmsOfflineActor(req);
+    assertOfflinePacksAdmitted('offline.packs.download'); // feature 27 FR-010
+    const stamp = await this.packs.assertDownloadAdmitted(
+      actor.tenantId,
+      actor.actorId,
+      id,
+    );
+    return this.gate.download(actor, id, dto, stamp);
   }
 
   @Post('pwa/install')
   @SkipRoles()
-  @ApiOperation({ summary: 'Log a PWA installation' })
-  @ApiResponse({ status: 201, description: 'Installation logged' })
-  @ApiResponse({
-    status: 404,
-    description: 'RELEASE.OPERATION.DISABLED while PWA mode is off',
-  })
-  async install(
-    @Request() req: AuthedRequest,
-    @Body() dto: PwaInstallDto,
-  ): Promise<{ success: true }> {
-    const tenantId = this.tenant(req);
-    const actorId = requireActorId(req.user?.sub);
-    // Feature 27 FR-011: typed unavailable, before any write, while PWA mode is off.
-    assertPwaInstallAdmitted();
-    await this.packs.logInstall(tenantId, actorId, dto.device_info);
-    return { success: true };
+  @LmsOfflineLegacyOperationId('lms.pwa.install')
+  @ApiOperation({ summary: 'PWA install logging (disabled in release 1)' })
+  @ApiNotFoundResponse({ description: 'Operation disabled' })
+  install(@Body() _dto: PwaInstallDto): never {
+    // Disabled in release 1: no install record is ever written.
+    throw operationDisabled();
   }
 }

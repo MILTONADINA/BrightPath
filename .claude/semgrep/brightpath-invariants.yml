@@ -904,3 +904,27 @@ rules:
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern-regex: >-
       \b(?:localStorage|sessionStorage)\s*(?:\.\s*(?:getItem|setItem|removeItem)\s*\(\s*|\[\s*)['"`](?:access_token|refresh_token|sync_user_id|sync_tenant_id|sync_queue\w*|brightpath_event_cursor\w*|update_checker_\w*|_brightpath_\w*|_attendance_markable|known_absent)['"`]
+
+  - id: brightpath-browser-provider-oauth
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-023 (feature 73 FR-005): the browser never builds a delegated
+      provider authorization URL. Ask the backend to start the ceremony
+      (POST /integrations/oauth/:provider/start) and follow its redirect.
+    paths:
+      include: ["apps/portal/src", "apps/marketing/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    pattern-regex: (accounts\.google\.com/o/oauth2|login\.microsoftonline\.com/[^'"`\s]*/oauth2|zoom\.us/oauth/authorize)
+
+  - id: brightpath-browser-provider-bearer
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-023 (feature 73 FR-005): the browser never calls a provider
+      business API with a delegated Bearer token. Provider reads and effects
+      run through an independently gated backend operation.
+    paths:
+      include: ["apps/portal/src", "apps/marketing/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    pattern-regex: (classroom\.googleapis\.com|graph\.microsoft\.com|api\.zoom\.us)

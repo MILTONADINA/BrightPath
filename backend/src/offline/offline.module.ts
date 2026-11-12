@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
+import { LmsOfflineExperienceModule } from '../lms/lms-offline-experience.module';
 import { OfflineController } from './offline.controller';
+import { OfflineLmsPackGate } from './offline-lms-gate.helper';
 import { OfflinePacksService } from './offline-packs.service';
-import { OfflinePreloadController } from './offline-preload.controller';
 import { OfflinePreloadService } from './offline-preload.service';
 import { OfflineRecoveryController } from './offline-recovery.controller';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,16 +13,24 @@ import {
 import { OfflineBoundariesController } from './offline-boundaries.controller';
 import { OfflineBoundariesHelper } from './offline-boundaries.helper';
 
+/**
+ * Legacy offline routes. Imports LmsOfflineExperienceModule for the feature-69
+ * profile, capability source and FR-012 counter store (one-way dependency).
+ */
 @Module({
+  imports: [LmsOfflineExperienceModule],
+  // GET /offline/preload migrated onto the feature-69 preload authorization
+  // (LmsOfflineManifestController, FR-001); the legacy unscoped staff bundle
+  // handler (OfflinePreloadController) is no longer registered.
   controllers: [
     OfflineController,
-    OfflinePreloadController,
     OfflineRecoveryController,
     OfflineBoundariesController,
   ],
   providers: [
     OfflinePacksService,
     OfflinePreloadService,
+    OfflineLmsPackGate,
     PrismaService,
     {
       // Feature 28: service-side profile admission + issuance stamp. Built on

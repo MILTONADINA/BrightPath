@@ -73,6 +73,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
   let app: INestApplication;
   let mockSupabaseStorage: {
     createSignedUploadUrl: jest.Mock;
+    download: jest.Mock;
     list: jest.Mock;
     getPublicUrl: jest.Mock;
     remove: jest.Mock;
@@ -84,6 +85,10 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         data: { signedUrl: MOCK_SIGNED_URL, path: 'uploads/test/mock.jpg' },
         error: null,
       }),
+      // Feature 73 FR-008: confirmation hashes the stored bytes.
+      download: jest
+        .fn()
+        .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
       list: jest.fn().mockResolvedValue({
         // Real stored metadata (content-type + size) — confirmUpload re-validates
         // the ACTUAL object against the category allow-list, not the client claim.

@@ -57,6 +57,16 @@ import {
   LmsNoApprovedSequentialUnlockingEnablement,
   LmsUnlockingEnablementGuard,
 } from './lms-unlocking-enablement.guard';
+import { LmsForumLifecycleController } from './lms-forum-lifecycle.controller';
+import { LmsForumLifecycleService } from './lms-forum-lifecycle.service';
+import { LmsForumModerationController } from './lms-forum-moderation.controller';
+import { LmsForumTopicController } from './lms-forum-topic.controller';
+import { LmsForumTopicModerationController } from './lms-forum-topic-moderation.controller';
+import { LmsForumReplyController } from './lms-forum-reply.controller';
+import { LmsForumTopicService } from './lms-forum-topic.service';
+  LMS_FORUM_CAPABILITY_GRANTS,
+  LMS_FORUM_GRANTS,
+} from '../common/capabilities/lms-forum.capabilities';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AssignmentsModule } from '../assignments/assignments.module';
 import { FilesStorageService } from '../files/files-storage.service';
@@ -83,6 +93,11 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsDiscussionTopicsController,
     LmsUnlockingController,
     LmsUnlockingReadController,
+    LmsForumLifecycleController,
+    LmsForumModerationController,
+    LmsForumTopicController,
+    LmsForumTopicModerationController,
+    LmsForumReplyController,
   ],
   providers: [
     MaterialProgressService,
@@ -126,6 +141,9 @@ import { FilesStorageService } from '../files/files-storage.service';
       useClass: LmsNoApprovedSequentialUnlockingEnablement,
     },
     LmsUnlockingEnablementGuard,
+    LmsForumLifecycleService,
+    LmsForumTopicService,
+    { provide: LMS_FORUM_GRANTS, useValue: LMS_FORUM_CAPABILITY_GRANTS },
     FilesStorageService,
   ],
   exports: [],

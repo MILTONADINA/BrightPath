@@ -44,12 +44,12 @@ describe('PlatformAuditJobsService', () => {
   });
 
   describe('getAuditLogs', () => {
-    it('caps an oversized limit at 500', async () => {
+    it('caps an oversized limit at 100', async () => {
       prisma.audit_log_entries.findMany.mockResolvedValue([]);
       await service.getAuditLogs(10000);
       expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith({
         orderBy: { created_at: 'desc' },
-        take: 500,
+        take: 100,
       });
     });
 

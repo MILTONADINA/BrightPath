@@ -32,6 +32,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
+import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';
 import { requireActorId } from '../common/require-actor-id';
 const tenantArg = (req: RoleScopedRequest): string[] =>
   req.tenantId === undefined ? [] : [req.tenantId];
@@ -52,7 +53,7 @@ export class FinanceGatewayPaymentsController {
     return requireActorId(req.user?.sub);
   }
   @Post('mpesa/initiate')
-  @RequireMobileMoney()
+  @MobileMoneyPrompt('mpesa')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an M-Pesa STK push' })
   mpesa(@Req() req: RoleScopedRequest, @Body() dto: MpesaInitiateDto) {
@@ -92,7 +93,7 @@ export class FinanceGatewayPaymentsController {
     );
   }
   @Post('payments/mtn/initiate')
-  @RequireMobileMoney()
+  @MobileMoneyPrompt('mtn')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an MTN MoMo payment' })
   mtn(@Req() req: RoleScopedRequest, @Body() dto: MobileMoneyInitiateDto) {
@@ -105,7 +106,7 @@ export class FinanceGatewayPaymentsController {
     );
   }
   @Post('payments/airtel/initiate')
-  @RequireMobileMoney()
+  @MobileMoneyPrompt('airtel')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
   airtel(@Req() req: RoleScopedRequest, @Body() dto: MobileMoneyInitiateDto) {
@@ -131,7 +132,6 @@ export class FinanceGatewayPaymentsController {
       ...tenantArg(req),
     );
   }
-
   @Post('bank-transfer')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Record a pending bank-transfer payment' })

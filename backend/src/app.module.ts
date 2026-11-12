@@ -59,6 +59,10 @@ import { SmsModule } from './communication/sms/sms.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { ReportCardsModule } from './academic/report-cards/report-cards.module';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { LmsVideoProviderModule } from './integrations/lms-video-provider.module';
+import { LmsVideoLessonsModule } from './lms/video/lms-video-lessons.module';
+import { LmsVideoCallbacksModule } from './lms/video-participation/lms-video-callbacks.module';
+import { VideoRecordingModule } from './lms/video-recording/video-recording.module';
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
 import { AdmissionsModule } from './admissions/admissions.module';
@@ -78,6 +82,7 @@ import { InstitutionRulesModule } from './institution-rules/institution-rules.mo
 import { OrganizationAuthorityModule } from './organization/organization-authority.module';
 import { OrganizationInstitutionsModule } from './organization/organization-institutions.module';
 import { UniversityStructureVersionsModule } from './university/university-structure-versions.module';
+import { ProviderMoneyMessagesIdentityModule } from './finance/provider-money-messages-identity.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { RecruitmentModule } from './recruitment/recruitment.module';
@@ -119,6 +124,7 @@ import { EntitlementsModule } from './entitlements/entitlements.module';
 import { TenancyLifecycleModule } from './tenancy-lifecycle/tenancy-lifecycle.module';
 import { PlatformTenantLifecycleModule } from './platform/tenant-lifecycle/platform-tenant-lifecycle.module';
 import { LmsModule } from './lms/lms.module';
+import { LmsOfflineExperienceModule } from './lms/lms-offline-experience.module';
 import { OfflineModule } from './offline/offline.module';
 import { AdminModule } from './admin/admin.module';
 import { AuthCalendarBillingModule } from './auth-calendar-billing/auth-calendar-billing.module';
@@ -271,6 +277,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     UxJourneysModule,
     InstitutionModelModule,
     InstitutionRulesModule,
+    ProviderMoneyMessagesIdentityModule,
     MaintenanceModule,
     // Feature 49 before AlumniModule: its static /alumni/journeys and
     // /alumni/chapters paths must not be shadowed by /alumni/:id.
@@ -304,6 +311,12 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     OwnerModule,
     OnboardingModule,
     IntegrationsModule,
+    // Feature 72 (BPB-LMS-VIDEO-PROVIDER): every video operation is disabled
+    // until the signed release profile lists it (OWNER-PROVIDER-001).
+    LmsVideoProviderModule,
+    LmsVideoLessonsModule,
+    LmsVideoCallbacksModule,
+    VideoRecordingModule,
     FinancialModule,
     SecurityModule,
     ParentsModule,
@@ -323,6 +336,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     TenancyLifecycleModule,
     PlatformTenantLifecycleModule,
     LmsModule,
+    LmsOfflineExperienceModule,
     OfflineModule,
     AdminModule,
     AuthCalendarBillingModule,

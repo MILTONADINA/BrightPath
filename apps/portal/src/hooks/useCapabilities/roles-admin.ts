@@ -11,6 +11,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/platform-admin/presets',
       '/platform-admin/feature-flags',
       '/platform-admin/audit-logs',
+      '/admin/security/audit-evidence',
       '/platform-admin/announcements',
     ],
     features: ['manage_tenants', 'manage_subscriptions', 'manage_platform_settings', 'view_all_data', 'manage_feature_flags'],

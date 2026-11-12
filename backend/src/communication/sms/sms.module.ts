@@ -10,9 +10,13 @@ import { SmsBudgetController } from './sms-budget.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { EntitlementsModule } from '../../entitlements/entitlements.module';
 import { CommSendPermissionGuard } from '../comm-send-permission.guard';
+import { IntegrationsModule } from '../../integrations/integrations.module';
+import { SmsProviderGate } from './sms-provider-decision-gate.helper';
+import { CommunicationProviderAdmissionService } from '../communication-provider-admission.service';
 
 @Module({
-  imports: [PrismaModule, EntitlementsModule],
+  // Feature 73 FR-017: provider decisions gate every real SMS dispatch.
+  imports: [PrismaModule, EntitlementsModule, IntegrationsModule],
   controllers: [SmsController, SmsMessagesController, SmsBudgetController],
   providers: [
     SmsService,
@@ -21,6 +25,8 @@ import { CommSendPermissionGuard } from '../comm-send-permission.guard';
     SmsMessagesService,
     SmsBudgetService,
     CommSendPermissionGuard,
+    SmsProviderGate,
+    CommunicationProviderAdmissionService,
   ],
   exports: [SmsService, SmsSenderService],
 })

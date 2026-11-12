@@ -11,6 +11,18 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { AuthUser } from '../auth/authenticated-request.interface';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
+import { Logger } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { AuditExportService } from './audit-export.service';
+import { AuditVerifyService } from './audit-verify.service';
+import { AuditIntegrityAlertService } from './audit-integrity-alert.service';
+import { hmacAuditCheckpointSigner, type AuditCheckpointMirror } from './audit-checkpoint.port';
+import { sealPendingAuditFacts } from './audit-chain.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import type { SecurityAuditCreateExportDto } from './dto/security-audit.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import { SecurityAuditController } from './security-audit.controller';
+import { AuditDisclosureGuard } from './audit-disclosure.guard';
 
 describe('AuditController', () => {
   let controller: AuditController;
@@ -210,5 +222,283 @@ describe('AuditController', () => {
         query,
       );
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 78 D3/D4 anchors: an in-memory Prisma double that honours the
+// where/orderBy/take shapes the real audit export, chain and verify code
+// issue, so the REAL services run end to end (no live database, no keys).
+// ---------------------------------------------------------------------------
+type F78Row = Record<string, any>;
+const f78Norm = (x: unknown) =>
+  x instanceof Date ? x.getTime() : typeof x === 'bigint' ? Number(x) : x;
+function f78Cond(v: unknown, c: unknown): boolean {
+  if (c === undefined) return true;
+  if (c === null) return v === null || v === undefined;
+  if (typeof c === 'object' && !(c instanceof Date)) {
+    const o = c as Record<string, unknown>;
+    const x = f78Norm(v) as number;
+    if ('not' in o && (o.not === null ? v == null : x === f78Norm(o.not))) return false;
+    if ('gte' in o && !(v != null && x >= (f78Norm(o.gte) as number))) return false;
+    if ('lte' in o && !(v != null && x <= (f78Norm(o.lte) as number))) return false;
+    if ('gt' in o && !(v != null && x > (f78Norm(o.gt) as number))) return false;
+    if ('lt' in o && !(v != null && x < (f78Norm(o.lt) as number))) return false;
+    return true;
+  }
+  return f78Norm(v) === f78Norm(c);
+}
+function f78Table(name: string, rows: F78Row[], log: string[]) {
+  const filter = (where: F78Row = {}) =>
+    rows.filter((r) => Object.entries(where).every(([k, c]) => f78Cond(r[k], c)));
+  const sort = (list: F78Row[], orderBy: unknown) => {
+    const specs = ([] as F78Row[]).concat((orderBy as F78Row) ?? []).flatMap((o) => Object.entries(o));
+    return [...list].sort((a, b) => {
+      for (const [k, d] of specs) {
+        const x = f78Norm(a[k]) as number;
+        const y = f78Norm(b[k]) as number;
+        if (x !== y) return (x < y ? -1 : 1) * (d === 'asc' ? 1 : -1);
+      }
+      return 0;
+    });
+  };
+  return {
+    findMany: async (a: F78Row = {}) => {
+      log.push(`${name}.findMany`);
+      return sort(filter(a.where), a.orderBy).slice(0, a.take ?? Infinity).map((r) => ({ ...r }));
+    },
+    findFirst: async (a: F78Row = {}) => {
+      log.push(`${name}.findFirst`);
+      const hit = sort(filter(a.where), a.orderBy)[0];
+      return hit ? { ...hit } : null;
+    },
+    count: async (a: F78Row = {}) => filter(a.where).length,
+    create: async ({ data }: { data: F78Row }) => {
+      if (
+        name === 'audit_chain_checkpoints' &&
+        rows.some((r) => r.chain_scope === data.chain_scope && f78Norm(r.through_sequence) === f78Norm(data.through_sequence))
+      ) {
+        throw Object.assign(new Error('unique'), { code: 'P2002' });
+      }
+      const row = { id: randomUUID(), created_at: new Date(), granted_at: new Date(), ...data };
+      rows.push(row);
+      log.push(`${name}.create${data.kind ? `:${data.kind}` : ''}`);
+      return { ...row };
+    },
+    updateMany: async ({ where, data }: { where: F78Row; data: F78Row }) => {
+      const hit = filter(where);
+      hit.forEach((r) => Object.assign(r, data));
+      log.push(`${name}.updateMany`);
+      return { count: hit.length };
+    },
+  };
+}
+const F78_TABLES = [
+  'audit_logs',
+  'audit_chain_heads',
+  'audit_chain_checkpoints',
+  'audit_export_snapshots',
+  'audit_disclosure_receipts',
+  'audit_verification_runs',
+  'audit_exceptional_grants',
+  'schools',
+] as const;
+type F78Db = Record<(typeof F78_TABLES)[number], F78Row[]>;
+function f78Prisma(db: F78Db) {
+  const log: string[] = [];
+  const prisma: F78Row = { log, db };
+  for (const t of F78_TABLES) prisma[t] = f78Table(t, db[t], log);
+  prisma.$transaction = (fn: (tx: unknown) => unknown) => fn(prisma);
+  // lockChainHead: INSERT ... ON CONFLICT DO NOTHING, then SELECT ... FOR UPDATE.
+  prisma.$executeRaw = async (_s: TemplateStringsArray, scope: string, tenantId: string, hash: string) => {
+    if (!db.audit_chain_heads.some((h) => h.chain_scope === scope)) {
+      db.audit_chain_heads.push({ chain_scope: scope, tenant_id: tenantId, last_sequence: BigInt(0), last_hash: hash, updated_at: new Date() });
+    }
+    return 1;
+  };
+  prisma.$queryRaw = async (_s: TemplateStringsArray, scope: string, tenantId: string) =>
+    db.audit_chain_heads.filter((h) => h.chain_scope === scope && h.tenant_id === tenantId).map((h) => ({ ...h }));
+  return prisma as unknown as PrismaService & { log: string[]; db: F78Db };
+}
+function f78World(facts: number) {
+  const db = Object.fromEntries(F78_TABLES.map((t) => [t, [] as F78Row[]])) as F78Db;
+  for (let n = 1; n <= facts; n += 1) db.audit_logs.push(f78Fact(n));
+  return db;
+}
+/** A backup/restore: a deep copy of the primary store; the mirror is NOT restored. */
+function f78Restore(prisma: { db: F78Db }) {
+  return f78Prisma(structuredClone(prisma.db));
+}
+function f78Fact(n: number): F78Row {
+  return {
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    tenant_id: F78_TENANT,
+    school_id: '33333333-3333-4333-8333-333333333333',
+    user_id: '44444444-4444-4444-8444-444444444444',
+    action: 'UPDATE',
+    resource_type: 'invoice',
+    resource_id: '55555555-5555-4555-8555-555555555555',
+    status: 'success',
+    fact_class: 'AUTHORITATIVE',
+    catalogue_operation_id: 'BP-FINANCE-INVOICE-UPDATE-001',
+    intent_id: null,
+    outcome_version: 1,
+    correction_of: null,
+    changes: { amount: `secret-payload-${n}` },
+    ip_address: '203.0.113.9',
+    user_agent: 'Mozilla/5.0 (X11; Linux x86_64)',
+    ip_pseudonym: null,
+    ua_class: null,
+    created_at: new Date(Date.UTC(2026, 10, 1, 0, n)),
+    chain_scope: null,
+    sequence: null,
+    prev_hash: null,
+    event_hash: null,
+  };
+}
+const F78_TENANT = '11111111-1111-4111-8111-111111111111';
+function f78Custody() {
+  const store = new Map<string, string>();
+  const mirror: AuditCheckpointMirror = {
+    put: async (scope, seq, doc) => {
+      store.set(`${scope}:${seq}`, doc);
+      return `mirror://${scope}/${seq}`;
+    },
+    get: async (scope, seq) => store.get(`${scope}:${seq}`) ?? null,
+  };
+  const signer = hmacAuditCheckpointSigner('f78-test-key-v1', Buffer.from('feature-78-anchor-key', 'utf8'));
+  return { signer, mirror };
+}
+function f78Services(prisma: PrismaService, custody = f78Custody()) {
+  const alerts = new AuditIntegrityAlertService(prisma);
+  return {
+    exports: new AuditExportService(prisma, custody.signer, custody.mirror, alerts),
+    verify: new AuditVerifyService(prisma, custody.signer, custody.mirror, alerts),
+    custody,
+  };
+}
+const f78ExportDto = (intent = '66666666-6666-4666-8666-666666666666') =>
+  ({
+    intent_id: intent,
+    purpose: 'LEGAL_HOLD',
+    purpose_reference: 'CASE-2026-11',
+    window_start: '2026-11-01T00:00:00.000Z',
+    window_end: '2026-11-02T00:00:00.000Z',
+    recipient: 'school counsel',
+    destination: 'counsel secure share',
+    irreversible_disclosure_acknowledged: true,
+  }) as SecurityAuditCreateExportDto;
+
+describe('AuditController', () => {
+  // Test-only grant: the shipped source denies every capability (OWNER-GRANT-001).
+  const caps = {
+    holds: (roles: readonly string[], cap: string) => roles.includes('admin') && cap === 'audit.export',
+  };
+  const adminReq = () => ({
+    user: { sub: '77777777-7777-4777-8777-777777777777', tenant_id: F78_TENANT },
+    userRoles: ['admin'],
+    organizationScope: { tenantWide: true, organizationIds: [] as string[] },
+    headers: { 'x-correlation-id': 'corr-78' },
+  });
+  const supportReq = () => ({
+    user: { sub: '88888888-8888-4888-8888-888888888888', tenant_id: F78_TENANT, impersonationSessionId: 'imp-1' },
+    userRoles: ['platform_admin'],
+    headers: {},
+  });
+
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  function build(facts: number) {
+    const prisma = f78Prisma(f78World(facts));
+    const { exports } = f78Services(prisma);
+    return { prisma, controller: new SecurityAuditController(exports, prisma, caps) };
+  }
+
+  it('exports a stable redacted cohort under the export lifecycle and records the disclosure receipt before granting bytes', async () => {
+    const { prisma, controller } = build(5);
+    const dto = f78ExportDto();
+    const created = await controller.create(dto, adminReq());
+    expect(created).toMatchObject({ status: 'READY', scope_kind: 'TENANT', declared_total: 5, completeness: 'COMPLETE' });
+    expect(prisma.db.audit_disclosure_receipts.filter((r) => r.kind === 'EXPORT_CREATED')).toHaveLength(1);
+
+    // Stable cohort: later facts are sealed; the same intent replays the
+    // same snapshot and status reads return the captured manifest.
+    prisma.db.audit_logs.push(f78Fact(6), f78Fact(7));
+    await sealPendingAuditFacts(prisma, F78_TENANT);
+    const replay = await controller.create(dto, adminReq());
+    expect(replay.id).toBe(created.id);
+    expect(replay.manifest_digest).toBe(created.manifest_digest);
+    const status = await controller.get(created.id, {}, adminReq());
+    expect(status.manifest_digest).toBe(created.manifest_digest);
+
+    const res = { setHeader: jest.fn() };
+    const file = await controller.download(created.id, {}, adminReq(), res as never);
+    // The DOWNLOAD receipt is committed before the handler returns, i.e.
+    // before any byte exists; the artifact's fact pages are read only after.
+    const receiptAt = prisma.log.lastIndexOf('audit_disclosure_receipts.create:DOWNLOAD');
+    expect(receiptAt).toBeGreaterThan(-1);
+    const receipt = prisma.db.audit_disclosure_receipts.find((r) => r.kind === 'DOWNLOAD')!;
+    expect(receipt).toMatchObject({ tenant_id: F78_TENANT, actor_kind: 'TENANT_PRINCIPAL', snapshot_id: created.id, correlation_id: 'corr-78' });
+    expect(receipt.capability_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
+
+    let text = '';
+    for await (const chunk of file.getStream()) text += String(chunk);
+    expect(prisma.log.indexOf('audit_logs.findMany', receiptAt)).toBeGreaterThan(receiptAt);
+    const lines = text.trim().split('\n').map((l) => JSON.parse(l));
+    expect(lines[0]).toMatchObject({ type: 'manifest', manifest: { digest: created.manifest_digest, fact_count: 5 } });
+    const facts = lines.filter((l) => l.type === 'fact').map((l) => l.entry);
+    expect(facts.map((f) => f.sequence)).toEqual([1, 2, 3, 4, 5]);
+    for (const f of facts) {
+      expect(f).not.toHaveProperty('changes');
+      expect(f).not.toHaveProperty('ip_address');
+      expect(f).not.toHaveProperty('user_agent');
+      expect(f.changes_digest).toMatch(/^[0-9a-f]{64}$/);
+      expect(f.ip_pseudonym).toBe('203.0.113.0/24');
+    }
+    expect(text).not.toMatch(/secret-payload|203\.0\.113\.9|Mozilla/);
+    expect(lines[lines.length - 1]).toEqual({ type: 'end', fact_count: 5, completeness: 'COMPLETE' });
+  });
+
+  it('denies an unauthorized support principal both the audit read and the evidence export with an identity-opaque error and no payload leakage', async () => {
+    const { prisma, controller } = build(3);
+    const guard = new AuditDisclosureGuard(
+      { getAllAndOverride: () => ({ route: 'GET /settings/audit-logs', scope: 'tenant' }) } as never,
+      prisma,
+      caps,
+    );
+    const context = {
+      getHandler: () => undefined,
+      getClass: () => undefined,
+      switchToHttp: () => ({ getRequest: () => supportReq() }),
+    };
+    const readDenied = await guard.canActivate(context as never).catch((e: unknown) => e);
+    const exportDenied = await controller
+      .create({ ...f78ExportDto(), tenant_id: F78_TENANT } as SecurityAuditCreateExportDto, supportReq())
+      .catch((e: unknown) => e);
+    const downloadDenied = await controller
+      .download('99999999-9999-4999-8999-999999999999', { tenant_id: F78_TENANT }, supportReq(), { setHeader: jest.fn() } as never)
+      .catch((e: unknown) => e);
+    const bodies = [readDenied, exportDenied, downloadDenied].map((e) => {
+      expect(e).toBeInstanceOf(DomainException);
+      expect((e as DomainException).getStatus()).toBe(403);
+      return (e as DomainException).getResponse();
+    });
+    // Identity-opaque: one body for every cause, no tenant, no fact content.
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(bodies[2]).toEqual(bodies[0]);
+    expect(bodies[0]).toEqual({ code: 'AUDIT.EXPORT.NOT_AUTHORIZED', message: 'This audit operation is not available.', details: null });
+    expect(JSON.stringify(bodies)).not.toMatch(new RegExp(`${F78_TENANT}|secret-payload|invoice|platform_admin`));
+    // Nothing was sealed, captured or disclosed; every denial left a receipt.
+    expect(prisma.db.audit_export_snapshots).toHaveLength(0);
+    expect(prisma.db.audit_logs.every((r) => r.sequence === null)).toBe(true);
+    const kinds = prisma.db.audit_disclosure_receipts.map((r) => r.kind);
+    expect(kinds).toEqual(['DENIED', 'DENIED', 'DENIED']);
+    expect(prisma.log).not.toContain('audit_logs.findMany');
   });
 });

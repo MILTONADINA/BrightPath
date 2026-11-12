@@ -27,6 +27,10 @@ export interface ConfirmedFileData {
   intentId?: string;
   /** Leaf school inherited from the reservation; never client-supplied. */
   organizationId?: string | null;
+  /** Feature 73 FR-008: backend sha256 of the confirmed bytes. */
+  confirmedHash?: string;
+  /** Feature 73 FR-008: provider object version (eTag) at confirmation. */
+  confirmedVersion?: string | null;
 }
 
 type ConfirmationClaim = Pick<
@@ -144,6 +148,11 @@ export async function registerConfirmedFile(
         entity_type: input.entityType ?? null,
         entity_id: input.entityId ?? null,
         uploaded_by: input.requestedBy,
+        // Confirmation quarantines only; a separately authorized scan
+        // promotes to USABLE or REJECTED (FR-008, FR-009).
+        lifecycle_state: 'QUARANTINED',
+        confirmed_hash: input.confirmedHash ?? null,
+        confirmed_version: input.confirmedVersion ?? null,
       },
     });
   });

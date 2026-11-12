@@ -88,10 +88,14 @@ import {
   PARTICIPATION_CONTEST_STORE,
 } from './participation-contests.service';
 import { ParticipationContestPrismaStore } from './participation-contest-prisma.store';
+import { ProviderDataExchangeDiagnosticsController } from './provider-data-exchange-diagnostics.controller';
+import { ProviderDataExchangeDiagnosticsService } from './provider-data-exchange-diagnostics.service';
+import { DiagnosticsProfileRefresherService } from '../common/monitoring/diagnostics-profile-refresher.service';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
   controllers: [
+    ProviderDataExchangeDiagnosticsController,
     AnalyticsController,
     AnalyticsOnboardingController,
     AnalyticsMetricsController,
@@ -118,6 +122,8 @@ import { ParticipationContestPrismaStore } from './participation-contest-prisma.
     ParticipationIndicatorContestsController,
   ],
   providers: [
+    ProviderDataExchangeDiagnosticsService,
+    DiagnosticsProfileRefresherService,
     ActivityFeedService,
     StatsService,
     AnalyticsOnboardingStateService,

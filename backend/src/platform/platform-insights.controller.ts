@@ -10,6 +10,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
+import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
 import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 
 @ApiTags('Platform Admin')
@@ -31,6 +32,8 @@ export class PlatformInsightsController {
   @ApiOperation({ summary: 'Search platform audit logs with filters' })
   @ApiResponse({ status: 200, description: 'Filtered audit log entries' })
   @Roles(UserRole.PLATFORM_ADMIN)
+  @UseGuards(AuditDisclosureGuard)
+  @AuditDisclosureRoute({ route: 'GET /platform/audit-logs/search', scope: 'platform' })
   searchAuditLogs(@Query() filters: SearchAuditLogsDto) {
     return this.insights.searchAuditLogs(filters);
   }

@@ -32,9 +32,11 @@ const SchoolSettings = lazyWithRetry(() => import("@/pages/admin/SchoolSettings"
 const AcademicStructure = lazyWithRetry(() => import("@/pages/admin/AcademicStructure"), "AcademicStructure");
 const Enrollment = lazyWithRetry(() => import("@/pages/admin/Enrollment"), "Enrollment");
 const Integrations = lazyWithRetry(() => import("@/pages/admin/Integrations"), "Integrations");
+const VideoProviderProfile = lazyWithRetry(() => import("@/pages/integrations/VideoProviderProfile"), "VideoProviderProfile");
 const CommunicationsPolicies = lazyWithRetry(() => import("@/pages/admin/CommunicationsPolicies"), "CommunicationsPolicies");
 const DataTools = lazyWithRetry(() => import("@/pages/admin/DataTools"), "DataTools");
 const SecurityEvents = lazyWithRetry(() => import("@/pages/security/SecurityEvents"), "SecurityEvents");
+const AuditEvidencePage = lazyWithRetry(() => import("@/pages/security/audit-evidence/AuditEvidencePage"), "AuditEvidencePage");
 const ImpersonationAudit = lazyWithRetry(() => import("@/pages/admin/ImpersonationAudit"), "ImpersonationAudit");
 const TransportManagement = lazyWithRetry(() => import("@/pages/admin/TransportManagement"), "TransportManagement");
 const DisciplinaryManagement = lazyWithRetry(() => import("@/pages/admin/DisciplinaryManagement"), "DisciplinaryManagement");
@@ -70,6 +72,7 @@ const ClassesManagement = lazyWithRetry(() => import("@/pages/admin/ClassesManag
 const AlumniManagement = lazyWithRetry(() => import("@/pages/admin/AlumniManagement"), "AlumniManagement");
 const AnnouncementsManagement = lazyWithRetry(() => import("@/pages/admin/AnnouncementsManagement"), "AnnouncementsManagement");
 const AttendanceReports = lazyWithRetry(() => import("@/pages/analytics/AttendanceReports"), "AttendanceReports");
+const ExportsAndSubmissions = lazyWithRetry(() => import("@/pages/exchange/ExportsAndSubmissions"), "ExportsAndSubmissions");
 const AIAssistant = lazyWithRetry(() => import("@/pages/admin/AIAssistant"), "AIAssistant");
 const HousesList = lazyWithRetry(() => import("@/pages/admin/HouseManagement"), "HousesList");
 const StudentBulkImport = lazyWithRetry(() => import("@/pages/admin/StudentBulkImport"), "StudentBulkImport");
@@ -135,6 +138,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/academic-structure", AcademicStructure),
   rbacRoute("/admin/enrollment", Enrollment),
   rbacRoute("/admin/integrations", Integrations),
+  rbacRoute("/admin/integrations/video", VideoProviderProfile),
   rbacRoute("/admin/communications-policies", CommunicationsPolicies),
   rbacRoute("/admin/data-tools", DataTools),
   rbacRoute("/admin/automation", AutomationWorkflows),
@@ -144,6 +148,9 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/api-keys", APIKeysManagement),
   rbacRoute("/admin/security", SecurityDashboard),
   rbacRoute("/security/events", SecurityEvents),
+  // Feature 78 Audit area: platform operator and school administrator only
+  // (route lists in hooks/useCapabilities/roles-admin.ts); backend re-authorizes.
+  rbacRoute("/admin/security/audit-evidence", AuditEvidencePage),
   rbacRoute("/admin/error-logs", ErrorLogs),
   rbacRoute("/admin/communication-templates", CommunicationTemplates),
   rbacRoute("/admin/report-templates", ReportTemplates),
@@ -224,6 +231,8 @@ export const adminRoutes: RouteObject[] = [
   // Analytics routes under admin
   rbacRoute("/analytics/onboarding", OnboardingAnalytics),
   rbacRoute("/analytics/attendance-reports", AttendanceReports),
+  // Feature 74: presentation-only guard; NestJS capabilities (deny-by-default) authorize.
+  rbacRoute("/reports/exchange", ExportsAndSubmissions),
 
   // Feature 22 learner membership: unreachable until a role route list owns /learner-membership
   rbacRoute("/learner-membership/progression/learners/:learnerId", LearnerProgressionPanel),

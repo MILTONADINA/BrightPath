@@ -4,7 +4,7 @@
  * communication, messaging, scheduling, grades, attendance, academic, etc.
  */
 
-import { Suspense } from "react";
+import { Suspense, lazy } from "react";
 import { RouteObject } from "react-router-dom";
 import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
 import { routesInBuild } from "./release-profile-routes";
@@ -39,7 +39,7 @@ import {
   MedicalRecordsPage, ClinicVisitsPage,
   ReportTemplatesManager,
   AlumniDonations, AlumniManager,
-  AssignmentSubmissions, AssignmentsDashboard, DiscussionForums, ForumDetail,
+  AssignmentSubmissions, AssignmentsDashboard, DiscussionForums, ForumDetail, QuizExaminerKeyView,
   EventAttendeesPage,
   DormitoryManagement, BoardingDashboard, BOARDING_CUSTODY_ROUTES,
   SubjectCatalogManager, CourseMaterialsPage,
@@ -50,6 +50,8 @@ import {
   CareersApplicationIntake,
 } from "./shared.routes.imports";
 import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
+// Feature 73: integrations settings, also the fixed delegated-OAuth return route (OAUTH_RETURN_ROUTE).
+const IntegrationsSettings = lazy(() => import("@/pages/settings/IntegrationsSettings"));
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
 const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject => ({
@@ -208,6 +210,8 @@ export const sharedRoutes: RouteObject[] = [
   },
   rbacRoute("/lms/submissions", AssignmentSubmissions),
   rbacRoute("/lms/assignments", AssignmentsDashboard),
+  // Feature 71 examiner key view: no role route grant yet (deny by default).
+  rbacRoute("/lms/quiz-keys", QuizExaminerKeyView),
 
   // Grades
   rbacRoute("/grades/report-card-generator", ReportCardGenerator),
@@ -255,6 +259,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/settings/country", CountryPresetPage),
   rbacRoute("/settings/validation", ValidationRulesPage),
   rbacRoute("/settings/privacy", PrivacySettingsPage),
+  rbacRoute("/settings/integrations", IntegrationsSettings),
 
   // Security
   rbacRoute("/security/sessions", SessionManagementDashboard),

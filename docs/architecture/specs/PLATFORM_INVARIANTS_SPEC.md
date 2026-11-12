@@ -7069,6 +7069,62 @@ that names this clause.
 
 ---
 
+### INV-SEC-023 — Non-identity delegated OAuth MUST be a backend-owned, single-use ceremony
+
+**Applies to:** every non-identity delegated-provider connection (classroom,
+meeting, storage and similar providers) in `backend/src/integrations/**` and
+every portal or Flutter surface that starts or completes one; identity sign-in
+(ADR-005, `BP-IDENTITY-OAUTH-001`) is out of scope
+
+**Normative:** NestJS alone MUST create the OAuth start record, generate
+`state`, nonce where applicable and an S256 PKCE pair, handle the callback and
+exchange the code. The start record MUST be single-use, expire within ten
+minutes, persist only hashes of `state`, redirect and browser binding (the PKCE
+verifier and nonce only encrypted), and bind tenant, principal, provider,
+purpose, provider account, exact redirect and the initiating browser through an
+HttpOnly cookie. A callback whose record is missing, consumed, expired, or bound
+to a different tenant, principal, browser or redirect MUST be refused with one
+identity-opaque code before any provider call; consumption MUST be a single
+conditional update so exactly one concurrent callback wins. Tokens returned for
+a different provider account than the record names MUST be discarded. Access and
+refresh tokens MUST be stored only server-side and encrypted, and MUST NOT
+appear in any API response, redirect URL, script-readable cookie, log or error
+body. No client may construct a provider authorization URL or call a provider
+business API with a delegated `Bearer` token; a provider that needs a browser
+SDK requires a separately accepted contract (FR-004) and never widens token
+custody. Every delegated operation MUST stay unreachable in every runtime until
+an approved release profile admits it.
+
+**Falsified by:** a replayed `state` accepted from a second browser, principal,
+tenant or redirect; two concurrent callbacks that both exchange; a provider
+call made before the record is verified; a token, code, verifier or `state` in a
+response body, URL, log or fixture; a portal file building an
+`oauth2`/`authorize` URL or sending `Authorization: Bearer` to a provider host;
+an endpoint returning `access_token` to the browser; or a delegated route
+reachable in a development or test runtime while its flag is off.
+
+**Why:** Feature 73 found the Google Classroom, Microsoft Teams and Zoom
+prototypes building authorization URLs in the browser, reading
+`integration.access_token` and calling provider APIs with browser `Bearer`
+tokens, and the Classroom sync endpoint trusting a browser-supplied course
+list. No backend start record, `state`, PKCE or callback existed, so any script,
+browser or replayed link could obtain or reuse a provider credential.
+
+**Enforced by:** `backend/src/integrations/provider-custody-oauth-policy.helper.spec.ts`
+(state/PKCE generation, binding and refusal matrix, secret canary, browser-SDK
+contract), `backend/src/integrations/provider-custody-oauth.service.spec.ts`
+(replay, concurrency, account mismatch, encrypted custody, no secret in any
+response) and `backend/src/integrations/provider-custody-admission.guard.spec.ts`
+(every delegated route disabled in every runtime), executed by the canonical
+backend battery; the portal boundary test
+`apps/portal/src/tests/integrations/provider-custody-boundary.test.ts` executed by the
+portal Vitest gate; and the `brightpath-browser-provider-oauth` and
+`brightpath-browser-provider-bearer` rules in
+`.claude/semgrep/brightpath-invariants.yml` under the semgrep invariant ratchet
+(gate `[8]`).
+
+---
+
 ### INV-SEC-024 — Credential migration MUST remove obsolete plaintext before admission
 
 **Applies to:** native persisted-session migration and critical startup

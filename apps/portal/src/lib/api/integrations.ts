@@ -208,23 +208,16 @@ export async function fetchCountryIntegrationConfig(
 // GOOGLE CLASSROOM
 // ============================================================================
 
+/**
+ * Secret-free projection of the Google Classroom integration (feature 73,
+ * INV-SEC-023). Tokens never reach the browser; the backend owns the OAuth
+ * ceremony and every provider read.
+ */
 export interface ClassroomIntegration {
   id: string;
   provider: 'google_classroom';
-  access_token: string;
-  refresh_token: string;
-  expires_at: string;
-  last_sync_at: string | null;
-  tenant_id: string;
-}
-
-export interface ClassroomCourse {
-  id: string;
-  name: string;
-  section: string;
-  descriptionHeading?: string;
-  courseState: string;
-  enrollmentCode: string;
+  is_active: boolean | null;
+  last_synced_at: string | null;
 }
 
 export async function fetchGoogleClassroomIntegration(): Promise<ClassroomIntegration | null> {
@@ -234,36 +227,10 @@ export async function fetchGoogleClassroomIntegration(): Promise<ClassroomIntegr
   return data;
 }
 
-export async function syncClassroomCourses(
-  courses: ClassroomCourse[],
-  _tenantId: string
-): Promise<void> {
-  await backendApi.post('/integrations/google-classroom/sync', { courses });
-}
-
-export async function fetchGoogleCourses(accessToken: string): Promise<ClassroomCourse[]> {
-  const response = await fetch('https://classroom.googleapis.com/v1/courses', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!response.ok) throw new Error('Failed to fetch courses');
-
-  const data = await response.json();
-  return data.courses || [];
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function fetchGoogleGrades(accessToken: string): Promise<any[]> {
-  const response = await fetch('https://classroom.googleapis.com/v1/courses/-/courseWork', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!response.ok) throw new Error('Failed to fetch assignments');
-
-  const data = await response.json();
-  return data.courseWork || [];
+/**
+ * Ask the backend to run a server-side Classroom sync with its stored
+ * credential. No browser-fetched provider payload is sent or trusted.
+ */
+export async function requestClassroomSync(): Promise<void> {
+  await backendApi.post('/integrations/google-classroom/sync', {});
 }

@@ -89,6 +89,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/finance/reports',
       // Feature 18 screens; presentation only, the backend decides access.
       '/finance/adjustments',
+      '/finance/payment-operations',
     ],
     features: ['manage_finance', 'create_invoices', 'record_payments', 'reconcile_payments', 'view_finance_reports'],
     actions: ['create_invoice', 'bulk_create_invoices', 'record_payment', 'generate_receipt', 'reconcile_mpesa', 'export_statements'],

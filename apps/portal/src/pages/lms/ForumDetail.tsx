@@ -22,6 +22,7 @@ import Typography from '@mui/material/Typography';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { DiscussionOfflineBanner } from '@/components/lms/discussion/DiscussionOfflineBanner';
+import { LmsOfflineBanner } from '@/components/lms-offline/LmsOfflineBanner';
 import { ThreadView } from '@/components/lms/discussion/ThreadView';
 import { TopicList } from '@/components/lms/topics/TopicList';
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
@@ -107,6 +108,8 @@ export default function ForumDetail() {
         description={forum?.description ?? 'Course discussion topics'}
       />
       <DiscussionOfflineBanner />
+      {/* Feature 69 FR-006: LMS offline state. */}
+      <LmsOfflineBanner />
 
       {!validForum ? (
         <NotAvailable />

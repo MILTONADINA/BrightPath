@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { OfflinePacksService } from './offline-packs.service';
 import {
   OFFLINE_RECOVERY_UNAVAILABLE,
@@ -91,7 +90,7 @@ describe('OfflinePacksService', () => {
       prisma.departments.findMany.mockResolvedValue([
         { id: 'dep-1', name: 'Science' },
       ]);
-      const [view] = await service.list('t1');
+      const [view] = await service.list('t1', 'sch-1', {});
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
       // relation lookups are tenant-scoped and batched by the row ids
       expect(prisma.courses.findMany).toHaveBeenCalledWith({
@@ -134,7 +133,7 @@ describe('OfflinePacksService', () => {
       prisma.$queryRaw.mockResolvedValue([
         row({ manifest: { course_id: 'missing-crs', file_count: 1 } }),
       ]);
-      const [view] = await service.list('t1');
+      const [view] = await service.list('t1', 'sch-1', {});
       expect(view.courses).toBeNull();
       expect(view.departments).toBeNull();
       // no department ids to resolve -> the departments lookup is skipped
@@ -143,7 +142,7 @@ describe('OfflinePacksService', () => {
 
     it('applies the class filter branch when classId is supplied', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
-      const res = await service.list('t1', 'cls-1');
+      const res = await service.list('t1', 'sch-1', { classId: 'cls-1' });
       expect(res).toEqual([]);
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     });
@@ -158,7 +157,7 @@ describe('OfflinePacksService', () => {
           download_count: 0,
         }),
       ]);
-      const [view] = await service.list('t1');
+      const [view] = await service.list('t1', 'sch-1', {});
       expect(view.version).toBe(1);
       expect(view.size_bytes).toBeNull();
       expect(view.manifest).toEqual({});
@@ -171,7 +170,7 @@ describe('OfflinePacksService', () => {
 
     it('falls back to version 1 when the version string is non-numeric', async () => {
       prisma.$queryRaw.mockResolvedValue([row({ version: 'abc' })]);
-      const [view] = await service.list('t1');
+      const [view] = await service.list('t1', 'sch-1', {});
       expect(view.version).toBe(1);
     });
 
@@ -179,7 +178,7 @@ describe('OfflinePacksService', () => {
       prisma.$queryRaw.mockResolvedValue([
         row({ manifest: { school_id: 123, file_count: 'nope' } }),
       ]);
-      const [view] = await service.list('t1');
+      const [view] = await service.list('t1', 'sch-1', {});
       expect(view.school_id).toBeNull();
       expect(view.file_count).toBe(0);
     });
@@ -188,7 +187,7 @@ describe('OfflinePacksService', () => {
   describe('create', () => {
     it('inserts and returns the mapped view (rich payload)', async () => {
       prisma.$queryRaw.mockResolvedValue([row({ download_count: 0 })]);
-      const view = await service.create('t1', {
+      const view = await service.create('t1', 'sch-1', {
         name: 'Term 1 Maths',
         description: 'desc',
         school_id: 'sch-1',
@@ -210,55 +209,26 @@ describe('OfflinePacksService', () => {
       prisma.$queryRaw.mockResolvedValue([
         row({ is_current: false, data_size_bytes: null, download_count: 0 }),
       ]);
-      const view = await service.create('t1', { name: 'Bare' });
+      const view = await service.create('t1', 'sch-1', { name: 'Bare' });
       expect(view.is_published).toBe(false);
       expect(view.size_bytes).toBeNull();
     });
   });
 
-  describe('recordDownload', () => {
-    it('throws NotFound when the pack is not in the tenant', async () => {
+  describe('bounded page', () => {
+    it('clamps the page to at most 100 rows', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
-      await expect(
-        service.recordDownload('t1', 'u1', 'pack-1', {}),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.$executeRaw).not.toHaveBeenCalled();
-    });
-
-    it('inserts a download row with a device id', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ id: 'pack-1' }]);
-      prisma.$executeRaw.mockResolvedValue(1);
-      await service.recordDownload('t1', 'u1', 'pack-1', {
-        device_id: 'dev-9',
-      });
-      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
-    });
-
-    it('tolerates missing/!string device info (null device id)', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ id: 'pack-1' }]);
-      prisma.$executeRaw.mockResolvedValue(1);
-      await service.recordDownload('t1', 'u1', 'pack-1');
-      await service.recordDownload('t1', 'u1', 'pack-1', { device_id: 42 });
-      expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
+      await service.list('t1', 'sch-1', { limit: 5000, offset: -3 });
+      const sql = prisma.$queryRaw.mock.calls[0][0] as { values: unknown[] };
+      expect(sql.values).toContain(100);
+      expect(sql.values).toContain(0);
+      expect(sql.values).toContain('sch-1');
     });
   });
 
-  describe('logInstall', () => {
-    it('inserts an install row from device info', async () => {
-      prisma.$executeRaw.mockResolvedValue(1);
-      await service.logInstall('t1', 'u1', {
-        device_id: 'dev-9',
-        platform: 'android',
-        browser: 'chrome',
-      });
-      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
-    });
-
-    it('tolerates absent device info (all null)', async () => {
-      prisma.$executeRaw.mockResolvedValue(1);
-      await service.logInstall('t1', 'u1');
-      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
-    });
+  it('no longer exposes the legacy download or install write paths', () => {
+    expect((service as unknown as Record<string, unknown>).recordDownload).toBeUndefined();
+    expect((service as unknown as Record<string, unknown>).logInstall).toBeUndefined();
   });
 });
 
@@ -373,6 +343,7 @@ describe('OfflinePacksService profile admission (feature 28)', () => {
     ]);
     await serviceFor(kenya).create(
       't-ke',
+      'org-1',
       {
         name: 'Term 1',
         manifest: { operations: ['offline.pack.download', 'sync.replay', 'x'] },
@@ -396,13 +367,13 @@ describe('OfflinePacksService profile admission (feature 28)', () => {
 
     // The Kenyan list reads only stamped packs of the admitted school.
     kenya.$queryRaw.mockReset().mockResolvedValue([]);
-    await serviceFor(kenya).list('t-ke', undefined, 'user-ke');
+    await serviceFor(kenya).list('t-ke', 'org-1', {}, 'user-ke');
     const listSql = sqlOf(kenya.$queryRaw.mock.calls[0]);
     expect(listSql.text).toContain('p.tenant_id =');
-    expect(listSql.text).toContain('p.organization_id = ANY(');
+    expect(listSql.text).toContain('p.organization_id =');
     expect(listSql.text).toContain('p.profile_generation =');
     expect(listSql.values).toEqual(
-      expect.arrayContaining(['t-ke', ['org-1'], KENYA_PROFILE, 3]),
+      expect.arrayContaining(['t-ke', 'org-1', KENYA_PROFILE, 3]),
     );
 
     // Same operation, second country and university variant: refused with
@@ -412,9 +383,9 @@ describe('OfflinePacksService profile admission (feature 28)', () => {
       schoolPrisma('KE', 'university'),
     ]) {
       for (const attempt of [
-        () => serviceFor(other).list('t-x', undefined, 'user-x'),
-        () => serviceFor(other).create('t-x', { name: 'P' }, 'user-x'),
-        () => serviceFor(other).recordDownload('t-x', 'user-x', 'pack-1'),
+        () => serviceFor(other).list('t-x', 'org-1', {}, 'user-x'),
+        () => serviceFor(other).create('t-x', 'org-1', { name: 'P' }, 'user-x'),
+        () => serviceFor(other).assertDownloadAdmitted('t-x', 'user-x', 'pack-1'),
       ]) {
         const error = await attempt().then(
           () => null,
@@ -431,11 +402,11 @@ describe('OfflinePacksService profile admission (feature 28)', () => {
     kenya.$queryRaw.mockReset().mockResolvedValue([
       { id: 'pack-1', profile_id: KENYA_PROFILE, profile_generation: 3 },
     ]);
-    kenya.$executeRaw.mockResolvedValue(1);
-    await serviceFor(kenya).recordDownload('t-ke', 'user-ke', 'pack-1');
-    expect(sqlOf(kenya.$executeRaw.mock.calls[0]).values).toEqual(
-      expect.arrayContaining(['t-ke', 'pack-1', 'user-ke', KENYA_PROFILE, 3]),
-    );
+    // The admitted stamp is returned for the gate to record on the download row.
+    await expect(
+      serviceFor(kenya).assertDownloadAdmitted('t-ke', 'user-ke', 'pack-1'),
+    ).resolves.toEqual({ profile_id: KENYA_PROFILE, profile_generation: 3 });
+    expect(kenya.$executeRaw).not.toHaveBeenCalled();
   });
 
   it('refuses a stale-generation or unstamped pack on download with the typed outcome', async () => {
@@ -447,7 +418,7 @@ describe('OfflinePacksService profile admission (feature 28)', () => {
       const kenya = schoolPrisma('KE', 'primary_day');
       kenya.$queryRaw.mockResolvedValue([{ id: 'pack-1', ...stamp }]);
       await expect(
-        serviceFor(kenya).recordDownload('t-ke', 'user-ke', 'pack-1'),
+        serviceFor(kenya).assertDownloadAdmitted('t-ke', 'user-ke', 'pack-1'),
       ).rejects.toMatchObject({ code: OFFLINE_RECOVERY_UNAVAILABLE.code });
       expect(kenya.$executeRaw).not.toHaveBeenCalled();
     }
@@ -456,10 +427,10 @@ describe('OfflinePacksService profile admission (feature 28)', () => {
   it('denies every pack operation under the default FIRST_SCHOOL_PORTAL_V1 policy without any read', async () => {
     const prisma = schoolPrisma('KE', 'primary_day');
     const service = new OfflinePacksService(prisma as never);
-    await expect(service.list('t1', undefined, 'u1')).rejects.toMatchObject({
+    await expect(service.list('t1', 'sch-1', {}, 'u1')).rejects.toMatchObject({
       code: OFFLINE_RECOVERY_UNAVAILABLE.code,
     });
-    await expect(service.create('t1', { name: 'P' }, 'u1')).rejects.toMatchObject({
+    await expect(service.create('t1', 'sch-1', { name: 'P' }, 'u1')).rejects.toMatchObject({
       code: OFFLINE_RECOVERY_UNAVAILABLE.code,
     });
     expect(prisma.tenants.findUnique).not.toHaveBeenCalled();

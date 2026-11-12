@@ -22,6 +22,16 @@ import { ProvisioningCleanupService } from './provisioning-cleanup.service';
 import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
 import { ImportModule } from '../import/import.module';
 import { DurableLeaseService } from './durable-lease/durable-lease.service';
+import { WebhookProcessor } from './processors/webhook.processor';
+import { WebhookOutboxService } from './webhook-outbox.service';
+import { WebhookRetentionService } from './webhook-retention.service';
+import { ProviderWebhookDeliveryService } from './provider-webhook-delivery.service';
+import { ProviderWebhookDeliveryController } from './provider-webhook-delivery.controller';
+import { ProviderSandboxRecorderService } from './provider-sandbox-recorder.service';
+import { ProviderSandboxRecordsController } from './provider-sandbox-records.controller';
+import { WebhookCronController } from './webhook-cron.controller';
+import { WebhookAdmissionGuard } from '../integrations/webhook-admission.guard';
+import { WebhookCapabilityGuard } from '../integrations/webhook-capability.guard';
 
 /**
  * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
@@ -41,7 +51,14 @@ import { DurableLeaseService } from './durable-lease/durable-lease.service';
     forwardRef(() => ReportCardsModule),
     ImportModule,
   ],
-  controllers: [JobQueueController, QueueStatusController, JobResultController],
+  controllers: [
+    JobQueueController,
+    QueueStatusController,
+    JobResultController,
+    ProviderWebhookDeliveryController,
+    ProviderSandboxRecordsController,
+    WebhookCronController,
+  ],
   providers: [
     PgQueueService,
     QueueService,
@@ -58,8 +75,22 @@ import { DurableLeaseService } from './durable-lease/durable-lease.service';
     ProvisioningAttemptReconciliationService,
     // Feature 15 FR-005: generic fenced lease on job_queue (additive).
     DurableLeaseService,
+    WebhookProcessor,
+    WebhookOutboxService,
+    WebhookRetentionService,
+    ProviderWebhookDeliveryService,
+    ProviderSandboxRecorderService,
+    WebhookAdmissionGuard,
+    WebhookCapabilityGuard,
   ],
-  exports: [QueueService, PgQueueService, JobDrainService, DurableLeaseService],
+  exports: [
+    QueueService,
+    PgQueueService,
+    JobDrainService,
+    DurableLeaseService,
+    WebhookOutboxService,
+    WebhookRetentionService,
+  ],
 })
 export class QueueModule {
   /**

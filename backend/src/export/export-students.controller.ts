@@ -8,7 +8,6 @@ import {
   Req,
   Logger,
   InternalServerErrorException,
-  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,6 +15,9 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiProduces,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -24,15 +26,25 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { fetchAllPages } from './export-students-paging.helper';
-import { flattenStudentExportRow } from './export-students-row.helper';
+import {
+  STUDENT_FILE_EXPORT_SELECT,
+  flattenStudentExportRow,
+} from './export-students-row.helper';
+import {
+  ExportLifecycleDataset,
+  ExportLifecycleGuard,
+} from './export-lifecycle-guard';
+import {
+  ExportLifecycleCarrier,
+  applyCompletenessHeaders,
+  fetchPagesWithCompleteness,
+  requireExportLifecycle,
+} from './export-lifecycle.helper';
 import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
 import { requireTenantId } from '../common/require-tenant-id';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { supabaseLeafFilter } from './cohort-totals.helper';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -40,9 +52,17 @@ import { supabaseLeafFilter } from './cohort-totals.helper';
 // global tier so a single client cannot monopolize the worker (audit BDB).
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiForbiddenResponse({
+  description:
+    'EXPORT_CAPABILITY_REQUIRED, EXPORT_PURPOSE_NOT_AUTHORIZED or RECIPIENT_NOT_VERIFIED (BP-EXPORT-001, disabled in release 1; denial audited)',
+})
 @Controller('export')
-@UseGuards(SupabaseGuard, RolesGuard, FeatureEntitlementGuard)
+@UseGuards(
+  SupabaseGuard,
+  RolesGuard,
+  FeatureEntitlementGuard,
+  ExportLifecycleGuard,
+)
 @RequireEntitlement('bulk_operations')
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class ExportStudentsController {
@@ -54,63 +74,41 @@ export class ExportStudentsController {
   ) {}
 
   @Get('students/:format')
-  @ApiOperation({ summary: 'Export students in CSV, Excel, or PDF format' })
+  @ExportLifecycleDataset('students')
+  @ApiOperation({
+    summary: 'Export students in CSV, Excel, or PDF format',
+    description:
+      'Needs export.generate plus ?purpose and a verified ?recipient_id. A result stopped at the ceiling carries X-Export-Completeness: PARTIAL.',
+  })
+  @ApiQuery({ name: 'purpose', required: true })
+  @ApiQuery({ name: 'recipient_id', required: true, format: 'uuid' })
+  @ApiProduces('text/csv', 'application/pdf')
+  @ApiOkResponse({ description: 'File of allowlisted columns from one school' })
   async exportStudents(
     @Param('format') format: 'csv' | 'excel' | 'pdf',
-    @Req()
-    req: AuthenticatedRequest & { organizationScope?: ActorOrganizationScope },
+    @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,
     @Res() res: Response,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
-    // Feature 52 FR-001: the school/leaf predicate is part of the query, before paging.
-    // A caller scoped to no school reads nothing; a missing scope fails closed.
-    const leaf = supabaseLeafFilter(req.organizationScope);
-    if (leaf.kind === 'NONE') {
-      throw new ForbiddenException('Your role is not scoped to any school');
-    }
-    // Paged: a single unbounded select is capped at PostgREST max_rows (1000)
-    // and comes back with error === null, so a 1,400-student register would
-    // download as an official-looking file missing 400 students.
-    const { data: students, error } = await fetchAllPages<
-      Record<string, unknown>
-    >((from, to) => {
-      const tenantQuery = this.supabase
+    const grant = requireExportLifecycle(req, 'students');
+    // Paged to completeness inside tenant + school; the ceiling yields partial
+    // metadata instead of an official-looking short file or an error.
+    const {
+      data: students,
+      error,
+      completeness,
+    } = await fetchPagesWithCompleteness<Record<string, unknown>>((from, to) =>
+      this.supabase
         .getClient()
         .from('students')
-        .select(
-          // Explicit allowlist — only the columns consumed by the flattened
-          // export output below. Avoid SELECT '*' to prevent over-fetching
-          // (and leaking) unrelated student PII columns.
-          `
-        admission_number,
-        first_name,
-        last_name,
-        current_status,
-        profiles:profiles!students_profile_id_fkey(full_name, tenant_id),
-        student_enrollments(
-          id,
-          tenant_id,
-          status,
-          deleted_at,
-          enrollment_date,
-          class_sections:class_sections!student_enrollments_class_section_id_fkey(name, tenant_id),
-          grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name, tenant_id)
-        )
-      `,
-        )
-        .eq('tenant_id', tenantId);
-      const scopedQuery =
-        leaf.kind === 'IN'
-          ? tenantQuery.in('organization_id', leaf.ids)
-          : tenantQuery;
-      return (
-        scopedQuery
-          .is('deleted_at', null)
-          // Deterministic order is required for range paging to be stable.
-          .order('id', { ascending: true })
-          .range(from, to)
-      );
-    });
+        .select(STUDENT_FILE_EXPORT_SELECT)
+        .eq('tenant_id', tenantId)
+        .eq('organization_id', grant.organizationId)
+        .is('deleted_at', null)
+        // Deterministic order is required for range paging to be stable.
+        .order('id', { ascending: true })
+        .range(from, to),
+    );
 
     if (error) {
       // Log the full Supabase error server-side; never leak it to the client
@@ -126,8 +124,13 @@ export class ExportStudentsController {
     );
 
     const { data, mimeType, extension } =
-      await this.exportService.exportStudents(flattenedStudents, format);
+      await this.exportService.exportStudents(
+        flattenedStudents,
+        format,
+        grant.columns,
+      );
 
+    applyCompletenessHeaders(res, completeness);
     res.setHeader('Content-Type', mimeType);
     res.setHeader(
       'Content-Disposition',

@@ -4,6 +4,15 @@ import { ExportFormatsService } from './export-formats.service';
 import { ExportController } from './export.controller';
 import { ExportStudentsController } from './export-students.controller';
 import { ExportGradesController } from './export-grades.controller';
+import { ProviderDataExchangeController } from './provider-data-exchange.controller';
+import { ProviderDataExchangeImportController } from './provider-data-exchange-import.controller';
+import { ProviderDataExchangeImportService } from './provider-data-exchange-import.service';
+import { ProviderDataExchangeListController } from './provider-data-exchange-list.controller';
+import { ProviderDataExchangeListService } from './provider-data-exchange-list.service';
+import { ProviderDataExchangeExportService } from './provider-data-exchange-export.service';
+import { ProviderDataExchangeReceiptService } from './provider-data-exchange-receipt.service';
+import { ProviderDataExchangeRecipientService } from './provider-data-exchange-recipient.service';
+import { ProviderDataExchangeSubmissionService } from './provider-data-exchange-submission.service';
 import { SupabaseModule } from '../supabase/supabase.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { ApiCohortExportController } from './api-cohort-export.controller';
@@ -80,6 +89,12 @@ import { COHORT_EXPORT_GRANTS } from '../common/capabilities/api-cohort-export.c
         CohortExportAttendanceSource,
       ],
     },
+    ProviderDataExchangeRecipientService,
+    ProviderDataExchangeSubmissionService,
+    ProviderDataExchangeReceiptService,
+    ProviderDataExchangeExportService,
+    ProviderDataExchangeImportService,
+    ProviderDataExchangeListService,
   ],
   controllers: [
     ExportController,
@@ -88,6 +103,9 @@ import { COHORT_EXPORT_GRANTS } from '../common/capabilities/api-cohort-export.c
     ApiCohortExportController,
     ApiCohortExportLifecycleController,
     CohortExportCronController,
+    ProviderDataExchangeController,
+    ProviderDataExchangeImportController,
+    ProviderDataExchangeListController,
   ],
   exports: [DataExportService],
 })

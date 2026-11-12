@@ -14,6 +14,7 @@ import {
   ApiAuthorityCorsPolicy,
   apiAuthorityBffCorsBinding,
 } from './common/api-authority-cors-policy.helper';
+import { LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES } from './integrations/lms-video-webhook.helper';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -169,6 +170,12 @@ export function configureApp(
   app.use(
     '/api/v1/payments/providers',
     express.raw({ type: () => true, limit: '64kb' }),
+  );
+  // Feature 72 FR-003: the video provider webhook must see the exact signed
+  // bytes, so its path gets a capped raw parser before the global JSON parser.
+  app.use(
+    '/api/v1/integrations/video/webhooks',
+    express.raw({ type: () => true, limit: LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES }),
   );
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));

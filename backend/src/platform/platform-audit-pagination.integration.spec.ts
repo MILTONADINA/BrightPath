@@ -1,3 +1,4 @@
+import { AuditDisclosureGuard } from '../audit/audit-disclosure.guard';
 import {
   ExecutionContext,
   INestApplication,
@@ -69,6 +70,10 @@ describe('GET /platform/audit-logs/search pagination contract', () => {
         },
       })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // Feature 78 FR-013: the platform disclosure guard is proved in
+      // security-audit-fr-013.spec.ts; this spec proves pagination only.
+      .overrideGuard(AuditDisclosureGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

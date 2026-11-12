@@ -27,6 +27,7 @@ import {
 } from './dto/subscription-payment-initiation.dto';
 import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
 import { SubscriptionStripePaymentService } from './subscription-stripe-payment.service';
+import { AdmitLegacyPrompt } from './legacy-prompt-admission.guard';
 
 const SUBSCRIPTION_COLLECTION_ROLES = [
   UserRole.OWNER,
@@ -72,6 +73,7 @@ export class SubscriptionPaymentInitiationController {
   }
 
   @Post('mpesa/initiate')
+  @AdmitLegacyPrompt('mpesa', 'subscription')
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @Roles(...SUBSCRIPTION_COLLECTION_ROLES)

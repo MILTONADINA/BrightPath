@@ -1106,6 +1106,20 @@ model audit_logs {
   error_message String?
   created_at    DateTime      @default(now()) @db.Timestamptz(6)
   updated_at    DateTime?     @default(now()) @db.Timestamptz(6)
+  /// Feature 78 (BP-AUDIT-EXPORT-001): per-scope hash chain and FR-007 binding.
+  chain_scope            String?
+  sequence               Int?
+  prev_hash              String?
+  event_hash             String?
+  chain_origin           String?
+  sealed_at              DateTime?     @db.Timestamptz(6)
+  fact_class             String        @default("AUTHORITATIVE")
+  catalogue_operation_id String?
+  intent_id              String?       @db.Uuid
+  outcome_version        Int?
+  correction_of          String?       @db.Uuid
+  ip_pseudonym           String?
+  ua_class               String?
   tenants       tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users         public_users? @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
@@ -3677,16 +3691,24 @@ model industry_partners {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model integration_settings {
-  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id        String    @db.Uuid
-  integration_type String
-  provider         String
-  is_active        Boolean?  @default(false)
-  config_encrypted String?
-  last_synced_at   DateTime? @db.Timestamptz(6)
-  created_at       DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime? @default(now()) @db.Timestamptz(6)
-  tenants          tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  integration_type      String
+  provider              String
+  is_active             Boolean?  @default(false)
+  config_encrypted      String?
+  last_synced_at        DateTime? @db.Timestamptz(6)
+  created_at            DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime? @default(now()) @db.Timestamptz(6)
+  /// Feature 73 (FR-003): delegated-OAuth custody. Token ciphertext is never
+  /// projected; decision_id names the provider decision that admitted it.
+  decision_id           String?   @db.Uuid
+  token_version         Int       @default(0)
+  oauth_token_encrypted String?
+  oauth_status          String?
+  oauth_account_ref     String?
+  oauth_scopes          String[]  @default([])
+  tenants               tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, integration_type])
   @@schema("public")
@@ -3742,6 +3764,13 @@ model file_records {
   organization_id String? @db.Uuid
   /// Feature 26 FR-014 custody state; NULL = legacy/unknown (never servable by the proxy).
   custody_state   String?
+  lifecycle_state      String?
+  confirmed_hash       String?
+  confirmed_version    String?
+  promoted_path        String?
+  promoted_version     String?
+  lifecycle_changed_at DateTime? @db.Timestamptz(6)
+  lifecycle_changed_by String?   @db.Uuid
 
   @@unique([tenant_id, path], map: "file_records_tenant_path_uniq")
   @@index([tenant_id, organization_id], map: "idx_file_records_tenant_org")
@@ -8261,6 +8290,8 @@ model security_audit_events {
   resolved_by                                    String?     @db.Uuid
   created_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
   updated_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
+  /// Feature 78 FR-011: client-asserted unless a server-side producer wrote it.
+  assertion_class                                String      @default("CLIENT_ASSERTED")
   users_security_audit_events_resolved_byTousers auth_users? @relation("security_audit_events_resolved_byTousers", fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                        tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -24836,5 +24867,1292 @@ model lms_unlock_overrides {
 
   @@unique([tenant_id, intent_id], map: "lms_unlock_overrides_intent_key")
   @@index([tenant_id, organization_id, course_id, module_id], map: "lms_unlock_overrides_module_idx")
+  @@schema("public")
+}
+
+/// Feature 69 (BPB-LMS-OFFLINE-EXPERIENCE): bounded preload authorization (FR-001). Dormant.
+model lms_offline_authorizations {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  principal_id        String   @db.Uuid
+  resource_kind       String   @db.VarChar(40)
+  resource_id         String   @db.Uuid
+  resource_version    String   @db.VarChar(64)
+  data_class          String   @db.VarChar(64)
+  byte_bound          BigInt
+  item_bound          Int
+  expires_at          DateTime @db.Timestamptz(6)
+  integrity_hash      String   @db.VarChar(64)
+  revocation_rule_ref String   @db.VarChar(128)
+  custody_key_ref     String   @db.VarChar(128)
+  recovery_rule_ref   String   @db.VarChar(128)
+  intent_id           String   @db.Uuid
+  request_digest      String   @db.VarChar(64)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, principal_id, resource_kind, resource_id, resource_version], map: "uq_lms_offline_auth_scope")
+  @@unique([tenant_id, intent_id], map: "uq_lms_offline_auth_intent")
+  @@index([tenant_id, organization_id, principal_id], map: "idx_lms_offline_auth_principal")
+  @@schema("public")
+}
+
+/// Feature 69: time-bounded lease on one device; revoked rows are immutable (trigger).
+model lms_offline_leases {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  authorization_id      String    @db.Uuid
+  principal_id          String    @db.Uuid
+  device_id             String    @db.VarChar(128)
+  byte_bound            BigInt
+  issued_at             DateTime  @db.Timestamptz(6)
+  expires_at            DateTime  @db.Timestamptz(6)
+  superseded_at         DateTime? @db.Timestamptz(6)
+  renewed_from_lease_id String?   @db.Uuid
+  revoked_at            DateTime? @db.Timestamptz(6)
+  revoke_reason         String?   @db.VarChar(40)
+  revoked_by            String?   @db.Uuid
+  revoke_intent_id      String?   @db.Uuid
+  revoke_digest         String?   @db.VarChar(64)
+  intent_id             String    @db.Uuid
+  request_digest        String    @db.VarChar(64)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "uq_lms_offline_lease_intent")
+  @@index([tenant_id, organization_id, principal_id, device_id], map: "idx_lms_offline_lease_partition")
+  @@index([tenant_id, organization_id, authorization_id], map: "idx_lms_offline_lease_auth")
+  @@schema("public")
+}
+
+/// Feature 69: profile-projected offline-quiz proof receipts (FR-002); no rows = unavailable.
+model lms_offline_quiz_proofs {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  profile_id      String   @db.VarChar(64)
+  proof_kind      String   @db.VarChar(40)
+  receipt_ref     String   @db.VarChar(128)
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, profile_id, proof_kind], map: "uq_lms_offline_quiz_proof")
+  @@schema("public")
+}
+
+/// Feature 69: CONTROL_PLANE measurement evidence (FR-003); no tenant_id, append-only, no learner data.
+model lms_measurement_evidence {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_id          String   @db.VarChar(64)
+  journey             String   @db.VarChar(64)
+  artifact_hash       String   @db.VarChar(64)
+  device_model        String   @db.VarChar(128)
+  device_ram_mb       Int
+  network_profile     String   @db.VarChar(64)
+  downlink_kbps       Int
+  rtt_ms              Int
+  bytes               BigInt?
+  latency_ms          Int?
+  memory_mb           Int?
+  battery_pct         Decimal? @db.Decimal(5, 2)
+  accessibility_mode  Boolean
+  accessibility_checks Json?
+  thresholds_version  String   @db.VarChar(64)
+  passed              Boolean
+  recorded_by_tool    String   @db.VarChar(64)
+  recorded_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([profile_id, journey, recorded_at(sort: Desc)], map: "idx_lms_measurement_profile_journey")
+  @@schema("public")
+}
+
+/// Feature 69: measured media representations with their text/transcript alternative (FR-004).
+model lms_media_representations {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String    @db.Uuid
+  organization_id          String    @db.Uuid
+  material_id              String    @db.Uuid
+  profile_id               String    @db.VarChar(64)
+  codec                    String    @db.VarChar(16)
+  container                String    @db.VarChar(16)
+  measured_compatible      Boolean   @default(false)
+  decode_cost_ok           Boolean   @default(false)
+  byte_size                BigInt
+  licence_download_allowed Boolean   @default(false)
+  privacy_download_allowed Boolean   @default(false)
+  download_expires_at      DateTime? @db.Timestamptz(6)
+  storage_authority_ref    String?   @db.VarChar(128)
+  alternative_ref          String?   @db.VarChar(128)
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, material_id], map: "idx_lms_media_rep_material")
+  @@schema("public")
+}
+
+/// Feature 69: per-category transfer limit projected from the signed profile (FR-005).
+model lms_transfer_limits {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  profile_id         String   @db.VarChar(64)
+  category           String   @db.VarChar(64)
+  limit_bytes        BigInt
+  resumable_approved Boolean  @default(false)
+  evidence_ref       String   @db.VarChar(128)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, profile_id, category], map: "uq_lms_transfer_limit")
+  @@schema("public")
+}
+
+/// Feature 69: separately authorized SMS notice / USSD grade grants (FR-007).
+model lms_channel_authorizations {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  principal_id         String    @db.Uuid
+  channel              String    @db.VarChar(32)
+  identity_binding_ref String?   @db.VarChar(128)
+  disclosure_class     String?   @db.VarChar(32)
+  provider_ref         String?   @db.VarChar(64)
+  consent_ref          String?   @db.VarChar(128)
+  granted_at           DateTime  @default(now()) @db.Timestamptz(6)
+  revoked_at           DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, principal_id, channel], map: "uq_lms_channel_grant")
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
+// BPB-LMS-QUIZ-MODEL: mirrors supabase/migrations/20261110180500_71_lms_quiz_model.sql.
+// ---------------------------------------------------------------------------
+
+model lms_quizzes {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  organization_id             String   @db.Uuid
+  offering_id                 String?  @db.Uuid
+  class_id                    String?  @db.Uuid
+  subject_id                  String?  @db.Uuid
+  assessment_category_version String
+  title                       String   @db.VarChar(255)
+  status                      String   @default("DRAFT")
+  row_version                 Int      @default(1)
+  creator_principal_id        String   @db.Uuid
+  creator_assignment_version  Int
+  intent_id                   String   @db.Uuid
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_quizzes_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_quizzes_scope_id_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "lms_quizzes_scope_idx")
+  @@schema("public")
+}
+
+model lms_quiz_policy_versions {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  quiz_id                  String   @db.Uuid
+  version_no               Int
+  max_score                Decimal  @db.Decimal(14, 4)
+  score_unit               String
+  score_precision          Int      @db.SmallInt
+  scoring_policy_ref       String
+  publication_policy_ref   String
+  timing_policy_ref        String
+  accommodation_policy_ref String
+  attempts_allowed         Int
+  attempt_policy_ref       String
+  delivery_policy_ref      String
+  integrity_policy_ref     String
+  proctoring_review_ref    String?
+  explanation_policy       String
+  duration_seconds         Int
+  opens_at                 DateTime @db.Timestamptz(6)
+  closes_at                DateTime @db.Timestamptz(6)
+  opens_inclusive          Boolean
+  closes_inclusive         Boolean
+  local_timezone           String
+  calendar_version         String
+  bound_by                 String   @db.Uuid
+  intent_id                String   @db.Uuid
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_quiz_policy_versions_intent_key")
+  @@unique([quiz_id, version_no], map: "lms_quiz_policy_versions_version_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_quiz_policy_versions_scope_id_key")
+  @@schema("public")
+}
+
+model lms_questions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  quiz_id         String   @db.Uuid
+  question_type   String
+  version_no      Int      @default(1)
+  position        Int
+  prompt          String
+  points          Decimal  @db.Decimal(14, 4)
+  payload         Json
+  accessibility   Json     @default("{}")
+  created_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_questions_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_questions_scope_id_key")
+  @@index([tenant_id, organization_id, quiz_id, position], map: "lms_questions_quiz_idx")
+  @@schema("public")
+}
+
+model lms_question_keys {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  quiz_id         String   @db.Uuid
+  question_id     String   @db.Uuid
+  version_no      Int
+  key_payload     Json
+  rubric_ref      String?
+  written_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_question_keys_intent_key")
+  @@unique([question_id, version_no], map: "lms_question_keys_version_key")
+  @@schema("public")
+}
+
+model lms_question_explanations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  quiz_id         String   @db.Uuid
+  question_id     String   @db.Uuid
+  explanation     String
+  written_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_question_explanations_intent_key")
+  @@unique([question_id], map: "lms_question_explanations_question_key")
+  @@schema("public")
+}
+
+model lms_quiz_versions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  quiz_id           String   @db.Uuid
+  version_no        Int
+  policy_version_id String   @db.Uuid
+  question_order    Json
+  published_by      String   @db.Uuid
+  intent_id         String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_quiz_versions_intent_key")
+  @@unique([quiz_id, version_no], map: "lms_quiz_versions_version_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_quiz_versions_scope_id_key")
+  @@schema("public")
+}
+
+model lms_quiz_attempts {
+  id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String   @db.Uuid
+  organization_id              String   @db.Uuid
+  quiz_id                      String   @db.Uuid
+  quiz_version_id              String   @db.Uuid
+  student_id                   String   @db.Uuid
+  attempt_no                   Int
+  learner_relationship_version Int
+  status                       String   @default("AUTHORIZED")
+  row_version                  Int      @default(1)
+  intent_id                    String   @db.Uuid
+  started_at                   DateTime @db.Timestamptz(6)
+  deadline_at                  DateTime @db.Timestamptz(6)
+  monotonic_start_ms           BigInt
+  created_at                   DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_quiz_attempts_intent_key")
+  @@unique([tenant_id, organization_id, quiz_version_id, student_id, attempt_no], map: "lms_quiz_attempts_identity_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_quiz_attempts_scope_id_key")
+  @@index([tenant_id, organization_id, student_id], map: "lms_quiz_attempts_learner_idx")
+  @@schema("public")
+}
+
+model lms_attempt_transitions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  attempt_id      String   @db.Uuid
+  version_no      Int
+  from_status     String?
+  to_status       String
+  actor_id        String   @db.Uuid
+  source          String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([attempt_id, version_no], map: "lms_attempt_transitions_version_key")
+  @@schema("public")
+}
+
+model lms_answer_entries {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  attempt_id       String   @db.Uuid
+  question_id      String   @db.Uuid
+  question_version Int
+  response_type    String
+  sequence_no      Int
+  state            String
+  response         Json
+  monotonic_ms     BigInt
+  intent_id        String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_answer_entries_intent_key")
+  @@unique([attempt_id, question_id, sequence_no], map: "lms_answer_entries_sequence_key")
+  @@index([attempt_id, question_id, sequence_no], map: "lms_answer_entries_attempt_idx")
+  @@schema("public")
+}
+
+model lms_attempt_receipts {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  attempt_id       String   @db.Uuid
+  final_status     String
+  submitted_at     DateTime @db.Timestamptz(6)
+  local_value      String
+  local_timezone   String
+  calendar_version String
+  source           String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  student_id                   String   @db.Uuid
+  quiz_version_id              String   @db.Uuid
+  learner_relationship_version Int
+  started_at                   DateTime @db.Timestamptz(6)
+  deadline_at                  DateTime @db.Timestamptz(6)
+  monotonic_start_ms           BigInt
+  monotonic_final_ms           BigInt
+  transition_version_no        Int
+
+  @@unique([attempt_id], map: "lms_attempt_receipts_attempt_key")
+  @@schema("public")
+}
+
+model lms_quiz_audit_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  actor_id        String   @db.Uuid
+  action          String
+  subject_type    String
+  subject_id      String   @db.Uuid
+  purpose         String?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+// Feature 72 (BPB-LMS-VIDEO-PROVIDER) integration partition.
+// Matches supabase/migrations/20261112070728_72_lms_video_provider.sql.
+// Relation-free: composite same-scope FKs are enforced in SQL.
+
+model lms_video_provider_profiles {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  organization_id            String   @db.Uuid
+  operation                  String
+  provider_ref               String?
+  account_ref                String?
+  country_code               String?
+  age_policy_ref             String?
+  privacy_evidence_ref       String?
+  accessibility_evidence_ref String?
+  custody_ref                String?
+  webhook_reconciliation_ref String?
+  outage_ref                 String?
+  residency_retention_ref    String?
+  cost_owner_ref             String?
+  kill_switch_ref            String?
+  kill_switch_tripped        Boolean  @default(false)
+  profile_version            Int      @default(1)
+  updated_by                 String?  @db.Uuid
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, operation], map: "lms_video_provider_profiles_operation_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_video_provider_profiles_scope_key")
+  @@schema("public")
+}
+
+model lms_lessons {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  class_id              String   @db.Uuid
+  subject_id            String   @db.Uuid
+  lesson_version        Int      @default(1)
+  lesson_version_key    String
+  starts_at             DateTime @db.Timestamptz(6)
+  ends_at               DateTime @db.Timestamptz(6)
+  school_timezone       String
+  calendar_version      String
+  audience_rule_version String
+  scheduling_teacher_id String   @db.Uuid
+  assignment_version    String
+  supersedes_lesson_id  String?  @db.Uuid
+  status                String   @default("scheduled")
+  intent_id             String   @db.Uuid
+  request_digest        String
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "lms_lessons_scope_key")
+  @@unique([tenant_id, intent_id], map: "lms_lessons_intent_key")
+  @@unique([tenant_id, organization_id, lesson_version_key], map: "lms_lessons_version_key")
+  @@index([tenant_id, organization_id, starts_at, id], map: "idx_lms_lessons_scope_starts")
+  @@schema("public")
+}
+
+model lms_provider_sessions {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  lesson_id            String    @db.Uuid
+  lesson_version       Int
+  idempotency_key      String
+  provider_account_ref String
+  provider_session_ref String?
+  reconciliation_state String    @default("pending")
+  provider_state       String?
+  last_reconciled_at   DateTime? @db.Timestamptz(6)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, lesson_id, lesson_version], map: "lms_provider_sessions_lesson_version_key")
+  @@unique([tenant_id, idempotency_key], map: "lms_provider_sessions_idempotency_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_provider_sessions_scope_key")
+  @@index([tenant_id, organization_id, provider_account_ref, provider_session_ref], map: "idx_lms_provider_sessions_callback")
+  @@schema("public")
+}
+
+model lms_join_grants {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  session_id          String    @db.Uuid
+  participant_user_id String    @db.Uuid
+  capability_hash     String    @unique(map: "lms_join_grants_capability_key")
+  intent_id           String    @db.Uuid
+  issued_at           DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at          DateTime  @db.Timestamptz(6)
+  consumed_at         DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_join_grants_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_join_grants_scope_key")
+  @@schema("public")
+}
+
+model lms_participation_evidence {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  session_id          String   @db.Uuid
+  participant_user_id String   @db.Uuid
+  provider_event_id   String   @unique(map: "lms_participation_evidence_event_key")
+  event_kind          String
+  occurred_at         DateTime @db.Timestamptz(6)
+  correlation_state   String
+  received_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "lms_participation_evidence_scope_key")
+  @@index([tenant_id, organization_id, session_id, occurred_at, id], map: "idx_lms_participation_evidence_session_occurred")
+  @@schema("public")
+}
+
+model lms_recording_authorizations {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  lesson_id             String    @db.Uuid
+  lawful_basis_ref      String?
+  notice_ref            String?
+  minor_protection_ref  String?
+  retention_ref         String?
+  caption_ref           String?
+  provider_controls_ref String?
+  emergency_stop_ref    String?
+  granted_by            String    @db.Uuid
+  granted_at            DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id             String    @db.Uuid
+  withdrawn_at          DateTime? @db.Timestamptz(6)
+  withdrawn_by          String?   @db.Uuid
+  withdrawal_reason     String?
+  withdrawal_intent_id  String?   @db.Uuid
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_recording_authorizations_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_recording_authorizations_scope_key")
+  @@index([tenant_id, organization_id, lesson_id, granted_at(sort: Desc)], map: "idx_lms_recording_authorizations_lesson")
+  @@schema("public")
+}
+
+// Partial unique index uq_lms_recordings_one_active (state = 'recording') is SQL-only.
+model lms_recordings {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  lesson_id             String    @db.Uuid
+  authorization_id      String    @db.Uuid
+  state                 String    @default("recording")
+  started_by            String    @db.Uuid
+  started_at            DateTime  @default(now()) @db.Timestamptz(6)
+  start_intent_id       String    @db.Uuid
+  last_intent_id        String?   @db.Uuid
+  stopped_by            String?   @db.Uuid
+  stopped_at            DateTime? @db.Timestamptz(6)
+  emergency_stopped_by  String?   @db.Uuid
+  emergency_stopped_at  DateTime? @db.Timestamptz(6)
+  emergency_stop_reason String?
+  emergency_stop_cause  String?
+  storage_object_ref    String?
+  quarantined_at        DateTime? @db.Timestamptz(6)
+  publication_ref       String?
+  released_at           DateTime? @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, start_intent_id], map: "lms_recordings_start_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_recordings_scope_key")
+  @@index([tenant_id, organization_id, lesson_id, started_at(sort: Desc)], map: "idx_lms_recordings_lesson")
+  @@schema("public")
+}
+
+model lms_video_callback_holds {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  provider_account_ref String
+  provider_event_id    String
+  provider_session_ref String
+  claimed_lesson_id    String    @db.Uuid
+  participant_ref      String
+  event_kind           String
+  occurred_at          DateTime  @db.Timestamptz(6)
+  state                String    @default("held")
+  received_at          DateTime  @default(now()) @db.Timestamptz(6)
+  settled_at           DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, provider_account_ref, provider_event_id], map: "lms_video_callback_holds_event_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_video_callback_holds_scope_key")
+  @@index([tenant_id, organization_id, provider_account_ref, provider_session_ref, state, occurred_at, id], map: "idx_lms_video_callback_holds_release")
+  @@schema("public")
+}
+
+/// Feature 73 (FR-001/FR-002): single-use, time-bounded delegated-OAuth start
+/// record. Only hashes of state/redirect/browser binding are stored; the PKCE
+/// verifier and nonce are encrypted. Consume is one conditional update.
+model integration_oauth_starts {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String?   @db.Uuid
+  principal_id         String    @db.Uuid
+  provider             String
+  purpose              String
+  account_ref          String
+  decision_id          String?   @db.Uuid
+  redirect_hash        String
+  state_hash           String
+  pkce_ref             String
+  nonce_ref            String?
+  browser_binding_hash String
+  expires_at           DateTime  @db.Timestamptz(6)
+  consumed_at          DateTime? @db.Timestamptz(6)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([state_hash], map: "integration_oauth_starts_state_hash_uniq")
+  @@index([tenant_id, principal_id], map: "idx_integration_oauth_starts_tenant_principal")
+  @@index([expires_at], map: "idx_integration_oauth_starts_expiry")
+  @@schema("public")
+}
+
+/// Feature 73 (FR-013..FR-021): versioned provider-operation decision for one
+/// exact country/currency/provider/product version/account/operation.
+/// tenant_id NULL = control-plane catalogue class (server-derived, never
+/// tenant-editable). Revalidation supersedes; invalidation never edits a binding.
+model integration_provider_decisions {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String?   @db.Uuid
+  catalogue_operation_id String
+  provider               String
+  product_version        String
+  country                String
+  currency               String?
+  account_ref            String
+  signing_key_ref        String?
+  environment            String    @default("sandbox")
+  status                 String    @default("CANDIDATE")
+  evidence_digest        String
+  evidence               Json      @default("[]")
+  required_evidence      String[]  @default([])
+  admitted_purposes      String[]  @default([])
+  valid_from             DateTime  @db.Timestamptz(6)
+  valid_to               DateTime? @db.Timestamptz(6)
+  superseded_by          String?   @db.Uuid
+  invalidated_at         DateTime? @db.Timestamptz(6)
+  invalidated_reason     String?
+  created_by             String?   @db.Uuid
+  reviewed_by            String?   @db.Uuid
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, provider, catalogue_operation_id], map: "idx_integration_provider_decisions_lookup")
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
+// Feature 74 BPB-PROVIDER-DATA-EXCHANGE (BP-BLUEPRINT-0457/0458-001, BP-CRASH-DIAGNOSTICS-001)
+// Mirrors supabase/migrations/20261110180908_74_provider_data_exchange.sql.
+// exchange_connections, exchange_schema_versions and diagnostics_profiles are
+// control-plane catalogue classes (no tenant_id, no tenant write).
+// ---------------------------------------------------------------------------
+model exchange_connections {
+  connection  String   @id
+  kind        String
+  legal_owner String?
+  evidence    Json     @default("{}")
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model exchange_schema_versions {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  connection           String
+  version              String
+  effective_from       DateTime  @db.Date
+  effective_to         DateTime? @db.Date
+  status               String    @default("draft")
+  legal_owner          String
+  certification_status String    @default("uncertified")
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([connection, version], map: "exchange_schema_versions_key")
+  @@schema("public")
+}
+
+model identifier_mappings {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  connection      String
+  internal_id     String    @db.Uuid
+  external_id     String
+  effective_from  DateTime  @db.Date
+  effective_to    DateTime? @db.Date
+  provenance      String
+  version_no      Int       @default(1)
+  created_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, connection, internal_id], map: "identifier_mappings_scope_idx")
+  @@schema("public")
+}
+
+model external_recipients {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  intent_id             String    @db.Uuid
+  display_name          String
+  channel               String
+  address_hash          String
+  purposes              String[]
+  verification_state    String    @default("pending")
+  verification_evidence String?
+  verified_at           DateTime? @db.Timestamptz(6)
+  verified_by           String?   @db.Uuid
+  expires_at            DateTime? @db.Timestamptz(6)
+  created_by            String    @db.Uuid
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "external_recipients_id_scope_key")
+  @@unique([tenant_id, intent_id], map: "external_recipients_intent_key")
+  @@unique([tenant_id, address_hash], map: "external_recipients_address_key")
+  @@schema("public")
+}
+
+model exchange_submissions {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  intent_id              String   @db.Uuid
+  connection             String
+  schema_version_id      String?  @db.Uuid
+  requested_version      String
+  purpose                String
+  status                 String
+  refusal_code           String?
+  corrections            Json     @default("[]")
+  record_count           Int
+  accepted_count         Int
+  is_partial             Boolean  @default(false)
+  payload_digest         String
+  corrects_submission_id String?  @db.Uuid
+  submitted_by           String   @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "exchange_submissions_id_scope_key")
+  @@unique([tenant_id, intent_id], map: "exchange_submissions_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "exchange_submissions_scope_idx")
+  @@schema("public")
+}
+
+model exchange_receipts {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  submission_id      String   @db.Uuid
+  intent_id          String   @db.Uuid
+  kind               String
+  external_reference String?
+  corrections        Json     @default("[]")
+  received_at        DateTime @db.Timestamptz(6)
+  recorded_by        String   @db.Uuid
+  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "exchange_receipts_intent_key")
+  @@index([tenant_id, organization_id, submission_id, recorded_at], map: "exchange_receipts_submission_idx")
+  @@schema("public")
+}
+
+model export_snapshots {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  dataset         String
+  purpose         String
+  recipient_id    String   @db.Uuid
+  columns         String[]
+  row_count       Int
+  is_partial      Boolean
+  partial_reason  String?
+  expires_at      DateTime @db.Timestamptz(6)
+  acknowledged_at DateTime @db.Timestamptz(6)
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "export_snapshots_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "export_snapshots_scope_idx")
+  @@schema("public")
+}
+
+model diagnostics_profiles {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  environment     String    @unique
+  provider        String    @default("none")
+  enabled         Boolean   @default(false)
+  kill_switch     Boolean   @default(false)
+  field_allowlist String[]  @default([])
+  sampling        Decimal   @default(0) @db.Decimal(4, 3)
+  region          String?
+  retention_days  Int?
+  admission       Json      @default("{}")
+  approved_by     String?   @db.Uuid
+  approved_at     DateTime? @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// BPB-PROVIDER-MONEY-MESSAGES-IDENTITY (feature 75): one exact admitted provider operation for one
+/// tenant school, provider, account, environment, country and currency, inside its validity window.
+/// A row for one operation never admits another. No row exists in any release profile (O-19-3).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model provider_operation_decisions {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  family          String    @db.VarChar(16)
+  operation       String    @db.VarChar(60)
+  provider        String    @db.VarChar(60)
+  product_version String    @db.VarChar(60)
+  account_ref     String    @db.VarChar(120)
+  environment     String    @db.VarChar(16)
+  country         String    @db.Char(2)
+  currency        String?   @db.Char(3)
+  evidence_digest String    @db.VarChar(128)
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime  @db.Timestamptz(6)
+  revoked_at      DateTime? @db.Timestamptz(6)
+  created_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "provider_operation_decisions_scope_key")
+  @@index([tenant_id, organization_id, family, operation], map: "provider_operation_decisions_lookup_idx")
+  @@schema("public")
+}
+
+/// Feature 75 OperationIntent: what the user asked for. Unique (tenant_id, intent_id); input_digest
+/// binds every effect-defining input so a changed input is a new intent (FR-012).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model operation_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  operation       String   @db.VarChar(16)
+  intent_id       String   @db.Uuid
+  input_digest    String   @db.Char(64)
+  state           String   @db.VarChar(24)
+  decision_id     String   @db.Uuid
+  provider        String   @db.VarChar(60)
+  account_ref     String   @db.VarChar(120)
+  environment     String   @db.VarChar(16)
+  country         String   @db.Char(2)
+  amount_minor    BigInt?
+  currency        String?  @db.Char(3)
+  payer_id        String?  @db.Uuid
+  recipient_ref   String?  @db.VarChar(120)
+  obligation_ref  String?  @db.VarChar(120)
+  requested_by    String   @db.Uuid
+  approved_by     String?  @db.Uuid
+  version         Int      @default(0)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "operation_intents_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "operation_intents_scope_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc), id(sort: Desc)], map: "operation_intents_scope_idx")
+  @@schema("public")
+}
+
+/// Feature 75 OperationEffect: what the provider did, one per intent, distinct namespace from the intent
+/// and from the provider reference. Transitions are monotonic (INV-CONC-021).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model operation_effects {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  intent_ref           String   @db.Uuid
+  provider_ref         String?  @db.VarChar(200)
+  state                String   @db.VarChar(24)
+  settled_amount_minor BigInt?
+  currency             String?  @db.Char(3)
+  version              Int      @default(0)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_ref], map: "operation_effects_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "operation_effects_scope_key")
+  @@schema("public")
+}
+
+/// Feature 75: append-only effect transition log (a trigger rejects UPDATE and DELETE).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model operation_effect_transitions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  effect_ref      String   @db.Uuid
+  sequence        Int
+  from_state      String?  @db.VarChar(24)
+  to_state        String   @db.VarChar(24)
+  actor_id        String?  @db.Uuid
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, effect_ref, sequence], map: "operation_effect_transitions_sequence_key")
+  @@schema("public")
+}
+
+/// Feature 75 ProviderReference for tokenization: an opaque provider token bound to tenant, school and
+/// payer. No PAN, CVV or expiry column exists; the token is encrypted at rest and never returned.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payment_methods_tokens {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  payer_id                  String    @db.Uuid
+  intent_ref                String    @db.Uuid
+  provider                  String    @db.VarChar(60)
+  provider_token_ciphertext String
+  provider_token_digest     String    @db.Char(64)
+  brand_last4_masked        String?   @db.VarChar(32)
+  revoked_at                DateTime? @db.Timestamptz(6)
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([provider, provider_token_digest], map: "payment_methods_tokens_token_key")
+  @@unique([tenant_id, intent_ref], map: "payment_methods_tokens_intent_key")
+  @@index([tenant_id, organization_id, payer_id], map: "payment_methods_tokens_payer_idx")
+  @@schema("public")
+}
+
+/// Feature 75 recurring mandate record; money in integer minor units with an explicit currency.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model mandates {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  intent_ref          String   @db.Uuid
+  operation_effect_id String   @db.Uuid
+  payer_id            String   @db.Uuid
+  amount_minor        BigInt
+  currency            String   @db.Char(3)
+  status              String   @db.VarChar(24)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_ref], map: "mandates_intent_key")
+  @@index([tenant_id, organization_id, payer_id], map: "mandates_payer_idx")
+  @@schema("public")
+}
+
+/// Feature 75 payout record; money in integer minor units with an explicit currency.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payouts {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  intent_ref          String   @db.Uuid
+  operation_effect_id String   @db.Uuid
+  recipient_ref       String   @db.VarChar(120)
+  amount_minor        BigInt
+  currency            String   @db.Char(3)
+  status              String   @db.VarChar(24)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_ref], map: "payouts_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "payouts_scope_idx")
+  @@schema("public")
+}
+
+/// Feature 76 (BP-INT-WEBHOOK-001): control-plane catalogue of event types that
+/// may be subscribed. Closed class (no tenant_id): rows are platform-reviewed;
+/// a type without approved_at (data-class decision, LB-08) cannot be subscribed.
+model webhook_event_types {
+  event_type           String    @id @db.VarChar(100)
+  schema_version       String    @db.VarChar(20)
+  payload_contract_ref String    @db.VarChar(200)
+  allowed_fields       String[]  @default([])
+  data_classes         String[]  @default([])
+  max_payload_bytes    Int?
+  approved_by          String?   @db.Uuid
+  approved_at          DateTime? @db.Timestamptz(6)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Feature 76 (LB-08-RETENTION): versioned retention policy rows; no period is
+/// defaulted in code. Closed control-plane class (no tenant_id).
+model webhook_retention_policies {
+  version                Int       @id
+  outbox_retention_days  Int
+  history_retention_days Int
+  decision_ref           String    @db.VarChar(200)
+  approved_at            DateTime? @db.Timestamptz(6)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Feature 76 FR-002: a tenant school's webhook destination (HTTPS only).
+model webhook_subscriptions {
+  id                              String                            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                       String                            @db.Uuid
+  organization_id                 String                            @db.Uuid
+  url                             String
+  events                          String[]
+  status                          String                            @default("PENDING_VERIFICATION") @db.VarChar(30)
+  verified_at                     DateTime?                         @db.Timestamptz(6)
+  current_key_id                  String?                           @db.Uuid
+  version                         Int                               @default(1)
+  intent_id                       String                            @db.Uuid
+  request_digest                  String                            @db.VarChar(64)
+  created_by                      String?                           @db.Uuid
+  created_at                      DateTime                          @default(now()) @db.Timestamptz(6)
+  updated_at                      DateTime                          @default(now()) @db.Timestamptz(6)
+  webhook_signing_keys            webhook_signing_keys[]
+  webhook_verification_challenges webhook_verification_challenges[]
+  webhook_deliveries              webhook_deliveries[]
+
+  @@unique([tenant_id, intent_id], map: "webhook_subscriptions_intent_key")
+  @@unique([tenant_id, url], map: "webhook_subscriptions_tenant_url_key")
+  @@index([tenant_id, organization_id, id], map: "idx_webhook_subscriptions_scope")
+  @@schema("public")
+}
+
+/// Feature 76 FR-002: single-use verification challenge, stored as a digest only.
+model webhook_verification_challenges {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                @db.Uuid
+  organization_id       String                @db.Uuid
+  subscription_id       String                @db.Uuid
+  challenge_digest      String                @db.VarChar(64)
+  expires_at            DateTime              @db.Timestamptz(6)
+  consumed_at           DateTime?             @db.Timestamptz(6)
+  created_at            DateTime              @default(now()) @db.Timestamptz(6)
+  webhook_subscriptions webhook_subscriptions @relation(fields: [subscription_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenant_id, subscription_id], map: "idx_webhook_challenges_subscription")
+  @@schema("public")
+}
+
+/// Feature 76 FR-003 / FR-007: encrypted signing keys (no plaintext column).
+model webhook_signing_keys {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                @db.Uuid
+  organization_id       String                @db.Uuid
+  subscription_id       String                @db.Uuid
+  secret_encrypted      String
+  state                 String                @db.VarChar(20)
+  valid_until           DateTime?             @db.Timestamptz(6)
+  rotated_at            DateTime?             @db.Timestamptz(6)
+  created_at            DateTime              @default(now()) @db.Timestamptz(6)
+  webhook_subscriptions webhook_subscriptions @relation(fields: [subscription_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenant_id, subscription_id, state], map: "idx_webhook_signing_keys_state")
+  @@schema("public")
+}
+
+/// Feature 76 FR-005 / FR-006: immutable outbox event; id is the stable event id.
+model webhook_outbox {
+  id                 String               @id @db.Uuid
+  tenant_id          String               @db.Uuid
+  organization_id    String               @db.Uuid
+  event_type         String               @db.VarChar(100)
+  schema_version     String               @db.VarChar(20)
+  payload            Json                 @default("{}")
+  payload_digest     String               @db.VarChar(64)
+  occurred_at        DateTime             @db.Timestamptz(6)
+  expires_at         DateTime?            @db.Timestamptz(6)
+  payload_purged_at  DateTime?            @db.Timestamptz(6)
+  created_at         DateTime             @default(now()) @db.Timestamptz(6)
+  webhook_deliveries webhook_deliveries[]
+
+  @@index([tenant_id, organization_id], map: "idx_webhook_outbox_scope")
+  @@schema("public")
+}
+
+/// Feature 76 FR-006: one logical delivery per (event, subscription); attempts
+/// are counters on this row, never new identities.
+model webhook_deliveries {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                @db.Uuid
+  organization_id       String                @db.Uuid
+  outbox_id             String                @db.Uuid
+  subscription_id       String                @db.Uuid
+  attempt               Int                   @default(0)
+  replay_count          Int                   @default(0)
+  status                String                @default("PENDING") @db.VarChar(20)
+  lease_owner           String?               @db.VarChar(100)
+  lease_expires_at      DateTime?             @db.Timestamptz(6)
+  next_attempt_at       DateTime?             @db.Timestamptz(6)
+  last_attempt_at       DateTime?             @db.Timestamptz(6)
+  last_status_class     String?               @db.VarChar(40)
+  resolved_addr_class   String?               @db.VarChar(20)
+  indeterminate         Boolean               @default(false)
+  signing_key_id        String?               @db.Uuid
+  latency_ms            Int?
+  created_at            DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime              @default(now()) @db.Timestamptz(6)
+  webhook_outbox        webhook_outbox        @relation(fields: [outbox_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  webhook_subscriptions webhook_subscriptions @relation(fields: [subscription_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([outbox_id, subscription_id], map: "webhook_deliveries_logical_key")
+  @@index([status, next_attempt_at], map: "idx_webhook_deliveries_due")
+  @@index([tenant_id, organization_id, subscription_id, id], map: "idx_webhook_deliveries_history")
+  @@schema("public")
+}
+
+/// Feature 76: durable intents for verify/rotate/patch/revoke/replay (no secrets in result).
+model webhook_mutation_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String   @db.VarChar(40)
+  request_digest  String   @db.VarChar(64)
+  subscription_id String   @db.Uuid
+  result          Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "webhook_mutation_intents_key")
+  @@schema("public")
+}
+
+/// Feature 76 FR-012: independently recorded sandbox case results; never a real effect.
+model provider_sandbox_case_records {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  run_id           String   @db.Uuid
+  case_id          String   @db.VarChar(60)
+  environment      String   @db.VarChar(20)
+  expected_outcome String   @db.VarChar(20)
+  observed_outcome String   @db.VarChar(20)
+  reason_class     String   @db.VarChar(60)
+  matched          Boolean
+  real_effect      Boolean  @default(false)
+  recorded_by      String?  @db.Uuid
+  recorded_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, id], map: "idx_provider_sandbox_records_scope")
+  @@schema("public")
+}
+
+// Feature 78 (BPB-SECURITY-AUDIT): audit evidence export and tamper detection.
+model audit_chain_heads {
+  chain_scope   String   @id
+  tenant_id     String?  @db.Uuid
+  last_sequence BigInt   @default(0)
+  last_hash     String
+  updated_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model audit_chain_checkpoints {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chain_scope      String
+  tenant_id        String?  @db.Uuid
+  through_sequence BigInt
+  head_hash        String
+  signature        String
+  key_ref          String
+  mirror_ref       String
+  created_at       DateTime @db.Timestamptz(6)
+
+  @@unique([chain_scope, through_sequence], map: "audit_chain_checkpoints_scope_seq_key")
+  @@schema("public")
+}
+
+model audit_export_snapshots {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String?  @db.Uuid
+  scope_kind          String
+  requested_by        String   @db.Uuid
+  purpose             String
+  purpose_reference   String
+  recipient           String
+  destination         String
+  irreversible_ack_at DateTime @db.Timestamptz(6)
+  window_start        DateTime @db.Timestamptz(6)
+  window_end          DateTime @db.Timestamptz(6)
+  chain_scope         String
+  first_sequence      BigInt?
+  upper_sequence      BigInt
+  declared_total      BigInt
+  completeness        String
+  policy_version      String
+  manifest            Json
+  manifest_digest     String
+  intent_id           String   @db.Uuid
+  request_digest      String
+  expires_at          DateTime @db.Timestamptz(6)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "audit_export_snapshots_intent_key")
+  @@unique([id, tenant_id], map: "audit_export_snapshots_id_tenant_key")
+  @@index([tenant_id, created_at(sort: Desc)], map: "idx_audit_export_snapshots_tenant_created")
+  @@schema("public")
+}
+
+model audit_exceptional_grants {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  grantee_id        String    @db.Uuid
+  requester_id      String    @db.Uuid
+  approver_id       String?   @db.Uuid
+  purpose           String
+  purpose_reference String
+  intent_id         String    @db.Uuid
+  requested_at      DateTime  @default(now()) @db.Timestamptz(6)
+  approved_at       DateTime? @db.Timestamptz(6)
+  expires_at        DateTime  @db.Timestamptz(6)
+  revoked_at        DateTime? @db.Timestamptz(6)
+  revoked_by        String?   @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "audit_exceptional_grants_intent_key")
+  @@unique([id, tenant_id], map: "audit_exceptional_grants_id_tenant_key")
+  @@index([tenant_id, grantee_id, expires_at(sort: Desc)], map: "idx_audit_exceptional_grants_grantee")
+  @@schema("public")
+}
+
+model audit_disclosure_receipts {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Null only for a PLATFORM-scope receipt (cross-tenant platform audit read).
+  tenant_id             String?   @db.Uuid
+  /// 'TENANT' (tenant_id set) or 'PLATFORM' (tenant_id null); CHECK-enforced.
+  disclosure_scope      String    @default("TENANT")
+  organization_id       String?   @db.Uuid
+  actor_id              String    @db.Uuid
+  actor_kind            String
+  kind                  String
+  route                 String
+  purpose               String?
+  snapshot_id           String?   @db.Uuid
+  grant_id              String?   @db.Uuid
+  capability_hash       String?
+  capability_expires_at DateTime? @db.Timestamptz(6)
+  correlation_id        String?
+  granted_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, kind, granted_at(sort: Desc)], map: "idx_audit_disclosure_receipts_tenant_kind")
+  @@index([disclosure_scope, kind, granted_at(sort: Desc)], map: "idx_audit_disclosure_receipts_scope_kind")
+  @@schema("public")
+}
+
+model audit_tombstones {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chain_scope   String
+  tenant_id     String?  @db.Uuid
+  from_sequence BigInt
+  to_sequence   BigInt
+  last_hash     String
+  reason        String
+  policy_ref    String
+  signature     String
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Feature 78 FR-008 scheduled-pass lease. Closed catalogue class
+/// CONTROL_PLANE_JOB_LEASE: no tenant data, one row per platform job key.
+/// Written only through raw SQL in audit-integrity-pass.helper.ts.
+model audit_integrity_leases {
+  lease_key   String   @id
+  holder      String
+  acquired_at DateTime @default(now()) @db.Timestamptz(6)
+  expires_at  DateTime @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model audit_verification_runs {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chain_scope      String
+  tenant_id        String?   @db.Uuid
+  mode             String
+  from_sequence    BigInt
+  through_sequence BigInt
+  result           String
+  break_class      String?
+  break_sequence   BigInt?
+  alerted_at       DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([chain_scope, created_at(sort: Desc)], map: "idx_audit_verification_runs_scope")
   @@schema("public")
 }

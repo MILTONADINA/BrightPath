@@ -37,6 +37,8 @@ import {
 } from '@/components/lms/assignment-journey/JourneyStateNotice';
 
 import { ParticipationPanel } from "./ParticipationPanel";
+import { LmsOfflineBanner } from "@/components/lms-offline/LmsOfflineBanner";
+import { AssignmentsDashboardOfflineSection } from "@/components/lms-offline/sections/AssignmentsDashboardOfflineSection";
 
 // Shape GET /assignments returns today (Prisma relations `courses` and `classes`).
 // `published_version` is read if the backend projects it; otherwise 0 is sent and a
@@ -90,6 +92,7 @@ export default function AssignmentsDashboard() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <LmsOfflineBanner />
       <PageHeader title="Assignments" description="Publish assignments to your classes and follow delivery" />
 
       {!online && <JourneyOfflineNotice />}
@@ -197,6 +200,7 @@ export default function AssignmentsDashboard() {
         onClose={() => setTarget(null)}
         onPublished={onPublished}
       />
+      <AssignmentsDashboardOfflineSection />
     </Box>
   );
 }

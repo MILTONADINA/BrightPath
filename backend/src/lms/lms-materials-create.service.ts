@@ -4,6 +4,7 @@ import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { materialStorageKey } from './lms-material-object-delete.helper';
 import type { MaterialUploadFile } from './lms-material-upload.helper';
 import { lmsFilesDisabledError } from './lms-files-off.guard';
+import { assertLmsVideoContract } from './lms-video-contract.guard';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { mapCreatedCourseMaterial } from './lms-material-create.helper';
 import { validateMaterialForCreate } from './lms-material-create-validate.helper';
@@ -77,6 +78,7 @@ export class LmsMaterialsCreateService {
   ): Promise<CourseMaterialView | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
+    assertLmsVideoContract(dto, 'course_material'); // FR-005, before any write
     // FR-008: never neither source, never both, never the wrong kind for the type.
     const source = classifyMaterialSource({
       material_type: dto.material_type,

@@ -71,12 +71,12 @@ describe('PlatformAdminController', () => {
 
   describe('audit logs', () => {
     it('getAuditLogs forwards limit', async () => {
-      await controller.getAuditLogs(50);
+      await controller.getAuditLogs({ limit: 50 });
       expect(platform.getAuditLogs).toHaveBeenCalledWith(50);
     });
 
     it('getAuditLogs uses default limit 100 when not provided', async () => {
-      await controller.getAuditLogs();
+      await controller.getAuditLogs({} as never);
       expect(platform.getAuditLogs).toHaveBeenCalledWith(100);
     });
 

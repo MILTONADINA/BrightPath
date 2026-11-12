@@ -20,6 +20,7 @@ import { ReleaseControlController } from './release-control.controller';
 import { ReleaseControlReadService } from './release-control-read.service';
 import { ReleaseManifestAdmissionService } from './release-manifest-admission.service';
 import { ReleaseManifestTransitionService } from './release-manifest-transition.service';
+import { ReleaseOperationAdmissionService } from './release-operation-admission.service';
 import {
   RELEASE_PROVENANCE_VERIFIER,
   UnverifiedReleaseProvenance,
@@ -48,6 +49,7 @@ import {
     ReleaseManifestAdmissionService,
     ReleaseManifestTransitionService,
     ReleaseControlReadService,
+    ReleaseOperationAdmissionService,
     {
       provide: COHORT_PROFILE_CAPABILITY_GRANTS,
       useClass: DenyAllCohortProfilesCapabilityGrants,
@@ -61,6 +63,6 @@ import {
       useClass: UnverifiedReleaseProvenance,
     },
   ],
-  exports: [OpsSignalEmitterService],
+  exports: [OpsSignalEmitterService, ReleaseOperationAdmissionService],
 })
 export class CohortProfilesModule {}

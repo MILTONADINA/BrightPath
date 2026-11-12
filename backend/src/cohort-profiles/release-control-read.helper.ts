@@ -80,3 +80,40 @@ export async function listCohortMembers(
     next_cursor: rows.length > take ? items[items.length - 1].id : null,
   };
 }
+
+/** The manifest fields the runtime admission decision needs (FR-006). */
+export const ACTIVE_MANIFEST_SELECT = {
+  state: true,
+  enabled_operations: true,
+  not_before: true,
+  not_after: true,
+} as const;
+
+/**
+ * Cohort of one tenant, derived from the verified tenant id with an explicit
+ * tenant predicate; never a caller-selected cohort (FR-009).
+ */
+export async function findActiveCohortKey(
+  prisma: PrismaService,
+  tenantId: string,
+): Promise<string | null> {
+  const member = await prisma.cohort_members.findFirst({
+    where: { tenant_id: tenantId, status: 'ACTIVE' },
+    select: { cohort_key: true },
+    orderBy: { created_at: 'desc' },
+  });
+  return member?.cohort_key ?? null;
+}
+
+/** The ACTIVE manifest of one cohort in the server-derived environment. */
+export function findActiveManifest(
+  prisma: PrismaService,
+  environment: string,
+  cohortKey: string,
+) {
+  return prisma.release_manifests.findFirst({
+    where: { cohort_key: cohortKey, environment, state: 'ACTIVE' },
+    select: ACTIVE_MANIFEST_SELECT,
+    orderBy: { sequence: 'desc' },
+  });
+}

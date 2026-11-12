@@ -156,10 +156,22 @@ describe('backup-restore-guard.helper', () => {
     // contract (supabase/migrations/20260117000000_baseline.sql) is not
     // readable here. What IS readable — and what proves these tables are live
     // and reachable rather than dead schema — is the raw-SQL writer.
-    const forumsWriter = readFileSync(
-      join(__dirname, '..', 'lms', 'lms-forums.service.ts'),
-      'utf8',
-    );
+    // Feature 67/68 moved the legacy forum writes out of lms-forums.service.ts
+    // into these helpers (forum create, the legacy-post bridge and the legacy
+    // contribution adapter); together they are the live raw writer.
+    const forumsWriter = [
+      'lms-forum-create.helper.ts',
+      'lms-forums-legacy-bridge.helper.ts',
+      'lms-discussion-legacy-contribution.adapter.ts',
+    ]
+      .map((f) => readFileSync(join(__dirname, '..', 'lms', f), 'utf8'))
+      .join('\n');
+    // Raw tables the writer also inserts into that a subjects/academic_years
+    // restore can NEVER cascade-erase: their only parent link is ON DELETE
+    // RESTRICT, so such a restore fails rather than silently deleting them.
+    //   lms_forum_transitions.forum_id -> discussion_forums ON DELETE RESTRICT
+    //   (supabase/migrations/20261110124357_68_lms_forum_lifecycle.sql)
+    const RESTRICT_ANCHORED = new Set(['lms_forum_transitions']);
 
     it('lists only tables Prisma genuinely cannot see', () => {
       const models = new Set(Prisma.dmmf.datamodel.models.map((m) => m.name));
@@ -186,6 +198,7 @@ describe('backup-restore-guard.helper', () => {
         expect.arrayContaining(['discussion_forums', 'forum_posts']),
       );
       for (const table of written) {
+        if (RESTRICT_ANCHORED.has(table)) continue;
         expect(RAW_CASCADE_DESCENDANTS.subjects).toContain(table);
         expect(RAW_CASCADE_DESCENDANTS.academic_years).toContain(table);
       }

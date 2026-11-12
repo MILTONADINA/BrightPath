@@ -136,7 +136,7 @@ export class GradesAcademicStandingService {
     };
   }
 
-  /** Per-term subject performance summary with class rank. */
+  /** Per-term subject performance summary (no rank — FR-001). */
   performance(
     userId: string,
     studentId: string,

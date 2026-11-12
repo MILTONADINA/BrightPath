@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -348,6 +349,9 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get addRemarks => 'Ongeza maoni';
+
+  @override
+  String get gradeNotEntered => 'Haijaingizwa';
 
   @override
   String get optionalRemarks => 'Maoni ya hiari...';

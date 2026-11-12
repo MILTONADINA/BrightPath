@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n_context.dart';
 import '../../../shared/utils/localized_decimal.dart';
 
 /// Compact student identity block (number + name + admission number).
@@ -89,6 +90,41 @@ class MarksInputField extends StatelessWidget {
           border: const OutlineInputBorder(),
         ),
         onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+/// FR-018 / INV-TRUTH-015: explicit "Not entered" state for a blank mark.
+/// Text plus an icon (never colour alone), announced to screen readers, and
+/// never rendered as 0, a grade or a published state.
+class GradeNotEnteredLabel extends StatelessWidget {
+  const GradeNotEnteredLabel({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = context.l10n.gradeNotEntered;
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.remove_circle_outline,
+            size: 14,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ],
       ),
     );
   }

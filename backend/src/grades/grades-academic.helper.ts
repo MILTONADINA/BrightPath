@@ -102,13 +102,15 @@ export function calculateGpaSummary(
   };
 }
 
-/** Shape consumed by apps/portal grades/academic.ts `AcademicPerformance`. */
+/**
+ * Shape consumed by apps/portal grades/academic.ts `AcademicPerformance`.
+ * FR-001: carries no rank/position — ranking has no accepted operation.
+ */
 export interface AcademicPerformanceResult {
   average: number;
   averageGrade: string;
   totalSubjects: number;
   passedSubjects: number;
-  rank?: number;
   classAverage?: number;
 }
 

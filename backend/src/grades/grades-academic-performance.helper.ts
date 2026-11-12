@@ -14,8 +14,12 @@ import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
 const PASS_MARK = 50;
 
 /**
- * Per-term subject performance summary with class rank. Staff reads carry the
- * caller's school predicate on every grade query (INV-TENANCY-013).
+ * Per-term subject performance summary. Staff reads carry the caller's school
+ * predicate on every grade query (INV-TENANCY-013).
+ *
+ * FR-001 / US-01.1: no class rank or position is computed or returned. A
+ * ranking needs its own separate accepted operation, and none is accepted, so
+ * this legacy read denies it by default.
  */
 export async function subjectPerformance(
   prisma: PrismaService,
@@ -83,13 +87,11 @@ export async function subjectPerformance(
   const classAverage = peerAvgs.length
     ? round2(peerAvgs.reduce((s, x) => s + x, 0) / peerAvgs.length)
     : undefined;
-  const rank = peerAvgs.filter((x) => x > average).length + 1;
   return {
     average,
     averageGrade: calculateLetterGrade(average, ranges),
     totalSubjects: bySubject.length,
     passedSubjects,
-    rank,
     classAverage,
   };
 }

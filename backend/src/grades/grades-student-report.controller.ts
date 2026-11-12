@@ -109,7 +109,7 @@ export class GradesStudentReportController {
   @Get('student/:studentId/subject-performance')
   @Roles(...REPORT_ROLES)
   @UseGuards(ParentChildGuard)
-  @ApiOperation({ summary: 'Per-subject term performance + class position' })
+  @ApiOperation({ summary: 'Per-subject term performance (no class position, FR-001)' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   studentSubjectPerformance(
     @Param('studentId', ParseUUIDPipe) studentId: string,

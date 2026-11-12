@@ -112,18 +112,17 @@ export function StudentStatsCard({
           </CardContent>
         </Card>
 
+        {/* FR-001 / US-01.1: no class position is shown — ranking has no
+            accepted operation. Only the class average remains. */}
         {showComparison && stats.classComparison && (
           <Card>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { sm: 1 } }}>
-              <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Class Position</CardTitle>
+              <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Class Average</CardTitle>
               <EmojiEventsIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', flexShrink: 0 }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: { lg: '1.125rem' }, fontWeight: 700 }}>
-                {stats.classComparison.position}/{stats.classComparison.totalStudents}
-              </Box>
-              <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
-                Class avg: {stats.classComparison.classAverage.toFixed(1)}%
+                {stats.classComparison.classAverage.toFixed(1)}%
               </Box>
             </CardContent>
           </Card>

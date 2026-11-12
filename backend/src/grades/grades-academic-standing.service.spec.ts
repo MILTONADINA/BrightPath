@@ -324,7 +324,7 @@ describe('GradesAcademicStandingService', () => {
       return Promise.resolve(peers); // student_id (peer cohort)
     };
 
-  it('performance computes average, pass count, class average and rank', async () => {
+  it('performance computes average, pass count and class average, with no rank (FR-001)', async () => {
     // Per-subject averages come DB-side from groupBy(_avg), not JS reduction.
     prisma.grades.groupBy.mockImplementation(
       routeGroupBy(
@@ -346,9 +346,9 @@ describe('GradesAcademicStandingService', () => {
       averageGrade: 'D',
       totalSubjects: 2,
       passedSubjects: 1, // s1 (70) passes, s2 (40) fails
-      rank: 2,
       classAverage: 75,
     });
+    expect(res).not.toHaveProperty('rank');
     // Overall average + distinct counts are computed over the full set, never
     // from a capped page of raw rows.
     expect(prisma.grades.findMany).not.toHaveBeenCalled();
@@ -380,9 +380,9 @@ describe('GradesAcademicStandingService', () => {
       average: 50,
       averageGrade: 'E',
       passedSubjects: 1, // 50 >= PASS_MARK
-      rank: 1,
       classAverage: undefined,
     });
+    expect(res).not.toHaveProperty('rank');
   });
 
   it('performance aggregates the FULL set DB-side — exact distinct counts, no take cap', async () => {

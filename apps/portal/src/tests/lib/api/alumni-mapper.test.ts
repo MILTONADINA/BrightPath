@@ -124,9 +124,9 @@ describe('mapAlumnusRow — is_contactable normalisation', () => {
     expect(mapAlumnusRow({ ...rawRow, is_contactable: false }).is_contactable).toBe(false);
   });
 
-  it('treats a missing value as contactable (column is NOT NULL DEFAULT true)', () => {
+  it('FR-002 treats a missing value as opt-out (a Boolean default is not consent)', () => {
     const { is_contactable: _drop, ...withoutFlag } = rawRow;
-    expect(mapAlumnusRow(withoutFlag).is_contactable).toBe(true);
+    expect(mapAlumnusRow(withoutFlag).is_contactable).toBe(false);
   });
 });
 

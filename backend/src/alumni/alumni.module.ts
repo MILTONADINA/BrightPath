@@ -78,6 +78,12 @@ import { AlumniEventThanksController } from './alumni-event-thanks.controller';
 import { AlumniEligibilityAwardHook, ALUMNI_ONBOARDING_PORTS } from './alumni-eligibility-award.hook';
 import { AlumniInvitationExpiryCronController, AlumniInvitationExpiryJob } from './alumni-invitation-expiry.job';
 import { UNCONFIGURED_ONBOARDING_PORTS } from './alumni-onboarding-invitation.helper';
+import { AlumniSelfConsentController } from './alumni-self-consent.controller';
+import { AlumniSelfProfileController } from './alumni-self-profile.controller';
+import { AlumniStaffConsentController } from './alumni-staff-consent.controller';
+import { AlumniSelfConsentService } from './alumni-self-consent.service';
+import { AlumniStaffConsentService } from './alumni-staff-consent.service';
+import { EncryptionService } from '../common/encryption.service';
 
 @Module({
   imports: [PrismaModule],
@@ -108,6 +114,9 @@ import { UNCONFIGURED_ONBOARDING_PORTS } from './alumni-onboarding-invitation.he
     AlumniEventThanksController,
     // FR-002 invitation expiry job route (internal/cron); flag-gated, disabled.
     AlumniInvitationExpiryCronController,
+    // BPB-ALUMNI-PROFILE-CONSENT: static /alumni/me/* routes.
+    AlumniSelfConsentController,
+    AlumniSelfProfileController,
     AlumniContributionsController,
     AlumniContributionModelController,
     AlumniContributionIndexController,
@@ -127,6 +136,8 @@ import { UNCONFIGURED_ONBOARDING_PORTS } from './alumni-onboarding-invitation.he
     AlumniMentorshipController,
     AlumniMentorshipRelationshipController,
     AlumniMentorshipMeasuresController,
+    // BPB-ALUMNI-PROFILE-CONSENT staff sub-routes of /alumni/:id.
+    AlumniStaffConsentController,
     AlumniController,
   ],
   providers: [
@@ -181,6 +192,9 @@ import { UNCONFIGURED_ONBOARDING_PORTS } from './alumni-onboarding-invitation.he
       provide: ALUMNI_JOBS_COMMUNITY_PORTS,
       useValue: UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
     },
+    AlumniSelfConsentService,
+    AlumniStaffConsentService,
+    EncryptionService,
   ],
   // The award-publication module injects AlumniEligibilityAwardHook (FR-001).
   exports: [

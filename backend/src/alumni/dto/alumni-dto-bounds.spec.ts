@@ -10,6 +10,11 @@ import {
   CreateEventDto,
   UpdateAlumniDto,
 } from './alumni.dto';
+import {
+  AlumniProfileConsentAchievementsDto,
+  AlumniProfileConsentBiographyDto,
+  AlumniProfileConsentExternalLinkDto,
+} from './alumni-profile-consent.dto';
 
 /**
  * Regression guard for the "Unbounded alumni-contribution DTO" audit finding
@@ -175,27 +180,13 @@ describe('Alumni graduation-year bounds', () => {
 });
 
 /**
- * Regression guard for the R-input-validation finding: `current_email` was a
- * bare @IsString (malformed addresses persisted to a VarChar(255) column) and
- * `current_phone` was unbounded (VarChar(20)). Both fields are now validated on
- * CreateAlumniDto and UpdateAlumniDto:
- *   - current_email -> @IsEmail + @MaxLength(255)
- *   - current_phone -> @IsString + @MaxLength(20)
- * Both remain @IsOptional.
+ * BPB-ALUMNI-PROFILE-CONSENT FR-002 / FR-008: staff alumni DTOs no longer carry
+ * `current_email`, `current_phone` or `is_contactable`. Contact values live in
+ * the alumnus-owned contact partition and consent is a versioned grant, so the
+ * global whitelist pipe refuses those keys.
  */
-describe('Alumni contact-field bounds', () => {
-  async function fieldErrors(
-    cls: new () => object,
-    field: string,
-    base: Record<string, unknown>,
-    value: unknown,
-  ) {
-    const dto = plainToInstance(cls, { ...base, [field]: value });
-    const errors = await validate(dto);
-    return errors.filter((e) => e.property === field);
-  }
-
-  describe.each<[string, new () => object, Record<string, unknown>]>([
+describe('Alumni contact and consent keys are not staff input', () => {
+  it.each<[string, new () => object, Record<string, unknown>]>([
     [
       'CreateAlumniDto',
       CreateAlumniDto,
@@ -205,57 +196,48 @@ describe('Alumni contact-field bounds', () => {
       },
     ],
     ['UpdateAlumniDto', UpdateAlumniDto, {}],
-  ])('%s', (_name, cls, base) => {
-    describe('current_email', () => {
-      it('rejects a malformed email', async () => {
-        expect(
-          await fieldErrors(cls, 'current_email', base, 'not-an-email'),
-        ).not.toHaveLength(0);
+  ])('FR-008 %s refuses contact copies and the consent Boolean', async (_n, cls, base) => {
+    for (const key of ['current_email', 'current_phone', 'is_contactable']) {
+      const dto = plainToInstance(cls, { ...base, [key]: 'x' });
+      const errors = await validate(dto, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
       });
+      expect(errors.map((e) => e.property)).toContain(key);
+    }
+  });
+});
 
-      it('rejects an over-long email (>255 chars)', async () => {
-        const local = 'x'.repeat(250);
-        expect(
-          await fieldErrors(cls, 'current_email', base, `${local}@a.io`),
-        ).not.toHaveLength(0);
-      });
+describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
+  it('primitive BP-BLUEPRINT-0693-AC-001 bounds biography and achievement text and rejects hostile markup input', async () => {
+    const base = { intent_id: 'i', expected_version: 0 };
+    const bio = async (text: string) =>
+      validate(plainToInstance(AlumniProfileConsentBiographyDto, { ...base, text }));
+    const ach = async (entries: string[]) =>
+      validate(
+        plainToInstance(AlumniProfileConsentAchievementsDto, { ...base, entries }),
+      );
+    expect(await bio('Mentor and engineer')).toHaveLength(0);
+    expect(await bio('x'.repeat(1001))).not.toHaveLength(0);
+    expect(await bio('<script>alert(1)</script>')).not.toHaveLength(0);
+    expect(await bio('see javascript:alert(1)')).not.toHaveLength(0);
+    expect(await bio('abc\u202Edef')).not.toHaveLength(0);
+    expect(await ach(['Prize'])).toHaveLength(0);
+    expect(await ach(Array(21).fill('a'))).not.toHaveLength(0);
+    expect(await ach(['a'.repeat(201)])).not.toHaveLength(0);
+    expect(await ach(['<b>bold</b>'])).not.toHaveLength(0);
+  });
 
-      it('accepts a well-formed email', async () => {
-        expect(
-          await fieldErrors(cls, 'current_email', base, 'grad@example.com'),
-        ).toHaveLength(0);
-      });
-
-      it('accepts an omitted (optional) value', async () => {
-        const dto = plainToInstance(cls, { ...base });
-        const errors = await validate(dto);
-        expect(
-          errors.filter((e) => e.property === 'current_email'),
-        ).toHaveLength(0);
-      });
-    });
-
-    describe('current_phone', () => {
-      it('rejects an over-long phone (>20 chars)', async () => {
-        expect(
-          await fieldErrors(cls, 'current_phone', base, 'x'.repeat(21)),
-        ).not.toHaveLength(0);
-      });
-
-      it('accepts an in-bounds international phone', async () => {
-        expect(
-          await fieldErrors(cls, 'current_phone', base, '+254712345678'),
-        ).toHaveLength(0);
-      });
-
-      it('accepts an omitted (optional) value', async () => {
-        const dto = plainToInstance(cls, { ...base });
-        const errors = await validate(dto);
-        expect(
-          errors.filter((e) => e.property === 'current_phone'),
-        ).toHaveLength(0);
-      });
-    });
+  it('FR-009 the external link DTO accepts only approved destination classes', async () => {
+    const errors = await validate(
+      plainToInstance(AlumniProfileConsentExternalLinkDto, {
+        intent_id: 'i',
+        expected_version: 0,
+        destination_class: 'WEBSITE',
+        url: 'https://example.com',
+      }),
+    );
+    expect(errors.map((e) => e.property)).toContain('destination_class');
   });
 });
 

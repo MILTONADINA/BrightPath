@@ -436,7 +436,7 @@ model alumni {
   current_city                 String?                        @db.VarChar(255)
   current_country              String?                        @db.VarChar(2)
   linkedin_url                 String?
-  is_contactable               Boolean                        @default(true)
+  is_contactable               Boolean                        @default(false)
   created_at                   DateTime                       @default(now()) @db.Timestamptz(6)
   updated_at                   DateTime                       @default(now()) @db.Timestamptz(6)
   status                       String?                        @default("active") @db.VarChar(50)
@@ -450,6 +450,19 @@ model alumni {
   alumni_employment            alumni_employment[]
   alumni_event_registrations   alumni_event_registrations[]
   alumni_event_reservations    alumni_event_reservations[]
+  organization_id String? @db.Uuid
+  identity_version Int @default(1)
+  organizations organizations? @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  alumni_award_links alumni_award_links[]
+  alumni_directory_states alumni_directory_states[]
+  alumni_field_visibility_grants alumni_field_visibility_grants[]
+  alumni_purpose_grants alumni_purpose_grants[]
+  alumni_contact_points alumni_contact_points[]
+  alumni_external_profiles alumni_external_profiles[]
+  alumni_free_text alumni_free_text[]
+  alumni_grant_withdrawal_events alumni_grant_withdrawal_events[]
+  @@index([tenant_id, organization_id], map: "idx_alumni_tenant_organization")
+  @@unique([tenant_id, organization_id, id], map: "alumni_tenant_org_id_key")
 
   @@index([created_at(sort: Desc)], map: "idx_alumni_created_at")
   @@index([graduation_year(sort: Desc)], map: "idx_alumni_graduation_year")
@@ -4566,6 +4579,15 @@ model organizations {
   alumni_event_accommodations          alumni_event_accommodations[]
   alumni_event_accommodation_bases     alumni_event_accommodation_bases[]
   alumni_events                        alumni_events[]
+  alumni                         alumni[]
+  alumni_award_links             alumni_award_links[]
+  alumni_directory_states        alumni_directory_states[]
+  alumni_field_visibility_grants alumni_field_visibility_grants[]
+  alumni_purpose_grants          alumni_purpose_grants[]
+  alumni_contact_points          alumni_contact_points[]
+  alumni_external_profiles       alumni_external_profiles[]
+  alumni_free_text               alumni_free_text[]
+  alumni_grant_withdrawal_events alumni_grant_withdrawal_events[]
 
   @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
   @@unique([id, tenant_id], map: "organizations_id_tenant_key")
@@ -6885,6 +6907,14 @@ model tenants {
   alumni_event_attendance_decisions    alumni_event_attendance_decisions[]
   alumni_event_accommodations          alumni_event_accommodations[]
   alumni_event_accommodation_bases     alumni_event_accommodation_bases[]
+  alumni_award_links             alumni_award_links[]
+  alumni_directory_states        alumni_directory_states[]
+  alumni_field_visibility_grants alumni_field_visibility_grants[]
+  alumni_purpose_grants          alumni_purpose_grants[]
+  alumni_contact_points          alumni_contact_points[]
+  alumni_external_profiles       alumni_external_profiles[]
+  alumni_free_text               alumni_free_text[]
+  alumni_grant_withdrawal_events alumni_grant_withdrawal_events[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -19778,5 +19808,218 @@ model alumni_report_reads {
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, organization_id, principal_id, report_class, base_digest, created_at(sort: Desc)], map: "idx_alumni_report_reads_principal_window")
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-PROFILE-CONSENT FR-006: one row per exact immutable award version.
+/// No label columns: the label is a projection from the academic authority.
+model alumni_award_links {
+  id                      String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String        @db.Uuid
+  organization_id         String        @db.Uuid
+  alumni_id               String        @db.Uuid
+  award_ref               String        @db.VarChar(255)
+  award_version           Int
+  programme_enrolment_ref String?       @db.VarChar(255)
+  actor_id                String?       @db.Uuid
+  intent_id               String        @db.VarChar(128)
+  created_at              DateTime      @default(now()) @db.Timestamptz(6)
+  alumni                  alumni        @relation(fields: [tenant_id, organization_id, alumni_id], references: [tenant_id, organization_id, id], onDelete: Cascade, onUpdate: NoAction)
+  organizations           organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  tenants                 tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([alumni_id, award_ref, award_version], map: "uq_alumni_award_links_award")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_alumni_award_links_intent")
+  @@index([tenant_id, alumni_id], map: "idx_alumni_award_links_alumni")
+  @@schema("public")
+}
+
+/// FR-011: append-only directory lifecycle; no row means private.
+model alumni_directory_states {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String        @db.Uuid
+  organization_id String        @db.Uuid
+  alumni_id       String        @db.Uuid
+  version         Int
+  state           String        @db.VarChar(16)
+  grant_version   Int?
+  actor_kind      String        @db.VarChar(16)
+  actor_id        String?       @db.Uuid
+  authority       String        @db.VarChar(64)
+  effective_at    DateTime      @db.Timestamptz(6)
+  intent_id       String        @db.VarChar(128)
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  alumni          alumni        @relation(fields: [tenant_id, organization_id, alumni_id], references: [tenant_id, organization_id, id], onDelete: Cascade, onUpdate: NoAction)
+  organizations   organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  tenants         tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([alumni_id, version], map: "uq_alumni_directory_states_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_alumni_directory_states_intent")
+  @@index([tenant_id, alumni_id], map: "idx_alumni_directory_states_alumni")
+  @@schema("public")
+}
+
+/// FR-012: per-field audience, purpose, window and receipt; append-only versions.
+model alumni_field_visibility_grants {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String        @db.Uuid
+  organization_id String        @db.Uuid
+  alumni_id       String        @db.Uuid
+  field           String        @db.VarChar(32)
+  audience        String        @db.VarChar(32)
+  purpose         String        @db.VarChar(16)
+  window_start    DateTime      @db.Timestamptz(6)
+  window_end      DateTime      @db.Timestamptz(6)
+  receipt_id      String        @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version         Int
+  revoked_at      DateTime?     @db.Timestamptz(6)
+  actor_id        String?       @db.Uuid
+  intent_id       String        @db.VarChar(128)
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  alumni          alumni        @relation(fields: [tenant_id, organization_id, alumni_id], references: [tenant_id, organization_id, id], onDelete: Cascade, onUpdate: NoAction)
+  organizations   organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  tenants         tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([alumni_id, field, purpose, audience, version], map: "uq_alumni_field_grants_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_alumni_field_grants_intent")
+  @@index([tenant_id, alumni_id, field], map: "idx_alumni_field_grants_alumni_field")
+  @@schema("public")
+}
+
+/// FR-010: independent purpose grants (DIRECTORY plus the four FR-010 purposes).
+/// No row means NONE; a revocation is a new version, never an update.
+model alumni_purpose_grants {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String        @db.Uuid
+  organization_id String        @db.Uuid
+  alumni_id       String        @db.Uuid
+  purpose         String        @db.VarChar(16)
+  audience        String        @db.VarChar(32)
+  window_start    DateTime      @db.Timestamptz(6)
+  window_end      DateTime      @db.Timestamptz(6)
+  receipt_id      String        @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version         Int
+  revoked_at      DateTime?     @db.Timestamptz(6)
+  actor_id        String?       @db.Uuid
+  intent_id       String        @db.VarChar(128)
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  alumni          alumni        @relation(fields: [tenant_id, organization_id, alumni_id], references: [tenant_id, organization_id, id], onDelete: Cascade, onUpdate: NoAction)
+  organizations   organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  tenants         tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([alumni_id, purpose, version], map: "uq_alumni_purpose_grants_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_alumni_purpose_grants_intent")
+  @@index([tenant_id, purpose], map: "idx_alumni_purpose_grants_purpose")
+  @@index([tenant_id, alumni_id], map: "idx_alumni_purpose_grants_alumni")
+  @@schema("public")
+}
+
+/// FR-008: purpose-bound, encrypted, versioned contact partition.
+model alumni_contact_points {
+  id                     String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String        @db.Uuid
+  organization_id        String        @db.Uuid
+  alumni_id              String        @db.Uuid
+  kind                   String        @db.VarChar(8)
+  value_ciphertext       String
+  value_lookup_hash      String        @db.VarChar(64)
+  encryption_key_version Int           @default(1)
+  verified_at            DateTime?     @db.Timestamptz(6)
+  purpose                String        @db.VarChar(16)
+  version                Int
+  superseded_at          DateTime?     @db.Timestamptz(6)
+  actor_id               String?       @db.Uuid
+  intent_id              String        @db.VarChar(128)
+  effective_at           DateTime      @db.Timestamptz(6)
+  created_at             DateTime      @default(now()) @db.Timestamptz(6)
+  alumni                 alumni        @relation(fields: [tenant_id, organization_id, alumni_id], references: [tenant_id, organization_id, id], onDelete: Cascade, onUpdate: NoAction)
+  organizations          organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  tenants                tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([alumni_id, kind, version], map: "uq_alumni_contact_points_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_alumni_contact_points_intent")
+  @@index([tenant_id, value_lookup_hash], map: "idx_alumni_contact_points_lookup")
+  @@schema("public")
+}
+
+/// FR-009: validated external profile link with its own visibility grant.
+model alumni_external_profiles {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String        @db.Uuid
+  organization_id     String        @db.Uuid
+  alumni_id           String        @db.Uuid
+  destination_class   String        @db.VarChar(32)
+  url                 String        @db.VarChar(2048)
+  validated_at        DateTime      @db.Timestamptz(6)
+  visibility_grant_id String?       @db.Uuid
+  version             Int
+  superseded_at       DateTime?     @db.Timestamptz(6)
+  actor_id            String?       @db.Uuid
+  intent_id           String        @db.VarChar(128)
+  created_at          DateTime      @default(now()) @db.Timestamptz(6)
+  alumni              alumni        @relation(fields: [tenant_id, organization_id, alumni_id], references: [tenant_id, organization_id, id], onDelete: Cascade, onUpdate: NoAction)
+  organizations       organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  tenants             tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([alumni_id, destination_class, version], map: "uq_alumni_external_profiles_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "uq_alumni_external_profiles_intent")
+  @@index([tenant_id, alumni_id], map: "idx_alumni_external_profiles_alumni")
+  @@schema("public")
+}
+
+/// FR-013: bounded biography and achievements with verification label and
+/// separate publication/correction provenance. One row per BIO version or per
+/// achievement entry of an ACHIEVEMENTS set version.
+model alumni_free_text {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String        @db.Uuid
+  organization_id    String        @db.Uuid
+  alumni_id          String        @db.Uuid
+  field              String        @db.VarChar(16)
+  position           Int           @default(0)
+  body               String
+  verification_label String        @default("UNVERIFIED") @db.VarChar(16)
+  provenance         String        @db.VarChar(24)
+  corrects_version   Int?
+  version            Int
+  superseded_at      DateTime?     @db.Timestamptz(6)
+  actor_id           String?       @db.Uuid
+  intent_id          String        @db.VarChar(128)
+  effective_at       DateTime      @db.Timestamptz(6)
+  created_at         DateTime      @default(now()) @db.Timestamptz(6)
+  alumni             alumni        @relation(fields: [tenant_id, organization_id, alumni_id], references: [tenant_id, organization_id, id], onDelete: Cascade, onUpdate: NoAction)
+  organizations      organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  tenants            tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([alumni_id, field, version, position], map: "uq_alumni_free_text_version")
+  @@unique([tenant_id, organization_id, intent_id, position], map: "uq_alumni_free_text_intent")
+  @@index([tenant_id, alumni_id, field], map: "idx_alumni_free_text_alumni_field")
+  @@schema("public")
+}
+
+/// FR-015: durable withdrawal event, one per grant revocation, written in the
+/// same transaction as the revocation version; consumed by features 45 to 48.
+model alumni_grant_withdrawal_events {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String        @db.Uuid
+  organization_id String        @db.Uuid
+  alumni_id       String        @db.Uuid
+  grant_table     String        @db.VarChar(24)
+  grant_id        String        @unique(map: "uq_alumni_grant_withdrawal_events_grant") @db.Uuid
+  grant_version   Int
+  purpose         String?       @db.VarChar(16)
+  field           String?       @db.VarChar(32)
+  audience        String        @db.VarChar(32)
+  cause           String        @db.VarChar(24)
+  actor_kind      String        @db.VarChar(16)
+  withdrawn_at    DateTime      @db.Timestamptz(6)
+  intent_id       String        @db.VarChar(128)
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  alumni          alumni        @relation(fields: [tenant_id, organization_id, alumni_id], references: [tenant_id, organization_id, id], onDelete: Cascade, onUpdate: NoAction)
+  organizations   organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  tenants         tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenant_id, organization_id, withdrawn_at, id], map: "idx_alumni_grant_withdrawal_events_feed")
+  @@index([tenant_id, alumni_id], map: "idx_alumni_grant_withdrawal_events_alumni")
   @@schema("public")
 }

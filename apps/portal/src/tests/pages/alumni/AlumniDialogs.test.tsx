@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,6 +14,13 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User', organization_id: '11111111-1111-4111-8111-111111111111' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+
+// BPB-ALUMNI-PROFILE-CONSENT journey anchor: the consent dialog reads only
+// through backendApi and only while online.
+// Shares the single backendApi mock (`api`) declared above; a second
+// vi.mock of the same module would replace the feature-46 editor's mock.
+const consentMocks = api;
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('@/hooks/useTenantConfig', () => ({
@@ -56,6 +63,14 @@ vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
 }));
 
 import { RecordDonationDialog, CreateAlumniEventDialog } from '@/pages/alumni/AlumniDialogs';
+import { AlumniConsentRecordDialog } from '@/pages/alumni/consent/AlumniConsentRecordDialog';
+import {
+  ALUMNI_ID,
+  emptyHistory,
+  privateGrantStates,
+  routeGets,
+  staffRecord,
+} from './consent/alumni-consent-test-utils';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -260,5 +275,90 @@ describe('CreateAlumniEventDialog (feature 46 event editor)', () => {
     expect(screen.queryByRole('checkbox', { name: /paid/i })).toBeNull();
     expect(screen.getByLabelText(/^Fee obligation reference/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'New policy' })).toBeEnabled();
+  });
+});
+
+// ---- BPB-ALUMNI-PROFILE-CONSENT D4 journey anchor (FR-011, US-50.3) ----
+
+/**
+ * Renders the consent dialog with the directory lifecycle `directory` and a
+ * staff record whose profile fields were not released to this read (the
+ * server omits them), so the dialog can only show what the server disclosed.
+ */
+async function openConsentDialog(directory: Record<string, unknown>, history = emptyHistory()) {
+  consentMocks.get.mockReset();
+  consentMocks.get.mockImplementation(
+    routeGets({
+      record: { data: staffRecord() },
+      grantStates: { data: { ...privateGrantStates(), directory } },
+      history: { data: history },
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <AlumniConsentRecordDialog alumniId={ALUMNI_ID} alumniName="Amina Okafor" onClose={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  const dialog = await screen.findByRole('dialog');
+  const status = await within(dialog).findByTestId('directory-status');
+  await within(dialog).findByTestId('field-OCCUPATION');
+  return { dialog, status, view };
+}
+
+function expectProfileNotExposed(dialog: HTMLElement) {
+  expect(within(dialog).queryByText('Discoverable in the directory')).toBeNull();
+  // Every discoverable field reads "Not visible"; nothing is released by the state alone.
+  for (const field of ['OCCUPATION', 'EMPLOYER', 'INDUSTRY', 'CITY', 'COUNTRY', 'CONTACT', 'EXTERNAL_LINK', 'BIOGRAPHY', 'ACHIEVEMENTS']) {
+    expect(within(within(dialog).getByTestId(`field-${field}`)).getByText('Not visible')).toBeTruthy();
+  }
+  expect(within(dialog).queryByTestId('biography-text')).toBeNull();
+  expect(within(dialog).queryAllByTestId('achievement')).toHaveLength(0);
+  expect(within(dialog).queryAllByRole('link')).toHaveLength(0);
+  // Staff cannot publish, suspend or correct from this dialog (deny by default).
+  expect(within(dialog).queryAllByRole('button', { name: /publish|eligible|suspend|correct|grant|withdraw/i })).toHaveLength(0);
+}
+
+describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
+  beforeEach(() => consentMocks.get.mockReset());
+
+  it('journey BP-BLUEPRINT-0691-AC-001 a publish dialog starts private and shows withdrawn and stale states without exposing the profile', async () => {
+    // New record: private, not discoverable, every purpose not granted.
+    const fresh = await openConsentDialog({ state: 'PRIVATE', version: 0, discoverable: false });
+    expect(within(fresh.status).getByTestId('directory-state').textContent).toBe('Private');
+    expect(within(fresh.status).getByText('Not discoverable in the directory')).toBeTruthy();
+    expect(within(fresh.status).getByText('No directory changes recorded.')).toBeTruthy();
+    expect(within(within(fresh.dialog).getByTestId('grant-DIRECTORY')).getByText('Not granted')).toBeTruthy();
+    expectProfileNotExposed(fresh.dialog);
+    fresh.view.unmount();
+
+    // Withdrawn after publication: versioned, attributable, not discoverable.
+    const withdrawnHistory = {
+      ...emptyHistory(),
+      directory: [
+        { version: 1, state: 'PUBLISHED', grant_version: 1, actor_kind: 'SUBJECT', actor_id: 'alum-1', authority: 'SUBJECT_GRANT', effective_at: '2026-02-10T09:00:00Z' },
+        { version: 2, state: 'WITHDRAWN', grant_version: 1, actor_kind: 'SUBJECT', actor_id: 'alum-1', authority: 'SUBJECT_GRANT', effective_at: '2026-03-10T09:00:00Z' },
+      ],
+    };
+    // Even a stray `discoverable: true` beside WITHDRAWN must not expose the profile.
+    const withdrawn = await openConsentDialog({ state: 'WITHDRAWN', version: 2, discoverable: true }, withdrawnHistory);
+    expect(within(withdrawn.status).getByTestId('directory-state').textContent).toBe('Withdrawn');
+    expect(within(withdrawn.status).getByText('Not discoverable in the directory')).toBeTruthy();
+    const lines = within(within(withdrawn.status).getByRole('list', { name: 'Directory history' }))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent ?? '');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^Version 2: Withdrawn by the alumnus on .*, authority SUBJECT_GRANT$/);
+    expect(lines[1]).toMatch(/^Version 1: Published by the alumnus on .*, authority SUBJECT_GRANT$/);
+    expect(within(withdrawn.dialog).queryByText(/alum-1/)).toBeNull();
+    expectProfileNotExposed(withdrawn.dialog);
+    withdrawn.view.unmount();
+
+    // Stale publication: still PUBLISHED, but the directory grant is no longer in effect.
+    const stale = await openConsentDialog({ state: 'PUBLISHED', version: 3, discoverable: false });
+    expect(within(stale.status).getByTestId('directory-state').textContent).toBe('Published');
+    expect(within(stale.status).getByText('Not discoverable: the directory grant is no longer in effect')).toBeTruthy();
+    expectProfileNotExposed(stale.dialog);
+    stale.view.unmount();
   });
 });

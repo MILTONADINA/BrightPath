@@ -6,6 +6,26 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConsentsService } from './consents.service';
+import {
+  ALUMNUS,
+  buildConsentWorld,
+  ROW_NOW,
+  ROW_WINDOW,
+  SCHOOL,
+  TENANT,
+} from '../alumni/alumni-consent-fake.spec-helper';
+import { putContactPoint } from '../alumni/alumni-contact-points.helper';
+import { putFieldVisibility } from '../alumni/alumni-field-visibility.helper';
+import {
+  filterAuthorizedAlumni,
+  isPurposeAuthorized,
+  readPurposeGrantStates,
+} from '../alumni/alumni-purpose-grants.helper';
+import { readDirectoryStatus } from '../alumni/alumni-directory-state.helper';
+import {
+  ALUMNI_GRANT_PURPOSES,
+  isConsentSource,
+} from '../common/graph-alumni-profile-consent-policy-helper';
 
 function sqlText(call: unknown[]): string {
   const query = call[0] as { strings?: string[] } | string[];
@@ -353,5 +373,112 @@ describe('ConsentsService', () => {
       'batchCheckConsents failed',
     ]);
     expect(JSON.stringify(error.mock.calls)).not.toContain(secret);
+  });
+});
+
+/**
+ * BPB-ALUMNI-PROFILE-CONSENT (feature 50) D3/D4 anchors. ConsentsService has
+ * no alumni path of its own, so these cases drive the alumni consent helpers
+ * it sits beside (FR-003, FR-010, US-50.4) against the in-memory Prisma
+ * double, and the generic ledger only for its no-row opt-out answer.
+ */
+describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
+  it('primitive BP-BLUEPRINT-0685-AC-001 treats an institution alumni objective as no consent to collect or publish contact or location', async () => {
+    // An objective is never a consent source, whatever it names.
+    for (const objective of ['events', 'giving', 'mentoring', 'networking']) {
+      expect(
+        isConsentSource({ kind: 'INSTITUTION_OBJECTIVE', objective }),
+      ).toBe(false);
+    }
+
+    // The generic ledger reads an objective-named type with no row as opt-out.
+    const ledger = { $queryRaw: jest.fn().mockResolvedValue([]) };
+    const consents = new ConsentsService(ledger as unknown as PrismaService);
+    await expect(
+      consents.checkConsent('user-A', 'tenant-A', 'alumni_networking'),
+    ).resolves.toEqual({ opted_in: false });
+
+    // Staff acting on the objective can neither collect contact points nor
+    // grant location visibility on the alumnus's behalf.
+    const { db, deps, staff, read } = await buildConsentWorld();
+    await expect(
+      putContactPoint(deps, staff, 'EMAIL', {
+        value: 'objective@example.com',
+        purpose: 'MENTORSHIP',
+        intent_id: 'objective-contact',
+        expected_version: 0,
+      }),
+    ).rejects.toMatchObject({ code: 'ALUMNI.CONSENT.REQUIRED' });
+    for (const field of ['CITY', 'COUNTRY'] as const) {
+      await expect(
+        putFieldVisibility(deps, staff, field, {
+          ...ROW_WINDOW,
+          purpose: 'DIRECTORY',
+          audience: 'STAFF',
+          expected_version: 0,
+          intent_id: `objective-${field}`,
+        }),
+      ).rejects.toMatchObject({ code: 'ALUMNI.CONSENT.REQUIRED' });
+    }
+    expect(db.alumni_contact_points.rows).toHaveLength(0);
+    expect(db.alumni_field_visibility_grants.rows).toHaveLength(0);
+
+    // Nothing is published: no location and no contact (legacy copies too).
+    const out = await read();
+    for (const key of [
+      'current_city',
+      'current_country',
+      'current_email',
+      'current_phone',
+      'is_contactable',
+    ]) {
+      expect(out).not.toHaveProperty(key);
+    }
+    expect(JSON.stringify(out)).not.toContain('legacy@example.com');
+    expect(out.disclosure).toMatchObject({ granted_fields: [] });
+  });
+
+  it('journey BP-BLUEPRINT-0690-AC-001 a donation grants no solicitation or directory permission', async () => {
+    const { db, deps, subject } = await buildConsentWorld();
+    db.alumni_contributions.rows.push({
+      id: 'gift-1',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      alumni_id: ALUMNUS,
+      amount: '250.00',
+      currency: 'GHS',
+    });
+    expect(isConsentSource({ kind: 'DONATION', contributionId: 'gift-1' })).toBe(
+      false,
+    );
+
+    const states = await readPurposeGrantStates(deps, subject);
+    expect(states.map((s) => [s.purpose, s.state])).toEqual(
+      ALUMNI_GRANT_PURPOSES.map((p) => [p, 'NONE']),
+    );
+    for (const purpose of ALUMNI_GRANT_PURPOSES) {
+      for (const audience of ['STAFF', 'SAME_SCHOOL_ALUMNI'] as const) {
+        expect(
+          await isPurposeAuthorized(deps, subject, purpose, audience, ROW_NOW),
+        ).toBe(false);
+      }
+    }
+    expect(
+      await filterAuthorizedAlumni(
+        deps,
+        { tenantId: TENANT, organizationId: SCHOOL },
+        [ALUMNUS],
+        'FUNDRAISING',
+        'STAFF',
+        ROW_NOW,
+      ),
+    ).toEqual([]);
+    expect(await readDirectoryStatus(deps, subject)).toEqual({
+      state: 'PRIVATE',
+      version: 0,
+      discoverable: false,
+    });
+    expect(db.alumni_purpose_grants.rows).toHaveLength(0);
+    expect(db.alumni_directory_states.rows).toHaveLength(0);
   });
 });

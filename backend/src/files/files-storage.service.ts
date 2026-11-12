@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ConfirmUploadDto, FileResponseDto, FileCategory } from './dto';
+import { ConfirmUploadDto, FileResponseDto } from './dto';
 import {
   assertSafeTenantPath,
   assertStoredObjectAllowed,
@@ -14,28 +14,17 @@ import {
   registerConfirmedFile,
 } from './file-confirmation.helper';
 import { inspectForQuarantine } from './file-quarantine.helper';
+import {
+  FileRecord,
+  SIGNED_DOWNLOAD_TTL_SECONDS,
+  toFileResponse,
+} from './files-download.helper';
 
 export const STORAGE_BUCKET = 'uploads';
 
-/** TTL (seconds) for per-request signed download URLs minted on the guarded read. */
-const SIGNED_DOWNLOAD_TTL_SECONDS = 3600;
-
-/** Row shape from the file_records table used to build the response DTO. */
-export interface FileRecord {
-  id: string;
-  tenant_id: string;
-  path: string;
-  file_name: string;
-  mime_type: string;
-  size_bytes: bigint | number;
-  category: string | null;
-  url: string | null;
-  entity_type: string | null;
-  entity_id: string | null;
-  uploaded_by: string | null;
-  created_at: Date;
-  deleted_at: Date | null;
-}
+// Feature 73 FR-010: the signed-URL TTL is the explicit residual lifetime
+// (file-lifecycle-policy.helper); the row/response mapping lives in the helper.
+export type { FileRecord } from './files-download.helper';
 
 /**
  * FilesStorageService — upload/confirm/delete operations split from
@@ -180,21 +169,6 @@ export class FilesStorageService {
   }
 
   toResponse(record: FileRecord, signedUrl?: string): FileResponseDto {
-    return {
-      id: record.id,
-      tenantId: record.tenant_id,
-      path: record.path,
-      filename: record.file_name,
-      mimeType: record.mime_type,
-      fileSize: Number(record.size_bytes),
-      category: (record.category ?? FileCategory.DOCUMENT) as FileCategory,
-      url: record.url ?? '',
-      signedUrl,
-      entityType: record.entity_type ?? undefined,
-      entityId: record.entity_id ?? undefined,
-      uploadedBy: record.uploaded_by,
-      createdAt: record.created_at.toISOString(),
-      deletedAt: record.deleted_at?.toISOString() ?? null,
-    };
+    return toFileResponse(record, signedUrl);
   }
 }

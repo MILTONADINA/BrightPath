@@ -29,6 +29,7 @@ import {
 } from './dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { quarantinedConfirmation } from './files-download.helper';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
@@ -110,7 +111,7 @@ export class FilesController {
   })
   @ApiResponse({
     status: 201,
-    description: 'File upload confirmed and metadata stored',
+    description: 'Upload confirmed into QUARANTINED state (never USABLE)',
     type: FileResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -132,13 +133,16 @@ export class FilesController {
     const pathParts = dto.path.split('/');
     const filenameFromPath = pathParts[pathParts.length - 1] ?? 'unknown';
 
-    return this.filesService.confirmUpload(
-      dto,
-      tenantId,
-      userId,
-      dto.fileName ?? filenameFromPath,
-      dto.mimeType ?? 'application/octet-stream',
-      dto.sizeBytes ?? 0,
+    // Feature 73 FR-008: the response is QUARANTINED, never USABLE.
+    return quarantinedConfirmation(
+      await this.filesService.confirmUpload(
+        dto,
+        tenantId,
+        userId,
+        dto.fileName ?? filenameFromPath,
+        dto.mimeType ?? 'application/octet-stream',
+        dto.sizeBytes ?? 0,
+      ),
     );
   }
 }

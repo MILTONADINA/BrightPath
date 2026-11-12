@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { edgeInvocationAdmitted } from '../common/edge-function-registry.helper';
 
 export const PROVISIONING_ATTEMPT_EVENT = 'account_provisioning_attempt';
 export const PROVISIONING_CLEANUP_EVENT = 'provisioning_cleanup_required';
@@ -112,6 +113,13 @@ export async function deliverPendingAccountSetup(
 ): Promise<void> {
   if (!metadata.auth_user_id || !serviceKey) {
     throw new Error('Provisioning setup delivery is not configured');
+  }
+  // Feature 73 FR-011: only a RETAINED, backend-callable Edge Function may be
+  // invoked. Checked before any recovery link is minted so an unadmitted
+  // function fails closed with no side effect; the throw keeps the attempt
+  // in its current stage for the next reconciliation (failure retained).
+  if (!edgeInvocationAdmitted('send-invitation-email', 'backend')) {
+    throw new Error('Edge function send-invitation-email is not admitted');
   }
   const frontend = new URL(metadata.frontend_url);
   if (frontend.protocol !== 'https:' && frontend.protocol !== 'http:') {

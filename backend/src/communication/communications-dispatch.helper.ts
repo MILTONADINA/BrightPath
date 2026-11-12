@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { EmailService } from './email/email.service';
+import { edgeInvocationAdmitted } from '../common/edge-function-registry.helper';
 import {
   consumePaidCommunicationDispatchPermit,
   isPaidCommunicationChannel,
@@ -148,6 +149,9 @@ async function dispatchPhone(
   recipientId: string,
   phone: string,
 ): Promise<'sent' | 'failed'> {
+  // Feature 73 FR-011: an unadmitted Edge Function fails closed; the
+  // recipient row is recorded 'failed' (retained), never 'sent'.
+  if (!edgeInvocationAdmitted('send-sms', 'backend')) return 'failed';
   try {
     const result = await supabase.getClient().functions.invoke('send-sms', {
       body: {

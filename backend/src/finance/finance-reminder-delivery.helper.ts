@@ -22,6 +22,7 @@ import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 import { financeRelationIntegrityFailure } from './finance-relation-integrity-preflight.helper';
 import { usageCounterBigInt } from './usage-counter-value.helper';
+import { edgeInvocationAdmitted } from '../common/edge-function-registry.helper';
 
 const PAYABLE_REMINDER_STATUSES = new Set<string>(OUTSTANDING_INVOICE_STATUSES);
 
@@ -214,6 +215,17 @@ async function deliverPhoneReminder(
             recipientIdentity: [...phones].sort().join('\u0000'),
           },
         ];
+  // Feature 73 FR-011: every relayed function must be a RETAINED,
+  // backend-callable registration. An unadmitted one fails the whole
+  // dispatch closed before any provider I/O; the 'failed' outcome is what
+  // the durable fee_reminder_logs claim retains (never reported as sent).
+  if (
+    !bodies.every(({ functionName }) =>
+      edgeInvocationAdmitted(functionName, 'backend'),
+    )
+  ) {
+    return { status: 'failed', message: 'Messaging relay not admitted' };
+  }
   const attempts = await Promise.all(
     bodies.map(async ({ functionName, body, recipientIdentity }) => {
       try {

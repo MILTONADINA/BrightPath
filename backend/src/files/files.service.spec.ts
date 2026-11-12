@@ -4,6 +4,8 @@ import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { createHash } from 'crypto';
+import { FileLifecycleService } from './file-lifecycle.service';
 
 interface FileRow {
   id: string;
@@ -1360,6 +1362,198 @@ describe('FilesService', () => {
       expect(dto.deletedAt).toBe('2026-02-01T00:00:00.000Z');
       expect(dto.entityType).toBe('student');
       expect(dto.entityId).toBe('stu-1');
+    });
+  });
+
+  // =========================================================================
+  // Feature 73 FR-008/FR-009/FR-010, BP-BLUEPRINT-0446-AC-001 (D3 anchor)
+  // =========================================================================
+
+  describe('quarantine-first lifecycle (Feature 73)', () => {
+    type Obj = { bytes: string; etag: string };
+    let objects: Map<string, Obj>;
+    let records: Map<string, Record<string, unknown>>;
+    let svc: FilesService;
+    let lifecycle: FileLifecycleService;
+    const scanner = {
+      policy_version: 'test-scan-1',
+      scan: jest.fn().mockResolvedValue('clean'),
+    };
+    const PATH = 'tenant-1/document/2026/report.pdf';
+
+    const bucket = {
+      list: jest.fn((dir: string, opts: { search: string }) => {
+        const o = objects.get(`${dir}/${opts.search}`);
+        return Promise.resolve({
+          data: o
+            ? [
+                {
+                  name: opts.search,
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: o.bytes.length,
+                    eTag: o.etag,
+                  },
+                },
+              ]
+            : [],
+          error: null,
+        });
+      }),
+      download: jest.fn((path: string) => {
+        const o = objects.get(path);
+        return Promise.resolve(
+          o
+            ? { data: new Blob([o.bytes]), error: null }
+            : { data: null, error: { message: 'not found' } },
+        );
+      }),
+      copy: jest.fn((from: string, to: string) => {
+        if (objects.has(to)) {
+          return Promise.resolve({ data: null, error: { message: 'exists' } });
+        }
+        objects.set(to, { ...objects.get(from)! });
+        return Promise.resolve({ data: { path: to }, error: null });
+      }),
+      remove: jest.fn().mockResolvedValue({ data: null, error: null }),
+      createSignedUrl: jest.fn().mockResolvedValue({
+        data: { signedUrl: 'https://storage.example/sign/promoted' },
+        error: null,
+      }),
+    };
+    const supabase = {
+      getClient: () => ({ storage: { from: () => bucket } }),
+    };
+
+    const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
+      Object.entries(where).every(([k, v]) =>
+        v === null ? row[k] === null || row[k] === undefined : row[k] === v,
+      );
+    const prisma: any = {
+      file_records: {
+        findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+          Promise.resolve(
+            [...records.values()].find((r) => matches(r, where)) ?? null,
+          ),
+        ),
+        create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
+          const row = {
+            id: `lc-${records.size + 1}`,
+            deleted_at: null,
+            created_at: new Date('2026-11-12T00:00:00.000Z'),
+            ...data,
+          };
+          records.set(row.id, row);
+          return Promise.resolve(row);
+        }),
+        updateMany: jest.fn(
+          ({
+            where,
+            data,
+          }: {
+            where: Record<string, unknown>;
+            data: Record<string, unknown>;
+          }) => {
+            const hit = [...records.values()].filter((r) => matches(r, where));
+            hit.forEach((r) => Object.assign(r, data));
+            return Promise.resolve({ count: hit.length });
+          },
+        ),
+      },
+      file_upload_intents: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'intent-1',
+          file_name: 'report.pdf',
+          category: 'document',
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+      students: { findFirst: jest.fn().mockResolvedValue(null) },
+      guardians: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+
+    beforeEach(() => {
+      objects = new Map([[PATH, { bytes: 'approved-bytes', etag: 'etag-1' }]]);
+      records = new Map();
+      const storage = new FilesStorageService(supabase as any, prisma);
+      svc = new FilesService(supabase as any, prisma, storage, {} as any);
+      lifecycle = new FileLifecycleService(prisma, supabase as any, scanner);
+    });
+
+    const confirm = () =>
+      svc.confirmUpload(
+        { path: PATH, category: 'document' as any },
+        'tenant-1',
+        'user-1',
+        'report.pdf',
+        'application/pdf',
+        14,
+      );
+
+    it('FilesService confirmUpload quarantines the exact confirmed object version and refuses promotion after a staging overwrite', async () => {
+      const confirmed = await confirm();
+      expect(confirmed.lifecycleState).toBe('QUARANTINED');
+      expect(confirmed.signedUrl).toBeUndefined();
+      const row = records.get(confirmed.id)!;
+      expect(row.lifecycle_state).toBe('QUARANTINED');
+      expect(row.confirmed_hash).toBe(
+        createHash('sha256').update('approved-bytes').digest('hex'),
+      );
+      expect(row.confirmed_version).toBe('etag-1');
+
+      // The issued staging capability is replayed: the staging object is
+      // overwritten with different bytes and a new provider version.
+      objects.set(PATH, { bytes: 'substituted-bytes', etag: 'etag-2' });
+
+      // A capability replay of the confirmation never yields USABLE.
+      const replay = await confirm();
+      expect(replay.lifecycleState).toBe('QUARANTINED');
+
+      const verdict = await lifecycle.promote('tenant-1', confirmed.id, 'scanner-1');
+      expect(verdict.lifecycle_state).toBe('REJECTED');
+      expect(verdict.reason).toBe('hash_mismatch');
+      expect(row.lifecycle_state).toBe('REJECTED');
+      expect(row.promoted_path ?? null).toBeNull();
+
+      await expect(
+        lifecycle.attach('tenant-1', confirmed.id, 'student', 'stu-1'),
+      ).rejects.toMatchObject({ code: 'FILE.LIFECYCLE.NOT_USABLE' });
+      await expect(svc.getFile(confirmed.id, 'tenant-1')).rejects.toMatchObject(
+        { code: 'FILE.LIFECYCLE.NOT_USABLE' },
+      );
+      expect(bucket.createSignedUrl).not.toHaveBeenCalled();
+    });
+
+    it('only the independently proved immutable promoted version becomes USABLE and its read capability states its residual lifetime', async () => {
+      const confirmed = await confirm();
+      const verdict = await lifecycle.promote('tenant-1', confirmed.id, 'scanner-1');
+      expect(verdict.lifecycle_state).toBe('USABLE');
+
+      // Overwriting staging AFTER promotion cannot change what is served.
+      objects.set(PATH, { bytes: 'substituted-bytes', etag: 'etag-2' });
+      const read = await svc.getFile(confirmed.id, 'tenant-1');
+      const signCalls = bucket.createSignedUrl.mock.calls;
+      const lastSign = signCalls[signCalls.length - 1];
+      const signedPath = lastSign[0] as string;
+      expect(signedPath).toContain('/promoted/');
+      expect(signedPath).not.toBe(PATH);
+      expect(read.lifecycleState).toBe('USABLE');
+      expect(read.signedUrl).toBe('https://storage.example/sign/promoted');
+      expect(read.residualLifetimeSeconds).toBe(3600);
+      expect(
+        Date.parse(read.expiresAt!) - Date.now(),
+      ).toBeLessThanOrEqual(3600 * 1000);
+      expect(lastSign[1]).toBe(3600);
+
+      // FR-010: authority is re-checked on each request: once the row is
+      // deleted the next read is refused and no new capability is minted.
+      const calls = bucket.createSignedUrl.mock.calls.length;
+      records.get(confirmed.id)!.deleted_at = new Date();
+      await expect(svc.getFile(confirmed.id, 'tenant-1')).rejects.toMatchObject(
+        { code: 'FILE.NOT_FOUND' },
+      );
+      expect(bucket.createSignedUrl.mock.calls.length).toBe(calls);
     });
   });
 });

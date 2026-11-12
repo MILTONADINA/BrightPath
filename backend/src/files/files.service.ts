@@ -8,6 +8,10 @@ import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
 import { LEARNER_ROLES } from '../auth/role-sets';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import {
+  quarantinedConfirmation,
+  readablePath,
+} from './files-download.helper';
 
 /** Caller identity used to scope file reads for non-staff (PARENT/STUDENT). */
 export interface FileReadCaller {
@@ -40,7 +44,8 @@ export class FilesService {
 
   // ── Delegated to FilesStorageService ──
 
-  confirmUpload(
+  /** FR-008/FR-009: confirmation quarantines; it never reports USABLE. */
+  async confirmUpload(
     dto: ConfirmUploadDto,
     tenantId: string,
     userId: string,
@@ -48,13 +53,15 @@ export class FilesService {
     mimeType: string,
     fileSize: number,
   ): Promise<FileResponseDto> {
-    return this.storageService.confirmUpload(
-      dto,
-      tenantId,
-      userId,
-      filename,
-      mimeType,
-      fileSize,
+    return quarantinedConfirmation(
+      await this.storageService.confirmUpload(
+        dto,
+        tenantId,
+        userId,
+        filename,
+        mimeType,
+        fileSize,
+      ),
     );
   }
 
@@ -115,16 +122,12 @@ export class FilesService {
       );
     }
 
-    // Only now — after tenant + ownership both pass — mint a short-lived signed
-    // URL so the (private) bucket bytes are gated by the same guard as the
-    // metadata. The stored record.url is intentionally empty; the permanent
-    // public link was removed so the bytes are never world-readable (SEC).
-    // A USABLE file is served from its immutable promoted copy, never from
-    // the (overwritable) staging object it was confirmed from (FR-009).
+    // FR-010: authority (tenant, ownership, lifecycle) was re-checked above on
+    // THIS request; only now is a private-bucket read capability minted. It is
+    // served from the immutable promoted copy for USABLE (FR-009) and carries
+    // its explicit residual lifetime because an issued URL cannot be recalled.
     const signedUrl = await this.storageService.getSignedDownloadUrl(
-      record.lifecycle_state === 'USABLE' && record.promoted_path
-        ? record.promoted_path
-        : record.path,
+      readablePath(record),
       record.file_name,
       record.category,
     );

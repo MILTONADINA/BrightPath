@@ -196,4 +196,66 @@ describe('FilesController', () => {
       });
     });
   });
+
+  // Feature 73 FR-008/FR-009, BP-BLUEPRINT-0446-AC-001 (D4 anchor).
+  describe('confirm quarantine boundary', () => {
+    let filesCtrl: FilesController;
+    let svc: { confirmUpload: jest.Mock };
+    const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+    const dto = { path: 't1/document/2026/a.pdf', category: 'document' } as any;
+    const base = {
+      id: 'f1',
+      tenantId: 't1',
+      path: 't1/document/2026/a.pdf',
+      filename: 'a.pdf',
+      mimeType: 'application/pdf',
+      fileSize: 10,
+      category: 'document',
+      url: '',
+      uploadedBy: 'u1',
+      createdAt: '2026-11-12T00:00:00.000Z',
+      deletedAt: null,
+    };
+
+    beforeEach(async () => {
+      svc = { confirmUpload: jest.fn() };
+      const module: TestingModule = await Test.createTestingModule({
+        controllers: [FilesController],
+        providers: [{ provide: FilesService, useValue: svc }],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      filesCtrl = module.get(FilesController);
+    });
+
+    it('FilesController confirmUpload returns a quarantined state and never a usable one', async () => {
+      svc.confirmUpload.mockResolvedValueOnce({
+        ...base,
+        lifecycleState: 'QUARANTINED',
+        // Even if a read capability leaked into the service result, the
+        // confirmation response never carries one.
+        signedUrl: 'https://storage.example/sign/x',
+        residualLifetimeSeconds: 3600,
+        expiresAt: '2026-11-12T01:00:00.000Z',
+      });
+      const out = await filesCtrl.confirmUpload(dto, req);
+      expect(out.lifecycleState).toBe('QUARANTINED');
+      expect(out.signedUrl).toBeUndefined();
+      expect(out.residualLifetimeSeconds).toBeNull();
+      expect(out.expiresAt).toBeNull();
+
+      // A capability replay that finds the row already promoted is refused,
+      // never reported as USABLE.
+      svc.confirmUpload.mockResolvedValueOnce({
+        ...base,
+        lifecycleState: 'USABLE',
+      });
+      await expect(filesCtrl.confirmUpload(dto, req)).rejects.toMatchObject({
+        code: 'FILE.LIFECYCLE.NOT_USABLE',
+      });
+    });
+  });
 });

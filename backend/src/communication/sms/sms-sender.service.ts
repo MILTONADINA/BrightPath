@@ -55,7 +55,7 @@ export class SmsSenderService {
     const state: SmsEffectState = { effected: false };
     const args = { recipients, message, senderId, dispatchContext, state };
     if (!tenantId) return this.dispatch({ ...args, budgetClient: this.prisma });
-    return withSmsBudgetLock(
+    return withSmsBudgetLock<SendSmsResult[]>(
       this.prisma,
       tenantId,
       state,

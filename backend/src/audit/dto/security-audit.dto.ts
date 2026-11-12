@@ -96,18 +96,20 @@ export class SecurityAuditVerifyDto extends SecurityAuditTenantQueryDto {
   @IsObject()
   manifest?: Record<string, unknown>;
 
-  @ApiPropertyOptional({ minimum: 1, description: 'Live range start (when no manifest)' })
+  @ApiPropertyOptional({ maximum: Number.MAX_SAFE_INTEGER, minimum: 1, description: 'Live range start (when no manifest)' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   from_sequence?: number;
 
-  @ApiPropertyOptional({ minimum: 1, description: 'Live range end (at most 100,000 facts per call)' })
+  @ApiPropertyOptional({ maximum: Number.MAX_SAFE_INTEGER, minimum: 1, description: 'Live range end (at most 100,000 facts per call)' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   through_sequence?: number;
 }
 

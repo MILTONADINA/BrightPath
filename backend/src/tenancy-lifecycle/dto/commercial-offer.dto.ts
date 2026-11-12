@@ -85,7 +85,8 @@ export class TenancyLifecyclePresentOfferDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID()
   offer_id!: string;
 
-  @ApiProperty() @Type(() => Number) @IsInt() @Min(1)
+  @ApiProperty({ maximum: 2147483647 }) @Type(() => Number) @IsInt() @Min(1)
+  @Max(2147483647)
   offer_version!: number;
 
   @ApiProperty({ description: 'sha256 terms digest returned with the offer' })

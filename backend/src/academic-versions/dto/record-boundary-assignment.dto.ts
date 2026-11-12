@@ -50,9 +50,10 @@ export class RecordBoundaryAssignmentSupersedeDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Version number the editor reviewed' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version number the editor reviewed' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number;
 
   @ApiProperty({ format: 'uuid' })
@@ -79,9 +80,10 @@ export class RecordBoundaryAssignmentEndDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number;
 
   @ApiProperty({ example: '2027-03-31', description: 'Last day the assignment holds' })

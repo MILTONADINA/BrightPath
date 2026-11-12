@@ -11,6 +11,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   Min,
 } from 'class-validator';
 import { CONSENT_SUBJECT_KINDS } from '../consent-age-basis';
@@ -106,9 +107,10 @@ export class ConsentScopeWithdrawDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Version read before withdrawing' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version read before withdrawing' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }
 

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsDefined, IsInt, IsUUID, Matches, Min } from 'class-validator';
+import { IsDefined, IsInt, IsUUID, Matches, Max, Min } from 'class-validator';
 
 const CIVIL_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -19,9 +19,10 @@ export class DomainPersistencePutTenantConfigDto {
   @IsDefined()
   value!: unknown;
 
-  @ApiProperty({ description: 'Version the caller read (0 when none exists)' })
+  @ApiProperty({ maximum: 2147483647, description: 'Version the caller read (0 when none exists)' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ format: 'uuid', description: 'Leaf school (organization) of the override' })

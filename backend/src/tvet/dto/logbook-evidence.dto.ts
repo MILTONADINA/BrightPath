@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -15,6 +16,7 @@ export const LOGBOOK_EVIDENCE_PURPOSES = ['timestamped_photo', 'document'];
 /** POST /tvet/logbook/:id/evidence body (feature-92 FR-008). */
 export class AttachLogbookEvidenceDto {
   @ApiProperty({
+    maximum: 2147483647,
     description:
       'The entry version the learner read; a stale value is refused with PLACEMENT.ENTRY_VERSION.STALE',
     minimum: 1,
@@ -22,6 +24,7 @@ export class AttachLogbookEvidenceDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   entry_version!: number;
 
   @ApiProperty({
@@ -56,6 +59,7 @@ export class AttachLogbookEvidenceDto {
 /** POST /tvet/logbook/:id/correct body (feature-92 FR-008). */
 export class CorrectLogbookEntryDto {
   @ApiProperty({
+    maximum: 2147483647,
     description:
       'The entry version the learner read; a stale value is refused with PLACEMENT.ENTRY_VERSION.STALE',
     minimum: 1,
@@ -63,6 +67,7 @@ export class CorrectLogbookEntryDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   entry_version!: number;
 
   @ApiProperty({

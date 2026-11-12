@@ -6,7 +6,7 @@ import {
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags, ApiOkResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -46,6 +46,7 @@ export class CounselingDisclosuresReceivedController {
     summary:
       'List approved disclosures addressed to me (recorded elements only)',
   })
+  @ApiOkResponse({ type: ReceivedDisclosurePageDto })
   listReceived(
     @Query() query: ReceivedDisclosureQueryDto,
     @Req() req: RoleScopedRequest,

@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -36,11 +37,13 @@ export class AllocateSectionDto {
   section_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description:
       'Placement policy version the caller read; a changed policy refuses',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   policy_version!: number;
 }

@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -68,19 +69,22 @@ export class LocalePolicyCreateSubjectDto extends LocalePolicySubjectFieldsDto {
 /** POST /academic/subject-versions/:id/supersede. The code is the subject identity and stays. */
 export class LocalePolicySupersedeSubjectDto extends LocalePolicySubjectFieldsDto {
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'The version you reviewed (compare-and-set)',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number;
 }
 
 /** POST /academic/subject-versions/:id/archive: a status change; references keep resolving. */
 export class LocalePolicyArchiveSubjectDto extends LocalePolicyIntentDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number;
 }
 

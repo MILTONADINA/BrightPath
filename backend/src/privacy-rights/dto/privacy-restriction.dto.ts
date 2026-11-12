@@ -93,9 +93,10 @@ export class PrivacyApplyRestrictionDto {
 }
 
 export class PrivacyLiftRestrictionDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ maxLength: 2000 })

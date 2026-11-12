@@ -14,6 +14,10 @@
  * line per update. Labels are a closed allowlist (`verdict`, `column`) with
  * closed values: a tenant, school, principal or any other label is refused.
  */
+import {
+  LEGACY_CREDENTIAL_COLUMNS,
+  type LegacyCredentialColumn,
+} from './legacy-credential.helper';
 
 export const CUSTODY_VERDICT_LABELS = [
   'no_claim',
@@ -23,8 +27,10 @@ export const CUSTODY_VERDICT_LABELS = [
 ] as const;
 export type CustodyVerdictLabel = (typeof CUSTODY_VERDICT_LABELS)[number];
 
-export const LEGACY_GAUGE_COLUMNS = ['password_hash', 'two_factor_secret'] as const;
-export type LegacyGaugeColumn = (typeof LEGACY_GAUGE_COLUMNS)[number];
+/** Derived from the FR-007/FR-009 catalogue; never re-listed here. */
+export const LEGACY_GAUGE_COLUMNS: readonly LegacyCredentialColumn[] =
+  LEGACY_CREDENTIAL_COLUMNS.map((c) => c.column);
+export type LegacyGaugeColumn = LegacyCredentialColumn;
 
 export const SESSION_CUSTODY_METRIC_NAMES = [
   'custody_claim_verdict_total',
@@ -47,7 +53,9 @@ function empty(): Registry {
   return {
     verdicts: { no_claim: 0, proposal: 0, accepted: 0, rejected: 0 },
     unbound: null,
-    legacy: { password_hash: null, two_factor_secret: null },
+    legacy: Object.fromEntries(
+      LEGACY_GAUGE_COLUMNS.map((c) => [c, null]),
+    ) as Record<LegacyGaugeColumn, 0 | 1 | null>,
     newestReceiptAt: null,
   };
 }

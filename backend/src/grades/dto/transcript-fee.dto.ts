@@ -46,12 +46,14 @@ export class RecordTranscriptFeeDto {
   minor_unit_exponent!: number;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description:
       'Approved fee schedule version; must exceed the superseded version',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   schedule_version!: number;
 }
 

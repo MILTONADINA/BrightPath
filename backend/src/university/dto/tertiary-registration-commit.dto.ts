@@ -42,12 +42,14 @@ export class CommitTertiaryRegistrationDto {
   semester!: number;
 
   @ApiProperty({
+    maximum: 2147483647,
     description:
       'Number of registration aggregates the caller validated against for this learner, year and semester',
     minimum: 0,
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({

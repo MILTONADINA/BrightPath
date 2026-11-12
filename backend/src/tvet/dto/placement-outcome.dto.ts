@@ -8,6 +8,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -39,12 +40,14 @@ export class PlacementOutcomeDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description:
       'The placement version the decider read; a stale value is refused with WORKFLOW.VERSION.STALE',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({

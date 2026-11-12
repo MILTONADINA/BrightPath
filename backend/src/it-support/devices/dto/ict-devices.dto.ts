@@ -82,9 +82,10 @@ export class IctDeviceCustodyCorrectionDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ type: 'integer', minimum: 1, description: 'Device version the caller read' })
+  @ApiProperty({ maximum: 2147483647, type: 'integer', minimum: 1, description: 'Device version the caller read' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ format: 'uuid', nullable: true, type: String, description: 'New staff custodian; null returns the device to store' })

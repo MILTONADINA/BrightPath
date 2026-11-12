@@ -6,6 +6,7 @@ import {
   IsDefined,
   IsInt,
   IsOptional,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -15,27 +16,33 @@ import { TertiaryRegistrationAccommodationClaimDto } from './tertiary-registrati
 /** The catalogue, achievement and timetable versions the caller validated against. */
 export class ValidatedVersionsDto {
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description: 'Latest catalogue publication version read',
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   catalogue!: number;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description: "Number of the learner's achievement versions read",
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   achievement!: number;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description: 'Number of published offering slots read for the learner term',
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   timetable!: number;
 }
 

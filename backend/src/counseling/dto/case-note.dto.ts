@@ -21,6 +21,7 @@ export class CreateCaseNoteDto {
   body!: string;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     minimum: 0,
     description:
       'Version the amendment was written against (0 when the case has no note yet). A stale value returns 409.',
@@ -28,6 +29,7 @@ export class CreateCaseNoteDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version?: number;
 
   @ApiProperty({

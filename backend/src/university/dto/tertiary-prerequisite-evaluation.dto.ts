@@ -5,6 +5,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -40,11 +41,13 @@ export class EvaluatePrerequisitesDto {
   course_key!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description:
       'Catalogue publication version the client read; a different live version yields a stale-catalogue outcome',
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   catalogue_publication_version!: number;
 }

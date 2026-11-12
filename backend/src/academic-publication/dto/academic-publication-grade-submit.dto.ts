@@ -6,6 +6,7 @@ import {
   IsArray,
   IsInt,
   IsUUID,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -16,9 +17,10 @@ export class AcademicPublicationLearnerBaseVersionDto {
   @IsUUID()
   learner_id!: string;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 }
 

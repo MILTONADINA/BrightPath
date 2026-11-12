@@ -6,6 +6,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -22,9 +23,10 @@ export class TenancyLifecycleCancelServiceDto {
   @IsUUID()
   subscription_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Approved cancellation policy version reviewed' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Approved cancellation policy version reviewed' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   policy_version!: number;
 
   @ApiProperty({

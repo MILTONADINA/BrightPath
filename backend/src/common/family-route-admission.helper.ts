@@ -3,8 +3,11 @@
  *
  * The institution-level admission (institution/institution-level-admission.helper.ts)
  * covers the four school levels. This helper covers the remaining route
- * families that own a whole URL namespace: `/university/*` and `/tvet/*`
- * both belong to the register family BP-TERTIARY.
+ * families that own a whole URL namespace: `/university/*`, `/tvet/*` and
+ * `/tertiary/*` (the feature 88 BP-TERTIARY-* operations mounted in the
+ * university, exams and TVET modules) all belong to the register family
+ * BP-TERTIARY. This middleware is applied per module; a module that mounts
+ * `/tertiary/*` without applying it is not covered by this check.
  *
  * A family is admitted only when BOTH hold:
  *   1. its register state (full-platform-coverage-register.fixture.ts) is
@@ -32,6 +35,7 @@ import { LEVEL_NOT_ADMITTED_MESSAGE } from '../institution/institution-level-adm
 export const FAMILY_ROUTE_SEGMENTS: Readonly<Record<string, string>> = Object.freeze({
   university: 'BP-TERTIARY',
   tvet: 'BP-TERTIARY',
+  tertiary: 'BP-TERTIARY',
 });
 
 /** The only states that may carry a reachable success path (FR-001, FR-003). */

@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -21,6 +22,7 @@ export class ApproveAttachmentDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     description:
       'Placement version the approver read; stale values are refused',
     minimum: 1,
@@ -28,6 +30,7 @@ export class ApproveAttachmentDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({

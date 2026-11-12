@@ -10,6 +10,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -18,7 +19,7 @@ export class TertiaryRequestExceptionDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() learner_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() exam_ref!: string;
-  @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) exam_version!: number;
+  @ApiProperty({ minimum: 1, maximum: 2147483647 }) @IsInt() @Min(1) @Max(2147483647) exam_version!: number;
   @ApiProperty({ format: 'uuid', description: 'Approved ELIGIBILITY rule version the exception binds' })
   @IsUUID()
   rule_id!: string;
@@ -98,9 +99,10 @@ export class TertiaryFileAppealDto {
 
   @ApiProperty({ format: 'uuid' }) @IsUUID() target_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Version of the target the appeal is against' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version of the target the appeal is against' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ maxLength: 4000 })
@@ -119,9 +121,10 @@ export class TertiaryDecideAppealDto {
   @IsIn(TERTIARY_APPEAL_OUTCOMES as unknown as string[])
   outcome!: (typeof TERTIARY_APPEAL_OUTCOMES)[number];
 
-  @ApiProperty({ minimum: 0, description: 'Current outcome version of the appeal (0 when none)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Current outcome version of the appeal (0 when none)' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ maxLength: 4000 })

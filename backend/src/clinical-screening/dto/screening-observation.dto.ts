@@ -29,9 +29,10 @@ export class RecordScreeningObservationDto {
   @MaxLength(64)
   protocol_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Approved protocol version' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Approved protocol version' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   protocol_version!: number;
 
   @ApiProperty({ description: 'Measured screening value' })
@@ -55,10 +56,12 @@ export class CorrectScreeningObservationDto extends OmitType(
   ['learner_id'] as const,
 ) {
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Version the correction is based on',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number;
 }

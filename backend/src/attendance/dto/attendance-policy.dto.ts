@@ -88,6 +88,7 @@ export class PublishPolicyDto {
   intent_id!: string;
 
   @ApiPropertyOptional({
+    maximum: Number.MAX_SAFE_INTEGER,
     type: Number,
     minimum: 1,
     nullable: true,
@@ -99,6 +100,7 @@ export class PublishPolicyDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   base_version?: number | null;
 }
 

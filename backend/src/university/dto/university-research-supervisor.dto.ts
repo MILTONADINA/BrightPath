@@ -4,6 +4,7 @@ import {
   IsInt,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -29,11 +30,13 @@ export class AssignSupervisorDto {
   role!: (typeof SUPERVISOR_ROLES)[number];
 
   @ApiProperty({
+    maximum: 2147483647,
     description: 'Proposal version the approval examined (must be current)',
     minimum: 1,
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   proposal_version!: number;
 
   @ApiProperty({

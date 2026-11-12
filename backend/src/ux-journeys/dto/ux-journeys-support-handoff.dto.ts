@@ -57,9 +57,10 @@ export class UxJourneysCreateSupportHandoffDto {
 }
 
 export class UxJourneysReconcileSupportHandoffDto {
-  @ApiProperty({ minimum: 1, description: 'Version the caller last read (CAS)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller last read (CAS)' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ maxLength: 200, pattern: OPAQUE_REF.source })

@@ -10,6 +10,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -111,11 +112,13 @@ export class CompleteWorkOrderDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     example: 3,
     description: 'Work-order version completed against',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   workOrderVersion!: number;
 
   @ApiProperty({

@@ -17,6 +17,7 @@ import { LmsDiscussionReplyService } from '../lms/lms-discussion-reply.service';
 import { LmsDiscussionRetentionService } from '../lms/lms-discussion-retention.service';
 import { LmsDiscussionSafeguardingService } from '../lms/lms-discussion-safeguarding.service';
 import { LmsUnlockingController } from '../lms/lms-unlocking.controller';
+import { LmsCapabilityGuard } from '../lms/lms-capability.guard';
 import {
   LmsNoApprovedSequentialUnlockingEnablement,
   LmsUnlockingEnablementGuard,
@@ -465,6 +466,10 @@ describe('graph-lms-discussion-unlocking acceptance', () => {
       Reflect.getMetadata(GUARDS_METADATA, LmsUnlockingController),
     ).toEqual([
       SupabaseGuard,
+      // Feature 66 FR-001: the shared LMS capability-profile guard (the
+      // tenant 'discussion' release-profile gate, not the actor's capability)
+      // runs first, as in material-progress.controller.spec.ts.
+      LmsCapabilityGuard,
       LmsUnlockingEnablementGuard,
       LmsDiscussionCapabilityGuard,
     ]);

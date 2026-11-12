@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsObject, IsUUID, Min } from 'class-validator';
+import { IsInt, IsObject, IsUUID, Max, Min } from 'class-validator';
 
 /**
  * Submit one application against a PUBLISHED requisition (FR-011, FR-012).
@@ -39,12 +39,14 @@ export class CorrectRecruitmentApplicationDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description:
       'The application version being corrected; a newer version refuses.',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({

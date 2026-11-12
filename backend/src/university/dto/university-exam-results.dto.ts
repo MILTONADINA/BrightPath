@@ -7,6 +7,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -16,9 +17,10 @@ export class ConfigureGradingPolicyDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Policy version, strictly next' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Policy version, strictly next' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   policy_version!: number;
 
   @ApiProperty({ description: 'Unmoderated marks may not publish when true' })

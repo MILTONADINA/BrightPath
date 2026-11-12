@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -61,9 +62,10 @@ export class TertiaryDecideExcuseDto {
   @MaxLength(100)
   denominator_effect?: string;
 
-  @ApiProperty({ minimum: 0, description: 'Current decision version (0 when undecided)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Current decision version (0 when undecided)' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ maxLength: 2000 })

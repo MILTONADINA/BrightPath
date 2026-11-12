@@ -44,9 +44,10 @@ export class LmsForumCreateDto {
 
 /** Body shared by every lifecycle transition (review..correct). */
 export class LmsForumTransitionDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ minLength: 1, maxLength: 2000 })

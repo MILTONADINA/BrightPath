@@ -127,6 +127,7 @@ export class TvetCompetencyCreateUnitVersionDto {
   provenance?: TvetCompetencyProvenanceDto;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     nullable: true,
     minimum: 1,
     description: 'Latest version number, or null for the first version',
@@ -134,6 +135,7 @@ export class TvetCompetencyCreateUnitVersionDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version?: number | null;
 }
 

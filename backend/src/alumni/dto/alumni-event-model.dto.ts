@@ -97,9 +97,10 @@ export class AlumniEventCreateDto extends AlumniEventFieldsDto {
 }
 
 export class AlumniEventUpdateDto extends AlumniEventFieldsDto {
-  @ApiProperty({ minimum: 1, description: 'CAS: the current version' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'CAS: the current version' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiPropertyOptional({ maxLength: 255 })
@@ -198,9 +199,10 @@ export class AlumniEventPolicyCreateDto extends AlumniEventPolicyValuesDto {
 }
 
 export class AlumniEventPolicyVersionDto extends AlumniEventPolicyValuesDto {
-  @ApiProperty({ minimum: 1, description: 'CAS: the current version' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'CAS: the current version' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }
 
@@ -239,9 +241,10 @@ export class AlumniEventReservationCreateDto extends AlumniEventIntentDto {
 }
 
 export class AlumniEventCheckInDto extends AlumniEventIntentDto {
-  @ApiProperty({ minimum: 1, description: 'Exact published event version' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Exact published event version' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   event_version!: number;
 
   @ApiProperty({ format: 'uuid' })
@@ -293,9 +296,10 @@ export class AlumniEventAttendanceDecisionDto extends AlumniEventIntentDto {
   @IsUUID()
   evidence_check_in_id?: string;
 
-  @ApiProperty({ minimum: 0, description: 'CAS: current decision version (0 when none)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'CAS: current decision version (0 when none)' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expected_version!: number;
 }
 

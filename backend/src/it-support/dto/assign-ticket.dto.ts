@@ -1,4 +1,4 @@
-import { IsInt, IsUUID, Min } from 'class-validator';
+import { IsInt, IsUUID, Max, Min } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 /**
@@ -15,11 +15,13 @@ export class IctSupportAssignTicketDto {
   assignee_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     type: 'integer',
     minimum: 1,
     description: 'Ticket version the caller last read (compare-and-set)',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 }

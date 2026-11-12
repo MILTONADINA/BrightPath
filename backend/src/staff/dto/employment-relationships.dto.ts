@@ -89,10 +89,11 @@ export class EmploymentRelationshipsVersionDto extends EmploymentRelationshipsPr
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ description: 'Version the actor last read', minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, description: 'Version the actor last read', minimum: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ description: 'Start date of this version (YYYY-MM-DD)' })

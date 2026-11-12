@@ -13,6 +13,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiCreatedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -58,6 +59,7 @@ export class CounselingCasesController {
   @Throttle({ long: { limit: 60, ttl: 60000 } })
   @ApiOperation({ summary: 'Open the one case for a referral' })
   @ApiParam({ name: 'referralId', format: 'uuid' })
+  @ApiCreatedResponse({ type: CaseSummaryDto })
   openCase(
     @Param('referralId', ParseUUIDPipe) referralId: string,
     @Body() dto: OpenCaseDto,
@@ -75,6 +77,7 @@ export class CounselingCasesController {
     summary: 'Reassign a case: closes the prior interval, opens the new one',
   })
   @ApiParam({ name: 'caseId', format: 'uuid' })
+  @ApiCreatedResponse({ type: CaseAssignmentDto })
   reassign(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Body() dto: ReassignCaseDto,

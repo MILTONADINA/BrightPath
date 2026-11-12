@@ -86,10 +86,11 @@ export class FinanceDisputeResolveDto {
   @Length(3, 1000)
   reason!: string;
 
-  @ApiProperty({ description: 'Version the resolver saw (compare-and-set)' })
+  @ApiProperty({ maximum: 2147483647, description: 'Version the resolver saw (compare-and-set)' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }
 

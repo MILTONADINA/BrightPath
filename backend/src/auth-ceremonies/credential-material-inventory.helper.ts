@@ -1,5 +1,10 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  LEGACY_CREDENTIAL_COLUMNS,
+  type LegacyCredentialColumn,
+} from '../common/session-custody/legacy-credential.helper';
+import { countLegacyCredentialColumn } from '../common/session-custody/legacy-credential-inventory.service';
 
 /**
  * FR-002 / FR-012 (BP-BLUEPRINT-0042, -0143, -0144): inventory of the legacy
@@ -15,10 +20,18 @@ import type { PrismaService } from '../prisma/prisma.service';
  * they stay quarantined: no anon/authenticated privilege and no application
  * write path (the legacy BrightPath MFA write routes are denied by
  * LegacyCredentialWriteGuard).
+ *
+ * The retired public.users columns are named only by the feature 34 catalogue
+ * (LEGACY_CREDENTIAL_COLUMNS, FR-009): this inventory derives them from it and
+ * delegates their static count to countLegacyCredentialColumn.
  */
+const RETIRED_USERS_COLUMNS = LEGACY_CREDENTIAL_COLUMNS.map((c) => ({
+  table: c.table,
+  column: c.column,
+}));
+
 export const QUARANTINED_CREDENTIAL_COLUMNS = [
-  { table: 'users', column: 'password_hash' },
-  { table: 'users', column: 'two_factor_secret' },
+  ...RETIRED_USERS_COLUMNS,
   { table: 'user_2fa', column: 'secret' },
   { table: 'user_2fa', column: 'backup_codes' },
   { table: 'user_mfa', column: 'secret_encrypted' },
@@ -39,8 +52,6 @@ type Db = Pick<PrismaService, '$queryRaw'>;
 
 /** Static count statements, one per quarantined column (no dynamic SQL). */
 const COUNT_SQL: Record<string, Prisma.Sql> = {
-  'users.password_hash': Prisma.sql`SELECT count(*)::int AS n FROM public.users WHERE password_hash IS NOT NULL`,
-  'users.two_factor_secret': Prisma.sql`SELECT count(*)::int AS n FROM public.users WHERE two_factor_secret IS NOT NULL`,
   'user_2fa.secret': Prisma.sql`SELECT count(*)::int AS n FROM public.user_2fa WHERE secret IS NOT NULL`,
   'user_2fa.backup_codes': Prisma.sql`SELECT count(*)::int AS n FROM public.user_2fa WHERE coalesce(cardinality(backup_codes), 0) > 0`,
   'user_mfa.secret_encrypted': Prisma.sql`SELECT count(*)::int AS n FROM public.user_mfa WHERE secret_encrypted IS NOT NULL`,
@@ -48,6 +59,10 @@ const COUNT_SQL: Record<string, Prisma.Sql> = {
   'backup_codes.code_hash': Prisma.sql`SELECT count(*)::int AS n FROM public.backup_codes WHERE code_hash IS NOT NULL`,
   'mfa_backup_codes.code_hash': Prisma.sql`SELECT count(*)::int AS n FROM public.mfa_backup_codes WHERE code_hash IS NOT NULL`,
 };
+
+const COLUMN_NAMES = [
+  ...new Set(QUARANTINED_CREDENTIAL_COLUMNS.map((c) => c.column as string)),
+];
 
 export async function inventoryCredentialMaterial(
   db: Db,
@@ -58,8 +73,7 @@ export async function inventoryCredentialMaterial(
     SELECT table_name, column_name FROM information_schema.columns
     WHERE table_schema = 'public'
       AND table_name IN ('users', 'user_2fa', 'user_mfa', 'backup_codes', 'mfa_backup_codes')
-      AND column_name IN ('password_hash', 'two_factor_secret', 'secret', 'backup_codes',
-                          'secret_encrypted', 'backup_codes_encrypted', 'code_hash')`);
+      AND column_name IN (${Prisma.join(COLUMN_NAMES)})`);
   const found = new Set(present.map((r) => `${r.table_name}.${r.column_name}`));
   const entries: CredentialMaterialEntry[] = [];
   for (const { table, column } of QUARANTINED_CREDENTIAL_COLUMNS) {
@@ -68,13 +82,13 @@ export async function inventoryCredentialMaterial(
       entries.push({ table, column, present: false, populatedRows: null });
       continue;
     }
-    const rows = await db.$queryRaw<Array<{ n: number }>>(COUNT_SQL[id]);
-    entries.push({
-      table,
-      column,
-      present: true,
-      populatedRows: Number(rows?.[0]?.n ?? 0),
-    });
+    const populatedRows =
+      table === 'users'
+        ? await countLegacyCredentialColumn(db, column as LegacyCredentialColumn)
+        : Number(
+            (await db.$queryRaw<Array<{ n: number }>>(COUNT_SQL[id]))?.[0]?.n ?? 0,
+          );
+    entries.push({ table, column, present: true, populatedRows });
   }
   return entries;
 }

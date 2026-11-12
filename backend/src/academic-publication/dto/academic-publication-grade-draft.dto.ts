@@ -5,6 +5,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   Min,
   ValidateIf,
 } from 'class-validator';
@@ -17,6 +18,7 @@ export class AcademicPublicationSaveGradeDraftDto {
   intent_id!: string;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     nullable: true,
     description:
       'Version the client edited; omitted/null only for the first draft. A stale base is a conflict.',
@@ -24,6 +26,7 @@ export class AcademicPublicationSaveGradeDraftDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version?: number | null;
 
   @ApiProperty({

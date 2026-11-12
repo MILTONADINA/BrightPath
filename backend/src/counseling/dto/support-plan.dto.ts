@@ -8,6 +8,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -34,11 +35,13 @@ export class UpsertSupportPlanDto {
   goals!: string[];
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     description: 'Version the caller edited; stale base returns 409',
   })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version?: number;
 
   @ApiProperty({ format: 'uuid', description: 'Request intent' })

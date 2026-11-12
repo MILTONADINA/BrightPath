@@ -155,9 +155,10 @@ export class WorkLeaveDecisionDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty()
+  @ApiProperty({ maximum: 2147483647 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ enum: LEAVE_OUTCOMES })
@@ -181,9 +182,10 @@ export class WorkLeaveVersionedIntentDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty()
+  @ApiProperty({ maximum: 2147483647 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }
 

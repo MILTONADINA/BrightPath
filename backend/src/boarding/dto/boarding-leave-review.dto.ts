@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateIf,
@@ -62,11 +63,13 @@ export class AppealLeaveDto {
   reason!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     description: 'Decision version the appellant read; must be current',
     minimum: 1,
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({

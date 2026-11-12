@@ -113,9 +113,10 @@ export class RecordBoundaryResourcePublishDto {
 }
 
 export class RecordBoundaryResourceSupersedeDto extends RecordBoundaryResourcePublishDto {
-  @ApiProperty({ minimum: 1, description: 'Version number the editor reviewed' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version number the editor reviewed' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number;
 }
 

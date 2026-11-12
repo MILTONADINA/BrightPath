@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -16,6 +17,12 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { LMS_SUBMISSION_FORMATS } from '../lms-submission-format.constants';
+import { LMS_FILE_CATEGORIES } from '../lms-assignment-policy.helper';
+
+/** Longest closed-vocabulary file category (the policy helper refuses others). */
+const FILE_CATEGORY_MAX_LENGTH = Math.max(
+  ...LMS_FILE_CATEGORIES.map((c) => c.length),
+);
 
 const SCORE_DECIMAL = /^\d{1,6}(\.\d{1,6})?$/;
 const LOCAL_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -24,7 +31,9 @@ const LOCAL_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 export class LmsAssignmentModelFilePolicyDto {
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
+  @IsArray()
   @IsString({ each: true })
+  @MaxLength(FILE_CATEGORY_MAX_LENGTH, { each: true })
   @ArrayMaxSize(20)
   allowed_categories?: string[];
 
@@ -146,9 +155,10 @@ export class LmsAssignmentModelPublishDto extends LmsAssignmentModelPolicyFields
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'The draft assignment_version.' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'The draft assignment_version.' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiPropertyOptional({ enum: LMS_SUBMISSION_FORMATS })
@@ -163,9 +173,10 @@ export class LmsAssignmentModelExtensionDto extends LmsAssignmentModelPolicyFiel
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ enum: ['extension', 'correction'] })

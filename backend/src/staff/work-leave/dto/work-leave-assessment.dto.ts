@@ -9,6 +9,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -132,10 +133,11 @@ export class WorkLeaveRecordAssessmentDto {
   @IsUUID()
   assessment_id?: string;
 
-  @ApiPropertyOptional({ description: 'Current version when correcting' })
+  @ApiPropertyOptional({ maximum: 2147483647, description: 'Current version when correcting' })
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version?: number;
 }
 
@@ -146,9 +148,10 @@ export class WorkLeaveAssessmentResponseDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty()
+  @ApiProperty({ maximum: 2147483647 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 
   @ApiProperty({ enum: RESPONSE_KINDS })
@@ -167,9 +170,10 @@ export class WorkLeaveAssessmentAppealDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty()
+  @ApiProperty({ maximum: 2147483647 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 
   @ApiProperty({ maxLength: 2000 })

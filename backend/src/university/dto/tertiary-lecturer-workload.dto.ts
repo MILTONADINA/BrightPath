@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -30,6 +31,7 @@ export class AssignLecturerDto {
   offering_id!: string;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     minimum: 1,
     description:
       'Workload rule version an authorised override applies to; refused unless it is the effective version',
@@ -37,6 +39,7 @@ export class AssignLecturerDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   override_rule_version?: number;
 }
 

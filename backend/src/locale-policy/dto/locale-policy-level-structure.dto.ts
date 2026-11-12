@@ -86,11 +86,13 @@ export class LocalePolicyCreateLevelStructureDto extends LocalePolicyLevelStruct
 /** POST /academic/level-structures/:id/supersede (US-24.1, FR-012). */
 export class LocalePolicySupersedeLevelStructureDto extends LocalePolicyLevelStructureBodyDto {
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'The version you reviewed (compare-and-set)',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number;
 }
 

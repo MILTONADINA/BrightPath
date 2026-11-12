@@ -37,12 +37,14 @@ export class LmsDiscussionIntentDto {
 /** Minimum evidence of a versioned moderation transition. */
 export class LmsDiscussionTransitionDto extends LmsDiscussionIntentDto {
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'The object version the caller acted on.',
   })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({
@@ -112,10 +114,11 @@ export class LmsDiscussionTopicDraftDto extends LmsDiscussionIntentDto {
 }
 
 export class LmsDiscussionPublishDto extends LmsDiscussionIntentDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 }
 
@@ -188,12 +191,14 @@ export class LmsUnlockingGraphDto extends LmsDiscussionIntentDto {
   organization_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description: 'Current graph version (0 when none exists).',
   })
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ type: [LmsUnlockingEdgeDto], maxItems: 500 })
@@ -232,12 +237,14 @@ export class LmsUnlockingOverrideDto extends LmsDiscussionIntentDto {
   learner_id?: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'The corrected graph or completion-evidence version.',
   })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   corrected_version!: number;
 
   @ApiProperty({ maxLength: LMS_REASON_MAX })

@@ -60,7 +60,7 @@ export class TertiaryRecordEligibilityDecisionDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() learner_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() cohort_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() exam_ref!: string;
-  @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) exam_version!: number;
+  @ApiProperty({ minimum: 1, maximum: 2147483647 }) @IsInt() @Min(1) @Max(2147483647) exam_version!: number;
   @ApiProperty({ format: 'uuid', description: 'Approved ELIGIBILITY rule version' })
   @IsUUID()
   rule_id!: string;
@@ -71,9 +71,10 @@ export class TertiaryRecordEligibilityDecisionDto {
   @MaxLength(128)
   projection_version!: string;
 
-  @ApiProperty({ minimum: 0, description: 'Current chain version (0 when none)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Current chain version (0 when none)' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ enum: TERTIARY_ELIGIBILITY_STATES })
@@ -147,7 +148,7 @@ export class TertiaryEligibilityHistoryPageDto {
 
 export class TertiaryExamEligibilityQueryDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() learner_id!: string;
-  @ApiProperty({ minimum: 1 }) @Type(() => Number) @IsInt() @Min(1) exam_version!: number;
+  @ApiProperty({ minimum: 1, maximum: 2147483647 }) @Type(() => Number) @IsInt() @Min(1) @Max(2147483647) exam_version!: number;
   @ApiProperty({ format: 'uuid' }) @IsUUID() rule_id!: string;
 }
 

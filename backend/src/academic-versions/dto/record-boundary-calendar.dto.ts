@@ -84,11 +84,12 @@ export class RecordBoundaryCalendarListQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ minimum: 1, description: 'Return versions below this version number' })
+  @ApiPropertyOptional({ maximum: 2147483647, minimum: 1, description: 'Return versions below this version number' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   before_version_no?: number;
 }
 

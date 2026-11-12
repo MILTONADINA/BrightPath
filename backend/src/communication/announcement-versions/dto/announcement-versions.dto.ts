@@ -88,10 +88,11 @@ export class DurableProcessCorrectAnnouncementDto {
   @MaxLength(20000)
   content!: string;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ format: 'uuid' })
@@ -101,10 +102,11 @@ export class DurableProcessCorrectAnnouncementDto {
 
 /** Withdraw or republish: no content change, only the lifecycle moves. */
 export class DurableProcessAnnouncementLifecycleDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ format: 'uuid' })
@@ -113,11 +115,12 @@ export class DurableProcessAnnouncementLifecycleDto {
 }
 
 export class DurableProcessAnnouncementHistoryQueryDto {
-  @ApiPropertyOptional({ minimum: 1, description: 'Return versions below this number' })
+  @ApiPropertyOptional({ maximum: 2147483647, minimum: 1, description: 'Return versions below this number' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   before_version?: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })

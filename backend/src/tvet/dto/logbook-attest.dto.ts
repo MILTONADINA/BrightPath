@@ -1,9 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsString, Length, Min } from 'class-validator';
+import { IsInt, IsString, Length, Max, Min } from 'class-validator';
 
 /** POST /tvet/logbook/:id/attest body (feature-92 FR-007). */
 export class AttestLogbookEntryDto {
   @ApiProperty({
+    maximum: 2147483647,
     description:
       'The entry version the attester read; a stale value is refused with PLACEMENT.ENTRY_VERSION.STALE',
     minimum: 1,
@@ -11,6 +12,7 @@ export class AttestLogbookEntryDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   entry_version!: number;
 
   @ApiProperty({

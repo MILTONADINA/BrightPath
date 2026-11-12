@@ -8,6 +8,7 @@ import {
   IsIn,
   IsInt,
   IsUUID,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -42,11 +43,13 @@ export class RollCallEntryDto {
 
 export class SubmitRollCallDto {
   @ApiProperty({
+    maximum: 2147483647,
     description: 'Roll version the submitter based the marks on',
     minimum: 1,
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ type: [RollCallEntryDto] })

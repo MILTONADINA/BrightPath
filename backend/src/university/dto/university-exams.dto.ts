@@ -109,6 +109,7 @@ export class CreateExamRegistrationDto {
   student_id?: string;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     description:
       'Exam period version the caller read; a different current version is refused with 409',
     example: 1,
@@ -117,6 +118,7 @@ export class CreateExamRegistrationDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_period_version?: number;
 }
 

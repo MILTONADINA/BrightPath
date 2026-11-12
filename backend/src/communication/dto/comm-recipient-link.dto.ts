@@ -5,6 +5,7 @@ import {
   IsInt,
   IsOptional,
   IsUUID,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -50,11 +51,13 @@ export class EstablishRecipientLinkDto {
 
 export class ChangeRecipientLinkDto {
   @ApiProperty({
+    maximum: 2147483647,
     description: 'Version the caller last read (compare-and-set)',
     minimum: 1,
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ enum: RECIPIENT_LINK_ACTIONS })

@@ -19,6 +19,7 @@ import {
   ApiOperation,
   ApiServiceUnavailableResponse,
   ApiTags,
+  ApiCreatedResponse,
 } from '@nestjs/swagger';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -70,6 +71,7 @@ export class AcademicAssessmentPolicyController {
   @AcademicCatalogueOperation('academic.assessment_policy.publish')
   @Roles(...ACADEMIC_POLICY_ROLES)
   @PublishAssessmentPolicyApi()
+  @ApiCreatedResponse({ type: AssessmentPolicyVersionDto })
   publish(
     @Request() req: AcademicRequest,
     @Body() dto: PublishAssessmentPolicyDto,
@@ -88,6 +90,7 @@ export class AcademicAssessmentPolicyController {
   @AcademicCatalogueOperation('academic.assessment_policy.supersede')
   @Roles(...ACADEMIC_POLICY_ROLES)
   @SupersedeAssessmentPolicyApi()
+  @ApiCreatedResponse({ type: AssessmentPolicyVersionDto })
   supersede(
     @Request() req: AcademicRequest,
     @Param('id', ParseUUIDPipe) id: string,

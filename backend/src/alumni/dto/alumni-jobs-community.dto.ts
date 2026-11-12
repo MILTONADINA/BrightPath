@@ -90,9 +90,10 @@ export class AlumniJobsModerationDto extends AlumniIntentDto {
   @Length(3, 1000)
   reason!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Posting version the decision was made on (CAS)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Posting version the decision was made on (CAS)' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }
 
@@ -158,9 +159,10 @@ export class AlumniNewsletterComposeDto extends AlumniIntentDto {
 }
 
 export class AlumniNewsletterApproveDto extends AlumniIntentDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }
 

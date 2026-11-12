@@ -4,6 +4,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateIf,
@@ -38,6 +39,7 @@ export class TertiaryAttendanceCaptureRemarkDto {
   text!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     type: Number,
     nullable: true,
     minimum: 0,
@@ -46,6 +48,7 @@ export class TertiaryAttendanceCaptureRemarkDto {
   @ValidateIf((o: { prior_version?: unknown }) => o.prior_version !== null)
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   prior_version!: number | null;
 
   @ApiProperty({ pattern: TERTIARY_ATTENDANCE_INTENT_ID.source })

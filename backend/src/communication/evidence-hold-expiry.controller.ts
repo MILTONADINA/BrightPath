@@ -1,11 +1,11 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   EVIDENCE_EXPIRY_BATCH_LIMIT,
   expireDueEvidenceHolds,
-  type EvidenceExpiryRunResultDto,
+  EvidenceExpiryRunResultDto,
 } from './evidence-hold-rules.helper';
 
 /**
@@ -23,6 +23,7 @@ export class EvidenceHoldExpiryController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
+  @ApiOkResponse({ type: EvidenceExpiryRunResultDto })
   run(): Promise<EvidenceExpiryRunResultDto> {
     return expireDueEvidenceHolds(
       this.prisma,

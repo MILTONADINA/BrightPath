@@ -52,12 +52,14 @@ export class PlacementCaseOpenDto {
   kind!: PlacementCaseOpenKind;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description:
       'The placement version the operator read; a stale value is refused with WORKFLOW.VERSION.STALE',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({
@@ -108,12 +110,14 @@ export class PlacementCaseRouteDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description:
       'The case version the decider read; a stale value is refused with WORKFLOW.VERSION.STALE',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_case_version!: number;
 
   @ApiProperty({

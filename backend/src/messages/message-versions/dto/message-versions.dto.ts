@@ -23,10 +23,11 @@ export class DurableProcessEditMessageDto {
   @MaxLength(10000)
   body!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Version the edit was based on' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the edit was based on' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ format: 'uuid' })
@@ -42,11 +43,12 @@ export class DurableProcessRetractMessageDto {
 }
 
 export class DurableProcessMessageHistoryQueryDto {
-  @ApiPropertyOptional({ minimum: 1, description: 'Return versions below this number' })
+  @ApiPropertyOptional({ maximum: 2147483647, minimum: 1, description: 'Return versions below this number' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   before_version?: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })

@@ -44,11 +44,12 @@ export class LmsQuizJourneyListQueryDto extends LmsQuizJourneyScopeQueryDto {
 }
 
 export class LmsQuizJourneyAttemptListQueryDto extends LmsQuizJourneyListQueryDto {
-  @ApiPropertyOptional({ minimum: 1, description: 'Published version; default the latest' })
+  @ApiPropertyOptional({ maximum: 2147483647, minimum: 1, description: 'Published version; default the latest' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version?: number;
 }
 
@@ -61,9 +62,10 @@ export class LmsQuizJourneyPublishDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 0, description: 'Draft version the publication compares against' })
+  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Draft version the publication compares against' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ example: '2026-11-20T08:00', description: 'School-local opening wall time' })
@@ -96,9 +98,10 @@ export class LmsQuizJourneyStartDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'The exact published version the learner opened' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'The exact published version the learner opened' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 }
 

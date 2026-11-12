@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -23,11 +24,13 @@ export class RecordRecruitmentAssessmentDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'The approved requisition revision whose criteria are scored.',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   criterion_version!: number;
 
   @ApiProperty({

@@ -61,10 +61,11 @@ export class WebhookIntentDto extends WebhookScopeQueryDto {
 
 /** PATCH /integrations/webhooks/:id (enable, disable, change events). */
 export class WebhookUpdateSubscriptionDto extends WebhookIntentDto {
-  @ApiProperty({ minimum: 1, description: 'Compare-and-set version' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Compare-and-set version' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 
   @ApiPropertyOptional()

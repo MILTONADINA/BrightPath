@@ -101,9 +101,10 @@ export class AlumniMentorshipReviewDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Proposal version (compare-and-set)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Proposal version (compare-and-set)' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ enum: ['CLEAR', 'FLAGGED'] })

@@ -10,6 +10,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -108,12 +109,14 @@ export class AlumniOnboardFieldPublicationDto extends AlumniOnboardIntentDto {
   purposes!: string[];
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     description: 'Version of the current choice for compare-and-set (0 when none exists)',
     minimum: 0,
   })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expected_version?: number;
 }
 

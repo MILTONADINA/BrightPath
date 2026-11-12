@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -93,10 +94,11 @@ export class TertiaryAttendanceSessionBatchDraftDto {
   @IsUUID()
   period_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Timetable version the batch was drafted from' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Timetable version the batch was drafted from' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   timetable_version!: number;
 
   @ApiProperty({
@@ -121,10 +123,11 @@ export class TertiaryAttendanceSessionBatchPublishDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Timetable version the publisher reviewed' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Timetable version the publisher reviewed' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   timetable_version!: number;
 }
 

@@ -10,6 +10,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -44,9 +45,10 @@ export class AssetJourneyDisposalRequestDto extends AssetJourneyIntentDto {
   @Type(() => AssetJourneyDisposalReviewDto)
   review!: AssetJourneyDisposalReviewDto;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   baseCustodyVersion!: number;
 }
 

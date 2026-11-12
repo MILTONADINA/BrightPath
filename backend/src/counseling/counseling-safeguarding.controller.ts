@@ -17,6 +17,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiCreatedResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -59,6 +61,7 @@ export class CounselingSafeguardingController {
   @Throttle({ long: { limit: 120, ttl: 60000 } })
   @ApiOperation({ summary: 'List safeguarding holds for a case' })
   @ApiParam({ name: 'caseId', format: 'uuid' })
+  @ApiOkResponse({ type: HoldPageDto })
   listHolds(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Query() query: HoldPageQueryDto,
@@ -74,6 +77,7 @@ export class CounselingSafeguardingController {
   @Throttle({ long: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Place a safeguarding evidence hold' })
   @ApiParam({ name: 'caseId', format: 'uuid' })
+  @ApiCreatedResponse({ type: HoldDto })
   placeHold(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Body() dto: PlaceHoldDto,
@@ -93,6 +97,7 @@ export class CounselingSafeguardingController {
   })
   @ApiParam({ name: 'caseId', format: 'uuid' })
   @ApiParam({ name: 'holdId', format: 'uuid' })
+  @ApiOkResponse({ type: HoldDto })
   releaseHold(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Param('holdId', ParseUUIDPipe) holdId: string,

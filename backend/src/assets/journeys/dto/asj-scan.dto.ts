@@ -34,9 +34,10 @@ export class AssetJourneyScanItemDto {
   @Length(1, 100)
   deviceId!: string;
 
-  @ApiProperty({ minimum: 0 })
+  @ApiProperty({ maximum: Number.MAX_SAFE_INTEGER, minimum: 0 })
   @IsInt()
   @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
   deviceSequence!: number;
 
   @ApiPropertyOptional({ format: 'uuid' })
@@ -49,9 +50,10 @@ export class AssetJourneyScanItemDto {
   @Length(1, 255)
   identityHint!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Custody version seen at capture' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Custody version seen at capture' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   baseVersion!: number;
 
   @ApiProperty({ example: '1' })

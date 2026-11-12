@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsUUID, Min } from 'class-validator';
+import { IsInt, IsUUID, Max, Min } from 'class-validator';
 
 /** features/feature-09 FR-001 (BP-COMMS-BLOCK-001). Block one other user. */
 export class BlockUserDto {
@@ -21,11 +21,13 @@ export class BlockUserDto {
 /** Lift one of the caller's own blocks, by compare-and-set on its version. */
 export class LiftUserBlockDto {
   @ApiProperty({
+    maximum: 2147483647,
     description: 'Version the caller last read (compare-and-set)',
     minimum: 1,
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 }
 

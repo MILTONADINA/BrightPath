@@ -6,8 +6,9 @@ import {
   IsString,
   IsUUID,
   Matches,
-  Min,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 /**
@@ -48,10 +49,12 @@ export class IssueOfferDto {
   local_deadline!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description: 'Offer version the issuer read (0 when none is current)',
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_offer_version!: number;
 }

@@ -65,6 +65,8 @@ type AttestPrisma = {
   placement_log_disputes: { findMany: jest.Mock };
   industry_attachments: { findFirst: jest.Mock };
   students: { findFirst: jest.Mock };
+  placement_starts: { findFirst: jest.Mock };
+  placement_log_evidence: { count: jest.Mock };
   $transaction: jest.Mock;
 };
 
@@ -93,6 +95,14 @@ describe('FR-007 learner attestation of an exact log entry version', () => {
       students: {
         findFirst: jest.fn().mockResolvedValue({ id: STUDENT }),
       },
+      // FR-007/FR-008 (feature-92): attestation needs the minimum evidence
+      // recorded immutably at start; this plan's started minimum is zero.
+      placement_starts: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'start-1', min_evidence_items: 0 }),
+      },
+      placement_log_evidence: { count: jest.fn().mockResolvedValue(0) },
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -135,6 +145,11 @@ describe('FR-007 learner attestation of an exact log entry version', () => {
         intent_id: ATTEST_INPUT.intent_id,
       },
     });
+    expect(prisma.placement_starts.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: TENANT }),
+      }),
+    );
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(audit.logAwait).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: TENANT, userId: LEARNER }),

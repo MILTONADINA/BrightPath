@@ -18,6 +18,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JobDrainService } from '../queues/job-drain.service';
 import { dispatchExternalDeliveryOnce } from '../queues/job-external-effect.helper';
 import { JobReaperService } from '../queues/job-reaper.service';
+import { QueuedIntentAuthorityGate } from '../queues/queued-intent-authority.helper';
+import { AuthorityGenerationService } from '../tenancy-lifecycle/authority-generation.service';
 import { EmailProcessor } from '../queues/processors/email.processor';
 import { ImportProcessor } from '../queues/processors/import.processor';
 import { ReportProcessor } from '../queues/processors/report.processor';
@@ -131,15 +133,44 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
       const report = { process: jest.fn().mockResolvedValue({}) };
       const row = {
         id: 'job-1', queue: 'report', name: 'generate-report', payload: {},
-        attempts: 0, max_attempts: 3, tenant_id: TENANT, ...job,
+        attempts: 0, max_attempts: 3, tenant_id: TENANT,
+        organization_id: null, actor_user_id: null, effect_id: 'effect-1',
+        schedule_run_id: null, lease_token: 'lease-1',
+        lease_expires_at: new Date(Date.now() + HOUR), ...job,
       };
-      const queryRaw = jest.fn().mockResolvedValueOnce([row]).mockResolvedValue([]);
+      // The lease claim (SELECT due ... FOR UPDATE SKIP LOCKED, then UPDATE
+      // ... RETURNING) hands out the row once; the lease-fence check holds.
+      let claimed = false;
+      const queryRaw = jest.fn((query: { strings: readonly string[] }) => {
+        const sql = query.strings.join(' ');
+        if (sql.includes('SKIP LOCKED')) {
+          return Promise.resolve(claimed ? [] : [{ id: row.id, tenant_id: row.tenant_id }]);
+        }
+        if (sql.includes('RETURNING id, queue')) {
+          claimed = true;
+          return Promise.resolve([row]);
+        }
+        if (sql.includes('lease_token =')) return Promise.resolve([{ id: row.id }]);
+        return Promise.resolve([]);
+      });
+      const tx = { $queryRaw: queryRaw, $executeRaw: jest.fn().mockResolvedValue(1), job_queue: { update } };
       const prisma = {
         tenant_lifecycle_transitions: lifecycle(latest),
-        $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
-          cb({ $queryRaw: queryRaw, $executeRaw: jest.fn().mockResolvedValue(1) }),
-        ),
+        $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
         job_queue: { update, count: jest.fn().mockResolvedValue(0) },
+        // FR-009: no versioned drain policy row -> pre-feature drain behaviour.
+        job_schedule_policies: { findFirst: jest.fn().mockResolvedValue(null) },
+        // Job gate (authority + entitlement) is open for the live tenant, so
+        // the archive gate is the only refusal under test.
+        tenants: { findFirst: jest.fn().mockResolvedValue({ id: TENANT }) },
+        tenant_subscription: {
+          findUnique: jest.fn().mockResolvedValue({ status: 'active', current_period_end: null }),
+        },
+      };
+      const generations = {
+        bump: jest.fn(),
+        readCommitted: jest.fn(),
+        assertCurrentAuthority: jest.fn(),
       };
       const moduleRef = await Test.createTestingModule({
         providers: [
@@ -151,9 +182,16 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
           { provide: ReportProcessor, useValue: report },
           { provide: ImportProcessor, useValue: { process: jest.fn() } },
           { provide: SentryService, useValue: { captureException: jest.fn() } },
+          // The real queued-intent authority gate: these report jobs carry no
+          // principal, so it admits them as system jobs without a generation
+          // read; the archive gate under test is the only refusal source.
+          QueuedIntentAuthorityGate,
+          { provide: AuthorityGenerationService, useValue: generations },
         ],
       }).compile();
       await moduleRef.get(JobDrainService).drain(1);
+      expect(generations.readCommitted).not.toHaveBeenCalled();
+      expect(generations.assertCurrentAuthority).not.toHaveBeenCalled();
       return { report, update };
     }
 
@@ -194,14 +232,24 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
 
   describe('provider: dispatchExternalDeliveryOnce outbound effect', () => {
     function run(latest: unknown, job: Record<string, unknown> = {}) {
+      // The at-most-once marker is a lease-fenced update: the lease is held.
+      const jobQueue = { update: jest.fn().mockResolvedValue({}) };
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([{ id: 'job-2' }]),
+        job_queue: jobQueue,
+      };
       const prisma = {
         tenant_lifecycle_transitions: lifecycle(latest),
-        job_queue: { update: jest.fn().mockResolvedValue({}) },
+        job_queue: jobQueue,
+        $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
       };
       const dispatch = jest.fn().mockResolvedValue({ success: true });
       const outcome = dispatchExternalDeliveryOnce(
         prisma as never,
-        { id: 'job-2', queue: 'email', name: 'send-email', payload: {}, tenant_id: TENANT, ...job },
+        {
+          id: 'job-2', queue: 'email', name: 'send-email', payload: {}, tenant_id: TENANT,
+          lease_token: 'lease-2', ...job,
+        },
         dispatch,
         jest.fn(),
       );

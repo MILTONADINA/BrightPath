@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { LmsCapabilityGuard } from './lms-capability.guard';
 import { LMS_DISCUSSION_CAPABILITY as CAP } from '../common/capabilities/lms-discussion.capabilities';
 import {
   LMS_DISCUSSION_CAPABILITY_KEY,
@@ -279,6 +280,8 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-014 / US-67.6 unlocking reads (OQ-67-P
         Reflect.getMetadata(GUARDS_METADATA, LmsUnlockingReadController),
       ).toEqual([
         SupabaseGuard,
+        // Feature 66 FR-001: the shared LMS capability-profile guard.
+        LmsCapabilityGuard,
         LmsUnlockingEnablementGuard,
         LmsDiscussionCapabilityGuard,
       ]);

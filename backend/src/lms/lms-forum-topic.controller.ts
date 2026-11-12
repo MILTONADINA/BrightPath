@@ -39,6 +39,10 @@ import {
   forumActorOf,
 } from './lms-forum-actor.helper';
 import { LmsForumTopicService } from './lms-forum-topic.service';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 
 /**
  * Versioned topics and replies (BP-BLUEPRINT-0651-001 / 0652-001). Staff
@@ -47,8 +51,9 @@ import { LmsForumTopicService } from './lms-forum-topic.service';
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
 @Roles(...LMS_FORUM_AUTHOR_ROLES)
+@RequireLmsCapability('discussion')
 export class LmsForumTopicController {
   constructor(private readonly service: LmsForumTopicService) {}
 

@@ -33,6 +33,10 @@ import {
   forumActorOf,
 } from './lms-forum-actor.helper';
 import { LmsForumLifecycleService } from './lms-forum-lifecycle.service';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 
 /**
  * Post-activation forum transitions (BP-BLUEPRINT-0650-001): suspend, close,
@@ -43,8 +47,9 @@ import { LmsForumLifecycleService } from './lms-forum-lifecycle.service';
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms/forums')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
 @Roles(...LMS_FORUM_AUTHOR_ROLES)
+@RequireLmsCapability('discussion')
 export class LmsForumModerationController {
   constructor(private readonly service: LmsForumLifecycleService) {}
 

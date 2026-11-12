@@ -99,9 +99,34 @@ describe('FR-016 safeguarding domains never combine', () => {
       FORBIDDEN_SAFEGUARDING_DERIVATIONS.join('|'),
       'i',
     );
-    const hits = sourceFiles(root).filter(
-      (file) => file !== self && pattern.test(readFileSync(file, 'utf8')),
-    );
-    expect(hits).toEqual([]);
+    // Later features name these terms ONLY to refuse them (deny-lists,
+    // refusal codes and their doc comments). Each such site is listed here
+    // exactly, so any new file that mentions a forbidden derivation still
+    // fails until it is reviewed as a refusal, never as a derivation.
+    const REFUSAL_SITES = [
+      // grade-view keys that may never be projected
+      'academic-publication/grade-version-view.helper.ts',
+      // FORBIDDEN_INCIDENT_INFERENCES (security operations FR-004)
+      'common/graph-security-operations-policy-helper.ts',
+      // FORBIDDEN_KEYS of a counseling audit fact
+      'counseling/counseling-audit-fact.helper.ts',
+      // decision-support sources exclude labels (doc comment)
+      'disciplinary/dto/conduct-decision-support.dto.ts',
+      // refuses a dangerousness label built from conduct data
+      'disciplinary/conduct/conduct-disclosure.policy.ts',
+      // FORBIDDEN_SOURCES + DANGEROUSNESS_LABEL_DENIED refusal
+      'disciplinary/conduct/conduct-no-automation.policy.ts',
+      'disciplinary/conduct/conduct-errors.ts',
+      // "computes no dangerousness, score or label" (doc comments)
+      'security-ops/security-incident-evidence.service.ts',
+      'security-ops/security-incident-evidence.helper.ts',
+    ].sort();
+    const hits = sourceFiles(root)
+      .filter(
+        (file) => file !== self && pattern.test(readFileSync(file, 'utf8')),
+      )
+      .map((file) => file.slice(root.length + 1).split('\\').join('/'))
+      .sort();
+    expect(hits).toEqual(REFUSAL_SITES);
   });
 });

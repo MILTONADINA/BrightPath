@@ -25,10 +25,23 @@ describe('SecurityMfaService (methods by id)', () => {
       updateMany: jest.fn(),
       delete: jest.fn(),
     },
+    // Feature 42 FR-010 / US-42.4: removing or disabling a factor ends the
+    // owner's elevations and sessions in the same transaction.
+    session_elevations: { updateMany: jest.fn() },
+    user_sessions: { updateMany: jest.fn(), create: jest.fn() },
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(),
   };
   const mockEncryption = { encrypt: jest.fn(), decrypt: jest.fn() };
 
   beforeEach(async () => {
+    mockPrisma.$transaction.mockImplementation(
+      (fn: (tx: typeof mockPrisma) => Promise<unknown>) => fn(mockPrisma),
+    );
+    mockPrisma.session_elevations.updateMany.mockResolvedValue({ count: 0 });
+    mockPrisma.user_sessions.updateMany.mockResolvedValue({ count: 0 });
+    mockPrisma.user_sessions.create.mockResolvedValue({});
+    mockPrisma.$executeRaw.mockResolvedValue(1);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SecurityMfaService,
@@ -103,6 +116,12 @@ describe('SecurityMfaService (methods by id)', () => {
       expect(mockPrisma.user_mfa.delete).toHaveBeenCalledWith({
         where: { id: 'mfa-1' },
       });
+      // FR-010: the OWNER's elevations end in the same transaction.
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.session_elevations.updateMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', user_id: 'owner-1', revoked_at: null },
+        data: { revoked_at: expect.any(Date) },
+      });
     });
 
     it('does not delete when isolation check fails', async () => {
@@ -118,6 +137,7 @@ describe('SecurityMfaService (methods by id)', () => {
         service.removeMfaMethodById('caller-1', 'mfa-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrisma.user_mfa.delete).not.toHaveBeenCalled();
+      expect(mockPrisma.session_elevations.updateMany).not.toHaveBeenCalled();
     });
   });
 

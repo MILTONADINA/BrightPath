@@ -26,7 +26,9 @@ export class LmsVideoParticipationQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(LMS_VIDEO_PARTICIPATION_MAX_LIMIT)
+  // FR-015 (feature 79): a numeric literal so the DTO inventory proves the
+  // page size is <= 100; equals LMS_VIDEO_PARTICIPATION_MAX_LIMIT.
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({
@@ -55,7 +57,8 @@ export class LmsVideoParticipationItemDto {
 
   @ApiProperty({
     format: 'uuid',
-    description: 'The participant the join grant was issued to (resolved server-side).',
+    description:
+      'The participant the join grant was issued to (resolved server-side).',
   })
   participant_user_id!: string;
 
@@ -77,7 +80,11 @@ export class LmsVideoParticipationPageDto {
   @ApiProperty({ type: [LmsVideoParticipationItemDto] })
   items!: LmsVideoParticipationItemDto[];
 
-  @ApiProperty({ type: String, nullable: true, description: 'Null on the last page.' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Null on the last page.',
+  })
   next_cursor!: string | null;
 
   @ApiProperty({

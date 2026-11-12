@@ -129,11 +129,19 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
     );
     expect(prisma.library_borrowings.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        // Copy-level loans (book_id null) are pinned to the same school
+        // through their copy; both branches carry the target school.
         where: {
           tenant_id: 'tenant-1',
           borrower_id: 'student-a',
           borrower_type: 'student',
-          library_books: { organization_id: 'school-a' },
+          OR: [
+            { library_books: { organization_id: 'school-a' } },
+            {
+              book_id: null,
+              library_copies: { is: { organization_id: 'school-a' } },
+            },
+          ],
         },
       }),
     );
@@ -256,7 +264,7 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
     };
     const assignments = new LmsAssignmentsService(base);
     const materials = new LmsMaterialsCreateService(base);
-    const forums = new LmsForumsService();
+    const forums = new LmsForumsService(base);
 
     await expect(
       assignments.create(
@@ -285,10 +293,16 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
         TEACHER_A,
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    // Feature 68: the legacy post write path is refused before any read.
-    expect(() =>
-      forums.createPost('actor-1', 'forum-1', { content: 'x' } as never, TEACHER_A),
-    ).toThrow('Legacy forum posts are disabled');
+    // Feature 67 migration: the legacy forum create binds the route-authorizing
+    // role rows to the class's school (authorizeLmsRefs, 403) before the raw
+    // insert; legacy posts are bridged onto the reply transition elsewhere.
+    await expect(
+      forums.createForum(
+        'actor-1',
+        { title: 'Forum', class_id: 'class-b', subject_id: 'subject-b' } as never,
+        TEACHER_A,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(base.lms_assignments.create).not.toHaveBeenCalled();
     expect(base.course_materials.create).not.toHaveBeenCalled();
     expect(base.$queryRaw).not.toHaveBeenCalled();

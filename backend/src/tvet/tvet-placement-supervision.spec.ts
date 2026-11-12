@@ -159,6 +159,14 @@ describe('FR-009 supervisor of record, supervisor attestation and disputed-entry
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'resolution-1' }),
       },
+      // FR-007/FR-008 (feature-92): attestation needs the minimum evidence
+      // recorded immutably at start; this plan's started minimum is zero.
+      placement_starts: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'start-1', min_evidence_items: 0 }),
+      },
+      placement_log_evidence: { count: jest.fn().mockResolvedValue(0) },
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
     await build(grants);

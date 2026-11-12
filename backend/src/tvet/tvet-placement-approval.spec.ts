@@ -12,10 +12,14 @@ const APPROVE_INPUT = {
   base_version: 1,
   reason: 'Site and plan evidence reviewed',
 };
+// FR-004 / US-92.2: a replay is the same request only when approver, base
+// version and reason equal the stored decision, so the stored row carries them.
 const STORED_DECISION = {
   id: 'dec-1',
   intent_id: APPROVE_INPUT.intent_id,
   base_version: 1,
+  actor_id: APPROVER,
+  reason: APPROVE_INPUT.reason,
 };
 
 describe('FR-004 placement approval: replay, stale-base and conflict refusal', () => {

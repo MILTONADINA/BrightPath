@@ -8,6 +8,8 @@ import { EnrollmentsController } from './enrollments.controller';
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrolmentExitController } from './enrolment-exit.controller';
+import { EnrolmentExitService } from './enrolment-exit.service';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 import { EnrollmentsService } from './enrollments.service';
 
@@ -26,7 +28,6 @@ const SVC = [
   'checkExisting',
   'create',
   'update',
-  'withdraw',
   'transfer',
   'complete',
   'delete',
@@ -43,17 +44,24 @@ describe('enrollment controllers derive scope from the request', () => {
   let mutations: EnrollmentsMutationsController;
   let bulk: EnrollmentsBulkController;
   let batchWithdraw: EnrollmentsBatchWithdrawController;
+  let exit: EnrolmentExitController;
+  let exits: { withdraw: jest.Mock; read: jest.Mock };
 
   beforeEach(async () => {
     svc = Object.fromEntries(SVC.map((name) => [name, jest.fn()]));
+    exits = { withdraw: jest.fn(), read: jest.fn() };
     const module = await Test.createTestingModule({
       controllers: [
         EnrollmentsController,
         EnrollmentsMutationsController,
         EnrollmentsBulkController,
         EnrollmentsBatchWithdrawController,
+        EnrolmentExitController,
       ],
-      providers: [{ provide: EnrollmentsService, useValue: svc }],
+      providers: [
+        { provide: EnrollmentsService, useValue: svc },
+        { provide: EnrolmentExitService, useValue: exits },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -70,6 +78,7 @@ describe('enrollment controllers derive scope from the request', () => {
     mutations = module.get(EnrollmentsMutationsController);
     bulk = module.get(EnrollmentsBulkController);
     batchWithdraw = module.get(EnrollmentsBatchWithdrawController);
+    exit = module.get(EnrolmentExitController);
   });
 
   it('findAll passes the request school scope', async () => {
@@ -118,12 +127,26 @@ describe('enrollment controllers derive scope from the request', () => {
     });
   });
 
+  it('EnrolmentExitController.withdraw applies EnrollmentWriteScopeGuard after the class RolesGuard', () => {
+    expect(Reflect.getMetadata('__guards__', EnrolmentExitController)).toEqual([
+      SupabaseGuard,
+      RolesGuard,
+    ]);
+    expect(
+      Reflect.getMetadata(
+        '__guards__',
+        EnrolmentExitController.prototype.withdraw,
+      ),
+    ).toEqual([EnrollmentWriteScopeGuard]);
+  });
+
   it('every write refuses a request with no tenant instead of passing an empty string', async () => {
     const noTenant = { user: { sub: 'u1' } } as never;
     const calls = [
       mutations.create({} as never, noTenant),
       mutations.update(noTenant, 'e', {}),
-      mutations.withdraw(noTenant, 'e', { reason: 'r' } as never),
+      // Feature 14: withdraw moved to EnrolmentExitController.
+      exit.withdraw(noTenant, 'e', { reason: 'r' } as never),
       mutations.transfer(noTenant, 'e', {} as never),
       mutations.complete(noTenant, 'e'),
       mutations.delete(noTenant, 'e'),
@@ -131,11 +154,18 @@ describe('enrollment controllers derive scope from the request', () => {
       bulk.bulkEnrollStudents({ studentIds: [] } as never, noTenant),
       bulk.promote(noTenant, {} as never),
       bulk.batchPromote(noTenant, { enrollmentIds: [] } as never),
-      batchWithdraw.batchWithdraw(noTenant, { enrollmentIds: [] } as never),
     ];
     for (const call of calls) {
       await expect(call).rejects.toBeInstanceOf(ForbiddenException);
     }
+    // Feature 14: batch withdraw is disabled for every caller, tenant or not.
+    await expect(
+      batchWithdraw.batchWithdraw(noTenant, { enrollmentIds: [] } as never),
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'RELEASE.OPERATION.DISABLED',
+    });
     for (const name of SVC) expect(svc[name]).not.toHaveBeenCalled();
+    expect(exits.withdraw).not.toHaveBeenCalled();
   });
 });

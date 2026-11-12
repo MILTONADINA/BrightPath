@@ -15,6 +15,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { Prisma } from '@prisma/client';
 import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
+import { SCHOOL_FEE_PROVIDER_OPERATIONS } from '../finance/merchant-initiation-binding.guard';
+import { merchantBindingDigest } from '../organization/organization-merchant-binding.helper';
 
 const gatewayProvider = (enabled: boolean) => ({
   provide: FinanceGatewaySettingsService,
@@ -33,6 +35,37 @@ const gatewayProvider = (enabled: boolean) => ({
     ),
   },
 });
+
+/** A verified, in-window mpesa binding of school-1 (sandbox, shortcode 174379). */
+function liveMerchantBinding() {
+  const identity = {
+    binding_id: 'binding-1',
+    organization_id: 'school-1',
+    provider_operation_id: SCHOOL_FEE_PROVIDER_OPERATIONS.mpesa,
+    environment: 'sandbox',
+    merchant_owner_ref: 'owner-ref-0001',
+    merchant_account_ref: '174379',
+  };
+  return {
+    id: identity.binding_id,
+    organization_id: identity.organization_id,
+    provider_operation_id: identity.provider_operation_id,
+    environment: identity.environment,
+    merchant_owner_ref: identity.merchant_owner_ref,
+    merchant_account_ref: identity.merchant_account_ref,
+    state: 'active',
+    binding_digest: merchantBindingDigest(identity),
+    proposed_by: 'maker',
+    approved_by: 'checker',
+    effective_from: new Date('2026-01-01T00:00:00Z'),
+    effective_to: null,
+    revoked_at: null,
+    intent_id: 'i1',
+    approval_intent_id: 'i2',
+    revocation_intent_id: null,
+    created_at: new Date('2026-01-01T00:00:00Z'),
+  };
+}
 
 function cleanExactRelationQueryRaw(options?: {
   invoiceCount?: number;
@@ -115,8 +148,12 @@ describe('FinancialService', () => {
     grade_levels: {
       findFirst: jest.fn(),
     },
+    // Feature 19 FR-009: writes take the tenant's configured ISO 4217
+    // currency; no compiled-in default exists.
     tenants: {
-      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ timezone: 'Africa/Nairobi', currency: 'KES' }),
     },
   };
 
@@ -926,7 +963,12 @@ describe('FinancialService', () => {
 
     it('should update invoice balance when invoice_id provided and fully paid', async () => {
       const paymentResult = { id: 'pay-2', amount: 50000 };
-      const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
+      const invoice = {
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 50000,
+        currency: 'KES',
+      };
       const mockTx = {
         $executeRaw: jest.fn().mockResolvedValue(0),
         $queryRaw: cleanExactRelationQueryRaw(),
@@ -983,7 +1025,12 @@ describe('FinancialService', () => {
 
     it('should set invoice status to partial when not fully paid', async () => {
       const paymentResult = { id: 'pay-3', amount: 10000 };
-      const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
+      const invoice = {
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 50000,
+        currency: 'KES',
+      };
       const mockTx = {
         $executeRaw: jest.fn().mockResolvedValue(0),
         $queryRaw: cleanExactRelationQueryRaw(),
@@ -1119,7 +1166,11 @@ describe('FinancialService', () => {
         invoices: {
           findFirst: jest
             .fn()
-            .mockResolvedValue({ amount_paid: 9000, total_amount: 10000 }),
+            .mockResolvedValue({
+              amount_paid: 9000,
+              total_amount: 10000,
+              currency: 'KES',
+            }),
           // Guarded write matches 0 rows (amount_paid 9000 > total-amount 5000)
           // → the service rejects the overpayment.
           updateMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -1491,7 +1542,7 @@ describe('FinancialService', () => {
           tenants: {
             findUnique: jest
               .fn()
-              .mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+              .mockResolvedValue({ timezone: 'Africa/Nairobi', currency: 'KES' }),
           },
           $queryRaw: jest
             .fn()
@@ -1512,6 +1563,19 @@ describe('FinancialService', () => {
                 },
               ]);
             }),
+        };
+        // FR-014 (BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001): initiation is
+        // bound to the single active, digest-intact merchant binding of the
+        // invoice's school leaf for this provider operation and environment.
+        const binding = liveMerchantBinding();
+        livePrisma.organizations = {
+          findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }),
+        };
+        livePrisma.merchant_bindings = {
+          findMany: jest.fn().mockResolvedValue([
+            { id: binding.id, merchant_account_ref: binding.merchant_account_ref },
+          ]),
+          findFirst: jest.fn().mockResolvedValue(binding),
         };
         livePrisma.$transaction = jest.fn((callback: any) =>
           callback(livePrisma),
@@ -1584,6 +1648,17 @@ describe('FinancialService', () => {
         expect(result.checkout_request_id).toBe('checkout-456');
         expect(result.merchant_request_id).toBe('merch-123');
         expect(result.message).toBe('Enter your PIN');
+        // FR-014: the binding is resolved from the verified tenant and the
+        // invoice's server-derived school leaf, never the client body.
+        expect(livePrisma.merchant_bindings.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              tenant_id: 't1',
+              organization_id: 'school-1',
+              environment: 'sandbox',
+            }),
+          }),
+        );
 
         // The pending row exists before Daraja is contacted, then its stable
         // local identity is replaced with the returned reconciliation key.

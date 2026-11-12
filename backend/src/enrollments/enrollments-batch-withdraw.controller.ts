@@ -54,16 +54,20 @@ export class EnrollmentsBatchWithdrawController {
   batchWithdraw(
     @Req() req: Request,
     @Body() dto: BatchWithdrawEnrollmentDto,
-  ) {
+  ): Promise<never> {
     // Feature 14: one enrolment per withdrawal transition. Batch withdraw is
     // not part of BP-PROGRESSION-WITHDRAW-001 and is denied at the server
     // before any domain read until a profile applies the per-enrolment
     // contract to every item (O-53-4 registered disabled response).
     void req;
     void dto;
-    throw new DomainException(
-      ErrorCode.RELEASE_OPERATION_DISABLED,
-      'Operation is not enabled',
+    // Rejected (not thrown synchronously) so callers awaiting the handler see
+    // one uniform promise contract.
+    return Promise.reject(
+      new DomainException(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+        'Operation is not enabled',
+      ),
     );
   }
 }

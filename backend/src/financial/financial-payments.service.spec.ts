@@ -198,7 +198,12 @@ describe('FinancialPaymentsService', () => {
 
     it('should update invoice balance when invoice_id provided and fully paid', async () => {
       const paymentResult = { id: 'pay-2', amount: 50000 };
-      const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
+      const invoice = {
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 50000,
+        currency: 'KES',
+      };
       const mockTx = {
         payments: {
           create: jest.fn().mockResolvedValue(paymentResult),
@@ -309,7 +314,12 @@ describe('FinancialPaymentsService', () => {
 
     it('should set invoice status to partial when not fully paid', async () => {
       const paymentResult = { id: 'pay-3', amount: 10000 };
-      const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
+      const invoice = {
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 50000,
+        currency: 'KES',
+      };
       const mockTx = {
         payments: {
           create: jest.fn().mockResolvedValue(paymentResult),
@@ -362,6 +372,7 @@ describe('FinancialPaymentsService', () => {
               id: 'inv-1',
               amount_paid: 0,
               total_amount: 100,
+              currency: 'KES',
             })
             // Post-increment re-read: the concurrent payment has now landed too,
             // so the true amount_paid is 120 -> fully paid.
@@ -432,6 +443,7 @@ describe('FinancialPaymentsService', () => {
               id: 'inv-1',
               amount_paid: 0,
               total_amount: 100,
+              currency: 'KES',
             })
             // Fresh re-read returns null (row gone) -> no second updateMany.
             .mockResolvedValueOnce(null),
@@ -476,6 +488,7 @@ describe('FinancialPaymentsService', () => {
             id: 'inv1',
             amount_paid: null,
             total_amount: null,
+            currency: 'KES',
             student_id: 's1',
             status: 'pending',
           }),
@@ -513,6 +526,7 @@ describe('FinancialPaymentsService', () => {
             id: 'inv1',
             amount_paid: 0,
             total_amount: 100,
+            currency: 'KES',
             student_id: 's1',
             status: 'pending',
           }),
@@ -660,6 +674,7 @@ describe('FinancialPaymentsService', () => {
       // to the UTC-midnight Date Prisma requires for an @db.Date write.
       mockPrismaService.tenants.findUnique.mockResolvedValue({
         timezone: 'Africa/Nairobi',
+        currency: 'KES',
       });
       const created = jest.fn().mockResolvedValue({ id: 'pay-now' });
       const mockTx = {
@@ -699,6 +714,7 @@ describe('FinancialPaymentsService', () => {
             .mockResolvedValueOnce({
               amount_paid: 0,
               total_amount: 1000,
+              currency: 'KES',
               student_id: 'invoice-student',
             })
             .mockResolvedValueOnce({ amount_paid: 500, total_amount: 1000 }),
@@ -747,6 +763,7 @@ describe('FinancialPaymentsService', () => {
             findFirst: jest.fn().mockResolvedValue({
               amount_paid: 0,
               total_amount: 1000,
+              currency: 'KES',
               student_id: 'stu-1',
               status,
             }),
@@ -832,6 +849,7 @@ describe('FinancialPaymentsService', () => {
           findFirst: jest.fn().mockResolvedValue({
             amount_paid: 0,
             total_amount: 1000,
+            currency: 'KES',
             student_id: 'stu-1',
           }),
           updateMany: jest.fn(),
@@ -1001,6 +1019,7 @@ describe('FinancialPaymentsService', () => {
             .mockResolvedValueOnce({
               amount_paid: 0,
               total_amount: 1000,
+              currency: 'KES',
               student_id: 'stu-1',
             })
             .mockResolvedValueOnce({ amount_paid: 500, total_amount: 1000 }),
@@ -1047,6 +1066,7 @@ describe('FinancialPaymentsService', () => {
             id: 'inv-1',
             amount_paid: 500,
             total_amount: 1000,
+            currency: 'KES',
             student_id: 'stu-1',
           }),
           // The race-safe write claims 0 rows: another payment already paid it.

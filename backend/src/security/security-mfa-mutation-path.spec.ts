@@ -14,7 +14,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Security2faController } from './security-2fa.controller';
 import { Security2faService } from './security-2fa.service';
 import { SecurityService } from './security.service';
-import { deriveAppliedMfaFactorVersion } from '../auth/user-mfa-version-fallback.helper';
 
 const JWT_SECRET = 'mfa-mutation-path-secret';
 const SUPABASE_URL = 'https://mfa-mutation-path.supabase.co';
@@ -32,23 +31,33 @@ class TestSupabaseGuard implements CanActivate {
 
 describe('MFA mutation HTTP guard path', () => {
   let app: INestApplication;
+  // FR-014: MfaPolicyGuard reads ONE request authorization snapshot built
+  // from these live reads; FR-004: the only MFA proof is the provider-session
+  // elevation row (auth_mfa_elevations, read through $queryRaw).
   const prisma = {
     profiles: {
-      findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      findUnique: jest.fn(),
     },
+    tenants: { findUnique: jest.fn(), findFirst: jest.fn() },
+    public_users: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    organizations: { findFirst: jest.fn() },
     tenant_security_settings: {
-      findUnique: jest.fn().mockResolvedValue({ require_mfa: false }),
+      findUnique: jest.fn(),
     },
     user_mfa: {
       findFirst: jest.fn(),
     },
     user_sessions: {
-      findFirst: jest.fn().mockResolvedValue(null),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
+    $queryRaw: jest.fn(),
   };
   const twoFactor = {
     enable: jest.fn().mockResolvedValue({ enabled: true }),
     regenerateBackupCodes: jest.fn().mockResolvedValue({ codes: ['new-code'] }),
+    disable: jest.fn().mockResolvedValue({ success: true }),
   };
   const security = { disableMFA: jest.fn().mockResolvedValue(undefined) };
 
@@ -84,13 +93,37 @@ describe('MFA mutation HTTP guard path', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    prisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+      organization_id: null,
+      status: 'active',
+      updated_at: null,
+      must_change_password: false,
+    });
+    const tenant = {
+      status: 'active',
+      is_active: true,
+      subscription_status: 'active',
+    };
+    prisma.tenants.findUnique.mockResolvedValue(tenant);
+    prisma.tenants.findFirst.mockResolvedValue(tenant);
+    prisma.public_users.findFirst.mockResolvedValue({
+      status: 'active',
+      deleted_at: null,
+      tenant_id: 'tenant-1',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([]);
+    prisma.organizations.findFirst.mockResolvedValue(null);
     prisma.tenant_security_settings.findUnique.mockResolvedValue({
       require_mfa: false,
     });
     prisma.user_sessions.findFirst.mockResolvedValue(null);
+    prisma.user_sessions.findMany.mockResolvedValue([]);
+    // No elevation for this provider session: password-only bearer.
+    prisma.$queryRaw.mockResolvedValue([]);
     twoFactor.enable.mockResolvedValue({ enabled: true });
     twoFactor.regenerateBackupCodes.mockResolvedValue({ codes: ['new-code'] });
+    twoFactor.disable.mockResolvedValue({ success: true });
     security.disableMFA.mockResolvedValue(undefined);
   });
 
@@ -121,44 +154,42 @@ describe('MFA mutation HTTP guard path', () => {
     expect(twoFactor.enable).not.toHaveBeenCalled();
   });
 
-  it('still allows first enrollment with only the authenticated bearer', async () => {
+  // Feature 05 FR-004 (BP-IDENTITY-MFA-001): `first-enrollment` no longer
+  // bypasses proof. BrightPath cannot see provider factor state per request,
+  // so even a caller with no BrightPath factor row needs the current session's
+  // provider elevation; enrolment itself is provider-owned (@AllowWithoutMfa).
+  it('no longer lets a password-only bearer use the first-enrollment bypass', async () => {
     prisma.user_mfa.findFirst.mockResolvedValue(null);
 
     await request(app.getHttpServer())
       .post('/security/2fa/enable')
       .set('Authorization', `Bearer ${bearer()}`)
-      .expect(200);
+      .expect(403);
 
-    expect(twoFactor.enable).toHaveBeenCalledWith('user-1');
+    expect(twoFactor.enable).not.toHaveBeenCalled();
   });
 
-  it('allows rotation after this exact session completes MFA', async () => {
-    const updatedAt = new Date('2026-07-01T00:00:00.000Z');
-    const version = deriveAppliedMfaFactorVersion(
-      'factor-1',
-      'cipher-factor-1',
-      updatedAt,
-    );
-    prisma.user_mfa.findFirst.mockResolvedValue({
-      id: 'factor-1',
-      secret_encrypted: 'cipher-factor-1',
-      verified_at: new Date('2026-07-01T00:00:00.000Z'),
-      updated_at: updatedAt,
-    });
-    prisma.user_sessions.findFirst.mockResolvedValue({
-      device_info: {
-        mfa_verified_at: '2026-07-02T00:00:00.000Z',
-        mfa_factor_id: 'factor-1',
-        mfa_factor_version: version,
+  // FR-004: the provider-session elevation written by /auth/mfa/challenge for
+  // THIS session is the proof, so MfaPolicyGuard no longer answers 403. FR-012
+  // (BP-BLUEPRINT-0148-R02): the legacy BrightPath TOTP seed write itself stays
+  // denied by LegacyCredentialWriteGuard with RELEASE.OPERATION.DISABLED;
+  // provider-owned factors are rotated through /auth/mfa/*.
+  it('passes the proof check after this exact session completes MFA, then refuses the legacy seed write', async () => {
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        factor_id: 'factor-1',
+        elevated_at: new Date('2026-07-02T00:00:00.000Z'),
+        principal_epoch: 1,
       },
-    });
+    ]);
 
-    await request(app.getHttpServer())
+    const res = await request(app.getHttpServer())
       .post('/security/2fa/enable')
       .set('Authorization', `Bearer ${bearer()}`)
-      .expect(200);
+      .expect(404);
 
-    expect(twoFactor.enable).toHaveBeenCalledWith('user-1');
+    expect(JSON.stringify(res.body)).toContain('RELEASE.OPERATION.DISABLED');
+    expect(twoFactor.enable).not.toHaveBeenCalled();
   });
 
   it('blocks a password-only bearer from invalidating recovery codes', async () => {
@@ -186,6 +217,7 @@ describe('MFA mutation HTTP guard path', () => {
       .set('Authorization', `Bearer ${bearer()}`)
       .expect(403);
 
+    expect(twoFactor.disable).not.toHaveBeenCalled();
     expect(security.disableMFA).not.toHaveBeenCalled();
   });
 });

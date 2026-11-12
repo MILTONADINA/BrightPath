@@ -30,6 +30,10 @@ import {
 import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
 import { LmsUnlockingEnablementGuard } from './lms-unlocking-enablement.guard';
 import { LmsUnlockingReadService } from './lms-unlocking-read.service';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 
 /**
  * Sequential-unlocking reads for the graph editor and the override history
@@ -42,6 +46,7 @@ import { LmsUnlockingReadService } from './lms-unlocking-read.service';
 @Controller('lms/courses')
 @UseGuards(
   SupabaseGuard,
+  LmsCapabilityGuard,
   LmsUnlockingEnablementGuard,
   LmsDiscussionCapabilityGuard,
 )
@@ -53,6 +58,7 @@ import { LmsUnlockingReadService } from './lms-unlocking-read.service';
   status: 404,
   description: 'The school is outside the caller capability scope',
 })
+@RequireLmsCapability('discussion')
 export class LmsUnlockingReadController {
   constructor(private readonly reads: LmsUnlockingReadService) {}
 

@@ -37,6 +37,10 @@ import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
 import { LmsUnlockingReadService } from './lms-unlocking-read.service';
 import { LmsUnlockingStateResponseDto } from './dto/lms-unlocking-read.dto';
 import { LmsUnlockingEnablementGuard } from './lms-unlocking-enablement.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 
 /**
  * Sequential unlocking (FR-014, US-67.6): graph versions, computed state,
@@ -49,6 +53,7 @@ import { LmsUnlockingEnablementGuard } from './lms-unlocking-enablement.guard';
 @Controller('lms/courses')
 @UseGuards(
   SupabaseGuard,
+  LmsCapabilityGuard,
   LmsUnlockingEnablementGuard,
   LmsDiscussionCapabilityGuard,
 )
@@ -56,6 +61,7 @@ import { LmsUnlockingEnablementGuard } from './lms-unlocking-enablement.guard';
   status: 403,
   description: 'Sequential unlocking is not enabled, or capability missing',
 })
+@RequireLmsCapability('discussion')
 export class LmsUnlockingController {
   constructor(
     private readonly graphs: LmsUnlockingGraphService,

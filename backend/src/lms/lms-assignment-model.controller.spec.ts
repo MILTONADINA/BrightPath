@@ -8,6 +8,7 @@ import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   DenyAllLmsCapabilityGrants,
   LMS_ASSIGNMENT_MODEL_CAPABILITIES,
@@ -52,6 +53,20 @@ async function buildApp(grants: object): Promise<INestApplication> {
       LmsSubmissionsController,
     ],
     providers: [
+      // US-66.1 / FR-001: the release-profile projection enables the
+      // 'assessment' LMS capability for this tenant, so the outer
+      // LmsCapabilityGuard admits and the assignment-model capability guard
+      // under test decides.
+      {
+        provide: PrismaService,
+        useValue: {
+          lms_capability_profile: {
+            findMany: jest.fn().mockResolvedValue([
+              { capability: 'assessment', enabled: true, outcome_id: 'outcome-1' },
+            ]),
+          },
+        },
+      },
       LmsAssignmentModelCapabilityGuard,
       { provide: LMS_CAPABILITY_GRANT_SOURCE, useValue: grants },
       { provide: LmsAssignmentPublishService, useValue: services.publish },

@@ -6,7 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { creditLockedRequired } from './required-invoice-credit.helper';
 import { assertNoOverCollection } from './payments-invoice-guards';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { sameExplicitCurrency } from './currency-default';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 import {
   assertNoRefundMetadataForLedgerChange,
@@ -455,10 +455,8 @@ export async function applyPaymentUpdate(
     }
     // Re-pointing must preserve the currency invariant too. Without this, a
     // KES payment can numerically settle a USD invoice for the same student.
-    if (
-      (target.currency || DEFAULT_CURRENCY) !==
-      (existing.currency || DEFAULT_CURRENCY)
-    ) {
+    // FR-009: an unrecorded unit on either side never matches (no KES default).
+    if (!sameExplicitCurrency(target.currency, existing.currency)) {
       throw new BadRequestException(
         'Payment currency does not match the invoice currency',
       );

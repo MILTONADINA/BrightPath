@@ -116,9 +116,10 @@ import { FinanceQuarantineService } from './finance-quarantine.service';
 import { SubscriptionPaymentInitiationController } from './subscription-payment-initiation.controller';
 import { SubscriptionStripePaymentService } from './subscription-stripe-payment.service';
 import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
+import { FinanceCollectionModule } from '../finance-collection/finance-collection.module';
 
 @Module({
-  imports: [PrismaModule, CommonModule, EntitlementsModule],
+  imports: [PrismaModule, CommonModule, EntitlementsModule, FinanceCollectionModule],
   controllers: [
     // MUST precede FinanceInvoices/FinancePayments controllers so its static
     // routes (payments/unreconciled, invoices/unreconciled, …) register ahead

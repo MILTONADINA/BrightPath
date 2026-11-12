@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { requireExplicitCurrency } from './currency-default';
 import {
   issueStripeRefund,
   recordStripeRefund,
@@ -49,7 +49,7 @@ export async function executeStripeRefund(args: {
     paymentIntentId: args.paymentIntentId,
     operationId: args.operationId,
     requestedAmount,
-    currency: (args.currency ?? DEFAULT_CURRENCY).toUpperCase(),
+    currency: requireExplicitCurrency(args.currency, 'payment'),
     actorScope: args.actorScope,
   });
   if (reservation.replayResult) return reservation.replayResult;

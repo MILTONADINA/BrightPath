@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { assertScopedUuidPaginationAnchor } from '../common/scoped-pagination-anchor.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 import {
   invoiceOrganizationSql,
   invoiceOrganizationWhere,
@@ -36,7 +36,8 @@ const empty = (limit: number) => ({
   paidCount: 0,
   pendingCount: 0,
   overdueCount: 0,
-  currency: DEFAULT_CURRENCY,
+  // FR-009: an empty report has no unit of its own; none is invented.
+  currency: null,
   mixedCurrency: false,
   collectionRate: '0.0',
   currencyTotals: [],
@@ -171,7 +172,7 @@ export async function loadTermFinancialReport(
       ]);
       const fold = foldLedgerGroups(
         groups,
-        tenant?.currency ?? DEFAULT_CURRENCY,
+        explicitCurrencyOrNull(tenant?.currency),
       );
       const page = toGenerationBoundPage(rows, limit, total, generation);
       return {

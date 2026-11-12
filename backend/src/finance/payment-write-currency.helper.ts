@@ -1,11 +1,6 @@
-import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DEFAULT_CURRENCY } from './currency-default';
 import { assertInvoicePayable } from './payments-invoice-guards';
-import {
-  isSupportedCurrencyCode,
-  normalizeCurrencyCode,
-} from '../common/iso-currency';
+import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 
 /**
  * Resolve the authoritative unit for a manual payment before it is inserted.
@@ -31,15 +26,6 @@ export async function resolvePaymentWriteCurrency(
       args.amount,
     );
   }
-  const tenant = await tx.tenants.findUnique({
-    where: { id: args.tenantId },
-    select: { currency: true },
-  });
-  const currency = normalizeCurrencyCode(tenant?.currency || DEFAULT_CURRENCY);
-  if (!isSupportedCurrencyCode(currency)) {
-    throw new ConflictException(
-      'Tenant currency is not a supported canonical ISO 4217 code',
-    );
-  }
-  return currency;
+  // FR-009: the tenant's configured unit or a 422 refusal; no compiled default.
+  return resolveTenantCurrency(tx, args.tenantId);
 }

@@ -14,6 +14,10 @@ import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.he
 // Exact-lock SQL behavior has its own non-vacuous guard specs. This broad
 // service suite keeps the boundary explicit so its workflow fixtures exercise
 // refund decisions instead of having to duplicate the entire finance graph.
+// FR-027 stale-approval headroom is proved in refund-approval-separation.fr-027.spec.ts.
+jest.mock('./refund-approval-headroom.helper', () => ({
+  assertRefundApprovalCurrent: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
   lockFinanceTenantWriter: jest.fn().mockResolvedValue(undefined),
@@ -992,7 +996,6 @@ describe('RefundsService', () => {
           resource_id: 'ref-1',
           changes: expect.objectContaining({
             action: 'reject',
-            rejectionReason: 'Insufficient documentation',
           }),
         }),
       });

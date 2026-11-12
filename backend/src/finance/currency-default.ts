@@ -1,37 +1,89 @@
-/**
- * Platform default currency.
- *
- * Sourced from the SCHEMA, not from habit: `invoices.currency` is
- * `String? @default("KES")` and `tenants.currency` is `String @default("KES")`
- * (backend/prisma/schema.prisma). A null currency column therefore means "the
- * default", and the default is KES — this is an African-market platform.
- *
- * Eight finance/billing sites previously coalesced a null currency to 'USD'.
- * That was wrong in two distinct ways:
- *
- *  - DISPLAY: an invoice PDF/email for a Kenyan school rendered
- *    "USD 15,000" for a KES 15,000 debt — a ~130x misstatement of what is owed.
- *  - RECONCILIATION: sameCurrencyWhere() built `{ currency: 'KES' }` for a KES
- *    payment, which does NOT match a legacy invoice whose currency column is
- *    NULL (and is KES by default), so those invoices could never be settled —
- *    while a USD payment DID match them, i.e. it would settle a KES invoice.
- *
- * Prefer the TENANT's currency where one is in scope; use this only as the
- * column-level fallback.
- */
-export const DEFAULT_CURRENCY = 'KES';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  isSupportedCurrencyCode,
+  normalizeCurrencyCode,
+} from '../common/iso-currency';
 
 /**
- * Default for the PLATFORM-BILLING surface, which is a different model with a
- * different default: `subscription_invoices.currency` is
- * `String? @default("USD")` (schema.prisma; baseline migration line 6103:
- * `"currency" TEXT DEFAULT 'USD'`), and `credit_notes.currency` is
- * `String @default("USD")`.
+ * FR-009 (BP-GLOBAL-AC-006): there is NO compiled-in currency.
  *
- * These are BrightPath's own invoices to its tenants, priced in USD — not a
- * school's invoices to its parents, which are KES. Same column name, different
- * model, different default: coalescing a platform invoice to KES would misstate
- * what the tenant owes BrightPath just as badly as the USD bug misstated what a
- * parent owes a school.
+ * This module used to export `DEFAULT_CURRENCY = 'KES'` and
+ * `PLATFORM_DEFAULT_CURRENCY = 'USD'`, and ~37 finance/billing sites coalesced a
+ * NULL currency column to one of them. Feature 19 records that constant as a
+ * gap, not a rule: BrightPath spans 54 countries, so substituting any value
+ * reinterprets a debt, a payment or a report total in a unit nobody chose.
+ *
+ * Every money value now carries exactly one explicit ISO 4217 code taken from:
+ *   1. the record itself (invoice / payment / fee / credit-note row currency), or
+ *   2. the school's or tenant's configured currency (writes that create a row).
+ * When neither is present the operation is REFUSED with
+ * `FINANCE.CURRENCY.UNRESOLVED` (422). Reads never invent a unit: an unresolved
+ * row reports `currency: null` and forms its own report bucket, so it is never
+ * summed with — or matched against — a row in a real currency.
  */
-export const PLATFORM_DEFAULT_CURRENCY = 'USD';
+
+/** Canonical upper-case ISO 4217 code, or null when absent or unsupported. */
+export function explicitCurrencyOrNull(
+  value: string | null | undefined,
+): string | null {
+  if (typeof value !== 'string') return null;
+  const code = normalizeCurrencyCode(value);
+  return code.length === 3 && isSupportedCurrencyCode(code) ? code : null;
+}
+
+/**
+ * The record's (or configuration's) explicit currency, or a 422 refusal.
+ * `context` names WHICH value was missing (e.g. 'invoice', 'tenant'); it never
+ * carries an identifier or a payload.
+ */
+export function requireExplicitCurrency(
+  value: string | null | undefined,
+  context: string,
+): string {
+  const code = explicitCurrencyOrNull(value);
+  if (!code) {
+    throw new DomainException(
+      ErrorCode.FINANCE_CURRENCY_UNRESOLVED,
+      `The ${context} has no explicit ISO 4217 currency; no default is substituted`,
+      { source: context },
+    );
+  }
+  return code;
+}
+
+/**
+ * Two money values are comparable only when BOTH carry the same explicit code.
+ * An unresolved side is never equal to anything (including another unresolved
+ * side), so it can neither settle nor be settled.
+ */
+export function sameExplicitCurrency(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): boolean {
+  const left = explicitCurrencyOrNull(a);
+  return left !== null && left === explicitCurrencyOrNull(b);
+}
+
+/**
+ * Prisma `where` fragment matching rows in exactly `currency`. A NULL column
+ * matches no currency: the old fragment folded NULL into KES, which let a KES
+ * payment settle a row whose unit was never recorded.
+ */
+export function exactCurrencyWhere(currency: string, context = 'payment') {
+  return {
+    currency: {
+      equals: requireExplicitCurrency(currency, context),
+      mode: 'insensitive' as const,
+    },
+  };
+}
+
+/** `"<CODE> <amount>"` for documents; refuses rather than guessing a unit. */
+export function labelMoney(
+  currency: string | null | undefined,
+  amount: string,
+  context: string,
+): string {
+  return `${requireExplicitCurrency(currency, context)} ${amount}`;
+}

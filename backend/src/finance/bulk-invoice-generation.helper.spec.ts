@@ -208,6 +208,47 @@ describe('bulkGenerateInvoices R122 contract', () => {
     );
   });
 
+  it('FR-004: each issued invoice writes its opaque audit fact on the insert transaction', async () => {
+    const create = jest.fn().mockResolvedValue({ status: 'pending' });
+    await bulkGenerateInvoices({
+      prisma: prismaWith(),
+      invoices: { create } as never,
+      userId: 'user-1',
+      tenantId: 'tenant-1',
+      dto,
+      stamp: Date.parse('2026-08-21T08:00:00.000Z'),
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+      warn: jest.fn(),
+    });
+    const context = create.mock.calls[0][2] as {
+      afterInsert: (tx: unknown, row: unknown) => Promise<unknown>;
+    };
+    const auditCreate = jest.fn().mockResolvedValue({});
+    await context.afterInsert(
+      { audit_logs: { create: auditCreate } },
+      { id: 'invoice-9', organization_id: 'school-1' },
+    );
+    expect(auditCreate).toHaveBeenCalledWith({
+      data: {
+        tenant_id: 'tenant-1',
+        user_id: 'user-1',
+        action: 'finance.invoice.bulk_issued',
+        resource_type: 'Invoice',
+        resource_id: 'invoice-9',
+        school_id: 'school-1',
+        status: 'success',
+      },
+    });
+    // An audit failure propagates so the insert transaction rolls back.
+    auditCreate.mockRejectedValueOnce(new Error('audit down'));
+    await expect(
+      context.afterInsert(
+        { audit_logs: { create: auditCreate } },
+        { id: 'invoice-9', organization_id: 'school-1' },
+      ),
+    ).rejects.toThrow('audit down');
+  });
+
   it('rejects a due day before the tenant-local issue day before any invoice write', async () => {
     const create = jest.fn();
     await expect(

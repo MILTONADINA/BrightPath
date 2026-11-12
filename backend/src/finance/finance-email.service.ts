@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { requireExplicitCurrency } from './currency-default';
 import { renderSubscriptionInvoiceEmail } from './subscription-invoice-email.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
@@ -80,6 +80,8 @@ export class FinanceEmailService {
       throw new ConflictException('Payment contains malformed stored money');
     }
     const amount = fixedMoneyFromMinorUnits(amountMinor);
+    // FR-009: refuse before contacting the mail provider; never assume a unit.
+    const currency = requireExplicitCurrency(pay.currency, 'payment');
     const transporter = nodemailer.createTransport({
       host,
       port,
@@ -95,7 +97,7 @@ export class FinanceEmailService {
         'no-reply@brightpath.africa',
       to: recipientEmail,
       subject: `Payment Receipt ${pay.receipt_number}`,
-      text: `Receipt: ${pay.receipt_number}\nAmount: ${pay.currency ?? DEFAULT_CURRENCY} ${amount}\nMethod: ${pay.payment_method}\nStatus: ${pay.status}`,
+      text: `Receipt: ${pay.receipt_number}\nAmount: ${currency} ${amount}\nMethod: ${pay.payment_method}\nStatus: ${pay.status}`,
     });
     return { sent: true };
   }

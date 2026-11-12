@@ -1,4 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
+import { ErrorCode } from '../common/errors/error-codes';
+import { DomainException } from '../common/errors/domain.exception';
 
 /** Editable draft columns that decide whether a policy is unambiguous. */
 export interface FeePolicyDraftShape {
@@ -86,11 +88,63 @@ export function assertFeePolicyDraftShape(draft: FeePolicyDraftShape): void {
   }
 }
 
+/**
+ * BP-FEE-POLICY-DRAFT-AC-001: an ambiguous draft never publishes, so it can
+ * never issue obligations (invoicing reads only published versions). The error
+ * names the failing fields only, never a value.
+ */
 export function assertFeePolicyPublishable(draft: FeePolicyDraftShape): void {
   const ambiguous = feePolicyAmbiguities(draft);
   if (ambiguous.length > 0) {
-    throw new BadRequestException(
+    throw new DomainException(
+      ErrorCode.FINANCE_FEE_POLICY_AMBIGUOUS,
       `Fee policy draft is not publishable; ambiguous or missing: ${ambiguous.join(', ')}`,
+      { fields: ambiguous },
     );
   }
+}
+
+/** The ambiguity-deciding columns of a create request; omitted fields stay unset. */
+export function draftShapeFromCreate(dto: {
+  cohort_grade_level_id?: string | null;
+  cohort_all_grades?: boolean;
+  currency?: string | null;
+  due_rule?: string | null;
+  due_offset?: number | null;
+  discount_precedence?: string[];
+  fee_structure_ids?: string[];
+}): FeePolicyDraftShape {
+  return {
+    cohort_grade_level_id: dto.cohort_grade_level_id ?? null,
+    cohort_all_grades: dto.cohort_all_grades ?? false,
+    currency: dto.currency ?? null,
+    due_rule: dto.due_rule ?? null,
+    due_offset: dto.due_offset ?? null,
+    discount_precedence: dto.discount_precedence ?? [],
+    fee_structure_ids: dto.fee_structure_ids ?? [],
+  };
+}
+
+/** The stored draft shape with the caller's sent fields laid over it. */
+export function mergeDraftShape(
+  draft: FeePolicyDraftShape,
+  patch: Partial<FeePolicyDraftShape>,
+): FeePolicyDraftShape {
+  return {
+    cohort_grade_level_id: draft.cohort_grade_level_id,
+    cohort_all_grades: draft.cohort_all_grades,
+    currency: draft.currency,
+    due_rule: draft.due_rule,
+    due_offset: draft.due_offset,
+    discount_precedence: draft.discount_precedence,
+    fee_structure_ids: draft.fee_structure_ids,
+    ...patch,
+  };
+}
+
+/** Keeps only fields the caller actually sent, so omitted fields stay unchanged. */
+export function definedFields<T extends object>(dto: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(dto).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
 }

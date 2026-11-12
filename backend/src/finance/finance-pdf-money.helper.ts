@@ -1,9 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import {
-  DEFAULT_CURRENCY,
-  PLATFORM_DEFAULT_CURRENCY,
-} from './currency-default';
+import { labelMoney } from './currency-default';
 
 export interface PdfLineItem {
   description?: unknown;
@@ -27,11 +24,16 @@ const sumItems = (items: readonly PdfLineItem[]) =>
     new Prisma.Decimal(0),
   );
 
+/**
+ * FR-009: a document line carries the record's own unit or the render is
+ * refused (FINANCE.CURRENCY.UNRESOLVED). renderFinancePdf rejects with that
+ * error, so no partial document with a guessed unit is ever produced.
+ */
 export const displayMoney = (
   currency: string | null | undefined,
   value: Prisma.Decimal,
-  fallback = DEFAULT_CURRENCY,
-) => `${currency ?? fallback} ${value.toFixed(2)}`;
+  context = 'school document',
+) => labelMoney(currency, value.toFixed(2), context);
 
 /** INV-MONEY-010: a document is rendered only when its components reconcile. */
 export function schoolInvoicePdfAmounts(invoice: {
@@ -92,4 +94,4 @@ export function subscriptionInvoicePdfAmounts(invoice: {
 export const displayPlatformMoney = (
   currency: string | null | undefined,
   value: Prisma.Decimal,
-) => displayMoney(currency, value, PLATFORM_DEFAULT_CURRENCY);
+) => displayMoney(currency, value, 'platform document');

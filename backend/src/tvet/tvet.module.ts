@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
 import { TvetController } from './tvet.controller';
 import { TvetAssessmentsController } from './tvet-assessments.controller';
 import { TvetAttachmentsController } from './tvet-attachments.controller';
@@ -72,9 +74,7 @@ import { TvetCompetencyAccommodationsService } from './competency/tvet-competenc
 import { TvetCompetencyProgrammeReferencesService } from './competency/tvet-competency-programme-references.service';
 import { TvetCompetencyProgrammesController } from './tvet-competency-programmes.controller';
 
-@Module({
-  imports: [PrismaModule],
-  controllers: [
+const TVET_CONTROLLERS = [
     TvetController,
     TvetAssessmentsController,
     TvetStatsController,
@@ -103,7 +103,10 @@ import { TvetCompetencyProgrammesController } from './tvet-competency-programmes
     TvetCompetencyAttemptsController,
     TvetCompetencyAwardsController,
     TvetCompetencyProgrammesController,
-  ],
+];
+
+@Module({
+  imports: [PrismaModule],
   providers: [
     TvetService,
     TvetLogbookService,
@@ -145,7 +148,14 @@ import { TvetCompetencyProgrammesController } from './tvet-competency-programmes
     TvetCompetencyOutcomesService,
     TvetCompetencyAccommodationsService,
     TvetCompetencyProgrammeReferencesService,
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
+    FamilyRouteAdmissionMiddleware,
   ],
   exports: [TvetService],
 })
-export class TvetModule {}
+export class TvetModule implements NestModule {
+  /** Feature 61 FR-003 / US-61.1: BP-TERTIARY family admission, every route and method, fail-closed. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(FamilyRouteAdmissionMiddleware).forRoutes(...TVET_CONTROLLERS);
+  }
+}

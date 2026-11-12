@@ -1,6 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
+import {
+  ACTIVE_RELEASE_PROFILE,
+  ActiveReleaseProfile,
+  UNSIGNED_EMPTY_RELEASE_PROFILE,
+  admittedLevelsOf,
+} from '../../common/active-release-profile';
+import type { InstitutionSchoolLevel } from '../../common/full-platform-coverage-census.catalogue';
+import { assertInstitutionLevelAdmitted } from '../institution-level-admission.helper';
 
 /** University-application statuses that count as "awaiting a decision". */
 const PENDING_APPLICATION_STATUSES = [
@@ -43,7 +51,17 @@ export interface SecondaryStats {
  */
 @Injectable()
 export class InstitutionStatsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(ACTIVE_RELEASE_PROFILE)
+    private readonly profile: ActiveReleaseProfile = UNSIGNED_EMPTY_RELEASE_PROFILE,
+  ) {}
+
+  /** Feature 61 FR-003: refuse a non-admitted level before any domain read. */
+  private admit(level: InstitutionSchoolLevel): void {
+    assertInstitutionLevelAdmitted(level, admittedLevelsOf(this.profile ?? UNSIGNED_EMPTY_RELEASE_PROFILE));
+  }
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -54,6 +72,7 @@ export class InstitutionStatsService {
   }
 
   async juniorSecondaryStats(userId: string): Promise<JuniorSecondaryStats> {
+    this.admit('JUNIOR_SECONDARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { activePathways: 0, clubCount: 0 };
     const [activePathways, clubCount] = await Promise.all([
@@ -68,6 +87,7 @@ export class InstitutionStatsService {
   }
 
   async prePrimaryStats(userId: string): Promise<PrePrimaryStats> {
+    this.admit('PRE_PRIMARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { totalMilestoneRecords: 0, todayReports: 0 };
     // report_date is @db.Date; "today" must be the TENANT-LOCAL calendar day.
@@ -89,6 +109,7 @@ export class InstitutionStatsService {
   }
 
   async primaryStats(userId: string): Promise<PrimaryStats> {
+    this.admit('PRIMARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { activeHomework: 0, activePrefects: 0 };
     const [activeHomework, activePrefects] = await Promise.all([
@@ -106,6 +127,7 @@ export class InstitutionStatsService {
   }
 
   async secondaryStats(userId: string): Promise<SecondaryStats> {
+    this.admit('SECONDARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { pendingApplications: 0, activeCombinations: 0 };
     const [pendingApplications, activeCombinations] = await Promise.all([

@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
 import { UniversityExamsController } from './university-exams.controller';
 import { UniversityExamVenuesController } from './university-exam-venues.controller';
 import { UniversityExamPeriodLifecycleController } from './university-exam-period-lifecycle.controller';
@@ -64,14 +66,7 @@ import {
   ExamCapabilityGrants,
 } from './university-exam-capability.guard';
 
-/**
- * UniversityExamsModule — tertiary exam periods, registrations, timetable,
- * venues and invigilators (routes under /university/exams/*). Kept separate
- * from the dashboard-heavy UniversityModule to stay within file-size limits.
- */
-@Module({
-  imports: [PrismaModule],
-  controllers: [
+const UNIVERSITY_EXAM_CONTROLLERS = [
     UniversityExamsController,
     UniversityExamVenuesController,
     UniversityExamPeriodLifecycleController,
@@ -96,7 +91,16 @@ import {
     UniversityExamResultsPublicationController,
     UniversityExamConflictsController,
     UniversityExamSittingAttendanceController,
-  ],
+];
+
+/**
+ * UniversityExamsModule — tertiary exam periods, registrations, timetable,
+ * venues and invigilators (routes under /university/exams/*). Kept separate
+ * from the dashboard-heavy UniversityModule to stay within file-size limits.
+ */
+@Module({
+  imports: [PrismaModule],
+  controllers: UNIVERSITY_EXAM_CONTROLLERS,
   providers: [
     { provide: ExamCapabilityGrants, useClass: DenyAllExamCapabilityGrants },
     UniversityExamSlipsService,
@@ -134,6 +138,13 @@ import {
     UniversityExamConflictsService,
     UniversityExamSittingAttendanceService,
     UniversityExamReportsSittingsService,
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
+    FamilyRouteAdmissionMiddleware,
   ],
 })
-export class UniversityExamsModule {}
+export class UniversityExamsModule implements NestModule {
+  /** Feature 61 FR-003 / US-61.1: BP-TERTIARY family admission, every route and method, fail-closed. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(FamilyRouteAdmissionMiddleware).forRoutes(...UNIVERSITY_EXAM_CONTROLLERS);
+  }
+}

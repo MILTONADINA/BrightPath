@@ -66,6 +66,7 @@ const NetworkDetail = lazyWithRetry(() => import("@/pages/platform/NetworkDetail
 const ProfileClaimsPanel = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/ProfileClaimsPanel"), "ProfileClaimsPanel");
 const SignalDashboard = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/SignalDashboard"), "SignalDashboard");
 const ReleaseControlPage = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/ReleaseControlPage"), "ReleaseControlPage");
+const CoverageCensusPage = lazyWithRetry(() => import("@/pages/platform/coverage-census/CoverageCensusPage"), "CoverageCensusPage");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -138,4 +139,5 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/networks", NetworkManagement),
   rbacRoute("/platform/networks/create", NetworkWizard),
   rbacRoute("/platform/networks/:id", NetworkDetail),
+  rbacRoute("/platform/coverage", CoverageCensusPage), // Feature 61 FR-007 operator census (read-only)
 ];

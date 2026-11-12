@@ -772,6 +772,7 @@ export enum ErrorCode {
   POLICY_MISSING = 'POLICY.MISSING',
   STATE_CONFLICT = 'STATE.CONFLICT',
   SUBSTITUTION_DENIED = 'SUBSTITUTION.DENIED',
+  // Release admission (decision O-53-4 / DC-5; feature 61 FR-003)
 }
 
 /**

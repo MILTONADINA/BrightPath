@@ -19,6 +19,8 @@ import { TimetableVersionDraftController } from './timetable-version-draft.contr
 import { TimetableVersionDraftService } from './timetable-version-draft.service';
 import { TimetableVersionExceptionController } from './timetable-version-exception.controller';
 import { TimetableVersionExceptionService } from './timetable-version-exception.service';
+import { TimetableVersionListController } from './timetable-version-list.controller';
+import { TimetableVersionListService } from './timetable-version-list.service';
 import { TimetableVersionPolicyController } from './timetable-version-policy.controller';
 import { TimetableVersionPolicyService } from './timetable-version-policy.service';
 import { TimetableVersionProjectionService } from './timetable-version-projection.service';
@@ -50,6 +52,7 @@ import { TimetableEntryReplacementService } from './timetable-entry-replacement.
     TimetableVersionPublishController,
     TimetableVersionWithdrawController,
     TimetableVersionExceptionController,
+    TimetableVersionListController,
     TimetableVersionPolicyController,
     TimetableOptionsController,
     TimetableEntryReplacementController,
@@ -69,6 +72,7 @@ import { TimetableEntryReplacementService } from './timetable-entry-replacement.
     TimetableCapabilityGuard,
     TimetableVersionDraftService,
     TimetableVersionExceptionService,
+    TimetableVersionListService,
     TimetableVersionPolicyService,
     TimetableVersionProjectionService,
     TimetableVersionPublishService,

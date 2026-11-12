@@ -1,8 +1,6 @@
 /** Predictive Analytics Dashboard — risk scoring, alerts, trend analysis */
 import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
-import WarningIcon from "@mui/icons-material/Warning";
-import PersonIcon from "@mui/icons-material/Person";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
@@ -11,16 +9,9 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SupportCuesTab } from "./SupportCuesTab";
+import { AlertCuesBanner, RiskAlertCuesList } from "./RiskAlertCuesList";
 import { Progress } from "@/components/ui/progress";
 import {
   useStudentRiskScores,
@@ -28,7 +19,6 @@ import {
   useBulkCalculateRiskScores,
   useAcknowledgeAlert,
 } from "@/hooks/usePredictiveAnalytics";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 const riskColors: Record<string, string> = {
@@ -38,24 +28,20 @@ const riskColors: Record<string, string> = {
   low: "success.main",
 };
 
-const severityVariant: Record<string, "destructive" | "warning" | "secondary"> = {
-  critical: "destructive",
-  high: "warning",
-  medium: "warning",
-  low: "secondary",
-};
-
 // Build-decision: the risk-analytics backend (GET /analytics/risk/scores,
 // GET /analytics/risk/alerts, POST /analytics/risk/calculate-bulk) is not yet
 // built — every read/write here 404s. Gate the page behind this flag so the
 // dead reads never fire and Recalculate All is disabled (Coming-soon).
 const RISK_ANALYTICS_AVAILABLE = false;
+// FR-007: GET /analytics/risk/alerts exists and returns review-required cues
+// (no severity, score or level), so the alert cue list is read online-only.
+const ALERT_CUES_AVAILABLE = true;
 
 export default function PredictiveAnalytics() {
   const [activeTab, setActiveTab] = useState("overview");
 
   const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores(undefined, RISK_ANALYTICS_AVAILABLE);
-  const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts({ status: ["new", "acknowledged"] }, RISK_ANALYTICS_AVAILABLE);
+  const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts({ state: ["SUGGESTED", "UNDER_REVIEW"] }, ALERT_CUES_AVAILABLE);
   const bulkCalculateMutation = useBulkCalculateRiskScores();
   const acknowledgeMutation = useAcknowledgeAlert();
   const isLoading = scoresLoading || alertsLoading;
@@ -66,7 +52,7 @@ export default function PredictiveAnalytics() {
     high: riskScores?.filter((s) => s.risk_level === "high").length || 0,
     moderate: riskScores?.filter((s) => s.risk_level === "medium").length || 0,
     low: riskScores?.filter((s) => s.risk_level === "low").length || 0,
-    activeAlerts: alerts?.filter((a) => a.status === "new").length || 0,
+    activeAlerts: alerts?.filter((a) => a.state === "SUGGESTED").length || 0,
   };
 
   const handleRecalculate = () => bulkCalculateMutation.mutate();
@@ -183,107 +169,33 @@ export default function PredictiveAnalytics() {
               </CardContent>
             </Card>
 
-            {/* Recent Alerts */}
+            {/* Recent alert cues (FR-007: review-required, never a risk finding) */}
             <Card>
               <CardHeader>
-                <CardTitle>Recent Alerts</CardTitle>
-                <CardDescription>Latest risk alerts requiring attention</CardDescription>
+                <CardTitle>Recent alert cues</CardTitle>
+                <CardDescription>Suggestions that need a person to review them</CardDescription>
               </CardHeader>
               <CardContent>
-                {alerts && alerts.length > 0 ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    {alerts.slice(0, 5).map((alert) => (
-                      <Box key={alert.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                        <WarningIcon sx={{ height: 20, width: 20, color:
-                          alert.severity === "critical" ? 'error.main' :
-                          alert.severity === "high" ? 'warning.main' : 'warning.main'
-                        }} />
-                        <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{alert.title}</Box>
-                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            {alert.students?.first_name} {alert.students?.last_name}
-                          </Box>
-                        </Box>
-                        <Badge variant={severityVariant[alert.severity] || "secondary"}>
-                          {alert.severity}
-                        </Badge>
-                      </Box>
-                    ))}
-                  </Box>
-                ) : (
-                  <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 2 }}>No active alerts</Box>
-                )}
+                <RiskAlertCuesList alerts={(alerts ?? []).slice(0, 5)} compact />
               </CardContent>
             </Card>
           </Box>
         </TabsContent>
 
-        {/* Alerts Tab */}
+        {/* Alerts Tab: legacy alerts as review-required cues (FR-007) */}
         <TabsContent value="alerts">
           <Card>
             <CardHeader>
-              <CardTitle>Risk Alerts</CardTitle>
-              <CardDescription>All active and acknowledged alerts</CardDescription>
+              <CardTitle>Alert cues - need your review</CardTitle>
+              <CardDescription>Suggested and under-review cues from the older alert rule</CardDescription>
             </CardHeader>
-            <CardContent>
-              {alerts && alerts.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Student</TableHead>
-                      <TableHead>Alert</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Severity</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {alerts.map((alert) => (
-                      <TableRow key={alert.id}>
-                        <TableCell>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                            <span>{alert.students?.first_name} {alert.students?.last_name}</span>
-                          </Box>
-                        </TableCell>
-                        <TableCell sx={{ fontWeight: 500 }}>{alert.title}</TableCell>
-                        <TableCell sx={{ textTransform: 'capitalize' }}>{alert.alert_type?.replace("_", " ")}</TableCell>
-                        <TableCell>
-                          <Badge variant={severityVariant[alert.severity] || "secondary"}>
-                            {alert.severity}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={alert.status === "new" ? "destructive" : "secondary"}>
-                            {alert.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {alert.created_at ? format(new Date(alert.created_at), "MMM d, yyyy") : "-"}
-                        </TableCell>
-                        <TableCell>
-                          {alert.status === "new" && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleAcknowledge(alert.id)}
-                            >
-                              Acknowledge
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-                  <WarningIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
-                  <p>No alerts to display</p>
-                </Box>
-              )}
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <AlertCuesBanner />
+              <RiskAlertCuesList
+                alerts={alerts ?? []}
+                onStartReview={handleAcknowledge}
+                reviewPending={acknowledgeMutation.isPending}
+              />
             </CardContent>
           </Card>
         </TabsContent>

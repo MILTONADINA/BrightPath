@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { prodConsole } from "@/lib/production-logger";
 import { toast } from "sonner";
+import { openSafeUrl } from '@/lib/safe-url';
 
 
 
@@ -125,12 +126,12 @@ const StudentMaterials = () => {
   const handleDownload = async (material: CourseMaterial) => {
     try {
       if (material.file_url) {
-        window.open(material.file_url, "_blank");
+        openSafeUrl(material.file_url);
       } else if (material.storage_path) {
         // Get signed URL from Supabase storage
         const signedUrl = await studentPortalService.getSignedUrl(material.storage_path);
         if (signedUrl) {
-          window.open(signedUrl, "_blank");
+          openSafeUrl(signedUrl);
         }
       }
     } catch (error: unknown) {

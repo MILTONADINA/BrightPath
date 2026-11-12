@@ -12,6 +12,7 @@ import { useState, useEffect } from 'react';
 import { validateEnv } from '@/lib/env';
 import { checkBackendHealth } from '@/lib/api/backend-api-client';
 import { Box } from "@mui/material";
+import { openSafeUrl } from '@/lib/safe-url';
 
 const DISMISS_STORAGE_KEY = 'envBannerDismissed';
 
@@ -85,7 +86,7 @@ export function EnvironmentSetupBanner() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => window.open('https://supabase.com/dashboard', '_blank')}
+            onClick={() => openSafeUrl('https://supabase.com/dashboard')}
           >
             <OpenInNewIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
             Get Supabase Credentials
@@ -93,7 +94,7 @@ export function EnvironmentSetupBanner() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => window.open('/env.example.txt', '_blank')}
+            onClick={() => openSafeUrl('/env.example.txt')}
           >
             View Setup Guide
           </Button>

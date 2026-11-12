@@ -1,5 +1,6 @@
 /**
- * Input sanitization for forms
+ * Input sanitization for forms. `sanitizeHtml` is the plain-text normaliser
+ * (Feature 79 FR-006): control characters removed and trimmed, no lossy strip.
  */
 
 import { sanitizeHtml } from './input-validation';

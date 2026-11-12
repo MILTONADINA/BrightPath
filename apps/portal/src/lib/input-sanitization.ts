@@ -5,6 +5,7 @@
 
 import { z } from 'zod';
 import { sanitizeString, isValidEmail, sanitizeUrl, escapeSQLWildcards } from './security';
+import { normalizePlainText } from './plain-text';
 
 /**
  * Sanitize user input by removing potentially harmful content
@@ -14,12 +15,12 @@ export function sanitizeInput(input: string): string {
 }
 
 /**
- * Sanitize HTML content - removes all HTML tags and scripts
+ * Plain text that may look like markup (Feature 79 FR-006): returned as text
+ * (control characters removed, trimmed) for React to encode on render. Never
+ * assign the result to innerHTML; rich text uses the backend sanitizer.
  */
 export function sanitizeHtml(html: string): string {
-  const temp = document.createElement('div');
-  temp.textContent = html; // This converts HTML to safe text
-  return temp.textContent || ''; // Return the sanitized text, not innerHTML
+  return normalizePlainText(html);
 }
 
 /**

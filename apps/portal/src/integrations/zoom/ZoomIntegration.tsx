@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 
 import { backendApi } from '@/lib/api/backendApi';
 import { useToast } from '@/hooks/useToast';
+import { safeUrl } from '@/lib/safe-url';
 
 interface ZoomMeeting {
     id: string;
@@ -178,7 +179,7 @@ export function ZoomIntegration() {
                                         </Box>
                                     </Box>
                                     <Button variant="outline" size="sm" asChild>
-                                        <a href={meeting.join_url} target="_blank" rel="noopener noreferrer">
+                                        <a href={safeUrl(meeting.join_url) ?? undefined} target="_blank" rel="noopener noreferrer">
                                             Join
                                         </a>
                                     </Button>

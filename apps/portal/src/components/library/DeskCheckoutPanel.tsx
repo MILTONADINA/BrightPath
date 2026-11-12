@@ -2,8 +2,8 @@
  * FR-006 desk checkout (POST /library/loans). The copy is chosen from the copy
  * list the desk loaded, so the custody version sent is the one the librarian
  * saw; a copy taken meanwhile answers 409 and the desk says so plainly.
- * OPEN QUESTION (FR-006): no copy-identifier lookup route exists, so only
- * loaded copies can be chosen.
+ * A copy not among the loaded ones can be found by its identifier
+ * (DeskCopyLookup); the looked-up copy joins the choices with its own version.
  */
 import { useState, type FormEvent } from 'react';
 import Box from '@mui/material/Box';
@@ -19,18 +19,22 @@ import type { LibraryCopy } from '@/lib/api/library/copies-licences';
 import type { LibraryBorrowerInput } from '@/lib/api/library/circulation-desk';
 import { classifyLibraryError, formatLibraryDate } from '@/lib/api/library/library-request';
 import { DeskBorrowerFields, EMPTY_BORROWER, isReference } from './DeskBorrowerFields';
+import { DeskCopyLookup } from './DeskCopyLookup';
 import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX, LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
 
 export const DESK_CONFLICT_TEXT =
   'This copy was just taken by someone else. We kept your request so a librarian can help.';
 
-export function DeskCheckoutPanel({ copies }: { copies: LibraryCopy[] }) {
+export function DeskCheckoutPanel(props: { copies: LibraryCopy[] }) {
   const online = useOnlineStatus();
   const intent = useLibraryIntent();
   const mutation = useCommitLibraryLoan();
   const [copyId, setCopyId] = useState('');
   const [borrower, setBorrower] = useState<LibraryBorrowerInput>(EMPTY_BORROWER);
   const [due, setDue] = useState('');
+  const [found, setFound] = useState<LibraryCopy | null>(null);
+  const [unlendable, setUnlendable] = useState<string | null>(null);
+  const copies = found && !props.copies.some((c) => c.id === found.id) ? [found, ...props.copies] : props.copies;
   const copy = copies.find((c) => c.id === copyId) ?? null;
   const failure = mutation.error ? classifyLibraryError(mutation.error, online) : null;
   const ready = copy !== null && isReference(borrower.borrower_id) && /^\d{4}-\d{2}-\d{2}$/.test(due);
@@ -56,6 +60,20 @@ export function DeskCheckoutPanel({ copies }: { copies: LibraryCopy[] }) {
       <Typography id="desk-checkout-heading" component="h2" variant="h6">
         Check out
       </Typography>
+      <DeskCopyLookup
+        onFound={({ copy: hit }) => {
+          setUnlendable(hit && hit.status !== 'available' ? hit.copy_identifier : null);
+          if (!hit || hit.status !== 'available') return;
+          changed();
+          setFound(hit);
+          setCopyId(hit.id);
+        }}
+      />
+      {unlendable && (
+        <LibraryOutcome tone="replay" title="Not available to lend">
+          {`Copy ${unlendable} is not in circulation, so it cannot be checked out.`}
+        </LibraryOutcome>
+      )}
       <Stack component="form" spacing={2} onSubmit={submit} noValidate>
         <TextField
           select

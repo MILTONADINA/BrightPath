@@ -9,7 +9,13 @@ expect.extend(toHaveNoViolations);
 
 const lists = vi.hoisted(() => ({ fetchLibraryCopiesPage: vi.fn(), fetchLibraryLicencesPage: vi.fn() }));
 const loss = vi.hoisted(() => ({ recordLibraryLoss: vi.fn(), reviewLibraryLoss: vi.fn(), correctLibraryLoss: vi.fn() }));
+const reads = vi.hoisted(() => ({ fetchLossRecordsPage: vi.fn() }));
 let online = true;
+
+vi.mock('@/lib/api/library/reads', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/library/reads')>()),
+  ...reads,
+}));
 
 vi.mock('@/lib/api/library/copies-licences', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/library/copies-licences')>()),
@@ -53,8 +59,9 @@ async function recordDamage() {
 
 beforeEach(() => {
   online = true;
-  [...Object.values(lists), ...Object.values(loss)].forEach((fn) => fn.mockReset());
+  [...Object.values(lists), ...Object.values(loss), ...Object.values(reads)].forEach((fn) => fn.mockReset());
   lists.fetchLibraryCopiesPage.mockResolvedValue(page([copyRow]));
+  reads.fetchLossRecordsPage.mockResolvedValue(page([]));
 });
 
 describe('FR-006 loss and damage states', () => {
@@ -64,10 +71,39 @@ describe('FR-006 loss and damage states', () => {
     expect(screen.getAllByRole('status').some((s) => s.textContent?.includes('Loading copies'))).toBe(true);
   });
 
-  it('FR-006 empty history says so and that earlier records are not available yet', async () => {
+  it('FR-006 empty session history and an empty server list each say so', async () => {
     renderView();
     expect(await screen.findByText('No loss or damage records on this screen yet')).toBeTruthy();
-    expect(screen.getByText('Earlier records are not available yet')).toBeTruthy();
+    expect(await screen.findByText('No loss or damage has been recorded')).toBeTruthy();
+  });
+
+  it('FR-006 earlier records show every appended version, newest first, and open review', async () => {
+    reads.fetchLossRecordsPage.mockResolvedValue(
+      page([
+        {
+          loss_id: LOSS, copy_id: 'c1', current_version: 2, current_kind: 'lost', review_state: 'pending_review',
+          versions: [
+            { id: 'v1', version: 1, event: 'recorded', kind: 'damaged', decision: null, note: null, reason: null, supersedes_version: null, created_at: '2026-11-09T09:00:00Z' },
+            { id: 'v2', version: 2, event: 'corrected', kind: 'lost', decision: null, note: null, reason: 'Wrong kind', supersedes_version: 1, created_at: '2026-11-10T09:00:00Z' },
+          ],
+        },
+      ]),
+    );
+    renderView();
+    const list = await screen.findByRole('list', { name: 'Earlier loss and damage records' });
+    const versions = within(list).getAllByRole('listitem').filter((li) => /^Version/.test(li.textContent ?? ''));
+    expect(versions[0]).toHaveTextContent('Version 2: corrected to lost, replacing version 1');
+    expect(versions[1]).toHaveTextContent('Version 1: recorded as damaged');
+    expect(within(list).getByText('Reason: Wrong kind')).toBeTruthy();
+    expect(within(list).getByRole('button', { name: `Review or correct record ${LOSS}` })).toBeTruthy();
+  });
+
+  it('FR-006 an earlier-records load error shows the request id', async () => {
+    reads.fetchLossRecordsPage.mockRejectedValue(httpError(500, 'INTERNAL_SERVER_ERROR', 'req-5'));
+    renderView();
+    await waitFor(() =>
+      expect(screen.getAllByRole('alert').some((a) => a.textContent?.includes('Request ID: req-5'))).toBe(true),
+    );
   });
 
   it('FR-006 a 403 renders the denied state and hides the forms', async () => {

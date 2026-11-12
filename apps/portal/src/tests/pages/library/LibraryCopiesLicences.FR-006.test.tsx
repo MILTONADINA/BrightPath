@@ -14,7 +14,13 @@ const api = vi.hoisted(() => ({
   retireLibraryCopy: vi.fn(),
   registerLibraryLicence: vi.fn(),
 }));
+const reads = vi.hoisted(() => ({ fetchCopyCustodyPage: vi.fn() }));
 let online = true;
+
+vi.mock('@/lib/api/library/reads', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/library/reads')>()),
+  ...reads,
+}));
 
 vi.mock('@/lib/api/library/copies-licences', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/library/copies-licences')>()),
@@ -45,6 +51,7 @@ const licence = (over: Partial<LibraryLicence> = {}): LibraryLicence => ({
   concurrency_limit: 5,
   expires_at: '2099-01-31T23:59:59Z',
   version: 1,
+  active_seats: 2,
   ...over,
 });
 const page = <T,>(rows: T[], over: object = {}) => ({ rows, nextCursor: null, total: rows.length, ...over });
@@ -64,6 +71,7 @@ function renderView() {
 beforeEach(() => {
   online = true;
   Object.values(api).forEach((fn) => fn.mockReset());
+  reads.fetchCopyCustodyPage.mockReset();
   api.fetchLibraryCopiesPage.mockResolvedValue(page([copy()]));
   api.fetchLibraryLicencesPage.mockResolvedValue(page([licence()]));
 });
@@ -87,8 +95,26 @@ describe('FR-006 copies and licences states', () => {
     expect(within(copies).getByText('Custody version 3')).toBeTruthy();
     const licences = await screen.findByRole('table', { name: 'Digital licences' });
     expect(within(licences).getByText('Seat limit: 5')).toBeTruthy();
-    expect(within(licences).getByText('Seats in use: not available yet')).toBeTruthy();
+    expect(within(licences).getByText('Seats in use: 2 of 5')).toBeTruthy();
     expect(within(licences).getByText(/^Expires /)).toBeTruthy();
+  });
+
+  it('FR-006 custody history of a chosen copy lists every transition with its version', async () => {
+    reads.fetchCopyCustodyPage.mockResolvedValue(
+      page([
+        { id: 't2', copy_id: 'c1', version: 2, event: 'on_loan', condition: 'good', created_at: '2026-11-10T09:00:00Z' },
+        { id: 't1', copy_id: 'c1', version: 1, event: 'registered', condition: 'good', created_at: '2026-11-01T09:00:00Z' },
+      ]),
+    );
+    renderView();
+    const section = (await screen.findByRole('heading', { name: 'Custody history' })).parentElement as HTMLElement;
+    expect(reads.fetchCopyCustodyPage).not.toHaveBeenCalled();
+    fireEvent.mouseDown(within(section).getByRole('combobox', { name: 'Copy' }));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'C-001' }));
+    const list = await within(section).findByRole('list', { name: 'Custody changes' });
+    expect(within(list).getByText('Version 2: Lent out, condition good')).toBeTruthy();
+    expect(within(list).getByText('Version 1: Registered, condition good')).toBeTruthy();
+    expect(reads.fetchCopyCustodyPage).toHaveBeenCalledWith('c1', null);
   });
 
   it('FR-006 empty lists say so and show no table', async () => {

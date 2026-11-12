@@ -9,9 +9,9 @@
  * record (BLUEPRINT 5.2). Amounts are shown per fine in their own currency and
  * are never added together.
  *
- * OPEN QUESTION (FR-006): no GET route lists obligations or appeals, so the view
- * shows only what was returned to this screen in this session, and the
- * remaining headroom is not part of any response.
+ * Earlier fines and appeals come from the read routes (FineReadLists), with
+ * the remaining headroom per source and each appeal's window end date; the
+ * History section confirms what was done on this screen in this session.
  */
 import { useState } from 'react';
 import Box from '@mui/material/Box';
@@ -21,9 +21,9 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { FineAssessPanel } from '@/components/library/FineAssessPanel';
 import { DecideAppealPanel, FileAppealPanel } from '@/components/library/FineAppealPanels';
 import { FineHistoryList, type FineHistoryEntry } from '@/components/library/FineHistoryList';
+import { FineReadLists } from '@/components/library/FineReadLists';
 import {
   LibraryNote,
-  LibraryNotAvailable,
   LibraryOfflineBanner,
   LibraryOutcome,
 } from '@/components/library/LibraryViewStates';
@@ -71,10 +71,9 @@ export default function LibraryFinesAppeals() {
         </Typography>
         <FineHistoryList entries={entries} onAppeal={setFineId} onDecide={setAppealId} />
         {entries.length > 0 && <LibraryNote>This list shows only the fines and appeals handled on this screen.</LibraryNote>}
-        <LibraryNotAvailable title="The list of fines is not available yet">
-          Earlier fines, appeals and reversals cannot be listed on this screen yet.
-        </LibraryNotAvailable>
       </Box>
+      <Divider />
+      <FineReadLists onAppeal={setFineId} onDecide={setAppealId} />
     </Box>
   );
 }

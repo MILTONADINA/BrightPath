@@ -7,8 +7,8 @@
  * No automatic "lost" label: a copy is lost or damaged only when someone records
  * it here (BP-LIBRARY-LOSS-001). Being past due never marks a copy as lost.
  *
- * OPEN QUESTION (FR-006): there is no GET route for loss records, so history
- * holds only the records returned to this screen in this session.
+ * Earlier records come from GET /library/losses with every appended version;
+ * the session history confirms what was done on this screen.
  */
 import { useState } from 'react';
 import Box from '@mui/material/Box';
@@ -21,12 +21,14 @@ import { classifyLibraryError } from '@/lib/api/library/library-request';
 import { LossRecordPanel } from '@/components/library/LossRecordPanel';
 import { LossReviewPanel, type LossSelection } from '@/components/library/LossReviewPanel';
 import { LossHistoryList } from '@/components/library/LossHistoryList';
+import { LibraryListSection } from '@/components/library/LibraryListSection';
+import { useLibraryLossRecords } from '@/hooks/useLibraryReads';
+import { lossRecordFacts } from '@/lib/api/library/reads';
 import {
   LibraryDeniedAlert,
   LibraryLoadError,
   LibraryLoadingRows,
   LibraryNote,
-  LibraryNotAvailable,
   LibraryOfflineBanner,
   LibraryOutcome,
   LibraryStaleNotice,
@@ -41,6 +43,7 @@ function successTitle(fact: LibraryLossFact): string {
 export default function LibraryLossDamage() {
   const online = useOnlineStatus();
   const copies = useLibraryCopies();
+  const records = useLibraryLossRecords();
   const [facts, setFacts] = useState<LibraryLossFact[]>([]);
   const [selection, setSelection] = useState<LossSelection | null>(null);
   const [last, setLast] = useState<LibraryLossFact | null>(null);
@@ -95,10 +98,26 @@ export default function LibraryLossDamage() {
               History
             </Typography>
             <LossHistoryList facts={facts} onSelect={setSelection} />
-            <LibraryNotAvailable title="Earlier records are not available yet">
-              This screen shows the records you made or changed here. A list of earlier loss and
-              damage records cannot be shown yet.
-            </LibraryNotAvailable>
+          </Box>
+          <Box component="section" aria-labelledby="loss-records-heading" sx={{ display: 'grid', gap: 1.5 }}>
+            <Typography id="loss-records-heading" component="h2" variant="h6">
+              Earlier records
+            </Typography>
+            <LibraryListSection
+              query={records}
+              copy={{
+                loading: 'Loading loss and damage records',
+                errorTitle: 'The loss and damage records could not be loaded',
+                empty: 'No loss or damage has been recorded',
+                loadMore: 'Load more records',
+                loadingMore: 'Loading more records',
+                partial: (shown, total) => `Showing ${shown} of ${total} records.`,
+              }}
+            >
+              {(rows) => (
+                <LossHistoryList facts={rows.flatMap(lossRecordFacts)} onSelect={setSelection} label="Earlier loss and damage records" />
+              )}
+            </LibraryListSection>
           </Box>
         </>
       )}

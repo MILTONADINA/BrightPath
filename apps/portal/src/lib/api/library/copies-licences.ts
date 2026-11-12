@@ -11,8 +11,10 @@ import {
  * FR-006 Copies and licences view (US-23.2 / US-23.3). Fields are exactly what
  * the backend list and mutation routes return (library-copies.controller.ts,
  * library-licences.controller.ts; Prisma models library_copies and
- * library_licences). The copy list carries status and custody version, not a
- * custody history; the licence list carries the seat limit, not seats in use.
+ * library_licences). The copy list carries status and custody version; the
+ * custody history is a separate read (GET /library/copies/:id/custody). The
+ * licence list carries the seat limit and `active_seats`, the count of seats
+ * not yet released.
  */
 export const LIBRARY_COPY_CONDITIONS = ['good', 'fair', 'poor', 'damaged'] as const;
 export type LibraryCopyCondition = (typeof LIBRARY_COPY_CONDITIONS)[number];
@@ -33,6 +35,8 @@ export interface LibraryLicence {
   concurrency_limit: number;
   expires_at: string;
   version: number;
+  /** Seats currently held (released_at is null); null when not returned. */
+  active_seats: number | null;
 }
 
 export const LIBRARY_LIST_PAGE_SIZE = 25;
@@ -56,6 +60,7 @@ export function toLibraryLicence(r: Record<string, unknown>): LibraryLicence {
     concurrency_limit: Number(r.concurrency_limit ?? 0),
     expires_at: String(r.expires_at ?? ''),
     version: Number(r.version ?? 0),
+    active_seats: typeof r.active_seats === 'number' ? r.active_seats : null,
   };
 }
 
@@ -70,6 +75,16 @@ export async function fetchLibraryCopiesPage(
 ): Promise<LibraryPage<LibraryCopy>> {
   const { data } = await backendApi.get(`/library/copies?${pageParams(cursor)}`);
   return decodeLibraryPage(data, toLibraryCopy);
+}
+
+/**
+ * FR-006 desk lookup: the copy carrying this exact identifier in the caller's
+ * school, or null when none does. The server filters; nothing is matched here.
+ */
+export async function findLibraryCopyByIdentifier(identifier: string): Promise<LibraryCopy | null> {
+  const params = new URLSearchParams({ limit: '1', copy_identifier: identifier });
+  const { data } = await backendApi.get(`/library/copies?${params}`);
+  return decodeLibraryPage(data, toLibraryCopy).rows[0] ?? null;
 }
 
 export async function fetchLibraryLicencesPage(

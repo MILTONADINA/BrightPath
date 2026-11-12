@@ -53,7 +53,7 @@ function Assessed({ fine, onAppeal }: { fine: LibraryAssessedFine; onAppeal: (fi
       ) : (
         <Line>No exact-money obligation was returned for this fine.</Line>
       )}
-      <Line>Remaining headroom: not returned yet</Line>
+      <Line>Remaining headroom is shown in the list of fine obligations below.</Line>
       <Line>{`Fine reference: ${fine.id}`}</Line>
       <Button variant="outlined" sx={{ ...LIBRARY_TARGET_SX, justifySelf: 'start' }} aria-label={`Appeal fine ${fine.id}`} onClick={() => onAppeal(fine.id)}>
         Appeal this fine

@@ -9,7 +9,9 @@ expect.extend(toHaveNoViolations);
 const lists = vi.hoisted(() => ({
   fetchLibraryCopiesPage: vi.fn(),
   fetchLibraryLicencesPage: vi.fn(),
+  findLibraryCopyByIdentifier: vi.fn(),
 }));
+const reads = vi.hoisted(() => ({ fetchAllocationsPage: vi.fn(), findOpenLoanForCopy: vi.fn() }));
 const desk = vi.hoisted(() => ({
   commitLibraryLoan: vi.fn(),
   returnLibraryLoan: vi.fn(),
@@ -25,6 +27,10 @@ vi.mock('@/lib/api/library/copies-licences', async (importOriginal) => ({
 vi.mock('@/lib/api/library/circulation-desk', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/library/circulation-desk')>()),
   ...desk,
+}));
+vi.mock('@/lib/api/library/reads', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/library/reads')>()),
+  ...reads,
 }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online }));
 
@@ -74,10 +80,17 @@ async function returnLoan() {
 
 beforeEach(() => {
   online = true;
-  [...Object.values(lists), ...Object.values(desk)].forEach((fn) => fn.mockReset());
+  [...Object.values(lists), ...Object.values(desk), ...Object.values(reads)].forEach((fn) => fn.mockReset());
   lists.fetchLibraryCopiesPage.mockResolvedValue(page([copyRow]));
   lists.fetchLibraryLicencesPage.mockResolvedValue(page([]));
+  reads.fetchAllocationsPage.mockResolvedValue(page([]));
 });
+
+function find(section: HTMLElement, identifier: string) {
+  const lookup = within(section).getByRole('form', { name: 'Find a copy by its identifier' });
+  fireEvent.change(within(lookup).getByLabelText('Copy identifier'), { target: { value: identifier } });
+  fireEvent.click(within(lookup).getByRole('button', { name: 'Find' }));
+}
 
 describe('FR-006 circulation desk states', () => {
   it('FR-006 loading shows a named skeleton', () => {
@@ -196,6 +209,64 @@ describe('FR-006 circulation desk states', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Cancel reservation for C-001' }));
     expect(await within(form).findByText('Reservation cancelled')).toBeTruthy();
     expect(desk.cancelLibraryReservation.mock.calls[0][0]).toBe('r1');
+  });
+
+  it('FR-006 a copy not on the loaded page is found by its identifier and checked out at its version', async () => {
+    const other = { ...copyRow, id: 'c9', copy_identifier: 'C-900', custody_version: 7 };
+    lists.findLibraryCopyByIdentifier.mockResolvedValue(other);
+    desk.commitLibraryLoan.mockResolvedValue({ id: LOAN, due_date: '2026-12-01' });
+    renderDesk();
+    const form = (await screen.findByRole('heading', { name: 'Check out' })).parentElement as HTMLElement;
+    find(form, ' C-900 ');
+    await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Copy' })).toHaveTextContent('C-900'));
+    expect(lists.findLibraryCopyByIdentifier).toHaveBeenCalledWith('C-900');
+    fireEvent.change(within(form).getByLabelText('Borrower reference'), { target: { value: BORROWER } });
+    fireEvent.change(within(form).getByLabelText('Due date'), { target: { value: '2026-12-01' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Check out' }));
+    await waitFor(() => expect(desk.commitLibraryLoan).toHaveBeenCalled());
+    expect(desk.commitLibraryLoan.mock.calls[0][0]).toMatchObject({ copy_id: 'c9', expected_version: 7 });
+  });
+
+  it('FR-006 an unknown identifier says so and changes nothing', async () => {
+    lists.findLibraryCopyByIdentifier.mockResolvedValue(null);
+    renderDesk();
+    const form = (await screen.findByRole('heading', { name: 'Check out' })).parentElement as HTMLElement;
+    find(form, 'NOPE');
+    expect(await within(form).findByText('No copy with that identifier is registered in your school.')).toBeTruthy();
+    expect(desk.commitLibraryLoan).not.toHaveBeenCalled();
+  });
+
+  it('FR-006 the return desk fills the loan reference from the open loan on a copy', async () => {
+    lists.findLibraryCopyByIdentifier.mockResolvedValue(copyRow);
+    reads.findOpenLoanForCopy.mockResolvedValue({ id: LOAN, copy_id: 'c1', borrower_id: BORROWER, borrower_type: 'student', borrowed_date: '2026-11-01', due_date: '2026-11-20', returned_date: null });
+    renderDesk();
+    const form = (await screen.findByRole('heading', { name: 'Return' })).parentElement as HTMLElement;
+    find(form, 'C-001');
+    await waitFor(() => expect(within(form).getByLabelText('Loan reference')).toHaveValue(LOAN));
+    expect(reads.findOpenLoanForCopy).toHaveBeenCalledWith('c1');
+  });
+
+  it('FR-006 a copy with no open loan says there is nothing to return', async () => {
+    lists.findLibraryCopyByIdentifier.mockResolvedValue(copyRow);
+    reads.findOpenLoanForCopy.mockResolvedValue(null);
+    renderDesk();
+    const form = (await screen.findByRole('heading', { name: 'Return' })).parentElement as HTMLElement;
+    find(form, 'C-001');
+    expect(await within(form).findByText('This copy has no open loan in your school. Nothing to return.')).toBeTruthy();
+    expect(within(form).getByLabelText('Loan reference')).toHaveValue('');
+  });
+
+  it('FR-006 earlier active reservations are listed and can be cancelled', async () => {
+    reads.fetchAllocationsPage.mockResolvedValue(
+      page([{ id: 'r7', copy_id: 'c1', licence_id: null, status: 'active', expiry_date: '2026-12-02T10:00:00Z' }]),
+    );
+    desk.cancelLibraryReservation.mockResolvedValue({ id: 'r7', expiry_date: null, status: 'cancelled' });
+    renderDesk();
+    const list = await screen.findByRole('list', { name: 'Active reservations' });
+    expect(reads.fetchAllocationsPage).toHaveBeenCalledWith(null, 'active');
+    fireEvent.click(within(list).getByRole('button', { name: 'Cancel reservation for C-001' }));
+    await waitFor(() => expect(desk.cancelLibraryReservation).toHaveBeenCalled());
+    expect(desk.cancelLibraryReservation.mock.calls[0][0]).toBe('r7');
   });
 
   it('FR-006 the desk and its denied state have no axe violations', async () => {

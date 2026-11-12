@@ -1,10 +1,9 @@
 /**
  * FR-006 desk reservations (POST /library/allocation-reservations and
  * :id/cancel, FR-019). The hold period comes from the school's published policy;
- * the desk sends none. Reservations made at this desk in this session can be
- * cancelled here.
- * OPEN QUESTION (FR-006): no list route for allocation reservations exists, so
- * earlier reservations cannot be shown or cancelled from this screen.
+ * the desk sends none. Reservations made in this session are confirmed here,
+ * and every active reservation in the school is listed below the form
+ * (DeskActiveReservations) where it can be cancelled.
  */
 import { useRef, useState, type FormEvent } from 'react';
 import Box from '@mui/material/Box';
@@ -21,6 +20,7 @@ import type { LibraryBorrowerInput, LibraryReservation } from '@/lib/api/library
 import { classifyLibraryError, formatLibraryInstant } from '@/lib/api/library/library-request';
 import { DeskBorrowerFields, EMPTY_BORROWER, isReference } from './DeskBorrowerFields';
 import { DESK_CONFLICT_TEXT } from './DeskCheckoutPanel';
+import { DeskActiveReservations } from './DeskActiveReservations';
 import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX, LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
 
 interface MadeReservation extends LibraryReservation {
@@ -168,6 +168,12 @@ export function DeskReservationPanel(props: { copies: LibraryCopy[]; licences: L
           ))}
         </Box>
       )}
+      <DeskActiveReservations
+        labels={new Map([
+          ...props.copies.map((c) => [c.id, c.copy_identifier] as [string, string]),
+          ...props.licences.map((l) => [l.id, l.entitlement_ref] as [string, string]),
+        ])}
+      />
     </Box>
   );
 }

@@ -9,9 +9,9 @@ import { decodeLibraryRecord, intentHeaders, textOrNull } from './library-reques
  * to. Money is formatted from minor units with the obligation's own currency and
  * is never added across fines or currencies.
  *
- * OPEN QUESTIONS (FR-006): there is no GET route for obligations or appeals;
- * the assess response does not include the remaining headroom or the appeal
- * deadline date, so the view says so instead of computing them.
+ * Obligations (with remaining headroom) and appeals (with the appeal window
+ * end date) are listed by the read routes in ./reads.ts; the assess response
+ * itself carries neither, and the view never computes them.
  */
 export interface LibraryFineObligation {
   amount_minor: string;

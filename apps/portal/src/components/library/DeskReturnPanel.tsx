@@ -2,7 +2,7 @@
  * FR-006 desk return (POST /library/return/:borrowingId, FR-020). A return is
  * never blocked by a fine: an unpaid fine is shown next to the recorded return
  * as a separate fact. Overdue is never shown as "lost".
- * OPEN QUESTION (FR-006): no loan lookup by copy identifier exists, so the desk
+ * The desk finds the open loan from the copy identifier (DeskCopyLookup) or
  * takes the loan reference shown at checkout.
  */
 import { useState, type FormEvent } from 'react';
@@ -19,6 +19,7 @@ import { useReturnLibraryLoan, type LibraryDeskReturn } from '@/hooks/useLibrary
 import { isAlreadyReturnedError, isBeforeDay } from '@/lib/api/library/circulation-desk';
 import { classifyLibraryError, formatLibraryDate } from '@/lib/api/library/library-request';
 import { isReference } from './DeskBorrowerFields';
+import { DeskCopyLookup } from './DeskCopyLookup';
 import { LIBRARY_TARGET_SX, LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
 
 export const RETURN_WITH_FINE_TEXT = 'Return recorded. This borrower also has an unpaid fine, which is separate.';
@@ -86,6 +87,14 @@ export function DeskReturnPanel() {
       <Typography id="desk-return-heading" component="h2" variant="h6">
         Return
       </Typography>
+      <DeskCopyLookup
+        openLoan
+        onFound={({ loan }) => {
+          if (!loan) return;
+          changed();
+          setLoanId(loan.id);
+        }}
+      />
       <Stack component="form" spacing={2} onSubmit={submit} noValidate>
         <TextField
           label="Loan reference"
@@ -94,7 +103,7 @@ export function DeskReturnPanel() {
             changed();
             setLoanId(e.target.value);
           }}
-          helperText="The loan reference shown when the copy was checked out."
+          helperText="Filled in by Find, or the loan reference shown when the copy was checked out."
         />
         <FormControlLabel
           sx={{ minHeight: 48 }}

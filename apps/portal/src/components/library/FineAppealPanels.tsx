@@ -3,8 +3,9 @@
  * (POST /library/fines/:id/appeals, /library/fine-appeals/:id/decision). A
  * reversal is the correction of a wrongly assessed fine: it appends a decision
  * and never edits the obligation.
- * OPEN QUESTION (FR-006): the appeal deadline date is not returned, so the form
- * cannot show "until the date shown".
+ * Each filed appeal shows its window end date in the appeals list.
+ * OPEN QUESTION (FR-006): an unappealed obligation does not carry its appeal
+ * window end date, so this filing form cannot show "until the date shown".
  */
 import { useEffect, useState, type FormEvent } from 'react';
 import Box from '@mui/material/Box';

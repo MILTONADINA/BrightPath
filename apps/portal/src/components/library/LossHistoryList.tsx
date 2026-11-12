@@ -45,13 +45,18 @@ function versionLine(fact: LibraryLossFact): string {
   return `Version ${v}`;
 }
 
-export function LossHistoryList(props: { facts: LibraryLossFact[]; onSelect: (selection: LossSelection) => void }) {
+export function LossHistoryList(props: {
+  facts: LibraryLossFact[];
+  onSelect: (selection: LossSelection) => void;
+  /** Accessible list name; the server list and the session list differ. */
+  label?: string;
+}) {
   const groups = groupLossFacts(props.facts);
   if (groups.length === 0) {
     return <Typography role="status">No loss or damage records on this screen yet</Typography>;
   }
   return (
-    <Box component="ul" aria-label="Loss and damage records" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1.5 }}>
+    <Box component="ul" aria-label={props.label ?? 'Loss and damage records'} sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1.5 }}>
       {groups.map(({ lossId, facts }) => {
         const latest = facts[0];
         const state = lossRecordState(latest);

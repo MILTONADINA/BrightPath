@@ -7,8 +7,7 @@ import { decodeLibraryRecord, intentHeaders, textOrNull } from './library-reques
  * library_loss_facts row. A loss is only ever an explicit recording: nothing in
  * this module reads a due date or derives "lost" from overdue status.
  *
- * OPEN QUESTION (FR-006): there is no GET route for loss records, so the view
- * shows only the facts returned to this screen in this session.
+ * Earlier records are read from GET /library/losses (lib/api/library/reads.ts).
  */
 export type LibraryLossKind = 'lost' | 'damaged';
 export type LibraryLossDecision = 'confirmed' | 'dismissed';

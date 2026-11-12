@@ -10,6 +10,7 @@ import {
   type ReserveInput,
 } from '@/lib/api/library/circulation-desk';
 import { LIBRARY_COPIES_KEY } from './useLibraryCopiesLicences';
+import { LIBRARY_ALLOCATIONS_KEY } from './useLibraryReads';
 
 /** FR-006 desk mutations. None retries by itself; the librarian decides. */
 export function useCommitLibraryLoan() {
@@ -51,16 +52,20 @@ export function useReturnLibraryLoan() {
 }
 
 export function useReserveLibraryAllocation() {
+  const client = useQueryClient();
   return useMutation({
     mutationFn: (args: { input: ReserveInput; intentId: string }) =>
       reserveLibraryAllocation(args.input, args.intentId),
+    onSettled: () => client.invalidateQueries({ queryKey: LIBRARY_ALLOCATIONS_KEY }),
     retry: false,
   });
 }
 
 export function useCancelLibraryReservation() {
+  const client = useQueryClient();
   return useMutation({
     mutationFn: (args: { id: string; intentId: string }) => cancelLibraryReservation(args.id, args.intentId),
+    onSettled: () => client.invalidateQueries({ queryKey: LIBRARY_ALLOCATIONS_KEY }),
     retry: false,
   });
 }

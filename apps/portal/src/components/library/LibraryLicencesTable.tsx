@@ -16,9 +16,8 @@ import { formatLibraryInstant } from '@/lib/api/library/library-request';
 import { LIBRARY_WRAP_SX } from './LibraryViewStates';
 
 /**
- * FR-006 licence list: seat limit and expiry. Seats in use are not part of the
- * GET /library/licences response, so the column says so instead of guessing.
- * OPEN QUESTION (FR-006): expose active seat count on the licence list.
+ * FR-006 licence list: seat limit, seats in use (`active_seats`, seats not yet
+ * released) and expiry. An answer without the count says so instead of guessing.
  */
 export function LibraryLicencesTable({ rows }: { rows: LibraryLicence[] }) {
   return (
@@ -45,7 +44,9 @@ export function LibraryLicencesTable({ rows }: { rows: LibraryLicence[] }) {
                     {`Seat limit: ${licence.concurrency_limit}`}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Seats in use: not available yet
+                    {licence.active_seats === null
+                      ? 'Seats in use: not returned'
+                      : `Seats in use: ${licence.active_seats} of ${licence.concurrency_limit}`}
                   </Typography>
                 </TableCell>
                 <TableCell>

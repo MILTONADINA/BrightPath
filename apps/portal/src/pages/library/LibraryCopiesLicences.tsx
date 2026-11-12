@@ -5,8 +5,8 @@
  * loading, empty, partial, error with request id, offline, stale, denied,
  * conflict (stale custody version) and success.
  *
- * OPEN QUESTION (FR-006): there is no custody-history read route, so the view
- * shows the current custody status and version only.
+ * Each copy row shows its current custody status and version; the custody
+ * history of one chosen copy is read from GET /library/copies/:id/custody.
  */
 import { useState } from 'react';
 import Box from '@mui/material/Box';
@@ -19,11 +19,11 @@ import type { LibraryCopy } from '@/lib/api/library/copies-licences';
 import { LibraryListSection } from '@/components/library/LibraryListSection';
 import { LibraryCopiesTable } from '@/components/library/LibraryCopiesTable';
 import { LibraryLicencesTable } from '@/components/library/LibraryLicencesTable';
+import { CopyCustodyHistory } from '@/components/library/CopyCustodyHistory';
 import { RegisterCopyDialog, RetireCopyDialog } from '@/components/library/LibraryCopyDialogs';
 import { RegisterLicenceDialog } from '@/components/library/LibraryLicenceDialog';
 import {
   LIBRARY_TARGET_SX,
-  LibraryNotAvailable,
   LibraryOfflineBanner,
   LibraryOutcome,
 } from '@/components/library/LibraryViewStates';
@@ -96,10 +96,7 @@ export default function LibraryCopiesLicences() {
             />
           )}
         </LibraryListSection>
-        <LibraryNotAvailable title="Custody history is not available yet">
-          Each copy shows its current custody status and version. The full history of custody
-          changes cannot be shown on this screen yet.
-        </LibraryNotAvailable>
+        {copies.data && <CopyCustodyHistory copies={copies.data.pages.flatMap((page) => page.rows)} />}
       </Box>
 
       <Box component="section" aria-labelledby="library-licences-list-heading" sx={{ display: 'grid', gap: 1.5 }}>

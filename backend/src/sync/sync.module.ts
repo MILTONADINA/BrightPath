@@ -17,6 +17,10 @@ import { SyncConflictResolutionService } from './sync-conflict-resolution.servic
 import { SyncOperationStatusService } from './sync-operation-status.service';
 import { SyncRepairAdvisoryController } from './sync-repair-advisory.controller';
 import { SyncRepairAdvisoryService } from './sync-repair-advisory.service';
+import { SyncDatasetPreloadController } from './sync-dataset-preload.controller';
+import { SyncDatasetPreloadService } from './sync-dataset-preload.service';
+import { SyncAuthorizationLeaseService } from './sync-authorization-lease.service';
+import { SyncLeaseTokenService } from './sync-lease-token.service';
 
 @Module({
   // SyncOperationController and SyncOfflineController are listed before
@@ -27,6 +31,7 @@ import { SyncRepairAdvisoryService } from './sync-repair-advisory.service';
     SyncConflictReadController,
     SyncRetainedReportController,
     SyncRepairAdvisoryController,
+    SyncDatasetPreloadController,
     SyncOfflineController,
     SyncOperationController,
     SyncController,
@@ -43,6 +48,9 @@ import { SyncRepairAdvisoryService } from './sync-repair-advisory.service';
     SyncOperationStatusService,
     SyncRepairAdvisoryService,
     SyncRetainedReportService,
+    SyncDatasetPreloadService,
+    SyncAuthorizationLeaseService,
+    SyncLeaseTokenService,
     PrismaService,
   ],
 })

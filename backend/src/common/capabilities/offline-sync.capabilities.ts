@@ -12,6 +12,10 @@ export const OFFLINE_SYNC_CAPABILITIES = [
   'sync.conflict.read',
   'sync.conflict.resolve',
   'sync.intent.status.read',
+  // US-57.1 (FR-001, FR-003): no grant source exists, so these create no
+  // authority; the staff preload role rows in the leased school decide.
+  'sync.dataset.preload',
+  'sync.lease.renew',
 ] as const;
 
 export type OfflineSyncCapability = (typeof OFFLINE_SYNC_CAPABILITIES)[number];

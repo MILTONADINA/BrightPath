@@ -5,6 +5,8 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 /** Pull schema version; bumping it invalidates every outstanding cursor. */
 export const SYNC_PULL_SCHEMA_VERSION = 1;
 
+const PRELOAD_LABEL = 'sync-preload-cursor.v1';
+
 /**
  * Oldest checkpoint a cursor may resume from. Older cursors cannot prove that
  * tombstones since then are still retained, so they demand a full resync.
@@ -116,9 +118,45 @@ export class SyncPullCursorService {
     }
   }
 
-  private sign(encoded: string): string {
+  /**
+   * Signed keyset position for a named preload dataset (US-57.1): the same
+   * HMAC key and the same principal/tenant/school/dataset/schema binding as a
+   * pull cursor, under its own label so neither token verifies as the other.
+   */
+  issuePosition<T extends object>(binding: SyncPullBinding, body: T): string {
+    const encoded = Buffer.from(
+      JSON.stringify({ v: 1, ...binding, body }),
+      'utf8',
+    ).toString('base64url');
+    return `${encoded}.${this.sign(encoded, PRELOAD_LABEL)}`;
+  }
+
+  /** The position body, or null on a bad signature or any binding mismatch. */
+  verifyPosition<T extends object>(
+    token: string,
+    expected: SyncPullBinding,
+  ): T | null {
+    const [encoded, mac, extra] = token.split('.');
+    if (!encoded || !mac || extra !== undefined) return null;
+    if (!constantTimeEqual(mac, this.sign(encoded, PRELOAD_LABEL))) return null;
+    try {
+      const p = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+      const bound =
+        p?.v === 1 &&
+        p.principal === expected.principal &&
+        p.tenant === expected.tenant &&
+        p.school === expected.school &&
+        p.dataset === expected.dataset &&
+        p.schemaVersion === expected.schemaVersion;
+      return bound && p.body && typeof p.body === 'object' ? (p.body as T) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private sign(encoded: string, label = 'sync-pull-cursor.v1'): string {
     return createHmac('sha256', this.key())
-      .update(`sync-pull-cursor.v1|${encoded}`, 'utf8')
+      .update(`${label}|${encoded}`, 'utf8')
       .digest('base64url');
   }
 

@@ -9,7 +9,10 @@ import {
   STAFF_PRELOAD_JOURNEY_DESCRIPTOR,
 } from './offline-journey-descriptor';
 import type { OfflinePreloadBundle } from './offline-preload.types';
-import { describePreloadDataset } from './offline-preload-dataset.helper';
+import {
+  describePreloadDataset,
+  PRELOAD_DATASET_ROW_CAPS,
+} from './offline-preload-dataset.helper';
 
 /**
  * Offline preload bundle consumed by the portal/PWA sync service
@@ -23,11 +26,11 @@ import { describePreloadDataset } from './offline-preload-dataset.helper';
  * devices. Transactional collections (attendance) are date-windowed.
  */
 
-const CAP_STUDENTS = 1000;
-const CAP_CLASSES = 500;
-const CAP_SUBJECTS = 500;
-const CAP_ATTENDANCE = 1000;
-const CAP_MESSAGES = 200;
+const CAP_STUDENTS = PRELOAD_DATASET_ROW_CAPS.students;
+const CAP_CLASSES = PRELOAD_DATASET_ROW_CAPS.classes;
+const CAP_SUBJECTS = PRELOAD_DATASET_ROW_CAPS.subjects;
+const CAP_ATTENDANCE = PRELOAD_DATASET_ROW_CAPS.attendance;
+const CAP_MESSAGES = PRELOAD_DATASET_ROW_CAPS.messages;
 const ATTENDANCE_WINDOW_DAYS = 30;
 
 export type {

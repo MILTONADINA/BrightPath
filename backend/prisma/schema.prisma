@@ -8435,6 +8435,31 @@ model sync_conflict_resolutions {
 /// BP-OFFLINE-REPAIR-001 (US-57.6). Mirrors
 /// supabase/migrations/20261110172230_sync_repair_advisories.sql. One advisory
 /// per client intent (UNIQUE tenant_id, intent_id): a replay returns the first.
+/// BP-OFFLINE-PRELOAD-001 (US-57.1, FR-003). Mirrors
+/// supabase/migrations/20261112062713_sync_authorization_leases.sql. The
+/// composite school FK, the one-live-lease-per-partition partial unique index,
+/// the checks and RLS live in the migration.
+model sync_authorization_leases {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  principal_id         String    @db.Uuid
+  dataset_id           String
+  partition_key        String
+  relationship_version String
+  issued_at            DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at           DateTime  @db.Timestamptz(6)
+  revoked_at           DateTime? @db.Timestamptz(6)
+  revocation_reason    String?
+  expiry_recorded_at   DateTime? @db.Timestamptz(6)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id], map: "sync_authorization_leases_id_tenant_key")
+  @@index([tenant_id, organization_id, principal_id, dataset_id, issued_at(sort: Desc)], map: "idx_sync_authorization_leases_principal")
+  @@schema("public")
+}
+
 model sync_repair_advisories {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

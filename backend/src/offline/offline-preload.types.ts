@@ -51,17 +51,70 @@ export interface PreloadMessage {
 
 export type PreloadDatasetStatus = 'AVAILABLE' | 'UNAVAILABLE' | 'STALE';
 
+/** Reasons that mean the dataset was never complete or authorized. */
+export const PRELOAD_UNAVAILABLE_REASONS = [
+  'NO_AUTHORIZED_SCOPE',
+  'CAPACITY_CAP_REACHED',
+  'EXPIRY_POLICY_UNSET',
+  'PARTIAL_PAGE',
+  'LEASE_UNAVAILABLE',
+] as const;
+
+/**
+ * Reasons that mean content the device may already hold was valid and must
+ * now lock (FR-003): its scope or lease ended or the paging lost continuity.
+ */
+export const PRELOAD_STALE_REASONS = [
+  'SCOPE_REVOKED',
+  'SCOPE_NARROWED',
+  'CURSOR_GAP',
+  'LEASE_EXPIRED',
+  'LEASE_REVOKED',
+] as const;
+
 export type PreloadDatasetReason =
-  'NO_AUTHORIZED_SCOPE' | 'CAPACITY_CAP_REACHED' | 'EXPIRY_POLICY_UNSET';
+  | (typeof PRELOAD_UNAVAILABLE_REASONS)[number]
+  | (typeof PRELOAD_STALE_REASONS)[number];
+
+/** Profile limits a dataset must fit (FR-001); null = undecided, no figure invented. */
+export interface PreloadDatasetCapacity {
+  /** Row bound per collection. */
+  max_rows: Record<string, number>;
+  /** Byte bound for the whole dataset; null while the profile has not set one. */
+  max_bytes: number | null;
+}
+
+export type PreloadLeaseState =
+  | 'ACTIVE'
+  | 'EXPIRED'
+  | 'REVOKED'
+  | 'UNAVAILABLE';
+
+/** What the device learns about the server-issued authorization lease (FR-003). */
+export interface PreloadLeaseSummary {
+  lease_id: string | null;
+  state: PreloadLeaseState;
+  issued_at: Date | null;
+  /** Server-issued monotonic expiry; the device clock never extends it. */
+  expires_at: Date | null;
+  /** HMAC-signed lease token; null when no lease or no signing key. */
+  token: string | null;
+}
 
 export interface PreloadDatasetDescriptor {
   dataset_id: string;
   schema_version: number;
+  /** Server-derived version of the source rows the page was read from. */
+  source_version?: string | null;
   observed_at: Date;
   completeness: 'COMPLETE' | 'PARTIAL' | 'NONE';
   page_count: number;
   truncated_collections: string[];
   expires_at: Date | null;
+  capacity?: PreloadDatasetCapacity;
+  /** Taken from the admitted journey descriptor, never from the request. */
+  revocation_policy?: string | null;
+  lease?: PreloadLeaseSummary;
   status: PreloadDatasetStatus;
   reasons: PreloadDatasetReason[];
 }

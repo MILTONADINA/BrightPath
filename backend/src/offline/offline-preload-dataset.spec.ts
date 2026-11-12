@@ -90,7 +90,8 @@ describe('FR-001 named preload dataset descriptor', () => {
       expect(out.dataset.dataset_id).toBe('staff_offline_preload');
       expect(out.dataset.status).toBe('UNAVAILABLE');
       expect(out.dataset.reasons).toEqual(['EXPIRY_POLICY_UNSET']);
-      expect(out.dataset.completeness).toBe('COMPLETE');
+      // Never COMPLETE while any reason is present (FR-001, US-57.1).
+      expect(out.dataset.completeness).toBe('PARTIAL');
     });
 
     it('marks a collection that hits its cap PARTIAL, not complete', async () => {

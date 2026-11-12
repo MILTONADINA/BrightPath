@@ -5,7 +5,7 @@ import {
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
-const OFFLINE_PRELOAD_ROLES = [
+export const OFFLINE_PRELOAD_ROLES = [
   APP_ROLES.ADMIN,
   APP_ROLES.SCHOOL_ADMIN,
   APP_ROLES.PRINCIPAL,

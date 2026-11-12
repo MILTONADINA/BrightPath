@@ -78,6 +78,7 @@ import {
 } from './participation-indicators.service';
 import { ParticipationIndicatorPrismaStore } from './participation-indicator-prisma.store';
 import { ParticipationContestsController } from './participation-contests.controller';
+import { ParticipationIndicatorContestsController } from './participation-indicator-contests.controller';
 import {
   AnalyticsCapabilityGrantSource,
   DenyAllAnalyticsCapabilityGrantSource,
@@ -114,6 +115,7 @@ import { ParticipationContestPrismaStore } from './participation-contest-prisma.
     AnalyticsCollectionPolicyController,
     ParticipationIndicatorsController,
     ParticipationContestsController,
+    ParticipationIndicatorContestsController,
   ],
   providers: [
     ActivityFeedService,

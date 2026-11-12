@@ -139,3 +139,28 @@ export class ReviewParticipationContestDto {
   @IsIn(CONTEST_REVIEW_OUTCOMES)
   outcome!: (typeof CONTEST_REVIEW_OUTCOMES)[number];
 }
+
+/**
+ * Body for POST /analytics/participation/indicators/:valueId/contests (FR-003,
+ * spec API table: `{ intent_id, reason }`). The value comes from the route.
+ */
+export class LmsAnalyticsIndicatorContestDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Idempotency key for this contest',
+  })
+  @IsUUID('all')
+  intent_id!: string;
+
+  @ApiProperty({ maxLength: 2000 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2000)
+  reason!: string;
+}
+
+/** 201 body of a recorded (or replayed) contest. */
+export class LmsAnalyticsContestCreatedDto {
+  @ApiProperty({ format: 'uuid' })
+  contestId!: string;
+}

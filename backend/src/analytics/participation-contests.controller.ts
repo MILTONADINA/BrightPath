@@ -30,6 +30,7 @@ import {
   RaiseParticipationContestDto,
   ReviewParticipationContestDto,
 } from './dto/participation.dto';
+import { raiseContestForValue } from './participation-contest-raise.helper';
 import { ParticipationContestsService } from './participation-contests.service';
 
 /**
@@ -67,36 +68,10 @@ export class ParticipationContestsController {
     @Body() dto: RaiseParticipationContestDto,
     @Req() req: CapabilityScopedRequest,
   ) {
-    const context = capabilityAccessContext(req);
-    const value = await this.prisma.participation_indicator_values.findFirst({
-      where: { id: dto.value_id, tenant_id: context.tenantId },
-      select: { organization_id: true, student_id: true },
-    });
-    if (!value) {
-      throw new NotFoundException({ code: 'PARTICIPATION.VALUE.NOT_FOUND' });
-    }
-    // A learner contesting their own value is authorised by the learner row
-    // (profile_id) inside the store; every other caller must cover the school.
-    const ownLearner = await this.prisma.students.findFirst({
-      where: {
-        id: value.student_id,
-        tenant_id: context.tenantId,
-        organization_id: value.organization_id,
-        profile_id: context.userId,
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
-    if (!ownLearner) {
-      assertScopeCoversOrganization(
-        context.organizationScope,
-        value.organization_id,
-        'that school',
-      );
-    }
-    return this.contests.raiseContest(
-      { tenantId: context.tenantId, organizationId: value.organization_id },
-      context.userId,
+    return raiseContestForValue(
+      this.prisma,
+      this.contests,
+      capabilityAccessContext(req),
       { valueId: dto.value_id, reason: dto.reason, intentId: dto.intent_id },
     );
   }

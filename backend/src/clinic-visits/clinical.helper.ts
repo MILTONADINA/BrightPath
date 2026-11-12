@@ -57,6 +57,8 @@ export const CLINICAL_RELEASE_OPERATION = {
   ENCOUNTER_CREATE: 'clinical-encounter-create',
   ENCOUNTER_LIST: 'clinical-encounter-list',
   MEDICATION_ORDER_LIST: 'clinical-medication-order-list',
+  ENCOUNTER_READ: 'clinical-encounter-read',
+  MEDICATION_ORDER_READ: 'clinical-medication-order-read',
 } as const;
 
 /** Ledger operation for the intent table (VarChar(16)); distinct from legacy 'create'. */

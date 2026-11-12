@@ -3,6 +3,7 @@ import { ClinicVisitsService } from './clinic-visits.service';
 import { ClinicVisitsController } from './clinic-visits.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ClinicalController } from './clinical.controller';
+import { ClinicalDetailController } from './clinical-detail.controller';
 import { ClinicalEncounterCreateService } from './clinical-encounter-create.service';
 import {
   CLINICAL_ENCOUNTER_CREATE_PORT,
@@ -13,7 +14,11 @@ import {
 
 @Module({
   imports: [PrismaModule],
-  controllers: [ClinicVisitsController, ClinicalController],
+  controllers: [
+    ClinicVisitsController,
+    ClinicalController,
+    ClinicalDetailController,
+  ],
   providers: [
     ClinicVisitsService,
     ClinicalEncounterCreateService,

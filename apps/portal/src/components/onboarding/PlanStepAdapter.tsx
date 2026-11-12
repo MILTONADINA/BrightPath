@@ -1,71 +1,42 @@
-import { useState } from "react";
-import CircularProgress from "@mui/material/CircularProgress";
 import Box from "@mui/material/Box";
-import { useNavigate } from "react-router-dom";
+import Button from "@mui/material/Button";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/useToast";
-import {
-  getActivePlans,
-  subscribeCurrentTenantToPlan,
-} from "@/lib/entitlements/planService";
+import { TenantOffersPanel } from "@/components/tenancy-lifecycle/TenantOffersPanel";
 import type { OnboardingStepProps } from "@/types/onboarding";
-import { PlanSelectionStep } from "./PlanSelectionStep";
-import { resolveFreeStarterPlan } from "./plan-step-adapter.helper";
 
-const SKIP_REASON = "Using the free Starter plan";
-
-// Adapt existing plan selection to new interface
-export function PlanStepAdapter({ onNext, onBack, onSkip }: OnboardingStepProps) {
-  const [isSkipping, setIsSkipping] = useState(false);
-  const navigate = useNavigate();
-  const { toast } = useToast();
+/**
+ * Onboarding plan step (feature 36 FR-009, FR-011, FR-012, US-36.2).
+ *
+ * Read-only: it shows the approved offers the backend presents for this
+ * tenant, or "unavailable". It never subscribes, never picks a free Starter
+ * plan and never requests a trial or tier; continuing grants no entitlement.
+ */
+export function PlanStepAdapter({ onNext, onBack }: OnboardingStepProps) {
   const { t } = useTranslation("onboarding");
-
-  const handlePlanSelected = async (planId: string, isCustom?: boolean) => {
-    if (isCustom) {
-      void navigate("/contact"); // void: router navigation does not reject unhandled
-      return;
-    }
-
-    await subscribeCurrentTenantToPlan(planId, true);
-    await onNext();
-  };
-
-  const handleSkip = async () => {
-    if (!onSkip || isSkipping) return;
-    setIsSkipping(true);
-    try {
-      const starter = resolveFreeStarterPlan(await getActivePlans());
-      await subscribeCurrentTenantToPlan(starter.id, true);
-      await onSkip(SKIP_REASON);
-    } catch (error) {
-      toast({
-        title: t("plans_save_error_title", "Unable to save your plan"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
-    } finally {
-      setIsSkipping(false);
-    }
-  };
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 3, sm: 2 } }}>
-      <PlanSelectionStep onNext={handlePlanSelected} onBack={onBack} />
-      {onSkip && (
-        <Box sx={{ textAlign: "center" }}>
-          <Button
-            variant="ghost"
-            onClick={() => void handleSkip()}
-            disabled={isSkipping}
-            sx={{ minHeight: { sm: "44px" } }}
-          >
-            {isSkipping && <CircularProgress size={16} sx={{ mr: 1 }} />}
-            {t("generic.use_free_plan", "Use Free Starter")}
+      <TenantOffersPanel title={t("plans_offers_title", "Your commercial offer")} />
+      <Typography variant="body2" color="text.secondary">
+        {t(
+          "plans_offers_note",
+          "Continuing does not start a plan or trial. BrightPath activates your subscription only from approved terms.",
+        )}
+      </Typography>
+      <Stack direction="row" spacing={2} sx={{ justifyContent: "space-between" }}>
+        {onBack ? (
+          <Button variant="outlined" onClick={onBack} sx={{ minHeight: 44 }}>
+            {t("generic.back", "Back")}
           </Button>
-        </Box>
-      )}
+        ) : (
+          <span />
+        )}
+        <Button variant="contained" onClick={() => onNext()} sx={{ minHeight: 44 }}>
+          {t("generic.continue", "Continue")}
+        </Button>
+      </Stack>
     </Box>
   );
 }

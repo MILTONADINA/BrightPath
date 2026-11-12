@@ -1,6 +1,6 @@
 /**
  * Plan Service
- * Manages plan catalog, subscriptions, and addons
+ * Read-only plan catalog and subscription status, plus cancellation
  *
  * All operations go through the NestJS backend API.
  * No direct Supabase calls — architecture consistency.
@@ -75,36 +75,16 @@ export async function getTenantSubscription(tenantId: string): Promise<TenantSub
   return data;
 }
 
-/**
- * Subscribe tenant to a plan
+/*
+ * Feature 36 FR-009 / FR-011 / FR-012 (BP-SAAS-CATALOG-001, BP-SAAS-TRIAL-001,
+ * BP-SAAS-ACTIVATE-001): the client may only READ plans, offers and the
+ * current subscription. There is intentionally no subscribe, free-plan,
+ * tier-activation or start-trial call here, and no trial default: a client
+ * plan request alone must never start a trial or grant an entitlement.
+ * Subscriptions activate server-side only from approved terms plus any
+ * required conclusive collection evidence. Approved offers are read through
+ * `fetchTenantOffers` in `@/lib/api/tenant/offers`.
  */
-export async function subscribeToPlan(
-  tenantId: string,
-  planId: string,
-  startTrial: boolean = true
-): Promise<TenantSubscription> {
-  // The backend uses the JWT tenant_id, so tenantId param is for API compatibility
-  void tenantId;
-  return subscribeCurrentTenantToPlan(planId, startTrial);
-}
-
-/**
- * Subscribe the tenant identified by the authenticated backend session.
- *
- * Onboarding can run before the freshly-created tenant has been reflected back
- * into AuthContext, so callers must not gate this request on cached profile
- * state. The backend remains authoritative and derives tenant_id from the JWT.
- */
-export async function subscribeCurrentTenantToPlan(
-  planId: string,
-  startTrial: boolean = true,
-): Promise<TenantSubscription> {
-  const { data } = await backendApi.post<TenantSubscription>('/entitlements/subscription', {
-    planId,
-    startTrial,
-  });
-  return data;
-}
 
 /**
  * Cancel subscription (at period end)

@@ -28,6 +28,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { normalizeExactMoney } from "@/lib/exact-money";
 import { useCompleteSubscriptionBilling } from "@/hooks/useCompleteSubscriptionBilling";
 import { SubscriptionLedgerPageControls } from "./billing/SubscriptionLedgerPageControls";
+import { TenantOffersPanel } from "@/components/tenancy-lifecycle/TenantOffersPanel";
 
 export function SubscriptionBillingTab() {
   const [generateDialogOpen, setGenerateDialogOpen] = useState(false);
@@ -140,6 +141,8 @@ export function SubscriptionBillingTab() {
         </TabsList>
 
         <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {/* Feature 36 FR-009: approved offers are read-only; there is no self-subscribe action. */}
+          <TenantOffersPanel />
           <BillingDashboard />
         </TabsContent>
 

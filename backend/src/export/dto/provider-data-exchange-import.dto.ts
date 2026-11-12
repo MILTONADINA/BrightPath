@@ -1,4 +1,8 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  type ApiPropertyOptions,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -38,12 +42,22 @@ export const PROVIDER_DATA_EXCHANGE_MATCH_BASES = [
   'text_reference',
 ] as const;
 
+/**
+ * OpenAPI property for match_basis. x-enum-varnames renames only the generated
+ * client member: the wire value 'name' would otherwise collide with the
+ * generated Dart EnumClass.name member. Wire values are unchanged.
+ */
+const PROVIDER_DATA_EXCHANGE_MATCH_BASIS_PROPERTY: ApiPropertyOptions & {
+  'x-enum-varnames': string[];
+} = {
+  enum: [...PROVIDER_DATA_EXCHANGE_MATCH_BASES],
+  'x-enum-varnames': ['verifiedIdentifier', 'personName', 'textReference'],
+  description:
+    'How the record names its subject. Only verified_identifier can ever be considered; a name or text reference never selects a learner.',
+};
+
 export class ProviderDataExchangeImportRecordDto {
-  @ApiProperty({
-    enum: PROVIDER_DATA_EXCHANGE_MATCH_BASES,
-    description:
-      'How the record names its subject. Only verified_identifier can ever be considered; a name or text reference never selects a learner.',
-  })
+  @ApiProperty(PROVIDER_DATA_EXCHANGE_MATCH_BASIS_PROPERTY)
   @IsIn(PROVIDER_DATA_EXCHANGE_MATCH_BASES)
   match_basis!: (typeof PROVIDER_DATA_EXCHANGE_MATCH_BASES)[number];
 

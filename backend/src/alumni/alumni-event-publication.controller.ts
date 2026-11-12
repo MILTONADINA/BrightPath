@@ -57,7 +57,7 @@ const IDEMPOTENCY_HEADER = {
  * RELEASE.OPERATION.DISABLED before any domain read); the capability is
  * `alumni.event.publish` from the deny-by-default grant resolver.
  */
-@ApiTags('Alumni events')
+@ApiTags('Alumni Events')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'ALUMNI.CAPABILITY.MISSING' })

@@ -38,7 +38,7 @@ import { lessonNotFound } from './lms-video-participation.helper';
  * OWNER-GRANT-001 grants a role. The admitted tenant and school (never a
  * client value) predicate every query.
  */
-@ApiTags('LMS - Video')
+@ApiTags('LMS Video')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms/lessons')
 @UseGuards(SupabaseGuard, LmsVideoCapabilityGuard)

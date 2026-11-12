@@ -9,6 +9,7 @@ import { applyGlobalServiceUnavailable } from './openapi-service-unavailable';
 import { applyAuthFailureResponses } from './openapi-auth-failure-responses';
 import { applyVocabularySchemas } from './openapi-vocabulary-schemas';
 import { applyCourseMaterialJsonBody } from './academic/course-material-openapi-body';
+import { applyOfflineRecoverySchemas } from './offline/offline-recovery-openapi-schemas';
 
 type SwaggerConfig = Omit<OpenAPIObject, 'paths'>;
 type OpenApiSchema = SchemaObject | ReferenceObject;
@@ -40,12 +41,14 @@ export function createBrightPathOpenApiDocument(
   app: INestApplication,
   config: SwaggerConfig,
 ): OpenAPIObject {
-  return applyCourseMaterialJsonBody(
-    applyVocabularySchemas(
-      applyAuthFailureResponses(
-        applyGlobalServiceUnavailable(
-          applyGlobalResponseEnvelope(
-            SwaggerModule.createDocument(app, config),
+  return applyOfflineRecoverySchemas(
+    applyCourseMaterialJsonBody(
+      applyVocabularySchemas(
+        applyAuthFailureResponses(
+          applyGlobalServiceUnavailable(
+            applyGlobalResponseEnvelope(
+              SwaggerModule.createDocument(app, config),
+            ),
           ),
         ),
       ),

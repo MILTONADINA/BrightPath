@@ -1,6 +1,11 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  getSchemaPath,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
+import { OFFLINE_RECOVERY_NONE_PORTION_SCHEMA } from '../offline-recovery-openapi-schemas';
 
 /** Query for the operator profile-admission read (max 100 per page). */
 export class OfflineRecoveryAdmissionQueryDto {
@@ -32,7 +37,7 @@ export class OfflineRecoveryBoundaryDto {
     description:
       "'none' when the profile has no offline-capable portion, otherwise the admitted operation classes",
     oneOf: [
-      { type: 'string', enum: ['none'] },
+      { $ref: getSchemaPath(OFFLINE_RECOVERY_NONE_PORTION_SCHEMA) },
       { type: 'array', items: { type: 'string' } },
     ],
   })

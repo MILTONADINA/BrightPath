@@ -42,7 +42,7 @@ import {
  * Unadmitted until `alumni.eventops.enabled`; capabilities are deny-by-default
  * (OWNER-GRANT-001). No route here grants media, feedback or messaging.
  */
-@ApiTags('Alumni events')
+@ApiTags('Alumni Events')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'ALUMNI.CAPABILITY.MISSING (wrong or revoked operator)' })

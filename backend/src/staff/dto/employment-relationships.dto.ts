@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { SchemaObject } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -221,6 +222,19 @@ export const EMPLOYMENT_MATCH_CLASSES = ['email', 'name', 'phone', 'national_id'
 export type EmploymentMatchClass = (typeof EMPLOYMENT_MATCH_CLASSES)[number];
 
 /**
+ * OpenAPI item schema for one matching class. x-enum-varnames renames only the
+ * generated client member: the wire value 'name' would otherwise collide with
+ * the generated Dart EnumClass.name member. Wire values are unchanged.
+ */
+const EMPLOYMENT_MATCH_CLASS_ITEM_SCHEMA: SchemaObject & {
+  'x-enum-varnames': string[];
+} = {
+  type: 'string',
+  enum: [...EMPLOYMENT_MATCH_CLASSES],
+  'x-enum-varnames': ['email', 'personName', 'phone', 'nationalId'],
+};
+
+/**
  * Linkage states. Every stored hr_linkages row already carries its own proof
  * and a distinct verifier, so it is `verified`; no pending row is stored, so
  * `pending` always answers an empty page (the review queue is the signals).
@@ -282,7 +296,7 @@ export class EmploymentRelationshipsDuplicateSignalDto {
   @ApiProperty({ description: 'Opaque staff directory id (higher of the pair)' })
   right_staff_id!: string;
 
-  @ApiProperty({ enum: EMPLOYMENT_MATCH_CLASSES, isArray: true })
+  @ApiProperty({ type: 'array', items: EMPLOYMENT_MATCH_CLASS_ITEM_SCHEMA })
   matching_classes!: EmploymentMatchClass[];
 }
 

@@ -17,6 +17,12 @@ import { PayrollRecoveryController } from './payroll.recovery.controller';
 import { PayrollReturnController } from './payroll.return.controller';
 import { PayrollAggregateController } from './payroll.aggregate.controller';
 import { PayrollCorrectionController } from './payroll.correction.controller';
+import { PayrollRunsReadController } from './payroll.runs-read.controller';
+import { PayrollDocumentsController } from './payroll.documents.controller';
+import { PayrollExportController } from './payroll.export.controller';
+import { PayrollRunReadService } from './payroll/payroll-run-read.service';
+import { PayrollPayslipIssueService } from './payroll/payroll-payslip-issue.service';
+import { PayrollIdempotencyKeyGuard } from './payroll/payroll-idempotency-key.guard';
 import { PayrollCorrectionService } from './payroll/payroll-correction.service';
 import { PayrollAggregateService } from './payroll/payroll-aggregate.service';
 import {
@@ -96,6 +102,9 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollPayslipService,
     PayrollRecoveryService,
     PayrollCorrectionService,
+    PayrollRunReadService,
+    PayrollPayslipIssueService,
+    PayrollIdempotencyKeyGuard,
   ],
   controllers: [
     // StaffHodController and StaffByUserController are registered first so
@@ -114,6 +123,9 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollReconciliationController,
     PayrollAggregateController,
     PayrollCorrectionController,
+    PayrollRunsReadController,
+    PayrollDocumentsController,
+    PayrollExportController,
   ],
   exports: [StaffService],
 })

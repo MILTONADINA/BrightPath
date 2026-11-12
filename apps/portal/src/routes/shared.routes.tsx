@@ -44,6 +44,7 @@ import {
   HouseManagement, ClinicManagement,
   MarkAttendance,
 } from "./shared.routes.imports";
+import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
 const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject => ({
@@ -285,6 +286,7 @@ export const sharedRoutes: RouteObject[] = [
 
   // Staff
   rbacRoute("/staff/leave", StaffLeaveManagement),
+  ...payrollRoutes, // feature 29: always registered, gated off inside each page
 
   // Advanced Features
   rbacRoute("/houses", HouseManagement),

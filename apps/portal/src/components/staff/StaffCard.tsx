@@ -118,7 +118,7 @@ export const StaffCard = React.memo(function StaffCard({
                   flexShrink: 0,
                 }}
               />
-              <a
+              <Box component="a"
                 href={`mailto:${member.email}`}
                 sx={{
                   color: 'primary.main',
@@ -134,7 +134,7 @@ export const StaffCard = React.memo(function StaffCard({
                 onClick={(e) => e.stopPropagation()}
               >
                 {member.email}
-              </a>
+              </Box>
             </Box>
           )}
           {member.phone && (
@@ -154,7 +154,7 @@ export const StaffCard = React.memo(function StaffCard({
                   flexShrink: 0,
                 }}
               />
-              <a
+              <Box component="a"
                 href={`tel:${member.phone}`}
                 sx={{
                   color: 'primary.main',
@@ -167,7 +167,7 @@ export const StaffCard = React.memo(function StaffCard({
                 onClick={(e) => e.stopPropagation()}
               >
                 {member.phone}
-              </a>
+              </Box>
             </Box>
           )}
         </Box>

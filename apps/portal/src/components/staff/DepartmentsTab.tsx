@@ -280,7 +280,7 @@ export function DepartmentsTab() {
                 deletingDepartment &&
                 deleteMutation.mutate(deletingDepartment.id)
               }
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+              color="error"
             >
               Delete
             </AlertDialogAction>

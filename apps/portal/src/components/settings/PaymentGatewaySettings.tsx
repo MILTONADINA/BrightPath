@@ -91,14 +91,14 @@ export function PaymentGatewaySettings() {
               <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Get your M-Pesa credentials from{" "}
-                <a
+                <Box component="a"
                   href="https://developer.safaricom.co.ke"
                   target="_blank"
                   rel="noopener noreferrer"
                   sx={{ textDecoration: 'underline' }}
                 >
                   Safaricom Daraja Portal
-                </a>
+                </Box>
               </AlertDescription>
             </Alert>
 
@@ -200,14 +200,14 @@ export function PaymentGatewaySettings() {
               <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Get your Stripe credentials from{" "}
-                <a
+                <Box component="a"
                   href="https://dashboard.stripe.com/apikeys"
                   target="_blank"
                   rel="noopener noreferrer"
                   sx={{ textDecoration: 'underline' }}
                 >
                   Stripe Dashboard
-                </a>
+                </Box>
               </AlertDescription>
             </Alert>
 

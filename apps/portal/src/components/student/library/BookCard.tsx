@@ -24,7 +24,7 @@ export function BookCard({ book, onClick }: BookCardProps) {
       <CardHeader sx={{ pb: 1 }}>
         {book.cover_url ? (
           <Box sx={{ width: '100%', aspectRatio: '3/4', bgcolor: 'grey.100', borderRadius: 1, overflow: 'hidden', mb: 1.5 }}>
-            <img
+            <Box component="img"
               src={book.cover_url}
               alt={book.title}
               sx={{ width: '100%', height: '100%', objectFit: 'cover' }}

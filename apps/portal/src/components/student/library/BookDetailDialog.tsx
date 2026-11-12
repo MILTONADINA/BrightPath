@@ -39,7 +39,7 @@ export function BookDetailDialog({ open, onOpenChange, book }: BookDetailDialogP
           <div>
             {book.cover_url ? (
               <Box sx={{ width: '100%', aspectRatio: '3/4', bgcolor: 'grey.100', borderRadius: 2, overflow: 'hidden' }}>
-                <img
+                <Box component="img"
                   src={book.cover_url}
                   alt={book.title}
                   sx={{ width: '100%', height: '100%', objectFit: 'cover' }}

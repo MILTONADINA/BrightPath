@@ -1,32 +1,93 @@
-import { BadRequestException, applyDecorators } from '@nestjs/common';
-import { ApiHeader } from '@nestjs/swagger';
-import { UserRole } from '../auth/roles.decorator';
+import { BadRequestException, UseGuards, applyDecorators } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiHeader,
+  ApiUnauthorizedResponse,
+  ApiServiceUnavailableResponse,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  FinanceCollectionApplicabilityGuard,
+  FinanceCollectionRequirement,
+} from '../finance-collection/applicability/finance-collection-applicability.guard';
+import {
+  FinanceCollectionCapabilityGuard,
+  RequiresFinanceCollectionCapability,
+} from '../finance-collection/finance-collection-capability.guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   FeePolicyResponses,
   type FeePolicySuccess,
 } from './dto/fee-policy.dto';
 
-/** Draft-edit authority (BP-FEE-POLICY-DRAFT-001). */
-export const FEE_POLICY_DRAFT_ROLES = [
-  UserRole.ADMIN,
-  UserRole.FINANCE,
-  UserRole.BURSAR,
-] as const;
+/** Requirement row and capability of the draft routes (BP-FEE-POLICY-DRAFT-001). */
+export const FEE_POLICY_DRAFT_REQUIREMENT = 'BP-FEE-POLICY-DRAFT-001';
+export const FEE_POLICY_DRAFT_CAPABILITY = 'finance.fee.draft' as const;
 
 /**
- * Publication is a separate authority (BP-FEE-POLICY-PUBLISH-001, LB-06-F06).
- * A finance preparer holding draft-edit authority alone cannot publish.
+ * Publication is a separate capability (BP-FEE-POLICY-PUBLISH-001). A caller
+ * holding `finance.fee.draft` alone is refused by the capability guard before
+ * the service runs. No role label grants either capability, and no grant
+ * source exists while OWNER-GRANT-001 is open (deny by default).
  */
-export const FEE_POLICY_PUBLISH_ROLES = [
-  UserRole.ADMIN,
-  UserRole.BURSAR,
-] as const;
+export const FEE_POLICY_PUBLISH_REQUIREMENT = 'BP-FEE-POLICY-PUBLISH-001';
+export const FEE_POLICY_PUBLISH_CAPABILITY = 'finance.fee.publish' as const;
+
+/**
+ * Controller-level authentication and authorization: the release-row
+ * applicability guard, then the capability guard. RolesGuard is not used;
+ * a role label never creates fee-policy authority.
+ */
+export function FeePolicyControllerSecurity() {
+  return applyDecorators(
+    ApiBearerAuth('supabase-jwt'),
+    ApiUnauthorizedResponse({ description: 'Unauthorized' }),
+    UseGuards(
+      SupabaseGuard,
+      FinanceCollectionApplicabilityGuard,
+      FinanceCollectionCapabilityGuard,
+    ),
+  );
+}
+
+/** Release-row applicability plus the one capability a draft route needs. */
+export function FeePolicyDraftAuthority() {
+  return applyDecorators(
+    FinanceCollectionRequirement(FEE_POLICY_DRAFT_REQUIREMENT),
+    RequiresFinanceCollectionCapability(FEE_POLICY_DRAFT_CAPABILITY),
+    FeePolicyRefusalResponses(),
+  );
+}
+
+/** Release-row applicability plus the distinct publish capability. */
+export function FeePolicyPublishAuthority() {
+  return applyDecorators(
+    FinanceCollectionRequirement(FEE_POLICY_PUBLISH_REQUIREMENT),
+    RequiresFinanceCollectionCapability(FEE_POLICY_PUBLISH_CAPABILITY),
+    FeePolicyRefusalResponses(),
+  );
+}
+
+/** Refusals raised by the guards before any domain read. */
+function FeePolicyRefusalResponses() {
+  return applyDecorators(
+    ApiForbiddenResponse({
+      description:
+        'The finance capability for this operation is missing, or the approver drafted the policy',
+    }),
+    ApiServiceUnavailableResponse({
+      description:
+        'The requirement row is not admitted by an approved release profile',
+    }),
+  );
+}
 
 /**
  * The fee-policy handlers read only the actor and the school scope. `sub` is
- * optional in the type on purpose: a guarded request can still lack it
- * (RolesGuard accepts the `userId` alias), and requireActorId fails closed.
+ * optional in the type on purpose; requireActorId fails closed. The
+ * capability guard sets `organizationScope` to exactly the schools where the
+ * route's capability is held.
  */
 export type FeePolicyRequest = {
   user: { sub?: string; tenant_id?: string };
@@ -69,4 +130,13 @@ export function FeePolicyMutationResponses(
     FeePolicyIdempotencyHeader(),
     FeePolicyResponses(success, ...statuses),
   );
+}
+
+/**
+ * The scope the capability guard derived. A missing scope never widens to the
+ * tenant: it becomes the empty school set, so every scoped query matches only
+ * tenant-wide definitions for reads and nothing for writes.
+ */
+export function feePolicyScope(req: FeePolicyRequest): ActorOrganizationScope {
+  return req.organizationScope ?? { tenantWide: false, organizationIds: [] };
 }

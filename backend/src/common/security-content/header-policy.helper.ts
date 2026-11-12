@@ -76,6 +76,40 @@ const REFERRER_POLICIES = new Set([
   'strict-origin-when-cross-origin',
 ]);
 
+/**
+ * CSP directives this evaluator understands. Any other directive name (a typo
+ * such as `script-src:`, an injected token, or a directive whose value is not
+ * a source list) makes the policy unparsable for release evidence (FR-012).
+ */
+const KNOWN_CSP_DIRECTIVES = new Set([
+  'default-src',
+  'script-src',
+  'script-src-elem',
+  'script-src-attr',
+  'style-src',
+  'style-src-elem',
+  'style-src-attr',
+  'img-src',
+  'font-src',
+  'connect-src',
+  'media-src',
+  'object-src',
+  'frame-src',
+  'child-src',
+  'worker-src',
+  'manifest-src',
+  'frame-ancestors',
+  'base-uri',
+  'form-action',
+  'upgrade-insecure-requests',
+  'report-uri',
+  'report-to',
+]);
+
+/** C0 controls (except HTAB) and DEL: never valid in a header value (FR-012). */
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u0008\u000a-\u001f\u007f]/;
+
 const KEYWORDS = new Set([
   "'self'",
   "'none'",
@@ -133,13 +167,24 @@ function evaluateCsp(
   }
   const { directives, duplicates } = parseCsp(values.join(';'));
   for (const d of duplicates) {
-    v.push({ header: h, directive: d, reason: 'duplicate_directive' });
+    v.push(
+      KNOWN_CSP_DIRECTIVES.has(d)
+        ? { header: h, directive: d, reason: 'duplicate_directive' }
+        : { header: h, reason: 'duplicate_directive' },
+    );
+  }
+  for (const name of directives.keys()) {
+    if (!KNOWN_CSP_DIRECTIVES.has(name)) {
+      // The unknown name is not echoed: it may be attacker-shaped (AC-007).
+      v.push({ header: h, reason: 'unknown_directive' });
+    }
   }
   const admitted = new Set([
     ...policy.firstPartyOrigins,
     ...policy.approvedProviderOrigins,
   ]);
   for (const [name, sources] of directives) {
+    if (!KNOWN_CSP_DIRECTIVES.has(name)) continue;
     if ((name === 'report-uri' || name === 'report-to') && !policy.allowViolationReporting) {
       v.push({ header: h, directive: name, reason: 'reporting_not_permitted' });
       continue;
@@ -235,9 +280,12 @@ export function evaluateResponseHeaders(
   for (const name of SECURITY_HEADERS) {
     for (const value of get(name)) {
       if (value.trim() === '') v.push({ header: name, reason: 'empty_value' });
+      else if (CONTROL_CHARS.test(value)) v.push({ header: name, reason: 'malformed_value' });
     }
   }
-  const nonEmpty = (name: string) => get(name).filter((x) => x.trim() !== '');
+  // A value carrying control characters is never evaluated as if it were valid.
+  const nonEmpty = (name: string) =>
+    get(name).filter((x) => x.trim() !== '' && !CONTROL_CHARS.test(x));
 
   const acao = nonEmpty('access-control-allow-origin');
   if (acao.includes('*')) {
@@ -251,7 +299,10 @@ export function evaluateResponseHeaders(
   const xfo = nonEmpty('x-frame-options').join(',').toUpperCase();
   const cspFrames = parseCsp(nonEmpty('content-security-policy').join(';'))
     .directives.get('frame-ancestors');
-  if (!['DENY', 'SAMEORIGIN'].includes(xfo) && !cspFrames) {
+  if (xfo !== '' && !['DENY', 'SAMEORIGIN'].includes(xfo)) {
+    // e.g. `ALLOW-FROM x` or a duplicated value: malformed even if CSP covers framing.
+    v.push({ header: 'x-frame-options', reason: 'malformed_value' });
+  } else if (xfo === '' && !cspFrames) {
     v.push({ header: 'x-frame-options', reason: 'missing_frame_protection' });
   }
   const referrer = nonEmpty('referrer-policy').join(',').toLowerCase();
@@ -265,21 +316,57 @@ export function evaluateResponseHeaders(
   return v.length === 0 ? { outcome: 'pass' } : { outcome: 'fail', violations: v };
 }
 
+/** Per-request nonces differ by design; drift compares their presence only. */
+function normalizeSource(source: string): string {
+  return /^'nonce-/.test(source) ? "'nonce'" : source;
+}
+
+function cspDrift(x: string[], y: string[], v: HeaderViolation[]): void {
+  const h = 'content-security-policy';
+  if (x.length !== y.length) {
+    v.push({ header: h, reason: 'environment_drift' });
+    return;
+  }
+  const a = parseCsp(x.join(';')).directives;
+  const b = parseCsp(y.join(';')).directives;
+  const names = [...new Set([...a.keys(), ...b.keys()])].sort();
+  for (const name of names) {
+    const sa = (a.get(name) ?? []).map(normalizeSource).sort().join(' ');
+    const sb = (b.get(name) ?? []).map(normalizeSource).sort().join(' ');
+    if (a.has(name) !== b.has(name) || sa !== sb) {
+      const directive = KNOWN_CSP_DIRECTIVES.has(name) ? name : undefined;
+      v.push(
+        directive
+          ? { header: h, directive, reason: 'environment_drift' }
+          : { header: h, reason: 'environment_drift' },
+      );
+    }
+  }
+}
+
 /**
  * FR-012 cross-environment drift: the same path must carry the same security
  * header set in every environment unless a justification receipt is given.
+ * A blank receipt is no receipt (fail-closed). CSP drift names the differing
+ * directive; per-request nonce values and source order are not drift.
  */
 export function compareEnvironmentHeaderSets(
   a: ObservedResponse,
   b: ObservedResponse,
   justificationReceipt?: string,
 ): SecurityHeadersDecision {
-  if (justificationReceipt) return { outcome: 'pass' };
+  if (justificationReceipt !== undefined && justificationReceipt.trim() !== '') {
+    return { outcome: 'pass' };
+  }
   const la = lower(a.headers);
   const lb = lower(b.headers);
   const v: HeaderViolation[] = [];
   for (const name of SECURITY_HEADERS) {
     if (name === 'strict-transport-security') continue; // host-specific
+    if (name === 'content-security-policy') {
+      cspDrift(la.get(name) ?? [], lb.get(name) ?? [], v);
+      continue;
+    }
     const x = (la.get(name) ?? []).join('\n');
     const y = (lb.get(name) ?? []).join('\n');
     if (x !== y) v.push({ header: name, reason: 'environment_drift' });

@@ -2,6 +2,8 @@
  * One project's supervision workspace: proposal versions, supervisor
  * assignment, panel review and progress check-in (FR-004, FR-005, FR-008,
  * FR-018, US-77.2, US-77.3). Submit controls are disabled while offline.
+ * The Supervisor tab shows the caller's own capacity gauge under the current
+ * versioned programme rule, with conflict warnings (FR-018 / FR-022).
  */
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,9 +18,9 @@ import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import {
   fetchAllProposalVersions,
-  type ResearchSupervisionProject,
   type ResearchSupervisorAssignmentView,
 } from '@/lib/api/university/research-supervision';
+import { SupervisionCapacityGauge } from './SupervisionCapacityGauge';
 import { parseResearchError } from './research-error.helper';
 import { ResearchErrorAlert, ResearchLoadingSkeleton } from './ResearchStates';
 import { ProposalVersionList } from './ProposalVersionList';
@@ -28,7 +30,14 @@ import { ProgressCheckInForm, formatSchoolDate } from './ProgressCheckInForm';
 
 type PanelTab = 'versions' | 'supervision' | 'review' | 'progress';
 
-export function SupervisionProjectPanel({ project, online }: { project: ResearchSupervisionProject; online: boolean }) {
+/** The fields this panel reads from an assigned-project row. */
+export interface SupervisionProjectSummary {
+  id: string;
+  title: string;
+  status: string | null;
+}
+
+export function SupervisionProjectPanel({ project, online }: { project: SupervisionProjectSummary; online: boolean }) {
   const [tab, setTab] = useState<PanelTab>('versions');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [assignments, setAssignments] = useState<ResearchSupervisorAssignmentView[]>([]);
@@ -65,7 +74,8 @@ export function SupervisionProjectPanel({ project, online }: { project: Research
         {versionsQuery.isSuccess && tab === 'versions' ? <ProposalVersionList projectId={project.id} versions={versions} /> : null}
         {versionsQuery.isSuccess && tab === 'supervision' ? (
           <Box>
-            <Button variant="contained" onClick={() => setDialogOpen(true)} disabled={!online}>
+            <SupervisionCapacityGauge projectId={project.id} title="Your supervision capacity" />
+            <Button variant="contained" onClick={() => setDialogOpen(true)} disabled={!online} sx={{ mt: 1 }}>
               Assign a supervisor
             </Button>
             {!online ? (

@@ -7,25 +7,25 @@
  * and the progress check-in. Online-only: every submit is disabled offline and
  * nothing is queued. Calls only the NestJS backend.
  *
+ * Assigned students come from GET /university/research/supervision/assigned:
+ * only projects with an effective supervisor assignment of the caller, keyset
+ * paged (25 per page, max 100). Each project's Supervisor tab shows the
+ * capacity gauge with the rule version and conflict warnings (FR-018 / FR-022).
+ *
  * OPEN QUESTIONS (recorded; nothing below is invented to fill them):
- *  1. Capacity gauge: the spec asks for a capacity gauge with the rule version,
- *     but the backend has no capacity read route and the assignment response
- *     carries no remaining capacity. Capacity is shown only as the outcome of
- *     an assignment attempt (CAPACITY_EXCEEDED) and the rule version only from
- *     a successful assignment.
- *  2. Assigned-students list: GET /university/research is the existing DVC
- *     dashboard route. It is bounded to 10 rows with no pagination, carries no
- *     student name or current supervisor, and its @Roles list does not admit
- *     HOD / department_chair, so a chair may be denied here until a dedicated
- *     paged supervision list route exists.
+ *  1. Chairs: no effective academic-appointment source exists yet, so a chair
+ *     sees only projects they supervise; the chair's programme list is pending.
+ *  2. Legacy research_projects.supervisor_id rows without a supervisor_assignments
+ *     row are not listed until the canonical supervisor identity is backfilled.
  *  3. There is no read route for existing supervisor assignments or for the
  *     reviews of a project, so this view lists only what was recorded in the
  *     current session; feedback is readable for a review whose id is known.
- *  4. Conflict warnings before an attempt: no route exposes declared conflicts,
- *     so conflicts are shown only as the backend's refusal.
+ *  4. Conflict warnings show only a declared conflict with the project student
+ *     (minimum disclosure); other conflict kinds surface as the backend's refusal.
  */
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
@@ -34,9 +34,9 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import {
-  fetchSupervisionProjects,
-  type ResearchSupervisionProject,
-} from '@/lib/api/university/research-supervision';
+  fetchAssignedSupervisionPage,
+  type ResearchAssignedProjectView,
+} from '@/lib/api/university/research-supervision-read';
 import { parseResearchError } from './research-error.helper';
 import {
   ResearchDeniedNotice,
@@ -47,14 +47,14 @@ import {
 } from './ResearchStates';
 import { SupervisionProjectPanel } from './SupervisionProjectPanel';
 
-export const SUPERVISION_PROJECTS_KEY = ['research-supervision', 'projects'] as const;
+export const SUPERVISION_PROJECTS_KEY = ['research-supervision', 'assigned'] as const;
 
 function ProjectList({
   projects,
   selectedId,
   onSelect,
 }: {
-  projects: ResearchSupervisionProject[];
+  projects: ResearchAssignedProjectView[];
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
@@ -67,7 +67,10 @@ function ProjectList({
           aria-current={project.id === selectedId ? 'true' : undefined}
           onClick={() => onSelect(project.id)}
         >
-          <ListItemText primary={project.title} secondary={`Status: ${project.status ?? 'not recorded'}`} />
+          <ListItemText
+            primary={project.title}
+            secondary={`${project.relationship_role === 'co_supervisor' ? 'Co-supervisor' : 'Supervisor'} · Status: ${project.status ?? 'not recorded'}`}
+          />
         </ListItemButton>
       ))}
     </List>
@@ -77,8 +80,13 @@ function ProjectList({
 export default function ResearchSupervisionPage() {
   const online = useOnlineStatus();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const projectsQuery = useQuery({ queryKey: SUPERVISION_PROJECTS_KEY, queryFn: fetchSupervisionProjects });
-  const projects = projectsQuery.data ?? [];
+  const projectsQuery = useInfiniteQuery({
+    queryKey: SUPERVISION_PROJECTS_KEY,
+    queryFn: ({ pageParam }) => fetchAssignedSupervisionPage(pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.next_cursor,
+  });
+  const projects = projectsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const selected = projects.find((project) => project.id === selectedId) ?? null;
   const listError = projectsQuery.isError ? parseResearchError(projectsQuery.error) : null;
 
@@ -106,6 +114,15 @@ export default function ResearchSupervisionPage() {
             <Paper variant="outlined">
               <ProjectList projects={projects} selectedId={selectedId} onSelect={setSelectedId} />
             </Paper>
+            {projectsQuery.hasNextPage ? (
+              <Button
+                sx={{ mt: 1 }}
+                onClick={() => void projectsQuery.fetchNextPage()}
+                disabled={projectsQuery.isFetchingNextPage || !online}
+              >
+                {projectsQuery.isFetchingNextPage ? 'Loading more…' : 'Load more students'}
+              </Button>
+            ) : null}
           </Box>
           <Box>
             {selected ? (

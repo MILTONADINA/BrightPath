@@ -16,7 +16,7 @@ vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { post, get } }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/lib/api/university/dashboards', () => ({ fetchDeptStaff: vi.fn().mockResolvedValue([]) }));
 
-const PROJECT = { id: PROJECT_ID, title: 'Maternal health outreach', status: 'proposal', proposal_date: null, submission_date: null, start_date: null, end_date: null };
+const PROJECT = { id: PROJECT_ID, title: 'Maternal health outreach', status: 'proposal', proposal_version: 1, programme_id: '44444444-4444-4444-8444-444444444444', relationship_role: 'supervisor', proposal_date: null, submission_date: null };
 
 const BASE: ReviewFormState = { decision: 'reject', examinedVersion: 3, reasonsText: '', audiences: [], internalNotes: '', conflictIdsText: '' };
 
@@ -25,7 +25,7 @@ describe('US-77.3 reasoned proposal review', () => {
     post.mockReset();
     get.mockReset();
     get.mockImplementation((url: string) => {
-      if (url === '/university/research') return Promise.resolve({ data: [PROJECT] });
+      if (url === '/university/research/supervision/assigned') return Promise.resolve({ data: { items: [PROJECT], limit: 25, next_cursor: null } });
       if (url.endsWith('/proposal-versions')) return Promise.resolve({ data: { items: [version(1), version(2), version(3)], limit: 100, offset: 0 } });
       if (url.endsWith('/feedback')) return Promise.reject(apiError(403, 'RESEARCH.AUTHORITY.MISSING', { pendingDecision: 'feedback audience grant' }));
       return Promise.reject(apiError(404, 'RESOURCE.NOT_FOUND'));

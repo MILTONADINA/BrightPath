@@ -15,12 +15,25 @@ vi.mock('@/lib/api/university/dashboards', () => ({
   fetchDeptStaff: vi.fn().mockResolvedValue([{ id: STAFF_ID, users: { email: 'ada@uni.test' } }]),
 }));
 
-const PROJECT = { id: PROJECT_ID, title: 'Soil salinity in coastal farms', status: 'proposal', proposal_date: null, submission_date: null, start_date: null, end_date: null };
+const PROJECT = { id: PROJECT_ID, title: 'Soil salinity in coastal farms', status: 'proposal', proposal_version: 1, programme_id: '44444444-4444-4444-8444-444444444444', relationship_role: 'supervisor', proposal_date: null, submission_date: null };
 
 function routeGets(versions = [version(1), version(2)]) {
   get.mockImplementation((url: string) => {
-    if (url === '/university/research') return Promise.resolve({ data: [PROJECT] });
+    if (url === '/university/research/supervision/assigned') return Promise.resolve({ data: { items: [PROJECT], limit: 25, next_cursor: null } });
     if (url.endsWith('/proposal-versions')) return Promise.resolve({ data: { items: versions, limit: 100, offset: 0 } });
+    if (url.endsWith('/supervision-capacity'))
+      return Promise.resolve({
+        data: {
+          project_id: PROJECT_ID,
+          supervisor_id: STAFF_ID,
+          state: 'WITHIN_CAPACITY',
+          rule: { id: 'rule-1', version: 2, capacity: 4, valid_from: '2026-01-01T00:00:00.000Z', valid_to: null },
+          active_count: 1,
+          remaining: 3,
+          conflicts: { declared_with_student: false },
+          as_of: '2026-11-12T09:00:00.000Z',
+        },
+      });
     if (url.endsWith('/proposal-versions/1')) return Promise.resolve({ data: version(1) });
     return Promise.reject(apiError(404, 'RESOURCE.NOT_FOUND'));
   });

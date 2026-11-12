@@ -6,12 +6,14 @@
  * plain-language reasons (SUPERVISOR_NOT_ELIGIBLE, CONFLICT_OF_INTEREST,
  * CAPACITY_EXCEEDED), never colour alone.
  *
- * OPEN QUESTION (recorded): the backend has no capacity-gauge read route, and
- * the assignment response carries no remaining capacity. Capacity is shown only
- * as the outcome of an assignment attempt; no number is invented here.
+ * Before an attempt, the capacity gauge (GET .../supervision-capacity) shows
+ * the chosen supervisor's load against the current versioned programme rule and
+ * any declared conflict with this student. The gauge is information only: the
+ * backend still decides capacity atomically when you assign, and a missing rule
+ * is shown as pending, never as a default.
  */
 import { useState, type ReactElement } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Autocomplete from '@mui/material/Autocomplete';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -46,6 +48,7 @@ import {
 import { parseResearchError } from './research-error.helper';
 import { eligibilityRows, type AssignmentResult, type EligibilityOutcome } from './eligibility-checks.helper';
 import { ResearchErrorAlert } from './ResearchStates';
+import { SupervisionCapacityGauge, supervisionCapacityKey } from './SupervisionCapacityGauge';
 import { useResearchIntent } from './use-research-intent.helper';
 
 const OUTCOME_ICON: Record<EligibilityOutcome, ReactElement> = {
@@ -85,6 +88,7 @@ export function AssignSupervisorDialog(props: AssignSupervisorDialogProps) {
   const [result, setResult] = useState<AssignmentResult>({ kind: 'none' });
   const [assigned, setAssigned] = useState<ResearchSupervisorAssignmentView | null>(null);
   const { intentFor, settle } = useResearchIntent();
+  const queryClient = useQueryClient();
   const staffQuery = useQuery({ queryKey: ['research-supervision', 'staff'], queryFn: () => fetchDeptStaff(''), enabled: open });
 
   const trimmed = reason.trim();
@@ -100,6 +104,7 @@ export function AssignSupervisorDialog(props: AssignSupervisorDialogProps) {
       setAssigned(view);
       setResult({ kind: 'assigned' });
       onAssigned(view);
+      void queryClient.invalidateQueries({ queryKey: supervisionCapacityKey(projectId, supervisor.id) });
     } catch (error) {
       setResult({ kind: 'refused', error: parseResearchError(error) });
     } finally {
@@ -162,9 +167,13 @@ export function AssignSupervisorDialog(props: AssignSupervisorDialogProps) {
               </ListItem>
             ))}
           </List>
-          <Typography variant="caption" color="text.secondary">
-            Remaining capacity is not reported by the server; it is checked when you assign.
-          </Typography>
+          {supervisor ? (
+            <SupervisionCapacityGauge key={supervisor.id} projectId={projectId} supervisorId={supervisor.id} title="Chosen supervisor's capacity" />
+          ) : (
+            <Typography variant="caption" color="text.secondary">
+              Choose a supervisor to see their capacity under the current programme rule. Capacity is checked again when you assign.
+            </Typography>
+          )}
           {result.kind === 'refused' ? <ResearchErrorAlert error={result.error} /> : null}
           {assigned ? (
             <Alert severity="success" role="status">

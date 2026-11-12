@@ -361,3 +361,69 @@ describe('graph-alumni-contribution-model D3 contract', () => {
     }
   });
 });
+
+// ---------------------------------------------------------------------------
+// Feature 45 Test Coverage Map, D3 contract anchor (BP-BLUEPRINT-0718).
+// ---------------------------------------------------------------------------
+import {
+  AlumniMentorshipInventoryDto,
+  AlumniMentorshipMeasureDto,
+} from './alumni-mentorship-measures.dto';
+import {
+  measureCollectable,
+  reportMeasure,
+} from '../../common/graph-alumni-directory-mentorship-policy-helper';
+
+describe('graph-alumni-directory-mentorship D3 contract', () => {
+  const strict = { whitelist: true, forbidNonWhitelisted: true };
+  const MEASURE = {
+    intent_id: '33333333-3333-4333-8333-333333333333',
+    relationship_id: '22222222-2222-4222-8222-222222222222',
+    kind: 'MEETING',
+    observed: true,
+    occurred_at: '2026-11-01T10:00:00.000Z',
+  };
+
+  it('BP-BLUEPRINT-0718-AC-001 Mentorship measures are not collected without an approved inventory', async () => {
+    // The wire contract carries one observation and no counter or free text.
+    expect(await validate(plainToInstance(AlumniMentorshipMeasureDto, MEASURE), strict)).toHaveLength(0);
+    for (const extra of [{ notes: 'we met' }, { feedback_text: 'great' }, { meeting_count: 4 }, { success: true }]) {
+      const errors = await validate(plainToInstance(AlumniMentorshipMeasureDto, { ...MEASURE, ...extra }), strict);
+      expect(errors.map((e) => e.property)).toEqual(Object.keys(extra));
+    }
+    // nonresponse is explicit (observed=false) and never defaulted to success.
+    const { observed: _o, ...noObserved } = MEASURE;
+    expect(await validate(plainToInstance(AlumniMentorshipMeasureDto, noObserved), strict)).not.toHaveLength(0);
+    expect(await validate(plainToInstance(AlumniMentorshipMeasureDto, { ...MEASURE, kind: 'SUCCESS' }), strict)).not.toHaveLength(0);
+
+    // An inventory must state purpose, denominator, nonresponse and retention.
+    const inventory = {
+      intent_id: MEASURE.intent_id,
+      purpose: 'Programme evaluation',
+      measure_kinds: ['MEETING'],
+      denominator_rule: 'Active relationships',
+      nonresponse_rule: 'Missing stays missing',
+      retention_rule: '24 months',
+      effective_from: '2026-01-01T00:00:00.000Z',
+    };
+    expect(await validate(plainToInstance(AlumniMentorshipInventoryDto, inventory), strict)).toHaveLength(0);
+    for (const key of ['purpose', 'denominator_rule', 'nonresponse_rule', 'retention_rule', 'measure_kinds']) {
+      const partial: Record<string, unknown> = { ...inventory };
+      delete partial[key];
+      const errors = await validate(plainToInstance(AlumniMentorshipInventoryDto, partial), strict);
+      expect(errors.map((e) => e.property)).toContain(key);
+    }
+
+    // Without an approved inventory nothing is collectable and the report
+    // says NOT_COLLECTED rather than an inferred success.
+    const at = new Date('2026-11-10T00:00:00Z');
+    expect(measureCollectable(null, 'MEETING', at)).toBe(false);
+    expect(reportMeasure('MEETING', null, 5, 5, at)).toEqual({ kind: 'MEETING', status: 'NOT_COLLECTED' });
+    const approved = {
+      measureKinds: ['MEETING'] as const, approvedAt: new Date('2026-01-01T00:00:00Z'),
+      effectiveFrom: new Date('2026-01-01T00:00:00Z'), effectiveTo: null, killSwitch: false,
+    };
+    expect(reportMeasure('MEETING', approved, 3, 8, at)).toMatchObject({ observed: 3, denominator: 8, missing: 5 });
+    expect(measureCollectable({ ...approved, killSwitch: true }, 'MEETING', at)).toBe(false);
+  });
+});

@@ -363,6 +363,9 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
     expect(within(items[1]).queryByText('Not verified')).toBeNull();
     expect(within(items[2]).getByText('<b>Board chair</b>')).toBeTruthy();
     expect(within(items[2]).getByText('Not verified')).toBeTruthy();
+  });
+});
+
 // Test Coverage Map: PRODUCT-D4-BPB-ALUMNI-CONTRIBUTION-MODEL, BP-BLUEPRINT-0698-001 (US-44.1, FR-007).
 describe('graph-alumni-contribution-model D4 behaviour', () => {
   it('BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time', () => {

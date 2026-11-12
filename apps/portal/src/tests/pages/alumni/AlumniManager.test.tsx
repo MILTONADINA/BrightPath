@@ -108,3 +108,57 @@ describe('graph-alumni-jobs-community D4 behaviour', () => {
     expect(card).toHaveTextContent(/not by BrightPath/);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Feature 45 Test Coverage Map, D4 behaviour anchor (BP-BLUEPRINT-0714).
+// ---------------------------------------------------------------------------
+import {
+  directoryQuery,
+  parseDirectoryCount,
+  parseDirectoryPage,
+  type AlumniDirectoryFilters,
+} from '@/lib/api/alumni-directory';
+
+describe('graph-alumni-directory-mentorship D4 behaviour', () => {
+  it('BP-BLUEPRINT-0714-AC-001 Search never matches or counts fields without a grant', () => {
+    // Only the closed filter vocabulary leaves the browser: a contact point or
+    // free-text term smuggled into the filter object is never serialised.
+    const smuggled = {
+      GRADUATION_YEAR: ['2015'],
+      PROGRAMME: ['Science'],
+      current_email: ['grad@example.com'],
+      search: ['Ama'],
+    } as unknown as AlumniDirectoryFilters;
+    const q = directoryQuery({ filters: smuggled });
+    expect(q.getAll('graduationYear')).toEqual(['2015']);
+    expect(q.getAll('programme')).toEqual(['Science']);
+    expect(q.has('current_email')).toBe(false);
+    expect(q.has('search')).toBe(false);
+    expect(q.toString()).not.toContain('grad%40example.com');
+
+    // A suppressed page shows no rows and no count, whatever the body carried,
+    // so a removed grant cannot leave an inference in the screen.
+    const suppressed = parseDirectoryPage({
+      disclosed: false,
+      data: [{ profileId: 'p-A', fields: { NAME: 'Ama', EMPLOYER: 'Acme' } }],
+      nextCursor: 'c2',
+    });
+    expect(suppressed).toEqual({ data: [], disclosed: false, nextCursor: null });
+    expect(parseDirectoryCount({ disclosed: false, count: 1 })).toEqual({ disclosed: false, count: null });
+    // An empty result and a suppressed one are indistinguishable on screen.
+    expect(parseDirectoryPage({ disclosed: false, data: [], nextCursor: null })).toEqual(suppressed);
+
+    // Only the fields the server published are shown for a disclosed row.
+    const shown = parseDirectoryPage({
+      disclosed: true,
+      data: [{ profileId: 'p-B', fields: { NAME: 'Kofi', GRADUATION_YEAR: '2015' } }],
+      nextCursor: null,
+    });
+    expect(Object.keys(shown.data[0].fields).sort()).toEqual(['GRADUATION_YEAR', 'NAME']);
+
+    // The Alumni tab is the grant-bound directory; no legacy list of every
+    // alumnus with a contact point is rendered.
+    const { container } = wrap(<AlumniManager />);
+    expect(container.textContent ?? '').not.toMatch(/@example\.com/);
+  });
+});

@@ -370,3 +370,94 @@ describe('ConsentScopeController (feature 83 scoped consent)', () => {
     expect(db.consent_scope_grants.updateMany).not.toHaveBeenCalled();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Feature 45 Test Coverage Map, D3 contract anchor (BP-BLUEPRINT-0715).
+// ---------------------------------------------------------------------------
+import {
+  boundaryAllowsField,
+  type BoundaryKind,
+  type FieldGrant,
+} from '../common/graph-alumni-directory-mentorship-policy-helper';
+
+describe('graph-alumni-directory-mentorship D3 contract', () => {
+  /** In-memory consent ledger behind the real controller + service. */
+  function ledgerHarness() {
+    const active = new Set<string>();
+    const sqlOf = (args: unknown[]): { text: string; values: unknown[] } => {
+      const first = args[0] as { strings?: string[]; values?: unknown[] } | string[];
+      if (Array.isArray(first)) return { text: first.join(' '), values: args.slice(1) };
+      return { text: (first.strings ?? []).join(' '), values: first.values ?? [] };
+    };
+    const keyOf = (values: unknown[]) => `${values[0]}|${values[1]}|${values[2]}`;
+    const tx = {
+      $queryRaw: jest.fn(async (...args: unknown[]) => {
+        const { text, values } = sqlOf(args);
+        if (text.includes('granted = true')) return active.has(keyOf(values)) ? [{ id: 'c' }] : [];
+        return [];
+      }),
+      $executeRaw: jest.fn(async (...args: unknown[]) => {
+        const { text, values } = sqlOf(args);
+        if (text.includes('pg_advisory_xact_lock')) return 0;
+        if (text.includes('UPDATE')) return active.delete(keyOf(values)) ? 1 : 0;
+        if (text.includes('INSERT') && text.includes('granted, granted_at')) {
+          // INSERT values order: user, tenant, type -> normalise to tenant|user|type
+          active.add(`${values[1]}|${values[0]}|${values[2]}`);
+        }
+        return 1;
+      }),
+    };
+    const prisma = {
+      // checkConsent: values are tenant, user, type
+      $queryRaw: jest.fn(async (...args: unknown[]) => {
+        const { values } = sqlOf(args);
+        return active.has(keyOf(values)) ? [{ id: 'c' }] : [];
+      }),
+      $transaction: jest.fn((cb: (t: typeof tx) => unknown) => cb(tx)),
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ctrl = new ConsentsController(new ConsentsService(prisma as any));
+    return { ctrl, prisma, tx };
+  }
+
+  it('BP-BLUEPRINT-0715-AC-001 Withdrawal applies to every boundary', async () => {
+    const { ctrl, prisma } = ledgerHarness();
+    const alumnus = { user: { sub: '00000000-0000-4000-8000-0000000000a1', tenant_id: '00000000-0000-4000-8000-0000000000f1' } } as any;
+    const other = { user: { sub: '00000000-0000-4000-8000-0000000000a2', tenant_id: alumnus.user.tenant_id } } as any;
+
+    await ctrl.grantConsent(alumnus, { type: 'alumni_directory' } as any);
+    await ctrl.grantConsent(other, { type: 'alumni_directory' } as any);
+    await expect(ctrl.checkConsent(alumnus, 'alumni_directory')).resolves.toEqual({ opted_in: true });
+
+    // Withdrawal is self-service and binds to the token identity and tenant.
+    await expect(ctrl.revokeConsent(alumnus, { type: 'alumni_directory' } as any)).resolves.toEqual({ success: true });
+    // The very next boundary read applies it: no cached opt-in survives.
+    await expect(ctrl.checkConsent(alumnus, 'alumni_directory')).resolves.toEqual({ opted_in: false });
+    // ...and only the withdrawing alumnus is affected.
+    await expect(ctrl.checkConsent(other, 'alumni_directory')).resolves.toEqual({ opted_in: true });
+    const calls = prisma.$queryRaw.mock.calls;
+    const checkSql = (calls[calls.length - 1][0] as unknown as string[]).join(' ');
+    expect(checkSql).toContain('revoked_at IS NULL');
+    expect(checkSql).toContain('tenant_id =');
+
+    // The same current restriction holds at every directory boundary; an
+    // alumni label (STAFF audience on a revoked grant) never re-admits it.
+    const at = new Date('2026-11-10T12:00:00Z');
+    const withdrawn: FieldGrant = {
+      field: 'EMPLOYER', audience: 'STAFF', purpose: 'DIRECTORY',
+      windowStart: new Date('2026-01-01T00:00:00Z'), windowEnd: null, revokedAt: new Date('2026-11-10T11:59:00Z'),
+    };
+    const boundaries: BoundaryKind[] = ['LOOKUP', 'SEARCH', 'COUNT', 'EXPORT', 'CACHE', 'QUEUED_COMMUNICATION'];
+    for (const b of boundaries) {
+      expect(
+        boundaryAllowsField(b, { grants: [withdrawn], discoverySuspended: false, relationshipActive: true }, 'EMPLOYER', 'STAFF', 'DIRECTORY', at),
+      ).toBe(false);
+      // audience change, removed relationship and compromise deny too.
+      const live = { ...withdrawn, revokedAt: null };
+      expect(boundaryAllowsField(b, { grants: [live], discoverySuspended: false, relationshipActive: true }, 'EMPLOYER', 'SAME_SCHOOL_ALUMNI', 'DIRECTORY', at)).toBe(false);
+      expect(boundaryAllowsField(b, { grants: [live], discoverySuspended: false, relationshipActive: false }, 'EMPLOYER', 'STAFF', 'DIRECTORY', at)).toBe(false);
+      expect(boundaryAllowsField(b, { grants: [live], discoverySuspended: true, relationshipActive: true }, 'EMPLOYER', 'STAFF', 'DIRECTORY', at)).toBe(false);
+    }
+  });
+});

@@ -54,7 +54,8 @@ const TransportOfficerDashboard = lazyWithRetry(() => import("@/pages/support/tr
 const ProcurementDashboard = lazyWithRetry(() => import("@/pages/support/procurement/Dashboard"), "ProcurementDashboard");
 const MaintenanceDashboard = lazyWithRetry(() => import("@/pages/support/maintenance/Dashboard"), "MaintenanceDashboard");
 const CateringDashboard = lazyWithRetry(() => import("@/pages/support/catering/Dashboard"), "CateringDashboard");
-const ITSupportDashboard = lazyWithRetry(() => import("@/pages/support/it/Dashboard"), "ITSupportDashboard");
+// Feature 20 (ICT support) is not admitted by FIRST_SCHOOL_PORTAL_V1 (FR-005):
+// no route is registered. Re-add with the release profile that names a BP-ICT row.
 const StoresDashboard = lazyWithRetry(() => import("@/pages/support/stores/Dashboard"), "StoresDashboard");
 
 
@@ -104,7 +105,6 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/procurement/dashboard", ProcurementDashboard),
   rbacRoute("/maintenance/dashboard", MaintenanceDashboard),
   rbacRoute("/catering/dashboard", CateringDashboard),
-  rbacRoute("/it/dashboard", ITSupportDashboard),
   rbacRoute("/stores/dashboard", StoresDashboard),
 
   // Nurse & Counselor routes are defined in nurse.routes.tsx and counselor.routes.tsx

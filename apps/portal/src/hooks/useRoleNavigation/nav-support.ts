@@ -1,7 +1,7 @@
 /**
  * Navigation items for support, services, and dashboard fallback roles
  *
- * ScienceIcon, ShoppingCartIcon, RestaurantIcon, ComputerIcon are used for
+ * ScienceIcon, ShoppingCartIcon, RestaurantIcon are used for
  * dashboard fallback branches gated by canAccessRoute() checks; they must
  * still be importable so the module loads even if those branches never run.
  */
@@ -9,7 +9,6 @@
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BuildIcon from "@mui/icons-material/Build";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import ComputerIcon from "@mui/icons-material/Computer";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
@@ -174,14 +173,8 @@ export function addSupportNavItems(addItem: AddItemFn, canAccessRoute: CanAccess
     });
   }
 
-  // IT Support
-  if (canAccessRoute("/it/dashboard")) {
-    addItem({
-      label: "IT Support",
-      href: "/it/dashboard",
-      icon: ComputerIcon,
-    });
-  }
+  // IT Support (feature 20) is not admitted by FIRST_SCHOOL_PORTAL_V1 (FR-005):
+  // no navigation entry until a release profile names a BP-ICT row.
 
   // Store Keeper
   if (canAccessRoute("/stores/dashboard")) {

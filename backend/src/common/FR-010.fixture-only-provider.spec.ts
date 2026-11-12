@@ -14,6 +14,7 @@
  * - spies on global fetch, http, https and net record zero outbound calls
  *   across every run above.
  */
+import { Prisma } from '@prisma/client';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
@@ -92,9 +93,25 @@ function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation
   });
 }
 
+/** FR-014: the fee invoice a PROMPT reserves against (payable, KES, headroom). */
+const INVOICE = '99999999-9999-4999-8999-99999999f010';
+function seedInvoice(db: ProviderOperationFakePrisma): void {
+  db.invoices.rows.push({
+    id: INVOICE,
+    tenant_id: T,
+    organization_id: S,
+    total_amount: new Prisma.Decimal('100000.00'),
+    amount_paid: new Prisma.Decimal('0.00'),
+    currency: 'KES',
+    status: 'pending',
+    deleted_at: null,
+  });
+}
+
 function setup(adapter: ProviderOperationAdapter) {
   const db = createProviderOperationFakePrisma();
   for (const op of SEPARATED_OPERATIONS) seedDecision(db, op);
+  seedInvoice(db);
   const encryption = {
     encrypt: (v: string) => `ciphertext:${Buffer.from(v).toString('base64')}`,
   } as unknown as EncryptionService;
@@ -144,7 +161,7 @@ async function run(
         amount_minor: '2500',
         currency: 'KES',
         payer_id: PAYER,
-        obligation_ref: 'inv-1',
+        obligation_ref: INVOICE,
       });
     default:
       return service.startTokenization(PREPARER, { ...base(), payer_id: PAYER });

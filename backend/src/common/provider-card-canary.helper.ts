@@ -9,6 +9,11 @@
  */
 
 const DIGIT_RUN = /(?:\d[ -]?){12,19}/g;
+/**
+ * A canonical UUID (8-4-4-4-12, 32 hex digits) is never a 12-19 digit PAN,
+ * but an all-digit UUID (fixture or opaque id) would otherwise read as one.
+ */
+const UUID_TOKEN = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
 /** Luhn check over a digits-only string. */
 export function passesLuhn(digits: string): boolean {
@@ -29,7 +34,7 @@ export function passesLuhn(digits: string): boolean {
 
 /** True when `text` carries something shaped like a card number. */
 export function containsCardNumber(text: string): boolean {
-  for (const match of text.match(DIGIT_RUN) ?? []) {
+  for (const match of text.replace(UUID_TOKEN, ' ').match(DIGIT_RUN) ?? []) {
     const digits = match.replace(/[ -]/g, '');
     if (digits.length >= 12 && digits.length <= 19 && passesLuhn(digits)) {
       return true;

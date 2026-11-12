@@ -14,6 +14,19 @@ import {
   LmsOfflineRateLimitGuard,
 } from '../lms/lms-offline-rate-limit.guard';
 import { OfflineController } from './offline.controller';
+import { assertOfflinePacksAdmitted } from './offline-boundaries.helper';
+
+// Feature 27 FR-010: every pack route is disabled before any read while the
+// compiled profile admits no offline journey (FIRST_SCHOOL_PORTAL_V1). The
+// feature-69 school-grant cases below run with that admission opened; the
+// real refusal is proven by the 'feature 27 FR-010' case.
+jest.mock('./offline-boundaries.helper', () => ({
+  ...jest.requireActual('./offline-boundaries.helper'),
+  assertOfflinePacksAdmitted: jest.fn(),
+}));
+const realAssertOfflinePacksAdmitted = jest.requireActual<
+  typeof import('./offline-boundaries.helper')
+>('./offline-boundaries.helper').assertOfflinePacksAdmitted;
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ORG = '22222222-2222-4222-8222-222222222222';
@@ -98,6 +111,34 @@ describe('OfflineController (feature 69 legacy routes)', () => {
       dto,
       STAMP,
     );
+  });
+
+  it('feature 27 FR-010: with no admitted offline journey every pack route is disabled before the grant check', async () => {
+    (assertOfflinePacksAdmitted as jest.Mock).mockImplementation(
+      realAssertOfflinePacksAdmitted,
+    );
+    try {
+      await expect(
+        controller.list(req(TENANT), { organization_id: ORG }),
+      ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+      await expect(
+        controller.create(req(TENANT), { name: 'X', school_id: ORG }),
+      ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+      await expect(
+        controller.download(req(TENANT), PACK, {
+          intent_id: INTENT,
+          organization_id: ORG,
+          device_id: 'd1',
+        }),
+      ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+    } finally {
+      (assertOfflinePacksAdmitted as jest.Mock).mockReset();
+    }
+    expect(gate.assertSchoolGrant).not.toHaveBeenCalled();
+    expect(packs.list).not.toHaveBeenCalled();
+    expect(packs.create).not.toHaveBeenCalled();
+    expect(packs.assertDownloadAdmitted).not.toHaveBeenCalled();
+    expect(gate.download).not.toHaveBeenCalled();
   });
 
   it('PWA install is disabled and writes nothing', () => {

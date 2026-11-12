@@ -59,7 +59,7 @@ export class TypedOfflinePackResponseDto {
     additionalProperties: { type: 'array', items: { type: 'string' } },
   })
   deletes?: Record<string, string[]>;
-  @ApiPropertyOptional({ nullable: true, description: 'Withheld on a partial pack' })
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Withheld on a partial pack' })
   lastSync?: string | null;
   @ApiPropertyOptional() partial?: boolean;
   @ApiPropertyOptional({ type: [String] }) failedTables?: string[];

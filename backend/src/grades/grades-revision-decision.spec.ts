@@ -58,6 +58,8 @@ function setup(
       id: 'a1',
       status: opts.assessment?.status ?? 'draft',
       max_marks: opts.assessment?.max_marks ?? 100,
+      // FR-006: the exact maximum is the lock's authority.
+      max_marks_exact: String(opts.assessment?.max_marks ?? 100),
     },
   ];
   const tx = {

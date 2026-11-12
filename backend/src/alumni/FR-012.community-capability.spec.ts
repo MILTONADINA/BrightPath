@@ -107,11 +107,19 @@ describe('FR-012 alumni community capability boundary', () => {
   });
 
   describe('no implicit recognition', () => {
-    it('overrides the DB default public_acknowledgment=true to false', () => {
+    // Feature 44 retired the legacy public_acknowledgment column (it
+    // defaulted to true): no recognition flag is ever written, so an absent or
+    // false flag never reaches the row.
+    it('never writes a recognition flag (the defaulted-true column is retired)', () => {
       expect(
-        withoutImplicitRecognition({ description: 'gift' })
-          .public_acknowledgment,
-      ).toBe(false);
+        withoutImplicitRecognition({ description: 'gift' }),
+      ).toEqual({ description: 'gift' });
+      expect(
+        withoutImplicitRecognition({
+          description: 'gift',
+          public_acknowledgment: false,
+        }),
+      ).not.toHaveProperty('public_acknowledgment');
     });
 
     it('refuses an explicit public acknowledgment without consent', () => {
@@ -313,6 +321,10 @@ describe('FR-012 alumni community capability boundary', () => {
     const findMany = jest.fn();
     const prisma = {
       alumni: { create, findFirst, findMany },
+      // Feature 48 FR-004: the identity is scoped to the student's own leaf school.
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-a' }),
+      },
     } as unknown as PrismaService;
     const records = new AlumniRecordsService(prisma);
     const events = new AlumniEventsService(prisma);
@@ -365,7 +377,7 @@ describe('FR-012 alumni community capability boundary', () => {
       expect(row).not.toHaveProperty('current_phone');
     });
 
-    it('contribution writes public_acknowledgment=false', async () => {
+    it('contribution writes no public acknowledgment (feature 44 retired the column)', async () => {
       const written = (await events.addContribution(
         {
           tenant_id: TENANT,
@@ -374,8 +386,8 @@ describe('FR-012 alumni community capability boundary', () => {
           description: 'gift',
         },
         TENANT_WIDE,
-      )) as unknown as { public_acknowledgment: boolean };
-      expect(written.public_acknowledgment).toBe(false);
+      )) as unknown as Record<string, unknown>;
+      expect(written).not.toHaveProperty('public_acknowledgment');
     });
   });
 });

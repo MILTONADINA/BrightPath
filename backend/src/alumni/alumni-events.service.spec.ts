@@ -18,9 +18,10 @@ describe('AlumniEventsService — @db.Date upcoming boundary', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       alumni: { count: jest.fn().mockResolvedValue(0) },
-      alumni_contributions: {
-        aggregate: jest.fn().mockResolvedValue({ _sum: {}, _count: 0 }),
-        groupBy: jest.fn().mockResolvedValue([]),
+      // FR-006: overview totals read the contribution-family finance index.
+      alumni_contribution_families: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       },
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
@@ -97,14 +98,38 @@ describe('AlumniEventsService — @db.Date upcoming boundary', () => {
   });
 
   it('feature-44 FR-006 / US-44.3: overview totals sum only finance-proved settled contributions, never LEGACY_UNVERIFIED claims', async () => {
-    await service.getAlumniStats(T, TENANT_WIDE);
-    const totalsCall = prisma.alumni_contributions.groupBy.mock.calls.at(-1)[0];
-    expect(totalsCall.by).toEqual(['currency']);
-    expect(totalsCall.where).toMatchObject({
-      tenant_id: T,
-      alumni_contribution_families: {
-        is: { family: 'finance', state: 'RECEIVED_SETTLED' },
+    prisma.alumni_contribution_families.findMany.mockResolvedValueOnce([
+      {
+        id: 'f-1',
+        finance_settlement_id: 's-1',
+        restricted_allocation_id: null,
+        mandate_id: null,
+        correction_id: null,
       },
+    ]);
+    prisma.alumni_contribution_families.count.mockResolvedValueOnce(1);
+    const stats = await service.getAlumniStats(T, TENANT_WIDE);
+    // Only settled finance families are scanned; legacy rows are only counted.
+    expect(
+      prisma.alumni_contribution_families.findMany.mock.calls.at(-1)[0].where,
+    ).toEqual({
+      tenant_id: T,
+      family: 'finance',
+      state: 'RECEIVED_SETTLED',
+      leaf_organization_id: { not: null },
+    });
+    expect(
+      prisma.alumni_contribution_families.count.mock.calls.at(-1)[0].where,
+    ).toEqual({ tenant_id: T, family: 'LEGACY_UNVERIFIED' });
+    // The finance port is unconfigured in this build: nothing is proved, so
+    // nothing is summed and both claims are reported as unproved.
+    expect(stats).toMatchObject({
+      totalContributions: 0,
+      totalContributionAmount: '0.00',
+      contributionCurrency: null,
+      mixedCurrency: false,
+      contributionAmountsByCurrency: [],
+      contributionUnprovedCount: 2,
     });
   });
 });
@@ -161,7 +186,6 @@ function makeDb(rows: Row[]) {
           alumni_id: data.alumni_id,
           contribution_type: data.contribution_type,
           description: data.description,
-          amount: data.amount ?? null,
           contribution_date: data.contribution_date ?? DB_TODAY,
           currency: data.currency ?? null,
           purpose: data.purpose ?? null,
@@ -205,7 +229,6 @@ function kesGift(overrides: Row = {}): Row {
     alumni_id: ALUMNI,
     contribution_type: 'financial',
     description: 'FIXTURE library fund gift',
-    amount: 100,
     contribution_date: GIFT_DATE,
     currency: 'KES',
     purpose: null,
@@ -222,7 +245,6 @@ function kesPayload(overrides: Row = {}): any {
     alumni_id: ALUMNI,
     contribution_type: 'financial',
     description: 'FIXTURE library fund gift',
-    amount: 100,
     contribution_date: GIFT_DATE,
     currency: 'KES',
     ...overrides,
@@ -255,7 +277,6 @@ describe('AlumniEventsService.addContribution — donation idempotency', () => {
     const db = makeDb([
       kesGift({
         id: 'fixture-in-kind-desks',
-        amount: null,
         currency: null,
         contribution_type: 'in_kind',
         description: 'FIXTURE in-kind: 40 desks',
@@ -265,7 +286,6 @@ describe('AlumniEventsService.addContribution — donation idempotency', () => {
 
     const result: any = await service.addContribution(
       kesPayload({
-        amount: undefined,
         currency: undefined,
         contribution_type: 'in_kind',
         description: 'FIXTURE in-kind: 12 laptops',

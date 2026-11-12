@@ -86,7 +86,11 @@ describe('AuditController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('records an audit entry, mapping entity_* to resource_* and metadata to changes', async () => {
+  // Feature 15 FR-002 / O-15-2 (DECIDED): a client-authored entry is not audit
+  // evidence, so POST /audit-logs is removed from every enabled profile. The
+  // legacy route refuses every caller (deny by default, OWNER-GRANT-001) with
+  // RELEASE.OPERATION.DISABLED and never reaches the audit writer.
+  it('refuses a well-formed client audit entry: client entries never become audit facts', async () => {
     const dto: CreateAuditLogDto = {
       action: 'void_invoice',
       entity_type: 'invoice',
@@ -94,42 +98,33 @@ describe('AuditController', () => {
       metadata: { reason: 'duplicate' },
     };
 
-    await controller.create(dto, mockReq());
-
-    expect(mockAuditService.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tenantId: 'tenant-1',
-        userId: 'user-1',
-        action: 'void_invoice',
-        resourceType: 'invoice',
-        resourceId: '11111111-1111-1111-1111-111111111111',
-        changes: { reason: 'duplicate' },
-      }),
-    );
-  });
-
-  it('refuses (401) a caller with a tenant but no actor, before recording', async () => {
-    await expect(
-      controller.create({ action: 'x' }, mockReq({ tenant_id: 'tenant-1' })),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(controller.create(dto, mockReq())).rejects.toMatchObject({
+      code: ErrorCode.RELEASE_OPERATION_DISABLED,
+    });
     expect(mockAuditService.record).not.toHaveBeenCalled();
   });
 
-  it('derives tenant_id from the JWT and never trusts a body-supplied tenant', async () => {
+  it('refuses a caller with a tenant but no actor, before recording', async () => {
+    const error = await controller
+      .create({ action: 'x' }, mockReq({ tenant_id: 'tenant-1' }))
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DomainException);
+    expect(error).not.toBeInstanceOf(UnauthorizedException);
+    expect(error).toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+    expect(mockAuditService.record).not.toHaveBeenCalled();
+  });
+
+  it('never records a body-supplied tenant (the route records nothing at all)', async () => {
     const dto = {
       action: 'suspend_school',
       // A forged tenant_id in the body must be ignored entirely.
       tenant_id: 'attacker-tenant',
     } as unknown as CreateAuditLogDto;
 
-    await controller.create(
-      dto,
-      mockReq({ sub: 'u9', tenant_id: 'real-tenant' }),
-    );
-
-    const arg = mockAuditService.record.mock.calls[0][0];
-    expect(arg.tenantId).toBe('real-tenant');
-    expect(arg.tenantId).not.toBe('attacker-tenant');
+    await expect(
+      controller.create(dto, mockReq({ sub: 'u9', tenant_id: 'real-tenant' })),
+    ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+    expect(mockAuditService.record).not.toHaveBeenCalled();
   });
 
   describe('GET /audit-logs (search)', () => {

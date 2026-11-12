@@ -165,6 +165,8 @@ describe('FR-006 BP-BLUEPRINT-0752-001: maintenance completion needs an inspecte
       where: {
         id: REQUEST,
         tenant_id: TENANT,
+        // ADR-006: the compare-and-set is pinned to the work order's own school leaf.
+        organization_id: 'school-1',
         status: 'in_progress',
         work_order_version: 3,
       },

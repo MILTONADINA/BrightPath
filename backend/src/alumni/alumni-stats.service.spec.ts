@@ -1,6 +1,7 @@
 import { AlumniMetricsService as F49MetricsService } from '../alumni-outcomes/alumni-metrics.service';
 import { ErrorCode as F49ErrorCode } from '../common/errors/error-codes';
 import { COMPLETE_DEFINITION as F49_DEFINITION, CTX as F49_CTX } from '../alumni-outcomes/alumni-outcomes.spec-helper';
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniStatsService } from './alumni-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,7 +17,14 @@ import {
   TENANT as BPB_TENANT,
 } from './alumni-consent-fake.spec-helper';
 import { assertsAwardFromAlumniInput } from '../common/graph-alumni-profile-consent-policy-helper';
-import { reconcileFinanceClaim } from './alumni-contribution-model-rules.helper';
+import {
+  reconcileFinanceClaim,
+  type FinanceSettlementFacts,
+} from './alumni-contribution-model-rules.helper';
+import {
+  donationStatsView,
+  ledgerDonationTotals,
+} from './alumni-donation-totals.helper';
 
 const TENANT = 't-1';
 const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
@@ -25,13 +33,17 @@ describe('AlumniStatsService', () => {
   let service: AlumniStatsService;
   let prisma: {
     alumni: { count: jest.Mock; groupBy: jest.Mock };
-    alumni_contributions: { groupBy: jest.Mock };
+    alumni_contribution_families: { findMany: jest.Mock; count: jest.Mock };
   };
 
   beforeEach(async () => {
     prisma = {
       alumni: { count: jest.fn(), groupBy: jest.fn() },
-      alumni_contributions: { groupBy: jest.fn() },
+      // FR-006: donation totals read the contribution-family finance index.
+      alumni_contribution_families: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -76,188 +88,221 @@ describe('AlumniStatsService', () => {
     });
   });
 
+  // Feature 44 FR-006 / US-44.3 / SC-003: a donation total is the sum of exact
+  // finance-ledger settlements, never of a typed amount or contribution type.
   describe('getDonationStats', () => {
-    it('aggregates totals + maps contribution types', async () => {
-      prisma.alumni_contributions.groupBy.mockResolvedValueOnce([
-        {
-          contribution_type: 'monetary',
-          currency: 'KES',
-          _count: { _all: 4 },
-          _sum: { amount: 4000 },
-        },
-        {
-          contribution_type: 'Scholarship Fund',
-          currency: 'KES',
-          _count: { _all: 2 },
-          _sum: { amount: 2000 },
-        },
-        {
-          contribution_type: 'in_kind',
-          currency: 'KES',
-          _count: { _all: 1 },
-          _sum: { amount: null },
-        },
-        {
-          contribution_type: 'infrastructure',
-          currency: 'KES',
-          _count: { _all: 1 },
-          _sum: { amount: 500 },
-        },
-        {
-          contribution_type: 'mystery',
-          currency: 'KES',
-          _count: { _all: 3 },
-          _sum: { amount: 100 },
-        },
+    it('totals only proved ledger settlements: with the finance port unconfigured every claim is unproved and nothing is summed', async () => {
+      prisma.alumni_contribution_families.findMany.mockResolvedValueOnce([
+        financeRow('f-1', 's-1'),
+        financeRow('f-2', 's-2'),
+        financeRow('f-3', null),
       ]);
+      prisma.alumni_contribution_families.count.mockResolvedValueOnce(2);
       const res = await service.getDonationStats(TENANT);
-      expect(res.totalDonations).toBe(11);
-      // Money crosses the API as an EXACT decimal string, never a float
-      // (INV-MONEY / no-float-money): `_sum.amount` is a Prisma Decimal on a
-      // `Decimal(12,2)` column, and the service sums it with Decimal.plus and
-      // serialises with toFixed(2). Asserting 6600 (a JS number) asserted the
-      // lossy representation this column type exists to avoid.
-      expect(res.totalAmount).toBe('6600.00');
-      expect(res.byType).toEqual({
-        monetary: 4,
-        inKind: 1,
-        scholarship: 2,
-        infrastructure: 1,
-        other: 3,
+      // Money crosses the API as an exact decimal string, never a float.
+      expect(res).toEqual({
+        source: 'finance_ledger',
+        totalDonations: 0,
+        totalAmount: '0.00',
+        currency: null,
+        mixedCurrency: false,
+        amountsByCurrency: [],
+        unprovedCount: 5,
+        unreconciledCount: 3,
+        ledgerCorrectedCount: 0,
+        legacyUnverifiedCount: 2,
+        complete: true,
       });
     });
 
     it('applies a year window when given', async () => {
-      prisma.alumni_contributions.groupBy.mockResolvedValueOnce([]);
       await service.getDonationStats(TENANT, 2025);
-      const where = prisma.alumni_contributions.groupBy.mock.calls[0][0].where;
-      // contribution_date (@db.Date, the day the gift was MADE), not
-      // created_at (@db.Timestamptz, when an officer keyed it in) — the
-      // donations list on the same screen filters by contribution_date.
-      expect(where.contribution_date.gte.toISOString()).toBe(
-        '2025-01-01T00:00:00.000Z',
-      );
-      expect(where.contribution_date.lt.toISOString()).toBe(
-        '2026-01-01T00:00:00.000Z',
-      );
+      // Finance records: the school-local receipt (settlement) instant.
+      const where =
+        prisma.alumni_contribution_families.findMany.mock.calls[0][0].where;
+      expect(where.alumni_contribution_instants).toEqual({
+        some: {
+          tenant_id: TENANT,
+          kind: 'receipt',
+          local_value: { gte: '2025-01-01', lt: '2026-01-01' },
+        },
+      });
+      // Legacy rows: contribution_date (@db.Date, the day the gift was made).
+      const legacy =
+        prisma.alumni_contribution_families.count.mock.calls[0][0].where;
+      const date = legacy.alumni_contributions.is.contribution_date;
+      expect(legacy.alumni_contributions.is.tenant_id).toBe(TENANT);
+      expect(date.gte.toISOString()).toBe('2025-01-01T00:00:00.000Z');
+      expect(date.lt.toISOString()).toBe('2026-01-01T00:00:00.000Z');
     });
 
     it('omits the year window when not given', async () => {
-      prisma.alumni_contributions.groupBy.mockResolvedValueOnce([]);
       await service.getDonationStats(TENANT);
       expect(
-        prisma.alumni_contributions.groupBy.mock.calls[0][0].where,
+        prisma.alumni_contribution_families.findMany.mock.calls[0][0].where,
       ).toEqual({
         tenant_id: TENANT,
-        alumni_contribution_families: {
-          is: { family: 'finance', state: 'RECEIVED_SETTLED' },
-        },
+        family: 'finance',
+        state: 'RECEIVED_SETTLED',
+        leaf_organization_id: { not: null },
       });
+      expect(
+        prisma.alumni_contribution_families.count.mock.calls[0][0].where,
+      ).toEqual({ tenant_id: TENANT, family: 'LEGACY_UNVERIFIED' });
     });
 
     it('FR-006 / US-44.3 only finance-proved settled records feed the totals; legacy and typed claims are excluded', async () => {
-      prisma.alumni_contributions.groupBy.mockResolvedValueOnce([]);
-      await service.getDonationStats(TENANT);
-      const where = prisma.alumni_contributions.groupBy.mock.calls[0][0].where;
-      expect(where.alumni_contribution_families).toEqual({
-        is: { family: 'finance', state: 'RECEIVED_SETTLED' },
+      await service.getDonationStats(TENANT, undefined, {
+        tenantWide: false,
+        organizationIds: ['org-a'],
       });
-      // Neither LEGACY_UNVERIFIED nor an OFFERED family can satisfy the filter.
-      expect(where.alumni_contribution_families.is.family).not.toBe(
-        'LEGACY_UNVERIFIED',
-      );
-      expect(where.alumni_contribution_families.is.state).not.toBe('OFFERED');
+      const scan =
+        prisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      // Only settled finance families of the caller's leaf schools are read,
+      // keyset-paged and bounded.
+      expect(scan.where).toEqual({
+        tenant_id: TENANT,
+        family: 'finance',
+        state: 'RECEIVED_SETTLED',
+        leaf_organization_id: { in: ['org-a'] },
+      });
+      expect(scan.orderBy).toEqual({ id: 'asc' });
+      expect(scan.take).toBe(100);
+      expect(scan.select).not.toHaveProperty('amount');
+      // Legacy typed rows are only counted (as unproved), scoped through the
+      // alumnus's school, and never summed.
+      expect(
+        prisma.alumni_contribution_families.count.mock.calls[0][0].where,
+      ).toEqual({
+        tenant_id: TENANT,
+        family: 'LEGACY_UNVERIFIED',
+        alumni: {
+          is: { students: { is: { organization_id: { in: ['org-a'] } } } },
+        },
+      });
     });
   });
 
   // Cross-currency blind summation: a 5,000 USD diaspora gift plus a 100,000
   // KES local gift used to return totalAmount 105,000 with NO currency field —
   // a number in no currency, ~2x the true KES value and ~13x the true USD one.
+  // The ledger totals are grouped per settlement currency (FR-006).
   describe('currency', () => {
-    // `amount` is typed unknown, not number: Prisma returns `_sum.amount` as a
-    // Decimal (or null), which the service re-wraps in Prisma.Decimal and
-    // serialises as an exact 2dp string. Typing the mock as a float would both
-    // misrepresent the contract and trip the no-float-money invariant.
-    const group = (
-      contribution_type: string,
-      currency: string | null,
-      amount: unknown,
-      n = 1,
-    ) => ({
-      contribution_type,
-      currency,
-      _count: { _all: n },
-      _sum: { amount },
-    });
-
     it('flags a donation set that spans two currencies', async () => {
-      prisma.alumni_contributions.groupBy.mockResolvedValue([
-        group('monetary', 'KES', 100000),
-        group('monetary', 'USD', 5000),
-      ]);
-      const res = await service.getDonationStats('t-1');
+      const res = await ledgerReport(
+        [financeRow('f-1', 's-kes'), financeRow('f-2', 's-usd')],
+        {
+          's-kes': settled('KES', '100000.00'),
+          's-usd': settled('USD', '5000'),
+        },
+      );
       expect(res.mixedCurrency).toBe(true);
       expect(res.totalAmount).toBeNull();
-      expect(res.amountsByCurrency.length).toBeGreaterThan(0);
+      expect(res.currency).toBeNull();
       expect(res.amountsByCurrency).toEqual([
-        { currency: 'KES', amount: '100000.00' },
-        { currency: 'USD', amount: '5000.00' },
+        { currency: 'KES', amount: '100000.00', count: 1 },
+        { currency: 'USD', amount: '5000.00', count: 1 },
       ]);
     });
 
     it('reports the currency alongside the amount for a single-currency set', async () => {
-      prisma.alumni_contributions.groupBy.mockResolvedValue([
-        group('monetary', 'UGX', 400000),
-      ]);
-      const res = await service.getDonationStats('t-1');
-      expect(res.currency).toBe('UGX');
-      expect(res.mixedCurrency).toBe(false);
-    });
-
-    // alumni_contributions.currency is String? with NO db default (unlike
-    // invoices.currency, which defaults KES), so a null is "not recorded".
-    it('reports an unrecorded historical currency as unknown, never KES', async () => {
-      prisma.alumni_contributions.groupBy.mockResolvedValue([
-        group('financial', null, 100000),
-      ]);
-      const res = await service.getDonationStats('t-1');
-      expect(res.currency).toBeNull();
-      expect(res.totalAmount).toBeNull();
-      expect(res.mixedCurrency).toBe(false);
-      expect(res.unknownCurrency).toBe(true);
-      expect(res.amountsByCurrency).toEqual([
-        { currency: null, amount: '100000.00' },
-      ]);
-    });
-
-    it('maps the documented financial type to monetary and preserves other buckets', async () => {
-      prisma.alumni_contributions.groupBy.mockResolvedValue([
-        group('financial', 'NGN', 7000, 2),
-        group('scholarship', 'NGN', 3000, 1),
-        group('mentoring-hours', 'NGN', 0, 4),
-      ]);
-
-      const res = await service.getDonationStats('t-1');
-
-      expect(res.totalDonations).toBe(7);
-      expect(res.byType).toMatchObject({
-        monetary: 2,
-        scholarship: 1,
-        other: 4,
+      const res = await ledgerReport([financeRow('f-1', 's-1')], {
+        's-1': settled('UGX', '400000'),
       });
-      expect(res.byType.scholarship).not.toBe(res.byType.monetary);
+      expect(res.currency).toBe('UGX');
+      expect(res.totalAmount).toBe('400000.00');
+      expect(res.mixedCurrency).toBe(false);
     });
 
-    it('groups by currency so the buckets can be distinguished at all', async () => {
-      prisma.alumni_contributions.groupBy.mockResolvedValue([]);
-      await service.getDonationStats('t-1');
-      expect(prisma.alumni_contributions.groupBy.mock.calls[0][0].by).toEqual([
-        'contribution_type',
-        'currency',
+    it('reports an unrecorded historical currency as unknown, never KES', async () => {
+      // A legacy typed row has no ledger currency: it is counted as unproved
+      // and never lands in a currency bucket (no KES default).
+      const res = await ledgerReport([], {}, {}, 1);
+      expect(res.currency).toBeNull();
+      expect(res.totalAmount).toBe('0.00');
+      expect(res.amountsByCurrency).toEqual([]);
+      expect(res.legacyUnverifiedCount).toBe(1);
+      expect(res.unprovedCount).toBe(1);
+      expect(JSON.stringify(res)).not.toContain('KES');
+    });
+
+    it('sums exact decimals within a currency and keeps reversed or refunded settlements out as ledger-corrected', async () => {
+      const res = await ledgerReport(
+        [
+          financeRow('f-1', 's-1'),
+          financeRow('f-2', 's-2'),
+          financeRow('f-3', 's-3'),
+        ],
+        {
+          's-1': settled('NGN', '0.10'),
+          's-2': settled('NGN', '0.2'),
+          's-3': { ...settled('NGN', '9000.00'), status: 'refunded' },
+        },
+      );
+      expect(res.amountsByCurrency).toEqual([
+        { currency: 'NGN', amount: '0.30', count: 2 },
       ]);
+      expect(res.totalDonations).toBe(2);
+      expect(res.ledgerCorrectedCount).toBe(1);
+      // No typed classification feeds the totals (the byType buckets are retired).
+      expect(res).not.toHaveProperty('byType');
+    });
+
+    it('leaves a claim unproved when a cited reference resolves in another currency', async () => {
+      const res = await ledgerReport(
+        [{ ...financeRow('f-1', 's-1'), mandate_id: 'm-1' }],
+        { 's-1': settled('KES', '1000.00') },
+        { 'm-1': { currency: 'USD' } },
+      );
+      expect(res.amountsByCurrency).toEqual([]);
+      expect(res.totalDonations).toBe(0);
+      expect(res.unreconciledCount).toBe(1);
     });
   });
 });
+
+function financeRow(id: string, settlementId: string | null) {
+  return {
+    id,
+    finance_settlement_id: settlementId,
+    restricted_allocation_id: null as string | null,
+    mandate_id: null as string | null,
+    correction_id: null as string | null,
+  };
+}
+
+function settled(currency: string, amount: string): FinanceSettlementFacts {
+  return {
+    currency,
+    status: 'settled',
+    amount,
+    settled_at: new Date('2026-03-01T08:00:00.000Z'),
+  };
+}
+
+/** Ledger totals over one page of finance rows with configured finance ports. */
+async function ledgerReport(
+  rows: ReturnType<typeof financeRow>[],
+  settlements: Record<string, FinanceSettlementFacts>,
+  references: Record<string, { currency: string }> = {},
+  legacyCount = 0,
+) {
+  const prisma = {
+    alumni_contribution_families: {
+      findMany: jest.fn().mockResolvedValueOnce(rows).mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(legacyCount),
+    },
+  };
+  const totals = await ledgerDonationTotals(
+    prisma as never,
+    { tenantId: TENANT, scope: TENANT_WIDE },
+    {
+      financeSettlement: async (_t, id) => settlements[id] ?? null,
+      financeReference: async (_t, id) => references[id] ?? null,
+    },
+  );
+  return donationStatsView(totals);
+}
 
 describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
   it('BP-BLUEPRINT-0726-AC-001 collects nothing and labels no metric complete when the definition lacks inventory, denominator or nonresponse rule and withdraws an unsupported claim on correction', async () => {
@@ -412,7 +457,6 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
           .fn()
           .mockResolvedValue([{ graduation_year: 2024, _count: { _all: 1 } }]),
       },
-      alumni_contributions: { groupBy: jest.fn() },
     };
     const stats = await new AlumniStatsService(prisma as never).getStatistics(
       BPB_TENANT,
@@ -421,8 +465,12 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
     expect(stats).toEqual({
       total: 1,
       recentGraduates: 1,
-      mentors: 0,
-      publicProfiles: 0,
+      // Feature 45 FR-007: unmeasured counts are null and labelled, never 0.
+      mentors: null,
+      publicProfiles: null,
+      notCollected: ['mentors', 'publicProfiles'],
+      notMeasured: ['mentors', 'publicProfiles'],
+      label: 'RECORDS',
       byDecade: { '2020': 1 },
     });
     expect(prisma.alumni.groupBy.mock.calls[0][0].by).toEqual([
@@ -439,109 +487,146 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
 
 // ---------------------------------------------------------------------------
 // Test Coverage Map: PRODUCT-D4-BPB-ALUMNI-CONTRIBUTION-MODEL,
-// BP-BLUEPRINT-0697-001 (US-44.3, FR-005, FR-006).
-// The groupBy double applies the service's own `where` to a fixture ledger, so
-// the total is whatever the real filter admits (no hand-picked result).
+// BP-BLUEPRINT-0697-001 (US-44.3, FR-005, FR-006, SC-003).
+// The family-index double applies the helper's own `where` to a fixture
+// ledger, so the total is whatever the real filter admits (no hand-picked
+// result); the finance port resolves the fixture settlements.
 // ---------------------------------------------------------------------------
 describe('graph-alumni-contribution-model D4 behaviour', () => {
-  type FixtureRow = {
+  type FixtureFamily = {
+    id: string;
     tenant_id: string;
-    contribution_type: string;
-    currency: string;
-    amount: string;
-    family: { family: string; state: string } | null;
+    family: string;
+    state: string;
+    leaf_organization_id: string | null;
+    finance_settlement_id: string | null;
+    restricted_allocation_id: string | null;
+    mandate_id: string | null;
+    correction_id: string | null;
+  };
+  const family = (
+    id: string,
+    over: Partial<FixtureFamily> = {},
+  ): FixtureFamily => ({
+    id,
+    tenant_id: 'tenant-a',
+    family: 'finance',
+    state: 'RECEIVED_SETTLED',
+    leaf_organization_id: 'school-a',
+    finance_settlement_id: null,
+    restricted_allocation_id: null,
+    mandate_id: null,
+    correction_id: null,
+    ...over,
+  });
+
+  const ledger: FixtureFamily[] = [
+    // Derived from an exact finance settlement: counts.
+    family('f-1', { finance_settlement_id: 's-12000' }),
+    // Typed 5000.00 KES with no settlement or allocation reference.
+    family('f-2-typed'),
+    // Legacy row mapped to LEGACY_UNVERIFIED, never to settled money (FR-002).
+    family('f-3', {
+      family: 'LEGACY_UNVERIFIED',
+      state: 'LEGACY_UNVERIFIED',
+      leaf_organization_id: null,
+    }),
+    // A finance claim that is only OFFERED (no settlement yet).
+    family('f-4', { state: 'OFFERED', finance_settlement_id: 's-300-usd' }),
+    // A settled claim citing a mandate that resolves in another currency.
+    family('f-5', { finance_settlement_id: 's-500', mandate_id: 'm-usd' }),
+  ];
+  const settlements: Record<string, FinanceSettlementFacts> = {
+    's-12000': {
+      currency: 'KES',
+      status: 'settled',
+      amount: '12000.00',
+      settled_at: new Date('2026-02-01T09:00:00.000Z'),
+    },
+    's-300-usd': {
+      currency: 'USD',
+      status: 'settled',
+      amount: '300.00',
+      settled_at: new Date('2026-02-02T09:00:00.000Z'),
+    },
+    's-500': {
+      currency: 'KES',
+      status: 'settled',
+      amount: '500.00',
+      settled_at: new Date('2026-02-03T09:00:00.000Z'),
+    },
+  };
+  const ports = {
+    financeSettlement: async (_t: string, id: string) =>
+      settlements[id] ?? null,
+    financeReference: async (_t: string, id: string) =>
+      id === 'm-usd' ? { currency: 'USD' } : null,
   };
 
-  const ledger: FixtureRow[] = [
-    // Derived from an exact finance settlement: counts.
-    {
-      tenant_id: 'tenant-a',
-      contribution_type: 'monetary',
-      currency: 'KES',
-      amount: '12000.00',
-      family: { family: 'finance', state: 'RECEIVED_SETTLED' },
-    },
-    // Typed 5000.00 KES with no settlement or allocation reference.
-    {
-      tenant_id: 'tenant-a',
-      contribution_type: 'monetary',
-      currency: 'KES',
-      amount: '5000.00',
-      family: null,
-    },
-    // Legacy row mapped to LEGACY_UNVERIFIED, never to settled money (FR-002).
-    {
-      tenant_id: 'tenant-a',
-      contribution_type: 'monetary',
-      currency: 'KES',
-      amount: '700.00',
-      family: { family: 'LEGACY_UNVERIFIED', state: 'LEGACY_UNVERIFIED' },
-    },
-    // A finance claim that is only OFFERED (no settlement yet).
-    {
-      tenant_id: 'tenant-a',
-      contribution_type: 'monetary',
-      currency: 'USD',
-      amount: '300.00',
-      family: { family: 'finance', state: 'OFFERED' },
-    },
-  ];
-
-  function groupByOver(rows: FixtureRow[]) {
-    return jest.fn(async (args: { where: Record<string, any> }) => {
-      const required = args.where.alumni_contribution_families?.is;
-      const admitted = rows.filter(
-        (row) =>
-          row.tenant_id === args.where.tenant_id &&
-          !!required &&
-          row.family !== null &&
-          row.family.family === required.family &&
-          row.family.state === required.state,
-      );
-      const groups = new Map<string, any>();
-      for (const row of admitted) {
-        const key = `${row.contribution_type}|${row.currency}`;
-        const group = groups.get(key) ?? {
-          contribution_type: row.contribution_type,
-          currency: row.currency,
-          _count: { _all: 0 },
-          _sum: { amount: 0 },
-        };
-        group._count._all += 1;
-        group._sum.amount = Number(group._sum.amount) + Number(row.amount);
-        groups.set(key, group);
-      }
-      return [...groups.values()];
-    });
+  function admits(row: FixtureFamily, where: Record<string, any>) {
+    const leaf = where.leaf_organization_id;
+    return (
+      row.tenant_id === where.tenant_id &&
+      row.family === where.family &&
+      (where.state === undefined || row.state === where.state) &&
+      (leaf === undefined ||
+        ('not' in leaf ? row.leaf_organization_id !== null : true)) &&
+      (where.id?.gt === undefined || row.id > where.id.gt)
+    );
+  }
+  function indexOver(rows: FixtureFamily[]) {
+    return {
+      alumni_contribution_families: {
+        findMany: jest.fn(
+          async (args: { where: Record<string, any>; take: number }) =>
+            rows
+              .filter((row) => admits(row, args.where))
+              .sort((a, b) => a.id.localeCompare(b.id))
+              .slice(0, args.take),
+        ),
+        count: jest.fn(
+          async (args: { where: Record<string, any> }) =>
+            rows.filter((row) => admits(row, args.where)).length,
+        ),
+      },
+    };
   }
 
   it('BP-BLUEPRINT-0697-AC-001 A typed donation amount never becomes received money', async () => {
-    const prisma = {
-      alumni: { count: jest.fn(), groupBy: jest.fn() },
-      alumni_contributions: { groupBy: groupByOver(ledger) },
-    };
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [AlumniStatsService, { provide: PrismaService, useValue: prisma }],
-    }).compile();
-    const stats = module.get(AlumniStatsService);
-
-    const report = await stats.getDonationStats('tenant-a', undefined, {
-      tenantWide: true,
-      organizationIds: [],
-    });
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const prisma = indexOver(ledger);
+    const report = donationStatsView(
+      await ledgerDonationTotals(
+        prisma as never,
+        {
+          tenantId: 'tenant-a',
+          scope: { tenantWide: true, organizationIds: [] },
+        },
+        ports,
+      ),
+    );
 
     // The total is the settled ledger only: the typed 5000.00 KES, the legacy
-    // 700.00 and the unsettled USD claim raise nothing.
+    // row, the unsettled USD claim and the mismatched mandate raise nothing.
     expect(report.totalDonations).toBe(1);
     expect(report.totalAmount).toBe('12000.00');
     expect(report.currency).toBe('KES');
-    expect(report.amountsByCurrency).toEqual([{ currency: 'KES', amount: '12000.00' }]);
+    expect(report.amountsByCurrency).toEqual([
+      { currency: 'KES', amount: '12000.00', count: 1 },
+    ]);
     expect(report.mixedCurrency).toBe(false);
-    const where = prisma.alumni_contributions.groupBy.mock.calls[0][0].where;
-    expect(where.alumni_contribution_families).toEqual({
-      is: { family: 'finance', state: 'RECEIVED_SETTLED' },
-    });
-    expect(where.tenant_id).toBe('tenant-a');
+    // The typed claim and the incompatible reference are unproved; the legacy
+    // row is counted as unverified.
+    expect(report.unreconciledCount).toBe(2);
+    expect(report.legacyUnverifiedCount).toBe(1);
+    expect(report.unprovedCount).toBe(3);
+    // Signal finance_reference_unreconciled is emitted once, without identifiers.
+    const signals = warn.mock.calls.filter((c) =>
+      String(c[0]).includes('finance_reference_unreconciled'),
+    );
+    expect(signals).toHaveLength(1);
+    expect(String(signals[0][0])).not.toContain('f-2-typed');
+    warn.mockRestore();
 
     // The unproved claim: no received money, no receipt, one unreconciled signal.
     const typed = reconcileFinanceClaim('KES', null);
@@ -552,21 +637,24 @@ describe('graph-alumni-contribution-model D4 behaviour', () => {
       signal: 'finance_reference_unreconciled',
     });
     // A settlement in another currency leaves the claim unproved as well.
-    const otherCurrency = reconcileFinanceClaim('KES', {
-      currency: 'USD',
-      status: 'settled',
-    });
+    const otherCurrency = reconcileFinanceClaim(
+      'KES',
+      settlements['s-300-usd'],
+    );
     expect(otherCurrency.proved).toBe(false);
     expect(otherCurrency.receipt_allowed).toBe(false);
 
     // Removing the typed row changes nothing: it never contributed.
-    prisma.alumni_contributions.groupBy = groupByOver(
-      ledger.filter((row) => row.amount !== '5000.00'),
+    const without = donationStatsView(
+      await ledgerDonationTotals(
+        indexOver(ledger.filter((row) => row.id !== 'f-2-typed')) as never,
+        {
+          tenantId: 'tenant-a',
+          scope: { tenantWide: true, organizationIds: [] },
+        },
+        ports,
+      ),
     );
-    const without = await stats.getDonationStats('tenant-a', undefined, {
-      tenantWide: true,
-      organizationIds: [],
-    });
     expect(without.totalAmount).toBe(report.totalAmount);
     expect(without.totalDonations).toBe(report.totalDonations);
   });

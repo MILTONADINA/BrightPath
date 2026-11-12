@@ -1,3 +1,4 @@
+import { PrismaService } from '../prisma/prisma.service';
 import { AlumniChaptersService as F49ChaptersService } from '../alumni-outcomes/alumni-chapters.service';
 import {
   chapterImplementationClaim as f49ChapterImplementationClaim,
@@ -55,6 +56,13 @@ describe('AlumniController', () => {
     getAlumniStats: jest.fn(),
   };
 
+  // Contribution index rows for the feature 44 FR-005 legacy list routes.
+  const mockPrisma = {
+    alumni_contribution_families: {
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(0),
+    },
+  };
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AlumniController, AlumniContributionsController],
@@ -64,6 +72,8 @@ describe('AlumniController', () => {
           provide: AlumniStatsService,
           useValue: { getStatistics: jest.fn(), getDonationStats: jest.fn() },
         },
+        // Feature 44 FR-005: legacy contribution lists read the index directly.
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -114,6 +124,13 @@ describe('AlumniController', () => {
     expect(controller.deleteAlumni).toBeDefined();
   });
 
+  const ALUMNUS = '11111111-1111-4111-8111-111111111111';
+  /** A caller carrying the RolesGuard-derived tenant-wide alumni scope. */
+  const scopedReq = () =>
+    ({
+      user: { tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    }) as any;
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
     ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
 
@@ -204,19 +221,19 @@ describe('AlumniController', () => {
   });
 
   describe('convertToAlumni', () => {
-    it('should convert student to alumni', async () => {
-      mockAlumniService.convertToAlumni.mockResolvedValue({ id: 'a1' });
-      const result = await controller.convertToAlumni(
-        'student-1',
-        { graduationYear: 2024 } as any,
-        mockReq(),
+    // Feature 48 FR-002: graduation conversion is replaced by private
+    // eligibility plus a verified invitation; the legacy route converts nobody.
+    it('FR-002 answers RELEASE.OPERATION.DISABLED and converts nobody', () => {
+      let thrown: unknown;
+      try {
+        controller.convertToAlumni('student-1', { graduationYear: 2024 } as any);
+      } catch (error) {
+        thrown = error;
+      }
+      expect((thrown as { getResponse(): { code: string } }).getResponse().code).toBe(
+        'RELEASE.OPERATION.DISABLED',
       );
-      expect(result).toEqual({ id: 'a1' });
-      expect(mockAlumniService.convertToAlumni).toHaveBeenCalledWith(
-        'student-1',
-        'tenant-1',
-        2024,
-      );
+      expect(mockAlumniService.convertToAlumni).not.toHaveBeenCalled();
     });
   });
 
@@ -256,38 +273,29 @@ describe('AlumniController', () => {
   });
 
   describe('findContributions', () => {
+    // Feature 44 FR-005: the legacy list is one page of the contribution
+    // index inside the caller's tenant and school scope.
     it('should list contributions with filters', async () => {
-      mockAlumniService.findContributions.mockResolvedValue([]);
-      await controller.findContributions(
-        mockReq(),
-        'alumni-1',
-        'donation',
-        '2024-01-01',
-        '2024-12-31',
-      );
-      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
-        'tenant-1',
-        {
-          alumniId: 'alumni-1',
-          type: 'donation',
-          fromDate: expect.any(Date),
-          toDate: expect.any(Date),
-        },
-      );
+      await controller.findContributions(scopedReq(), {
+        limit: 25,
+        alumni_id: ALUMNUS,
+        family: 'finance',
+      });
+      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      expect(args.where).toMatchObject({
+        tenant_id: 'tenant-1',
+        alumni_id: ALUMNUS,
+        family: 'finance',
+      });
+      expect(mockAlumniService.findContributions).not.toHaveBeenCalled();
     });
 
     it('should handle no date filters', async () => {
-      mockAlumniService.findContributions.mockResolvedValue([]);
-      await controller.findContributions(mockReq());
-      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
-        'tenant-1',
-        {
-          alumniId: undefined,
-          type: undefined,
-          fromDate: undefined,
-          toDate: undefined,
-        },
-      );
+      await controller.findContributions(scopedReq(), { limit: 25 });
+      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      expect(args.where.tenant_id).toBe('tenant-1');
+      expect(args.where).not.toHaveProperty('alumni_contribution_instants');
+      expect(mockAlumniService.findContributions).not.toHaveBeenCalled();
     });
   });
 
@@ -346,21 +354,16 @@ describe('AlumniController', () => {
     );
   });
   it('findContributions with date filters', async () => {
-    mockAlumniService.findContributions.mockResolvedValue([]);
-    await controller.findContributions(
-      mockReq(),
-      undefined,
-      undefined,
-      '2024-01-01',
-      '2024-12-31',
-    );
-    expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
-      'tenant-1',
-      expect.objectContaining({
-        fromDate: expect.any(Date),
-        toDate: expect.any(Date),
-      }),
-    );
+    await controller.findContributions(scopedReq(), {
+      limit: 25,
+      from: '2024-01-01',
+      to: '2024-12-31',
+    });
+    const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+    expect(args.where.alumni_contribution_instants.some).toMatchObject({
+      tenant_id: 'tenant-1',
+      local_value: { gte: '2024-01-01', lt: '2025-01-01' },
+    });
   });
   it('findAllAlumni forwards a validated graduationYear', async () => {
     mockAlumniService.findAllAlumni.mockResolvedValue([]);
@@ -531,13 +534,24 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
 
     // Acting for the objective, staff can neither collect a contact value nor
     // publish location, through the record or through the consent helpers.
+    // A contact value needs alumni consent (feature 50); turning
+    // contactability on needs community consent (feature 41 US-41.7 / FR-012),
+    // which the update path checks first. Each is refused on its own.
     await expect(
       controller.updateAlumni(
         BPB_ALUMNUS,
-        { current_email: 'events@example.com', is_contactable: true } as any,
+        { current_email: 'events@example.com' } as any,
         bpbReq(),
       ),
     ).rejects.toMatchObject({ code: 'ALUMNI.CONSENT.REQUIRED' });
+    await expect(
+      (async () =>
+        controller.updateAlumni(
+          BPB_ALUMNUS,
+          { current_email: 'events@example.com', is_contactable: true } as any,
+          bpbReq(),
+        ))(),
+    ).rejects.toMatchObject({ code: ErrorCode.COMMUNITY_CONSENT_REQUIRED });
     await expect(
       putContactPoint(deps, staff, 'EMAIL', {
         value: 'events@example.com',

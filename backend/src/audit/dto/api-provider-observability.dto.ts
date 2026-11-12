@@ -58,7 +58,8 @@ export class ApiProviderObservabilityOperationVerdictDto {
 export class ApiProviderObservabilityEvidencePageDto {
   @ApiProperty({ type: [ApiProviderObservabilityOperationVerdictDto] })
   data!: ApiProviderObservabilityOperationVerdictDto[];
-  @ApiPropertyOptional({ nullable: true }) next_cursor!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) next_cursor!:
+    string | null;
   @ApiProperty({
     description: 'False when no current artifact binding is configured',
   })

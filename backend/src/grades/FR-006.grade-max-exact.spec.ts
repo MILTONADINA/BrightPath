@@ -45,7 +45,16 @@ describe('FR-006: exact grade maxima', () => {
     const grades = Prisma.dmmf.datamodel.models.find((m) => m.name === 'grades');
     const field = grades?.fields.find((f) => f.name === 'max_marks_exact');
     expect(field?.type).toBe('Decimal');
-    expect(field?.isRequired).toBe(false);
+    // Prisma 7's runtime DMMF no longer carries isRequired/nativeType, so the
+    // nullability and numeric(12,4) precision are read from the schema source.
+    const schema = readFileSync(
+      resolve(__dirname, '..', '..', 'prisma', 'schema.prisma'),
+      'utf8',
+    );
+    const block = /\nmodel grades \{([\s\S]*?)\n\}/.exec(schema)?.[1] ?? '';
+    expect(block).toMatch(
+      /\n\s*max_marks_exact\s+Decimal\?\s+@db\.Decimal\(12, 4\)/,
+    );
   });
 
   it('FR-006: the expand migration adds, backfills unambiguously, checks > 0 and dual-writes', () => {

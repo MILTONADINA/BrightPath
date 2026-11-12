@@ -14,6 +14,8 @@ import {
   type SyncOfflineProfile,
 } from '../sync/sync-offline-profile';
 import { OfflinePreloadController } from './offline-preload.controller';
+import { OfflinePreloadDatasetController } from './offline-preload-dataset.controller';
+import * as boundaries from './offline-boundaries.helper';
 import { OfflinePreloadService } from './offline-preload.service';
 import { OfflinePreloadDatasetService } from './offline-preload-dataset.service';
 import { PRELOAD_DATASET_ID } from './offline-preload-dataset.helper';
@@ -70,23 +72,27 @@ describe('FR-029 unlisted offline preload bundle is refused before any read', ()
   });
 
   it('GET /offline/preload refuses with SYNC.DATASET.NOT_LISTED (403) and zero Prisma calls', async () => {
+    // The route's feature 27 FR-010 journey gate and feature 39 FR-001
+    // envelope gate run first (each refuses on its own, proven in their
+    // specs); with both admitted, the unlisted bundle is still refused here
+    // before any read.
     const { prisma, calls } = recordingPrisma();
     const service = new OfflinePreloadService(prisma);
-    const preloadSpy = jest.spyOn(service, 'preload');
-    const controller = new OfflinePreloadController(
-      service,
-      new OfflinePreloadDatasetService(),
-    );
-
-    const err = await refusal(
-      (async () => controller.preload(req))(),
+    const envelopes = {
+      requireAdmitted: jest.fn().mockReturnValue({ journey_id: 'offline.preload' }),
+    };
+    const controller = new OfflinePreloadController(service, envelopes as never);
+    const journeyAdmitted = jest
+      .spyOn(boundaries, 'assertPreloadAdmitted')
+      .mockImplementation(() => undefined);
+    const err = await refusal((async () => controller.preload(req))()).finally(
+      () => journeyAdmitted.mockRestore(),
     );
 
     expect(err).toBeInstanceOf(DomainException);
     expect(err.code).toBe(ErrorCode.SYNC_DATASET_NOT_LISTED);
     expect((err as HttpException).getStatus()).toBe(403);
     expect(calls).toEqual([]);
-    expect(preloadSpy).not.toHaveBeenCalled();
   });
 
   it('the service itself refuses before any read even with an admitted journey descriptor', async () => {
@@ -121,9 +127,9 @@ describe('FR-029 unlisted offline preload bundle is refused before any read', ()
   });
 
   it('GET /offline/preload/datasets/:datasetId still describes the policy without tenant data', () => {
-    const { prisma, calls } = recordingPrisma();
-    const controller = new OfflinePreloadController(
-      new OfflinePreloadService(prisma),
+    // The policy route is served by its own controller (offline.module.ts).
+    const { calls } = recordingPrisma();
+    const controller = new OfflinePreloadDatasetController(
       new OfflinePreloadDatasetService(),
     );
     const policy = controller.describeDataset({ datasetId: PRELOAD_DATASET_ID });

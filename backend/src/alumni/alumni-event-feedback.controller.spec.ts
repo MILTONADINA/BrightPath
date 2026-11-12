@@ -3,7 +3,7 @@ import { join } from 'path';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { RequestMethod } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { DECORATORS } from '@nestjs/swagger/dist/constants';
+import { DECORATORS } from '@nestjs/swagger';
 import { ErrorCode } from '../common/errors/error-codes';
 import { UNSIGNED_PROFILE_ALUMNI_OEC_FLAGS } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
 import { ALUMNI_OEC_FLAG_KEY, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
@@ -48,7 +48,10 @@ describe('FR-013 US-48.8 AlumniEventFeedbackController wiring', () => {
     const responses = Reflect.getMetadata(DECORATORS.API_RESPONSE, proto.submit) as Record<string, { type?: unknown }>;
     const success = Object.entries(responses).find(([status]) => status.startsWith('2'));
     expect(success?.[1].type).toBeDefined();
-    const headers = Reflect.getMetadata(DECORATORS.API_HEADERS, proto.submit) as Array<{ name: string }>;
+    // @nestjs/swagger 11 records a method-level @ApiHeader as an `in: 'header'` parameter.
+    const headers = (
+      Reflect.getMetadata(DECORATORS.API_PARAMETERS, proto.submit) as Array<{ name: string; in: string }>
+    ).filter((p) => p.in === 'header');
     expect(headers.map((h) => h.name)).toContain('Idempotency-Key');
   });
 

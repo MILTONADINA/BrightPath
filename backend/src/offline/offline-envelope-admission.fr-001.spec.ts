@@ -10,6 +10,19 @@ import {
 } from './offline-envelope-admission.helper';
 import { OfflinePreloadController } from './offline-preload.controller';
 import { SyncOfflineController } from '../sync/sync-offline.controller';
+import { assertSyncOfflinePackAdmitted } from '../sync/sync-offline-admission.helper';
+
+// Feature 27 FR-010 gates POST /sync/offline-pack on the compiled profile
+// (disabled in FIRST_SCHOOL_PORTAL_V1) before the feature 39 envelope check.
+// The real profile gate stays in force for every case except the one that
+// proves an admitted envelope is served, which opens that gate explicitly.
+jest.mock('../sync/sync-offline-admission.helper', () => {
+  const actual = jest.requireActual('../sync/sync-offline-admission.helper');
+  return {
+    ...actual,
+    assertSyncOfflinePackAdmitted: jest.fn(actual.assertSyncOfflinePackAdmitted),
+  };
+});
 
 /**
  * Feature 39 FR-001 / US-39.1 (BP-BLUEPRINT-0017-AC-001): an incomplete
@@ -97,13 +110,26 @@ describe('BPA-TYPED-OFFLINE FR-001 offline envelope admission', () => {
   });
 
   it('serves an admitted offline-pack with the envelope attached', async () => {
-    const helper = { queryTableSafe: jest.fn().mockResolvedValue([{ id: 'c1' }]), queryTombstonesSafe: jest.fn() };
+    // A profile admitting an offline journey (feature 27 FR-010) is assumed here.
+    (assertSyncOfflinePackAdmitted as jest.Mock).mockImplementationOnce(() => undefined);
+    // Feature 57 FR-016/FR-017: every read carries the verified leaf-school
+    // scope, and the pack resumes only from a signed, partition-bound cursor.
+    const scope = { tenantWide: false, organizationIds: ['33333333-3333-4333-8333-333333333333'] };
+    const helper = {
+      resolvePullScope: jest.fn().mockResolvedValue(scope),
+      queryTableSafe: jest.fn().mockResolvedValue([{ id: 'c1' }]),
+      queryTombstonesSafe: jest.fn(),
+    };
+    const cursors = { issue: jest.fn().mockReturnValue('signed-cursor-1') };
     const admission = new OfflineEnvelopeAdmissionHelper();
     admission.admit(completeEnvelope(OFFLINE_PACK_JOURNEY));
-    const controller = new SyncOfflineController(helper as never, admission);
+    const controller = new SyncOfflineController(helper as never, admission, cursors as never);
     const req = { user: { sub: PRINCIPAL, tenant_id: TENANT }, userRoles: ['admin'] } as never;
     const out = await controller.getOfflinePack(req, { tables: ['classes'] });
     expect(out.envelope.journey_id).toBe(OFFLINE_PACK_JOURNEY);
     expect(out.data.classes).toEqual([{ id: 'c1' }]);
+    expect(helper.resolvePullScope).toHaveBeenCalledWith(TENANT, PRINCIPAL, undefined);
+    expect(helper.queryTableSafe).toHaveBeenCalledWith('classes', TENANT, null, scope);
+    expect(out.cursor).toBe('signed-cursor-1');
   });
 });

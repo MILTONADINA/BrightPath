@@ -38,7 +38,10 @@ function body(
 }
 
 function ports(
-  references: Record<string, { currency: string } | null>,
+  references: Record<
+    string,
+    { currency: string; allocated_at?: Date | null } | null
+  >,
 ): FinanceLinkPorts {
   return {
     relationshipFacts: async () => ({ alumnus_id: ALUMNUS, status: 'current' }),
@@ -46,7 +49,13 @@ function ports(
       timezone: 'Africa/Nairobi',
       timezone_calendar_version: 'tz-2026a',
     }),
-    financeSettlement: async () => ({ currency: 'KES', status: 'settled' }),
+    // FR-006: a proved settlement is a well-formed ledger fact.
+    financeSettlement: async () => ({
+      currency: 'KES',
+      status: 'settled',
+      amount: '5000.00',
+      settled_at: new Date('2026-11-03T07:30:00.000Z'),
+    }),
     financeReference: async (_tenant, id) => references[id] ?? null,
   };
 }
@@ -85,7 +94,11 @@ describe('graph-alumni-contribution-model finance references FR-006', () => {
   it('FR-006 creates the claim when the allocation, mandate and correction all resolve in the same currency', async () => {
     const { deps, tx } = makeDeps(
       ports({
-        [ALLOCATION]: { currency: 'KES' },
+        // FR-007: an allocation carries the ledger's own allocation instant.
+        [ALLOCATION]: {
+          currency: 'KES',
+          allocated_at: new Date('2026-11-04T09:00:00.000Z'),
+        },
         [MANDATE]: { currency: 'KES' },
         [CORRECTION]: { currency: 'KES' },
       }),

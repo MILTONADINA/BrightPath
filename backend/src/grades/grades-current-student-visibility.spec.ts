@@ -178,9 +178,15 @@ describe('current gradebook student visibility', () => {
         calculateLetterGrade: jest.fn().mockReturnValue('B'),
       } as any,
     );
-    await report.subjectPerformance('user-1', 'student-1');
-    expect(reportPeerGroupBy.mock.calls[0][0].where).toMatchObject(
-      ACTIVE_STUDENT,
+    // FR-001 / US-01.1 (feature 01): subject performance no longer computes a
+    // class position, so it runs no peer-cohort query at all and returns no
+    // position field. The peer cohort survives only as the standing read's
+    // class average, asserted below.
+    const rows = await report.subjectPerformance('user-1', 'student-1');
+    expect(reportPeerGroupBy).not.toHaveBeenCalled();
+    expect(rows).toHaveLength(1);
+    expect(Object.keys(rows[0]).sort()).toEqual(
+      ['average', 'grade', 'subject', 'term1', 'term2', 'term3'].sort(),
     );
 
     const standingGroupBy = jest.fn().mockImplementation(({ by }) => {

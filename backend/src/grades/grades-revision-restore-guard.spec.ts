@@ -28,7 +28,9 @@ function txWith(existing: Record<string, unknown> | null) {
   return {
     $queryRaw: jest
       .fn()
-      .mockResolvedValue([{ id: 'a1', status: 'draft', max_marks: 100 }]),
+      .mockResolvedValue([
+        { id: 'a1', status: 'draft', max_marks: 100, max_marks_exact: '100' },
+      ]),
     grades: {
       findFirst: jest.fn().mockResolvedValue(existing),
       update: jest.fn().mockResolvedValue({ id: 'g1' }),

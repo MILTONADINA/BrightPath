@@ -270,7 +270,7 @@ describe('US-90.4 a missing or unknown policy element refuses instead of guessin
 
   it('US-90.4 publishes the projection under the named rule, so a repeat is counted once', async () => {
     const { service, tx } = setup(TREATMENTS);
-    (loadCompleteGpaRows as jest.Mock).mockResolvedValueOnce([
+    const source = [
       {
         id: 'r-1',
         grade: 'B',
@@ -293,10 +293,19 @@ describe('US-90.4 a missing or unknown policy element refuses instead of guessin
         created_at: null,
         courses: { credit_hours: 3 },
       },
-    ]);
+    ];
+    // FR-027: publish freezes the source, then re-freezes it before appending;
+    // an unchanged source is read identically both times.
+    const readsBefore = (loadCompleteGpaRows as jest.Mock).mock.calls.length;
+    (loadCompleteGpaRows as jest.Mock)
+      .mockResolvedValueOnce(source)
+      .mockResolvedValueOnce(source);
     await service.publish(TENANT, USER, STUDENT, {
       intent_id: INTENT,
     } as GpaProjectionDto);
+    expect((loadCompleteGpaRows as jest.Mock).mock.calls.length).toBe(
+      readsBefore + 2,
+    );
     const data = tx.gpa_projections.create.mock.calls[0][0].data;
     expect(Number(data.gpa)).toBe(4);
     expect(Number(data.total_credits)).toBe(3);

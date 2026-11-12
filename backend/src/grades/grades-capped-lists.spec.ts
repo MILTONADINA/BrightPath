@@ -69,6 +69,8 @@ describe('capped grades lists return a complete, signalled envelope', () => {
   it('enrollments: 1001 rows are reachable and total is exact', async () => {
     const prisma = {
       profiles: { findUnique: jest.fn(async () => ({ tenant_id: 't1' })) },
+      // FR-002: rows are mapped under the tenant's configured scale (none here).
+      grading_systems: { findFirst: jest.fn(async () => null) },
       student_course_enrollments: table(
         ids(1001, {
           student_id: 's1',

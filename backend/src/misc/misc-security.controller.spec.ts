@@ -36,21 +36,15 @@ describe('MiscSecurityController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('listErrorLogs parses a numeric limit', () => {
+  it('listErrorLogs passes the pipe-validated numeric limit (FR-014)', () => {
     errorLogs.list.mockReturnValue([]);
-    expect(controller.listErrorLogs({ limit: '25' } as any, user)).toEqual([]);
+    expect(controller.listErrorLogs({ limit: 25 }, user)).toEqual([]);
     expect(errorLogs.list).toHaveBeenCalledWith('u1', 25);
   });
 
   it('listErrorLogs defaults the limit when missing', () => {
     errorLogs.list.mockReturnValue([]);
-    controller.listErrorLogs({} as any, user);
-    expect(errorLogs.list).toHaveBeenCalledWith('u1', 100);
-  });
-
-  it('listErrorLogs falls back to 100 for a non-numeric limit', () => {
-    errorLogs.list.mockReturnValue([]);
-    controller.listErrorLogs({ limit: 'abc' } as any, user);
+    controller.listErrorLogs({}, user);
     expect(errorLogs.list).toHaveBeenCalledWith('u1', 100);
   });
 

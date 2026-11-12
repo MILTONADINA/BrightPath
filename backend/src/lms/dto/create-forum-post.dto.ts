@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsObject, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 
 /**
  * Body for POST /lms/forums/:forumId/posts (mirrors the portal
@@ -10,8 +16,9 @@ import { IsObject, IsOptional, IsString, IsUUID } from 'class-validator';
  * content is TEXT (unbounded); attachments is JSONB.
  */
 export class CreateForumPostDto {
-  @ApiProperty()
+  @ApiProperty({ maxLength: 10000 })
   @IsString()
+  @MaxLength(10000)
   content!: string;
 
   @ApiPropertyOptional({ format: 'uuid' })

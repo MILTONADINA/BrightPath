@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsIn } from 'class-validator';
+import { IsString, IsOptional, IsIn, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ReviewTransferRequestDto {
@@ -10,8 +10,12 @@ export class ReviewTransferRequestDto {
   @IsIn(['approve', 'reject'])
   action!: 'approve' | 'reject';
 
-  @ApiPropertyOptional({ description: 'Reason for the decision' })
+  @ApiPropertyOptional({
+    description: 'Reason for the decision',
+    maxLength: 1000,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   reason?: string;
 }

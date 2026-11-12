@@ -78,9 +78,10 @@ export class CreateCompetencyUnitDto {
   @MaxLength(255)
   unit_title!: string;
 
-  @ApiPropertyOptional({ description: 'Description' })
+  @ApiPropertyOptional({ description: 'Description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Theory hours', example: 40 })
@@ -119,14 +120,16 @@ export class CreateCompetencyUnitDto {
   @IsBoolean()
   is_core?: boolean;
 
-  @ApiPropertyOptional({ description: 'Learning outcomes' })
+  @ApiPropertyOptional({ description: 'Learning outcomes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   learning_outcomes?: string;
 
-  @ApiPropertyOptional({ description: 'Assessment criteria' })
+  @ApiPropertyOptional({ description: 'Assessment criteria', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   assessment_criteria?: string;
 }
 
@@ -145,9 +148,10 @@ export class UpdateCompetencyUnitDto {
   @IsString()
   @MaxLength(255)
   unit_title?: string;
-  @ApiPropertyOptional({ description: 'Description' })
+  @ApiPropertyOptional({ description: 'Description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
   @ApiPropertyOptional({ description: 'Theory hours' })
   @IsOptional()
@@ -177,13 +181,15 @@ export class UpdateCompetencyUnitDto {
   @IsOptional()
   @IsBoolean()
   is_core?: boolean;
-  @ApiPropertyOptional({ description: 'Learning outcomes' })
+  @ApiPropertyOptional({ description: 'Learning outcomes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   learning_outcomes?: string;
-  @ApiPropertyOptional({ description: 'Assessment criteria' })
+  @ApiPropertyOptional({ description: 'Assessment criteria', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   assessment_criteria?: string;
 }
 
@@ -197,9 +203,10 @@ export class CompetencyUnitsQueryDto extends TvetCatalogPageQueryDto {
   @IsString()
   @Matches(/^\d+$/, { message: 'level must be a positive integer' })
   level?: string;
-  @ApiPropertyOptional({ description: 'Search by name' })
+  @ApiPropertyOptional({ description: 'Search by name', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   search?: string;
 }
 
@@ -243,9 +250,10 @@ export class CreateCompetencyAssessmentDto {
   @IsOptional()
   @IsDateString()
   assessment_date?: string;
-  @ApiPropertyOptional({ description: 'Assessor feedback' })
+  @ApiPropertyOptional({ description: 'Assessor feedback', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   feedback?: string;
   @ApiPropertyOptional({ description: 'Attempt number', example: 1 })
   @IsOptional()
@@ -285,9 +293,10 @@ export class UpdateCompetencyAssessmentDto {
   @IsOptional()
   @IsDateString()
   assessment_date?: string;
-  @ApiPropertyOptional({ description: 'Assessor feedback' })
+  @ApiPropertyOptional({ description: 'Assessor feedback', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   feedback?: string;
 }
 
@@ -304,7 +313,11 @@ export class AssessmentsQueryDto {
   @IsOptional()
   @IsUUID()
   assessorId?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() result?: string;
+  @ApiPropertyOptional({ maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  result?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() fromDate?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() toDate?: string;
 }
@@ -370,7 +383,11 @@ export class CreateAttachmentDto {
 // PrismaClientValidationError (500). Dropped so the DTO matches the real
 // columns; the service now maps an explicit allowlist (see updateAttachment).
 export class UpdateAttachmentDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() company_name?: string;
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  company_name?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() start_date?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() end_date?: string;
   // R63: `status` removed — it bypassed the approve/start/complete/grade state
@@ -382,13 +399,25 @@ export class AttachmentsQueryDto {
   @IsOptional()
   @IsUUID()
   studentId?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
+  @ApiPropertyOptional({ maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  status?: string;
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUUID()
   supervisorId?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() upcoming?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() ongoing?: string;
+  @ApiPropertyOptional({ maxLength: 5 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  upcoming?: string;
+  @ApiPropertyOptional({ maxLength: 5 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  ongoing?: string;
 }
 
 export class CompleteAttachmentDto {
@@ -423,13 +452,18 @@ export class CreateLogbookEntryDto {
   @ApiProperty({ description: 'Entry date' })
   @IsDateString()
   entry_date!: string;
-  @ApiProperty({ description: 'Activities performed (required)' })
+  @ApiProperty({
+    description: 'Activities performed (required)',
+    maxLength: 2000,
+  })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   activities_description!: string;
-  @ApiPropertyOptional({ description: 'Skills learned' })
+  @ApiPropertyOptional({ description: 'Skills learned', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   skills_learned?: string;
   @ApiPropertyOptional({ description: 'Week number' })
   @IsOptional()
@@ -439,33 +473,48 @@ export class CreateLogbookEntryDto {
   // established 0..104 domain on both nested-route writers.
   @Max(104)
   week_number?: number;
-  @ApiPropertyOptional({ description: 'Supervisor comments' })
+  @ApiPropertyOptional({ description: 'Supervisor comments', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   supervisor_comments?: string;
-  @ApiPropertyOptional({ description: 'Supervisor signature URL' })
+  @ApiPropertyOptional({
+    description: 'Supervisor signature URL',
+    maxLength: 2048,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
   supervisor_signature_url?: string;
 }
 
 export class UpdateLogbookEntryDto {
   @ApiPropertyOptional() @IsOptional() @IsDateString() entry_date?: string;
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   activities_description?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() skills_learned?: string;
+  @ApiPropertyOptional({ maxLength: 2000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  skills_learned?: string;
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(104)
   week_number?: number;
-  @ApiPropertyOptional() @IsOptional() @IsString() supervisor_comments?: string;
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
+  supervisor_comments?: string;
+  @ApiPropertyOptional({ maxLength: 2048 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
   supervisor_signature_url?: string;
 }
 
@@ -483,14 +532,19 @@ export class CreateLogbookEntriesDto {
   @IsDateString()
   entry_date!: string;
 
-  @ApiProperty({ description: 'Activities performed (required)' })
+  @ApiProperty({
+    description: 'Activities performed (required)',
+    maxLength: 2000,
+  })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   activities_description!: string;
 
-  @ApiPropertyOptional({ description: 'Skills learned' })
+  @ApiPropertyOptional({ description: 'Skills learned', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   skills_learned?: string;
 
   @ApiPropertyOptional({ description: 'Hours worked (0-24)' })
@@ -507,67 +561,97 @@ export class CreateLogbookEntriesDto {
   @Max(104)
   week_number?: number;
 
-  @ApiPropertyOptional({ description: 'Supervisor comments' })
+  @ApiPropertyOptional({ description: 'Supervisor comments', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   supervisor_comments?: string;
 }
 
 // ============ TRADES ============
 
 export class CreateTradeDto {
-  @ApiProperty({ description: 'Trade name', example: 'Automotive Engineering' })
+  @ApiProperty({
+    description: 'Trade name',
+    example: 'Automotive Engineering',
+    maxLength: 255,
+  })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(255)
   name!: string;
-  @ApiProperty({ description: 'Trade code', example: 'AE' })
+  @ApiProperty({ description: 'Trade code', example: 'AE', maxLength: 50 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(50)
   code!: string;
-  @ApiPropertyOptional({ description: 'Category' })
+  @ApiPropertyOptional({ description: 'Category', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   trade_category?: string;
-  @ApiPropertyOptional({ description: 'Description' })
+  @ApiPropertyOptional({ description: 'Description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 }
 
 export class UpdateTradeDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() name?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() code?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() trade_category?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  name?: string;
+  @ApiPropertyOptional({ maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  code?: string;
+  @ApiPropertyOptional({ maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  trade_category?: string;
+  @ApiPropertyOptional({ maxLength: 2000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() is_active?: boolean;
 }
 
 // ============ INDUSTRY PARTNERS ============
 
 export class CreatePartnerDto {
-  @ApiProperty({ description: 'Company name' })
+  @ApiProperty({ description: 'Company name', maxLength: 255 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(255)
   company_name!: string;
-  @ApiPropertyOptional({ description: 'Industry sector' })
+  @ApiPropertyOptional({ description: 'Industry sector', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   industry_sector?: string;
-  @ApiPropertyOptional({ description: 'Contact person name' })
+  @ApiPropertyOptional({ description: 'Contact person name', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   contact_person?: string;
   @ApiPropertyOptional({ description: 'Contact email' })
   @IsOptional()
   @IsEmail()
   contact_email?: string;
-  @ApiPropertyOptional({ description: 'Contact phone' })
+  @ApiPropertyOptional({ description: 'Contact phone', maxLength: 20 })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   contact_phone?: string;
-  @ApiPropertyOptional({ description: 'City' })
+  @ApiPropertyOptional({ description: 'City', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   city?: string;
   @ApiPropertyOptional({ description: 'Max attachment slots' })
   @IsOptional()
@@ -578,12 +662,32 @@ export class CreatePartnerDto {
 }
 
 export class UpdatePartnerDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() company_name?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() industry_sector?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() contact_person?: string;
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  company_name?: string;
+  @ApiPropertyOptional({ maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  industry_sector?: string;
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  contact_person?: string;
   @ApiPropertyOptional() @IsOptional() @IsEmail() contact_email?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() contact_phone?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() city?: string;
+  @ApiPropertyOptional({ maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  contact_phone?: string;
+  @ApiPropertyOptional({ maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  city?: string;
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()

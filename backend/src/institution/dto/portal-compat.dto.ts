@@ -26,24 +26,28 @@ export class PortalDailyReportDto {
   @MaxLength(50)
   mood?: string;
 
-  @ApiPropertyOptional({ description: 'Learning highlights' })
+  @ApiPropertyOptional({ description: 'Learning highlights', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   highlights?: string;
 
-  @ApiPropertyOptional({ description: 'Areas to work on' })
+  @ApiPropertyOptional({ description: 'Areas to work on', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   areas_to_work_on?: string;
 
-  @ApiPropertyOptional({ description: 'Teacher notes' })
+  @ApiPropertyOptional({ description: 'Teacher notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   teacher_notes?: string;
 
-  @ApiPropertyOptional({ description: 'Meals summary' })
+  @ApiPropertyOptional({ description: 'Meals summary', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   meals_summary?: string;
 
   @ApiPropertyOptional({ description: 'Nap summary' })
@@ -52,9 +56,10 @@ export class PortalDailyReportDto {
   @IsOptional()
   nap_summary?: string;
 
-  @ApiPropertyOptional({ description: 'Bathroom notes' })
+  @ApiPropertyOptional({ description: 'Bathroom notes', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   bathroom_notes?: string;
 }
 
@@ -74,9 +79,13 @@ export class PortalMilestoneProgressDto {
   @MaxLength(50)
   status!: string;
 
-  @ApiPropertyOptional({ description: 'Notes on milestone progress' })
+  @ApiPropertyOptional({
+    description: 'Notes on milestone progress',
+    maxLength: 5000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   notes?: string;
 }
 

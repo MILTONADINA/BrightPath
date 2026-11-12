@@ -42,9 +42,10 @@ export class CreateCourseMaterialDto {
   @MaxLength(500)
   title!: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiProperty({ enum: MATERIAL_TYPES })

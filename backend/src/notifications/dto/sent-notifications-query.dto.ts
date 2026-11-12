@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 /**
  * Query params for GET /notifications/sent. The portal passes the caller's own
@@ -8,8 +8,10 @@ import { IsOptional, IsString } from 'class-validator';
 export class SentNotificationsQueryDto {
   @ApiPropertyOptional({
     description: 'Sender id supplied by the portal (caller id)',
+    maxLength: 64,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   senderId?: string;
 }

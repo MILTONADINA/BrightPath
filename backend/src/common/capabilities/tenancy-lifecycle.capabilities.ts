@@ -15,6 +15,15 @@ export const TENANCY_LIFECYCLE_CAPABILITIES = [
   'saas.catalog.approve',
   'saas.trial.start',
   'school.rename',
+  // FR-004 retained paths and FR-005 custody exceptions (deny-all ports by default).
+  'revocation.retained.reconciliation',
+  'revocation.retained.containment',
+  'revocation.retained.dispute_correction',
+  'revocation.retained.safety',
+  'revocation.retained.legal_rights',
+  'revocation.retained.recovery',
+  'revocation.custody.export',
+  'revocation.custody.purge',
 ] as const;
 
 export type TenancyLifecycleCapability =

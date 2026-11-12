@@ -8994,3 +8994,21 @@ model quota_reservations {
   @@index([tenant_id, counter_key, state], map: "idx_quota_reservations_held")
   @@schema("public")
 }
+
+// Feature 36 FR-003: durable authority generations
+// (migration supabase/migrations/20261112070854_36_tenancy_lifecycle_controls.sql).
+// Tenant-scoped control-plane row: subject_kind 'tenant' (subject_id = tenant_id)
+// or 'principal'. No back-relation on `tenants` is required (the FK lives in SQL,
+// as for quota_reservations); add one only if the integrator prefers it.
+model authority_generations {
+  tenant_id    String   @db.Uuid
+  subject_kind String   @db.VarChar(16)
+  subject_id   String   @db.Uuid
+  generation   BigInt
+  last_reason  String   @db.VarChar(32)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, subject_kind, subject_id], map: "authority_generations_pkey")
+  @@schema("public")
+}

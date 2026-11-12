@@ -24,6 +24,20 @@ import { TenantTrialService } from './tenant-trial.service';
 import { SchoolRenameController } from './school-rename.controller';
 import { SchoolRenameService } from './school-rename.service';
 import { QuotaReservationService } from './quota-reservation.service';
+import { AuthorityGenerationService } from './authority-generation.service';
+import { AuthorityGenerationGuard } from './authority-generation.guard';
+import {
+  DenyAllRetainedPathGrants,
+  NoRetainedPathPolicy,
+  RETAINED_PATH_GRANTS,
+  RETAINED_PATH_POLICY,
+} from './revocation-effect.helper';
+import {
+  CUSTODY_EXCEPTION_GRANTS,
+  CUSTODY_POLICY_SOURCE,
+  DenyAllCustodyExceptionGrants,
+  NoCustodyPolicy,
+} from './revocation-custody.policy';
 
 /**
  * Feature 36 tenancy lifecycle. Grants, step-up and collection evidence are
@@ -50,7 +64,21 @@ import { QuotaReservationService } from './quota-reservation.service';
     TenantTrialService,
     SchoolRenameService,
     QuotaReservationService,
+    AuthorityGenerationService,
+    AuthorityGenerationGuard,
+    { provide: RETAINED_PATH_POLICY, useClass: NoRetainedPathPolicy },
+    { provide: RETAINED_PATH_GRANTS, useClass: DenyAllRetainedPathGrants },
+    { provide: CUSTODY_POLICY_SOURCE, useClass: NoCustodyPolicy },
+    { provide: CUSTODY_EXCEPTION_GRANTS, useClass: DenyAllCustodyExceptionGrants },
   ],
-  exports: [QuotaReservationService],
+  exports: [
+    QuotaReservationService,
+    AuthorityGenerationService,
+    AuthorityGenerationGuard,
+    RETAINED_PATH_POLICY,
+    RETAINED_PATH_GRANTS,
+    CUSTODY_POLICY_SOURCE,
+    CUSTODY_EXCEPTION_GRANTS,
+  ],
 })
 export class TenancyLifecycleModule {}

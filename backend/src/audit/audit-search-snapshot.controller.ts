@@ -11,12 +11,14 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CrossTenantResourceTarget } from '../auth/cross-tenant-resource-target.decorator';
 import { normalizeRole } from '../auth/app-roles';
 import { requireActorId } from '../common/require-actor-id';
+import { TENANT_ISOLATION_READ_THROTTLE } from '../common/tenant-isolation-throttle';
 import {
   AuditSearchSnapshotService,
   type BoundAuditSearchCaller,
@@ -44,6 +46,7 @@ export class AuditSearchSnapshotController {
   constructor(private readonly snapshots: AuditSearchSnapshotService) {}
 
   @Get()
+  @Throttle(TENANT_ISOLATION_READ_THROTTLE)
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   @CrossTenantResourceTarget({ query: ['tenant_id'] })
   @ApiOperation({
@@ -67,6 +70,7 @@ export class AuditSearchSnapshotController {
   }
 
   @Post('snapshots')
+  @Throttle(TENANT_ISOLATION_READ_THROTTLE)
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   @CrossTenantResourceTarget({ body: ['tenant_id'] })
   @ApiOperation({

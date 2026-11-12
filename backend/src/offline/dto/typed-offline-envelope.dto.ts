@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /** Feature 39 FR-001: response projection of an admitted offline envelope. */
 export class TypedOfflineEnvelopeAuthorityDto {
@@ -54,14 +54,13 @@ export class TypedOfflinePackResponseDto {
   @ApiProperty({ type: TypedOfflineEnvelopeSummaryDto }) envelope!: TypedOfflineEnvelopeSummaryDto;
   @ApiProperty({ type: 'object', additionalProperties: { type: 'array', items: { type: 'object' } } })
   data!: Record<string, unknown[]>;
-  @ApiProperty({
+  @ApiPropertyOptional({
     type: 'object',
-    required: false,
     additionalProperties: { type: 'array', items: { type: 'string' } },
   })
   deletes?: Record<string, string[]>;
-  @ApiProperty({ required: false, nullable: true, description: 'Withheld on a partial pack' })
+  @ApiPropertyOptional({ nullable: true, description: 'Withheld on a partial pack' })
   lastSync?: string | null;
-  @ApiProperty({ required: false }) partial?: boolean;
-  @ApiProperty({ required: false, type: [String] }) failedTables?: string[];
+  @ApiPropertyOptional() partial?: boolean;
+  @ApiPropertyOptional({ type: [String] }) failedTables?: string[];
 }

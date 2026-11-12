@@ -4,6 +4,7 @@ import { AlumniContributionsController } from './alumni-contributions.controller
 import { AlumniContributionModelController } from './alumni-contribution-model.controller';
 import { AlumniContributionIndexController } from './alumni-contribution-index.controller';
 import { AlumniContributionCustodyController } from './alumni-contribution-custody.controller';
+import { AlumniContributionReadController } from './alumni-contribution-read.controller';
 import { AlumniEventsController } from './alumni-events.controller';
 import { AlumniEmploymentController } from './alumni-employment.controller';
 import { AlumniService } from './alumni.service';
@@ -57,6 +58,9 @@ import {
     AlumniContributionModelController,
     AlumniContributionIndexController,
     AlumniContributionCustodyController,
+    // After AlumniContributionsController: its static /alumni/contributions/all
+    // must match before the `:id` read route (US-44.1, FR-007).
+    AlumniContributionReadController,
     AlumniEventsController,
     AlumniEmploymentController,
     AlumniMentorshipController,

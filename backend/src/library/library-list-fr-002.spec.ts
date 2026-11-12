@@ -54,6 +54,8 @@ describe('FR-002 library lists are cursor-paginated with a page cap of 100', () 
       library_titles: delegate,
       library_copies: delegate,
       library_licences: delegate,
+      // FR-006: the licence page counts active seats in one grouped read.
+      library_licence_seats: { groupBy: jest.fn().mockResolvedValue([]) },
     };
   });
 
@@ -153,6 +155,7 @@ describe('FR-002 library lists are cursor-paginated with a page cap of 100', () 
 
     expect(page.meta).toMatchObject({ hasMore: false, nextCursor: null });
     expect(page.data).toHaveLength(2);
+    expect(page.data[0]).toMatchObject({ active_seats: 0 });
   });
 
   it('library-list-pages.helper:libraryPageLimit clamps a bypassing caller into 1..100 on every list service', async () => {

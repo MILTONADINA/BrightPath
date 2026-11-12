@@ -58,7 +58,8 @@ export class LibraryLicencesController {
   @ApiOperation({ summary: 'List digital licences (cursor page, max 100)' })
   @ApiResponse({
     status: 200,
-    description: 'A page of licences with its cursor',
+    description:
+      'A page of licences with its cursor; each row carries active_seats (seats granted and not released)',
   })
   listLicences(@Query() query: LibraryCursorListQueryDto, @Req() req: Request) {
     return this.licences.listLicences(

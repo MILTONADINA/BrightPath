@@ -24,6 +24,16 @@ export const RequireLibraryCapability = (capability: LibraryCapability) =>
   SetMetadata(LIBRARY_CAPABILITY_KEY, capability);
 
 /**
+ * FR-006 read routes: the read is admitted by any one of the capabilities of the
+ * write rows whose screen it serves. OPEN QUESTION (FR-006): BLUEPRINT and the
+ * feature spec name no read capability, so reads reuse the matching write
+ * capabilities until a read vocabulary is approved. Still deny-by-default.
+ */
+export const RequireAnyLibraryCapability = (
+  ...capabilities: [LibraryCapability, ...LibraryCapability[]]
+) => SetMetadata(LIBRARY_CAPABILITY_KEY, capabilities);
+
+/**
  * Where granted capabilities come from (OWNER-GRANT-001). No grant source exists
  * yet, so the module binds none and every capability-gated operation refuses.
  */
@@ -52,11 +62,13 @@ export class LibraryCapabilityGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const required = this.reflector.get<LibraryCapability | undefined>(
-      LIBRARY_CAPABILITY_KEY,
-      context.getHandler(),
-    );
-    if (!required) return true;
+    const declared = this.reflector.get<
+      LibraryCapability | readonly LibraryCapability[] | undefined
+    >(LIBRARY_CAPABILITY_KEY, context.getHandler());
+    if (!declared) return true;
+    const anyOf: readonly LibraryCapability[] =
+      typeof declared === 'string' ? [declared] : declared;
+    const required = anyOf.join(' | ');
     const user = context.switchToHttp().getRequest<Request>().user;
     const tenantId = user?.tenant_id;
     const actorId = user?.sub;
@@ -64,7 +76,7 @@ export class LibraryCapabilityGuard implements CanActivate {
       this.grants && tenantId && actorId
         ? await this.grants.grantedCapabilities(tenantId, actorId)
         : [];
-    if (granted.includes(required)) return true;
+    if (anyOf.some((capability) => granted.includes(capability))) return true;
     this.logger.warn(`Library capability denied: ${required}`);
     throw new DomainException(
       ErrorCode.LIBRARY_CAPABILITY_REQUIRED,

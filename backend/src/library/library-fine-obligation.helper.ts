@@ -22,6 +22,16 @@ export function fineAmountMinor(amount: Prisma.Decimal): bigint {
   return minor;
 }
 
+/** Policy cap minus the used amount, in exact integer minor units. */
+export function remainingMinorUnits(
+  maxPerSource: Prisma.Decimal,
+  used: Prisma.Decimal | null | undefined,
+): bigint {
+  const usedAmount = used ?? new Prisma.Decimal(0);
+  const usedMinor = usedAmount.isZero() ? 0n : fineAmountMinor(usedAmount);
+  return fineAmountMinor(maxPerSource) - usedMinor;
+}
+
 interface HeadroomArgs {
   tenantId: string;
   sourceKind: 'loan' | 'loss';
@@ -49,10 +59,7 @@ export async function assertFineHeadroom(
     },
     _sum: { amount: true },
   });
-  const usedAmount = used._sum.amount ?? new Prisma.Decimal(0);
-  const usedMinor = usedAmount.isZero() ? 0n : fineAmountMinor(usedAmount);
-  const capMinor = fineAmountMinor(args.maxPerSource);
-  const remaining = capMinor - usedMinor;
+  const remaining = remainingMinorUnits(args.maxPerSource, used._sum.amount);
   if (args.amountMinor > remaining) {
     throw new DomainException(
       ErrorCode.LIBRARY_FINE_HEADROOM_EXCEEDED,
@@ -83,4 +90,56 @@ export async function loadFineObligation(
     currency: row.currency,
     policy_version_id: row.policy_version_id,
   };
+}
+
+/** One fine source whose remaining headroom a read needs. */
+export interface FineHeadroomSource {
+  sourceKind: string;
+  sourceId: string;
+  maxPerSource: Prisma.Decimal;
+}
+
+export const fineSourceKey = (kind: string, id: string) => `${kind}:${id}`;
+
+/**
+ * FR-006 / FR-009: the remaining headroom of each source on an obligations page,
+ * by the same exact minor-unit rule the assessment enforces. One grouped read
+ * covers the page (at most 100 sources); it predicates the tenant and, through
+ * the fine's obligation, the leaf school.
+ */
+export async function readFineHeadroomBySource(
+  client: Pick<Prisma.TransactionClient, 'library_fines'>,
+  tenantId: string,
+  organizationId: string,
+  sources: FineHeadroomSource[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (sources.length === 0) return out;
+  const used = await client.library_fines.groupBy({
+    by: ['source_kind', 'source_id'],
+    where: {
+      tenant_id: tenantId,
+      source_id: { in: [...new Set(sources.map((s) => s.sourceId))] },
+      policy_version_id: { not: null },
+      status: { notIn: RELEASED_FINE_STATUSES },
+      library_fine_obligations: { is: { organization_id: organizationId } },
+    },
+    _sum: { amount: true },
+  });
+  const usedBy = new Map(
+    used.map((u) => [
+      fineSourceKey(String(u.source_kind), String(u.source_id)),
+      u._sum.amount,
+    ]),
+  );
+  for (const source of sources) {
+    const key = fineSourceKey(source.sourceKind, source.sourceId);
+    out.set(
+      key,
+      fixedMoneyFromMinorUnits(
+        remainingMinorUnits(source.maxPerSource, usedBy.get(key)),
+      ),
+    );
+  }
+  return out;
 }

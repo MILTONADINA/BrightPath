@@ -22,7 +22,10 @@ import {
 import { Request } from 'express';
 import { LibraryCopiesService } from './library-copies.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
-import { RequireLibraryCapability } from './library-capability.guard';
+import {
+  RequireAnyLibraryCapability,
+  RequireLibraryCapability,
+} from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   RegisterLibraryCopyDto,
@@ -55,6 +58,12 @@ export class LibraryCopiesController {
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  // FR-006: the copies screen and the desk lookup (?copy_identifier=) read here.
+  @RequireAnyLibraryCapability(
+    'library.copy.write',
+    'library.loan.commit',
+    'library.return.record',
+  )
   @ApiOperation({ summary: 'List physical copies (cursor page, max 100)' })
   @ApiResponse({ status: 200, description: 'A page of copies with its cursor' })
   listCopies(@Query() query: LibraryCopyListQueryDto, @Req() req: Request) {

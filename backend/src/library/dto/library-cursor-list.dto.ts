@@ -48,4 +48,14 @@ export class LibraryCopyListQueryDto extends LibraryCursorListQueryDto {
   @IsOptional()
   @IsUUID()
   title_id?: string;
+
+  /** FR-006 desk lookup: the exact copy identifier scanned or typed. */
+  @ApiPropertyOptional({
+    description: 'Exact copy identifier (desk lookup)',
+    maxLength: 100,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  copy_identifier?: string;
 }

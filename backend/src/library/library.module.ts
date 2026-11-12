@@ -26,6 +26,9 @@ import { LibraryLossesController } from './library-losses.controller';
 import { LibraryLossesService } from './library-losses.service';
 import { LibraryFineAppealsController } from './library-fine-appeals.controller';
 import { LibraryFineAppealsService } from './library-fine-appeals.service';
+import { LibraryCustodyReadsController } from './library-custody-reads.controller';
+import { LibraryFineReadsController } from './library-fine-reads.controller';
+import { LibraryReadsService } from './library-reads.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -45,6 +48,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     LibraryStudentController,
     LibraryFinesController,
     LibraryResourcesController,
+    LibraryCustodyReadsController,
+    LibraryFineReadsController,
   ],
   providers: [
     LibraryService,
@@ -60,6 +65,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     LibraryCirculationService,
     LibraryBorrowingsService,
     LibraryResourcesService,
+    LibraryReadsService,
   ],
   exports: [LibraryService],
 })

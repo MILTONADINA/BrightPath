@@ -1,10 +1,12 @@
 /**
- * feature-17 Linkage review (Screen Requirements, BP-EMPLOYMENT-IDENTITY-LINK-001):
- * possible-duplicate signals and the proof form. Matching names, emails or
- * identifiers never link records and there is deliberately no merge control.
- * States: empty, pending, verified.
+ * feature-17 Linkage review (Screen Requirements, US-17.4, FR-015,
+ * BP-EMPLOYMENT-IDENTITY-LINK-001): possible-duplicate signals and the proof
+ * form. Matching names, emails, phone numbers or identification numbers never
+ * link records and there is deliberately no merge control. Signals name the
+ * two staff records and what kind of detail matched, never the details.
+ * States: empty, pending, verified, denied, disabled and offline.
  */
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -17,25 +19,48 @@ import {
   recordEmploymentLinkage,
   type EmploymentLinkageKind,
   type EmploymentLinkageScope,
-  type HrLinkageRecord,
+  type HrDuplicateSignal,
+  type HrLinkageListItem,
+  type HrMatchClass,
 } from '@/lib/api/hr-employments';
 import { classifyEmploymentError, type EmploymentError } from './employmentErrors';
-import { EmploymentEmpty, EmploymentErrorAlert, EmploymentLoading, wrapTextSx } from './EmploymentStatePanels';
+import {
+  EmploymentDenied,
+  EmploymentDisabled,
+  EmploymentEmpty,
+  EmploymentErrorAlert,
+  EmploymentLoading,
+  wrapTextSx,
+} from './EmploymentStatePanels';
 import { useDraftIntent } from './useDraftIntent';
 import { isUuid, type FieldErrors } from './employmentForm';
 
-export interface PossibleDuplicateSignal {
-  id: string;
-  /** Plain description of what matched, e.g. "Same work email". */
-  description: string;
-}
+/** What the container has loaded from the backend for one list. */
+export type ReviewSource<T> =
+  | { status: 'loading' }
+  | { status: 'offline' }
+  | { status: 'ready'; data: readonly T[] }
+  | { status: 'error'; error: EmploymentError; onRetry?: () => void };
 
 export interface LinkageReviewProps {
   organizationId: string;
   online: boolean;
-  /** No signal source exists yet; an empty list is rendered as an empty state. */
-  signals?: readonly PossibleDuplicateSignal[];
+  /** GET /hr/linkages/possible-duplicates; defaults to an empty list. */
+  signals?: ReviewSource<HrDuplicateSignal>;
+  /** GET /hr/linkages (recorded, verified links); defaults to an empty list. */
+  linkages?: ReviewSource<HrLinkageListItem>;
+  /** Called after a link is recorded so the container can reload the list. */
+  onRecorded?: () => void;
 }
+
+const EMPTY_SOURCE = { status: 'ready', data: [] } as const;
+
+const MATCH_LABELS: Record<HrMatchClass, string> = {
+  email: 'email address',
+  name: 'name',
+  phone: 'phone number',
+  national_id: 'national identification number',
+};
 
 const KIND_LABELS: Record<EmploymentLinkageKind, string> = {
   person_account: 'Person to application account',
@@ -71,12 +96,31 @@ function validate(draft: LinkDraft): FieldErrors {
   return errors;
 }
 
-export function LinkageReview({ organizationId, online, signals = [] }: LinkageReviewProps) {
+/** Shared rendering of loading, offline, denied, disabled and error states. */
+function sourceState<T>(source: ReviewSource<T>, what: string, offlineText: string): ReactNode | null {
+  if (source.status === 'loading') return <EmploymentLoading label={`Loading ${what.toLowerCase()}…`} />;
+  if (source.status === 'offline') return <EmploymentEmpty>{offlineText}</EmploymentEmpty>;
+  if (source.status === 'error') {
+    if (source.error.kind === 'disabled') return <EmploymentDisabled what={what} />;
+    if (source.error.kind === 'denied') return <EmploymentDenied />;
+    return <EmploymentErrorAlert error={source.error} onRetry={source.onRetry} />;
+  }
+  return null;
+}
+
+function describeSignal(s: HrDuplicateSignal): string {
+  const parts = s.matching_classes.map((c) => MATCH_LABELS[c] ?? c).join(', ');
+  return `Staff records ${s.left_staff_id} and ${s.right_staff_id} have the same ${parts}.`;
+}
+
+export function LinkageReview(props: LinkageReviewProps) {
+  const { organizationId, online, signals = EMPTY_SOURCE, linkages = EMPTY_SOURCE, onRecorded } = props;
   const [draft, setDraft] = useState<LinkDraft>(EMPTY);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<EmploymentError | null>(null);
   const [pending, setPending] = useState(false);
-  const [verified, setVerified] = useState<HrLinkageRecord[]>([]);
+  /** Links recorded in this session, shown until the reloaded list includes them. */
+  const [recorded, setRecorded] = useState<HrLinkageListItem[]>([]);
   const intent = useDraftIntent();
   const set = (key: keyof LinkDraft, value: string) => setDraft((d) => ({ ...d, [key]: value }));
 
@@ -98,7 +142,12 @@ export function LinkageReview({ organizationId, online, signals = [] }: LinkageR
     setError(null);
     try {
       const record = await recordEmploymentLinkage(intent.intentFor(body), body);
-      setVerified((list) => [record, ...list]);
+      setRecorded((list) => [
+        { id: record.id, kind: record.kind, scope_kind: body.scope_kind, left_ref: body.left_ref,
+          right_ref: body.right_ref, state: 'verified', created_at: null },
+        ...list.filter((l) => l.id !== record.id),
+      ]);
+      onRecorded?.();
       setDraft(EMPTY);
       intent.reset();
     } catch (e: unknown) {
@@ -118,15 +167,19 @@ export function LinkageReview({ organizationId, online, signals = [] }: LinkageR
 
       <Box component="section" aria-labelledby="duplicate-signals-heading">
         <Typography id="duplicate-signals-heading" variant="subtitle1" component="h4">Possible duplicates</Typography>
-        {signals.length === 0 ? (
-          <EmploymentEmpty>No possible-duplicate signals to review.</EmploymentEmpty>
-        ) : (
-          <Box component="ul" sx={{ pl: 3, m: 0 }}>
-            {signals.map((s) => (
-              <Typography component="li" variant="body2" key={s.id} sx={wrapTextSx}>{s.description}</Typography>
-            ))}
-          </Box>
-        )}
+        {sourceState(signals, 'Possible-duplicate review', 'Possible duplicates load when you are back online.') ??
+          (signals.status === 'ready' && signals.data.length === 0 ? (
+            <EmploymentEmpty>No possible-duplicate signals to review.</EmploymentEmpty>
+          ) : signals.status === 'ready' ? (
+            <Box component="ul" aria-label="Possible duplicates, pending review" sx={{ pl: 3, m: 0, display: 'grid', gap: 1 }}>
+              {signals.data.map((s) => (
+                <Typography component="li" variant="body2" key={`${s.left_staff_id}:${s.right_staff_id}`} sx={wrapTextSx}>
+                  <strong>Pending review.</strong> {describeSignal(s)} Nothing has been linked or merged. If they are
+                  the same person, record a link below with its own proof and a second person to verify it.
+                </Typography>
+              ))}
+            </Box>
+          ) : null)}
       </Box>
 
       <Box component="form" noValidate onSubmit={(e) => void submit(e)} aria-label="Record a verified link" sx={{ display: 'grid', gap: 2 }}>
@@ -153,16 +206,24 @@ export function LinkageReview({ organizationId, online, signals = [] }: LinkageR
       </Box>
 
       {pending && <EmploymentLoading label="Recording link (pending)…" />}
-      {!pending && verified.length === 0 && <EmploymentEmpty>No links recorded on this page.</EmploymentEmpty>}
-      {verified.length > 0 && (
-        <Box component="ul" aria-label="Verified links" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1 }}>
-          {verified.map((v) => (
-            <Alert component="li" key={v.id} severity="success" role="status">
-              Verified link recorded: {KIND_LABELS[v.kind] ?? v.kind}.
-            </Alert>
-          ))}
-        </Box>
-      )}
+      <Box component="section" aria-labelledby="verified-links-heading">
+        <Typography id="verified-links-heading" variant="subtitle1" component="h4">Verified links</Typography>
+        {sourceState(linkages, 'Recorded links', 'Recorded links load when you are back online.') ??
+          (() => {
+            const listed = linkages.status === 'ready' ? linkages.data : [];
+            const all = [...recorded.filter((r) => !listed.some((l) => l.id === r.id)), ...listed];
+            if (all.length === 0) return <EmploymentEmpty>No links recorded yet.</EmploymentEmpty>;
+            return (
+              <Box component="ul" aria-label="Verified links" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1 }}>
+                {all.map((v) => (
+                  <Alert component="li" key={v.id} severity="success" sx={wrapTextSx}>
+                    Verified link: {KIND_LABELS[v.kind] ?? v.kind} ({v.left_ref} to {v.right_ref}).
+                  </Alert>
+                ))}
+              </Box>
+            );
+          })()}
+      </Box>
     </Box>
   );
 }

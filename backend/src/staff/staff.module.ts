@@ -17,6 +17,8 @@ import { EmploymentRelationshipsTermsService } from './employment-relationships-
 import { EmploymentRelationshipsReadService } from './employment-relationships-read.service';
 import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
 import { EmploymentRelationshipsLinkageService } from './employment-relationships-linkage.service';
+import { EmploymentRelationshipsDuplicatesService } from './employment-relationships-duplicates.service';
+import { EmploymentRelationshipsLinkageController } from './employment-relationships-linkage.controller';
 import { StaffV1DataClassProfileBinder } from './staff-v1-data-class.helper';
 
 @Module({
@@ -32,6 +34,7 @@ import { StaffV1DataClassProfileBinder } from './staff-v1-data-class.helper';
     EmploymentRelationshipsReadService,
     EmploymentRelationshipsExitService,
     EmploymentRelationshipsLinkageService,
+    EmploymentRelationshipsDuplicatesService,
     // FR-017: binds the staff data-class profile token for the DTO validator.
     // No provider for STAFF_DATA_CLASS_PROFILE is registered, so the
     // allowlist stays at the fail-closed core floor.
@@ -49,6 +52,7 @@ import { StaffV1DataClassProfileBinder } from './staff-v1-data-class.helper';
     StaffHomeroomController,
     EmploymentRelationshipsController,
     EmploymentRelationshipsBoundaryController,
+    EmploymentRelationshipsLinkageController,
   ],
   exports: [StaffService],
 })

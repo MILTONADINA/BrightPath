@@ -15,6 +15,11 @@ export const EMPLOYMENT_CAPABILITIES = {
   EMPLOYMENT_READ: 'hr.employment.read',
   EXIT_SCHEDULE: 'hr.exit.schedule',
   LINKAGE_VERIFY: 'hr.linkage.verify',
+  /**
+   * Reviewer read of recorded linkages and possible-duplicate signals
+   * (US-17.4, FR-015). A read only: it can never create a link or merge.
+   */
+  LINKAGE_READ: 'hr.linkage.read',
 } as const;
 
 /**
@@ -79,6 +84,8 @@ export const EMPLOYMENT_OPERATIONS = {
   EXIT_SCHEDULE: 'employment.exit.schedule',
   EXIT_CANCEL: 'employment.exit.cancel',
   LINKAGE_RECORD: 'employment.linkage.record',
+  LINKAGE_LIST: 'employment.linkage.list',
+  DUPLICATE_SIGNALS: 'employment.linkage.duplicate_signals',
 } as const;
 
 /** True only when some held role carries an explicit grant for the capability. */

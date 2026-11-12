@@ -212,3 +212,115 @@ export class EmploymentRelationshipsLinkageDto {
   @IsUUID()
   verified_by!: string;
 }
+
+/**
+ * Attribute CLASSES a possible-duplicate signal may name (US-17.4, FR-015).
+ * Only the class name ever leaves the server, never the matching value.
+ */
+export const EMPLOYMENT_MATCH_CLASSES = ['email', 'name', 'phone', 'national_id'] as const;
+export type EmploymentMatchClass = (typeof EMPLOYMENT_MATCH_CLASSES)[number];
+
+/**
+ * Linkage states. Every stored hr_linkages row already carries its own proof
+ * and a distinct verifier, so it is `verified`; no pending row is stored, so
+ * `pending` always answers an empty page (the review queue is the signals).
+ */
+export const EMPLOYMENT_LINKAGE_STATES = ['pending', 'verified'] as const;
+export type EmploymentLinkageState = (typeof EMPLOYMENT_LINKAGE_STATES)[number];
+
+/** Shared keyset query for the linkage review reads (limit 1..100, default 25). */
+export class EmploymentRelationshipsLinkageReviewQueryDto {
+  @ApiProperty({ description: 'Exact school (ADR-006 leaf) to review' })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiPropertyOptional({ description: 'Opaque cursor from the previous page', maxLength: 80 })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[0-9a-f-]{36}(:[0-9a-f-]{36})?$/i)
+  cursor?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+/** GET /hr/linkages */
+export class EmploymentRelationshipsLinkageListQueryDto extends EmploymentRelationshipsLinkageReviewQueryDto {
+  @ApiPropertyOptional({ enum: EMPLOYMENT_LINKAGE_STATES })
+  @IsOptional()
+  @IsIn(EMPLOYMENT_LINKAGE_STATES)
+  state?: EmploymentLinkageState;
+}
+
+/** GET /hr/linkages/possible-duplicates */
+export class EmploymentRelationshipsDuplicateSignalsQueryDto extends EmploymentRelationshipsLinkageReviewQueryDto {}
+
+export class EmploymentRelationshipsPageMetaDto {
+  @ApiProperty()
+  limit!: number;
+
+  @ApiProperty()
+  hasMore!: boolean;
+
+  @ApiProperty({ type: String, nullable: true })
+  nextCursor!: string | null;
+
+  @ApiPropertyOptional({ description: 'True when the bounded scan stopped early (signals only)' })
+  truncated?: boolean;
+}
+
+/** One reviewer signal: two opaque staff ids and the matching classes only. */
+export class EmploymentRelationshipsDuplicateSignalDto {
+  @ApiProperty({ description: 'Opaque staff directory id (lower of the pair)' })
+  left_staff_id!: string;
+
+  @ApiProperty({ description: 'Opaque staff directory id (higher of the pair)' })
+  right_staff_id!: string;
+
+  @ApiProperty({ enum: EMPLOYMENT_MATCH_CLASSES, isArray: true })
+  matching_classes!: EmploymentMatchClass[];
+}
+
+export class EmploymentRelationshipsDuplicateSignalPageDto {
+  @ApiProperty({ type: [EmploymentRelationshipsDuplicateSignalDto] })
+  data!: EmploymentRelationshipsDuplicateSignalDto[];
+
+  @ApiProperty({ type: EmploymentRelationshipsPageMetaDto })
+  meta!: EmploymentRelationshipsPageMetaDto;
+}
+
+export class EmploymentRelationshipsLinkageViewDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty({ enum: EMPLOYMENT_LINKAGE_KINDS })
+  kind!: EmploymentLinkageKind;
+
+  @ApiProperty({ enum: EMPLOYMENT_LINKAGE_SCOPES })
+  scope_kind!: (typeof EMPLOYMENT_LINKAGE_SCOPES)[number];
+
+  @ApiProperty()
+  left_ref!: string;
+
+  @ApiProperty()
+  right_ref!: string;
+
+  @ApiProperty({ enum: EMPLOYMENT_LINKAGE_STATES })
+  state!: EmploymentLinkageState;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  created_at!: string | null;
+}
+
+export class EmploymentRelationshipsLinkagePageDto {
+  @ApiProperty({ type: [EmploymentRelationshipsLinkageViewDto] })
+  data!: EmploymentRelationshipsLinkageViewDto[];
+
+  @ApiProperty({ type: EmploymentRelationshipsPageMetaDto })
+  meta!: EmploymentRelationshipsPageMetaDto;
+}

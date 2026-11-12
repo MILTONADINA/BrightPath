@@ -19,6 +19,8 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ManageRolesDialog } from '@/components/staff/ManageRolesDialog';
 import {
   listEmployments,
+  listEmploymentLinkages,
+  listPossibleDuplicates,
   type HrEmploymentCreateResult,
   type HrEmploymentVersionRecord,
   type HrExitRecord,
@@ -37,7 +39,7 @@ import { HireEmploymentDialog } from './HireEmploymentDialog';
 import { EmploymentTermsTimeline } from './EmploymentTermsTimeline';
 import { ExitScheduler } from './ExitScheduler';
 import { PartitionTabs } from './PartitionTabs';
-import { LinkageReview } from './LinkageReview';
+import { LinkageReview, type ReviewSource } from './LinkageReview';
 
 export interface EmploymentTabsContainerProps {
   staffId: string;
@@ -55,6 +57,19 @@ export interface EmploymentTabsContainerProps {
 const TAB_LABELS = ['Employment', 'Staff information', 'Linkage review'] as const;
 
 export const employmentProbeKey = (staffId: string) => ['hr-employments-probe', staffId] as const;
+export const linkageReviewKey = (organizationId: string, list: 'signals' | 'linkages') =>
+  ['hr-linkage-review', organizationId, list] as const;
+
+/** Map a linkage-review query onto the screen states (online-only, never persisted). */
+function toSource<T>(
+  q: { isError: boolean; error: unknown; isSuccess: boolean; data?: { data: T[] }; fetchStatus: string; refetch: () => unknown },
+  online: boolean,
+): ReviewSource<T> {
+  if (q.isError) return { status: 'error', error: classifyEmploymentError(q.error), onRetry: () => void q.refetch() };
+  if (q.isSuccess && q.data) return { status: 'ready', data: q.data.data };
+  if (!online || q.fetchStatus === 'paused') return { status: 'offline' };
+  return { status: 'loading' };
+}
 
 function initialVersion(result: HrEmploymentCreateResult): HrEmploymentVersionRecord {
   const e = result.employment;
@@ -87,6 +102,20 @@ export function EmploymentTabsContainer(props: EmploymentTabsContainerProps) {
   });
 
   const probeError = probe.isError ? classifyEmploymentError(probe.error) : null;
+
+  // Linkage review reads load only while that tab is open (first page each).
+  const reviewOpen = tab === 2 && probe.isSuccess;
+  const reviewQuery = { retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: false, enabled: reviewOpen } as const;
+  const signalsQuery = useQuery({
+    queryKey: linkageReviewKey(organizationId, 'signals'),
+    queryFn: () => listPossibleDuplicates({ organizationId }),
+    ...reviewQuery,
+  });
+  const linkagesQuery = useQuery({
+    queryKey: linkageReviewKey(organizationId, 'linkages'),
+    queryFn: () => listEmploymentLinkages({ organizationId, state: 'verified' }),
+    ...reviewQuery,
+  });
 
   let body: ReactNode;
   if (probeError?.kind === 'disabled') {
@@ -125,7 +154,11 @@ export function EmploymentTabsContainer(props: EmploymentTabsContainerProps) {
             )
           )}
           {tab === 1 && <PartitionTabs staffId={staffId} heldPartitions={heldPartitions} online={online} />}
-          {tab === 2 && <LinkageReview organizationId={organizationId} online={online} />}
+          {tab === 2 && (
+            <LinkageReview organizationId={organizationId} online={online}
+              signals={toSource(signalsQuery, online)} linkages={toSource(linkagesQuery, online)}
+              onRecorded={() => void linkagesQuery.refetch()} />
+          )}
         </Box>
         <HireEmploymentDialog
           open={hireOpen}

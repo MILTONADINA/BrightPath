@@ -254,3 +254,47 @@ export async function recordEmploymentLinkage(
   );
   return data;
 }
+
+/** Attribute classes a possible-duplicate signal names; values never leave the server. */
+export type HrMatchClass = 'email' | 'name' | 'phone' | 'national_id';
+/** Reviewer signal: two opaque staff ids and the matching classes. No merge exists. */
+export interface HrDuplicateSignal {
+  left_staff_id: string;
+  right_staff_id: string;
+  matching_classes: HrMatchClass[];
+}
+
+export interface HrLinkageListItem {
+  id: string;
+  kind: EmploymentLinkageKind;
+  scope_kind: EmploymentLinkageScope;
+  left_ref: string;
+  right_ref: string;
+  state: 'pending' | 'verified';
+  created_at: string | null;
+}
+
+export interface HrReviewPage<T> {
+  data: T[];
+  meta: { limit: number; hasMore: boolean; nextCursor: string | null; truncated?: boolean };
+}
+
+type ReviewParams = { organizationId: string; cursor?: string; limit?: number };
+const reviewParams = (p: ReviewParams) => ({
+  organization_id: p.organizationId,
+  limit: Math.min(Math.max(p.limit ?? 25, 1), 100),
+  ...(p.cursor ? { cursor: p.cursor } : {}),
+});
+
+/** GET /hr/linkages/possible-duplicates (read only; creates nothing). */
+export async function listPossibleDuplicates(p: ReviewParams): Promise<HrReviewPage<HrDuplicateSignal>> {
+  const { data } = await backendApi.get<HrReviewPage<HrDuplicateSignal>>('/hr/linkages/possible-duplicates', { params: reviewParams(p) });
+  return data;
+}
+
+/** GET /hr/linkages: recorded links of one school (keyset page). */
+export async function listEmploymentLinkages(p: ReviewParams & { state?: 'pending' | 'verified' }): Promise<HrReviewPage<HrLinkageListItem>> {
+  const params = { ...reviewParams(p), ...(p.state ? { state: p.state } : {}) };
+  const { data } = await backendApi.get<HrReviewPage<HrLinkageListItem>>('/hr/linkages', { params });
+  return data;
+}

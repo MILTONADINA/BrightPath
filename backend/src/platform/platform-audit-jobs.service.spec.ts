@@ -3,6 +3,9 @@ import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 
+/** labelSecurityAuditRow: a row without a server-authoritative class is CLIENT_ASSERTED. */
+const UNLABELLED_ROW_EVIDENCE = { assertion_class: 'CLIENT_ASSERTED', evidence_label: 'CLIENT_ASSERTED', client_asserted: true };
+
 describe('PlatformAuditJobsService', () => {
   let service: PlatformAuditJobsService;
   let prisma: {
@@ -96,9 +99,10 @@ describe('PlatformAuditJobsService', () => {
         .mockResolvedValueOnce([{ total: 4n }]);
       const res = await service.getSecurityAuditLogs(2);
       expect(res).toEqual({
+        // An unlabelled security_audit_events row fails safe to CLIENT_ASSERTED.
         data: [
-          { id: 'a-1', created_at: createdAt },
-          { id: 'a-2', created_at: createdAt },
+          { id: 'a-1', created_at: createdAt, ...UNLABELLED_ROW_EVIDENCE },
+          { id: 'a-2', created_at: createdAt, ...UNLABELLED_ROW_EVIDENCE },
         ],
         meta: {
           total: 4,
@@ -156,7 +160,7 @@ describe('PlatformAuditJobsService', () => {
         .mockResolvedValueOnce([{ total: 1n }]);
 
       await expect(service.getSecurityAuditLogs(100)).resolves.toEqual({
-        data: [{ id: 'only-audit', created_at: createdAt }],
+        data: [{ id: 'only-audit', created_at: createdAt, ...UNLABELLED_ROW_EVIDENCE }],
         meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
       });
     });

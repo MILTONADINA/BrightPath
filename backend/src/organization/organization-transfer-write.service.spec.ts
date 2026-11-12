@@ -16,6 +16,39 @@ import { Prisma } from '@prisma/client';
 import { OrganizationTransferWriteService } from './organization-transfer-write.service';
 import { activateDuePrincipalTransfers } from './principal-transfer-transition.helper';
 
+/**
+ * Feature 42 FR-016: a principal role removal ends the source principal's
+ * tenant assurance (session elevations + sessions) inside the same
+ * transaction, so every tx that swaps a role must carry those models.
+ */
+function assuranceTx() {
+  return {
+    session_elevations: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    user_sessions: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      create: jest.fn(),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    $executeRaw: jest.fn().mockResolvedValue(0),
+  };
+}
+
+/**
+ * FR-003 authority-generation bump and the BFF-storage probe run raw SQL in
+ * the same transaction; every other raw read is answered by `inner`.
+ */
+function assuranceRaw(inner: jest.Mock): jest.Mock {
+  return jest.fn((query: { strings?: readonly string[] }, ...rest: unknown[]) => {
+    const text = (query?.strings ?? []).join('?');
+    if (text.includes('authority_generations')) return Promise.resolve([{ generation: 1n }]);
+    if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
+      return Promise.resolve([{ installed: false }]);
+    }
+    return inner(query, ...rest);
+  });
+}
+
+
 describe('OrganizationTransferWriteService', () => {
   let service: OrganizationTransferWriteService;
   const principalAssignment = {
@@ -179,6 +212,7 @@ describe('OrganizationTransferWriteService', () => {
       to_principal_id: 't',
     });
     const tx = {
+      ...assuranceTx(),
       principal_transfer_requests: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -208,6 +242,7 @@ describe('OrganizationTransferWriteService', () => {
       to_principal_id: 'to',
     });
     const tx = {
+      ...assuranceTx(),
       principal_transfer_requests: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -215,7 +250,7 @@ describe('OrganizationTransferWriteService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'new-principal-role' }),
       },
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ id: 'target-staff' }])),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
     const res = await service.decideTransferRequest('r1', 't1', 'rev', true);
@@ -269,7 +304,7 @@ describe('OrganizationTransferWriteService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'illicit-principal-grant' }),
       },
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ id: 'target-staff' }])),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(illicitTx));
 
@@ -298,6 +333,7 @@ describe('OrganizationTransferWriteService', () => {
       ])
       .mockResolvedValueOnce([{ role: 'admin', organization_id: null }]);
     const tx = {
+      ...assuranceTx(),
       principal_transfer_requests: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -305,7 +341,7 @@ describe('OrganizationTransferWriteService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'new-tvet-role' }),
       },
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'target-staff' }]),
+      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ id: 'target-staff' }])),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
@@ -342,15 +378,16 @@ describe('OrganizationTransferWriteService', () => {
       to_principal_id: 'foreign-target',
     });
     const tx = {
+      ...assuranceTx(),
       principal_transfer_requests: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
-      $queryRaw: jest
+      $queryRaw: assuranceRaw(jest
         .fn()
         .mockResolvedValueOnce([{ is_future: false }])
         .mockResolvedValueOnce([{ id: 'school-claimed' }])
-        .mockResolvedValueOnce([]),
+        .mockResolvedValueOnce([])),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
@@ -369,13 +406,14 @@ describe('OrganizationTransferWriteService', () => {
       to_principal_id: 'to',
     });
     const tx = {
+      ...assuranceTx(),
       principal_transfer_requests: {
         // Lost the race: another approve/reject flipped pending between read
         // and this claim.
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
-      $queryRaw: jest.fn().mockResolvedValue([{ is_future: false }]),
+      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ is_future: false }])),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
     await expect(
@@ -439,11 +477,12 @@ describe('OrganizationTransferWriteService', () => {
       reason: 'future handover',
     });
     const tx = {
+      ...assuranceTx(),
       principal_transfer_requests: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
-      $queryRaw: jest.fn().mockResolvedValue([{ is_future: true }]),
+      $queryRaw: assuranceRaw(jest.fn().mockResolvedValue([{ is_future: true }])),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
@@ -487,14 +526,15 @@ describe('OrganizationTransferWriteService', () => {
       reason: 'stale handover',
     });
     const tx = {
+      ...assuranceTx(),
       principal_transfer_requests: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
-      $queryRaw: jest
+      $queryRaw: assuranceRaw(jest
         .fn()
         .mockResolvedValueOnce([{ is_future: false }])
-        .mockResolvedValueOnce([]),
+        .mockResolvedValueOnce([])),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
@@ -521,6 +561,7 @@ describe('OrganizationTransferWriteService', () => {
     };
     prisma.$queryRaw.mockResolvedValue([due]);
     const tx = {
+      ...assuranceTx(),
       principal_transfer_requests: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -529,10 +570,10 @@ describe('OrganizationTransferWriteService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'due-new-role' }),
       },
-      $queryRaw: jest
+      $queryRaw: assuranceRaw(jest
         .fn()
         .mockResolvedValueOnce([{ id: 'school-due' }])
-        .mockResolvedValueOnce([{ id: 'target-due' }]),
+        .mockResolvedValueOnce([{ id: 'target-due' }])),
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 

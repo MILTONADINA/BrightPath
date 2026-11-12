@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { defineAssessment } from './assessment-definition-binding.helper';
+import {
+  defineAssessment,
+  type DefinitionVersion,
+} from './assessment-definition-binding.helper';
 import {
   assertCohortInLeaf,
   assertPeriodInTenant,
@@ -12,6 +15,7 @@ import {
   latestForPeriod,
 } from './assessment-definition-persistence.helper';
 import {
+  AcademicStructureRefusalException,
   hasLiveSubjectCohortAssignment,
   lockSchoolRow,
   toDefinitionVersionDto,
@@ -86,14 +90,19 @@ export async function defineDefinition(
         dto.period_id,
       );
       const id = randomUUID();
+      const verdict = defineAssessment(
+        draftOf(dto),
+        policy,
+        { has_live_assignment: hasAssignment, existing },
+        id,
+      );
+      // US-02.2: a collision names the clashing definition (the actor is assigned to it).
+      if (!verdict.ok && verdict.refusal === 'COLLISION') {
+        throw collisionRefusal(existing, dto);
+      }
       // FR-005: a stale policy retains the authored intent and the current policy version.
       const created = await throwIfStaleOrRefused(
-        defineAssessment(
-          draftOf(dto),
-          policy,
-          { has_live_assignment: hasAssignment, existing },
-          id,
-        ),
+        verdict,
         authoredIntentOf('ASSESSMENT_DEFINE', null, dto),
         {
           policy: () => currentPolicyDto(tx, tenantId, dto.organization_id),
@@ -144,5 +153,30 @@ export async function defineDefinition(
       );
       return toDefinitionVersionDto(identity, row, actorIds);
     },
+  );
+}
+
+function collisionRefusal(
+  existing: DefinitionVersion[],
+  dto: DefineAssessmentDto,
+): AcademicStructureRefusalException {
+  const clash = existing.find(
+    (d) =>
+      d.period_id === dto.period_id &&
+      d.subject_id === dto.subject_id &&
+      d.cohort_id === dto.cohort_id &&
+      d.component_key === dto.component_key,
+  );
+  return new AcademicStructureRefusalException(
+    'COLLISION',
+    clash
+      ? {
+          clashing_definition: {
+            definition_id: clash.definition_id,
+            component_key: clash.component_key,
+            version: clash.version,
+          },
+        }
+      : undefined,
   );
 }

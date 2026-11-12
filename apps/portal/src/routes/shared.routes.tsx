@@ -25,7 +25,7 @@ import {
   GradeVerificationPage, GradeScaleSnapshotPage,
   AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail,
   GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
-  AssessmentPolicyManager, AssessmentDefinitionForm,
+  AssessmentPolicyManager, AssessmentDefinitionsPage,
   CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
   SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
   PrivacySettingsPage,
@@ -227,7 +227,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/academic/enrollments/:classId?", EnrollmentsManager),
   // BP-ASSESSMENT-POLICY-001 (publish/supersede) and BP-ASSESSMENT-DEFINE-001 (define)
   rbacRoute("/academic/assessment-policies", AssessmentPolicyManager),
-  rbacRoute("/academic/assessment-definitions", AssessmentDefinitionForm),
+  rbacRoute("/academic/assessment-definitions", AssessmentDefinitionsPage),
 
   // Settings
   rbacRoute("/settings/sessions", SessionManagement),

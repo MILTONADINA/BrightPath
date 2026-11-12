@@ -171,5 +171,11 @@
   "offlineOperationMessages": "Messages", "@offlineOperationMessages": {"description": "Offline operation label"},
   "offlineOperationFileUploads": "File uploads", "@offlineOperationFileUploads": {"description": "Offline operation label"},
   "offlineOperationFeePayment": "Fee payment", "@offlineOperationFeePayment": {"description": "Offline operation label: payment settlement"},
-  "offlineOperationOther": "School task", "@offlineOperationOther": {"description": "Offline operation label fallback"}
+  "offlineOperationOther": "School task", "@offlineOperationOther": {"description": "Offline operation label fallback"},
+  "profileUnavailableTitle": "This is not available for your school profile",
+  "profileUnavailableBody": "Contact your administrator if you need it.",
+  "profileUnavailableContactAdmin": "Contact your administrator",
+  "profileUnavailableGoHome": "Go to home",
+  "profileUnavailableSemantics": "Not available for your school profile",
+  "syncProfileUnavailableNote": "Not available for your school profile. Your work is kept; it has not been saved."
 }

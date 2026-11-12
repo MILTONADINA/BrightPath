@@ -92,6 +92,7 @@ class SyncStatusBanner extends ConsumerWidget {
         if (showBanner)
           SyncFailureBannerView(
             failedCount: syncState.failedCount,
+            profileUnavailableCount: syncState.profileUnavailableCount,
             onRetry: () => _retrySyncOperations(ref),
             onCopy: () => _copyFailedOperations(context, ref),
             onDiscard: () => _discardFailedOperations(context, ref),

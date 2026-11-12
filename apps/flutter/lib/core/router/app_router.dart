@@ -26,6 +26,7 @@ import 'auth_compliance_routes.dart';
 import '../../features/security_trust/secure_connection_unavailable_view.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
+import '../offline/profile_unavailable_view.dart';
 import '../monitoring/sentry_service.dart';
 import '../capabilities/capability_admission.dart';
 import '../capabilities/capability_app_shell.dart';
@@ -63,6 +64,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       final cap = readCapabilitySnapshot(ref);
       return capabilityRedirect(state.uri, cap.projection, cap.context);
     },
+    // FR-003 / US-28.2: an unknown deep link renders the same typed
+    // unavailable screen as an operation the school profile does not admit,
+    // so a link cannot be used to probe which operations other profiles have.
+    errorBuilder: (context, _) => ProfileUnavailableView(
+      onContactSupport: () =>
+          GoRouter.of(context).go(profileUnavailableSupportRoute),
+      onGoHome: () => GoRouter.of(context).go('/home'),
+    ),
     routes: [
       GoRoute(path: '/login', builder: (context, _) => const LoginScreen()),
       GoRoute(

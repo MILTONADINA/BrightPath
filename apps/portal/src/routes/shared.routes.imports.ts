@@ -132,6 +132,7 @@ export const AssignmentSubmissions = lazyWithRetry(() => import("@/pages/lms/Ass
 export const AssignmentsDashboard = lazyWithRetry(() => import("@/pages/lms/AssignmentsDashboard"), "AssignmentsDashboard");
 export const DiscussionForums = lazyWithRetry(() => import("@/pages/lms/DiscussionForums"), "DiscussionForums");
 export const ForumDetail = lazyWithRetry(() => import("@/pages/lms/ForumDetail"), "ForumDetail");
+export const QuizExaminerKeyView = lazyWithRetry(() => import("@/pages/lms/QuizExaminerKeyView"), "QuizExaminerKeyView");
 
 // Events
 export const EventAttendeesPage = lazyWithRetry(() => import("@/pages/events/EventAttendeesPage"), "EventAttendeesPage");

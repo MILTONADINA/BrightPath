@@ -1,3 +1,5 @@
+import { serviceDriver } from './lms-quiz-acceptance.spec-helper';
+import { ac0645, ac0646 } from './lms-quiz-acceptance-scenarios.spec-helper';
 import {
   BadRequestException,
   ForbiddenException,
@@ -666,4 +668,14 @@ describe('assessment-read.helper — soft-delete schema not applied', () => {
       findReadableAssessments(prisma, 'tenant-1', {}, ADMIN),
     ).rejects.toThrow('connection reset');
   });
+});
+
+/**
+ * BPB-LMS-QUIZ-MODEL D3 server primitives (features/feature-71-lms-quiz-model.md, Test
+ * Coverage Map): each case drives the real lms-quiz services on mocked Prisma
+ * and asserts every sentence of its Gherkin scenario.
+ */
+describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries', () => ac0645(serviceDriver));
+  it('BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished', () => ac0646(serviceDriver));
 });

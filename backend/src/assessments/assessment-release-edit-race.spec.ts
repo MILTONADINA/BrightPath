@@ -1,3 +1,5 @@
+import { serviceDriver } from './lms-quiz-acceptance.spec-helper';
+import { ac0647 } from './lms-quiz-acceptance-scenarios.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssessmentsGradesService } from './assessments-grades.service';
 import { GradesAssessmentsService } from '../grades/grades-assessments.service';
@@ -180,4 +182,13 @@ describe('assessment edit/release compare-and-set', () => {
       });
     },
   );
+});
+
+/**
+ * BPB-LMS-QUIZ-MODEL D3 server primitives (features/feature-71-lms-quiz-model.md, Test
+ * Coverage Map): each case drives the real lms-quiz services on mocked Prisma
+ * and asserts every sentence of its Gherkin scenario.
+ */
+describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version', () => ac0647(serviceDriver));
 });

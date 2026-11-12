@@ -3,14 +3,16 @@ import { useSearchParams } from "react-router-dom";
 import QuizIcon from "@mui/icons-material/Quiz";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import SchoolIcon from "@mui/icons-material/School";
+import QuizIcon from "@mui/icons-material/Quiz";
 import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import AssessmentsTable from "@/components/assessments/AssessmentsTable";
+import { AssessmentsTable } from "@/components/assessments/AssessmentsTable";
 import GradesTable from "@/components/assessments/GradesTable";
 import CreateAssessmentDialog from "@/components/assessments/CreateAssessmentDialog";
 import AssessmentStats from "@/components/assessments/AssessmentStats";
+import QuizAuthoringPanel from "@/components/assessments/lms-quiz/QuizAuthoringPanel";
 import Box from "@mui/material/Box";
 import LmsQuizSection from "@/components/assessments/lms-quiz/LmsQuizSection";
 import { useLmsQuizList } from "@/components/assessments/lms-quiz/useLmsQuizList";
@@ -38,11 +40,11 @@ export default function AssessmentsManagement() {
 
       <Tabs defaultValue={searchParams.get("tab") === "quizzes" ? "quizzes" : "assessments"} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
-          <TabsTrigger value="assessments" sx={{ gap: 1 }}>
+          <TabsTrigger value="assessments" style={{ gap: 8 }}>
             <AssignmentIcon sx={{ height: 16, width: 16 }} />
             Assessments
           </TabsTrigger>
-          <TabsTrigger value="grades" sx={{ gap: 1 }}>
+          <TabsTrigger value="grades" style={{ gap: 8 }}>
             <SchoolIcon sx={{ height: 16, width: 16 }} />
             Grades
           </TabsTrigger>
@@ -53,6 +55,14 @@ export default function AssessmentsManagement() {
             </TabsTrigger>
           )}
         </TabsList>
+
+        <TabsContent value="quizzes" sx={{ mt: 0 }}>
+          <Card>
+            <CardContent sx={{ pt: 3 }}>
+              <QuizAuthoringPanel />
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <Card>
           <CardHeader>

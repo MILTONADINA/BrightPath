@@ -1,3 +1,5 @@
+import { serviceDriver } from './lms-quiz-acceptance.spec-helper';
+import { ac0642, ac0643, ac0648 } from './lms-quiz-acceptance-scenarios.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AssessmentsService } from './assessments.service';
@@ -1533,4 +1535,15 @@ describe('AssessmentsService', () => {
       } catch (_) {}
     });
   });
+});
+
+/**
+ * BPB-LMS-QUIZ-MODEL D3 server primitives (features/feature-71-lms-quiz-model.md, Test
+ * Coverage Map): each case drives the real lms-quiz services on mocked Prisma
+ * and asserts every sentence of its Gherkin scenario.
+ */
+describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject', () => ac0642(serviceDriver));
+  it('BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz', () => ac0643(serviceDriver));
+  it('BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline', () => ac0648(serviceDriver));
 });

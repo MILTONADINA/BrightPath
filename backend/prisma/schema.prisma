@@ -18940,3 +18940,241 @@ model lms_channel_authorizations {
   @@unique([tenant_id, organization_id, principal_id, channel], map: "uq_lms_channel_grant")
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// BPB-LMS-QUIZ-MODEL: mirrors supabase/migrations/20261110180500_71_lms_quiz_model.sql.
+// ---------------------------------------------------------------------------
+
+model lms_quizzes {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  organization_id             String   @db.Uuid
+  offering_id                 String?  @db.Uuid
+  class_id                    String?  @db.Uuid
+  subject_id                  String?  @db.Uuid
+  assessment_category_version String
+  title                       String   @db.VarChar(255)
+  status                      String   @default("DRAFT")
+  row_version                 Int      @default(1)
+  creator_principal_id        String   @db.Uuid
+  creator_assignment_version  Int
+  intent_id                   String   @db.Uuid
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_quizzes_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_quizzes_scope_id_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "lms_quizzes_scope_idx")
+  @@schema("public")
+}
+
+model lms_quiz_policy_versions {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  quiz_id                  String   @db.Uuid
+  version_no               Int
+  max_score                Decimal  @db.Decimal(14, 4)
+  score_unit               String
+  score_precision          Int      @db.SmallInt
+  scoring_policy_ref       String
+  publication_policy_ref   String
+  timing_policy_ref        String
+  accommodation_policy_ref String
+  attempts_allowed         Int
+  attempt_policy_ref       String
+  delivery_policy_ref      String
+  integrity_policy_ref     String
+  proctoring_review_ref    String?
+  explanation_policy       String
+  duration_seconds         Int
+  opens_at                 DateTime @db.Timestamptz(6)
+  closes_at                DateTime @db.Timestamptz(6)
+  opens_inclusive          Boolean
+  closes_inclusive         Boolean
+  local_timezone           String
+  calendar_version         String
+  bound_by                 String   @db.Uuid
+  intent_id                String   @db.Uuid
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_quiz_policy_versions_intent_key")
+  @@unique([quiz_id, version_no], map: "lms_quiz_policy_versions_version_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_quiz_policy_versions_scope_id_key")
+  @@schema("public")
+}
+
+model lms_questions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  quiz_id         String   @db.Uuid
+  question_type   String
+  version_no      Int      @default(1)
+  position        Int
+  prompt          String
+  points          Decimal  @db.Decimal(14, 4)
+  payload         Json
+  accessibility   Json     @default("{}")
+  created_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_questions_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_questions_scope_id_key")
+  @@index([tenant_id, organization_id, quiz_id, position], map: "lms_questions_quiz_idx")
+  @@schema("public")
+}
+
+model lms_question_keys {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  quiz_id         String   @db.Uuid
+  question_id     String   @db.Uuid
+  version_no      Int
+  key_payload     Json
+  rubric_ref      String?
+  written_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_question_keys_intent_key")
+  @@unique([question_id, version_no], map: "lms_question_keys_version_key")
+  @@schema("public")
+}
+
+model lms_question_explanations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  quiz_id         String   @db.Uuid
+  question_id     String   @db.Uuid
+  explanation     String
+  written_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_question_explanations_intent_key")
+  @@unique([question_id], map: "lms_question_explanations_question_key")
+  @@schema("public")
+}
+
+model lms_quiz_versions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  quiz_id           String   @db.Uuid
+  version_no        Int
+  policy_version_id String   @db.Uuid
+  question_order    Json
+  published_by      String   @db.Uuid
+  intent_id         String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_quiz_versions_intent_key")
+  @@unique([quiz_id, version_no], map: "lms_quiz_versions_version_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_quiz_versions_scope_id_key")
+  @@schema("public")
+}
+
+model lms_quiz_attempts {
+  id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String   @db.Uuid
+  organization_id              String   @db.Uuid
+  quiz_id                      String   @db.Uuid
+  quiz_version_id              String   @db.Uuid
+  student_id                   String   @db.Uuid
+  attempt_no                   Int
+  learner_relationship_version Int
+  status                       String   @default("AUTHORIZED")
+  row_version                  Int      @default(1)
+  intent_id                    String   @db.Uuid
+  started_at                   DateTime @db.Timestamptz(6)
+  deadline_at                  DateTime @db.Timestamptz(6)
+  monotonic_start_ms           BigInt
+  created_at                   DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_quiz_attempts_intent_key")
+  @@unique([tenant_id, organization_id, quiz_version_id, student_id, attempt_no], map: "lms_quiz_attempts_identity_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_quiz_attempts_scope_id_key")
+  @@index([tenant_id, organization_id, student_id], map: "lms_quiz_attempts_learner_idx")
+  @@schema("public")
+}
+
+model lms_attempt_transitions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  attempt_id      String   @db.Uuid
+  version_no      Int
+  from_status     String?
+  to_status       String
+  actor_id        String   @db.Uuid
+  source          String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([attempt_id, version_no], map: "lms_attempt_transitions_version_key")
+  @@schema("public")
+}
+
+model lms_answer_entries {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  attempt_id       String   @db.Uuid
+  question_id      String   @db.Uuid
+  question_version Int
+  response_type    String
+  sequence_no      Int
+  state            String
+  response         Json
+  monotonic_ms     BigInt
+  intent_id        String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_answer_entries_intent_key")
+  @@unique([attempt_id, question_id, sequence_no], map: "lms_answer_entries_sequence_key")
+  @@index([attempt_id, question_id, sequence_no], map: "lms_answer_entries_attempt_idx")
+  @@schema("public")
+}
+
+model lms_attempt_receipts {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  attempt_id       String   @db.Uuid
+  final_status     String
+  submitted_at     DateTime @db.Timestamptz(6)
+  local_value      String
+  local_timezone   String
+  calendar_version String
+  source           String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  student_id                   String   @db.Uuid
+  quiz_version_id              String   @db.Uuid
+  learner_relationship_version Int
+  started_at                   DateTime @db.Timestamptz(6)
+  deadline_at                  DateTime @db.Timestamptz(6)
+  monotonic_start_ms           BigInt
+  monotonic_final_ms           BigInt
+  transition_version_no        Int
+
+  @@unique([attempt_id], map: "lms_attempt_receipts_attempt_key")
+  @@schema("public")
+}
+
+model lms_quiz_audit_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  actor_id        String   @db.Uuid
+  action          String
+  subject_type    String
+  subject_id      String   @db.Uuid
+  purpose         String?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}

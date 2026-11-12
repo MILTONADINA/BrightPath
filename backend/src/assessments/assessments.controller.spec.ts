@@ -1,3 +1,5 @@
+import { controllerDriver } from './lms-quiz-acceptance.spec-helper';
+import { ac0642, ac0644, ac0648, ac0649 } from './lms-quiz-acceptance-scenarios.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssessmentsController } from './assessments.controller';
 import { AssessmentsReadController } from './assessments-read.controller';
@@ -323,4 +325,16 @@ describe('AssessmentsController', () => {
       );
     } catch (_) {}
   });
+});
+
+/**
+ * BPB-LMS-QUIZ-MODEL D4 joined journey (features/feature-71-lms-quiz-model.md, Test
+ * Coverage Map): each case drives the LmsQuizModel, LmsQuizKeys and LmsQuizAttempts controllers behind the real global pipes
+ * and asserts every sentence of its Gherkin scenario.
+ */
+describe('BPB-LMS-QUIZ-MODEL D4 joined journey', () => {
+  it('BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject', () => ac0642(controllerDriver));
+  it('BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum', () => ac0644(controllerDriver));
+  it('BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline', () => ac0648(controllerDriver));
+  it('BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number', () => ac0649(controllerDriver));
 });

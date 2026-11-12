@@ -36,7 +36,7 @@ import {
   MedicalRecordsPage, ClinicVisitsPage,
   ReportTemplatesManager,
   AlumniDonations, AlumniManager,
-  AssignmentSubmissions, AssignmentsDashboard, DiscussionForums, ForumDetail,
+  AssignmentSubmissions, AssignmentsDashboard, DiscussionForums, ForumDetail, QuizExaminerKeyView,
   EventAttendeesPage,
   DormitoryManagement, BoardingDashboard, BOARDING_CUSTODY_ROUTES,
   SubjectCatalogManager, CourseMaterialsPage,
@@ -199,6 +199,8 @@ export const sharedRoutes: RouteObject[] = [
   },
   rbacRoute("/lms/submissions", AssignmentSubmissions),
   rbacRoute("/lms/assignments", AssignmentsDashboard),
+  // Feature 71 examiner key view: no role route grant yet (deny by default).
+  rbacRoute("/lms/quiz-keys", QuizExaminerKeyView),
 
   // Grades
   rbacRoute("/grades/report-card-generator", ReportCardGenerator),

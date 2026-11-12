@@ -17,6 +17,7 @@ import {
   normalizeRole,
 } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
+import { authzDenialLogLine } from './authz-denial-log.helper';
 import { AuthenticatedRequest } from './authenticated-request.interface';
 import {
   type ActorOrganizationScope,
@@ -244,11 +245,9 @@ export class RolesGuard implements CanActivate {
     // role must never bypass an explicit per-role deny a tenant configured.
     request.userRoles = normalizedUserRoles;
 
-    // ROUTE authorization runs against the implied-role expansion so an
-    // explicit "is-a" relation (class_teacher IS a teacher) does not have to
-    // be re-declared at ~450 @Roles() sites. See ROLE_IMPLICATIONS.
-    const effectiveRoles = expandRoleImplications(normalizedUserRoles);
-
+    // ROUTE authorization runs against the implied-role expansion (per row,
+    // below) so an explicit "is-a" relation (class_teacher IS a teacher) does
+    // not have to be re-declared at ~450 @Roles() sites. See ROLE_IMPLICATIONS.
     // Authorize EACH database row independently. Role implications may widen
     // the capabilities of that row, but authority must remain paired with the
     // organization_id from the same row. Otherwise ADMIN@school-A plus
@@ -283,16 +282,8 @@ export class RolesGuard implements CanActivate {
     // this route must never influence either the organization scope or the
     // existence lookup used by that scope check.
     if (authorizedRoleRows.length === 0) {
-      this.logger.log(
-        `RolesGuard Debug: ${JSON.stringify({
-          userId,
-          tenantId,
-          dbRoles: userRoles.map((r) => r.role),
-          normalized: normalizedUserRoles,
-          effective: effectiveRoles,
-          required: requiredRoles,
-        })}`,
-      );
+      // INV-SEC-005: one denial line, route template + reason + request id only.
+      this.logger.warn(authzDenialLogLine(request, 'ROLE_INSUFFICIENT'));
       throw new ForbiddenException(
         `Insufficient permissions. Required: ${requiredRoles.join(' or ')}`,
       );

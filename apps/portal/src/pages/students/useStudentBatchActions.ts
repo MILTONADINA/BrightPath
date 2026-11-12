@@ -8,9 +8,24 @@
  * Delete: there is no bulk-delete endpoint either, so we fan the selected ids
  * out over the single useDeleteStudent mutation (each call enforces the same
  * permission check + audit log). Guarded by a confirm; clears the selection.
+ *
+ * Roster batch outcome (feature 96, BP-BLUEPRINT-0472-001 FR-001/FR-002): when
+ * the Students area shows a learner roster batch, `batchOutcome` is the ONLY
+ * verdict it may display. It is `committed` solely when every item committed;
+ * any other mix is `completed_with_failures`, and each learner's own outcome
+ * is reported independently in `learnerOutcomes` (never inferred from the
+ * aggregate).
  */
+import { useMemo } from "react";
 import { useExport } from "@/hooks/useExport";
 import { useDeleteStudent } from "@/hooks/useStudents";
+import {
+  learnerBatchOutcomeOf,
+  type LearnerBatchItem,
+  type LearnerBatchOutcome,
+  type LearnerBatchOutcomeSummary,
+  type LearnerBatchSummary,
+} from "@/lib/api/learner-batches";
 
 // Mirrors the GET /students list projection (backend STUDENTS_LIST_SELECT):
 // `current_status`, the class name nested under enrollment → class_sections →
@@ -32,13 +47,44 @@ export interface BatchActionStudentRow {
   }> | null;
 }
 
+/** Optional roster batch the Students area is reporting on (feature 96). */
+export interface StudentLearnerBatchView {
+  summary: LearnerBatchSummary | null;
+  items?: LearnerBatchItem[];
+}
+
+export interface LearnerItemOutcome {
+  itemIndex: number;
+  learnerNumber: string;
+  outcome: LearnerBatchOutcome;
+  code: string | null;
+}
+
+/** Each learner keeps its own outcome; none is derived from the batch state. */
+export function learnerOutcomesOf(items: LearnerBatchItem[] | undefined): LearnerItemOutcome[] {
+  return (items ?? []).map((item) => ({
+    itemIndex: item.item_index,
+    learnerNumber: item.learner_number,
+    outcome: item.outcome,
+    code: item.error_code ?? item.validation_code ?? null,
+  }));
+}
+
 export function useStudentBatchActions(
   students: BatchActionStudentRow[],
   selectedStudents: string[],
   onClearSelection: () => void,
+  learnerBatch?: StudentLearnerBatchView | null,
 ) {
   const { exportToCSV } = useExport();
   const { mutate: deleteStudent } = useDeleteStudent();
+  const batchSummary = learnerBatch?.summary ?? null;
+  const batchItems = learnerBatch?.items;
+  const batchOutcome: LearnerBatchOutcomeSummary = useMemo(
+    () => learnerBatchOutcomeOf(batchSummary),
+    [batchSummary],
+  );
+  const learnerOutcomes = useMemo(() => learnerOutcomesOf(batchItems), [batchItems]);
 
   const exportSelected = () => {
     const rows = students
@@ -68,5 +114,5 @@ export function useStudentBatchActions(
     onClearSelection();
   };
 
-  return { exportSelected, deleteSelected };
+  return { exportSelected, deleteSelected, batchOutcome, learnerOutcomes };
 }

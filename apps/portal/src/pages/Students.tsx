@@ -35,6 +35,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useStudentsSearch } from './useStudentsSearch';
 import Box from "@mui/material/Box";
 import { ErrorState } from '@/components/shared/ErrorState';
+import { RosterBatchEntryButton } from '@/pages/students/roster-batch/RosterBatchRoute';
 
 const Students = () => {
   const navigate = useNavigate();
@@ -47,7 +48,6 @@ const Students = () => {
     studentId: string;
     studentName: string;
   }>({ open: false, studentId: "", studentName: "" });
-
   useEffect(() => {
     const action = searchParams.get("action");
     if (action === "new") {
@@ -55,7 +55,6 @@ const Students = () => {
       setSearchParams({});
     }
   }, [searchParams, setSearchParams]);
-
   const { students, isLoading, error } = useStudentsSearch(searchQuery);
   const visibleStudents = statusFilter === "all" ? (students ?? []) : (students ?? []).filter((s) => s.current_status === statusFilter);
   const { data: stats, error: statsError, refetch: refetchStats } = useStudentStats();
@@ -117,6 +116,7 @@ const Students = () => {
                 <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Export</Box>
               </Button>
             </FeatureGate>
+            <RosterBatchEntryButton />
             <Button variant="accent" size="default" onClick={() => setIsAddDialogOpen(true)} sx={{ minHeight: { sm: '44px' } }}>
               <AddIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
               <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Add Student</Box>

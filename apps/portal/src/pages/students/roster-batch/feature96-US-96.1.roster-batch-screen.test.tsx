@@ -1,0 +1,158 @@
+/**
+ * Feature 96 US-96.1 (BP-BLUEPRINT-0472-AC-001) — roster batch screen.
+ * A 5-learner batch where one learner's class fills during processing: four
+ * committed, one rejected with a reason, and the screen shows a completed-
+ * with-failures banner with counts — never a success banner.
+ */
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { LearnerBatchItem, LearnerBatchSummary } from '@/lib/api/learner-batches';
+
+const auth = vi.hoisted(() => ({ admin: true }));
+const net = vi.hoisted(() => ({ online: true }));
+const api = vi.hoisted(() => ({
+  fetchRosterCohorts: vi.fn(),
+  createLearnerBatch: vi.fn(),
+  commitLearnerBatch: vi.fn(),
+  getLearnerBatch: vi.fn(),
+  listLearnerBatchItems: vi.fn(),
+  cancelLearnerBatch: vi.fn(),
+  supersedeLearnerBatchItem: vi.fn(),
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    hasRole: (role: string) => auth.admin && role === 'admin',
+    getCurrentOrganizationId: () => 'org-1',
+    profile: { school_id: 'org-1', tenant_id: 't1' },
+  }),
+}));
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => net.online }));
+vi.mock('@/hooks/useAcademicData', () => ({
+  useAcademicYears: () => ({ data: [{ id: 'year-1', name: '2026', is_current: true }], isPending: false }),
+}));
+vi.mock('@/lib/api/learner-batches', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/learner-batches')>()),
+  ...api,
+}));
+
+import RosterBatchPage from './RosterBatchPage';
+
+const BATCH = '11111111-1111-4111-8111-111111111111';
+
+function summary(state: LearnerBatchSummary['state'], counts: Partial<LearnerBatchSummary['counts']>): LearnerBatchSummary {
+  return {
+    batch_id: BATCH,
+    intent_id: 'intent',
+    organization_id: 'org-1',
+    academic_year_id: 'year-1',
+    state,
+    total_items: 5,
+    next_item_index: state === 'validated' ? 0 : 5,
+    counts: { pending: 0, committed: 0, rejected: 0, conflicted: 0, indeterminate: 0, skipped_duplicate: 0, ...counts },
+    contract_version: 1,
+  };
+}
+
+function item(i: number, outcome: LearnerBatchItem['outcome'], code: string | null = null): LearnerBatchItem {
+  return {
+    item_index: i, item_id: `item-${i}`, learner_number: `LN-${i + 1}`, first_name: 'Amina', last_name: `Learner ${i + 1}`,
+    outcome, error_code: code, validation_code: null, policy_version: null, effect_id: null,
+    student_id: null, enrollment_id: null, superseding_outcome: null,
+  };
+}
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <RosterBatchPage />
+    </QueryClientProvider>,
+  );
+}
+
+const PASTE = [1, 2, 3, 4, 5].map((n) => `LN-${n}\tAmina\tLearner ${n}\t7A\tenrolled`).join('\n');
+
+describe('feature96 US-96.1 roster batch screen', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.sessionStorage.clear();
+    auth.admin = true;
+    net.online = true;
+    api.fetchRosterCohorts.mockResolvedValue([
+      { id: 'sec-7a', name: '7A', grade_level_id: 'grade-7', academic_year_id: 'year-1', class_name: null },
+    ]);
+  });
+
+  it('BP-BLUEPRINT-0472-AC-001 shows a completed-with-failures banner, never success, when one learner is rejected', async () => {
+    api.createLearnerBatch.mockResolvedValue(summary('validated', { pending: 5 }));
+    api.commitLearnerBatch.mockResolvedValue(summary('completed_with_failures', { committed: 4, rejected: 1 }));
+    api.listLearnerBatchItems.mockResolvedValue({
+      data: [item(0, 'committed'), item(1, 'committed'), item(2, 'rejected', 'ENROLMENT.BATCH.CAPACITY_CHANGED'), item(3, 'committed'), item(4, 'committed')],
+      meta: { limit: 25, hasMore: false, nextAfter: null },
+    });
+    const { container } = renderPage();
+
+    expect(await screen.findByText('No batch yet')).toBeInTheDocument();
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Paste rows'), { target: { value: PASTE } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add pasted rows' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Validate' }));
+
+    await waitFor(() => expect(api.createLearnerBatch).toHaveBeenCalledTimes(1));
+    const sent = api.createLearnerBatch.mock.calls[0][0];
+    expect(sent.items).toHaveLength(5);
+    expect(sent.items[0]).toEqual({
+      learner_number: 'LN-1', first_name: 'Amina', last_name: 'Learner 1',
+      class_section_id: 'sec-7a', grade_level_id: 'grade-7', status: 'enrolled',
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Commit' }));
+    await waitFor(() => expect(api.commitLearnerBatch).toHaveBeenCalledTimes(1));
+    expect(api.commitLearnerBatch.mock.calls[0][1]).toBe(sent.intent_id);
+
+    expect(await screen.findByText('4 saved, 1 need attention')).toBeInTheDocument();
+    expect(screen.queryByText(/learners were saved\.$/)).toBeNull();
+    expect(await screen.findByText('Rejected')).toBeInTheDocument();
+    expect(screen.getAllByText('Committed')).toHaveLength(4);
+    expect(screen.getByText('The class became full before this learner was saved.')).toBeInTheDocument();
+  });
+
+  it('denies the screen when the roster batch grant is absent', () => {
+    auth.admin = false;
+    renderPage();
+    expect(screen.getByText('You do not have access to roster batches')).toBeInTheDocument();
+    expect(api.createLearnerBatch).not.toHaveBeenCalled();
+  });
+
+  it('says nothing was saved while offline and sends nothing', async () => {
+    net.online = false;
+    renderPage();
+    expect(await screen.findByText('You are offline - nothing was saved')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Paste rows'), { target: { value: PASTE } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add pasted rows' }));
+    expect(screen.getByRole('button', { name: 'Validate' })).toBeDisabled();
+    expect(api.createLearnerBatch).not.toHaveBeenCalled();
+  });
+
+  it('offers Resume after a reload for the stored batch and resumes with the same intent', async () => {
+    window.sessionStorage.setItem(
+      'brightpath.feature96.rosterBatch.resume',
+      JSON.stringify({ batchId: BATCH, intentId: 'stored-intent', organizationId: 'org-1' }),
+    );
+    api.getLearnerBatch.mockResolvedValue({ ...summary('processing', { committed: 2, pending: 3 }), next_item_index: 2 });
+    api.commitLearnerBatch.mockResolvedValue(summary('committed', { committed: 5 }));
+    api.listLearnerBatchItems.mockResolvedValue({ data: [], meta: { limit: 25, hasMore: false, nextAfter: null } });
+    renderPage();
+
+    expect(await screen.findByText('You have an unfinished batch')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    await waitFor(() => expect(api.commitLearnerBatch).toHaveBeenCalledTimes(1));
+    expect(api.commitLearnerBatch.mock.calls[0][0]).toBe(BATCH);
+    expect(api.commitLearnerBatch.mock.calls[0][1]).toBe('stored-intent');
+    expect(await screen.findByText('All 5 learners were saved.')).toBeInTheDocument();
+  });
+});
+

@@ -38,6 +38,9 @@ export interface BffAuthSessionOptions {
   adapter?: BffAuthAdapter;
 }
 
+/** Signup has no BFF ceremony in the backend yet; BFF mode keeps it disabled. */
+export const BFF_SIGNUP_UNAVAILABLE_MESSAGE = "Sign-up is not available yet. Please contact your school administrator.";
+
 /** A `User`-typed projection of the principal: id only, no provider data. */
 export function principalUser(principal: BffWebPrincipal): User {
   return {

@@ -37,7 +37,7 @@ import { checkHasRole, checkHasAnyRole, checkHasPermission } from "./auth-utils"
 import { useProfileManager } from "./useProfileManager";
 import { clearRolesCache } from "./useProfileManager.roles";
 import { useSessionManager } from "./useSessionManager";
-import { useBffAuthSession } from "./bff/useBffAuthSession";
+import { BFF_SIGNUP_UNAVAILABLE_MESSAGE, useBffAuthSession } from "./bff/useBffAuthSession";
 import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { signUpUser, signInUser, signOutUser } from "./auth-helpers";
 import { trackEvent } from "@/lib/posthog";
@@ -177,6 +177,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     fullName: string,
     tenantData: TenantSetupData
   ) => {
+    // FR-005: no BFF signup ceremony exists yet, so BFF mode keeps it disabled.
+    if (bffMode) return { error: new Error(BFF_SIGNUP_UNAVAILABLE_MESSAGE) };
     const result = await signUpUser(email, password, fullName, tenantData);
     // SG-8 product funnel: a new account + tenant were created.
     if (!result.error) trackEvent("user_signup", { method: "password" });

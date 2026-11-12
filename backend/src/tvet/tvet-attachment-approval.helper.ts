@@ -3,14 +3,21 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
 import {
   attachmentOrganizationWhere,
   TvetOrganizationCaller,
 } from './tvet-organization-scope.helper';
 import { gateApprovalEvidence } from './tvet-placement-evidence.helper';
-import { assertApproverNotConflicted } from './tvet-placement-conflict.helper';
+import {
+  assertApproverNotConflicted,
+  logPlacementDenial,
+} from './tvet-placement-conflict.helper';
+import {
+  findApprovalByIntent,
+  replayApproval,
+  withPlacement,
+} from './tvet-attachment-approval-replay.helper';
 
 type ApprovalArgs = {
   id: string;
@@ -21,46 +28,13 @@ type ApprovalArgs = {
   organizationScope?: TvetOrganizationCaller['organizationScope'];
 };
 
-function findApprovalByIntent(
-  prisma: PrismaService,
-  tenantId: string,
-  placementId: string,
-  intentId: string,
-) {
-  return prisma.placement_approvals.findFirst({
-    where: {
-      tenant_id: tenantId,
-      placement_id: placementId,
-      intent_id: intentId,
-    },
-  });
-}
-
-/** Re-read the placement with the PII clamp the transition route always used. */
-function withPlacement<T>(
-  prisma: PrismaService,
-  approval: T,
-  id: string,
-  tenantId: string,
-  organizationWhere: Record<string, unknown>,
-) {
-  return prisma.industry_attachments
-    .findFirst({
-      where: { id, tenant_id: tenantId, ...organizationWhere },
-      include: {
-        // PII clamp: TEACHER reaches this route; identity fields only.
-        students: { select: STUDENT_IDENTITY_SELECT },
-        attachment_logbooks: { orderBy: { entry_date: 'desc' } },
-      },
-    })
-    .then((attachment) => ({ approval, attachment }));
-}
-
 /**
- * FR-003/FR-004: one reasoned, versioned approval. A retried intent returns the
- * stored decision; a proposer, a stale base version or a non-pending placement
- * is refused with a typed code and writes nothing. The status flip, the
- * decision row and its audit row commit in one transaction.
+ * FR-003/FR-004: one reasoned, versioned approval. A retried intent with the
+ * same body returns the stored decision and a different body under the same
+ * intent is the idempotency conflict; a proposer, a stale base version or a
+ * non-pending placement is refused with a typed code and writes nothing. Every
+ * conflicted or stale refusal is written through the denial log. The status
+ * flip, the decision row and its audit row commit in one transaction.
  */
 export async function approveAttachmentOnce(
   prisma: PrismaService,
@@ -77,8 +51,7 @@ export async function approveAttachmentOnce(
     id,
     input.intent_id,
   );
-  if (replay)
-    return withPlacement(prisma, replay, id, tenantId, organizationWhere);
+  if (replay) return replayApproval(prisma, replay, args, organizationWhere);
 
   const row = await prisma.industry_attachments.findFirst({
     where: { id, tenant_id: tenantId, ...organizationWhere },
@@ -104,6 +77,7 @@ export async function approveAttachmentOnce(
     throw new ConflictException('Attachment is not pending approval');
   }
   if (row.placement_version !== input.base_version) {
+    logPlacementDenial('placement.approve', ErrorCode.WORKFLOW_VERSION_STALE);
     throw new DomainException(
       ErrorCode.WORKFLOW_VERSION_STALE,
       'Placement changed since the base version was read',
@@ -187,8 +161,13 @@ export async function approveAttachmentOnce(
       id,
       input.intent_id,
     );
-    if (prior)
-      return withPlacement(prisma, prior, id, tenantId, organizationWhere);
+    if (prior) return replayApproval(prisma, prior, args, organizationWhere);
+    if (
+      err instanceof DomainException &&
+      err.code === ErrorCode.WORKFLOW_VERSION_STALE
+    ) {
+      logPlacementDenial('placement.approve', ErrorCode.WORKFLOW_VERSION_STALE);
+    }
     throw err;
   }
   return withPlacement(prisma, decision, id, tenantId, organizationWhere);

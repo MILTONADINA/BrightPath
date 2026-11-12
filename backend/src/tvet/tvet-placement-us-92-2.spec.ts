@@ -153,26 +153,37 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
     expect(w.state.placement.placement_version).toBe(2);
   });
 
-  // FAILING-EXPECTATION (US-92.2, FR-004): approveAttachmentOnce returns the
-  // stored decision for any request carrying a known intent_id without
-  // comparing the body (reason, base version, approver); the other placement
-  // write paths use replayOrIntentConflict. Flip to `it` once it does.
-  it.failing('the same intent with a different body is the idempotency conflict, never a silent replay', async () => {
+  // US-92.2, FR-004: a known intent_id replays only an identical body (reason,
+  // base version, approver, evidence binding); any difference is the
+  // idempotency conflict and writes nothing.
+  it('the same intent with a different body is the idempotency conflict, never a silent replay', async () => {
     const w = pendingWorld();
     const { attachments } = services(w);
-    await attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input(), caller);
+    const first = await attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input(), caller);
+    for (const patch of [
+      { reason: 'A different reason' },
+      { base_version: 2 },
+      { evidence_versions: { 'site.insurance': 9 } },
+    ]) {
+      expect(
+        await codeOf(attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input(patch), caller)),
+      ).toBe('IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST');
+    }
     expect(
-      await codeOf(
-        attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input({ reason: 'A different reason' }), caller),
-      ),
+      await codeOf(attachments.approveAttachment(PLACEMENT, TENANT, 'approver-2', input(), caller)),
     ).toBe('IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST');
+    const replay = await attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, input(), caller);
+    expect(replay.approval.id).toBe(first.approval.id);
+    expect(w.state.approvals).toHaveLength(1);
+    expect(w.state.placement.placement_version).toBe(2);
+    expect(w.audit.logAwait).toHaveBeenCalledTimes(1);
+    expectTenantAndSchoolScoped(w);
   });
 
-  // FAILING-EXPECTATION (US-92.2 Gherkin "nothing is written and the refusal
-  // is audited"): a stale-base refusal throws WORKFLOW_VERSION_STALE without a
-  // denial-log line, unlike the conflicted refusal. Flip to `it` once the
-  // approval path logs it through logPlacementDenial.
-  it.failing('a stale-base refusal is recorded through the denial log', async () => {
+  // US-92.2 Gherkin "nothing is written and the refusal is audited": a
+  // stale-base refusal is written through logPlacementDenial like the
+  // conflicted refusal, with no identifiers.
+  it('a stale-base refusal is recorded through the denial log', async () => {
     const w = pendingWorld();
     w.state.placement.placement_version = 2;
     const { attachments } = services(w);
@@ -182,5 +193,11 @@ describe('US-92.2 conflict-checked, idempotent placement approval (BP-BLUEPRINT-
     expect(denials.lines()).toContain(
       `placement authority denied operation=placement.approve code=${ErrorCode.WORKFLOW_VERSION_STALE}`,
     );
+    for (const line of denials.lines()) {
+      expect(line).not.toContain(PLACEMENT);
+      expect(line).not.toContain(APPROVER);
+    }
+    expect(w.state.placement.status).toBe('pending');
+    expect(w.state.approvals).toEqual([]);
   });
 });

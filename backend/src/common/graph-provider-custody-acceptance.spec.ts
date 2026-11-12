@@ -297,12 +297,22 @@ function filesHarness() {
       }),
     },
     file_upload_intents: {
+      // Feature 26 FR-012: the reservation carries the server-chosen object
+      // path and its school leaf; confirm derives the path from it.
       findFirst: jest.fn().mockResolvedValue({
         id: 'intent-1',
         file_name: 'report.pdf',
         category: 'document',
+        path: PATH,
+        organization_id: null,
       }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    // The confirming caller's live role rows (tenant-wide admin).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
     },
     $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
   };
@@ -563,6 +573,9 @@ describe('provider custody acceptance', () => {
         },
         't1',
         'service-key',
+        // Feature 79 FR-008: the redirect admitter is required; this one
+        // admits the configured portal reset page.
+        async (target: string) => target,
       ),
     ).rejects.toThrow('relay 500');
     expect(invoke).toHaveBeenCalledTimes(1);

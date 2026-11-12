@@ -82,6 +82,7 @@ export class RenderedTemplateDto {
   direction!: 'ltr' | 'rtl';
 
   @ApiProperty({
+    type: String,
     nullable: true,
     description: 'Null when no reviewed text exists',
   })

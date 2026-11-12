@@ -61,7 +61,7 @@ export class TertiaryLatePolicyViewDto {
   @ApiProperty({ description: 'False means no grace and no late state anywhere' })
   late_semantics_active!: boolean;
   @ApiProperty({ nullable: true }) grace_interval_minutes!: number | null;
-  @ApiProperty({ nullable: true }) late_state_meaning!: string | null;
-  @ApiProperty({ nullable: true }) aggregate_consequence!: string | null;
-  @ApiProperty({ nullable: true, format: 'uuid' }) supersedes_id!: string | null;
+  @ApiProperty({ type: String, nullable: true }) late_state_meaning!: string | null;
+  @ApiProperty({ type: String, nullable: true }) aggregate_consequence!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) supersedes_id!: string | null;
 }

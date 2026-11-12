@@ -73,7 +73,7 @@ export class FinanceAdjustmentsReportResponseDto {
   currency_groups!: FinanceAdjustmentsCurrencyGroupDto[];
   @ApiProperty({ type: [String] }) untracked_states!: string[];
   @ApiProperty({ type: [FinanceAdjustmentsReportRowDto] }) rows!: FinanceAdjustmentsReportRowDto[];
-  @ApiProperty({ format: 'uuid', nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) next_cursor!: string | null;
   @ApiProperty({ enum: ['COMPLETE'], description: 'Totals completeness; paging never truncates a total' })
   completeness!: 'COMPLETE';
 }

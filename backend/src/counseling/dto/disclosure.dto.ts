@@ -106,7 +106,7 @@ export class DisclosureDecisionDto {
   @ApiProperty({ enum: ['APPROVED', 'REJECTED'] })
   state!: string;
 
-  @ApiProperty({ format: 'date-time', nullable: true })
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
   decided_at!: string | null;
 }
 
@@ -158,6 +158,6 @@ export class ReceivedDisclosurePageDto {
   @ApiProperty({ type: [ReceivedDisclosureDto] })
   items!: ReceivedDisclosureDto[];
 
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;
 }

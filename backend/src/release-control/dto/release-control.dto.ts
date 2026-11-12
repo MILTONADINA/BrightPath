@@ -83,14 +83,14 @@ export class ReleaseControlReceiptDto {
   @ApiProperty({ enum: ['ADMIT', 'ACTIVATE', 'ROLLBACK', 'EMERGENCY_DISABLE'] }) action!: string;
   @ApiProperty({ enum: ['ADMITTED', 'REFUSED', 'ACTIVATED', 'DENIED', 'DISABLED'] }) result!: string;
   @ApiProperty({ type: [String] }) reasons!: string[];
-  @ApiPropertyOptional({ nullable: true }) manifest_id?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) manifest_id?: string | null;
   @ApiPropertyOptional({ nullable: true }) generation?: number | null;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
 }
 
 export class ReleaseControlReceiptPageDto {
   @ApiProperty({ type: [ReleaseControlReceiptDto] }) items!: ReleaseControlReceiptDto[];
-  @ApiPropertyOptional({ nullable: true, format: 'uuid' }) next_cursor!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' }) next_cursor!: string | null;
 }
 
 export class ReleaseControlDisableResultDto extends ReleaseControlReceiptDto {

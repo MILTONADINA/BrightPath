@@ -82,11 +82,11 @@ export class LmsForumListQueryDto {
 export class LmsForumLifecycleViewDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   course_offering_id!: string | null;
-  @ApiProperty({ format: 'uuid', nullable: true }) class_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) class_id!: string | null;
   @ApiProperty() title!: string;
-  @ApiProperty({ nullable: true }) description!: string | null;
+  @ApiProperty({ type: String, nullable: true }) description!: string | null;
   @ApiProperty({
     enum: ['draft', 'reviewed', 'active', 'suspended', 'closed', 'superseded'],
   })
@@ -111,5 +111,5 @@ export class LmsForumListItemDto extends LmsForumLifecycleViewDto {
 export class LmsForumListPageDto {
   @ApiProperty({ type: [LmsForumListItemDto] })
   items!: LmsForumListItemDto[];
-  @ApiProperty({ nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }

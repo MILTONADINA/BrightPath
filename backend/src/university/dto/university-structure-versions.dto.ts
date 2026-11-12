@@ -43,6 +43,7 @@ export class InstitutionModelFacultyVersionCreateDto {
   intent_id!: string;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description:
@@ -61,7 +62,7 @@ export class InstitutionModelFacultyVersionCreateDto {
   @Matches(CODE_PATTERN)
   faculty_code!: string;
 
-  @ApiPropertyOptional({ maxLength: 2000, nullable: true })
+  @ApiPropertyOptional({ type: String, maxLength: 2000, nullable: true })
   @IsOptional()
   @IsString()
   @Length(0, 2000)
@@ -73,7 +74,7 @@ export class InstitutionModelDepartmentVersionCreateDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   @IsOptional()
   @IsUUID()
   base_version_id?: string | null;
@@ -87,13 +88,14 @@ export class InstitutionModelDepartmentVersionCreateDto {
   @Matches(CODE_PATTERN)
   department_code!: string;
 
-  @ApiPropertyOptional({ maxLength: 2000, nullable: true })
+  @ApiPropertyOptional({ type: String, maxLength: 2000, nullable: true })
   @IsOptional()
   @IsString()
   @Length(0, 2000)
   description?: string | null;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description:
@@ -104,6 +106,7 @@ export class InstitutionModelDepartmentVersionCreateDto {
   faculty_version_id?: string | null;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description:

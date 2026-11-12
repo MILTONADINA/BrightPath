@@ -22,6 +22,7 @@ export class AcademicPublicationBulkDraftEntryDto {
   learner_id!: string;
 
   @ApiProperty({
+    type: String,
     nullable: true,
     description: 'null leaves the learner unchanged',
   })

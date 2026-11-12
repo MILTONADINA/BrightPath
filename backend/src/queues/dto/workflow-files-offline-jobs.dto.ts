@@ -176,7 +176,7 @@ export class WorkflowJobsSchedulePolicyResponseDto {
   @ApiProperty() policy_key!: string;
   @ApiProperty() version!: number;
   @ApiProperty() timezone!: string;
-  @ApiPropertyOptional({ nullable: true }) calendar_ref!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) calendar_ref!: string | null;
   @ApiProperty({ type: [String] }) local_times!: string[];
   @ApiProperty({ type: [Number] }) weekdays!: number[];
   @ApiProperty() gap_rule!: string;
@@ -192,13 +192,13 @@ export class WorkflowJobsSchedulePolicyResponseDto {
   @ApiProperty({ format: 'date-time' }) effective_at!: Date;
   @ApiProperty() reason!: string;
   @ApiPropertyOptional({ nullable: true, format: 'date-time' }) last_run_at!: Date | null;
-  @ApiPropertyOptional({ nullable: true }) last_run_status!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) last_run_status!: string | null;
 }
 
 export class WorkflowJobsSchedulePageDto {
   @ApiProperty({ type: [WorkflowJobsSchedulePolicyResponseDto] })
   items!: WorkflowJobsSchedulePolicyResponseDto[];
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   next_cursor!: string | null;
 }

@@ -134,7 +134,7 @@ export class SetMessageConsentDto extends SchoolScopedDto {
   @IsBoolean()
   channel_enabled!: boolean;
 
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   @IsOptional()
   @IsUUID()
   current_recipient_id?: string | null;

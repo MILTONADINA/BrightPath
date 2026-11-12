@@ -25,10 +25,10 @@ export class Feature96InvitationPreviewResponseDto {
   @ApiPropertyOptional({ description: 'Role label of the intended grant' })
   role?: string;
 
-  @ApiPropertyOptional({ description: 'School name, if the grant is school-bound' })
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'School name, if the grant is school-bound' })
   school_name?: string | null;
 
-  @ApiPropertyOptional({ description: 'Masked invitee address, e.g. j***@example.org' })
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Masked invitee address, e.g. j***@example.org' })
   masked_email?: string | null;
 
   @ApiPropertyOptional({ type: String, format: 'date-time' })

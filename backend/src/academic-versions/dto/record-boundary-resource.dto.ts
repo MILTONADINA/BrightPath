@@ -136,8 +136,8 @@ export class RecordBoundaryResourceListQueryDto {
 
 export class RecordBoundaryResourceSafetyViewDto {
   @ApiProperty() kind!: string;
-  @ApiPropertyOptional({ nullable: true }) evidence_ref!: string | null;
-  @ApiPropertyOptional({ nullable: true }) expires_on!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) evidence_ref!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) expires_on!: string | null;
   @ApiProperty({ enum: ['UNVERIFIED', 'EXPIRED'] }) label!: string;
   @ApiProperty({ description: 'Always false: a definition never satisfies the safety gate' })
   satisfies_safety_gate!: boolean;

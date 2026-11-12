@@ -59,11 +59,11 @@ export class WebhookDeliveryHistoryRowDto {
   @ApiProperty() attempt!: number;
   @ApiProperty({ enum: ['PENDING', 'IN_FLIGHT', 'DELIVERED', 'FAILED', 'CANCELLED'] })
   status!: string;
-  @ApiPropertyOptional({ nullable: true }) status_class!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) status_class!: string | null;
   @ApiProperty() indeterminate!: boolean;
   @ApiPropertyOptional({ nullable: true }) latency_ms!: number | null;
-  @ApiPropertyOptional({ nullable: true }) next_attempt_at!: string | null;
-  @ApiPropertyOptional({ nullable: true, format: 'uuid' }) signing_key_id!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) next_attempt_at!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' }) signing_key_id!: string | null;
 }
 
 /** Keyset page of recorded sandbox case results (FR-012). */

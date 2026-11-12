@@ -99,8 +99,9 @@ export class LocalePolicyErasureWorkItemDto {
     enum: ['pending', 'completed', 'failed', 'lawfully_excepted'],
   })
   state!: string;
-  @ApiPropertyOptional({ nullable: true }) exception_ground!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) exception_ground!: string | null;
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description: 'Reason class only, never a payload',
   })
@@ -117,11 +118,12 @@ export class LocalePolicyRightsCaseDto {
   @ApiProperty({ description: 'Deadline clock origin (server time)' })
   clock_origin!: string;
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description: 'Reference into the approved legal matrix',
   })
   deadline_policy_ref!: string | null;
-  @ApiPropertyOptional({ nullable: true }) matrix_version!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) matrix_version!: string | null;
   @ApiProperty() request_count!: number;
   @ApiProperty({ type: [LocalePolicyErasureWorkItemDto], maxItems: 100 })
   work_items!: LocalePolicyErasureWorkItemDto[];

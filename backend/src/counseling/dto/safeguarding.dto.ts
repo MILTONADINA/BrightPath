@@ -71,7 +71,7 @@ export class HoldDto {
   @ApiProperty({ format: 'date-time' })
   placed_at!: string;
 
-  @ApiProperty({ format: 'date-time', nullable: true })
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
   released_at!: string | null;
 
   @ApiProperty({

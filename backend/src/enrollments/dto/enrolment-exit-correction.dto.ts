@@ -74,7 +74,7 @@ export class EnrolmentExitCorrectionView {
   @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
   effective_at!: string | null;
 
-  @ApiPropertyOptional({ enum: WITHDRAW_REASON_CODES, nullable: true })
+  @ApiPropertyOptional({ type: String, enum: WITHDRAW_REASON_CODES, nullable: true })
   reason_code!: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true })

@@ -71,10 +71,11 @@ export class LmsOfflineRepresentationDto {
 export class LmsOfflineRepresentationsDto {
   @ApiProperty({ type: [LmsOfflineRepresentationDto] })
   items!: LmsOfflineRepresentationDto[];
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   chosen_id!: string | null;
   @ApiProperty() download_offered!: boolean;
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description: 'Text or transcript reference',
   })
@@ -87,7 +88,7 @@ export class LmsOfflinePrintReceiptDto {
   @ApiProperty() print_policy_ref!: string;
   @ApiProperty() includes_private_data!: boolean;
   @ApiProperty({ enum: ['accessible_text'] }) format!: 'accessible_text';
-  @ApiPropertyOptional({ nullable: true }) text_alternative_ref!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) text_alternative_ref!: string | null;
 }
 
 export class LmsOfflineClaimDto {

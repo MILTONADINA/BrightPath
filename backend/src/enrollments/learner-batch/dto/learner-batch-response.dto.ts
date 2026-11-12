@@ -36,16 +36,17 @@ export class Feature96LearnerBatchItemDto {
   @ApiProperty() last_name!: string;
   @ApiProperty({ enum: Object.values(LEARNER_BATCH_OUTCOMES) })
   outcome!: string;
-  @ApiPropertyOptional({ nullable: true }) error_code!: string | null;
-  @ApiPropertyOptional({ nullable: true }) validation_code!: string | null;
-  @ApiPropertyOptional({ nullable: true }) policy_version!: string | null;
-  @ApiPropertyOptional({ nullable: true, format: 'uuid' })
+  @ApiPropertyOptional({ type: String, nullable: true }) error_code!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) validation_code!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) policy_version!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
   effect_id!: string | null;
-  @ApiPropertyOptional({ nullable: true, format: 'uuid' })
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
   student_id!: string | null;
-  @ApiPropertyOptional({ nullable: true, format: 'uuid' })
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
   enrollment_id!: string | null;
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description: 'Latest appended superseding outcome (FR-005), if any',
   })
@@ -73,6 +74,6 @@ export class Feature96LearnerBatchSupersessionDto {
   @ApiProperty() reason_class!: string;
   @ApiProperty() prior_outcome!: string;
   @ApiProperty() outcome!: string;
-  @ApiPropertyOptional({ nullable: true, format: 'uuid' })
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
   withdrawn_enrollment_id!: string | null;
 }

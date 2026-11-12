@@ -83,9 +83,9 @@ export class TertiaryNoticeDeliveryDto {
   @ApiProperty({ enum: TERTIARY_NOTICE_CHANNELS }) channel!: string;
   @ApiProperty({ enum: TERTIARY_NOTICE_AUDIENCES }) audience!: string;
   @ApiProperty({ enum: ['PENDING', 'DELIVERED', 'DENIED', 'WITHDRAWN'] }) state!: string;
-  @ApiProperty({ nullable: true, description: 'Denial reason code; never a message body' })
+  @ApiProperty({ type: String, nullable: true, description: 'Denial reason code; never a message body' })
   denial_code!: string | null;
-  @ApiProperty({ nullable: true, format: 'date-time' }) attempted_at!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) attempted_at!: string | null;
 }
 
 export class TertiaryNoticeViewDto {
@@ -94,7 +94,7 @@ export class TertiaryNoticeViewDto {
   @ApiProperty() wording_key!: string;
   @ApiProperty() locale!: string;
   @ApiProperty({ enum: ['ISSUED', 'WITHDRAWN', 'CORRECTED'] }) state!: string;
-  @ApiProperty({ nullable: true, format: 'uuid' }) corrects_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) corrects_id!: string | null;
   @ApiProperty({ type: [TertiaryNoticeDeliveryDto] }) deliveries!: TertiaryNoticeDeliveryDto[];
   @ApiProperty({ description: 'A notice is never an academic decision' })
   is_academic_decision!: false;

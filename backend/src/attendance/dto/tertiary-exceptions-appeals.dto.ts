@@ -75,10 +75,10 @@ export class TertiaryExceptionViewDto {
   @ApiProperty({ format: 'uuid' }) rule_id!: string;
   @ApiProperty({ enum: ['REQUESTED', 'APPROVED', 'REJECTED'] }) state!: string;
   @ApiProperty({ format: 'uuid' }) requested_by!: string;
-  @ApiProperty({ nullable: true, format: 'uuid' }) approved_by!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) approved_by!: string | null;
   @ApiProperty({ format: 'date-time' }) expires_at!: string;
-  @ApiProperty({ nullable: true, format: 'date-time' }) decided_at!: string | null;
-  @ApiProperty({ nullable: true, format: 'uuid' }) supersedes_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) decided_at!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) supersedes_id!: string | null;
 }
 
 export const TERTIARY_APPEAL_TARGETS = [
@@ -138,6 +138,6 @@ export class TertiaryAppealViewDto {
   @ApiProperty({ format: 'uuid' }) learner_id!: string;
   @ApiProperty({ enum: ['OPEN', 'DECIDED'] }) status!: string;
   @ApiProperty() base_version!: number;
-  @ApiProperty({ nullable: true, enum: TERTIARY_APPEAL_OUTCOMES }) outcome!: string | null;
+  @ApiProperty({ type: String, nullable: true, enum: TERTIARY_APPEAL_OUTCOMES }) outcome!: string | null;
   @ApiProperty() outcome_version!: number;
 }

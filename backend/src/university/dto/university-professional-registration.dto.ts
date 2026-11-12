@@ -52,6 +52,7 @@ export class InstitutionModelRegistrationCaseCreateDto {
   route_ref!: string;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description: 'The current case version this one supersedes (re-binding).',
@@ -80,6 +81,7 @@ export class InstitutionModelRegistrationEvidenceDto {
   evidence_ref!: string;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description: 'Correction: the current binding this one supersedes.',

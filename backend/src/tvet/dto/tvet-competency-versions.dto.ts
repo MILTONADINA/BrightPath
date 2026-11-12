@@ -204,6 +204,7 @@ export class TvetCompetencyAwardDecisionDto {
   @ApiProperty() @IsString() @Length(1, 2000) reason!: string;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description: 'Latest decision id, or null for the first',

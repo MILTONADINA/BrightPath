@@ -108,8 +108,8 @@ export class WebhookSubscriptionViewDto {
   @ApiProperty({ enum: ['PENDING_VERIFICATION', 'ACTIVE', 'DISABLED', 'REVOKED'] })
   status!: string;
   @ApiProperty() version!: number;
-  @ApiPropertyOptional({ nullable: true }) verified_at!: string | null;
-  @ApiPropertyOptional({ nullable: true }) key_created_at!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) verified_at!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) key_created_at!: string | null;
 }
 
 /** One-time reveal returned only by create and rotate (FR-003). */
@@ -117,6 +117,7 @@ export class WebhookSecretRevealDto {
   @ApiProperty({ type: WebhookSubscriptionViewDto })
   subscription!: WebhookSubscriptionViewDto;
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description: 'Shown once; null on an idempotent replay of the same intent',
   })

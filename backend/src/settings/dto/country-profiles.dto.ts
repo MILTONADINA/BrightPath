@@ -68,6 +68,7 @@ export class CountryProfileSelectDto {
   version!: number;
 
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description:
       'Id of the selection the caller last read; required when one exists. A stale base answers 409.',
@@ -93,6 +94,7 @@ export class CountryProfileValidateContactDto {
   value!: string;
 
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description:
       'Informational only. Rules always come from the caller school selected profile version.',
@@ -194,7 +196,7 @@ export class CountryProfileUpsertDto {
   @Matches(/^[A-Z]{3}$/, { each: true })
   currencies!: string[];
 
-  @ApiPropertyOptional({ nullable: true, description: 'Content-addressed device envelope ref `<path>@sha256:<hex>`; required for EVIDENCED.' })
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Content-addressed device envelope ref `<path>@sha256:<hex>`; required for EVIDENCED.' })
   @IsOptional()
   @IsString()
   @MaxLength(500)

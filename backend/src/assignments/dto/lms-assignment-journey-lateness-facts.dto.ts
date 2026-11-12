@@ -35,7 +35,7 @@ export class LmsAssignmentJourneyLatenessFactDto {
   @ApiProperty({ enum: LMS_JOURNEY_LATENESS_REVIEW_STATES })
   reviewState!: string;
 
-  @ApiProperty({ enum: LMS_JOURNEY_REVIEW_OUTCOMES, nullable: true })
+  @ApiProperty({ type: String, enum: LMS_JOURNEY_REVIEW_OUTCOMES, nullable: true })
   reviewOutcome!: string | null;
 
   @ApiProperty({ type: String, nullable: true })

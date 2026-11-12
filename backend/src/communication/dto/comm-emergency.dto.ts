@@ -33,6 +33,7 @@ class CommEmergencyScopedStepDto {
 
 class CommEmergencyTemplatedStepDto extends CommEmergencyScopedStepDto {
   @ApiPropertyOptional({
+    type: String,
     description:
       'Key of a school-approved emergency template; no template is approved yet (LB-07)',
     maxLength: 64,

@@ -104,7 +104,7 @@ export class RecordBoundaryCalendarViewDto {
   @ApiProperty({ format: 'uuid' }) academic_year_id!: string;
   @ApiProperty() version_no!: number;
   @ApiProperty({ enum: ['draft', 'published', 'superseded'] }) status!: string;
-  @ApiPropertyOptional({ nullable: true }) published_at!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) published_at!: string | null;
   @ApiProperty({ type: [RecordBoundaryCalendarTermViewDto] })
   terms!: RecordBoundaryCalendarTermViewDto[];
 }

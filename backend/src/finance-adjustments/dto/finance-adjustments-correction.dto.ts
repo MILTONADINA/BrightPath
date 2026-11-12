@@ -107,14 +107,14 @@ export class FinanceAdjustmentsLedgerEntryDto {
 export class FinanceAdjustmentsCorrectionResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) source_id!: string;
-  @ApiProperty({ format: 'uuid', nullable: true }) prior_correction_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) prior_correction_id!: string | null;
   @ApiProperty({ enum: CORRECTION_KINDS }) kind!: string;
   @ApiProperty({ type: FinanceAdjustmentsMoneyDto }) money!: FinanceAdjustmentsMoneyDto;
   @ApiProperty() base_version!: number;
   @ApiProperty({ enum: ['pending_approval', 'approved', 'refused'] }) state!: string;
   @ApiProperty({ type: [FinanceAdjustmentsLedgerEntryDto] }) entries!: FinanceAdjustmentsLedgerEntryDto[];
   @ApiProperty({ format: 'uuid' }) prepared_by!: string;
-  @ApiProperty({ format: 'uuid', nullable: true }) decided_by!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) decided_by!: string | null;
   @ApiProperty() replayed!: boolean;
 }
 

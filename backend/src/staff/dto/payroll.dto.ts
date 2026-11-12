@@ -45,7 +45,7 @@ export class PayrollMemberDto {
   @ApiProperty() @IsString() @MaxLength(64) payeeAccountId!: string;
   @ApiProperty() @IsString() @MaxLength(128) inputsDigest!: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsString()
   @MaxLength(64)

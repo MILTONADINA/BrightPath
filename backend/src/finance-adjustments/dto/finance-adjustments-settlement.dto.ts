@@ -108,7 +108,7 @@ export class FinanceAdjustmentsSettlementResponseDto {
   @ApiProperty({ format: 'uuid' }) payer_ref!: string;
   @ApiProperty() captured_on!: string;
   @ApiProperty({ type: FinanceAdjustmentsMoneyDto }) money!: FinanceAdjustmentsMoneyDto;
-  @ApiProperty({ format: 'uuid', nullable: true }) proposed_obligation_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) proposed_obligation_id!: string | null;
   @ApiProperty({ description: 'Settled value not yet explicitly allocated', type: FinanceAdjustmentsMoneyDto })
   unallocated!: FinanceAdjustmentsMoneyDto;
   @ApiProperty({ format: 'uuid' }) intent_id!: string;

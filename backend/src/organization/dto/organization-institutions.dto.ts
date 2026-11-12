@@ -44,7 +44,7 @@ export class InstitutionModelCreateInstitutionDto {
   @IsIn(INSTITUTION_TYPES)
   institution_type!: (typeof INSTITUTION_TYPES)[number];
 
-  @ApiPropertyOptional({ maxLength: 120, nullable: true })
+  @ApiPropertyOptional({ type: String, maxLength: 120, nullable: true })
   @IsOptional()
   @IsString()
   @Length(1, 120)
@@ -61,6 +61,7 @@ export class InstitutionModelCreateInstitutionDto {
   organization_type?: string;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description: 'Same-tenant group root the leaf sits under.',
@@ -85,7 +86,7 @@ export class InstitutionModelAppendTaxonomyDto {
   @IsIn(INSTITUTION_TYPES)
   institution_type!: (typeof INSTITUTION_TYPES)[number];
 
-  @ApiPropertyOptional({ maxLength: 120, nullable: true })
+  @ApiPropertyOptional({ type: String, maxLength: 120, nullable: true })
   @IsOptional()
   @IsString()
   @Length(1, 120)
@@ -189,7 +190,7 @@ export class InstitutionModelPublishPolicyDto {
   @IsDateString()
   effective_from!: string;
 
-  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
   @IsOptional()
   @IsDateString()
   effective_to?: string | null;
@@ -276,6 +277,7 @@ export class InstitutionModelOperationAccessResponseDto {
   @ApiProperty() operation!: string;
   @ApiProperty() allowed!: boolean;
   @ApiProperty({
+    type: String,
     nullable: true,
     enum: ['row_not_activatable', 'operation_not_admitted', 'dependency_not_admitted'],
   })

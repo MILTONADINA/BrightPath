@@ -154,6 +154,6 @@ export class LmsOfflineLeaseDto {
   state!: 'active' | 'expired' | 'revoked' | 'superseded';
   @ApiProperty({ format: 'date-time' }) issued_at!: string;
   @ApiProperty({ format: 'date-time' }) expires_at!: string;
-  @ApiPropertyOptional({ format: 'date-time', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
   revoked_at!: string | null;
 }

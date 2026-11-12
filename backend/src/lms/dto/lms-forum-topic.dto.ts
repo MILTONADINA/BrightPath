@@ -140,7 +140,7 @@ export class LmsForumReplyStateDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) topic_id!: string;
   @ApiProperty() topic_version!: number;
-  @ApiProperty({ format: 'uuid', nullable: true }) parent_reply_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) parent_reply_id!: string | null;
   @ApiProperty() current_version!: number;
   @ApiProperty({ enum: ['none', 'endorsed'] }) endorsement_state!: string;
   @ApiProperty({ nullable: true }) endorsed_version!: number | null;
@@ -177,5 +177,5 @@ export class LmsForumTopicReadDto extends LmsForumTopicStateDto {
   @ApiProperty({ type: LmsForumTopicCapabilitiesDto })
   capabilities!: LmsForumTopicCapabilitiesDto;
   @ApiProperty({ type: [LmsForumReplyReadDto] }) replies!: LmsForumReplyReadDto[];
-  @ApiProperty({ nullable: true }) next_reply_cursor!: string | null;
+  @ApiProperty({ type: String, nullable: true }) next_reply_cursor!: string | null;
 }

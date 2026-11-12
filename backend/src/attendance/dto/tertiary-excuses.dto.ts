@@ -79,13 +79,13 @@ export class TertiaryExcuseOutcomeViewDto {
   @ApiProperty({ format: 'uuid' }) session_id!: string;
   @ApiProperty({ format: 'uuid' }) learner_id!: string;
   @ApiProperty({ enum: ['REQUESTED', 'APPROVED', 'REJECTED'] }) outcome!: string;
-  @ApiProperty({ nullable: true }) denominator_effect!: string | null;
+  @ApiProperty({ type: String, nullable: true }) denominator_effect!: string | null;
   @ApiProperty() decision_version!: number;
 }
 
 export class TertiaryExcuseEvidenceItemDto {
   @ApiProperty({ enum: ['QUARANTINED', 'CLEAN'] }) scan_state!: string;
-  @ApiProperty({ nullable: true, description: 'Null while quarantined: grants no authority' })
+  @ApiProperty({ type: String, nullable: true, description: 'Null while quarantined: grants no authority' })
   reference!: string | null;
 }
 

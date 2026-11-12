@@ -117,7 +117,7 @@ export class RecordBoundaryAssignmentViewDto {
   @ApiProperty({ format: 'uuid' }) cohort_version_id!: string;
   @ApiProperty() subject_code!: string;
   @ApiProperty() effective_from!: string;
-  @ApiPropertyOptional({ nullable: true }) effective_to!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) effective_to!: string | null;
   @ApiProperty({ enum: ['published', 'superseded'] }) status!: string;
   @ApiProperty() published_at!: string;
 }

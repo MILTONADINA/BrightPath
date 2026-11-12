@@ -57,7 +57,7 @@ export class LearnerMembershipBatchItemResultDto {
   })
   outcome!: LearnerMembershipBatchItemOutcome | null;
 
-  @ApiProperty({ enum: LEARNER_MEMBERSHIP_BATCH_REASON_CLASSES, nullable: true })
+  @ApiProperty({ type: String, enum: LEARNER_MEMBERSHIP_BATCH_REASON_CLASSES, nullable: true })
   outcome_reason!: string | null;
 }
 

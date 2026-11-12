@@ -27,6 +27,7 @@ export class AcademicPublicationSaveGradeDraftDto {
   base_version?: number | null;
 
   @ApiProperty({
+    type: String,
     nullable: true,
     example: '42.5',
     description:

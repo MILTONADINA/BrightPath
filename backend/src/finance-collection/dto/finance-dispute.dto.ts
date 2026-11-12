@@ -126,7 +126,7 @@ export class FinanceDisputeResponseDto {
   @ApiProperty({ enum: FINANCE_DISPUTE_STATUSES })
   status!: FinanceDisputeStatus;
   @ApiProperty() version!: number;
-  @ApiPropertyOptional({ format: 'date', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true })
   response_deadline!: string | null;
   @ApiProperty({
     description: 'Settlement truth is never edited by a dispute transition',

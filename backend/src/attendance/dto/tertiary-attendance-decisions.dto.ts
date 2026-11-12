@@ -125,10 +125,10 @@ export class TertiaryEligibilityDecisionViewDto {
   @ApiProperty({ enum: TERTIARY_ELIGIBILITY_STATES }) state!: string;
   @ApiProperty({ enum: TERTIARY_DECISION_KINDS }) kind!: string;
   @ApiProperty() reason!: string;
-  @ApiProperty({ nullable: true }) notice_reference!: string | null;
-  @ApiProperty({ nullable: true, format: 'date-time' }) appeal_window_ends!: string | null;
-  @ApiProperty({ nullable: true, format: 'date-time' }) override_expires!: string | null;
-  @ApiProperty({ nullable: true, format: 'uuid' }) supersedes_id!: string | null;
+  @ApiProperty({ type: String, nullable: true }) notice_reference!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) appeal_window_ends!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) override_expires!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) supersedes_id!: string | null;
   @ApiProperty({ format: 'uuid' }) decided_by!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
 }
@@ -136,7 +136,7 @@ export class TertiaryEligibilityDecisionViewDto {
 export class TertiaryPageMetaDto {
   @ApiProperty() limit!: number;
   @ApiProperty() hasMore!: boolean;
-  @ApiProperty({ nullable: true }) nextCursor!: string | null;
+  @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
 }
 
 export class TertiaryEligibilityHistoryPageDto {
@@ -158,6 +158,6 @@ export class TertiaryExamEligibilityViewDto {
   @ApiProperty({ enum: TERTIARY_ELIGIBILITY_STATES }) state!: string;
   @ApiProperty({ enum: ['decision', 'not_required', 'policy_missing', 'no_decision', 'exception'] })
   source!: string;
-  @ApiProperty({ nullable: true, format: 'uuid' }) decision_id!: string | null;
-  @ApiProperty({ nullable: true, format: 'uuid' }) exception_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) decision_id!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) exception_id!: string | null;
 }

@@ -45,7 +45,7 @@ export class ApiReplayIntentStatusDto {
   })
   state!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   effect_id?: string | null;
 
   @ApiProperty()
@@ -70,7 +70,7 @@ export class ApiReplayIndeterminatePageDto {
   @ApiProperty({ type: [ApiReplayIndeterminateItemDto] })
   items!: ApiReplayIndeterminateItemDto[];
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   next_cursor!: string | null;
 }
 

@@ -82,11 +82,11 @@ export const PLAN_STATES = ['proposed', 'agreed', 'review', 'superseded'] as con
 export class FinanceAdjustmentsPlanResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: PLAN_STATES }) state!: string;
-  @ApiProperty({ format: 'uuid', nullable: true }) supersedes_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) supersedes_id!: string | null;
   @ApiProperty() currency!: string;
   @ApiProperty() total_minor!: string;
   @ApiProperty({ type: [FinanceAdjustmentsPlanInstallmentDto] }) installments!: FinanceAdjustmentsPlanInstallmentDto[];
-  @ApiProperty({ format: 'uuid', nullable: true, description: 'Agreement that superseded this one' })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Agreement that superseded this one' })
   successor_id!: string | null;
   @ApiProperty() replayed!: boolean;
 }

@@ -74,6 +74,7 @@ export class PlacementCaseOpenDto {
   reason!: string;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description:
@@ -129,6 +130,7 @@ export class PlacementCaseRouteDto {
   reason!: string;
 
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description:

@@ -48,6 +48,7 @@ export class IntegrationsConnectionTestResultDto {
   @ApiPropertyOptional({ type: String, nullable: true })
   error?: string | null;
   @ApiPropertyOptional({
+    type: String,
     enum: ['SANDBOX', 'LIVE_PENDING_RELEASE'],
     nullable: true,
     description: 'A test pass is never production ENABLED (FR-021)',

@@ -61,7 +61,7 @@ export class IctServiceApprovedReferenceDto {
   @MaxLength(128)
   identifier!: string;
 
-  @ApiPropertyOptional({ maxLength: 120, nullable: true })
+  @ApiPropertyOptional({ type: String, maxLength: 120, nullable: true })
   @IsOptional()
   @IsString()
   @IsIctReferenceLabel()
@@ -76,12 +76,12 @@ class IctServiceRecordFieldsDto {
   @Type(() => IctServiceApprovedReferenceDto)
   approved_reference?: IctServiceApprovedReferenceDto | null;
 
-  @ApiPropertyOptional({ maxLength: 128, nullable: true, description: 'Opaque reference to the current provider account; never a credential' })
+  @ApiPropertyOptional({ type: String, maxLength: 128, nullable: true, description: 'Opaque reference to the current provider account; never a credential' })
   @IsOptional()
   @IsIctOpaqueReference()
   provider_account_ref?: string | null;
 
-  @ApiPropertyOptional({ maxLength: 128, nullable: true, description: 'Opaque reference to the current environment' })
+  @ApiPropertyOptional({ type: String, maxLength: 128, nullable: true, description: 'Opaque reference to the current environment' })
   @IsOptional()
   @IsIctOpaqueReference()
   environment?: string | null;

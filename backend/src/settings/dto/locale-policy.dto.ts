@@ -16,20 +16,22 @@ export class LocalePolicyJurisdictionDto {
   status!: 'configured' | 'not_configured';
 
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description: 'ISO 3166-1 alpha-2, server-derived',
   })
   country_code!: string | null;
 
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description: 'Counsel-approved legal and data-class matrix version',
   })
   matrix_version!: string | null;
 
-  @ApiPropertyOptional({ nullable: true }) rights_deadline_policy_ref!:
+  @ApiPropertyOptional({ type: String, nullable: true }) rights_deadline_policy_ref!:
     string | null;
-  @ApiPropertyOptional({ nullable: true }) retention_policy_ref!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) retention_policy_ref!: string | null;
 }
 
 export class LocalePolicyVariantDto {

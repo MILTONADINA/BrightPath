@@ -45,7 +45,7 @@ export class LocalePolicySchoolQueryDto {
 }
 
 export class LocalePolicyPageMetaDto {
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   nextCursor!: string | null;
 
   @ApiProperty({

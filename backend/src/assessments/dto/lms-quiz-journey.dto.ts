@@ -213,7 +213,7 @@ export class LmsQuizJourneyAttemptDto {
   remaining_ms!: number;
   @ApiProperty({ description: 'Highest acknowledged save sequence' })
   last_sequence!: number;
-  @ApiPropertyOptional({ nullable: true }) final_at!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) final_at!: string | null;
   @ApiProperty({ description: 'Always false until the result policy opens' })
   results_available!: boolean;
   @ApiPropertyOptional({ type: [LmsQuizJourneyQuestionRefDto] })

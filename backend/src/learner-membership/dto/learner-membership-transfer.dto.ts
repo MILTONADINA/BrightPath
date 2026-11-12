@@ -243,7 +243,7 @@ export class LearnerMembershipTransferSagaDto {
   @ApiProperty({ description: 'True only in state completed; never for a pending, refused or failed saga' })
   completed!: boolean;
 
-  @ApiProperty({ enum: LEARNER_MEMBERSHIP_TRANSFER_STAGES, nullable: true, description: 'The refused or failed stage, if any' })
+  @ApiProperty({ type: String, enum: LEARNER_MEMBERSHIP_TRANSFER_STAGES, nullable: true, description: 'The refused or failed stage, if any' })
   failed_stage!: string | null;
 
   @ApiProperty({ enum: LEARNER_MEMBERSHIP_TRANSFER_STAGES, isArray: true, description: 'Stages that may be recorded next' })
@@ -303,6 +303,7 @@ export class LearnerMembershipTransferAdmitResultDto extends LearnerMembershipTr
   transfer_in_record_id!: string | null;
 
   @ApiProperty({
+    type: String,
     enum: ['staged', 'conflict'],
     nullable: true,
     description: 'conflict: a possible duplicate of a local learner opened a reconciliation case (never a merge)',

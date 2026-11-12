@@ -45,7 +45,7 @@ export class CaseNoteVersionDto {
   @ApiProperty({ minimum: 1 })
   version!: number;
 
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   prev_version_id!: string | null;
 
   @ApiProperty({ format: 'uuid' })

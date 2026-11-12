@@ -23,8 +23,8 @@ export class TertiaryEngagementItemDto {
   published!: boolean;
   @ApiProperty({ nullable: true, type: 'object', additionalProperties: true })
   indicator!: Record<string, unknown> | null;
-  @ApiProperty({ nullable: true }) interpretation!: string | null;
-  @ApiProperty({ nullable: true }) suppression!: string | null;
+  @ApiProperty({ type: String, nullable: true }) interpretation!: string | null;
+  @ApiProperty({ type: String, nullable: true }) suppression!: string | null;
   @ApiProperty() human_review!: boolean;
   @ApiProperty() contestation_state!: string;
 }

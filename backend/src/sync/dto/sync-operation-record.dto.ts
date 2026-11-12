@@ -60,6 +60,7 @@ export class SyncOperationAuthorityTupleDto {
   profile_version!: number;
 
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     maxLength: 128,
     description:

@@ -58,7 +58,7 @@ export class ApiProviderObservabilityReceiptDto {
   @ApiProperty() version!: number;
   @ApiProperty({ type: 'object', additionalProperties: true })
   retained_result!: Record<string, unknown>;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   organization_id!: string | null;
   @ApiProperty({ description: 'Open reconciliation records for this receipt' })
   open_reconciliations!: number;

@@ -9103,6 +9103,7 @@ model alumni_event_media_versions {
   created_at              DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "alumni_event_media_versions_intent_key")
+  @@unique([tenant_id, organization_id, event_id, object_ref, version], map: "alumni_event_media_versions_object_version_key")
   @@index([tenant_id, organization_id], map: "idx_alumni_event_media_versions_scope")
   @@schema("public")
 }

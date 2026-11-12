@@ -1,45 +1,63 @@
-import { LmsAssignmentAttemptService } from './lms-assignment-attempt.service';
-import { DisabledJourneyFileStatePort } from './lms-assignment-file-state.port';
-import { LmsAssignmentJourneySubmitAttemptDto } from '../dto/lms-assignment-journey.dto';
+import { LmsAssignmentModelSubmitDto } from '../../lms/dto/lms-assignment-model.dto';
+// DC-1: the journey submit path is the Feature 65 attempt model's.
+import { LmsAttemptSubmitService } from '../../lms/lms-attempt-submit.service';
 import {
-  ASSIGNMENT, ATTEMPT, INTENT, LEARNER, ORG, TENANT,
-  asPrisma, journeyPrismaMock, withAssignment, withEnrolledLearner,
-} from './lms-assignment-journey.spec-helper';
+  buildFakePrisma,
+  seedPublishedAssignment,
+} from '../../lms/lms-model-fake-prisma.spec-helper';
 
+const TENANT = 'tenant-1';
+const ASSIGNMENT = 'asg-1';
+const INTENT = '00000000-0000-4000-8000-000000000001';
+
+/** Attempt-model tables the submit path reads or writes. */
 const SCOPED_MODELS = [
-  'assignment_publications',
-  'assignment_audience_members',
-  'assignment_versions',
-  'assignment_extensions',
-  'assignment_attempts',
+  'lms_assignment_policy_versions',
+  'lms_assignment_attempts',
+  'lms_attempt_versions',
+  'lms_submission_receipts',
+  'lms_lateness_facts',
 ] as const;
 
+type Call = [{ where?: Record<string, unknown>; data?: Record<string, unknown> }];
+
 describe('FR-013 explicit tenant, school leaf and resource predicates', () => {
-  it('every journey read and write on the submit path carries tenant and leaf', async () => {
-    const prisma = journeyPrismaMock();
-    withAssignment(prisma);
-    withEnrolledLearner(prisma);
-    prisma.tenants.findFirst.mockResolvedValue({ timezone: 'UTC' });
-    prisma.assignment_attempts.create.mockResolvedValue({ id: ATTEMPT, attempt_no: 1, state: 'COMMITTED', receipt_at: new Date() });
-    await new LmsAssignmentAttemptService(asPrisma(prisma), new DisabledJourneyFileStatePort()).submit(
-      TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'w' },
+  beforeEach(() => jest.useFakeTimers({ now: new Date('2026-11-20T10:30:00Z'), doNotFake: ['nextTick', 'setImmediate'] }));
+  afterEach(() => jest.useRealTimers());
+
+  it('every journey read and write on the submit path carries tenant and resource', async () => {
+    const { prisma, tables } = buildFakePrisma();
+    seedPublishedAssignment(tables);
+    await new LmsAttemptSubmitService(prisma as never).submit(
+      'u-student', ASSIGNMENT, { intent_id: INTENT, text: 'w' } as never, 'idem-1',
     );
-    expect(prisma.lms_assignments.findFirst.mock.calls[0][0].where).toMatchObject({ id: ASSIGNMENT, tenant_id: TENANT });
+    expect(tables.lms_assignments.findFirst.mock.calls[0][0].where).toMatchObject({ id: ASSIGNMENT, tenant_id: TENANT });
+    // The learner is resolved inside the tenant from the session subject.
+    expect(tables.students.findFirst.mock.calls[0][0].where).toMatchObject({ profile_id: 'u-student', tenant_id: TENANT });
+    let checked = 0;
     for (const model of SCOPED_MODELS) {
-      for (const [args] of prisma[model].findFirst.mock.calls) {
-        expect(args.where.tenant_id).toBe(TENANT);
-        if (model !== 'assignment_attempts') expect(args.where.organization_id).toBe(ORG);
+      const t = tables[model] as unknown as Record<string, jest.Mock | undefined>;
+      for (const method of ['findFirst', 'findFirstOrThrow', 'findMany', 'count', 'updateMany', 'update']) {
+        for (const [args] of (t[method]?.mock.calls ?? []) as Call[]) {
+          expect(args.where?.tenant_id).toBe(TENANT);
+          if (args.where && !('intent_id' in args.where)) {
+            expect(args.where.assignment_id).toBe(ASSIGNMENT);
+          }
+          checked += 1;
+        }
+      }
+      for (const [args] of (t.create?.mock.calls ?? []) as Call[]) {
+        expect(args.data).toMatchObject({ tenant_id: TENANT, assignment_id: ASSIGNMENT });
+        checked += 1;
       }
     }
-    for (const [args] of prisma.assignment_attempts.count.mock.calls) {
-      expect(args.where).toMatchObject({ tenant_id: TENANT, organization_id: ORG, assignment_id: ASSIGNMENT });
-    }
-    expect(prisma.assignment_attempts.create.mock.calls[0][0].data).toMatchObject({ tenant_id: TENANT, organization_id: ORG });
-    expect(prisma.assignment_lateness_facts.create.mock.calls[0][0].data).toMatchObject({ tenant_id: TENANT, organization_id: ORG });
+    expect(checked).toBeGreaterThanOrEqual(10);
+    // The school leaf is bound on the audit fact of the write.
+    expect(tables.audit_logs.create.mock.calls[0][0].data).toMatchObject({ tenant_id: TENANT, school_id: 'school-x' });
   });
 
   it('the learner identity cannot come from the body', () => {
-    const dto = new LmsAssignmentJourneySubmitAttemptDto();
+    const dto = new LmsAssignmentModelSubmitDto();
     for (const key of ['student_id', 'studentId', 'tenant_id', 'organization_id']) {
       expect(key in dto).toBe(false);
     }

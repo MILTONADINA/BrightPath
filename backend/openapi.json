@@ -78386,8 +78386,27 @@
             "name": "timetableId",
             "required": false,
             "in": "query",
+            "description": "Tertiary exam timetable entry to scope the list to",
             "schema": {
-              "format": "uuid"
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Only assignments currently in this lifecycle state",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "offered",
+                "assigned",
+                "confirmed",
+                "declined",
+                "replaced",
+                "cancelled"
+              ]
             }
           }
         ],
@@ -98015,6 +98034,2286 @@
           }
         ],
         "summary": "Create a tertiary exam venue",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/periods/{id}/publish": {
+      "post": {
+        "operationId": "UniversityExamPeriodLifecycleController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exam period published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Not a draft, no window, or changed"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft exam period (opens its window)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/periods/{id}/cancel": {
+      "post": {
+        "operationId": "UniversityExamPeriodLifecycleController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exam period cancelled"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Period can no longer be cancelled"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel an exam period",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/periods/{id}/supersede": {
+      "post": {
+        "operationId": "UniversityExamPeriodLifecycleController_supersede",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupersedeExamPeriodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New draft version created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Period is not published"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Supersede a published exam period with a new draft version",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/attempts": {
+      "post": {
+        "operationId": "UniversityExamDecisionsController_recordAttempt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordExamAttemptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Attempt recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Registration not approved or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a supplementary, retake or deferred attempt",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/decisions": {
+      "post": {
+        "operationId": "UniversityExamDecisionsController_recordDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRegistrationDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Registration not found"
+          },
+          "409": {
+            "description": "Transition not allowed or changed"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an approval, denial, cancellation, expiry or correction",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/venues/{id}/evidence": {
+      "post": {
+        "operationId": "UniversityExamVenueEvidenceController_recordEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordVenueEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evidence recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Venue not found for tenant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record accessibility, safety, power or equipment evidence for a venue",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/venues/evidence/{evidenceId}/withdraw": {
+      "post": {
+        "operationId": "UniversityExamVenueEvidenceController_withdrawEvidence",
+        "parameters": [
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evidence withdrawn"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Not found or already withdrawn"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw venue evidence (recorded, never deleted)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/components": {
+      "get": {
+        "operationId": "UniversityExamComponentsController_listComponents",
+        "parameters": [
+          {
+            "name": "examPeriodId",
+            "required": true,
+            "in": "query",
+            "description": "Exam period",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Components returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List assessment components for an exam period (max 100)",
+        "tags": [
+          "University"
+        ]
+      },
+      "post": {
+        "operationId": "UniversityExamComponentsController_createComponent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExamComponentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Component created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Component key already exists"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create an assessment component under a course and period",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/modes": {
+      "get": {
+        "operationId": "UniversityExamModesController_listModes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Activations returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List examination mode activation history (max 100)",
+        "tags": [
+          "University"
+        ]
+      },
+      "post": {
+        "operationId": "UniversityExamModesController_setMode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetExamModeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Mode decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Decision conflicts with mode state"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve or withdraw one examination mode",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/publish": {
+      "post": {
+        "operationId": "UniversityExamScheduleController_publishSlot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Slot published (or already published)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "A reference is stale; nothing published"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a drafted slot after revalidating its schedule and references",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/schedule-versions": {
+      "post": {
+        "operationId": "UniversityExamScheduleVersionController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishScheduleVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Version published with pending notifications"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict or stale reference; nothing published"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish drafted slots atomically as one immutable schedule version (FR-012)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/mode-custody-profiles": {
+      "post": {
+        "operationId": "UniversityExamModeCustodyController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordModeCustodyProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Profile version recorded for the mode"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale expected_version or reused intent_id; nothing recorded"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the custody, identity, timing, submission and recovery profile for one exam mode (FR-016)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/seats": {
+      "get": {
+        "operationId": "UniversityExamSeatsController_listSeats",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Seats returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List exact seat reservations for a slot (max 100) with the allocated-count projection",
+        "tags": [
+          "University"
+        ]
+      },
+      "post": {
+        "operationId": "UniversityExamSeatsController_reserveSeat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveExamSeatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Seat reserved"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Seat, candidate or slot conflicts"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reserve one exact seat for an approved candidate",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/seat-plans": {
+      "post": {
+        "operationId": "UniversityExamSeatPlansController_proposePlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeExamSeatPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Plan proposed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Capacity, pool or state conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Propose a deterministic seat and invigilator plan (not yet authoritative)",
+        "tags": [
+          "University"
+        ]
+      },
+      "get": {
+        "operationId": "UniversityExamSeatPlansController_listPlans",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plans returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List seat plan versions for a slot (max 100)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/seat-plans/{planId}": {
+      "get": {
+        "operationId": "UniversityExamSeatPlansController_getPlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read one seat plan with its items (max 100)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/seat-plans/{planId}/publish": {
+      "post": {
+        "operationId": "UniversityExamSeatPlansController_publishPlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishExamSeatPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Inputs changed or conflicting seats"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a proposed plan atomically; supersedes the prior published plan",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/invigilators/policy": {
+      "post": {
+        "operationId": "UniversityExamInvigilatorLifecycleController_setPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetInvigilatorPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set the invigilator acknowledgment policy (new version)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/invigilators/acknowledgments": {
+      "post": {
+        "operationId": "UniversityExamInvigilatorLifecycleController_recordAcknowledgment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordInvigilatorAcknowledgmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Acknowledgment recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Authority lapsed or conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a staff acknowledgment for a timetable slot (FR-011)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/invigilators/{id}/transitions": {
+      "post": {
+        "operationId": "UniversityExamInvigilatorLifecycleController_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionInvigilatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Transition recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale base version or refused transition"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Transition an invigilator assignment along its lifecycle",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/invigilators/{id}/corrections": {
+      "post": {
+        "operationId": "UniversityExamInvigilatorLifecycleController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectInvigilatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Correction recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Correct the latest invigilator transition",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/invigilators/{id}/replacement": {
+      "post": {
+        "operationId": "UniversityExamInvigilatorLifecycleController_replace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceInvigilatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Replacement recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Policy, authority or lifecycle refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Replace an invigilator under the acknowledgment policy",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/slips": {
+      "post": {
+        "description": "Payment is not checked; a slip never proves settlement (FR-013).",
+        "operationId": "UniversityExamSlipsController_issueSlip",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueExamSlipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Slip issued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Registration not found"
+          },
+          "409": {
+            "description": "Registration not approved or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue an admission slip for an approved registration",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/arrangements": {
+      "post": {
+        "description": "Recording a request does not approve an arrangement or change the registration (FR-013).",
+        "operationId": "UniversityExamSlipsController_requestArrangement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestExamArrangementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Request recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Registration not found"
+          },
+          "409": {
+            "description": "Intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a special-arrangements request",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/clock": {
+      "get": {
+        "operationId": "UniversityExamClockController_currentClock",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExamClockProvenanceDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current tertiary exam clock provenance",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/accommodation-decisions": {
+      "post": {
+        "operationId": "UniversityExamAccommodationController_recordDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAccommodationDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an operational accommodation decision (FR-019)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/accommodations": {
+      "get": {
+        "operationId": "UniversityExamAccommodationController_projectForTimetable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operational projection rows"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Operational accommodation projection for a timetable slot (FR-019)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/eligibility-policies": {
+      "post": {
+        "operationId": "UniversityExamEligibilityController_recordPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordEligibilityPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a versioned exam eligibility policy (FR-014)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/restrictions": {
+      "post": {
+        "operationId": "UniversityExamEligibilityController_recordRestriction",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordExamRestrictionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Restriction recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a least-impact, noticed exam restriction (FR-014)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/restrictions/{id}/appeals": {
+      "post": {
+        "operationId": "UniversityExamEligibilityController_appealRestriction",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealExamRestrictionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Restriction placed under appeal"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Appeal an exam restriction (FR-014)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/eligibility": {
+      "get": {
+        "operationId": "UniversityExamEligibilityController_evaluate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eligibility outcome"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the eligibility outcome for a registration (FR-014)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/integrity/incidents": {
+      "post": {
+        "operationId": "UniversityExamIntegrityController_recordIncident",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordIntegrityIncidentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Incident recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an integrity suspicion or a denied substitution (FR-018)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/integrity-incidents": {
+      "get": {
+        "operationId": "UniversityExamIntegrityController_listIncidents",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Incident projections, no evidence"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Restricted integrity incident list for a slot (FR-018)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/custody-gaps": {
+      "post": {
+        "operationId": "UniversityExamIntegrityController_recordCustodyGap",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCustodyGapDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Custody gap recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an attributable custody gap for an interrupted handover (FR-018)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/report-policies": {
+      "post": {
+        "operationId": "UniversityExamReportsController_recordPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReportPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a versioned small-cohort suppression policy (FR-020)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/reports/{kind}": {
+      "get": {
+        "operationId": "UniversityExamReportsController_report",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "registration",
+                "venue-utilisation",
+                "sitting-attendance",
+                "grading-version"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report envelope"
+          },
+          "400": {
+            "description": "Kind is not in the report catalogue"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Exam report of a closed kind with scope, source version, denominator, completeness and suppression (FR-020)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/view-cache-policies": {
+      "post": {
+        "operationId": "UniversityExamViewsController_recordPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordViewCachePolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a cache and exposure window for one exam view (FR-021)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/views/manifest": {
+      "get": {
+        "operationId": "UniversityExamViewsController_manifest",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Manifest; ceremonies are connected-only"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cached-view manifest bound to principal and tenant, with expiries (FR-021)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/policies": {
+      "post": {
+        "operationId": "UniversityExamResultsController_configurePolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureGradingPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version configured"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Version out of sequence"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Configure the next grading policy version",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/marks": {
+      "post": {
+        "operationId": "UniversityExamResultsController_enterMark",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterResultMarkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Mark version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Policy missing or registration not approved"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Enter a versioned mark against a pseudonymous script",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/marks/{id}/moderation": {
+      "post": {
+        "operationId": "UniversityExamResultsController_moderate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveResultMarkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Moderation approval recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Separation of duties refused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a moderation approval for a mark",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/marks/{id}/board": {
+      "post": {
+        "operationId": "UniversityExamResultsController_boardApprove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveResultMarkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Board approval recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Separation of duties refused"
+          },
+          "409": {
+            "description": "Mark not yet moderated"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a board approval for a moderated mark",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/marks/{id}/publish": {
+      "post": {
+        "operationId": "UniversityExamResultsPublicationController_publishMark",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Result version published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Unmoderated, board missing or superseded"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish an immutable result version for a mark",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/versions/{id}/corrections": {
+      "post": {
+        "operationId": "UniversityExamResultsPublicationController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Correction version published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Already superseded or approvals missing"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Supersede a result version with a linked correction",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/versions/{id}/decisions": {
+      "post": {
+        "operationId": "UniversityExamResultsPublicationController_recordDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordResultDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Version superseded"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a supplementary, retake or deferred decision (not auto-scheduled)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/conflict-declarations": {
+      "post": {
+        "operationId": "UniversityExamConflictsController_declareConflict",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclareExamConflictDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Declaration recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent reused with other content"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reviewer conflict against one registration (append-only)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/attendance": {
+      "post": {
+        "operationId": "UniversityExamSittingAttendanceController_recordAttendance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSittingAttendanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Attendance recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Unpublished slot, no seat, or attendance already recorded"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record one immutable sitting attendance row for a seated candidate",
         "tags": [
           "University"
         ]
@@ -143964,8 +146263,24 @@
           },
           "status": {
             "type": "string",
-            "description": "Status",
-            "example": "planned"
+            "description": "Lifecycle status on create; only draft (or legacy planned) is accepted and stored as draft",
+            "example": "draft"
+          },
+          "window_opens_at": {
+            "type": "string",
+            "description": "Registration window opens (absolute instant, ISO 8601)"
+          },
+          "window_closes_at": {
+            "type": "string",
+            "description": "Registration window closes (absolute instant, ISO 8601)"
+          },
+          "window_start_inclusive": {
+            "type": "boolean",
+            "description": "Opening instant is inside the window"
+          },
+          "window_end_inclusive": {
+            "type": "boolean",
+            "description": "Closing instant is inside the window"
           }
         },
         "required": [
@@ -143993,10 +146308,11 @@
             "description": "Student",
             "format": "uuid"
           },
-          "status": {
-            "type": "string",
-            "description": "Status",
-            "example": "registered"
+          "expected_period_version": {
+            "type": "number",
+            "description": "Exam period version the caller read; a different current version is refused with 409",
+            "example": 1,
+            "minimum": 1
           }
         },
         "required": [
@@ -144021,6 +146337,24 @@
             "type": "string",
             "description": "Exam venue",
             "format": "uuid"
+          },
+          "component_id": {
+            "type": "string",
+            "description": "Assessment component (FR-008); omit for a legacy single-row slot",
+            "format": "uuid"
+          },
+          "exam_mode": {
+            "type": "string",
+            "description": "Examination mode (FR-001); omitted means written",
+            "enum": [
+              "written",
+              "practical",
+              "oral",
+              "competency",
+              "external",
+              "digital",
+              "take_home"
+            ]
           },
           "exam_date": {
             "type": "string",
@@ -144096,6 +146430,1120 @@
         "required": [
           "tertiary_exam_timetable_id",
           "staff_id"
+        ]
+      },
+      "SupersedeExamPeriodDto": {
+        "type": "object",
+        "properties": {
+          "window_opens_at": {
+            "type": "string",
+            "description": "Registration window opens (absolute instant, ISO 8601)",
+            "example": "2026-05-01T00:00:00+03:00"
+          },
+          "window_closes_at": {
+            "type": "string",
+            "description": "Registration window closes (absolute instant, ISO 8601); must be after opens",
+            "example": "2026-05-15T00:00:00+03:00"
+          },
+          "window_start_inclusive": {
+            "type": "boolean",
+            "description": "Whether the opening instant itself is inside the window",
+            "default": true
+          },
+          "window_end_inclusive": {
+            "type": "boolean",
+            "description": "Whether the closing instant itself is inside the window",
+            "default": false
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional corrected period name"
+          }
+        },
+        "required": [
+          "window_opens_at",
+          "window_closes_at"
+        ]
+      },
+      "RecordExamAttemptDto": {
+        "type": "object",
+        "properties": {
+          "attempt_kind": {
+            "type": "string",
+            "description": "Attempt kind",
+            "enum": [
+              "supplementary",
+              "retake",
+              "deferred"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the additional attempt",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "attempt_kind",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "RecordRegistrationDecisionDto": {
+        "type": "object",
+        "properties": {
+          "to_status": {
+            "type": "string",
+            "description": "Target decision state",
+            "enum": [
+              "approved",
+              "denied",
+              "cancelled",
+              "expired",
+              "corrected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason recorded with the decision",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key; a replay returns the original decision",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "to_status",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "RecordVenueEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "evidence_kind": {
+            "type": "string",
+            "description": "Evidence kind",
+            "enum": [
+              "accessibility",
+              "safety_inspection",
+              "power",
+              "equipment"
+            ]
+          },
+          "evidence_ref": {
+            "type": "string",
+            "description": "Inspection or certificate reference",
+            "maxLength": 200
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "Evidence valid from (ISO 8601 instant)"
+          },
+          "valid_until": {
+            "type": "string",
+            "description": "Evidence valid until (ISO 8601 instant, exclusive)"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "evidence_kind",
+          "evidence_ref",
+          "valid_from",
+          "valid_until",
+          "intent_id"
+        ]
+      },
+      "CreateExamComponentDto": {
+        "type": "object",
+        "properties": {
+          "exam_period_id": {
+            "type": "string",
+            "description": "Exam period",
+            "format": "uuid"
+          },
+          "course_offering_id": {
+            "type": "string",
+            "description": "Course offering",
+            "format": "uuid"
+          },
+          "component_key": {
+            "type": "string",
+            "description": "Stable component key within the course and period",
+            "example": "paper-1",
+            "maxLength": 63
+          },
+          "name": {
+            "type": "string",
+            "description": "Component name",
+            "example": "Paper 1 (written)"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "exam_period_id",
+          "course_offering_id",
+          "component_key",
+          "name",
+          "intent_id"
+        ]
+      },
+      "SetExamModeDto": {
+        "type": "object",
+        "properties": {
+          "exam_mode": {
+            "type": "string",
+            "description": "Examination mode",
+            "enum": [
+              "written",
+              "practical",
+              "oral",
+              "competency",
+              "external",
+              "digital",
+              "take_home"
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "description": "Activation decision for this mode only",
+            "enum": [
+              "approve",
+              "withdraw"
+            ]
+          },
+          "authority_ref": {
+            "type": "string",
+            "description": "Approval authority reference (policy or minute id)",
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the decision",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "exam_mode",
+          "decision",
+          "authority_ref",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "PublishScheduleVersionDto": {
+        "type": "object",
+        "properties": {
+          "slot_ids": {
+            "description": "Drafted timetable slot ids published together as one version",
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "slot_ids",
+          "intent_id"
+        ]
+      },
+      "RecordModeCustodyProfileDto": {
+        "type": "object",
+        "properties": {
+          "exam_mode": {
+            "type": "string",
+            "enum": [
+              "written",
+              "practical",
+              "oral",
+              "competency",
+              "external",
+              "digital",
+              "take_home"
+            ]
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Latest profile version for this mode the caller read (0 when none); a stale value is refused",
+            "minimum": 0
+          },
+          "custody_ref": {
+            "type": "string",
+            "description": "Reference to the custody policy for this mode",
+            "maxLength": 200
+          },
+          "identity_ref": {
+            "type": "string",
+            "description": "Reference to the identity check for this mode",
+            "maxLength": 200
+          },
+          "accessible_participation_ref": {
+            "type": "string",
+            "description": "Reference to accessible participation rules",
+            "maxLength": 200
+          },
+          "timing_ref": {
+            "type": "string",
+            "description": "Reference to the timing rules",
+            "maxLength": 200
+          },
+          "submission_receipt_ref": {
+            "type": "string",
+            "description": "Reference to authorised submission and receipt",
+            "maxLength": 200
+          },
+          "interruption_recovery_ref": {
+            "type": "string",
+            "description": "Reference to interruption recovery",
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "exam_mode",
+          "expected_version",
+          "custody_ref",
+          "identity_ref",
+          "accessible_participation_ref",
+          "timing_ref",
+          "submission_receipt_ref",
+          "interruption_recovery_ref",
+          "intent_id"
+        ]
+      },
+      "ReserveExamSeatDto": {
+        "type": "object",
+        "properties": {
+          "registration_id": {
+            "type": "string",
+            "description": "Approved registration (candidate)",
+            "format": "uuid"
+          },
+          "seat_number": {
+            "type": "number",
+            "description": "Seat number within the venue capacity (1-based)",
+            "example": 12,
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "registration_id",
+          "seat_number",
+          "intent_id"
+        ]
+      },
+      "ProposeExamSeatPlanDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "invigilators_required": {
+            "type": "number",
+            "description": "Invigilators the proposal names from the slot pool (proposal only; confers no authority)",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "intent_id",
+          "invigilators_required"
+        ]
+      },
+      "PublishExamSeatPlanDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "SetInvigilatorPolicyDto": {
+        "type": "object",
+        "properties": {
+          "acknowledgment_required": {
+            "type": "boolean",
+            "description": "When true, a replacement is refused unless the replacement invigilator has a recorded acknowledgment for the slot"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the policy version",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "acknowledgment_required",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "RecordInvigilatorAcknowledgmentDto": {
+        "type": "object",
+        "properties": {
+          "tertiary_exam_timetable_id": {
+            "type": "string",
+            "description": "Timetable slot",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "description": "Acknowledging staff member",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "tertiary_exam_timetable_id",
+          "staff_id",
+          "intent_id"
+        ]
+      },
+      "TransitionInvigilatorDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Base lifecycle version read by the caller",
+            "minimum": 1
+          },
+          "to_status": {
+            "type": "string",
+            "description": "Target lifecycle state",
+            "enum": [
+              "assigned",
+              "confirmed",
+              "declined",
+              "cancelled"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the transition",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "to_status",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "CorrectInvigilatorDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Base lifecycle version read by the caller",
+            "minimum": 1
+          },
+          "corrects_transition_id": {
+            "type": "string",
+            "description": "The latest transition being corrected",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the correction",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "corrects_transition_id",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "ReplaceInvigilatorDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Base lifecycle version read by the caller",
+            "minimum": 1
+          },
+          "replacement_staff_id": {
+            "type": "string",
+            "description": "Replacement staff member",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the replacement",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "replacement_staff_id",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "IssueExamSlipDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key; a replay returns the original slip",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "RequestExamArrangementDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Special arrangement requested; recording a request does not approve it",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key; a replay returns the original request",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "intent_id"
+        ]
+      },
+      "ExamClockProvenanceDto": {
+        "type": "object",
+        "properties": {
+          "registered_instant": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Authoritative instant (server UTC)"
+          },
+          "registered_local_time": {
+            "format": "date-time",
+            "type": "string",
+            "description": "School-local wall time stored as the UTC representation of its components"
+          },
+          "clock_timezone": {
+            "type": "string",
+            "description": "IANA timezone of the school clock"
+          },
+          "calendar_id": {
+            "type": "string",
+            "enum": [
+              "gregorian"
+            ]
+          },
+          "clock_source": {
+            "type": "string",
+            "enum": [
+              "server_utc"
+            ]
+          }
+        },
+        "required": [
+          "registered_instant",
+          "registered_local_time",
+          "clock_timezone",
+          "calendar_id",
+          "clock_source"
+        ]
+      },
+      "RecordAccommodationDecisionDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Latest decision version the caller read (0 when none exists); a stale value is refused",
+            "minimum": 0
+          },
+          "decision_status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "withdrawn"
+            ]
+          },
+          "operational_adjustments": {
+            "type": "array",
+            "description": "Operational adjustments only; no clinical detail is accepted",
+            "items": {
+              "type": "string",
+              "enum": [
+                "extra_time",
+                "accessible_room",
+                "scribe"
+              ]
+            }
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the decision",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "decision_status",
+          "operational_adjustments",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "RecordEligibilityPolicyDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Latest policy version the caller read (0 when none exists); a stale value is refused",
+            "minimum": 0
+          },
+          "rule_refs": {
+            "type": "array",
+            "description": "Decision kinds the policy references. No numeric threshold or debt bar is accepted.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "attendance_decision",
+                "prerequisite_decision",
+                "attempt_decision",
+                "accommodation_decision",
+                "administrative_decision"
+              ]
+            }
+          },
+          "notice_text": {
+            "type": "string",
+            "description": "Notice shown to learners",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "rule_refs",
+          "notice_text",
+          "intent_id"
+        ]
+      },
+      "RecordExamRestrictionDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "description": "Least-impact scope; only the exam sitting is restricted",
+            "enum": [
+              "exam_sitting_only"
+            ]
+          },
+          "notice_text": {
+            "type": "string",
+            "description": "Notice given to the learner",
+            "maxLength": 500
+          },
+          "approval_ref": {
+            "type": "string",
+            "description": "Reference of the separate service-restriction approval",
+            "maxLength": 120
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "scope",
+          "notice_text",
+          "approval_ref",
+          "intent_id"
+        ]
+      },
+      "AppealExamRestrictionDto": {
+        "type": "object",
+        "properties": {
+          "appeal_reason": {
+            "type": "string",
+            "description": "Grounds of the appeal",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "appeal_reason",
+          "intent_id"
+        ]
+      },
+      "RecordIntegrityIncidentDto": {
+        "type": "object",
+        "properties": {
+          "timetable_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "registration_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incident_kind": {
+            "type": "string",
+            "enum": [
+              "suspicion",
+              "seat_substitution",
+              "learner_substitution",
+              "exam_version_substitution"
+            ],
+            "description": "Substitution kinds are recorded as denied, never applied"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the record",
+            "maxLength": 500
+          },
+          "evidence_ref": {
+            "type": "string",
+            "description": "Reference to restricted evidence held by custody; no content",
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "timetable_id",
+          "registration_id",
+          "incident_kind",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "RecordCustodyGapDto": {
+        "type": "object",
+        "properties": {
+          "handover_kind": {
+            "type": "string",
+            "enum": [
+              "paper",
+              "digital"
+            ]
+          },
+          "gap_from_actor": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "gap_to_actor": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "gap_reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "handover_kind",
+          "gap_from_actor",
+          "gap_to_actor",
+          "gap_reason",
+          "intent_id"
+        ]
+      },
+      "RecordReportPolicyDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Latest policy version the caller read (0 when none exists); a stale value is refused",
+            "minimum": 0
+          },
+          "min_cohort_size": {
+            "type": "number",
+            "description": "Minimum cohort below which a report cell is suppressed",
+            "minimum": 2,
+            "maximum": 1000
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "min_cohort_size",
+          "intent_id"
+        ]
+      },
+      "RecordViewCachePolicyDto": {
+        "type": "object",
+        "properties": {
+          "view_key": {
+            "type": "string",
+            "enum": [
+              "exam_periods",
+              "exam_timetable"
+            ]
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Latest policy version for this view the caller read (0 when none); a stale value is refused",
+            "minimum": 0
+          },
+          "cache_enabled": {
+            "type": "boolean",
+            "description": "Whether this view may be cached at all"
+          },
+          "max_stale_seconds": {
+            "type": "number",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "max_exposure_seconds": {
+            "type": "number",
+            "description": "Maximum exposure window; must not be shorter than the stale window",
+            "minimum": 60,
+            "maximum": 604800
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "view_key",
+          "expected_version",
+          "cache_enabled",
+          "max_stale_seconds",
+          "max_exposure_seconds",
+          "intent_id"
+        ]
+      },
+      "ConfigureGradingPolicyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "policy_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Policy version, strictly next"
+          },
+          "moderation_required": {
+            "type": "boolean",
+            "description": "Unmoderated marks may not publish when true"
+          },
+          "board_approval_required": {
+            "type": "boolean",
+            "description": "Board approval is always required to publish (must be true)"
+          },
+          "separation_required": {
+            "type": "boolean",
+            "description": "Board approver must differ from the moderator when true"
+          }
+        },
+        "required": [
+          "intent_id",
+          "policy_version",
+          "moderation_required",
+          "board_approval_required",
+          "separation_required"
+        ]
+      },
+      "EnterResultMarkDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "registration_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Approved exam registration"
+          },
+          "mark": {
+            "type": "string",
+            "example": "72.50",
+            "description": "Mark from 0 to 100 with at most two decimal places"
+          },
+          "rubric_ref": {
+            "type": "string",
+            "description": "Rubric reference bound to this mark"
+          },
+          "examined_version_ref": {
+            "type": "string",
+            "description": "Exact examined version reference"
+          }
+        },
+        "required": [
+          "intent_id",
+          "registration_id",
+          "mark",
+          "rubric_ref",
+          "examined_version_ref"
+        ]
+      },
+      "ApproveResultMarkDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "conflict_check": {
+            "type": "string",
+            "enum": [
+              "clear"
+            ],
+            "description": "Actor attests no conflict with the script or learner"
+          }
+        },
+        "required": [
+          "intent_id",
+          "conflict_check"
+        ]
+      },
+      "PublishResultDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "CorrectResultDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "mark_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Moderated and board-approved replacement mark"
+          },
+          "correction_reason": {
+            "type": "string",
+            "description": "Why the published result is superseded"
+          },
+          "transcript_source_ref": {
+            "type": "string",
+            "description": "Exact transcript source reference"
+          },
+          "gpa_source_ref": {
+            "type": "string",
+            "description": "Exact GPA source reference"
+          }
+        },
+        "required": [
+          "intent_id",
+          "mark_id",
+          "correction_reason",
+          "transcript_source_ref",
+          "gpa_source_ref"
+        ]
+      },
+      "RecordResultDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "decision_kind": {
+            "type": "string",
+            "enum": [
+              "supplementary",
+              "retake",
+              "deferred"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason retained with the decision"
+          },
+          "notice_ref": {
+            "type": "string",
+            "description": "Reference to the notice issued to the learner"
+          }
+        },
+        "required": [
+          "intent_id",
+          "decision_kind",
+          "reason",
+          "notice_ref"
+        ]
+      },
+      "DeclareExamConflictDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School the declaration is under"
+          },
+          "declared_user_id": {
+            "type": "string",
+            "description": "The reviewer who holds the conflict"
+          },
+          "conflict_kind": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "supervisor",
+              "examiner",
+              "other"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the reviewer is conflicted (1-500)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "declared_user_id",
+          "conflict_kind",
+          "reason"
+        ]
+      },
+      "RecordSittingAttendanceDto": {
+        "type": "object",
+        "properties": {
+          "registration_id": {
+            "type": "string",
+            "description": "Candidate registration",
+            "format": "uuid"
+          },
+          "attendance_status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "late"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "registration_id",
+          "attendance_status",
+          "intent_id"
         ]
       },
       "CreateExamSlotDto": {

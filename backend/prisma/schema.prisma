@@ -9466,7 +9466,15 @@ model university_exam_periods {
   name        String
   start_date  DateTime? @db.Date
   end_date    DateTime? @db.Date
-  status      String    @default("planned")
+  status      String    @default("draft")
+  version     Int       @default(1)
+  period_key  String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  window_opens_at        DateTime? @db.Timestamptz(6)
+  window_closes_at       DateTime? @db.Timestamptz(6)
+  window_start_inclusive Boolean   @default(true)
+  window_end_inclusive   Boolean   @default(false)
+  published_at           DateTime? @db.Timestamptz(6)
+  superseded_at          DateTime? @db.Timestamptz(6)
   created_at  DateTime  @default(now()) @db.Timestamptz(6)
   updated_at  DateTime  @default(now()) @db.Timestamptz(6)
 
@@ -9479,8 +9487,14 @@ model university_exam_registrations {
   exam_period_id         String?   @db.Uuid
   student_id             String?   @db.Uuid
   course_registration_id String?   @db.Uuid
-  status                 String    @default("registered")
+  status                 String    @default("pending")
   registered_at          DateTime? @db.Timestamptz(6)
+  period_version         Int?
+  registered_instant     DateTime? @db.Timestamptz(6)
+  registered_local_time  DateTime? @db.Timestamp(6)
+  clock_timezone         String?   @db.VarChar(100)
+  calendar_id            String?   @db.VarChar(40)
+  clock_source           String?   @db.VarChar(40)
   created_at             DateTime  @default(now()) @db.Timestamptz(6)
   updated_at             DateTime  @default(now()) @db.Timestamptz(6)
 
@@ -9494,9 +9508,17 @@ model university_exam_timetable {
   exam_period_id     String?   @db.Uuid
   course_offering_id String?   @db.Uuid
   exam_venue_id      String?   @db.Uuid
+  component_id       String?   @db.Uuid
+  exam_mode          String    @default("written") @db.VarChar(20)
   exam_date          DateTime? @db.Date
   start_time         DateTime? @db.Time(6)
   end_time           DateTime? @db.Time(6)
+  school_timezone    String?   @db.VarChar(100)
+  calendar_id        String?   @db.VarChar(40)
+  start_instant      DateTime? @db.Timestamptz(6)
+  end_instant        DateTime? @db.Timestamptz(6)
+  published_at       DateTime? @db.Timestamptz(6)
+  published_by       String?
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
   updated_at         DateTime  @default(now()) @db.Timestamptz(6)
 
@@ -9509,6 +9531,9 @@ model university_exam_invigilators {
   tertiary_exam_timetable_id String?  @db.Uuid
   staff_id                   String?  @db.Uuid
   exam_venue_id              String?  @db.Uuid
+  lifecycle_status           String   @default("assigned")
+  lifecycle_version          Int      @default(1)
+  replaces_invigilator_id    String?  @db.Uuid
   created_at                 DateTime @default(now()) @db.Timestamptz(6)
   updated_at                 DateTime @default(now()) @db.Timestamptz(6)
 
@@ -16091,5 +16116,554 @@ model boundary_case_records {
 
   @@unique([tenant_id, intent_id], map: "boundary_case_records_intent_key")
   @@index([tenant_id, organization_id, operation], map: "idx_boundary_case_records_operation")
+  @@schema("public")
+}
+
+model university_exam_registration_decisions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  registration_id String   @db.Uuid
+  from_status     String
+  to_status       String
+  reason          String
+  actor_user_id   String
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_venue_evidence {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  exam_venue_id String   @db.Uuid
+  evidence_kind String
+  evidence_ref  String
+  valid_from    DateTime @db.Timestamptz(6)
+  valid_until   DateTime @db.Timestamptz(6)
+  withdrawn_at  DateTime? @db.Timestamptz(6)
+  recorded_by   String
+  intent_id     String   @db.Uuid
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_attempts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  registration_id String   @db.Uuid
+  attempt_no      Int
+  attempt_kind    String
+  reason          String
+  actor_user_id   String
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, registration_id, attempt_no])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_components {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  exam_period_id     String   @db.Uuid
+  course_offering_id String   @db.Uuid
+  component_key      String
+  name               String
+  version            Int      @default(1)
+  recorded_by        String
+  intent_id          String   @db.Uuid
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, exam_period_id, course_offering_id, component_key])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_mode_activations {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  exam_mode          String
+  activation_version Int
+  status             String
+  authority_ref      String
+  reason             String
+  actor_user_id      String
+  intent_id          String   @db.Uuid
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, exam_mode, activation_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_accommodation_decisions {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  registration_id         String   @db.Uuid
+  decision_version        Int
+  decision_status         String
+  operational_adjustments String[] @default([])
+  reason                  String
+  recorded_by             String
+  intent_id               String   @db.Uuid
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, registration_id, decision_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_eligibility_policy_versions {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  policy_version Int
+  rule_refs      String[] @default([])
+  notice_text    String
+  recorded_by    String
+  intent_id      String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, policy_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_restrictions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  registration_id   String    @db.Uuid
+  policy_version    Int
+  restriction_scope String
+  restriction_status String   @default("in_effect")
+  notice_text       String
+  approval_ref      String
+  recorded_by       String
+  intent_id         String    @db.Uuid
+  appeal_reason     String?
+  appealed_by       String?
+  appeal_intent_id  String?   @db.Uuid
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_integrity_incidents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  timetable_id    String   @db.Uuid
+  registration_id String   @db.Uuid
+  incident_kind   String
+  incident_status String
+  reason          String
+  recorded_by     String
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_integrity_evidence {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  incident_id  String   @db.Uuid
+  evidence_ref String
+  custodian    String
+  recorded_by  String
+  intent_id    String   @db.Uuid
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, incident_id])
+  @@schema("public")
+}
+
+model university_exam_custody_gaps {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  timetable_id   String   @db.Uuid
+  handover_kind  String
+  gap_from_actor String
+  gap_to_actor   String
+  gap_reason     String
+  recorded_by    String
+  intent_id      String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_report_policies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  policy_version  Int
+  min_cohort_size Int
+  recorded_by     String
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, policy_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_view_cache_policies {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  view_key            String
+  policy_version      Int
+  cache_enabled       Boolean
+  max_stale_seconds   Int
+  max_exposure_seconds Int
+  recorded_by         String
+  intent_id           String   @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, view_key, policy_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_schedule_versions {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  version_number Int
+  intent_id     String   @db.Uuid
+  slot_count    Int
+  published_by  String
+  published_at  DateTime @default(now()) @db.Timestamptz(6)
+  slots         university_exam_schedule_version_slots[]
+  notifications university_exam_publication_notifications[]
+
+  @@unique([tenant_id, version_number])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_schedule_version_slots {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  schedule_version_id String   @db.Uuid
+  timetable_id        String   @db.Uuid
+  exam_venue_id       String?  @db.Uuid
+  start_instant       DateTime @db.Timestamptz(6)
+  end_instant         DateTime @db.Timestamptz(6)
+  version             university_exam_schedule_versions @relation(fields: [schedule_version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([schedule_version_id, timetable_id])
+  @@schema("public")
+}
+
+model university_exam_publication_notifications {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  schedule_version_id String   @db.Uuid
+  recipient_staff_id  String   @db.Uuid
+  dispatch_status     String   @default("pending")
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  version             university_exam_schedule_versions @relation(fields: [schedule_version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([schedule_version_id, recipient_staff_id])
+  @@schema("public")
+}
+
+model university_exam_mode_custody_profiles {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  exam_mode                   String
+  profile_version             Int
+  custody_ref                 String
+  identity_ref                String
+  accessible_participation_ref String
+  timing_ref                  String
+  submission_receipt_ref      String
+  interruption_recovery_ref   String
+  recorded_by                 String
+  intent_id                   String   @db.Uuid
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, exam_mode, profile_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_seat_reservations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  timetable_id    String   @db.Uuid
+  registration_id String   @db.Uuid
+  seat_number     Int
+  recorded_by     String
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, timetable_id, registration_id])
+  @@unique([tenant_id, timetable_id, seat_number])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_seat_plans {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  timetable_id          String    @db.Uuid
+  plan_version          Int
+  status                String    @default("proposed")
+  input_digest          String
+  capacity              Int
+  invigilators_required Int
+  intent_id             String    @db.Uuid
+  proposed_by           String
+  publish_intent_id     String?   @db.Uuid
+  published_by          String?
+  published_at          DateTime? @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, timetable_id, plan_version])
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_seat_plan_items {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  plan_id         String   @db.Uuid
+  kind            String
+  registration_id String?  @db.Uuid
+  seat_number     Int?
+  staff_id        String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  @@schema("public")
+}
+
+model university_exam_invigilator_policies {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  policy_version          Int
+  acknowledgment_required Boolean
+  reason                  String
+  recorded_by             String
+  intent_id               String   @db.Uuid
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, policy_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_invigilator_transitions {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  invigilator_id        String   @db.Uuid
+  operation             String
+  from_status           String
+  to_status             String
+  base_version          Int
+  resulting_version     Int
+  reason                String
+  actor_user_id         String
+  intent_id             String   @db.Uuid
+  local_time            DateTime @db.Timestamp(6)
+  clock_timezone        String   @db.VarChar(100)
+  transitioned_instant  DateTime @db.Timestamptz(6)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, invigilator_id, resulting_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_invigilator_acknowledgments {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  tertiary_exam_timetable_id String   @db.Uuid
+  staff_id                   String   @db.Uuid
+  acknowledged_by            String
+  intent_id                  String   @db.Uuid
+  local_time                 DateTime @db.Timestamp(6)
+  clock_timezone             String   @db.VarChar(100)
+  acknowledged_instant       DateTime @db.Timestamptz(6)
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, tertiary_exam_timetable_id, staff_id])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_slips {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  registration_id      String   @db.Uuid
+  recipient_student_id String   @db.Uuid
+  issued_by            String
+  intent_id            String   @db.Uuid
+  local_time           DateTime @db.Timestamp(6)
+  clock_timezone       String   @db.VarChar(100)
+  issued_instant       DateTime @db.Timestamptz(6)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, registration_id])
+  @@schema("public")
+}
+
+model university_exam_arrangement_requests {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  registration_id    String   @db.Uuid
+  requested_by       String
+  reason             String
+  intent_id          String   @db.Uuid
+  local_time         DateTime @db.Timestamp(6)
+  clock_timezone     String   @db.VarChar(100)
+  requested_instant  DateTime @db.Timestamptz(6)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, registration_id])
+  @@schema("public")
+}
+
+model university_exam_grading_policies {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  policy_version          Int
+  moderation_required     Boolean
+  board_approval_required Boolean
+  separation_required     Boolean
+  intent_id               String   @db.Uuid
+  configured_by           String
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, policy_version])
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_script_keys {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  registration_id  String   @db.Uuid
+  script_pseudonym String   @db.Uuid
+  issued_by        String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, registration_id])
+  @@unique([tenant_id, script_pseudonym])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_mark_entries {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  registration_id      String   @db.Uuid
+  mark_version         Int
+  script_pseudonym     String   @db.Uuid
+  mark                 Decimal  @db.Decimal(5, 2)
+  grader_user_id       String
+  rubric_ref           String
+  examined_version_ref String
+  intent_id            String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, registration_id, mark_version])
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_result_approvals {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  mark_id        String   @db.Uuid
+  approval_kind  String
+  actor_user_id  String
+  conflict_check String
+  intent_id      String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, mark_id, approval_kind])
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_result_versions {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  registration_id       String   @db.Uuid
+  result_version        Int
+  mark_id               String   @db.Uuid
+  supersedes_id         String?  @db.Uuid
+  correction_reason     String?
+  transcript_source_ref String?
+  gpa_source_ref        String?
+  published_by          String
+  intent_id             String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, registration_id, result_version])
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, supersedes_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_result_decisions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  registration_id   String   @db.Uuid
+  result_version_id String   @db.Uuid
+  decision_kind     String
+  reason            String
+  notice_ref        String
+  appeal_status     String   @default("open")
+  actor_user_id     String
+  intent_id         String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, registration_id])
+  @@schema("public")
+}
+
+model university_exam_conflict_declarations {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  registration_id  String   @db.Uuid
+  declared_user_id String
+  conflict_kind    String
+  reason           String
+  recorded_by      String
+  intent_id        String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, registration_id, declared_user_id])
+  @@schema("public")
+}
+
+model university_exam_sitting_attendance {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  timetable_id      String   @db.Uuid
+  registration_id   String   @db.Uuid
+  attendance_status String
+  recorded_by       String
+  intent_id         String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, timetable_id, registration_id])
+  @@unique([tenant_id, intent_id])
   @@schema("public")
 }

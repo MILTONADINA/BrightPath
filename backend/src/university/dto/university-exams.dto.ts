@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsIn,
   IsString,
   IsUUID,
   IsOptional,
@@ -12,6 +13,7 @@ import {
   Max,
   MaxLength,
 } from 'class-validator';
+import { EXAM_MODES } from '../university-exam-mode.helper';
 
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
@@ -44,11 +46,39 @@ export class CreateExamPeriodDto {
   @IsDateString()
   end_date!: string;
 
-  @ApiPropertyOptional({ description: 'Status', example: 'planned' })
+  @ApiPropertyOptional({
+    description:
+      'Lifecycle status on create; only draft (or legacy planned) is accepted and stored as draft',
+    example: 'draft',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
   status?: string;
+
+  @ApiPropertyOptional({
+    description: 'Registration window opens (absolute instant, ISO 8601)',
+  })
+  @IsOptional()
+  @IsDateString()
+  window_opens_at?: string;
+
+  @ApiPropertyOptional({
+    description: 'Registration window closes (absolute instant, ISO 8601)',
+  })
+  @IsOptional()
+  @IsDateString()
+  window_closes_at?: string;
+
+  @ApiPropertyOptional({ description: 'Opening instant is inside the window' })
+  @IsOptional()
+  @IsBoolean()
+  window_start_inclusive?: boolean;
+
+  @ApiPropertyOptional({ description: 'Closing instant is inside the window' })
+  @IsOptional()
+  @IsBoolean()
+  window_end_inclusive?: boolean;
 }
 
 // ---- Exam registrations ----
@@ -78,11 +108,16 @@ export class CreateExamRegistrationDto {
   @IsUUID()
   student_id?: string;
 
-  @ApiPropertyOptional({ description: 'Status', example: 'registered' })
+  @ApiPropertyOptional({
+    description:
+      'Exam period version the caller read; a different current version is refused with 409',
+    example: 1,
+    minimum: 1,
+  })
   @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  status?: string;
+  @IsInt()
+  @Min(1)
+  expected_period_version?: number;
 }
 
 // ---- Exam timetable ----
@@ -99,6 +134,23 @@ export class CreateExamTimetableDto {
   @IsOptional()
   @IsUUID()
   exam_venue_id?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Assessment component (FR-008); omit for a legacy single-row slot',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  component_id?: string;
+
+  @ApiPropertyOptional({
+    description: 'Examination mode (FR-001); omitted means written',
+    enum: EXAM_MODES,
+  })
+  @IsOptional()
+  @IsIn(EXAM_MODES)
+  exam_mode?: (typeof EXAM_MODES)[number];
 
   @ApiProperty({ description: 'Exam date (YYYY-MM-DD)' })
   @IsDateString()

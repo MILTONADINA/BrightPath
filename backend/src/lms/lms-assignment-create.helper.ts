@@ -9,7 +9,11 @@ import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
 import {
   parseLmsAssignmentAnchor,
   resolveLmsAssignmentAnchorScope,
+  type LmsAssignmentAnchor,
 } from './lms-assignment-anchor.helper';
+import { emitLmsSignal } from './lms-assignment-model-access.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { assertNoMutablePolicyFields } from './lms-assignment-mutable-fields.guard';
 import { resolveCreatorAssignmentVersion } from './lms-creator-assignment-version.helper';
 import { mapAssignment, type LmsAssignmentView } from './lms-assignment.helper';
@@ -26,7 +30,13 @@ export async function createLmsAssignmentDraft(
   dto: CreateLmsAssignmentDto,
   roleRows: readonly ActorRoleRow[],
 ): Promise<LmsAssignmentView> {
-  const anchor = parseLmsAssignmentAnchor(dto);
+  const denied = (error: unknown): never => logAnchorDenial(tenantId, error);
+  let anchor: LmsAssignmentAnchor;
+  try {
+    anchor = parseLmsAssignmentAnchor(dto);
+  } catch (error) {
+    return denied(error);
+  }
   assertNoMutablePolicyFields(dto);
   const scope = await resolveLmsAssignmentAnchorScope(
     prisma,
@@ -34,7 +44,7 @@ export async function createLmsAssignmentDraft(
     anchor,
     roleRows,
     LMS_ASSIGNMENT_AUTHOR_ROLES,
-  );
+  ).catch(denied);
   await assertCallerCanMutateAssessment(
     prisma,
     {
@@ -78,4 +88,21 @@ export async function createLmsAssignmentDraft(
     omit: LMS_ASSIGNMENT_PENDING_OMIT,
   });
   return mapAssignment(created);
+}
+
+/**
+ * US-65.1: a typed anchor refusal is logged with opaque identifiers and the refusal reason
+ * only; no title, description or other request payload is logged.
+ */
+function logAnchorDenial(tenantId: string, error: unknown): never {
+  if (
+    error instanceof DomainException &&
+    error.code === ErrorCode.ASSIGNMENT_ANCHOR_INVALID
+  ) {
+    emitLmsSignal('assignment_anchor_invalid', {
+      tenant_id: tenantId,
+      reason: String(error.details?.reason ?? 'unknown'),
+    });
+  }
+  throw error;
 }

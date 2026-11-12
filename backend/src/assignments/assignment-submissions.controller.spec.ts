@@ -5,6 +5,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ForbiddenException } from '@nestjs/common';
+import { scenario0639 } from '../lms/lms-assignment-model-anchor-scenarios.spec-helper';
 
 describe('AssignmentSubmissionsController', () => {
   let controller: AssignmentSubmissionsController;
@@ -167,5 +168,36 @@ describe('AssignmentSubmissionsController', () => {
       controller.getStudentSubmission('asg-1', {} as AuthenticatedRequest),
     ).rejects.toThrow(ForbiddenException);
     expect(service.getStudentSubmission).not.toHaveBeenCalled();
+  });
+});
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D4 joined journey', () => {
+  it('BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score', async () => {
+    // POST /assignments/submissions/:id/grade through the controller over the real
+    // AssignmentSubmissionsService: a penalized score on a versioned assignment is refused
+    // for a teacher and for a scripted admin caller alike.
+    const callers: string[] = [];
+    await scenario0639(async (service, score) => {
+      const controller = new AssignmentSubmissionsController(service);
+      let last: unknown;
+      for (const roles of [['teacher'], ['admin']]) {
+        callers.push(roles[0]);
+        last = await controller
+          .grade(
+            'legacy-row',
+            { score, feedback: 'late: -15' } as never,
+            {
+              user: { sub: 'u-teacher', tenant_id: 'tenant-1' },
+              userRoles: roles,
+            } as unknown as AuthenticatedRequest,
+          )
+          .catch((e: unknown) => e);
+        expect(last).toMatchObject({
+          code: 'SUBMISSION_RESULT_COLUMNS_FORBIDDEN',
+        });
+      }
+      throw last;
+    });
+    expect(callers).toEqual(['teacher', 'admin']);
   });
 });

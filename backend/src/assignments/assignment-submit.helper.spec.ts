@@ -4,6 +4,7 @@ import {
   submitStudentAssignment,
 } from './assignment-submit.helper';
 import { atTimestampVersion } from '../common/timestamp-version';
+import { scenario0640 } from '../lms/lms-assignment-model-anchor-scenarios.spec-helper';
 
 const TENANT = 't-submit-helper';
 const ASG_ID = 'asg-submit-helper';
@@ -254,5 +255,48 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
     expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
     expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
     expect(prisma.assignment_submissions.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0640-AC-001: Combine text, file and link under a single-format policy', async () => {
+    // The legacy single-row submit cannot take a composite for a versioned assignment: it is
+    // not found there and nothing is written.
+    const prisma: any = {
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
+      lms_assignments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'asg-1',
+          class_id: 'cl1',
+          due_date: null,
+          is_published: true,
+          allow_late_submission: false,
+          anchor_kind: 'class_subject',
+        }),
+      },
+      assignment_submissions: {
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        updateMany: jest.fn(),
+        upsert: jest.fn(),
+      },
+      student_enrollments: { findFirst: jest.fn() },
+    };
+    await expect(
+      submitStudentAssignment(prisma, {
+        assignmentId: 'asg-1',
+        tenantId: 'tenant-1',
+        userId: 'u-student',
+        dto: {
+          text_content: 'essay',
+          file_urls: ['https://example.org/f.pdf'],
+        } as never,
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
+    expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
+    // The versioned submit denies text + file + link, empty and wrong-type payloads before
+    // attempt commit and keeps the draft.
+    await scenario0640();
   });
 });

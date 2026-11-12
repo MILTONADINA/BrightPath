@@ -15,6 +15,7 @@ import { safeUploadName } from './assignment-file-upload-guards.helper';
 import { LmsAssignmentPublishService } from '../lms/lms-assignment-publish.service';
 import { currentCreatorAssignmentVersion } from '../lms/lms-creator-assignment-version.helper';
 import { buildFakePrisma } from '../lms/lms-model-fake-prisma.spec-helper';
+import { scenario0636 } from '../lms/lms-assignment-model-anchor-scenarios.spec-helper';
 import {
   assertLmsFileAttachable,
   assertLmsFileReservation,
@@ -957,5 +958,8 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
       tables.lms_assignments.rows.find((r) => r.id === 'asg-stale')
         ?.lifecycle_state,
     ).toBe('draft');
+    // Continued scenarios: a wrong payload type per enabled format is refused at
+    // publication, and with the shipped profile no file route answers at all.
+    await scenario0636();
   });
 });

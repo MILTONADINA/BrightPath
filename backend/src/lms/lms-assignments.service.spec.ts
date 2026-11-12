@@ -2,6 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { LmsAssignmentsService } from './lms-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  scenario0634,
+  scenario0635,
+} from './lms-assignment-model-anchor-scenarios.spec-helper';
 
 const D = new Date('2026-01-01T00:00:00.000Z');
 
@@ -700,5 +704,19 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
       ).toMatchObject({ code: 'ASSIGNMENT_ANCHOR_INVALID' });
       expect(prisma.lms_assignments.updateMany).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0634-AC-001: Create an assignment with a cross-school or double anchor', async () => {
+    // LmsAssignmentsService.create: a typed anchor refusal and no row; one valid anchor
+    // stores a draft with the creator's staff-assignment version.
+    await scenario0634();
+  });
+
+  it('BP-BLUEPRINT-0635-AC-001: Change the due window or rubric after publication', async () => {
+    // LmsAssignmentsService.update refuses an in-place edit of a published assignment; the
+    // change is a reasoned superseding version through the extension service.
+    await scenario0635();
   });
 });

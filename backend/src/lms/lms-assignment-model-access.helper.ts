@@ -60,6 +60,7 @@ export async function requireTenantId(
 /** Opaque-id signal; carries no learner content (SC-006). */
 export function emitLmsSignal(
   signal:
+    | 'assignment_anchor_invalid'
     | 'submission_payload_invalid'
     | 'assignment_version_conflict'
     | 'attempt_duplicate_suppressed',

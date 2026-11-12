@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "description": "Feature 80 FR-011 / INV-SEC-067: the ONLY supply-chain exception channel. Each entry needs finding_id (GHSA, CVE or scanner id), owner, compensation and expires_at (ISO-8601). An expired or incomplete entry fails scripts/check-supply-chain-exceptions.mjs (gate [74]); an advisory muted in package.json pnpm.auditConfig without a live entry here also fails.",
+  "description": "Feature 80 FR-011 / INV-SEC-067: the ONLY supply-chain exception channel. Each entry needs finding_id (GHSA, CVE or scanner id), owner, compensation and expires_at (ISO-8601). An expired or incomplete entry fails scripts/check-supply-chain-exceptions.mjs (gate [74]) and scripts/check-container-iac-scan.mjs (gate [78]); an advisory muted in package.json pnpm.auditConfig without a live entry here also fails. Container and IaC findings (FR-012 / INV-SEC-071) are scoped to one file: trivy:<ID>:<path> (e.g. trivy:DS-0002:backend/Dockerfile) or bp-iac:<RULE>:<path> (e.g. bp-iac:BP-IAC-C002:docker-compose.yml).",
   "exceptions": []
 }

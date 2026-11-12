@@ -26,8 +26,9 @@ jobs:
   # Backend: still gates on CRITICAL (2026-07-25: known transitive HIGH
   # advisories with no non-breaking fix, e.g. africastalking→axios, latest
   # @nestjs/swagger→js-yaml, latest prisma→find-my-way).
-  # The supply-chain evidence steps (Feature 80 gates [72], [73], [75], [76],
-  # [77]) run here too: public-prefix secrets, canary builds, cross-manifest
+  # Container and IaC scanning (gate [78]) is the separate container-iac-scan
+  # job below. The supply-chain evidence steps (Feature 80 gates [72], [73],
+  # [75], [76], [77]) run here too: public-prefix secrets, canary builds, cross-manifest
   # overrides, a CycloneDX SBOM per surface and the provenance record.
   dependency-audit:
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
@@ -84,6 +85,83 @@ jobs:
             supply-chain/pnpm-audit.json
             supply-chain/sbom/
             supply-chain/provenance.json
+
+  # Feature 80 FR-012 / US-80.3 (INV-SEC-071, gate [78]): container and
+  # infrastructure-as-code scanning. Trivy is installed by exact version with a
+  # pinned SHA-256 and runs with its embedded checks (--skip-check-update), so
+  # the rule set cannot drift between runs and no key or token is needed. The
+  # checker enumerates the tracked Dockerfiles, compose files and workflow YAML
+  # with git ls-files and FAILS on a removed target, a zero population, a
+  # missing/unparsable/empty report, a non-zero scanner exit, an uncovered
+  # HIGH/CRITICAL finding or an expired exception in
+  # security/supply-chain-exceptions.json. No step ends in `|| true`.
+  # This job installs no dependencies, so no node_modules tree is scanned.
+  container-iac-scan:
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with: { node-version: '24.21.0' }
+      - name: Install Trivy 0.71.2 (exact version, SHA-256 pinned)
+        run: |
+          set -eu
+          TRIVY_VERSION=0.71.2
+          case "$(uname -m)" in
+            x86_64|amd64)
+              TRIVY_ASSET="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+              TRIVY_SHA256=0510e71e2fd39bf863856d499c8dc19feb4e7336546394c502a8f5cc7ab27460
+              ;;
+            aarch64|arm64)
+              TRIVY_ASSET="trivy_${TRIVY_VERSION}_Linux-ARM64.tar.gz"
+              TRIVY_SHA256=fe1c7106e15a5365d485b098a8c338f91e3b7ba71cb0e4963b98a3a098763cfc
+              ;;
+            *)
+              echo "::error::no pinned Trivy build for runner architecture $(uname -m)"
+              exit 1
+              ;;
+          esac
+          TRIVY_DIR="$RUNNER_TEMP/trivy-$TRIVY_VERSION"
+          mkdir -p "$TRIVY_DIR"
+          curl -fsSL --retry 3 -o "$TRIVY_DIR/$TRIVY_ASSET" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${TRIVY_ASSET}"
+          echo "$TRIVY_SHA256  $TRIVY_DIR/$TRIVY_ASSET" | sha256sum -c -
+          tar -xzf "$TRIVY_DIR/$TRIVY_ASSET" -C "$TRIVY_DIR" trivy
+          if ! "$TRIVY_DIR/trivy" --version | grep -qx "Version: $TRIVY_VERSION"; then
+            echo "::error::installed Trivy is not $TRIVY_VERSION"
+            exit 1
+          fi
+          echo "$TRIVY_DIR" >> "$GITHUB_PATH"
+      - name: Trivy config scan of Dockerfiles (status captured for the gate)
+        run: |
+          set -eu
+          mkdir -p supply-chain
+          # Trivy exits 0 when the scan completed (findings are judged by the
+          # checker); any other status is recorded and fails the gate below.
+          set +e
+          trivy config --skip-check-update --quiet --format json \
+            --output supply-chain/trivy-config.json \
+            --skip-dirs '**/node_modules' .
+          TRIVY_STATUS=$?
+          set -e
+          printf '%s\n' "$TRIVY_STATUS" > supply-chain/trivy-status.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: container-iac-scan
+          path: |
+            supply-chain/trivy-config.json
+            supply-chain/trivy-status.txt
+      - name: Container and IaC scan (GATE at high, Feature 80 FR-012 / US-80.3)
+        run: |
+          set -eu
+          if [ ! -s supply-chain/trivy-status.txt ]; then
+            echo "::error::trivy exit status was not captured; scan completeness is unknown"
+            exit 1
+          fi
+          node scripts/check-container-iac-scan.mjs \
+            --trivy-report supply-chain/trivy-config.json \
+            --trivy-status "$(cat supply-chain/trivy-status.txt)" --threshold HIGH
 
   sast-semgrep:
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}

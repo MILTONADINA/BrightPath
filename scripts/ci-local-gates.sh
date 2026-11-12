@@ -2164,7 +2164,7 @@ else
   echo "PASS deploy/selfhost/tests/regression.sh ($selfhost_pass passed)"
 fi
 
-# Feature 80 supply-chain gates [72]-[77]. Every scanner below proves a
+# Feature 80 supply-chain gates [72]-[78]. Every scanner below proves a
 # non-empty population per target and none ends in a concealed success: a
 # removed target, a zero population, a scanner error or an expired exception
 # FAILS (FR-012, US-80.3). Scratch directories come from mktemp; they are removed
@@ -2276,6 +2276,49 @@ echo "     rule proofs below run, with a floor, for every supply-chain script."
 node_test_floor 'Feature 80 supply-chain rule proofs (FR-007/010/011/012/013/021/022)' \
   scripts/feature-80-supply-chain.test.mjs 6
 [ $? -ne 0 ] && fail=1
+
+hr; echo "[78] Container and IaC scans prove a non-empty tracked population and fail closed (INV-SEC-071)."
+echo "     FR-012/US-80.3: the pinned Trivy release (exact version, embedded checks)"
+echo "     scans the tracked Dockerfiles; compose files"
+echo "     and workflow YAML are scanned by the BP-IAC rules. A removed target, a zero"
+echo "     population, a missing/empty report, a scanner error, an uncovered HIGH or"
+echo "     an expired exception fails. A missing or wrong-version scanner FAILS; it is"
+echo "     never read as a pass."
+node_test_floor 'FR-012/US-80.3 container and IaC scan rules' \
+  scripts/feature-80-fr-012-container-iac-scan.test.mjs 10
+[ $? -ne 0 ] && fail=1
+SC_TRIVY_WANT=$(node -e "import('./scripts/check-container-iac-scan.mjs').then(m=>console.log(m.TRIVY_VERSION))" 2>/dev/null)
+SC_TRIVY_HAVE=$(trivy --version 2>/dev/null | awk '/^Version:/ {print $2; exit}')
+if [ -z "$SC_TRIVY_WANT" ]; then
+  echo "FAIL: could not read the pinned Trivy version from scripts/check-container-iac-scan.mjs."
+  fail=1
+elif ! command -v trivy >/dev/null 2>&1; then
+  echo "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy $SC_TRIVY_WANT)."
+  fail=1
+elif [ "$SC_TRIVY_HAVE" != "$SC_TRIVY_WANT" ]; then
+  echo "FAIL: trivy ${SC_TRIVY_HAVE:-unknown} found; the gate is pinned to $SC_TRIVY_WANT."
+  fail=1
+else
+  SC_TRIVY_DIR=$(sc_scratch trivy-config)
+  if [ -z "$SC_TRIVY_DIR" ]; then
+    echo "FAIL: could not allocate the Trivy report directory."
+    fail=1
+  else
+    trivy config --skip-check-update --quiet --format json \
+      --output "$SC_TRIVY_DIR/trivy-config.json" \
+      --skip-dirs '**/node_modules' . 2> "$SC_TRIVY_DIR/trivy.err"
+    SC_TRIVY_STATUS=$?
+    if node scripts/check-container-iac-scan.mjs \
+        --trivy-report "$SC_TRIVY_DIR/trivy-config.json" --trivy-status "$SC_TRIVY_STATUS" --threshold HIGH; then
+      rm -rf "$SC_TRIVY_DIR"
+    else
+      echo "     trivy exit $SC_TRIVY_STATUS; last stderr lines:"
+      tail -n 20 "$SC_TRIVY_DIR/trivy.err"
+      echo "     Trivy report kept for inspection: $SC_TRIVY_DIR"
+      fail=1
+    fi
+  fi
+fi
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

@@ -16,6 +16,7 @@ import { UpdateNotification } from '@/components/pwa/UpdateNotification';
 import { SplashScreen } from '@/components/pwa/SplashScreen';
 import { OfflineIndicator } from '@/components/offline/OfflineIndicator';
 import { RealtimeToast } from '@/components/common/RealtimeToast';
+import { CohortExportRequestHost } from '@/components/exports/CohortExportRequestHost';
 import { AppWrapper } from '@/components/AppWrapper';
 import { TourProvider } from '@/components/onboarding/TourProvider';
 import { queryClient } from '@/lib/queryClient';
@@ -45,6 +46,7 @@ export default function AuthenticatedApplication() {
                       <SplashScreen />
                       <SkipToContent />
                       <AppRoutes />
+                      <CohortExportRequestHost />
                       <PWAInstallPrompt />
                       <UpdateNotification />
                       <OfflineIndicator />

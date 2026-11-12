@@ -60,8 +60,7 @@ export function FeeProfilesTab() {
         toast.error("No fee profiles to export");
         return;
       }
-      await exportFeeProfiles(feeProfiles);
-      toast.success(`Exported ${feeProfiles.length} fee profiles`);
+      if ((await exportFeeProfiles(feeProfiles)) !== false) toast.success(`Exported ${feeProfiles.length} fee profiles`);
     } catch {
       toast.error("Failed to export fee profiles");
     }

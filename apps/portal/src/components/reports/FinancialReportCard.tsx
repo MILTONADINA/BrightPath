@@ -16,6 +16,7 @@ import { fetchFinancialReportByTerm, fetchFinancialReportTerms } from '@/lib/api
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { exportToExcel } from '@/lib/excel-utils';
+import { officialReportExportSource } from '@/lib/cohort-exports/client-export-gate';
 import { Alert, Box } from '@mui/material';
 import { ReportDatasetState } from './ReportDatasetState';
 import { FinancialReportSummaryCards } from './FinancialReportSummaryCards';
@@ -115,8 +116,15 @@ export function FinancialReportCard() {
     }
 
     try {
-      await exportToExcel(exportData, `financial_report_${reportType}_${Date.now()}`, sheetName);
-      toast.success('Financial report exported successfully');
+      // FR-008/FR-009: an official report is never generated in the browser when the
+      // cohort-export flag is ON; the gate refuses and no file is built (false).
+      const built = await exportToExcel(
+        exportData,
+        `financial_report_${reportType}_${Date.now()}`,
+        sheetName,
+        officialReportExportSource('Financial report'),
+      );
+      if (built !== false) toast.success('Financial report exported successfully');
     } catch {
       toast.error('Failed to export report');
     }

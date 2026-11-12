@@ -34,7 +34,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   };
 });
 
-vi.mock('@/lib/excel-utils', () => ({ exportToExcel: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('@/lib/excel-utils', () => ({ exportTemplateToExcel: vi.fn().mockResolvedValue(undefined) }));
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,

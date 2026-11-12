@@ -18,7 +18,14 @@ describe('ExportGradesController', () => {
   let controller: ExportGradesController;
   let exportService: { exportGrades: jest.Mock };
   let supabase: { getClient: jest.Mock };
-  let chain: { select: jest.Mock; eq: jest.Mock; is: jest.Mock };
+  let chain: {
+    select: jest.Mock;
+    eq: jest.Mock;
+    is: jest.Mock;
+    in: jest.Mock;
+    order: jest.Mock;
+    range: jest.Mock;
+  };
   let res: {
     status: jest.Mock;
     json: jest.Mock;
@@ -35,14 +42,23 @@ describe('ExportGradesController', () => {
     return r;
   };
 
-  const buildReq = (tenantId: string | null = 'tenant-1') =>
-    ({ user: { tenant_id: tenantId } }) as unknown as AuthenticatedRequest;
+  const buildReq = (
+    tenantId: string | null = 'tenant-1',
+    organizationScope: unknown = { tenantWide: true, organizationIds: [] },
+  ) =>
+    ({
+      user: { tenant_id: tenantId },
+      organizationScope,
+    }) as unknown as AuthenticatedRequest;
 
   beforeEach(async () => {
     chain = {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
       is: jest.fn().mockReturnThis(),
+      in: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnThis(),
+      range: jest.fn().mockReturnThis(),
     } as any;
     Object.assign(chain, {
       then: undefined, // PostgREST chains await directly
@@ -203,9 +219,15 @@ describe('ExportGradesController', () => {
       res as any,
     );
 
-    // tenant_id is mandatory; student_id/term_id are skipped when absent.
-    expect(chain.eq).toHaveBeenCalledTimes(1);
+    // tenant_id is mandatory on the row AND on every inner embed (FR-001);
+    // student_id/term_id are skipped when absent.
+    expect(chain.eq).toHaveBeenCalledTimes(4);
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
+    expect(chain.eq).toHaveBeenCalledWith('assessments.tenant_id', 'tenant-1');
+    expect(chain.eq).toHaveBeenCalledWith('subjects.tenant_id', 'tenant-1');
+    expect(chain.eq).toHaveBeenCalledWith('students.tenant_id', 'tenant-1');
+    // A tenant-wide caller carries no leaf narrowing.
+    expect(chain.in).not.toHaveBeenCalled();
     // The soft-delete filter is always applied, independent of query params.
     expect(chain.is).toHaveBeenCalledWith('deleted_at', null);
     expect(exportService.exportGrades).toHaveBeenCalledWith([], 'csv');
@@ -251,5 +273,159 @@ describe('ExportGradesController', () => {
     await controller.exportGrades('csv', '', '', buildReq(), res as any);
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('N/A');
+  });
+});
+
+/**
+ * FR-001 (BP-BLUEPRINT-0395-001): the school/leaf predicate is applied INSIDE the query,
+ * before paging and before the count. The fake below evaluates the recorded PostgREST
+ * filters over an in-memory mixed-school cohort (inner-embed semantics: a failed embedded
+ * filter drops the parent row), so the controller cannot pass by filtering after fetch.
+ */
+describe('FR-001 grade export leaf scope', () => {
+  const SCHOOL_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const SCHOOL_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  type Row = Record<string, any>;
+  const grade = (id: string, school: string, subject: string): Row => ({
+    id,
+    tenant_id: 'tenant-1',
+    deleted_at: null,
+    marks_obtained: 50,
+    letter_grade: 'C',
+    remarks: '',
+    assessments: { name: 'CAT', tenant_id: 'tenant-1' },
+    subjects: { name: subject, tenant_id: 'tenant-1' },
+    students: { organization_id: school, tenant_id: 'tenant-1' },
+  });
+  const cohort: Row[] = [
+    grade('g1', SCHOOL_A, 'Math-A'),
+    grade('g2', SCHOOL_B, 'Math-B'),
+    grade('g3', SCHOOL_A, 'English-A'),
+    grade('g4', SCHOOL_B, 'English-B'),
+  ];
+
+  const read = (row: Row, path: string) =>
+    path.split('.').reduce((v: any, k) => (v == null ? v : v[k]), row);
+
+  function fakeClient(rows: Row[]) {
+    const calls: string[] = [];
+    const filters: Array<(r: Row) => boolean> = [];
+    let window: [number, number] = [0, Number.MAX_SAFE_INTEGER];
+    const builder: any = {
+      select: jest.fn(() => (calls.push('select'), builder)),
+      eq: jest.fn((col: string, v: unknown) => {
+        calls.push(`eq:${col}`);
+        filters.push((r) => read(r, col) === v);
+        return builder;
+      }),
+      is: jest.fn((col: string, v: unknown) => {
+        calls.push(`is:${col}`);
+        filters.push((r) => (read(r, col) ?? null) === v);
+        return builder;
+      }),
+      in: jest.fn((col: string, vs: unknown[]) => {
+        calls.push(`in:${col}`);
+        filters.push((r) => vs.includes(read(r, col)));
+        return builder;
+      }),
+      order: jest.fn(() => (calls.push('order'), builder)),
+      range: jest.fn((from: number, to: number) => {
+        calls.push('range');
+        window = [from, to];
+        return builder;
+      }),
+      then: (resolve: (v: unknown) => unknown) => {
+        const matched = rows.filter((r) => filters.every((f) => f(r)));
+        return resolve({
+          data: matched.slice(window[0], window[1] + 1),
+          error: null,
+        });
+      },
+    };
+    return { client: { from: jest.fn(() => builder) }, builder, calls };
+  }
+
+  async function run(scope: unknown) {
+    const fake = fakeClient(cohort);
+    const exportService = {
+      exportGrades: jest.fn().mockResolvedValue({
+        data: Buffer.from('x'),
+        mimeType: 'text/csv',
+        extension: 'csv',
+      }),
+    };
+    const controller = new ExportGradesController(
+      exportService as unknown as DataExportService,
+      { getClient: () => fake.client } as unknown as SupabaseService,
+    );
+    const res = { setHeader: jest.fn(), send: jest.fn() };
+    await controller.exportGrades(
+      'csv',
+      '',
+      '',
+      {
+        user: { tenant_id: 'tenant-1' },
+        organizationScope: scope,
+      } as unknown as AuthenticatedRequest,
+      res as any,
+    );
+    return { fake, rows: exportService.exportGrades.mock.calls[0][0] };
+  }
+
+  it('FR-001: a mixed-school cohort returns no out-of-leaf row and the count excludes them', async () => {
+    const { rows } = await run({
+      tenantWide: false,
+      organizationIds: [SCHOOL_A],
+    });
+    expect(rows.map((r: Row) => r.subject_name)).toEqual([
+      'Math-A',
+      'English-A',
+    ]);
+    // The exported row count is the in-leaf count only.
+    expect(rows).toHaveLength(2);
+  });
+
+  it('FR-001: the leaf predicate is inside the query, before the page window', async () => {
+    const { fake } = await run({
+      tenantWide: false,
+      organizationIds: [SCHOOL_A],
+    });
+    expect(fake.builder.in).toHaveBeenCalledWith('students.organization_id', [
+      SCHOOL_A,
+    ]);
+    expect(fake.calls.indexOf('in:students.organization_id')).toBeLessThan(
+      fake.calls.indexOf('range'),
+    );
+  });
+
+  it('FR-001: a tenant-wide scope sees every school in the tenant', async () => {
+    const { rows } = await run({ tenantWide: true, organizationIds: [] });
+    expect(rows).toHaveLength(4);
+  });
+
+  it('FR-001: a caller scoped to no school is refused before any query', async () => {
+    const fake = fakeClient(cohort);
+    const controller = new ExportGradesController(
+      { exportGrades: jest.fn() } as unknown as DataExportService,
+      { getClient: () => fake.client } as unknown as SupabaseService,
+    );
+    for (const scope of [
+      undefined,
+      { tenantWide: false, organizationIds: [] },
+    ]) {
+      await expect(
+        controller.exportGrades(
+          'csv',
+          '',
+          '',
+          {
+            user: { tenant_id: 'tenant-1' },
+            organizationScope: scope,
+          } as unknown as AuthenticatedRequest,
+          { setHeader: jest.fn(), send: jest.fn() } as any,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    expect(fake.client.from).not.toHaveBeenCalled();
   });
 });

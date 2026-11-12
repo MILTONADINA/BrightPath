@@ -140,16 +140,18 @@ function memoryPrisma() {
   const tables = Object.fromEntries(
     TABLES.map((name) => [name, new MemoryTable(name, writes)]),
   ) as Record<TableName, MemoryTable>;
-  const prisma = {
+  const client: Record<string, unknown> = {};
+  const prisma = Object.assign(client, {
     ...tables,
     // Raw on-time submission count; learner A has 5, learner B has 2.
     $queryRaw: jest.fn(async (sql: { values: unknown[] }) => [
       { n: sql.values.includes(LEARNER_A) ? 5 : 2 },
     ]),
-    $transaction: jest.fn(async (work: (tx: unknown) => Promise<unknown>) =>
-      work(prisma),
+    $transaction: jest.fn(
+      async (work: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+        work(client),
     ),
-  };
+  });
   return { prisma, tables, writes };
 }
 

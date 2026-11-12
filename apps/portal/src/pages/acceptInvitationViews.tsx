@@ -1,3 +1,7 @@
+/**
+ * Shared legacy invitation views. O-21-2 / DC-3: no resend exists; an expired
+ * link is replaced by a new identity invitation (FR-020).
+ */
 import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
 import { Alert, Box, Button, Card, CardContent, CardHeader, Typography } from "@mui/material";
@@ -70,8 +74,9 @@ export function AcceptInvitationError({
               <Typography component="h2" sx={{ fontWeight: 600, fontSize: '0.9375rem', mb: 1 }}>
                 Need a new invitation?
               </Typography>
-              <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2, lineHeight: 1.6 }}>
-                Contact your school administrator to request a new invitation link.
+              <Typography component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2, lineHeight: 1.6 }}>
+                Contact your school administrator to request a new invitation. An
+                expired link cannot be resent; they issue a new invitation instead.
               </Typography>
               <Button
                 variant="outlined"

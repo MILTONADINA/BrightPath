@@ -330,7 +330,8 @@ export async function getReadableStatistics(
            AVG(marks_obtained) AS average,
            MAX(marks_obtained) AS highest,
            MIN(marks_obtained) AS lowest,
-           COUNT(*) FILTER (WHERE max_marks > 0 AND marks_obtained >= 0.5 * max_marks)::bigint AS passed
+           -- FR-006: the exact maximum is the authority; NULL (no valid maximum) never passes.
+           COUNT(*) FILTER (WHERE max_marks_exact IS NOT NULL AND marks_obtained >= 0.5 * max_marks_exact)::bigint AS passed
     FROM grades
     WHERE deleted_at IS NULL
       AND assessment_id = ${assessmentId}::uuid

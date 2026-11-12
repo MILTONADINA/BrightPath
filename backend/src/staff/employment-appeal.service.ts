@@ -12,8 +12,10 @@ import {
 } from './employment-appeal.rules';
 import {
   auditAppealEvent,
+  createRestorationWithRemedies,
   loadScopedAppeal,
   openAppealInTransaction,
+  withRestorationRemedies,
 } from './employment-appeal.helper';
 import {
   appendAppealEvent,
@@ -149,20 +151,19 @@ export class EmploymentAppealService {
           where: { tenant_id: tenantId, appeal_id: appeal.id },
         });
         if (existing) {
-          if (existing.intent_id === dto.intent_id) return existing;
+          if (existing.intent_id === dto.intent_id) {
+            return withRestorationRemedies(tx, tenantId, existing);
+          }
           throw new ConflictException(
             'This appeal already has a restoration recorded',
           );
         }
-        const restoration = await tx.employment_restorations.create({
-          data: {
-            tenant_id: tenantId,
-            organization_id: appeal.organization_id,
-            staff_id: appeal.staff_id,
-            appeal_id: appeal.id,
-            intent_id: dto.intent_id,
-            restored_by: actorUserId,
-          },
+        const restoration = await createRestorationWithRemedies(tx, {
+          tenantId,
+          appeal,
+          intentId: dto.intent_id,
+          actorUserId,
+          remedies: dto.remedies,
         });
         await appendAppealEvent(tx, {
           tenantId,

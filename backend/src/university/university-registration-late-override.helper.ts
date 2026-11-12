@@ -2,6 +2,11 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { WiredTransitionKind } from './university-registration-transition-write.helper';
+import {
+  isAfterEffectiveAddDropDeadline,
+  resolveRegistrationWindow,
+  type RegistrationWindowDecision,
+} from './university-registration-period-window.helper';
 
 /**
  * FR-009 / BP-BLUEPRINT-0508-001 (scenario BP-BLUEPRINT-0508-AC-001): the
@@ -38,6 +43,8 @@ export interface LateOverride {
 export interface TransitionWindowDecision {
   windowOpen: boolean;
   lateOverride: LateOverride | null;
+  /** FR-002 / FR-009: which effective-dated window judged the request. */
+  window: RegistrationWindowDecision;
 }
 
 /** True once the inclusive add_drop_deadline day (UTC calendar) has ended. */
@@ -60,7 +67,10 @@ function notApplicable(): DomainException {
 }
 
 /**
- * Decides whether the transition may proceed outside the add/drop window. With
+ * Decides whether the transition may proceed. The plain window is the
+ * effective-dated add/drop window of every offering the transition touches
+ * (a published offering's bound period version in its timezone, else the
+ * legacy semester window). With
  * no late_permission_id the plain window decides (closed stays closed). A
  * supplied permission is honoured only for drop and swap after the deadline;
  * while the window is open, before it opens, or for any other kind it is
@@ -77,21 +87,33 @@ export async function resolveTransitionWindow(
     offeringId: string;
     targetOfferingId: string | null;
     latePermissionId?: string;
-    /** The plain add/drop window decision (isRegistrationWindowOpen). */
-    windowOpen: boolean;
-    windowSemester: { add_drop_deadline: Date };
+    /** Every offering the transition touches (given up and gained). */
+    offeringIds: string[];
+    windowSemester: { registration_start: Date; add_drop_deadline: Date };
     now: Date;
   },
 ): Promise<TransitionWindowDecision> {
-  const windowOpen = input.windowOpen;
-  if (!input.latePermissionId) return { windowOpen, lateOverride: null };
-  if (
-    !isLateOverrideKind(input.kind) ||
-    windowOpen ||
-    !isAfterAddDropDeadline(input.windowSemester, input.now)
-  ) {
-    throw notApplicable();
+  const window = await resolveRegistrationWindow(tx, {
+    tenantId: input.tenantId,
+    organizationId: input.organizationId,
+    offeringIds: input.offeringIds,
+    semester: input.windowSemester,
+    phase: 'add_drop',
+    now: input.now,
+  });
+  const windowOpen = window.open;
+  if (!input.latePermissionId) {
+    return { windowOpen, lateOverride: null, window };
   }
+  if (!isLateOverrideKind(input.kind) || windowOpen) throw notApplicable();
+  const afterDeadline = await isAfterEffectiveAddDropDeadline(tx, {
+    tenantId: input.tenantId,
+    organizationId: input.organizationId,
+    offeringIds: input.offeringIds,
+    semester: input.windowSemester,
+    now: input.now,
+  });
+  if (!afterDeadline) throw notApplicable();
   const permission = await tx.tertiary_late_transition_permissions.findFirst({
     where: {
       id: input.latePermissionId,
@@ -135,6 +157,7 @@ export async function resolveTransitionWindow(
   }
   return {
     windowOpen: true,
+    window,
     lateOverride: {
       permissionId: permission.id,
       policyVersion: policy.version,

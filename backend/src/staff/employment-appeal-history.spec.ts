@@ -92,6 +92,10 @@ function build(
       delete: jest.fn(),
       deleteMany: jest.fn(),
     },
+    employment_restoration_remedies: {
+      createMany: jest.fn().mockResolvedValue({ count: 1 }),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     employment_restorations: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest
@@ -231,6 +235,7 @@ describe('FR-002 appeal receipt, resolution and versioned decision history', () 
       SCOPE,
       Object.assign(new CreateEmploymentRestorationDto(), {
         intent_id: OTHER_INTENT,
+        remedies: ['employment'],
       }),
       OPENER,
     );

@@ -1,4 +1,9 @@
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  narrowGuardianRecipientPairs,
+} from '../identity/learner-relationship-path-narrowing.helper';
+import { identityRelationshipsEnabled } from '../identity/learner-relationship-live-set.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { RecipientItemDto, RecipientType } from './dto/communications.dto';
 
@@ -6,8 +11,60 @@ const key = (type: RecipientType, id: string) => `${type}:${id}`;
 
 export type CommunicationRecipientAuthorizationClient = Pick<
   PrismaService,
-  'profiles' | 'students' | 'staff' | 'guardians'
+  | 'profiles'
+  | 'students'
+  | 'staff'
+  | 'guardians'
+  | 'student_guardians'
+  | 'learner_relationships'
+  | 'organizations'
 >;
+
+/** Guardian links one recipient batch may examine for FR-012 narrowing. */
+const MAX_GUARDIAN_RECIPIENT_LINKS = 1000;
+
+/**
+ * FR-012/FR-017: identity.relationships ON keeps a parent recipient only when
+ * the guardian user holds a live guardian-purpose relationship for at least
+ * one in-scope learner. An emergency-contact-only, payer-only or
+ * sponsor-only party is not a guardian recipient. OFF: unchanged.
+ */
+async function liveGuardianRecipientUserIds(
+  prisma: CommunicationRecipientAuthorizationClient,
+  tenantId: string,
+  userIds: readonly string[],
+  scope: ActorOrganizationScope,
+): Promise<Set<string> | null> {
+  if (!identityRelationshipsEnabled()) return null;
+  if (userIds.length === 0) return new Set();
+  const links = await prisma.student_guardians.findMany({
+    where: {
+      tenant_id: tenantId,
+      guardians: { tenant_id: tenantId, user_id: { in: [...userIds] } },
+      students: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...(scope.tenantWide
+          ? {}
+          : { organization_id: { in: scope.organizationIds } }),
+      },
+    },
+    select: { student_id: true, guardians: { select: { user_id: true } } },
+    orderBy: { student_id: 'asc' },
+    take: MAX_GUARDIAN_RECIPIENT_LINKS,
+  });
+  const kept = await narrowGuardianRecipientPairs(
+    prisma,
+    tenantId,
+    scope.tenantWide ? undefined : scope.organizationIds,
+    links.map((l) => ({
+      userId: l.guardians?.user_id ?? '',
+      learnerId: l.student_id,
+    })),
+    GUARDIAN_PATH_PROJECTION,
+  );
+  return new Set(kept.map((p) => p.userId));
+}
 
 /**
  * Resolve opaque recipient IDs through their school-bearing domain records.
@@ -92,7 +149,16 @@ export async function authorizedCommunicationRecipientKeys(
       }
     }
   }
+  const liveGuardians = await liveGuardianRecipientUserIds(
+    prisma,
+    tenantId,
+    guardians.flatMap((row) => (row.user_id ? [row.user_id] : [])),
+    scope,
+  );
   for (const row of guardians) {
+    if (liveGuardians && !(row.user_id && liveGuardians.has(row.user_id))) {
+      continue;
+    }
     if (row.user_id && tenantProfiles.has(row.user_id)) {
       authorized.add(key(RecipientType.PARENT, row.user_id));
     }

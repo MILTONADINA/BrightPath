@@ -6,6 +6,7 @@ import {
   calculateLetterGrade,
   loadGradeRanges,
 } from './grades-scale.helper';
+import { exactPercentage } from './grades-max-exact.helper';
 
 /**
  * The grade scale of each tenant in a bulk batch, loaded once per tenant
@@ -42,12 +43,22 @@ export function upsertBulkGradeRow(
   opts: {
     userId: string;
     now: Date;
+    /** Legacy integer mirror, dual-written to grades.max_marks. */
     maxMarks: number;
+    /** FR-006: the locked assessment's exact maximum (authority); null for an ad-hoc maximum. */
+    maxMarksExact?: Prisma.Decimal | null;
     ranges: GradeRange[] | null;
   },
 ) {
   const { userId, now, maxMarks, ranges } = opts;
-  const percentage = maxMarks > 0 ? (dto.marks_obtained / maxMarks) * 100 : 0;
+  // FR-006: the percentage is computed in Decimal against the exact maximum. Only the legacy
+  // letter-scale lookup (which takes a number) receives the converted result.
+  const maxMarksExact = opts.maxMarksExact ?? null;
+  const percentage = maxMarksExact
+    ? exactPercentage(dto.marks_obtained, maxMarksExact).toNumber()
+    : maxMarks > 0
+      ? (dto.marks_obtained / maxMarks) * 100
+      : 0;
   const letter = dto.letter_grade ?? calculateLetterGrade(percentage, ranges);
   // Points are stored as supplied, or null, exactly as the create path stores
   // them; readers derive points from the letter when the column is null.
@@ -74,6 +85,7 @@ export function upsertBulkGradeRow(
       term_id: dto.term_id,
       marks_obtained: dto.marks_obtained,
       max_marks: maxMarks,
+      ...(maxMarksExact ? { max_marks_exact: maxMarksExact } : {}),
       letter_grade: letter,
       points,
       remarks: dto.remarks,
@@ -83,6 +95,7 @@ export function upsertBulkGradeRow(
     update: {
       marks_obtained: dto.marks_obtained,
       max_marks: maxMarks,
+      ...(maxMarksExact ? { max_marks_exact: maxMarksExact } : {}),
       letter_grade: letter,
       points,
       remarks: dto.remarks,

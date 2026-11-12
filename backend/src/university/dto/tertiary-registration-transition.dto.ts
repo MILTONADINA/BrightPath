@@ -86,3 +86,89 @@ export class TertiaryRegistrationLateTransitionDto extends RegistrationTransitio
   @IsUUID()
   late_permission_id?: string;
 }
+
+/** FR-009: the exact late override applied to a post-deadline drop or swap. */
+export class TertiaryRegistrationLateOverrideResultDto {
+  @ApiProperty({ format: 'uuid' })
+  permission_id!: string;
+
+  @ApiProperty({ description: 'Published override policy version applied' })
+  policy_version!: number;
+
+  @ApiProperty({ type: String, nullable: true })
+  academic_notation!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    enum: ['pending', 'not_required'],
+    description: 'Notice decision, recorded separately from the transition',
+  })
+  notice_decision!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    enum: ['pending', 'not_required'],
+    description: 'Refund decision, recorded separately; no money is applied',
+  })
+  refund_decision!: string | null;
+}
+
+/** FR-009: load per declared load kind before and after the transition. */
+export class TertiaryRegistrationLoadConsequenceDto {
+  @ApiProperty({ description: 'Declared load kind named by the school policy' })
+  kind!: string;
+
+  @ApiProperty({ type: Number, nullable: true })
+  limit!: number | null;
+
+  @ApiProperty()
+  before!: number;
+
+  @ApiProperty()
+  after!: number;
+
+  @ApiProperty({
+    description:
+      'False when a course involved declares no unit for this load kind',
+  })
+  decided!: boolean;
+}
+
+/** FR-009..FR-014: result of one applied or replayed registration transition. */
+export class TertiaryRegistrationTransitionResultDto {
+  @ApiProperty({ enum: ['applied', 'replayed'] })
+  status!: 'applied' | 'replayed';
+
+  @ApiProperty({
+    description: 'Stable transition identity; a retry returns the same one',
+  })
+  transition_id!: string;
+
+  @ApiProperty({ enum: ['add', 'correct', 'drop', 'swap', 'withdraw'] })
+  kind!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  offering_id!: string;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  target_offering_id!: string | null;
+
+  @ApiProperty({ description: 'Registration version after the transition' })
+  membership_version!: number;
+
+  @ApiProperty({
+    type: TertiaryRegistrationLateOverrideResultDto,
+    nullable: true,
+  })
+  late_override!: TertiaryRegistrationLateOverrideResultDto | null;
+
+  @ApiProperty({
+    type: [TertiaryRegistrationLoadConsequenceDto],
+    nullable: true,
+    description:
+      'Revalidated load consequence when the transition applied; null on a replay',
+  })
+  load_consequence!: TertiaryRegistrationLoadConsequenceDto[] | null;
+}

@@ -20,6 +20,27 @@ const POLICY_V1 = {
 const PERIOD = '80000000-0000-4000-8000-000000000001';
 const SUBJECT = '90000000-0000-4000-8000-000000000001';
 const COHORT = 'a0000000-0000-4000-8000-000000000001';
+const ACTOR = 'b0000000-0000-4000-8000-000000000001';
+const ASSIGNMENT = {
+  assignment_id: 'd0000000-0000-4000-8000-000000000001',
+  subject_id: SUBJECT,
+  subject_name: 'Mathematics',
+  cohort_id: COHORT,
+  cohort_name: 'Form 2 Blue',
+  periods: [{ id: PERIOD, name: 'Term 1' }],
+};
+const page = <T,>(items: T[]) => ({ data: { items, has_more: false, next_cursor: null } });
+
+/** GETs routed by URL: policies (as given), the caller's assignments and their holders. */
+function routeGets(policies: unknown[]) {
+  mockGet.mockImplementation((url: string) => {
+    if (url === '/academic/assessment-policies') return Promise.resolve(page(policies));
+    if (url === '/academic/assessment-assignments') return Promise.resolve(page([ASSIGNMENT]));
+    if (url === '/academic/assessment-assignments/holders')
+      return Promise.resolve(page([{ actor_id: ACTOR, display_name: 'Ada Teacher' }]));
+    return Promise.reject(new Error(`unexpected GET ${url}`));
+  });
+}
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
@@ -40,14 +61,19 @@ function renderScreen(ui: ReactElement) {
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
+async function choose(user: ReturnType<typeof userEvent.setup>, label: string, option: string) {
+  await user.click(screen.getByRole('combobox', { name: label }));
+  await user.click(await screen.findByRole('option', { name: option }));
+}
+
 async function fillValid(
   user: ReturnType<typeof userEvent.setup>,
   overrides: Record<string, string> = {}
 ) {
+  // Period, subject and cohort come only from the caller's live assignments (US-02.2).
+  await choose(user, 'Subject and cohort', 'Mathematics - Form 2 Blue');
+  await choose(user, 'Academic period', 'Term 1');
   const values: Record<string, string> = {
-    'Academic period ID': PERIOD,
-    'Subject ID': SUBJECT,
-    'Cohort ID': COHORT,
     Component: 'Test',
     'Maximum score': '20',
     Unit: 'marks',
@@ -58,14 +84,14 @@ async function fillValid(
   for (const [label, value] of Object.entries(values)) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
-  await user.click(screen.getByRole('combobox', { name: 'Grading policy version' }));
-  await user.click(screen.getByRole('option', { name: 'Version 1' }));
+  await choose(user, 'Grading policy version', 'Version 1');
+  await choose(user, 'Responsible people', 'Ada Teacher');
 }
 
 describe('BPA-ACADEMIC-STRUCTURE D4', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGet.mockResolvedValue({ data: { items: [POLICY_V1], has_more: false, next_cursor: null } });
+    routeGets([POLICY_V1]);
   });
 
   it('BP-ASSESSMENT-DEFINE-AC-001: Assessment definition: invalid total, weight or date, collision, stale policy and in-use change keep one valid definition', async () => {
@@ -75,7 +101,7 @@ describe('BPA-ACADEMIC-STRUCTURE D4', () => {
     });
     renderScreen(<AssessmentDefinitionForm />);
 
-    await screen.findByRole('combobox', { name: 'Grading policy version' });
+    await screen.findByRole('combobox', { name: 'Subject and cohort' });
     await fillValid(user, { 'Maximum score': '0' });
     await user.click(screen.getByRole('button', { name: 'Save assessment' }));
     expect(screen.getByText('The maximum score must be greater than zero.')).toBeTruthy();
@@ -85,7 +111,7 @@ describe('BPA-ACADEMIC-STRUCTURE D4', () => {
     await user.click(screen.getByRole('button', { name: 'Save assessment' }));
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'An assessment for this subject, cohort and period already exists.'
+      'This clashes with the existing assessment "Test" for this subject, cohort and period.'
     );
     expect(screen.queryByText('Assessment defined.')).toBeNull();
   });
@@ -94,7 +120,7 @@ describe('BPA-ACADEMIC-STRUCTURE D4', () => {
     const user = userEvent.setup();
     renderScreen(<AssessmentDefinitionForm />);
 
-    await screen.findByRole('combobox', { name: 'Grading policy version' });
+    await screen.findByRole('combobox', { name: 'Subject and cohort' });
     await fillValid(user, { 'Maximum score': '', 'Weight (percentage points)': '150' });
     await user.click(screen.getByRole('button', { name: 'Save assessment' }));
 
@@ -112,7 +138,7 @@ describe('BPA-ACADEMIC-STRUCTURE D4', () => {
       .mockResolvedValueOnce({ data: { definition_id: 'd1' } });
     renderScreen(<AssessmentDefinitionForm />);
 
-    await screen.findByRole('combobox', { name: 'Grading policy version' });
+    await screen.findByRole('combobox', { name: 'Subject and cohort' });
     await fillValid(user);
     await user.click(screen.getByRole('button', { name: 'Save assessment' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
@@ -142,7 +168,7 @@ describe('BPA-ACADEMIC-STRUCTURE D4 UX states', () => {
   });
 
   it('shows the empty state when no grading policy is published', async () => {
-    mockGet.mockResolvedValue({ data: { items: [], has_more: false, next_cursor: null } });
+    routeGets([]);
     renderScreen(<AssessmentDefinitionForm />);
     expect(
       await screen.findByText('No grading policy is published for this school yet.')
@@ -152,7 +178,7 @@ describe('BPA-ACADEMIC-STRUCTURE D4 UX states', () => {
 
   it('shows the online-only notice and disables submit while offline', async () => {
     onlineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    mockGet.mockResolvedValue({ data: { items: [POLICY_V1], has_more: false, next_cursor: null } });
+    routeGets([POLICY_V1]);
     renderScreen(<AssessmentDefinitionForm />);
     expect(await screen.findByText(/You're offline. Nothing was saved./)).toBeTruthy();
     expect(

@@ -9,6 +9,11 @@
  */
 export const ADMISSIONS_CAPABILITIES = [
   'admissions.evidence_request',
+  // FR-002 evidence responses: receipt (reserve + confirm into private file
+  // custody) and verification are separate capabilities, so receiving evidence
+  // never verifies it. Deny-by-default under OWNER-GRANT-001.
+  'admissions.evidence_receive',
+  'admissions.evidence_verify',
   'admissions.review',
   'admissions.capacity_reserve',
   'admissions.decide',
@@ -21,6 +26,10 @@ export const ADMISSIONS_CAPABILITIES = [
   'admissions.correct',
   'admissions.appeal_file',
   'admissions.appeal_resolve',
+  // Read side (FR-003, FR-005, FR-018): the applications queue and application
+  // read model. Holding it grants no transition; the reviewer packet still needs
+  // 'admissions.review' and lead follow-up history reuses 'admissions.lead_review'.
+  'admissions.application_read',
   'admissions.lead_review',
   'admissions.lead_follow_up',
   'admissions.lead_convert',

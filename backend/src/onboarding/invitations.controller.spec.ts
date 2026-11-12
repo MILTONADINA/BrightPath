@@ -3,6 +3,9 @@ import { InvitationsController } from './invitations.controller';
 import { InvitationsManagementService } from './invitations-management.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 describe('InvitationsController', () => {
   let controller: InvitationsController;
@@ -58,15 +61,40 @@ describe('InvitationsController', () => {
     );
   });
 
-  it('FR-009: has no legacy same-row resend route', () => {
-    expect(
-      (controller as unknown as Record<string, unknown>).resend,
-    ).toBeUndefined();
+  const expectDisabled = (run: () => unknown) => {
+    let caught: unknown = null;
+    try {
+      run();
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(DomainException);
+    expect((caught as DomainException).code).toBe(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+    );
+    expect((caught as DomainException).getStatus()).toBe(404);
+  };
+
+  it('resend is denied (O-21-2 / DC-3) and never reaches the service', () => {
+    expectDisabled(() => controller.resend('inv-3'));
+    expect(service.list).not.toHaveBeenCalled();
   });
 
-  it('FR-012: has no legacy soft-cancel route (revoke is the only path)', () => {
-    expect(
-      (controller as unknown as Record<string, unknown>).cancel,
-    ).toBeUndefined();
+  it('cancel is denied (O-21-2 / DC-3) and never reaches the service', () => {
+    expectDisabled(() => controller.cancel('inv-4'));
+    expect(service.list).not.toHaveBeenCalled();
+  });
+
+  it('resend and cancel keep their routes and admin roles', () => {
+    for (const handler of [
+      InvitationsController.prototype.resend,
+      InvitationsController.prototype.cancel,
+    ]) {
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+        UserRole.OWNER,
+      ]);
+    }
   });
 });

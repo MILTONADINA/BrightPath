@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import type { WiredTransitionKind } from './university-registration-transition-write.helper';
 import { lateOverrideResultOf } from './university-registration-late-override.helper';
+import type { TransitionLoadConsequence } from './university-registration-transition-checks.helper';
 import type {
   RegistrationSeat,
   RegistrationSeatStatus,
@@ -30,9 +31,12 @@ export async function membershipVersion(
   studentId: string,
   academicYearId: string,
   semester: number,
+  /** The learner's school; when given, every count also carries the school predicate. */
+  organizationId?: string,
 ): Promise<number> {
   const where = {
     tenant_id: tenantId,
+    ...(organizationId ? { organization_id: organizationId } : {}),
     student_id: studentId,
     academic_year_id: academicYearId,
     semester,
@@ -137,6 +141,12 @@ export interface RegistrationTransitionResult {
   membership_version: number;
   /** FR-009: the exact late policy and permission applied, or null in-window. */
   late_override: ReturnType<typeof lateOverrideResultOf>;
+  /**
+   * FR-009: load per declared load kind before and after the transition, as
+   * revalidated when it applied. Not stored: a replay reports null and keeps
+   * the same transition identity.
+   */
+  load_consequence: TransitionLoadConsequence[] | null;
 }
 
 /** A stored transition row, as read back for replay or returned after a write. */
@@ -193,6 +203,7 @@ export function sameTransitionIntent(
 export function transitionResultOf(
   row: StoredTransition,
   status: 'applied' | 'replayed',
+  load: TransitionLoadConsequence[] | null = null,
 ): RegistrationTransitionResult {
   return {
     status,
@@ -202,5 +213,6 @@ export function transitionResultOf(
     target_offering_id: row.target_offering_id,
     membership_version: row.to_version,
     late_override: lateOverrideResultOf(row),
+    load_consequence: load,
   };
 }

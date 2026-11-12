@@ -123,6 +123,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
           // of collapsing every structured 403 into the generic FORBIDDEN.
           code = responseObj.code;
         }
+        // FR-005 (feature 02, INV-CONC-019): a proven no-effect refusal may carry a
+        // retained-intent body (authored intent + current authorized version). Only
+        // exceptions that declare provenNoEffect pass details through.
+        if (
+          (exception as { provenNoEffect?: unknown }).provenNoEffect === true &&
+          typeof responseObj.details === 'object' &&
+          responseObj.details !== null &&
+          !Array.isArray(responseObj.details)
+        ) {
+          details = responseObj.details as Record<string, unknown>;
+        }
       }
 
       // Fallback code when none was set (feature 41 FR-006: a bare 401 is

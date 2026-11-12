@@ -8,6 +8,35 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { type AppRole } from '../../auth/app-roles';
 import { LEARNER_ROLES } from '../../auth/role-sets';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  learnerPathAllowed,
+} from '../../identity/learner-relationship-path-narrowing.helper';
+
+/**
+ * FR-012/FR-017/FR-018: a legacy guardian link is necessary but, with
+ * identity.relationships ON, not sufficient — the caller must also hold a live
+ * guardian-purpose relationship for THIS learner. An emergency-contact,
+ * payer or sponsor relationship never satisfies it. Flag OFF: true.
+ */
+function liveGuardianPath(
+  prisma: Pick<
+    PrismaService,
+    'guardians' | 'learner_relationships' | 'organizations'
+  >,
+  tenantId: string | undefined,
+  userId: string,
+  studentId: string,
+): Promise<boolean> {
+  return learnerPathAllowed(
+    prisma,
+    tenantId ?? '',
+    undefined,
+    userId,
+    studentId,
+    GUARDIAN_PATH_PROJECTION,
+  );
+}
 
 /**
  * ParentChildGuard
@@ -214,7 +243,8 @@ export class ParentChildGuard implements CanActivate {
       select: { id: true },
     });
 
-    return guardian !== null;
+    if (guardian === null) return false;
+    return liveGuardianPath(this.prisma, tenantId, userId, studentId);
   }
 }
 
@@ -225,7 +255,10 @@ export class ParentChildGuard implements CanActivate {
  * @throws ForbiddenException if the parent is not linked to the student
  */
 export async function validateParentChildAccess(
-  prisma: Pick<PrismaService, 'students' | 'guardians'>,
+  prisma: Pick<
+    PrismaService,
+    'students' | 'guardians' | 'learner_relationships' | 'organizations'
+  >,
   userId: string,
   studentId: string,
   userRoles: string[],
@@ -278,7 +311,10 @@ export async function validateParentChildAccess(
     select: { id: true },
   });
 
-  if (!guardian) {
+  if (
+    !guardian ||
+    !(await liveGuardianPath(prisma, tenantId, userId, studentId))
+  ) {
     throw new ForbiddenException(
       "You can only access your own children's data",
     );

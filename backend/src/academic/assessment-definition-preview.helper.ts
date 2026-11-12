@@ -42,7 +42,12 @@ export async function previewDefinition(
 ): Promise<AssessmentPreviewDto> {
   const identity = await findDefinitionIdentity(prisma, tenantId, id, scope);
   await assertDefinitionReadable(prisma, tenantId, identity, actor);
-  const current = await latestDefinitionVersion(prisma, id);
+  const current = await latestDefinitionVersion(
+    prisma,
+    id,
+    tenantId,
+    identity.organization_id,
+  );
   const policyRow = await loadPolicyById(
     prisma,
     tenantId,

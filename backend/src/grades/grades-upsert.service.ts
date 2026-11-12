@@ -11,7 +11,10 @@ import { AuditService } from '../audit/audit.service';
 import { logGradeWrite, logGradeWrites } from './grade-audit.helper';
 import type { GradeWriteAction } from './grade-audit.helper';
 import { bulkWriteActions } from './grade-upsert-action.helper';
-import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lock.helper';
+import {
+  assertAssessmentsAcceptGradeWrites,
+  lockAssessmentsForGradeWrites,
+} from './grades-assessment-write-lock.helper';
 import { upsertOneGrade } from './grade-upsert-one.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -132,7 +135,7 @@ export class GradesUpsertService {
         // Published-lock INSIDE the tx (Serializable): a concurrent publish
         // between the check and the upserts aborts+retries, never overwrites.
         await assertNoVerifiedGradeInBatch(tx, dtos, dtos[0].tenant_id);
-        const lockedMaxByAssessment = await assertAssessmentsAcceptGradeWrites(
+        const lockedMaxByAssessment = await lockAssessmentsForGradeWrites(
           tx,
           dtos[0].tenant_id,
           dtos.map((dto) => ({
@@ -148,14 +151,16 @@ export class GradesUpsertService {
             // SERVER-AUTHORITATIVE max for this assessment, never the client
             // dto.max_marks. Falls back to dto.max_marks only for an ad-hoc
             // assessment with no max (null), matching `upsert`.
+            const locked = lockedMaxByAssessment.get(dto.assessment_id);
             const maxMarks =
-              lockedMaxByAssessment.get(dto.assessment_id) ??
+              locked?.legacy ??
               maxByAssessment.get(dto.assessment_id) ??
               dto.max_marks;
             return upsertBulkGradeRow(tx, dto, {
               userId,
               now,
               maxMarks,
+              maxMarksExact: locked?.exact ?? null,
               ranges: rangesByTenant.get(dto.tenant_id) ?? null,
             });
           }),

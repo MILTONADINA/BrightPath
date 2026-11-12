@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -20,6 +21,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   RegistrationTransitionDto,
   TertiaryRegistrationLateTransitionDto,
+  TertiaryRegistrationTransitionResultDto as Result,
 } from './dto/tertiary-registration-transition.dto';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
@@ -52,7 +54,7 @@ export class TertiaryRegistrationTransitionController {
     summary:
       'Drop a held seat as one idempotent, versioned transition; the seat history is kept. After the deadline it needs an approved late permission under a published override policy (FR-012, FR-009)',
   })
-  @ApiResponse({ status: 200, description: 'Drop applied or replayed' })
+  @ApiOkResponse({ type: Result, description: 'Drop applied/replayed' })
   @ApiResponse({ status: 400, description: 'Invalid transition' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
@@ -84,7 +86,7 @@ export class TertiaryRegistrationTransitionController {
     summary:
       'Withdraw from an offering as one idempotent, versioned transition; the enrolment row is retained (FR-014)',
   })
-  @ApiResponse({ status: 200, description: 'Withdrawal applied or replayed' })
+  @ApiOkResponse({ type: Result, description: 'Withdrawal applied/replayed' })
   @ApiResponse({ status: 400, description: 'Invalid transition' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
@@ -94,7 +96,8 @@ export class TertiaryRegistrationTransitionController {
   })
   @ApiResponse({
     status: 422,
-    description: 'Closed window or seat not held',
+    description:
+      'Closed window, seat not held or the learner is outside the school',
   })
   withdrawRegistration(
     @Body() dto: RegistrationTransitionDto,
@@ -114,7 +117,7 @@ export class TertiaryRegistrationTransitionController {
     summary:
       'Correct a held seat to a replacement offering as one idempotent, versioned transition (FR-011)',
   })
-  @ApiResponse({ status: 200, description: 'Correction applied or replayed' })
+  @ApiOkResponse({ type: Result, description: 'Correction applied/replayed' })
   @ApiResponse({ status: 400, description: 'Invalid transition' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
@@ -124,7 +127,8 @@ export class TertiaryRegistrationTransitionController {
   })
   @ApiResponse({
     status: 422,
-    description: 'Closed window, seat not held or invalid target',
+    description:
+      'Closed window, seat not held, invalid target, unconfigured policy or a refused prerequisite, co-requisite, repeat, load or timetable predicate',
   })
   correctRegistration(
     @Body() dto: RegistrationTransitionDto,

@@ -17,6 +17,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { requireActorId } from '../common/require-actor-id';
@@ -24,6 +25,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { AcademicCatalogueOperation } from './academic-catalogue-operation.decorator';
+import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
 import {
   PublishAssessmentPolicyApi,
   SupersedeAssessmentPolicyApi,
@@ -56,11 +59,15 @@ const READ_ROLES = [...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES];
   description: 'Unknown, foreign or out-of-scope record (identical body)',
 })
 @Controller('academic')
-@UseGuards(SupabaseGuard, RolesGuard)
+@ApiServiceUnavailableResponse({
+  description: 'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
+})
+@UseGuards(AcademicCatalogueOperationGuard, SupabaseGuard, RolesGuard)
 export class AcademicAssessmentPolicyController {
   constructor(private readonly policies: AssessmentPolicyVersionsService) {}
 
   @Post('assessment-policies')
+  @AcademicCatalogueOperation('academic.assessment_policy.publish')
   @Roles(...ACADEMIC_POLICY_ROLES)
   @PublishAssessmentPolicyApi()
   publish(
@@ -78,6 +85,7 @@ export class AcademicAssessmentPolicyController {
   }
 
   @Post('assessment-policies/:id/supersede')
+  @AcademicCatalogueOperation('academic.assessment_policy.supersede')
   @Roles(...ACADEMIC_POLICY_ROLES)
   @SupersedeAssessmentPolicyApi()
   supersede(
@@ -97,6 +105,7 @@ export class AcademicAssessmentPolicyController {
   }
 
   @Get('assessment-policies')
+  @AcademicCatalogueOperation('academic.assessment_policy.list')
   @Roles(...READ_ROLES)
   @ApiOperation({
     summary: 'List policy versions of a school (keyset, limit <= 100)',
@@ -115,6 +124,7 @@ export class AcademicAssessmentPolicyController {
   }
 
   @Get('assessment-policies/:id')
+  @AcademicCatalogueOperation('academic.assessment_policy.get')
   @Roles(...READ_ROLES)
   @ApiOperation({ summary: 'Read one policy version with its effective range' })
   @ApiOkResponse({ type: AssessmentPolicyVersionDto })

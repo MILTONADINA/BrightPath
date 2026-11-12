@@ -154,6 +154,10 @@ export class FilesService {
    * Only student-scoped files can be linked to a PARENT/STUDENT identity via the
    * guardians/student_guardians chain (validateParentChildAccess: STUDENT
    * self-read, PARENT guardian link). Any other entity_type is denied.
+   * FR-012/FR-017: with identity.relationships ON that guardian link also
+   * needs a live guardian-purpose relationship for the learner, enforced
+   * inside validateParentChildAccess, so a revoked, expired or disputed
+   * relationship (or an emergency-contact-only party) cannot read documents.
    */
   private async callerOwnsEntity(
     entityType: string | null,

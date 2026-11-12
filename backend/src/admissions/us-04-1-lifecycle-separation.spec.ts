@@ -37,6 +37,11 @@ const DECIDER = '50000000-0000-0000-0000-0000000a0401';
 type Row = Record<string, unknown>;
 
 /** Every delegate name a foreign aggregate would need; none may appear. */
+const DECISION_CAPACITY_V1 = '60000000-0000-0000-0000-0000000a0411';
+const DECISION_POLICY_V1 = '70000000-0000-0000-0000-0000000a0411';
+const DECISION_PROGRAMME = '80000000-0000-0000-0000-0000000a0411';
+const DECISION_PERIOD = '90000000-0000-0000-0000-0000000a0411';
+
 const FOREIGN_AGGREGATES = [
   'students',
   'enrollments',
@@ -81,7 +86,45 @@ function decisionDouble() {
     ],
     admission_decisions: [],
   };
+  // Published capacity/policy versions the FR-004 decision basis is checked
+  // against; read-only, so kept out of `tables` (the written aggregates).
+  const versions: Record<string, Row[]> = {
+    admission_capacity_versions: [
+      {
+        id: DECISION_CAPACITY_V1,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        programme_id: DECISION_PROGRAMME,
+        period_id: DECISION_PERIOD,
+        version: 1,
+      },
+    ],
+    admission_policy_versions: [
+      {
+        id: DECISION_POLICY_V1,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        policy_kind: 'ADMISSION_CRITERIA',
+        version: 1,
+      },
+    ],
+  };
+  const latest = (rows: Row[], args: { where?: Row; orderBy?: Row }) => {
+    const found = rows.filter((row) => matches(row, args.where));
+    if (args.orderBy?.version === 'desc') {
+      found.sort((a, b) => Number(b.version) - Number(a.version));
+    }
+    return found[0] ?? null;
+  };
   const prisma = {
+    admission_capacity_versions: {
+      findFirst: async (args: { where?: Row; orderBy?: Row }) =>
+        latest(versions.admission_capacity_versions, args),
+    },
+    admission_policy_versions: {
+      findFirst: async (args: { where?: Row; orderBy?: Row }) =>
+        latest(versions.admission_policy_versions, args),
+    },
     admission_outbox: outboxDelegate(),
     user_roles: userRolesDouble(TENANT, [
       { role: UserRole.REGISTRAR, organization_id: SCHOOL },
@@ -175,7 +218,12 @@ function decisionDto(): RecordDecisionDto {
     organization_id: SCHOOL,
     outcome: 'ADMIT',
     reasons: ['Meets the published criteria'],
-    base_versions: { application_version: 1 },
+    base_versions: {
+      application_version: 1,
+      capacity_version_id: DECISION_CAPACITY_V1,
+      policy_version_id: DECISION_POLICY_V1,
+    },
+    conflict_declaration: false,
   });
 }
 

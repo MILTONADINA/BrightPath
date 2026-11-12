@@ -27,7 +27,10 @@ import {
 } from './admissions-release.guard';
 import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsDecisionService } from './admissions-decision.service';
-import { RecordDecisionDto } from './dto/record-decision.dto';
+import {
+  AdmissionsDecisionResponseDto,
+  RecordDecisionDto,
+} from './dto/record-decision.dto';
 
 /**
  * BP-ADMISSION-DECIDE-001 route (replaces the FR-017 disabled stub at this path).
@@ -55,7 +58,17 @@ export class AdmissionsDecisionController {
     summary: 'Record one reasoned admission decision (immutable)',
   })
   @ApiParam({ name: 'id', description: 'Application id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Decision recorded' })
+  @ApiResponse({
+    status: 201,
+    description:
+      'Decision recorded; candidate_warning reports duplicate/shared-contact evaluation (never merged)',
+    type: AdmissionsDecisionResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'ADMISSIONS.REVIEW.CONFLICT_DECLARED (declared or recorded decider conflict; nothing written)',
+  })
   @ApiResponse({
     status: 404,
     description:
@@ -64,7 +77,12 @@ export class AdmissionsDecisionController {
   @ApiResponse({
     status: 409,
     description:
-      'ADMISSIONS.DECISION.STALE_EVIDENCE, ADMISSIONS.DECISION.DUPLICATE, ADMISSIONS.DECISION.REVIEW_REQUIRED, ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+      'ADMISSIONS.DECISION.STALE_EVIDENCE, ADMISSIONS.DECISION.STALE_CAPACITY, ADMISSIONS.DECISION.STALE_POLICY, ADMISSIONS.DECISION.DUPLICATE, ADMISSIONS.DECISION.REVIEW_REQUIRED, ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+  })
+  @ApiResponse({
+    status: 422,
+    description:
+      'ADMISSIONS.DECISION.SCORE_ONLY_BASIS (a score is evidence only; a human reason is required)',
   })
   recordDecision(
     @Req() req: Request,

@@ -73,14 +73,53 @@ export interface IdentityContextSelectBody {
   organization_id?: string;
 }
 
+/** IdentityContactChangeStartDto (POST /identity/contact-changes, 202). */
 export interface IdentityContactChangeBody {
   intent_id: string;
   channel: IdentityContactChannel;
+  /** Email for channel email, E.164 for phone; never stored by the server. */
+  new_contact: string;
+  /** The current contact is lost: the school confirms it out of band. */
+  old_channel_lost?: boolean;
 }
 
-/** No response DTO is declared for POST /identity/contact-changes (202). */
+export type IdentityContactChangeState =
+  | "open"
+  | "old_proven"
+  | "new_proven"
+  | "completed"
+  | "disputed"
+  | "cancelled"
+  | "expired";
+
+/** IdentityContactChangeViewDto: never carries a contact value. */
+export interface IdentityContactChange {
+  id: string;
+  state: IdentityContactChangeState;
+  channel: IdentityContactChannel;
+  old_proof_method: "code" | "operator_assisted";
+  awaiting_second_administrator: boolean;
+  expires_at: string;
+  version: number;
+}
+
+/** IdentityContactChangeCurrentDto (GET /identity/contact-changes/current). */
+export interface IdentityContactChangeCurrent {
+  item: IdentityContactChange | null;
+}
+
+export interface IdentityContactChangeProveOldBody {
+  code: string;
+}
+
+export interface IdentityContactChangeProveNewBody {
+  code: string;
+  new_contact: string;
+}
+
+/** The screen-level summary of a change (proof pending, disputed, completed). */
 export interface IdentityContactChangeResult {
-  state?: "proof_pending" | "disputed" | "completed";
+  state?: "proof_pending" | "disputed" | "completed" | "ended";
 }
 
 /** IdentityLearnerRelationshipDto. Proof and party name are not yet emitted. */

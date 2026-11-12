@@ -194,7 +194,8 @@ export default function AssessmentPolicyManager() {
             label="Rounding policy"
             value={draft.rounding_policy}
             onChange={(e) => update({ rounding_policy: e.target.value })}
-            helperText="Exact decimal, half up to two decimal places"
+            error={Boolean(errors.rounding_policy)}
+            helperText={errors.rounding_policy ?? 'Exact decimal, half up to two decimal places'}
           >
             {ROUNDING_POLICY_OPTIONS.map((option) => (
               <MenuItem key={option} value={option}>

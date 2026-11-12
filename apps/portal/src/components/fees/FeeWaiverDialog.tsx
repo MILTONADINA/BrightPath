@@ -1,178 +1,183 @@
-import { useState } from "react";
-import SaveIcon from "@mui/icons-material/Save";
-import PaymentsIcon from "@mui/icons-material/Payments";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useToast } from "@/hooks/useToast";
-import { Box } from "@mui/material";
-import { formatStoredFeeMoney } from "@/lib/fee-currency";
-import { subtractExactMoney } from "@/lib/exact-money";
+/**
+ * Fee waiver request dialog (feature 19 FR-020, FR-007), MUI v7 only.
+ * Submits one exact waiver to POST /finance/waivers through the collection
+ * client under a stable intent key (body `intent_id` + Idempotency-Key). It
+ * reports success only after the server answers; an unknown outcome stays
+ * "not confirmed yet" and a retry reuses the same intent. A waiver is its own
+ * ledger fact: it is never shown as a payment.
+ */
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
+import FormControl from '@mui/material/FormControl';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormLabel from '@mui/material/FormLabel';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import PaymentsIcon from '@mui/icons-material/Payments';
+import { useState, type FormEvent } from 'react';
+import { requestWaiver } from '@/pages/finance/collection/collection-adjustments-api';
+import { isCurrencyCode, isExactDecimal } from '@/pages/finance/collection/collection-money';
+import { CollectionFailureNotice, CollectionOfflineBanner, MoneyText, TARGET_SX } from '@/pages/finance/collection/CollectionStates';
+import { useCollectionAction } from '@/pages/finance/collection/use-collection-action';
+import type { WaiverRecord } from '@/pages/finance/collection/collection-types';
 
-type WaiverType = "partial" | "full";
+type WaiverType = 'partial' | 'full';
 
 interface FeeWaiverDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   invoiceId?: string;
   studentName?: string;
+  /** Outstanding amount of the obligation, exact decimal string. */
   totalAmount?: string;
+  /** Currency of the obligation; never defaulted on the client. */
   currency?: string | null;
+  onRequested?: (waiver: WaiverRecord) => void;
 }
 
 export function FeeWaiverDialog({
   open,
   onOpenChange,
+  invoiceId,
   studentName,
-  totalAmount = "0.00",
+  totalAmount = '0.00',
   currency,
+  onRequested,
 }: FeeWaiverDialogProps) {
-  const { toast } = useToast();
-  const [waiverType, setWaiverType] = useState<WaiverType>("partial");
-  const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
+  const [waiverType, setWaiverType] = useState<WaiverType>('partial');
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const [policyReference, setPolicyReference] = useState('');
+  const [touched, setTouched] = useState(false);
+  const code = (currency ?? '').toUpperCase();
+  const requested = waiverType === 'full' ? totalAmount : amount.trim();
+  // Exact decimal string, never parsed to a float; zero is not a waiver.
+  const amountOk = isExactDecimal(requested) && !/^0*(\.0*)?$/.test(requested);
+  const ready = Boolean(invoiceId) && isCurrencyCode(code);
+  const valid = ready && amountOk && reason.trim().length > 0 && policyReference.trim().length > 0;
 
-  const handleSubmit = () => {
-    if (!reason.trim()) {
-      toast({
-        title: "Reason required",
-        description: "Please provide a reason for the waiver",
-        variant: "destructive",
-      });
-      return;
-    }
+  const action = useCollectionAction((intentId) =>
+    requestWaiver(intentId, {
+      invoice_id: invoiceId ?? '',
+      amount: requested,
+      currency: code,
+      reason: reason.trim(),
+      policy_reference: policyReference.trim(),
+    }),
+  );
 
-    if (waiverType === "partial" && !amount) {
-      toast({
-        title: "Amount required",
-        description: "Please specify the waiver amount",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    toast({
-      title: "Waiver applied",
-      description: `Fee waiver has been applied for ${studentName}`,
-    });
-
+  const close = () => {
+    if (action.phase !== 'failed' || action.failure?.kind !== 'indeterminate') action.abandon();
     onOpenChange(false);
   };
 
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setTouched(true);
+    if (!valid) return;
+    const row = await action.execute();
+    if (row) onRequested?.(row);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <PaymentsIcon sx={{ height: 20, width: 20 }} />
-            Apply Fee Waiver
-          </DialogTitle>
-          <DialogDescription>
-            Grant a fee waiver or reduction for {studentName}
-          </DialogDescription>
-        </DialogHeader>
-
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label htmlFor="waiver-type">Waiver Type</Label>
-            <Select value={waiverType} onValueChange={(v) => setWaiverType(v as WaiverType)}>
-              <SelectTrigger id="waiver-type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="partial">Partial Waiver</SelectItem>
-                <SelectItem value="full">Full Waiver</SelectItem>
-              </SelectContent>
-            </Select>
-          </Box>
-
-          {waiverType === "partial" && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="amount">Waiver Amount</Label>
-              <Input
-                id="amount"
-                type="number"
-                placeholder="Enter amount"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                max={totalAmount}
-              />
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                Maximum: {formatStoredFeeMoney(totalAmount, currency)}
-              </Box>
-            </Box>
+    <Dialog open={open} onClose={close} aria-labelledby="fee-waiver-title" aria-describedby="fee-waiver-description" fullWidth maxWidth="sm">
+      <Box component="form" noValidate onSubmit={submit}>
+        <DialogTitle id="fee-waiver-title" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <PaymentsIcon aria-hidden="true" sx={{ height: 20, width: 20 }} />
+          Request a fee waiver
+        </DialogTitle>
+        <DialogContent sx={{ display: 'grid', gap: 2 }}>
+          <DialogContentText id="fee-waiver-description">
+            Request a waiver{studentName ? ` for ${studentName}` : ''}. A second person must approve it. A
+            waiver reduces what is owed; it is not a payment.
+          </DialogContentText>
+          <CollectionOfflineBanner online={action.online} />
+          {!ready && (
+            <Alert severity="info" role="status">
+              This invoice has no recorded currency or reference, so a waiver cannot be requested here.
+            </Alert>
           )}
-
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label htmlFor="reason">Reason for Waiver</Label>
-            <Textarea
-              id="reason"
-              placeholder="Provide a detailed reason for this waiver..."
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={4}
+          <Box>
+            <Typography variant="body2" color="text.secondary" component="span">
+              Outstanding:{' '}
+            </Typography>
+            <MoneyText money={ready ? { amount: totalAmount, currency: code } : null} variant="body2" />
+          </Box>
+          <FormControl>
+            <FormLabel id="waiver-type-label">Waiver type</FormLabel>
+            <RadioGroup
+              row
+              aria-labelledby="waiver-type-label"
+              value={waiverType}
+              onChange={(e) => setWaiverType(e.target.value as WaiverType)}
+            >
+              <FormControlLabel value="partial" control={<Radio />} label="Part of the amount" />
+              <FormControlLabel value="full" control={<Radio />} label="The whole outstanding amount" />
+            </RadioGroup>
+          </FormControl>
+          {waiverType === 'partial' && (
+            <TextField
+              label={`Waiver amount${code ? ` (${code})` : ''}`}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+              error={touched && !amountOk}
+              helperText="Exact amount, for example 500.00"
             />
-          </Box>
-
-          <Box sx={{ p: 1.5, bgcolor: 'grey.100', borderRadius: 2 }}>
-            <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Summary</Box>
-            <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Box component="span" sx={{ color: 'text.secondary' }}>Original Amount:</Box>
-                <Box component="span" sx={{ fontWeight: 500 }}>{formatStoredFeeMoney(totalAmount, currency)}</Box>
-              </Box>
-              {waiverType === "partial" && amount && (
-                <>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Box component="span" sx={{ color: 'text.secondary' }}>Waiver Amount:</Box>
-                    <Box component="span" sx={{ fontWeight: 500, color: 'error.main' }}>
-                      - {formatStoredFeeMoney(amount, currency)}
-                    </Box>
-                  </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
-                    <Box component="span" sx={{ fontWeight: 600 }}>New Amount:</Box>
-                    <Box component="span" sx={{ fontWeight: 700 }}>
-                      {formatStoredFeeMoney(subtractExactMoney(totalAmount, amount), currency)}
-                    </Box>
-                  </Box>
-                </>
-              )}
-              {waiverType === "full" && (
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
-                  <Box component="span" sx={{ fontWeight: 600 }}>New Amount:</Box>
-                  <Box component="span" sx={{ fontWeight: 700 }}>{formatStoredFeeMoney(0, currency)}</Box>
-                </Box>
-              )}
-            </Box>
-          </Box>
-        </Box>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+          )}
+          <TextField
+            label="Waiver policy reference"
+            value={policyReference}
+            onChange={(e) => setPolicyReference(e.target.value)}
+            required
+            error={touched && policyReference.trim().length === 0}
+            helperText="The school waiver policy this request follows"
+          />
+          <TextField
+            label="Reason for the waiver"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            required
+            multiline
+            minRows={3}
+            error={touched && reason.trim().length === 0}
+          />
+          {action.failure && (
+            <CollectionFailureNotice failure={action.failure} onRetry={() => void action.execute()} />
+          )}
+          {action.phase === 'succeeded' && action.result && (
+            <Alert severity="success" role="status">
+              Waiver requested for{' '}
+              <MoneyText money={{ amount: action.result.amount, currency: action.result.currency }} variant="body2" />
+              . It waits for approval before it reduces what is owed.
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={close} sx={TARGET_SX}>
+            {action.phase === 'succeeded' ? 'Close' : 'Cancel'}
           </Button>
-          <Button onClick={handleSubmit}>
-            <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Apply Waiver
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+          {action.phase !== 'succeeded' && (
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={!ready || !action.online || action.phase === 'running'}
+              sx={TARGET_SX}
+            >
+              Request waiver
+            </Button>
+          )}
+        </DialogActions>
+      </Box>
     </Dialog>
   );
 }

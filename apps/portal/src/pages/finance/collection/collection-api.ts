@@ -227,3 +227,7 @@ export async function reconcileIntent(
   );
   return data;
 }
+
+// Waiver, dispute and refund calls (FR-020, FR-024, FR-027) live beside this
+// file to keep it under the portal file cap.
+export * from './collection-adjustments-api';

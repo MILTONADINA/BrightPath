@@ -18,6 +18,13 @@ const api = vi.hoisted(() => ({
   reconcileIntent: vi.fn(),
 }));
 vi.mock('./collection-api', () => api);
+// The refund and dispute panels are covered by ProviderPanels.fr-007.test.tsx.
+vi.mock('./collection-adjustments-api', () => ({
+  listRefunds: vi.fn().mockResolvedValue({ data: [], meta: { hasMore: false, nextCursor: null } }),
+  listDisputes: vi.fn().mockResolvedValue({ data: [], next_cursor: null, complete: true }),
+  openDispute: vi.fn(),
+  resolveDispute: vi.fn(),
+}));
 
 import ProviderOperationsPage from './ProviderOperationsPage';
 

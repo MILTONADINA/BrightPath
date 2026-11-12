@@ -2,7 +2,9 @@
  * Provider operations operator screen (feature 19 Screen Requirements, US-19.8
  * portal half, FR-013). Lists provider intents the server still reports as
  * indeterminate and lets a narrowly privileged operator reconcile each one.
- * There is no initiate, pay, retry-charge or refund action here. The
+ * There is no initiate, pay, retry-charge or refund action here; the refund
+ * panel is read-only and the dispute panel only opens and resolves disputes
+ * (FR-007, FR-024, FR-027). The
  * operation is disabled in FIRST_SCHOOL_PORTAL_V1, so today the server
  * answers the disabled-operation response and the screen shows "Not enabled".
  */
@@ -27,6 +29,8 @@ import {
   TARGET_SX,
 } from './CollectionStates';
 import { ProviderIntentRow } from './ProviderIntentRow';
+import { DisputePanel } from './DisputePanel';
+import { RefundPanel } from './RefundPanel';
 
 const KEY = ['finance-collection', 'indeterminate-intents'] as const;
 
@@ -54,7 +58,7 @@ export default function ProviderOperationsPage() {
         answers.
       </Typography>
       <CollectionOfflineBanner online={online} />
-      <Paper variant="outlined" sx={{ p: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
         {intents.isPending && <CollectionLoading label="Loading payments waiting for reconciliation" />}
         {intents.isError && (
           <CollectionFailureNotice
@@ -104,6 +108,10 @@ export default function ProviderOperationsPage() {
           </Button>
         )}
       </Paper>
+      <Box sx={{ mt: 3 }}>
+        <RefundPanel />
+        <DisputePanel />
+      </Box>
     </Box>
   );
 }

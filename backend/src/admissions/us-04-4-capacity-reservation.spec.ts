@@ -3,6 +3,11 @@ import { AuditService } from '../audit/audit.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { releaseOfferReservation } from './admissions-capacity-helper';
 import {
+  AdmissionsApplicationSignals,
+  deriveDisplayState,
+} from './admissions-application-query-helper';
+import { ADMISSIONS_DISPLAY_STATES } from './dto/list-applications.query.dto';
+import {
   build,
   codeOf,
   dto,
@@ -153,7 +158,67 @@ describe('BPA-ADMISSIONS US-04.4 exact capacity reservation and release', () => 
     expect(h.double.tables.admission_outbox).toHaveLength(0);
   });
 
-  it.todo(
-    'BP-ADMISSION-CAPACITY-RESERVE-AC-001: GAP an ambiguous multi-step state (reserved place + unconfirmed offer response/payment) is surfaced as pending in a read model (no reservation or application status read endpoint exists)',
-  );
+  it('BP-ADMISSION-CAPACITY-RESERVE-AC-001: an ambiguous multi-step state is surfaced as pending, never as admitted', async () => {
+    const h = await build({ capacity: 1 });
+    await h.controller.reserve(
+      requestAs(TENANT),
+      offerId(1),
+      dto({ intent_id: 'intent-us044-pending-1' }),
+    );
+    const held = active(h)[0];
+    const signals = (
+      overrides: Partial<AdmissionsApplicationSignals>,
+    ): AdmissionsApplicationSignals => ({
+      review: null,
+      correction: null,
+      evidence: null,
+      offer: { id: offerId(1), offer_state: 'ISSUED', offer_version: 1 },
+      reservation: {
+        id: String(held.id),
+        offer_id: String(held.offer_id),
+        state: String(held.state),
+        expires_at: held.expires_at as Date,
+        released_at: null,
+      },
+      response: null,
+      ...overrides,
+    });
+
+    // A reserved place with no confirmed response reads as pending.
+    expect(deriveDisplayState('OFFERED', signals({}))).toBe(
+      'PENDING_NOT_ADMITTED',
+    );
+    // A lost response: the application moved but no response row is visible.
+    expect(
+      deriveDisplayState(
+        'ACCEPTED',
+        signals({
+          offer: { id: offerId(1), offer_state: 'ACCEPTED', offer_version: 1 },
+        }),
+      ),
+    ).toBe('PENDING_NOT_ADMITTED');
+
+    // Expiry releases the place once; the read model then shows the lapse.
+    await expect(release(h, offerId(1), 'EXPIRED')).resolves.toBe(true);
+    const released = h.double.tables.admission_capacity_reservations[0];
+    expect(released.state).toBe('EXPIRED');
+    expect(
+      deriveDisplayState(
+        'OFFERED',
+        signals({
+          offer: { id: offerId(1), offer_state: 'EXPIRED', offer_version: 1 },
+          reservation: {
+            id: String(released.id),
+            offer_id: String(released.offer_id),
+            state: 'EXPIRED',
+            expires_at: released.expires_at as Date,
+            released_at: RELEASED_AT,
+          },
+        }),
+      ),
+    ).toBe('OFFER_EXPIRED');
+    // No display value ever claims admission or enrolment.
+    expect(ADMISSIONS_DISPLAY_STATES).not.toContain('ADMITTED');
+    expect(ADMISSIONS_DISPLAY_STATES).not.toContain('ENROLLED');
+  });
 });

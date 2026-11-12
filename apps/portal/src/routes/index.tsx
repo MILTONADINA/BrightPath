@@ -29,6 +29,7 @@ import { sharedRoutes } from "./shared.routes";
 import { vendorRoutes } from "./vendor.routes";
 import { localePolicyRoutes } from "./locale-policy.routes";
 import { cohortExportRoutes } from "./exports.routes";
+import { admissionsRoutes } from "./admissions.routes";
 
 // Layout wrapper for public pages
 function PublicPageLayout({ children }: { children: React.ReactNode }) {
@@ -95,6 +96,8 @@ export function AppRoutes() {
     ...vendorRoutes,
     // Feature 52: empty unless the cohort-export build gate is open (OFF in V1)
     ...cohortExportRoutes(),
+    // Admissions staff screens (feature 04); presentation-gated, backend-authorized
+    ...admissionsRoutes,
   ];
 
   const routesConfig: RouteObject[] = [

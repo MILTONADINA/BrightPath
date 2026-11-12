@@ -32,6 +32,15 @@ const APPLICATION = '30000000-0000-0000-0000-00000000f403';
 const UNREVIEWED = '30000000-0000-0000-0000-00000000f405';
 const DECIDER = '50000000-0000-0000-0000-00000000f403';
 const INTENT = 'intent-decision-f004-01';
+const CAPACITY_V1 = '60000000-0000-0000-0000-00000000f403';
+const POLICY_V1 = '70000000-0000-0000-0000-00000000f403';
+const PROGRAMME = '80000000-0000-0000-0000-00000000f403';
+const PERIOD = '90000000-0000-0000-0000-00000000f403';
+const BASE_VERSIONS = {
+  application_version: 1,
+  capacity_version_id: CAPACITY_V1,
+  policy_version_id: POLICY_V1,
+};
 
 type Row = Record<string, unknown>;
 
@@ -60,6 +69,36 @@ function createPrismaDouble(seed: Seed = {}) {
     })),
     admission_reviews: [...(seed.reviews ?? [])],
     admission_decisions: [...(seed.decisions ?? [])],
+  };
+  // Published capacity and policy versions the decision basis is checked against
+  // (FR-004 staleness). Kept out of `tables`, which lists only written aggregates.
+  const versions: Record<string, Row[]> = {
+    admission_capacity_versions: [
+      {
+        id: CAPACITY_V1,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        programme_id: PROGRAMME,
+        period_id: PERIOD,
+        version: 1,
+      },
+    ],
+    admission_policy_versions: [
+      {
+        id: POLICY_V1,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        policy_kind: 'ADMISSION_CRITERIA',
+        version: 1,
+      },
+    ],
+  };
+  const findVersioned = (rows: Row[], args: { where?: Row; orderBy?: Row }) => {
+    const found = rows.filter((row) => matches(row, args.where));
+    if (args.orderBy?.version === 'desc') {
+      found.sort((a, b) => Number(b.version) - Number(a.version));
+    }
+    return found[0] ?? null;
   };
   let loseCas = seed.loseNextCompareAndSet === true;
   let hideDecision = seed.hideNextDecisionLookup === true;
@@ -103,6 +142,14 @@ function createPrismaDouble(seed: Seed = {}) {
         reads.anyRead += 1;
         return tables.admission_reviews.find((row) => matches(row, args.where));
       },
+    },
+    admission_capacity_versions: {
+      findFirst: async (args: { where?: Row; orderBy?: Row }) =>
+        findVersioned(versions.admission_capacity_versions, args),
+    },
+    admission_policy_versions: {
+      findFirst: async (args: { where?: Row; orderBy?: Row }) =>
+        findVersioned(versions.admission_policy_versions, args),
     },
     admission_decisions: {
       findFirst: async (args: { where?: Row }) => {
@@ -186,7 +233,8 @@ function dto(overrides: Partial<RecordDecisionDto> = {}): RecordDecisionDto {
     organization_id: SCHOOL,
     outcome: 'ADMIT',
     reasons: ['Meets the published criteria'],
-    base_versions: { application_version: 1 },
+    base_versions: { ...BASE_VERSIONS },
+    conflict_declaration: false,
     ...overrides,
   });
 }
@@ -286,7 +334,7 @@ describe('BP-ADMISSION-DECIDE-001 (FR-004)', () => {
       controller.recordDecision(
         requestAs(TENANT),
         APPLICATION,
-        dto({ base_versions: { application_version: 2 } }),
+        dto({ base_versions: { ...BASE_VERSIONS, application_version: 2 } }),
       ),
     ).rejects.toMatchObject({
       code: ErrorCode.ADMISSIONS_DECISION_STALE_EVIDENCE,
@@ -455,7 +503,8 @@ describe('BP-ADMISSION-DECIDE-001 (FR-004)', () => {
           organization_id: SCHOOL,
           outcome: 'ADMIT',
           reasons: ['Meets the published criteria'],
-          base_versions: { application_version: 1 },
+          base_versions: BASE_VERSIONS,
+          conflict_declaration: false,
         })
         .expect(404);
 

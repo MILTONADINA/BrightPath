@@ -1,15 +1,33 @@
+import { ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import { UserRole } from '../auth/roles.decorator';
+import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdmissionsEvidenceController } from './admissions-evidence.controller';
 import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
+import { AdmissionsEvidenceItemController } from './admissions-evidence-item.controller';
+import { AdmissionsEvidenceItemService } from './admissions-evidence-item.service';
+import {
+  AdmissionsEvidenceCustodyPort,
+  AdmissionsEvidenceItemReleaseGuard,
+  EvidenceCustodyObject,
+} from './admissions-evidence-item-helper';
+import {
+  AdmissionsConfirmEvidenceReceiptDto,
+  AdmissionsReserveEvidenceItemDto,
+  AdmissionsVerifyEvidenceItemDto,
+} from './dto/evidence-item.dto';
 import { AdmissionsReviewController } from './admissions-review.controller';
 import { AdmissionsReviewService } from './admissions-review.service';
+import { AdmissionsApplicationQueryService } from './admissions-application-query.service';
+import { ADMISSIONS_REVIEWER_PACKET_FIELDS } from './admissions-reviewer-packet.helper';
+import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { RecordReviewDto } from './dto/record-review.dto';
 import { RequestEvidenceDto } from './dto/request-evidence.dto';
 import { outboxDelegate } from './testing/admissions-outbox-test-double';
@@ -76,6 +94,8 @@ function createDouble() {
     ],
     admission_evidence_requests: [],
     admission_reviews: [],
+    admission_evidence_items: [],
+    admission_evidence_verifications: [],
   };
   let nextId = 1;
   const table = (name: string) => ({
@@ -140,12 +160,15 @@ function createDouble() {
     admission_policy_versions: table('admission_policy_versions'),
     admission_evidence_requests: table('admission_evidence_requests'),
     admission_reviews: table('admission_reviews'),
+    admission_evidence_items: table('admission_evidence_items'),
+    admission_evidence_verifications: table('admission_evidence_verifications'),
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
-      const snapshot = JSON.stringify(tables);
+      // structuredClone keeps the BigInt sizes and Dates evidence items carry.
+      const snapshot = structuredClone(tables);
       try {
         return await fn(prisma);
       } catch (error) {
-        Object.assign(tables, JSON.parse(snapshot) as Record<string, Row[]>);
+        Object.assign(tables, snapshot);
         throw error;
       }
     },
@@ -262,9 +285,120 @@ describe('BPA-ADMISSIONS US-04.2 evidence request and conflict-checked review', 
     ]);
   });
 
-  it.todo(
-    'BP-APPLICATION-EVIDENCE-REQUEST-AC-001: GAP responses use private file custody (no evidence-response upload/receipt path exists in FR-002; needs a NestJS-issued one-purpose Storage capability)',
-  );
+  it('BP-APPLICATION-EVIDENCE-REQUEST-AC-001: responses use private file custody and receipt is separate from verification', async () => {
+    const { evidence, reviews, double, audit } = await harness();
+    const request = await evidence.requestEvidence(
+      as(REVIEWER),
+      APPLICATION,
+      evidenceDto(),
+    );
+
+    // The evidence-item routes are refused by the active release profile, the
+    // same way as every admissions row, before any handler runs.
+    const reflector = new Reflector();
+    for (const handler of ['reserve', 'confirmReceipt', 'verify'] as const) {
+      const context = {
+        getHandler: () => AdmissionsEvidenceItemController.prototype[handler],
+        getClass: () => AdmissionsEvidenceItemController,
+      } as unknown as ExecutionContext;
+      expect(() =>
+        new AdmissionsEvidenceItemReleaseGuard(reflector).canActivate(context),
+      ).toThrow(DomainException);
+      expect(() =>
+        new AdmissionsReleaseGuard(reflector).canActivate(context),
+      ).toThrow(DomainException);
+    }
+
+    // Behind the gate: the real service, with a custody double that reports a
+    // clean stored object. REVIEWER may receive evidence but not verify it.
+    const stored = new Map<string, EvidenceCustodyObject>();
+    const custody: AdmissionsEvidenceCustodyPort = {
+      issueUploadCapability: () =>
+        Promise.resolve({ uploadUrl: 'https://custody.test/upload' }),
+      inspectStoredObject: ({ path }) =>
+        Promise.resolve(stored.get(path) ?? null),
+    };
+    const items = new AdmissionsEvidenceItemService(
+      double.prisma as unknown as PrismaService,
+      audit as unknown as AuditService,
+      new AdmissionsSchoolScope({
+        grantedScope: (_tenant, actor, capability) =>
+          Promise.resolve(
+            actor === REVIEWER && capability === 'admissions.evidence_receive'
+              ? { tenantWide: false, organizationIds: [SCHOOL] }
+              : null,
+          ),
+      }),
+      custody,
+    );
+    const reserved = await items.reserve(
+      TENANT,
+      APPLICATION,
+      request.id,
+      Object.assign(new AdmissionsReserveEvidenceItemDto(), {
+        intent_id: 'intent-us042-item',
+        organization_id: SCHOOL,
+        mime_type: 'application/pdf',
+        size_bytes: 2048,
+      }),
+      REVIEWER,
+    );
+    // Private custody: the server chose the path; the client sees only a
+    // one-purpose upload capability, never the storage path.
+    const row = double.tables.admission_evidence_items[0];
+    expect(String(row.custody_path)).toMatch(
+      new RegExp(`^admissions-evidence/${TENANT}/${SCHOOL}/${request.id}/`),
+    );
+    expect(reserved.upload).toMatchObject({ expires_in: 600 });
+    expect(JSON.stringify(reserved)).not.toContain('admissions-evidence/');
+
+    stored.set(String(row.custody_path), {
+      fileRef: 'file-us042',
+      mimeType: 'application/pdf',
+      sizeBytes: 2048,
+      scanState: 'CLEAN',
+    });
+    const received = await items.confirmReceipt(
+      TENANT,
+      APPLICATION,
+      reserved.item.id,
+      Object.assign(new AdmissionsConfirmEvidenceReceiptDto(), {
+        intent_id: 'intent-us042-receipt',
+        organization_id: SCHOOL,
+      }),
+      REVIEWER,
+    );
+    // Receipt does not verify: no verification fact exists and the item view
+    // carries no verification field.
+    expect(received.receipt_state).toBe('RECEIVED');
+    for (const key of VERIFICATION_KEYS) expect(received).not.toHaveProperty(key);
+    expect(double.tables.admission_evidence_verifications).toHaveLength(0);
+    // Holding the receipt capability does not grant verification.
+    await expect(
+      items.verify(
+        TENANT,
+        APPLICATION,
+        reserved.item.id,
+        Object.assign(new AdmissionsVerifyEvidenceItemDto(), {
+          intent_id: 'intent-us042-verify',
+          organization_id: SCHOOL,
+          verification_state: 'VERIFIED',
+        }),
+        REVIEWER,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+
+    // Review still sees the item as unverified: recording a review writes no
+    // verification fact and leaves the receipt as it was.
+    await reviews.recordReview(as(REVIEWER), APPLICATION, reviewDto());
+    expect(double.tables.admission_evidence_verifications).toHaveLength(0);
+    expect(double.tables.admission_evidence_items[0]).toMatchObject({
+      receipt_state: 'RECEIVED',
+    });
+    for (const key of VERIFICATION_KEYS) {
+      expect(double.tables.admission_evidence_items[0]).not.toHaveProperty(key);
+    }
+  });
 
   it('BP-APPLICATION-REVIEW-AC-001: Application review: submitted evidence is not verified evidence', async () => {
     const { reviews, evidence, double } = await harness();
@@ -327,10 +461,114 @@ describe('BPA-ADMISSIONS US-04.2 evidence request and conflict-checked review', 
     );
   });
 
+  it('BP-APPLICATION-REVIEW-AC-001: reviewers see minimum permitted fields and the source versions they reviewed', async () => {
+    // The store answers every column (as if `select` were ignored), including
+    // evidence custody paths, a free-text reason and person ids: the packet must
+    // still return only the closed allowlist.
+    const rows: Record<string, Row[]> = {
+      admission_reviews: [
+        {
+          id: 'rev-1',
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          application_id: APPLICATION,
+          reviewer_id: REVIEWER,
+          review_state: 'IN_REVIEW',
+          source_versions: { evidence_criteria_version: 2, application_version: 1 },
+          created_at: new Date('2026-11-10T12:10:00Z'),
+        },
+      ],
+      admission_corrections: [],
+      admission_evidence_requests: [
+        {
+          id: 'req-1',
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          application_id: APPLICATION,
+          purpose: 'BIRTH_CERTIFICATE',
+          delivery_state: 'PENDING',
+          requested_by: REVIEWER,
+          storage_path: 'private/evidence/req-1.pdf',
+          created_at: new Date('2026-11-10T12:20:00Z'),
+        },
+      ],
+      admission_offers: [],
+      admission_capacity_reservations: [],
+      admission_offer_responses: [],
+    };
+    const delegate = (name: string) => ({
+      findMany: (args: { where?: Row }) =>
+        Promise.resolve(
+          (rows[name] ?? []).filter((row) =>
+            Object.entries(args.where ?? {}).every(([key, value]) =>
+              value && typeof value === 'object' && 'in' in value
+                ? (value as { in: unknown[] }).in.includes(row[key])
+                : row[key] === value,
+            ),
+          ),
+        ),
+    });
+    const prisma = {
+      admission_applications: {
+        findFirst: () =>
+          Promise.resolve({
+            id: APPLICATION,
+            organization_id: SCHOOL,
+            state: 'UNDER_REVIEW',
+            version: 2,
+            created_at: new Date('2026-11-10T12:00:00Z'),
+            updated_at: new Date('2026-11-10T12:10:00Z'),
+          }),
+      },
+      ...Object.fromEntries(Object.keys(rows).map((n) => [n, delegate(n)])),
+    };
+    const queries = new AdmissionsApplicationQueryService(
+      prisma as unknown as PrismaService,
+      new AdmissionsSchoolScope({
+        grantedScope: (_tenant, actor, capability) =>
+          Promise.resolve(
+            actor === REVIEWER && capability === 'admissions.review'
+              ? { tenantWide: false, organizationIds: [SCHOOL] }
+              : null,
+          ),
+      }),
+    );
+
+    const packet = await queries.reviewPacket(
+      TENANT,
+      REVIEWER,
+      APPLICATION,
+      SCHOOL,
+    );
+    expect(Object.keys(packet).sort()).toEqual(
+      [...ADMISSIONS_REVIEWER_PACKET_FIELDS.packet].sort(),
+    );
+    expect(packet.evidence_requests).toEqual([
+      {
+        id: 'req-1',
+        purpose: 'BIRTH_CERTIFICATE',
+        delivery_state: 'PENDING',
+        created_at: new Date('2026-11-10T12:20:00Z'),
+      },
+    ]);
+    expect(packet.latest_review).toEqual({
+      review_state: 'IN_REVIEW',
+      source_versions: { evidence_criteria_version: 2, application_version: 1 },
+      created_at: new Date('2026-11-10T12:10:00Z'),
+    });
+    // The request arrived after the review: the queue banner must say so.
+    expect(packet.evidence_changed_since_review).toBe(true);
+    const text = JSON.stringify(packet);
+    expect(text).not.toContain('private/evidence');
+    expect(text).not.toContain(REVIEWER);
+    for (const key of VERIFICATION_KEYS) expect(packet).not.toHaveProperty(key);
+
+    // A caller without the review capability sees nothing.
+    await expect(
+      queries.reviewPacket(TENANT, OUTSIDER, APPLICATION, SCHOOL),
+    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+  });
   it.todo(
-    'BP-APPLICATION-REVIEW-AC-001: GAP reviewers see minimum permitted fields (no reviewer packet read endpoint with a field allowlist exists in FR-003)',
-  );
-  it.todo(
-    'BP-APPLICATION-REVIEW-AC-001: GAP reviewers cannot infer eligibility from prohibited proxies (no prohibited-proxy catalogue or redaction exists; spec names none)',
+    'BP-APPLICATION-REVIEW-AC-001: OPEN QUESTION reviewers cannot infer eligibility from prohibited proxies (spec and BLUEPRINT name no prohibited-proxy catalogue; the reviewer packet infers nothing and keeps a closed allowlist until one is approved)',
   );
 });

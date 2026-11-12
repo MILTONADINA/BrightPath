@@ -44,7 +44,7 @@ vi.mock('@/components/ui/select', () => ({
   SelectValue: ({ placeholder }: any) => <div>{placeholder}</div>,
 }));
 
-const useAlumniMock = vi.fn(() => ({
+const useAlumniMock = vi.fn((..._args: unknown[]) => ({
   data: [
     { id: 'al-1', graduation_year: 2018, students: { first_name: 'Ada', last_name: 'Lovelace' } },
     { id: 'al-2', graduation_year: undefined, students: null },

@@ -8,14 +8,14 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 const transport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: transport }));
 
-import { fetchAlumniAccommodationBasis } from '@/lib/api/alumni-event-operations';
+import { fetchAlumniAccommodationBasis, type AlumniOperationsViewItem } from '@/lib/api/alumni-event-operations';
 import { OperatorViewPanel } from '../OperatorViewPanel';
 import { EVENT_ID, RES_ID, httpError, operationsView, renderWithClient, routeGet } from './alumni-ops-fixtures';
 
 const ACCOMMODATION = { id: 'acc-1', reservation_id: RES_ID, operational_adjustment: 'Step-free access needed' };
 
-function row(overrides: Record<string, unknown> = {}) {
-  return { reservation_id: RES_ID, state: 'registered', event_version: 2, guest_count: 1, accommodations: [ACCOMMODATION], ...overrides };
+function row(overrides: Partial<AlumniOperationsViewItem> = {}): AlumniOperationsViewItem {
+  return { reservation_id: RES_ID, state: 'registered', event_version: 2, guest_count: 1, accommodations: [ACCOMMODATION] as AlumniOperationsViewItem['accommodations'], ...overrides };
 }
 
 describe('US-46.7 fee clearance and accommodations use their own authorities', () => {

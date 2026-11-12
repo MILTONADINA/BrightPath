@@ -32,10 +32,15 @@ describe('OfflinePreloadController', () => {
     expect(datasets.describe).toHaveBeenCalledWith('staff_offline_preload');
   });
 
-  it('delegates preload using the JWT subject', async () => {
-    const out = await controller.preload(req('user-1'));
-    expect(service.preload).toHaveBeenCalledWith('user-1');
-    expect(out).toBe(bundle);
+  it('FR-029: refuses the unlisted legacy bundle before delegating to the service', () => {
+    let caught: unknown;
+    try {
+      void controller.preload(req('user-1'));
+    } catch (err) {
+      caught = err;
+    }
+    expect((caught as { code?: string }).code).toBe('SYNC.DATASET.NOT_LISTED');
+    expect(service.preload).not.toHaveBeenCalled();
   });
 
   describe('RBAC posture (guard metadata)', () => {

@@ -16,11 +16,15 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { assertOfflinePreloadBundleListed } from './offline-preload-profile-gate.helper';
 
 /**
- * Offline preload bundle for the portal/PWA sync service. Staff-only: the
- * bundle carries the caller's authorized school rosters and recent attendance,
- * so it is restricted to staff surfaces (parents/students never preload it).
+ * Legacy offline preload bundle and dataset policy. Staff-only. The bundle is
+ * not listed by the offline release profile (FR-029) and is capped rather than
+ * paginated (FR-028), so GET /offline/preload is refused with
+ * SYNC.DATASET.NOT_LISTED before any read; the named, paginated replacement is
+ * GET /sync/datasets/:datasetId/preload. The policy route carries no tenant
+ * data and stays available.
  */
 @ApiTags('Offline')
 @ApiBearerAuth('supabase-jwt')
@@ -45,9 +49,17 @@ export class OfflinePreloadController {
     UserRole.TEACHER,
   )
   @ApiOperation({
-    summary: 'Organization-scoped offline data bundle to seed IndexedDB',
+    summary:
+      'Legacy offline bundle; refused while the release profile does not list it (FR-029)',
+    deprecated: true,
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'SYNC.DATASET.NOT_LISTED: the release profile does not list this bundle; use GET /sync/datasets/{datasetId}/preload',
   })
   preload(@Req() req: AuthenticatedRequest): Promise<OfflinePreloadBundle> {
+    assertOfflinePreloadBundleListed();
     return this.service.preload(req.user.sub);
   }
 

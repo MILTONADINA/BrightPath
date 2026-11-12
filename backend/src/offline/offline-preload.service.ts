@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { loadPreloadAttendance } from './offline-preload-attendance.util';
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import { resolveOfflinePreloadScope } from './offline-preload-scope.helper';
+import { assertOfflinePreloadBundleListed } from './offline-preload-profile-gate.helper';
 import {
   assertOfflineJourneyAdmitted,
   OfflineJourneyDescriptor,
@@ -48,12 +49,15 @@ export class OfflinePreloadService {
 
   /**
    * Tenant-scoped offline bundle; empty bundle when the caller has no tenant.
-   * Refuses (FR-002) before any read unless the journey descriptor is admitted.
+   * Refuses (FR-029) with SYNC.DATASET.NOT_LISTED before any read while the
+   * release profile does not list the bundle (it does not: deny by default),
+   * then (FR-002) unless the journey descriptor is admitted.
    */
   async preload(
     userId: string,
     descriptor: OfflineJourneyDescriptor = STAFF_PRELOAD_JOURNEY_DESCRIPTOR,
   ): Promise<OfflinePreloadBundle> {
+    assertOfflinePreloadBundleListed();
     assertOfflineJourneyAdmitted(descriptor);
     const emptyBundle = (): OfflinePreloadBundle => ({
       dataset: describePreloadDataset({

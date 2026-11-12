@@ -6,6 +6,13 @@ import {
 } from './offline-journey-descriptor';
 import { OfflinePreloadService } from './offline-preload.service';
 
+// FR-029: GET /offline/preload is refused by the release-profile gate before any
+// read (see offline-fr029-unlisted-preload-refusal.spec.ts). These cases keep
+// the gated legacy bundle logic covered, so the gate is opened here only.
+jest.mock('./offline-preload-profile-gate.helper', () => ({
+  assertOfflinePreloadBundleListed: jest.fn(),
+}));
+
 // Spec: features/feature-57-api-sync.md FR-002 (BP-OFFLINE-PRELOAD-001).
 // A preload or queue MUST NOT activate when the journey descriptor lacks a
 // schema, queue bound, revocation policy or reset behaviour.

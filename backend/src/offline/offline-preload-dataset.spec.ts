@@ -1,6 +1,13 @@
 import { OfflinePreloadService } from './offline-preload.service';
 import { describePreloadDataset } from './offline-preload-dataset.helper';
 
+// FR-029: GET /offline/preload is refused by the release-profile gate before any
+// read (see offline-fr029-unlisted-preload-refusal.spec.ts). These cases keep
+// the gated legacy bundle logic covered, so the gate is opened here only.
+jest.mock('./offline-preload-profile-gate.helper', () => ({
+  assertOfflinePreloadBundleListed: jest.fn(),
+}));
+
 const OBSERVED = new Date('2026-11-10T08:00:00.000Z');
 
 describe('FR-001 named preload dataset descriptor', () => {

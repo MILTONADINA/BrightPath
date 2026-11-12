@@ -87,10 +87,11 @@ export class LmsVideoOperationGuard implements CanActivate {
   }
 }
 
-type HeaderRequest = { headers: Record<string, string | string[] | undefined> };
+type HeaderRequest = { headers?: Record<string, string | string[] | undefined> };
 
 export function readIdempotencyKey(req: HeaderRequest): string | null {
-  const raw = req.headers['idempotency-key'] ?? req.headers['x-idempotency-key'];
+  const headers = req.headers ?? {};
+  const raw = headers['idempotency-key'] ?? headers['x-idempotency-key'];
   const value = Array.isArray(raw) ? raw[0] : raw;
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
 }

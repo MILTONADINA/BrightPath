@@ -25,6 +25,11 @@ export interface OutboxJobInput {
   dedupeKey?: string | null;
   scheduleRunId?: string | null;
   runAfter?: Date;
+  /**
+   * Caller's attempt ceiling. It may only LOWER the catalogued policy value
+   * (e.g. imports are never retried), never raise it.
+   */
+  maxAttempts?: number;
 }
 
 export class UnknownJobOperationError extends Error {
@@ -57,7 +62,10 @@ export async function enqueueInTransaction(
       queue: input.queue,
       name: input.name,
       payload: input.payload,
-      max_attempts: policy.maxAttempts,
+      max_attempts:
+        input.maxAttempts && input.maxAttempts > 0
+          ? Math.min(input.maxAttempts, policy.maxAttempts)
+          : policy.maxAttempts,
       tenant_id: input.tenantId,
       organization_id: input.organizationId ?? null,
       actor_user_id: input.actorUserId ?? null,

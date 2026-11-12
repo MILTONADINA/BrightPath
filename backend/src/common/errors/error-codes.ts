@@ -303,6 +303,8 @@ export enum ErrorCode {
   RECRUITMENT_CONVERSION_APPROVER_NOT_AUTHORIZED = 'RECRUITMENT.CONVERSION.APPROVER_NOT_AUTHORIZED',
 
   // Release admission (O-53-4, DC-5): a compiled-but-unadmitted operation
+  // Client compatibility (feature 35, decision O-35-4): out-of-window build.
+  CLIENT_VERSION_UNSUPPORTED = 'CLIENT.VERSION.UNSUPPORTED',
 
   // Generic
   RESOURCE_NOT_FOUND = 'RESOURCE.NOT_FOUND',
@@ -632,6 +634,7 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.ICT_INTEGRATION_STALE_BINDING]: 422,
   [ErrorCode.ICT_INTEGRATION_REVIEWER_REQUIRED]: 422,
   [ErrorCode.ICT_INTEGRATION_EFFECT_DISABLED]: 422,
+  [ErrorCode.CLIENT_VERSION_UNSUPPORTED]: 426,
   [ErrorCode.RESOURCE_NOT_FOUND]: 404,
   [ErrorCode.RESOURCE_ALREADY_EXISTS]: 409,
   [ErrorCode.OPERATION_NOT_PERMITTED]: 403,

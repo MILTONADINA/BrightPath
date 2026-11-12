@@ -23,6 +23,7 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { divideExactMoneyByInteger } from "@/lib/exact-money";
+import AllocateFundEntry from "./fund-allocation/AllocateFundEntry";
 
 // `amount` is @db.Decimal(12,2) — an exact decimal STRING on the wire.
 interface Donation { id: string; donor_name: string; amount: string; currency: string | null; donation_type: string; donation_date: string; }
@@ -113,6 +114,8 @@ export default function AlumniDonations() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Alumni Donations" description="Track and manage alumni donations" />
+      {/* Feature 48 FR-005 / FR-006 / US-48.3: capability-gated; donation rows are not settlements. */}
+      <AllocateFundEntry />
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>

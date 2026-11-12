@@ -20,6 +20,7 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import type { AlumniOverview } from "@/hooks/useAlumni";
+import AlumniOutcomeSection from "./AlumniOutcomeSection";
 
 // `current_employer` dropped: no such column on the alumni table and nothing
 // derives it — the employer is the joined alumni_employment company_name, which
@@ -118,6 +119,9 @@ export default function AlumniManager() {
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{contributionsTotal()}</Box></CardContent>
         </Card>
       </Box>
+
+      {/* Feature 48 FR-001 / US-48.1: capability-gated graduation outcome panel. */}
+      <AlumniOutcomeSection />
 
       <Tabs defaultValue="alumni" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="alumni">Alumni</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger></TabsList>

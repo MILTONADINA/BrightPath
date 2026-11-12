@@ -8357,6 +8357,7 @@ model employment_policy_versions {
 
   @@unique([tenant_id, organization_id, jurisdiction, policy_kind, version_no])
   @@unique([id, tenant_id])
+  @@unique([id, tenant_id, organization_id])
   @@schema("public")
 }
 
@@ -8472,6 +8473,7 @@ model employment_complaints {
 
   @@unique([tenant_id, intent_id])
   @@unique([id, tenant_id])
+  @@unique([id, tenant_id, organization_id])
   @@schema("public")
 }
 
@@ -8545,6 +8547,7 @@ model employment_redundancy_proposals {
   created_at            DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, organization_id, staff_id])
   @@schema("public")
 }
 
@@ -8565,5 +8568,70 @@ model employment_findings {
 
   @@unique([tenant_id, intent_id])
   @@unique([id, tenant_id, staff_id])
+  @@unique([id, tenant_id, organization_id, staff_id])
+  @@schema("public")
+}
+
+/// Employee's own response or accommodation request on one matter (feature-16 FR-006). Append-only.
+model employment_responses {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  staff_id               String   @db.Uuid
+  finding_id             String?  @db.Uuid
+  redundancy_proposal_id String?  @db.Uuid
+  intent_id              String   @db.Uuid
+  response_kind          String   @db.VarChar(30)
+  response_ref           String   @db.VarChar(200)
+  submitted_by           String   @db.Uuid
+  received_at            DateTime @default(now()) @db.Timestamptz(6)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, organization_id, staff_id])
+  @@schema("public")
+}
+
+/// Human-recorded waiver of the response step, only where the policy defines one (feature-16 FR-006). Append-only.
+model employment_response_waivers {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  staff_id               String   @db.Uuid
+  finding_id             String?  @db.Uuid
+  redundancy_proposal_id String?  @db.Uuid
+  intent_id              String   @db.Uuid
+  policy_version_id      String   @db.Uuid
+  reason_ref             String   @db.VarChar(200)
+  waived_by              String   @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, organization_id, staff_id])
+  @@schema("public")
+}
+
+/// High-impact human employment decision; ends no employment by itself (feature-16 FR-006). Append-only.
+model employment_decisions {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  staff_id               String   @db.Uuid
+  complaint_id           String?  @db.Uuid
+  finding_id             String?  @db.Uuid
+  redundancy_proposal_id String?  @db.Uuid
+  response_id            String?  @db.Uuid
+  waiver_id              String?  @db.Uuid
+  intent_id              String   @db.Uuid
+  decision_kind          String   @db.VarChar(20)
+  gates                  Json
+  reasons_ref            String   @db.VarChar(200)
+  policy_version_id      String   @db.Uuid
+  effective_at           DateTime @db.Timestamptz(6)
+  decided_by             String   @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, organization_id, staff_id])
   @@schema("public")
 }

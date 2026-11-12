@@ -29,6 +29,8 @@ import { EmploymentInvestigationController } from './employment-investigation.co
 import { EmploymentEvidenceService } from './employment-evidence.service';
 import { EmploymentRedundancyService } from './employment-redundancy.service';
 import { EmploymentRedundancyController } from './employment-redundancy.controller';
+import { EmploymentDecisionService } from './employment-decision.service';
+import { EmploymentDecisionController } from './employment-decision.controller';
 
 @Module({
   providers: [
@@ -49,6 +51,7 @@ import { EmploymentRedundancyController } from './employment-redundancy.controll
     EmploymentInvestigationService,
     EmploymentEvidenceService,
     EmploymentRedundancyService,
+    EmploymentDecisionService,
   ],
   controllers: [
     // EmploymentComplaintController's static GET /staff/employment-complaints must
@@ -70,6 +73,7 @@ import { EmploymentRedundancyController } from './employment-redundancy.controll
     EmploymentComplaintCaseController,
     EmploymentInvestigationController,
     EmploymentRedundancyController,
+    EmploymentDecisionController,
   ],
   exports: [StaffService],
 })

@@ -2,10 +2,13 @@ import { UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
 /**
- * feature-16 employment exit transitions that this build admits. Dismissal,
- * redundancy and transfer are deliberately absent: their gates (finding,
- * decision, selection, consent workflows) are not built yet, so no request can
- * name them (FR-006, FR-007, FR-012, FR-018).
+ * feature-16 employment exit transitions that this build admits. Dismissal and
+ * redundancy are deliberately absent: a committed employment decision
+ * (employment-decision.service.ts, FR-006) is recorded separately and never ends
+ * employment itself, and no approved path links a decision to an effective exit
+ * yet, so no request can name them (FR-007, FR-012). Transfer is not an exit: it
+ * is modelled only as its own employment_transfers record
+ * (employment-transfer.service.ts, FR-018), never as a transition type here.
  */
 export const EMPLOYMENT_TRANSITION_TYPES = [
   'resignation',
@@ -19,11 +22,14 @@ export type EmploymentTransitionType =
 /**
  * Policy kinds a school may publish (FR-022). `redundancy_selection` is the lawful
  * selection and consultation policy; it is not a transition type and never ends
- * employment by itself (FR-012).
+ * employment by itself (FR-012). `employment_decision` is the human decision
+ * process policy (waiver step, required reviews) that gates a high-impact
+ * decision (FR-006); it is not a transition type either.
  */
 export const EMPLOYMENT_POLICY_KINDS = [
   ...EMPLOYMENT_TRANSITION_TYPES,
   'redundancy_selection',
+  'employment_decision',
 ] as const;
 export type EmploymentPolicyKind = (typeof EMPLOYMENT_POLICY_KINDS)[number];
 

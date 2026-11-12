@@ -1,5 +1,5 @@
 import { Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../../common/guards/cron-secret.guard';
 import { SkipIdempotency } from '../../common/skip-idempotency.decorator';
 import { FilesUseOperationGate, FilesUseProfileGuard } from './files-use-profile.guard';
@@ -25,6 +25,7 @@ export class FilesCleanupController {
   @HttpCode(HttpStatus.OK)
   @SkipIdempotency()
   @FilesUseOperationGate('cleanup')
+  @ApiOkResponse({ type: DurableProcessCleanupResultDto })
   run(): Promise<DurableProcessCleanupResultDto> {
     return this.cleanup.runOnce();
   }

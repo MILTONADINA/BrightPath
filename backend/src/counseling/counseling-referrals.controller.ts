@@ -8,7 +8,7 @@ import {
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags, ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -49,6 +49,7 @@ export class CounselingReferralsController {
   @UseGuards(CounselingIdempotencyGuard)
   @Throttle({ long: { limit: 20, ttl: 60000 } })
   @ApiOperation({ summary: 'Create a minimum-data referral (one per intent)' })
+  @ApiCreatedResponse({ type: ReferralStatusDto })
   createReferral(
     @Body() dto: CreateReferralDto,
     @Req() req: RoleScopedRequest,
@@ -61,6 +62,7 @@ export class CounselingReferralsController {
   @SkipRoles()
   @Throttle({ long: { limit: 120, ttl: 60000 } })
   @ApiOperation({ summary: 'List my referrals (status projection only)' })
+  @ApiOkResponse({ type: ReferralPageDto })
   listMine(
     @Query() query: ReferralPageQueryDto,
     @Req() req: RoleScopedRequest,

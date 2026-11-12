@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiCreatedResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -59,6 +61,7 @@ export class CounselingCaseNotesController {
     summary: 'Append a case note version (amendments add a version)',
   })
   @ApiParam({ name: 'caseId', format: 'uuid' })
+  @ApiCreatedResponse({ type: CaseNoteVersionDto })
   appendNote(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Body() dto: CreateCaseNoteDto,
@@ -73,6 +76,7 @@ export class CounselingCaseNotesController {
   @Throttle({ long: { limit: 120, ttl: 60000 } })
   @ApiOperation({ summary: 'List case note versions, newest first' })
   @ApiParam({ name: 'caseId', format: 'uuid' })
+  @ApiOkResponse({ type: CaseNotePageDto })
   listNotes(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Query() query: CaseNotePageQueryDto,

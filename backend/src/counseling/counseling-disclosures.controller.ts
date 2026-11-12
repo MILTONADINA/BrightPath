@@ -15,6 +15,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiCreatedResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -59,6 +61,7 @@ export class CounselingDisclosuresController {
     summary: 'Request an authorized minimum disclosure (stays PENDING)',
   })
   @ApiParam({ name: 'caseId', format: 'uuid' })
+  @ApiCreatedResponse({ type: DisclosureRequestDto })
   requestDisclosure(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Body() dto: RequestDisclosureDto,
@@ -76,6 +79,7 @@ export class CounselingDisclosuresController {
   @ApiOperation({ summary: 'Approve or reject a PENDING disclosure' })
   @ApiParam({ name: 'caseId', format: 'uuid' })
   @ApiParam({ name: 'disclosureId', format: 'uuid' })
+  @ApiOkResponse({ type: DisclosureDecisionDto })
   decideDisclosure(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Param('disclosureId', ParseUUIDPipe) disclosureId: string,

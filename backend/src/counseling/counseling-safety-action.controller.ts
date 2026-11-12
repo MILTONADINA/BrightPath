@@ -13,6 +13,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiCreatedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -49,6 +50,7 @@ export class CounselingSafetyActionController {
   @Throttle({ long: { limit: 60, ttl: 60000 } })
   @ApiOperation({ summary: 'Record an authorized safety action' })
   @ApiParam({ name: 'caseId', format: 'uuid' })
+  @ApiCreatedResponse({ type: SafetyActionRecordDto })
   record(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Body() dto: SafetyActionDto,

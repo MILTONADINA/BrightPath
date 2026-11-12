@@ -17,6 +17,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiCreatedResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -63,6 +65,7 @@ export class CounselingSupportPlanController {
   @Throttle({ long: { limit: 60, ttl: 60000 } })
   @ApiOperation({ summary: 'Save a support plan version against a base' })
   @ApiParam({ name: 'caseId', format: 'uuid' })
+  @ApiOkResponse({ type: SupportPlanDto })
   upsertPlan(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Body() dto: UpsertSupportPlanDto,
@@ -80,6 +83,7 @@ export class CounselingSupportPlanController {
     summary: 'Share one action with one recipient (no case detail returned)',
   })
   @ApiParam({ name: 'caseId', format: 'uuid' })
+  @ApiCreatedResponse({ type: SupportActionDto })
   share(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Body() dto: ShareSupportActionDto,

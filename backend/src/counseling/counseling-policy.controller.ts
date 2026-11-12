@@ -13,6 +13,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiCreatedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -55,6 +56,7 @@ export class CounselingPolicyController {
   @ApiOperation({
     summary: 'Draft the counseling policy values (not in force)',
   })
+  @ApiCreatedResponse({ type: PolicyDraftDto })
   createDraft(
     @Body() dto: CounselingCreatePolicyDraftDto,
     @Req() req: RoleScopedRequest,
@@ -71,6 +73,7 @@ export class CounselingPolicyController {
     summary: 'Publish a draft as the next immutable policy version',
   })
   @ApiParam({ name: 'draftId', format: 'uuid' })
+  @ApiCreatedResponse({ type: PolicyVersionDto })
   publishDraft(
     @Param('draftId', ParseUUIDPipe) draftId: string,
     @Body() dto: PublishPolicyDraftDto,

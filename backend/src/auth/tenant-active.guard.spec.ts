@@ -2,7 +2,8 @@ import { UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertTenantActive,
-  INACTIVE_TENANT_STATUSES,
+  FAIL_CLOSED_TENANT_STATUSES,
+  RETAINED_LIFECYCLE_TENANT_STATUSES,
 } from './tenant-active.guard';
 
 /**
@@ -26,12 +27,18 @@ describe('assertTenantActive', () => {
 
   it('admits an active tenant', async () => {
     const prisma = prismaWith({ status: 'active', is_active: true });
-    await expect(assertTenantActive(prisma, TENANT)).resolves.toBeUndefined();
+    await expect(assertTenantActive(prisma, TENANT)).resolves.toEqual({
+      tenantId: TENANT,
+      lifecycle: 'active',
+    });
   });
 
   it('admits a trial tenant — trial is live, not terminated', async () => {
     const prisma = prismaWith({ status: 'trial', is_active: true });
-    await expect(assertTenantActive(prisma, TENANT)).resolves.toBeUndefined();
+    await expect(assertTenantActive(prisma, TENANT)).resolves.toEqual({
+      tenantId: TENANT,
+      lifecycle: 'active',
+    });
   });
 
   it('skips the lookup entirely for a platform admin with no tenant', async () => {
@@ -40,13 +47,28 @@ describe('assertTenantActive', () => {
     expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
   });
 
-  it.each(INACTIVE_TENANT_STATUSES)(
+  it.each(FAIL_CLOSED_TENANT_STATUSES)(
     'REGRESSION: refuses authentication for a %s tenant',
     async (status) => {
       const prisma = prismaWith({ status, is_active: true });
       await expect(assertTenantActive(prisma, TENANT)).rejects.toBeInstanceOf(
         UnauthorizedException,
       );
+    },
+  );
+
+  // Feature 36 FR-023 / FR-010: a restricted or suspended tenant still
+  // authenticates, but ONLY carrying its lifecycle state, so the
+  // LifecycleBoundaryGuard denies every dependent operation and admits only a
+  // retained path. The platform writes is_active=false with 'suspended'.
+  it.each(RETAINED_LIFECYCLE_TENANT_STATUSES)(
+    'authenticates a %s tenant only with its retained lifecycle state',
+    async (status) => {
+      const prisma = prismaWith({ status, is_active: false });
+      await expect(assertTenantActive(prisma, TENANT)).resolves.toEqual({
+        tenantId: TENANT,
+        lifecycle: status,
+      });
     },
   );
 

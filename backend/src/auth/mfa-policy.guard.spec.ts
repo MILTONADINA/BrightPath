@@ -11,7 +11,7 @@ import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { MFA_PROOF_MODE_KEY } from './mfa-proof.decorator';
 import * as jwt from 'jsonwebtoken';
-import { deriveAppliedMfaFactorVersion } from './user-mfa-version-fallback.helper';
+import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { DomainException } from '../common/errors/domain.exception';
 import { SupabaseGuard } from './supabase.guard';
@@ -28,13 +28,14 @@ import { SAAS_LIFECYCLE_GUARD_INVENTORY } from '../subscriptions/lifecycle/saas-
  * portal, the Flutter app and any direct Bearer caller.
  */
 describe('MfaPolicyGuard', () => {
+  // FR-004 / FR-014 / US-05.4: the guard decides on the request snapshot. The
+  // only proof is the provider-owned elevation of the CURRENT provider session
+  // (auth_mfa_elevations, read by raw SQL); BrightPath runs no parallel factor
+  // store, so user_mfa is mocked only to prove it is never read.
   let guard: MfaPolicyGuard;
   let reflector: { getAllAndOverride: jest.Mock };
-  let prisma: {
-    profiles: { findUnique: jest.Mock };
-    tenant_security_settings: { findUnique: jest.Mock };
+  let prisma: ReturnType<typeof requestSnapshotReads> & {
     user_mfa: { findFirst: jest.Mock };
-    user_sessions: { findFirst: jest.Mock };
   };
 
   const ctx = (req: Record<string, unknown>): ExecutionContext =>
@@ -51,15 +52,36 @@ describe('MfaPolicyGuard', () => {
     ...over,
   });
 
+  /** A provider-verified elevation row of the current principal epoch. */
+  const elevation = (factorId = 'f1') => [
+    {
+      factor_id: factorId,
+      elevated_at: new Date('2026-01-02T00:00:00.000Z'),
+      principal_epoch: 1,
+    },
+  ];
+
+  type RawSql = { strings: readonly string[]; values: readonly unknown[] };
+  /** The (subject, provider session) bound into each elevation read. */
+  const elevationReads = () =>
+    prisma.$queryRaw.mock.calls.map(([sql]: [RawSql]) => sql.values);
+  const elevationSql = () =>
+    (prisma.$queryRaw.mock.calls[0][0] as RawSql).strings.join('?');
+
+  const profileIn = (tenantId: string | null) =>
+    prisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: tenantId,
+      organization_id: null,
+      status: 'active',
+      updated_at: new Date('2026-01-01T00:00:00.000Z'),
+      must_change_password: false,
+    });
+
   beforeEach(() => {
     reflector = { getAllAndOverride: jest.fn().mockReturnValue(false) };
     prisma = {
-      profiles: { findUnique: jest.fn() },
-      tenant_security_settings: {
-        findUnique: jest.fn().mockResolvedValue({ require_mfa: true }),
-      },
+      ...requestSnapshotReads({ requireMfa: true }),
       user_mfa: { findFirst: jest.fn().mockResolvedValue(null) },
-      user_sessions: { findFirst: jest.fn().mockResolvedValue(null) },
     };
     guard = new MfaPolicyGuard(
       reflector as unknown as Reflector,
@@ -69,7 +91,11 @@ describe('MfaPolicyGuard', () => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    // FR-004: no BrightPath factor store is consulted on any path.
+    expect(prisma.user_mfa.findFirst).not.toHaveBeenCalled();
+    jest.restoreAllMocks();
+  });
 
   it('BLOCKS a caller in a require_mfa tenant with no enrolled factor', async () => {
     await expect(guard.canActivate(ctx(authedReq()))).rejects.toBeInstanceOf(
@@ -84,21 +110,7 @@ describe('MfaPolicyGuard', () => {
   });
 
   it('allows a caller with a current proof for this exact session', async () => {
-    const updatedAt = new Date('2026-01-01T00:00:00.000Z');
-    const version = deriveAppliedMfaFactorVersion('f1', 'cipher-f1', updatedAt);
-    prisma.user_mfa.findFirst.mockResolvedValue({
-      id: 'f1',
-      secret_encrypted: 'cipher-f1',
-      verified_at: new Date('2026-01-01T00:00:00.000Z'),
-      updated_at: updatedAt,
-    });
-    prisma.user_sessions.findFirst.mockResolvedValue({
-      device_info: {
-        mfa_verified_at: '2026-01-02T00:00:00.000Z',
-        mfa_factor_id: 'f1',
-        mfa_factor_version: version,
-      },
-    });
+    prisma.$queryRaw.mockResolvedValue(elevation('f1'));
     await expect(
       guard.canActivate(
         ctx(
@@ -112,16 +124,8 @@ describe('MfaPolicyGuard', () => {
         ),
       ),
     ).resolves.toBe(true);
-    expect(prisma.user_sessions.findFirst).toHaveBeenCalledWith({
-      where: {
-        user_id: 'user-1',
-        tenant_id: 'tenant-1',
-        session_token: 'verified-session',
-        is_active: true,
-        ended_at: null,
-      },
-      select: { device_info: true },
-    });
+    // The proof is read for exactly this subject and this provider session.
+    expect(elevationReads()).toEqual([['user-1', 'verified-session']]);
   });
 
   it('blocks a password-only bearer despite historical MFA enrollment', async () => {
@@ -140,12 +144,13 @@ describe('MfaPolicyGuard', () => {
       process.env.SUPABASE_JWT_SECRET,
       { algorithm: 'HS256', expiresIn: '1h' },
     );
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    // An enrolled (historical) factor exists, but this provider session was
+    // never elevated: no elevation row for it.
     prisma.user_mfa.findFirst.mockResolvedValue({
       id: 'historical-factor',
       verified_at: new Date('2026-01-01T00:00:00.000Z'),
     });
-    prisma.user_sessions.findFirst.mockResolvedValue(null);
+    prisma.$queryRaw.mockResolvedValue([]);
 
     try {
       await expect(
@@ -153,6 +158,7 @@ describe('MfaPolicyGuard', () => {
           ctx({ headers: { authorization: `Bearer ${token}` } }),
         ),
       ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(elevationReads()).toEqual([['user-1', 'password-only-session']]);
     } finally {
       if (oldSecret === undefined) delete process.env.SUPABASE_JWT_SECRET;
       else process.env.SUPABASE_JWT_SECRET = oldSecret;
@@ -161,20 +167,22 @@ describe('MfaPolicyGuard', () => {
     }
   });
 
-  // Enabling without completing the challenge is not compliance: the secret has
-  // never been proven to reach the user's device.
+  // Enabling without completing the challenge is not compliance: only a
+  // provider-verified, unrevoked elevation of the live principal epoch counts.
   it('requires verified_at, not merely is_enabled', async () => {
-    await guard.canActivate(ctx(authedReq())).catch(() => undefined);
-
-    expect(prisma.user_mfa.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          user_id: 'user-1',
-          is_enabled: true,
-          verified_at: { not: null },
-        }),
-      }),
-    );
+    prisma.$queryRaw.mockResolvedValue([
+      { factor_id: 'f1', elevated_at: null, principal_epoch: 1 },
+    ]);
+    await expect(
+      guard.canActivate(
+        ctx(
+          authedReq({
+            user: { sub: 'user-1', tenant_id: 'tenant-1', sessionId: 's-1' },
+          }),
+        ),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(elevationSql()).toContain('e.revoked_at IS NULL');
   });
 
   it('allows every caller when the tenant does not require MFA', async () => {
@@ -182,7 +190,6 @@ describe('MfaPolicyGuard', () => {
       require_mfa: false,
     });
     await expect(guard.canActivate(ctx(authedReq()))).resolves.toBe(true);
-    expect(prisma.user_mfa.findFirst).not.toHaveBeenCalled();
   });
 
   it('allows when the tenant has no security-settings row at all', async () => {
@@ -201,26 +208,29 @@ describe('MfaPolicyGuard', () => {
     expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
   });
 
-  it('allows a first enrollment without prior session proof', async () => {
+  // FR-004 (feature 05): `first-enrollment` no longer bypasses. BrightPath
+  // cannot see provider factor state per request, so the provider-owned
+  // enrolment routes are @AllowWithoutMfa and a proof-mode route needs the
+  // caller's own elevation even for a first enrolment.
+  it('allows a first enrollment only with a provider elevation of this session', async () => {
     reflector.getAllAndOverride.mockImplementation((key: string) =>
       key === MFA_PROOF_MODE_KEY ? 'first-enrollment' : false,
     );
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-    prisma.user_mfa.findFirst.mockResolvedValue(null);
-
-    await expect(
-      guard.canActivate(
-        ctx({
-          ...authedReq(),
-          user: {
-            sub: 'user-1',
-            tenant_id: 'tenant-1',
-            sessionId: 'password-only-session',
-          },
-        }),
-      ),
-    ).resolves.toBe(true);
-    expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
+    const request = () =>
+      ctx({
+        ...authedReq(),
+        user: {
+          sub: 'user-1',
+          tenant_id: 'tenant-1',
+          sessionId: 'password-only-session',
+        },
+      });
+    prisma.$queryRaw.mockResolvedValue([]);
+    await expect(guard.canActivate(request())).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    prisma.$queryRaw.mockResolvedValue(elevation('f1'));
+    await expect(guard.canActivate(request())).resolves.toBe(true);
   });
 
   it('blocks factor rotation without session proof even when MFA is optional', async () => {
@@ -230,10 +240,7 @@ describe('MfaPolicyGuard', () => {
     prisma.tenant_security_settings.findUnique.mockResolvedValue({
       require_mfa: false,
     });
-    prisma.user_mfa.findFirst.mockResolvedValue({
-      id: 'factor-1',
-      verified_at: new Date('2026-01-01T00:00:00.000Z'),
-    });
+    prisma.$queryRaw.mockResolvedValue([]);
 
     await expect(
       guard.canActivate(
@@ -247,7 +254,6 @@ describe('MfaPolicyGuard', () => {
         }),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
   });
 
   it('accepts required mutations after proof in the exact current session', async () => {
@@ -257,25 +263,7 @@ describe('MfaPolicyGuard', () => {
     prisma.tenant_security_settings.findUnique.mockResolvedValue({
       require_mfa: false,
     });
-    const updatedAt = new Date('2026-01-01T00:00:00.000Z');
-    const version = deriveAppliedMfaFactorVersion(
-      'factor-1',
-      'cipher-factor-1',
-      updatedAt,
-    );
-    prisma.user_mfa.findFirst.mockResolvedValue({
-      id: 'factor-1',
-      secret_encrypted: 'cipher-factor-1',
-      verified_at: new Date('2026-01-01T00:00:00.000Z'),
-      updated_at: updatedAt,
-    });
-    prisma.user_sessions.findFirst.mockResolvedValue({
-      device_info: {
-        mfa_verified_at: '2026-01-02T00:00:00.000Z',
-        mfa_factor_id: 'factor-1',
-        mfa_factor_version: version,
-      },
-    });
+    prisma.$queryRaw.mockResolvedValue(elevation('factor-1'));
 
     await expect(
       guard.canActivate(
@@ -289,22 +277,14 @@ describe('MfaPolicyGuard', () => {
         }),
       ),
     ).resolves.toBe(true);
-    expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
+    expect(elevationReads()).toEqual([['user-1', 'verified-session']]);
   });
 
+  // A factor rotation/removal revokes elevations (bff_revoke_all bumps the
+  // principal epoch); the read joins on the CURRENT epoch, so a proof taken
+  // before the rotation is not returned and the caller is denied.
   it('rejects a session proof bound to the factor version before rotation', async () => {
-    prisma.user_mfa.findFirst.mockResolvedValue({
-      id: 'factor-rotated',
-      version: 8,
-      verified_at: new Date('2026-01-03T00:00:00.000Z'),
-    });
-    prisma.user_sessions.findFirst.mockResolvedValue({
-      device_info: {
-        mfa_verified_at: '2026-01-04T00:00:00.000Z',
-        mfa_factor_id: 'factor-rotated',
-        mfa_factor_version: 7,
-      },
-    });
+    prisma.$queryRaw.mockResolvedValue([]);
 
     await expect(
       guard.canActivate(
@@ -319,18 +299,17 @@ describe('MfaPolicyGuard', () => {
         ),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(elevationSql()).toContain('p.epoch = e.principal_epoch');
   });
 
+  // Cross-user enrolment: the target's factor state is not a bypass; the
+  // ACTOR's own elevation of this session is required, and only the actor's
+  // proof is ever read.
   it('checks the target factor before allowing a cross-user re-enrollment', async () => {
     reflector.getAllAndOverride.mockImplementation((key: string) =>
       key === MFA_PROOF_MODE_KEY ? 'first-enrollment' : false,
     );
-    prisma.user_mfa.findFirst
-      .mockResolvedValueOnce({
-        id: 'target-factor',
-        verified_at: new Date('2026-01-01T00:00:00.000Z'),
-      })
-      .mockResolvedValueOnce(null);
+    prisma.$queryRaw.mockResolvedValue([]);
 
     await expect(
       guard.canActivate(
@@ -345,50 +324,33 @@ describe('MfaPolicyGuard', () => {
         }),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.user_mfa.findFirst).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({
-        where: expect.objectContaining({ user_id: 'target-user' }),
-      }),
-    );
-    expect(prisma.user_mfa.findFirst).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        where: expect.objectContaining({ user_id: 'admin-1' }),
-      }),
-    );
+    expect(elevationReads()).toEqual([['admin-1', 'password-only-session']]);
   });
 
   it('requires actor proof for cross-user first enrollment', async () => {
     reflector.getAllAndOverride.mockImplementation((key: string) =>
       key === MFA_PROOF_MODE_KEY ? 'first-enrollment' : false,
     );
-    prisma.user_mfa.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        id: 'admin-factor',
-        verified_at: new Date('2026-01-01T00:00:00.000Z'),
+    const request = () =>
+      ctx({
+        ...authedReq(),
+        params: { userId: 'target-user' },
+        user: {
+          sub: 'admin-1',
+          tenant_id: 'tenant-1',
+          sessionId: 'password-only-session',
+        },
       });
-
-    await expect(
-      guard.canActivate(
-        ctx({
-          ...authedReq(),
-          params: { userId: 'target-user' },
-          user: {
-            sub: 'admin-1',
-            tenant_id: 'tenant-1',
-            sessionId: 'password-only-session',
-          },
-        }),
-      ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.user_mfa.findFirst).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        where: expect.objectContaining({ user_id: 'admin-1' }),
-      }),
+    prisma.$queryRaw.mockResolvedValue([]);
+    await expect(guard.canActivate(request())).rejects.toBeInstanceOf(
+      ForbiddenException,
     );
+    prisma.$queryRaw.mockResolvedValue(elevation('admin-factor'));
+    await expect(guard.canActivate(request())).resolves.toBe(true);
+    expect(elevationReads()).toEqual([
+      ['admin-1', 'password-only-session'],
+      ['admin-1', 'password-only-session'],
+    ]);
   });
 
   it('exempts @Public routes', async () => {
@@ -406,14 +368,14 @@ describe('MfaPolicyGuard', () => {
   });
 
   it('allows a principal with no tenant (nothing to enforce against)', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+    profileIn(null);
     await expect(
       guard.canActivate(ctx({ user: { sub: 'user-1' }, headers: {} })),
     ).resolves.toBe(true);
   });
 
   it('falls back to the profile tenant when the request carries none', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-9' });
+    profileIn('tenant-9');
 
     await guard
       .canActivate(ctx({ user: { sub: 'user-1' }, headers: {} }))
@@ -455,20 +417,17 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
   it('BP-BLUEPRINT-0419-AC-001 Local biometric unlock with an expired server elevation still denies the elevated operation', async () => {
     const reflector = { getAllAndOverride: jest.fn().mockReturnValue(false) };
     const prisma = {
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
-      },
-      tenant_security_settings: {
-        findUnique: jest.fn().mockResolvedValue({ require_mfa: true }),
-      },
+      // A require_mfa tenant whose principal holds an enrolled factor ...
+      ...requestSnapshotReads({ requireMfa: true }),
       user_mfa: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'factor-1',
           verified_at: new Date('2026-01-01T00:00:00.000Z'),
         }),
       },
-      // No server-side MFA proof for this session (elevation absent/expired).
-      user_sessions: { findFirst: jest.fn().mockResolvedValue(null) },
+      // ... but no server-side elevation for this provider session
+      // (auth_mfa_elevations absent/expired).
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     const guard = new MfaPolicyGuard(
       reflector as unknown as Reflector,
@@ -543,15 +502,8 @@ describe('MfaPolicyGuard', () => {
 
   function instances(): Map<GuardClass, { canActivate(c: ExecutionContext): unknown }> {
     const reflector = new Reflector();
-    const prisma = {
-      profiles: { findUnique: jest.fn() },
-      // The tenant does not require MFA, so the MFA guard admits the caller.
-      tenant_security_settings: {
-        findUnique: jest.fn().mockResolvedValue({ require_mfa: false }),
-      },
-      user_mfa: { findFirst: jest.fn().mockResolvedValue(null) },
-      user_sessions: { findFirst: jest.fn().mockResolvedValue(null) },
-    };
+    // The tenant does not require MFA, so the MFA guard admits the caller.
+    const prisma = requestSnapshotReads({ requireMfa: false });
     const allow = { canActivate: () => true };
     return new Map<GuardClass, { canActivate(c: ExecutionContext): unknown }>([
       [

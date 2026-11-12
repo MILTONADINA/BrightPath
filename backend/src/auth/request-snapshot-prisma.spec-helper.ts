@@ -25,6 +25,8 @@ export interface SnapshotWorld {
   /** Rows of `auth_mfa_elevations` returned by the raw elevation read. */
   elevations?: unknown[];
   sessions?: Array<{ session_token: string; is_active: boolean; ended_at: Date | null }>;
+  /** Live user_roles rows of the principal. */
+  roles?: Array<{ role: string; tenant_id: string | null; organization_id: string | null }>;
 }
 
 export function requestSnapshotReads(world: SnapshotWorld = {}) {
@@ -45,6 +47,10 @@ export function requestSnapshotReads(world: SnapshotWorld = {}) {
       : world.tenant;
   return {
     profiles: { findUnique: jest.fn().mockResolvedValue(profile) },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue(world.roles ?? []),
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     tenants: {
       findUnique: jest.fn().mockResolvedValue(tenant),
       findFirst: jest.fn().mockResolvedValue(tenant),

@@ -15,6 +15,8 @@ import {
   measuredMoneyTotal,
 } from "./export-measured";
 import { prodConsole } from "@/lib/production-logger";
+import { cohortExportsBuildEnabled } from "@/lib/cohort-exports/flag";
+import { routeClientExportToServerJob } from "@/lib/cohort-exports/client-export-gate";
 import type { SchoolComparisonData, AggregatedReportData } from "@/hooks/useNetworkAnalyticsPage";
 
 interface ExcelExportProps {
@@ -28,6 +30,14 @@ export async function exportNetworkData({
   schoolComparison,
   aggregatedReport,
 }: ExcelExportProps) {
+  // FR-008: loaded network rows are never built into a browser file when the
+  // cohort-export flag is ON (no server purpose exists, so it is refused).
+  if (
+    cohortExportsBuildEnabled() &&
+    (await routeClientExportToServerJob({ label: "Network report", server: null }))
+  ) {
+    return;
+  }
   try {
     if (type === "comparison" && schoolComparison) {
       // A metric the analytics API never computed must reach the spreadsheet as

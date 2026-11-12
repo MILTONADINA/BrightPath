@@ -16,7 +16,7 @@ vi.mock('@/hooks/useToast', () => ({
 
 vi.mock('@/lib/excel-utils', () => ({
   readExcelFile: (...args: unknown[]) => mocks.readExcelFile(...args),
-  exportToExcel: vi.fn(),
+  exportTemplateToExcel: vi.fn(),
 }));
 
 describe('useImportWizard', () => {

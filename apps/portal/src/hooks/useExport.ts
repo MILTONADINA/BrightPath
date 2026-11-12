@@ -2,10 +2,11 @@ import { toast } from "sonner";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { routeStudentExportToServerJob } from "@/lib/cohort-exports/student-export-route";
 import {
-  STUDENT_EXPORT_FILENAMES,
-  routeStudentExportToServerJob,
-} from "@/lib/cohort-exports/student-export-route";
+  clientExportSourceFor,
+  routeClientExportToServerJob,
+} from "@/lib/cohort-exports/client-export-gate";
 import { cohortExportsBuildEnabled } from "@/lib/cohort-exports/flag";
 
 export interface ExportData {
@@ -105,12 +106,12 @@ export function useExport() {
     data: Record<string, unknown>[],
     filename: string
   ) => {
-    // FR-008: loaded student rows are never exported client-side once the
-    // cohort-export flag is ON; the server job is requested instead.
+    // FR-008: loaded rows are never exported client-side once the cohort-export flag
+    // is ON (any filename): the student roster opens the server-job request, every
+    // other source is refused because no server purpose exists for it.
     if (
       cohortExportsBuildEnabled() &&
-      STUDENT_EXPORT_FILENAMES.has(filename) &&
-      (await routeStudentExportToServerJob())
+      (await routeClientExportToServerJob(clientExportSourceFor(filename)))
     ) {
       return;
     }
@@ -153,7 +154,22 @@ export function useExport() {
     toast.success("Export successful");
   };
 
-  const exportToJSON = (data: Record<string, unknown>[], filename: string) => {
+  const exportToJSON = (
+    data: Record<string, unknown>[],
+    filename: string,
+  ): void | Promise<void> => {
+    // FR-008: same gate as exportToCSV. OFF stays synchronous and unchanged.
+    if (cohortExportsBuildEnabled()) {
+      return routeClientExportToServerJob(clientExportSourceFor(filename)).then(
+        (routed) => {
+          if (!routed) buildJsonFile(data, filename);
+        },
+      );
+    }
+    buildJsonFile(data, filename);
+  };
+
+  const buildJsonFile = (data: Record<string, unknown>[], filename: string) => {
     if (!data.length) {
       toast.error("No data to export");
       return;

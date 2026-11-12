@@ -30,6 +30,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
+import { officialReportExportSource } from "@/lib/cohort-exports/client-export-gate";
 import { Input } from "@/components/ui/input";
 import { ReportDatasetState } from "./ReportDatasetState";
 
@@ -98,12 +99,15 @@ export function AttendanceReportCard() {
     );
 
     try {
-      await exportToExcel(
+      // FR-008/FR-009: an official report is never generated in the browser when the
+      // cohort-export flag is ON; the gate refuses and no file is built (false).
+      const built = await exportToExcel(
         exportData,
         `attendance_report_${Date.now()}`,
-        "Attendance Report"
+        "Attendance Report",
+        officialReportExportSource("Attendance report"),
       );
-      toast.success("Attendance report exported successfully");
+      if (built !== false) toast.success("Attendance report exported successfully");
     } catch {
       toast.error("Failed to export report");
     }

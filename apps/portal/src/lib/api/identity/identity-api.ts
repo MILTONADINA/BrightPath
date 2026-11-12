@@ -1,0 +1,166 @@
+/**
+ * Feature 21 typed client over the NestJS backend (FR-007, FR-006).
+ *
+ * - Every call goes through `backendApi`; nothing here touches Supabase.
+ * - Nothing is queued, cached, persisted or replayed. A lost response is
+ *   retried online by the caller under the SAME intent id (FR-003, FR-006).
+ * - Each mutation sends its intent id both as the body `intent_id` and as the
+ *   `Idempotency-Key` header (cross-spec API conventions).
+ * - Each call sends its own `X-Request-Id` so the support reference shown in
+ *   an error state exists even when a guard refuses before the server echoes
+ *   one (the backend honours an inbound id, logging.interceptor.ts).
+ */
+import { backendApi } from "@/lib/api/backendApi";
+import type {
+  IdentityContactChangeBody,
+  IdentityContactChangeResult,
+  IdentityContext,
+  IdentityContextList,
+  IdentityContextSelectBody,
+  IdentityInvitationAcceptBody,
+  IdentityInvitationIssueBody,
+  IdentityInvitationIssued,
+  IdentityInvitationRevokeBody,
+  IdentityLearnerRelationship,
+  IdentityLearnerRelationshipPage,
+  IdentityRelationshipListQuery,
+  IdentityRelationshipRevokeBody,
+  IdentityRelationshipTransitionBody,
+} from "./identity-api-types";
+
+/** Carries the original transport error plus the request id this client sent. */
+export class IdentityApiError extends Error {
+  readonly requestId: string;
+  readonly original: unknown;
+
+  constructor(original: unknown, requestId: string) {
+    super("Identity request failed");
+    this.name = "IdentityApiError";
+    this.original = original;
+    this.requestId = requestId;
+  }
+}
+
+/** A fresh client intent id (UUID v4) for one user intent. */
+export function newIdentityIntentId(): string {
+  return crypto.randomUUID();
+}
+
+function requestHeaders(requestId: string, intentId?: string) {
+  const headers: Record<string, string> = { "X-Request-Id": requestId };
+  if (intentId) headers["Idempotency-Key"] = intentId;
+  return headers;
+}
+
+async function call<T>(
+  run: (headers: Record<string, string>) => Promise<{ data: T }>,
+  intentId?: string,
+): Promise<T> {
+  const requestId = crypto.randomUUID();
+  try {
+    const response = await run(requestHeaders(requestId, intentId));
+    return response.data;
+  } catch (error: unknown) {
+    throw new IdentityApiError(error, requestId);
+  }
+}
+
+export function issueIdentityInvitation(
+  body: IdentityInvitationIssueBody,
+): Promise<IdentityInvitationIssued> {
+  return call(
+    (headers) =>
+      backendApi.post<IdentityInvitationIssued>("/identity/invitations", body, { headers }),
+    body.intent_id,
+  );
+}
+
+export function acceptIdentityInvitation(body: IdentityInvitationAcceptBody): Promise<unknown> {
+  return call(
+    (headers) => backendApi.post<unknown>("/identity/invitations/accept", body, { headers }),
+    body.intent_id,
+  );
+}
+
+export function revokeIdentityInvitation(
+  invitationId: string,
+  body: IdentityInvitationRevokeBody,
+): Promise<IdentityInvitationIssued> {
+  return call(
+    (headers) =>
+      backendApi.post<IdentityInvitationIssued>(
+        `/identity/invitations/${encodeURIComponent(invitationId)}/revoke`,
+        body,
+        { headers },
+      ),
+    body.intent_id,
+  );
+}
+
+export function listIdentityContexts(): Promise<IdentityContextList> {
+  return call((headers) =>
+    backendApi.get<IdentityContextList>("/identity/contexts", { headers }),
+  );
+}
+
+export function selectIdentityContext(body: IdentityContextSelectBody): Promise<IdentityContext> {
+  return call(
+    (headers) => backendApi.post<IdentityContext>("/identity/contexts/select", body, { headers }),
+    body.intent_id,
+  );
+}
+
+export function requestIdentityContactChange(
+  body: IdentityContactChangeBody,
+): Promise<IdentityContactChangeResult> {
+  return call(
+    (headers) =>
+      backendApi.post<IdentityContactChangeResult>("/identity/contact-changes", body, {
+        headers,
+      }),
+    body.intent_id,
+  );
+}
+
+export function listLearnerRelationships(
+  learnerId: string,
+  query: IdentityRelationshipListQuery = {},
+): Promise<IdentityLearnerRelationshipPage> {
+  const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
+  return call((headers) =>
+    backendApi.get<IdentityLearnerRelationshipPage>(
+      `/learners/${encodeURIComponent(learnerId)}/relationships`,
+      { headers, params: { ...query, limit } },
+    ),
+  );
+}
+
+export function transitionLearnerRelationship(
+  relationshipId: string,
+  body: IdentityRelationshipTransitionBody,
+): Promise<IdentityLearnerRelationship> {
+  return call(
+    (headers) =>
+      backendApi.patch<IdentityLearnerRelationship>(
+        `/relationships/${encodeURIComponent(relationshipId)}`,
+        body,
+        { headers },
+      ),
+    body.intent_id,
+  );
+}
+
+export function revokeLearnerRelationship(
+  relationshipId: string,
+  body: IdentityRelationshipRevokeBody,
+): Promise<IdentityLearnerRelationship> {
+  return call(
+    (headers) =>
+      backendApi.post<IdentityLearnerRelationship>(
+        `/relationships/${encodeURIComponent(relationshipId)}/revoke`,
+        body,
+        { headers },
+      ),
+    body.intent_id,
+  );
+}

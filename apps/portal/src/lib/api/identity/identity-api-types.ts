@@ -1,0 +1,125 @@
+/**
+ * Feature 21 wire types, mirrored from backend/src/identity/dto/*.dto.ts.
+ *
+ * These mirror the backend DTOs until the shared OpenAPI projection is
+ * regenerated (CLAUDE.md rule 10); the backend remains authoritative and every
+ * field here is read as the server sends it. Optional display fields are not
+ * yet emitted by the backend (FR-007 open questions) and render a neutral
+ * fallback when absent.
+ */
+
+export type IdentityRelationshipPurpose =
+  | "guardian"
+  | "payer"
+  | "sponsor"
+  | "pickup"
+  | "emergency_contact"
+  | "communication";
+
+export type IdentityRelationshipPartyType = "guardian" | "principal";
+
+export type IdentityRelationshipState =
+  | "active"
+  | "narrowed"
+  | "disputed"
+  | "superseded"
+  | "revoked";
+
+export type IdentityPatchTransition = "narrow" | "dispute" | "supersede";
+
+export type IdentityContactChannel = "email" | "phone";
+
+/** IdentityInvitationIssueDto (POST /identity/invitations). */
+export interface IdentityInvitationIssueBody {
+  intent_id: string;
+  organization_id: string;
+  contact_email: string;
+  capability_ceiling_ref: string;
+}
+
+/** IdentityInvitationIssuedDto. `expires_at` is server-issued, never a client constant. */
+export interface IdentityInvitationIssued {
+  id: string;
+  state: string;
+  expires_at: string;
+  version: number;
+}
+
+/** IdentityInvitationAcceptDto. The token never enters a query key or storage. */
+export interface IdentityInvitationAcceptBody {
+  intent_id: string;
+  token: string;
+}
+
+export interface IdentityInvitationRevokeBody {
+  intent_id: string;
+  expected_version: number;
+}
+
+/** IdentityContextDto: ids only today; `display_name` is not yet emitted. */
+export interface IdentityContext {
+  tenant_id: string;
+  organization_id: string | null;
+  display_name?: string | null;
+}
+
+export interface IdentityContextList {
+  items: IdentityContext[];
+  complete: boolean;
+}
+
+export interface IdentityContextSelectBody {
+  intent_id: string;
+  organization_id?: string;
+}
+
+export interface IdentityContactChangeBody {
+  intent_id: string;
+  channel: IdentityContactChannel;
+}
+
+/** No response DTO is declared for POST /identity/contact-changes (202). */
+export interface IdentityContactChangeResult {
+  state?: "proof_pending" | "disputed" | "completed";
+}
+
+/** IdentityLearnerRelationshipDto. Proof and party name are not yet emitted. */
+export interface IdentityLearnerRelationship {
+  id: string;
+  learner_id: string;
+  party_type: IdentityRelationshipPartyType;
+  party_id: string;
+  purpose: IdentityRelationshipPurpose;
+  state: IdentityRelationshipState;
+  effective_from: string;
+  effective_to: string | null;
+  version: number;
+  party_display_name?: string | null;
+  proof_recorded?: boolean | null;
+}
+
+export interface IdentityLearnerRelationshipPage {
+  items: IdentityLearnerRelationship[];
+  next_cursor: string | null;
+  complete: boolean;
+}
+
+export interface IdentityRelationshipListQuery {
+  cursor?: string;
+  limit?: number;
+  purpose?: IdentityRelationshipPurpose;
+}
+
+export interface IdentityRelationshipTransitionBody {
+  intent_id: string;
+  transition: IdentityPatchTransition;
+  expected_version: number;
+  effective_to?: string;
+  evidence_ref?: string;
+}
+
+export interface IdentityRelationshipRevokeBody {
+  intent_id: string;
+  expected_version: number;
+  evidence_ref?: string;
+}

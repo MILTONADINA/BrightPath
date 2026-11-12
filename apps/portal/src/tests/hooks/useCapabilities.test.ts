@@ -4,6 +4,8 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useCapabilities } from '@/hooks/useCapabilities';
 import * as AuthContext from '@/contexts/AuthContext';
+import type { UserRole } from '@/contexts/auth-types';
+import { makeAuthContext } from './authContextMock';
 
 const fetchHodCapabilities = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/hod', () => ({ fetchHodCapabilities }));
@@ -39,7 +41,7 @@ describe('useCapabilities Hook', () => {
 
   describe('canAccessRoute', () => {
     it('should allow platform_admin to access platform routes', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'platform_admin' }],
@@ -47,12 +49,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'platform_admin'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 11),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -72,7 +73,7 @@ describe('useCapabilities Hook', () => {
     // (/platform/tenants etc.) via the bare '/platform' prefix over-grant — but
     // must keep '/platform/plans' (its intended subscription-plans page).
     it('blocks a tenant admin from platform-superadmin routes but keeps /platform/plans', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'admin' }],
@@ -80,12 +81,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'admin'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 8),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      } as never);
+      }));
 
       const { result } = renderCapabilities();
 
@@ -97,7 +97,7 @@ describe('useCapabilities Hook', () => {
     });
 
     it('should block platform_admin from school routes', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'platform_admin' }],
@@ -105,12 +105,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'platform_admin'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 11),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -119,13 +118,13 @@ describe('useCapabilities Hook', () => {
       expect(result.current.canAccessRoute('/grades')).toBe(false);
     });
 
-    it.each([
+    it.each<[UserRole['role'], string]>([
       ['deputy_principal', '/admin/disciplinary'],
       ['senior_master', '/admin/activities'],
     ])(
       'keeps %s out of the communication hub while preserving its own work',
       (role, retainedRoute) => {
-        vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
           user: { id: 'user1' },
           profile: { tenant_id: 'tenant1' },
           roles: [{ role }],
@@ -133,12 +132,11 @@ describe('useCapabilities Hook', () => {
           hasRole: vi.fn((candidate) => candidate === role),
           hasAnyRole: vi.fn(),
           hasPermission: vi.fn(),
-          getRoleHierarchy: vi.fn(() => 6),
           signUp: vi.fn(),
           signIn: vi.fn(),
           signOut: vi.fn(),
           session: null,
-        } as never);
+        }));
 
         const { result } = renderCapabilities();
 
@@ -149,7 +147,7 @@ describe('useCapabilities Hook', () => {
     );
 
     it('should allow teacher to access teaching routes', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }],
@@ -157,12 +155,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'teacher'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 5),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -173,7 +170,7 @@ describe('useCapabilities Hook', () => {
     });
 
     it('should block teacher from admin routes', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }],
@@ -181,12 +178,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'teacher'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 5),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -195,13 +191,13 @@ describe('useCapabilities Hook', () => {
     });
 
     it('grants only the delegated grade route after server confirmation', async () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'teacher-delegate' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }],
         isLoading: false,
         hasRole: vi.fn((role) => role === 'teacher'),
-      } as never);
+      }));
       fetchHodCapabilities.mockResolvedValue({
         verifyGrades: true,
         departmentIds: ['dept-MATH'],
@@ -222,7 +218,7 @@ describe('useCapabilities Hook', () => {
     });
 
     it('should allow parent to access parent routes only', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'parent' }],
@@ -230,12 +226,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'parent'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 3),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -254,10 +249,10 @@ describe('useCapabilities Hook', () => {
 
   describe('getHomeRoute', () => {
     it('should return the organization dashboard for org_admin', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         roles: [{ role: 'org_admin' }],
         hasRole: vi.fn((role) => role === 'org_admin'),
-      } as never);
+      }));
 
       const { result } = renderCapabilities();
 
@@ -266,7 +261,7 @@ describe('useCapabilities Hook', () => {
     });
 
     it('should return platform-admin dashboard for platform_admin', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'platform_admin' }],
@@ -274,12 +269,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'platform_admin'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 11),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -287,7 +281,7 @@ describe('useCapabilities Hook', () => {
     });
 
     it('should return owner dashboard for owner role', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'owner' }],
@@ -295,12 +289,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'owner'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 10),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -308,7 +301,7 @@ describe('useCapabilities Hook', () => {
     });
 
     it('should return standard dashboard for teacher', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }],
@@ -316,12 +309,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'teacher'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 5),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -331,7 +323,7 @@ describe('useCapabilities Hook', () => {
 
   describe('canPerformAction', () => {
     it('should allow admin to create students', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'admin' }],
@@ -339,12 +331,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'admin'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 9),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -352,7 +343,7 @@ describe('useCapabilities Hook', () => {
     });
 
     it('should block teacher from managing staff', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }],
@@ -360,12 +351,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'teacher'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 5),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -376,7 +366,7 @@ describe('useCapabilities Hook', () => {
 
   describe('Multi-role scenarios', () => {
     it('should grant highest permissions when user has multiple roles', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'teacher' }, { role: 'hod' }],
@@ -384,12 +374,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'teacher' || role === 'hod'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 7),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -403,7 +392,7 @@ describe('useCapabilities Hook', () => {
     });
 
     it('should allow standalone principal (admin + principal roles) full access', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [{ role: 'admin' }, { role: 'principal' }],
@@ -411,12 +400,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn((role) => role === 'admin' || role === 'principal'),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 9),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -434,7 +422,7 @@ describe('useCapabilities Hook', () => {
 
   describe('Edge cases', () => {
     it('should handle user with no roles', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1' },
         roles: [],
@@ -442,12 +430,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn(() => false),
         hasAnyRole: vi.fn(() => false),
         hasPermission: vi.fn(() => false),
-        getRoleHierarchy: vi.fn(() => 0),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 
@@ -456,7 +443,7 @@ describe('useCapabilities Hook', () => {
     });
 
     it('should handle null/undefined user', () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: null,
         profile: null,
         roles: [],
@@ -464,12 +451,11 @@ describe('useCapabilities Hook', () => {
         hasRole: vi.fn(() => false),
         hasAnyRole: vi.fn(() => false),
         hasPermission: vi.fn(() => false),
-        getRoleHierarchy: vi.fn(() => 0),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderCapabilities();
 

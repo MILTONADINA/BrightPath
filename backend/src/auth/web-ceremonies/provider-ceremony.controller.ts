@@ -7,8 +7,6 @@ import {
   Post,
   Req,
   Res,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -43,7 +41,6 @@ import { CEREMONY_THROTTLE, WebCeremonyApiErrors } from './web-ceremonies.swagge
 @ApiTags('Auth')
 @SkipSubscription()
 @SkipIdempotency()
-@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @Controller('auth/web-session/provider')
 export class ProviderCeremonyController {
   constructor(

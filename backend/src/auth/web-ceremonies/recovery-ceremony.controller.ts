@@ -6,8 +6,6 @@ import {
   NotFoundException,
   Post,
   Req,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
@@ -52,7 +50,6 @@ import { CEREMONY_THROTTLE, WebCeremonyApiErrors } from './web-ceremonies.swagge
 @ApiTags('Auth')
 @SkipSubscription()
 @SkipIdempotency()
-@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @Controller('auth/web-session')
 export class RecoveryCeremonyController {
   constructor(

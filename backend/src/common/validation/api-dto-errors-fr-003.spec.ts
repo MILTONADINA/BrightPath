@@ -53,12 +53,16 @@ describe('FR-003 auth and common DTO strings are bounded', () => {
 
   it('FR-003 bounds the impersonation end note and preserves multi-byte text', async () => {
     const note = 'Kwa heri — مرحبا — 你好'.padEnd(2000, 'é');
-    const ok = await failures(EndImpersonationDto, { notes: note });
+    // feature 82 FR-011: the end request also carries its client intent id.
+    const intent_id = '9b2f4c1e-7a3d-4e8b-9c6f-1d2e3f4a5b6c';
+    const ok = await failures(EndImpersonationDto, { notes: note, intent_id });
     expect(ok.errors).toEqual([]);
     expect(ok.instance.notes).toBe(note);
     const tooLong = await failures(EndImpersonationDto, {
       notes: 'x'.repeat(2001),
+      intent_id,
     });
+    expect(tooLong.errors.map((error) => error.property)).toEqual(['notes']);
     expect(Object.keys(tooLong.errors[0]?.constraints ?? {})).toContain(
       'maxLength',
     );

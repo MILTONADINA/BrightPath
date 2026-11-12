@@ -8,8 +8,6 @@ import {
   Req,
   Res,
   UseGuards,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -53,7 +51,6 @@ const enrolment = (e: MfaEnrolment): WebCeremonyMfaEnrolmentDto => ({
 @AllowWithoutMfa()
 @UseGuards(SupabaseGuard)
 @ApiCookieAuth(BFF_SESSION_SECURITY)
-@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @Controller('auth/web-session/mfa')
 export class WebSessionMfaCeremonyController {
   constructor(

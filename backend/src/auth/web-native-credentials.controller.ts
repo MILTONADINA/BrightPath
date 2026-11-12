@@ -1,6 +1,6 @@
 import {
   Body, Controller, Get, HttpCode, Inject, NotFoundException, Param, Post, Query, Req, Res,
-  UseGuards, UsePipes, ValidationPipe,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse,
@@ -47,7 +47,6 @@ const IDEMPOTENCY_HEADER = ApiHeader({
 @SkipSubscription()
 @UseGuards(SupabaseGuard)
 @ApiCookieAuth(BFF_SESSION_SECURITY)
-@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @ApiUnauthorizedResponse({ description: 'No live portal session (generic).' })
 @ApiForbiddenResponse({ description: 'Browser proof denied (Origin, Fetch Metadata, CSRF, Bearer mixing) or AUTH.SESSION.SCOPE_REQUIRED.' })
 @ApiTooManyRequestsResponse({ description: 'Rate limit exceeded.' })

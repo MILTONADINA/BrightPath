@@ -127,9 +127,14 @@ class PrincipalCapabilitiesTransitionBaseDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Version the caller last read (compare-and-set)' })
+  @ApiProperty({
+    minimum: 1,
+    maximum: 2147483647,
+    description: 'Version the caller last read (compare-and-set)',
+  })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiPropertyOptional({ maxLength: 500 })

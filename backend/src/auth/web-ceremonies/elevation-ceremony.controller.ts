@@ -8,8 +8,6 @@ import {
   Req,
   Res,
   UseGuards,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -38,7 +36,6 @@ import { CEREMONY_THROTTLE, WebCeremonyApiErrors } from './web-ceremonies.swagge
 @SkipIdempotency()
 @UseGuards(SupabaseGuard)
 @ApiCookieAuth(BFF_SESSION_SECURITY)
-@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @Controller('auth/web-session')
 export class ElevationCeremonyController {
   constructor(

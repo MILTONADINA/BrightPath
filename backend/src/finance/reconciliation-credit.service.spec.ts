@@ -1,20 +1,31 @@
 import { ConflictException } from '@nestjs/common';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  ledgerHeadroomMocks,
+  ledgerObligationRow,
+} from './ledger-obligation.spec-helper';
 
 /**
  * Regression: applyCreditNote must NOT commit the credit-note decrement (and
- * application row) when the invoice credit lands on 0 rows — e.g. a concurrent
- * cancel/void slipped in between the pre-check and the atomic increment. The
- * old code (`if (credited.count > 0)` skip) returned success while the note
- * was consumed and the invoice never credited: the money evaporated.
+ * application row) when the invoice cannot receive the credit any more — e.g.
+ * a concurrent cancel/void slipped in between the pre-check and the landing.
+ * FR-018 (feature 19): the credit lands as one ledger_adjustments credit fact
+ * and never increments invoices.amount_paid or edits the invoice status; a
+ * refused landing throws so the whole transaction rolls back.
  */
 describe('ReconciliationCreditService — applyCreditNote invoice-landing guard', () => {
   const actorScope = {
     tenantWide: false,
     organizationIds: ['school-a'],
   };
-  const makeTx = (creditedCount: number) => ({
+  const ACTOR = 'user-1';
+  /**
+   * `landing` is whether the invoice is still payable when the credit lands.
+   * Reads are answered by query shape: the payable re-check filters on
+   * status, the ledger obligation read selects the student's school.
+   */
+  const makeTx = (landing: 'payable' | 'unpayable') => ({
     $queryRaw: jest.fn((query: { strings?: string[] }) => {
       const sql = query.strings?.join('') ?? '';
       if (sql.includes('locked_invoice AS MATERIALIZED')) {
@@ -28,18 +39,38 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
       ]);
     }),
     invoices: {
-      findFirst: jest
-        .fn()
-        // pre-check: invoice exists, non-terminal, matching student/currency
-        .mockResolvedValueOnce({
-          id: 'inv-1',
-          status: 'pending',
-          student_id: 'stu-1',
-          currency: 'USD',
-        })
-        // any later reads (over-credit backstop + status recompute)
-        .mockResolvedValue({ amount_paid: 50, total_amount: 200 }),
-      updateMany: jest.fn().mockResolvedValue({ count: creditedCount }),
+      findFirst: jest.fn(
+        async (args: {
+          where: { status?: unknown };
+          select?: Record<string, unknown>;
+        }) => {
+          if (args.select?.students) {
+            return ledgerObligationRow({
+              studentId: 'stu-1',
+              organizationId: 'school-a',
+              total: '200.00',
+              amountPaid: '50.00',
+              credited: '50.00',
+              currency: 'USD',
+            });
+          }
+          if (args.where.status !== undefined) {
+            return landing === 'payable' ? { id: 'inv-1' } : null;
+          }
+          if (args.select && Object.keys(args.select).length === 1) {
+            return { id: 'inv-1' };
+          }
+          // pre-check: invoice exists, non-terminal, matching student/currency
+          return {
+            id: 'inv-1',
+            status: 'pending',
+            student_id: 'stu-1',
+            currency: 'USD',
+            organization_id: 'school-a',
+          };
+        },
+      ),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     credit_notes: {
       findFirst: jest
@@ -60,7 +91,7 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
         return { id: 'application-1' };
       }),
     },
-    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    ...ledgerHeadroomMocks({ credited: '50.00' }),
   });
 
   const makeService = (tx: ReturnType<typeof makeTx>) => {
@@ -73,25 +104,38 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
 
   afterEach(() => jest.clearAllMocks());
 
-  it('throws (rolling the tx back) when the invoice credit lands on 0 rows — the credit note is NOT consumed', async () => {
-    const tx = makeTx(0); // concurrent cancel: increment matches no row
+  it('throws (rolling the tx back) when the invoice is no longer payable at landing — the credit note is NOT consumed', async () => {
+    const tx = makeTx('unpayable'); // concurrent cancel after the pre-check
     const service = makeService(tx);
 
     await expect(
-      service.applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1'),
+      service.applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1', {
+        actorId: ACTOR,
+      }),
     ).rejects.toThrow(ConflictException);
     await expect(
-      makeService(makeTx(0)).applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1'),
+      makeService(makeTx('unpayable')).applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1', {
+        actorId: ACTOR,
+      }),
     ).rejects.toThrow(/credit note was not consumed/);
 
     // The decrement + application row DID run inside the tx, but the throw
-    // aborts the transaction so none of it commits. Crucially, no status
-    // recompute ran after the failed landing (only the single pre-check read).
-    expect(tx.invoices.findFirst).toHaveBeenCalledTimes(1);
+    // aborts the transaction so none of it commits; no credit fact is written
+    // and the invoice row is never edited.
+    expect(tx.ledger_adjustments.create).not.toHaveBeenCalled();
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 
-  it('succeeds and recomputes status when the invoice credit lands on 1 row (no over-throw)', async () => {
-    const tx = makeTx(1);
+  it('FR-018: rolls back a redemption with no authenticated actor; no credit fact is written', async () => {
+    const tx = makeTx('payable');
+    await expect(
+      makeService(tx).applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1'),
+    ).rejects.toMatchObject({ code: 'OPERATION.NOT_PERMITTED' });
+    expect(tx.ledger_adjustments.create).not.toHaveBeenCalled();
+  });
+
+  it('succeeds by appending one ledger credit fact, never an amount_paid increment', async () => {
+    const tx = makeTx('payable');
     const service = makeService(tx);
 
     const result = await service.applyCreditNote(
@@ -99,7 +143,7 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
       'inv-1',
       50,
       'tenant-1',
-      { actorScope },
+      { actorScope, actorId: ACTOR },
     );
 
     expect(result).toEqual({
@@ -110,8 +154,28 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
       creditNoteStatus: 'active',
       replayed: false,
     });
-    // increment carried the race-safe payable-state filter
-    expect(tx.invoices.updateMany).toHaveBeenCalledWith(
+    // FR-018: one applied credit fact, attributable to the note and application
+    expect(tx.ledger_adjustments.create).toHaveBeenCalledTimes(1);
+    expect(tx.ledger_adjustments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          organization_id: 'school-a',
+          kind: 'credit',
+          origin: 'credit_note',
+          source_id: 'cn-1',
+          obligation_id: 'inv-1',
+          currency: 'USD',
+          status: 'applied',
+          intent_id: 'application-1',
+          requested_by: ACTOR,
+        }),
+      }),
+    );
+    // ...and the invoice row (amount_paid / status) is never modified.
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    // the payable re-check carried the race-safe payable-state filter + scope
+    expect(tx.invoices.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           id: 'inv-1',
@@ -132,29 +196,8 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
             },
           ]),
         }),
-        data: expect.objectContaining({
-          amount_paid: { increment: expect.anything() },
-        }),
       }),
     );
-    // post-increment status recompute persisted (50/200 → partial)
-    expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-      where: expect.objectContaining({
-        id: 'inv-1',
-        tenant_id: 'tenant-1',
-        deleted_at: null,
-        AND: expect.arrayContaining([
-          {
-            students: {
-              is: {
-                AND: expect.arrayContaining([{ tenant_id: 'tenant-1' }]),
-              },
-            },
-          },
-        ]),
-      }),
-      data: expect.objectContaining({ status: 'partial' }),
-    });
     expect(tx.credit_note_applications.create).toHaveBeenCalledWith(
       expect.objectContaining({ select: { id: true } }),
     );
@@ -178,7 +221,7 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
   });
 
   it('rolls back when school authority changes before the note decrement', async () => {
-    const tx = makeTx(1);
+    const tx = makeTx('payable');
     tx.credit_notes.updateMany.mockResolvedValueOnce({ count: 0 });
     tx.credit_notes.findFirst
       .mockReset()
@@ -188,6 +231,7 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
     await expect(
       makeService(tx).applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1', {
         actorScope,
+        actorId: ACTOR,
       }),
     ).rejects.toThrow(ConflictException);
 

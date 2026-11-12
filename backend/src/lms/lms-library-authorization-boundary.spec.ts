@@ -232,7 +232,7 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
     };
     const assignments = new LmsAssignmentsService(base);
     const materials = new LmsMaterialsCreateService(base, {} as never);
-    const forums = new LmsForumsService(base);
+    const forums = new LmsForumsService();
 
     await expect(
       assignments.create(
@@ -253,6 +253,10 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
         TEACHER_A,
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
+    // Feature 68: the legacy post write path is refused before any read.
+    expect(() =>
+      forums.createPost('actor-1', 'forum-1', { content: 'x' } as never, TEACHER_A),
+    ).toThrow('Legacy forum posts are disabled');
     expect(base.lms_assignments.create).not.toHaveBeenCalled();
     expect(base.course_materials.create).not.toHaveBeenCalled();
     expect(base.$queryRaw).not.toHaveBeenCalled();

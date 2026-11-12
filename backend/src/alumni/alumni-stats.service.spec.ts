@@ -240,3 +240,78 @@ describe('AlumniStatsService', () => {
     });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Feature 45 Test Coverage Map, D4 behaviour anchor (BP-BLUEPRINT-0718).
+// ---------------------------------------------------------------------------
+import { AlumniMentorshipMeasuresService } from './alumni-mentorship-measures.service';
+
+describe('graph-alumni-directory-mentorship D4 behaviour', () => {
+  const SCOPE = { tenantId: 't-1', organizationId: 'o-1', actorId: 'mentee-1' };
+  const PAST = new Date('2026-01-01T00:00:00Z');
+  const INVENTORY = {
+    id: 'inv-1', measure_kinds: ['MEETING', 'CONNECTION', 'FEEDBACK', 'OUTCOME'],
+    approved_at: PAST, effective_from: PAST, effective_to: null, kill_switch: false,
+  };
+  const MEETING = {
+    intent_id: '33333333-3333-4333-8333-333333333333', relationship_id: 'rel-1',
+    kind: 'MEETING' as const, observed: true, occurred_at: new Date().toISOString(),
+  };
+
+  function measures(inventory: unknown, relState = 'ACTIVE', groups: unknown[] = []) {
+    const tx = {
+      mentorship_measures: { create: jest.fn((a) => Promise.resolve({ id: 'm-1', ...a.data })) },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      mentorship_measures: { findFirst: jest.fn().mockResolvedValue(null), groupBy: jest.fn().mockResolvedValue(groups) },
+      mentorship_relationships: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'rel-1', mentor_user_id: 'mentor-1', mentee_user_id: 'mentee-1', state: relState }),
+      },
+      mentorship_event_inventories: { findFirst: jest.fn().mockResolvedValue(inventory) },
+      mentorship_relationship_exits: { findMany: jest.fn().mockResolvedValue([{ relationship_id: 'rel-withdrawn' }]) },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    const scopes = { holds: jest.fn().mockResolvedValue(false) };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { svc: new AlumniMentorshipMeasuresService(prisma as any, scopes as any), prisma, tx };
+  }
+
+  it('BP-BLUEPRINT-0718-AC-001 Mentorship measures are not collected without an approved inventory', async () => {
+    // Alumni statistics never infer mentorship measures from alumni counts:
+    // with alumni present, mentors/publicProfiles stay null and listed as
+    // not collected, and no mentorship table is read (the double has none).
+    const statsPrisma = {
+      alumni: { count: jest.fn().mockResolvedValue(42), groupBy: jest.fn().mockResolvedValue([{ graduation_year: 2015, _count: { _all: 42 } }]) },
+      alumni_contributions: { groupBy: jest.fn() },
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const stats = await new AlumniStatsService(statsPrisma as any).getStatistics('t-1', TENANT_WIDE);
+    expect(stats.mentors).toBeNull();
+    expect(stats.publicProfiles).toBeNull();
+    expect(stats.notCollected).toEqual(['mentors', 'publicProfiles']);
+
+    // No inventory: the meeting is not stored and the report says NOT_COLLECTED.
+    const none = measures(null);
+    await expect(none.svc.recordMeasure(SCOPE, MEETING)).resolves.toEqual({ collected: false, status: 'NOT_COLLECTED' });
+    expect(none.tx.mentorship_measures.create).not.toHaveBeenCalled();
+    const empty = await none.svc.report(SCOPE);
+    expect(empty.measures.every((m) => m.status === 'NOT_COLLECTED')).toBe(true);
+
+    // Under an approved inventory: exact completeness; missing stays missing.
+    const live = measures(INVENTORY, 'ACTIVE', [
+      { observed: true, _count: { _all: 7 } },
+      { observed: false, _count: { _all: 3 } },
+    ]);
+    await expect(live.svc.recordMeasure(SCOPE, MEETING)).resolves.toMatchObject({ collected: true });
+    const report = await live.svc.report(SCOPE);
+    const meeting = report.measures.find((m) => m.kind === 'MEETING');
+    expect(meeting).toEqual({ kind: 'MEETING', status: 'COLLECTED', observed: 7, denominator: 10, missing: 3, completeness: 0.7 });
+    // withdrawn pairs are excluded from projection.
+    expect(live.prisma.mentorship_measures.groupBy.mock.calls[0][0].where.relationship_id).toEqual({ notIn: ['rel-withdrawn'] });
+
+    // Withdrawal (relationship ended) and the kill switch stop collection.
+    await expect(measures(INVENTORY, 'ENDED').svc.recordMeasure(SCOPE, MEETING)).resolves.toMatchObject({ collected: false });
+    await expect(measures({ ...INVENTORY, kill_switch: true }).svc.recordMeasure(SCOPE, MEETING)).resolves.toMatchObject({ collected: false });
+  });
+});

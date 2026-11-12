@@ -1365,3 +1365,159 @@ describe('AlumniService', () => {
     });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Feature 45 Test Coverage Map, D4 behaviour anchors (BP-BLUEPRINT-0717/0719).
+// ---------------------------------------------------------------------------
+import { AlumniMentorshipReviewService } from './alumni-mentorship-review.service';
+import { AlumniMentorshipRelationshipService } from './alumni-mentorship-relationship.service';
+import { AlumniSuccessStoriesService } from './alumni-success-stories.service';
+import { ErrorCode } from '../common/errors/error-codes';
+
+describe('graph-alumni-directory-mentorship D4 behaviour', () => {
+  const REVIEWER = { tenantId: 't-1', organizationId: 'o-1', actorId: 'reviewer-1' };
+  const FUTURE = new Date(Date.now() + 60 * 86_400_000).toISOString();
+  const REVIEW = {
+    intent_id: '11111111-1111-4111-8111-111111111111', expected_version: 1,
+    conflict: 'CLEAR' as const, suitability: 'SUITABLE' as const, disclosure: 'COMPLETE' as const,
+    consent: 'CONFIRMED' as const, decision: 'APPROVED' as const, reason: 'Checks passed', window_end: FUTURE,
+  };
+
+  function reviewDouble() {
+    const tx = {
+      mentorship_proposals: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      mentorship_reviews: { create: jest.fn((a) => Promise.resolve({ id: 'rev-1', ...a.data })) },
+      mentorship_relationships: { create: jest.fn((a) => Promise.resolve({ id: 'rel-1', ...a.data })) },
+      mentorship_requests: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      mentorship_reviews: { findFirst: jest.fn().mockResolvedValue(null) },
+      mentorship_relationships: { findFirst: jest.fn().mockResolvedValue(null) },
+      mentorship_proposals: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'p-1', offer_id: 'off-1', request_id: 'req-1', state: 'PENDING_REVIEW', version: 1 }),
+      },
+      mentor_offers: { findFirst: jest.fn().mockResolvedValue({ id: 'off-1', mentor_user_id: 'mentor-1' }) },
+      mentorship_requests: { findFirst: jest.fn().mockResolvedValue({ id: 'req-1', learner_user_id: 'mentee-1' }) },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { svc: new AlumniMentorshipReviewService(prisma as any), prisma, tx };
+  }
+
+  function relationshipDouble() {
+    const rel = { id: 'rel-1', mentor_user_id: 'mentor-1', mentee_user_id: 'mentee-1', state: 'ACTIVE', version: 1, request_id: 'req-1' };
+    const tx = {
+      mentorship_check_ins: { create: jest.fn((a) => Promise.resolve({ id: 'ci-1', ...a.data })) },
+      mentorship_complaints: { create: jest.fn((a) => Promise.resolve({ id: 'c-1', routed_to: 'SAFEGUARDING', state: 'OPEN', ...a.data })) },
+      mentorship_relationship_exits: { create: jest.fn((a) => Promise.resolve({ id: 'x-1', ...a.data })) },
+      mentorship_relationships: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      mentorship_requests: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      mentorship_relationships: { findFirst: jest.fn().mockResolvedValue(rel) },
+      mentorship_check_ins: { findFirst: jest.fn().mockResolvedValue(null) },
+      mentorship_complaints: { findFirst: jest.fn().mockResolvedValue(null) },
+      mentorship_relationship_exits: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    const scopes = { holds: jest.fn().mockResolvedValue(false) };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { svc: new AlumniMentorshipRelationshipService(prisma as any, scopes as any), tx };
+  }
+
+  it('BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review', async () => {
+    // The alumni record facade has no path that creates a mentor relationship.
+    const facade = Object.getOwnPropertyNames(AlumniService.prototype);
+    expect(facade.some((m) => /mentor|relationship|match/i.test(m))).toBe(false);
+
+    // A conflicted proposal is blocked in review and creates nothing.
+    const blocked = reviewDouble();
+    await expect(blocked.svc.review(REVIEWER, 'p-1', { ...REVIEW, conflict: 'FLAGGED' })).rejects.toMatchObject({
+      code: ErrorCode.MENTORSHIP_SAFEGUARDING_BLOCK,
+    });
+    expect(blocked.tx.mentorship_relationships.create).not.toHaveBeenCalled();
+    // The mentor cannot approve their own proposal.
+    await expect(
+      reviewDouble().svc.review({ ...REVIEWER, actorId: 'mentor-1' }, 'p-1', REVIEW),
+    ).rejects.toMatchObject({ code: ErrorCode.MENTORSHIP_SELF_REVIEW });
+
+    // A human approval creates one relationship bounded by a window, audited.
+    const ok = reviewDouble();
+    const out = await ok.svc.review(REVIEWER, 'p-1', REVIEW);
+    expect(out.relationship).toMatchObject({ review_id: 'rev-1', tenant_id: 't-1', organization_id: 'o-1' });
+    expect(out.relationship?.window_end.toISOString()).toBe(FUTURE);
+    expect(out.relationship!.window_start.getTime()).toBeLessThan(out.relationship!.window_end.getTime());
+    expect(ok.tx.audit_logs.create).toHaveBeenCalled();
+
+    // Check-ins, complaints and exit retain evidence and a safe exit exists,
+    // without exposing either party's contact details.
+    const mentee = { tenantId: 't-1', organizationId: 'o-1', actorId: 'mentee-1' };
+    const rel = relationshipDouble();
+    await rel.svc.checkIn(mentee, 'rel-1', { intent_id: '22222222-2222-4222-8222-222222222221', status: 'OK', occurred_at: new Date().toISOString() } as any);
+    expect(rel.tx.mentorship_check_ins.create).toHaveBeenCalled();
+    const complaint = await rel.svc.complain(mentee, 'rel-1', { intent_id: '22222222-2222-4222-8222-222222222222', category: 'SAFETY', summary: 'Concern' } as any);
+    expect(complaint).toEqual({ id: 'c-1', routed_to: 'SAFEGUARDING', state: 'OPEN' });
+    expect(JSON.stringify(complaint)).not.toMatch(/mentor-1|email|phone/);
+    await rel.svc.exit(mentee, 'rel-1', { intent_id: '22222222-2222-4222-8222-222222222223', mode: 'REASSIGN', reason_code: 'PARTICIPANT_WITHDREW' } as any);
+    expect(rel.tx.mentorship_relationship_exits.create).toHaveBeenCalled();
+    expect(rel.tx.mentorship_requests.updateMany.mock.calls[0][0].data).toMatchObject({ state: 'OPEN' });
+  });
+
+  it('BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story', async () => {
+    // The alumni record facade has no publication path at all.
+    const facade = Object.getOwnPropertyNames(AlumniService.prototype);
+    expect(facade.some((m) => /story|stories|publish/i.test(m))).toBe(false);
+
+    const EDITOR = { tenantId: 't-1', organizationId: 'o-1', actorId: 'editor-1' };
+    const PUBLISH = {
+      intent_id: '44444444-4444-4444-8444-444444444444', audience: 'PUBLIC' as const,
+      fields: ['NAME' as const, 'HEADLINE' as const], expires_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    };
+    function stories(claim: unknown, authority: unknown, state = 'DRAFT') {
+      const tx = {
+        alumni_story_publications: {
+          create: jest.fn((a) => Promise.resolve({ id: 'pub-1', ...a.data })),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+        alumni_success_stories: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      };
+      const prisma = {
+        alumni_story_publications: { findFirst: jest.fn().mockResolvedValue(null) },
+        alumni_success_stories: { findFirst: jest.fn().mockResolvedValue({ id: 's-1', version: 1, state }) },
+        alumni_story_claim_verifications: { findFirst: jest.fn().mockResolvedValue(claim) },
+        alumni_story_subject_authorities: { findFirst: jest.fn().mockResolvedValue(authority) },
+        $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+      };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return { svc: new AlumniSuccessStoriesService(prisma as any), tx };
+    }
+
+    // Mentorship consent only (no claim verification, no subject authority): denied.
+    const editorOnly = stories(null, null);
+    await expect(editorOnly.svc.publish(EDITOR, 's-1', PUBLISH)).rejects.toMatchObject({
+      code: ErrorCode.ALUMNI_STORY_PUBLICATION_DENIED,
+    });
+    expect(editorOnly.tx.alumni_story_publications.create).not.toHaveBeenCalled();
+    // A field outside the subject's approval is denied too.
+    await expect(stories({ id: 'c' }, { approved_fields: ['NAME'] }).svc.publish(EDITOR, 's-1', PUBLISH)).rejects.toMatchObject({
+      code: ErrorCode.ALUMNI_STORY_PUBLICATION_DENIED,
+    });
+
+    // A verified story publishes only the approved fields, with expiry, no media.
+    const verified = stories({ id: 'c' }, { approved_fields: ['NAME', 'HEADLINE', 'BODY'] });
+    const pub = await verified.svc.publish(EDITOR, 's-1', PUBLISH);
+    expect(pub).toMatchObject({ fields: ['NAME', 'HEADLINE'], media_object_refs: [], audience: 'PUBLIC' });
+    expect((pub as { expires_at: Date }).expires_at).toBeInstanceOf(Date);
+
+    // The subject withdraws: publications close, provenance stays, no re-publish.
+    const out = await verified.svc.withdraw(EDITOR, 's-1', { intent_id: PUBLISH.intent_id, kind: 'WITHDRAWN' });
+    expect(out.publications_closed).toBe(1);
+    expect(verified.tx.alumni_story_publications).not.toHaveProperty('delete');
+    await expect(
+      stories({ id: 'c' }, { approved_fields: ['NAME', 'HEADLINE'] }, 'WITHDRAWN').svc.publish(EDITOR, 's-1', PUBLISH),
+    ).rejects.toMatchObject({ code: ErrorCode.ALUMNI_STORY_PUBLICATION_DENIED });
+  });
+});

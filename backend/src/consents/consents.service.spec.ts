@@ -355,3 +355,65 @@ describe('ConsentsService', () => {
     expect(JSON.stringify(error.mock.calls)).not.toContain(secret);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Feature 45 Test Coverage Map, D3 contract anchor (BP-BLUEPRINT-0717).
+// ---------------------------------------------------------------------------
+import {
+  evaluateMentorshipReview,
+  explainableFactors,
+  relationshipMayBeCreated,
+  type MentorshipReviewInput,
+} from '../common/graph-alumni-directory-mentorship-policy-helper';
+
+describe('graph-alumni-directory-mentorship D3 contract', () => {
+  it('BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review', async () => {
+    const consented = new Set<string>(['tenant-1|mentor-1|mentorship']);
+    const prismaDouble = {
+      $queryRaw: jest.fn(async (strings: string[], ...values: unknown[]) => {
+        expect(strings.join(' ')).toContain('revoked_at IS NULL');
+        return consented.has(`${values[0]}|${values[1]}|${values[2]}`) ? [{ id: 'c' }] : [];
+      }),
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const consents = new ConsentsService(prismaDouble as any);
+    const consentOf = async (user: string) =>
+      (await consents.checkConsent(user, 'tenant-1', 'mentorship')).opted_in ? 'CONFIRMED' : 'MISSING';
+
+    // The consenting alumnus' consent is confirmed; an absent learner-side
+    // consent is MISSING, never inferred from the proposal.
+    expect(await consentOf('mentor-1')).toBe('CONFIRMED');
+    expect(await consentOf('mentee-1')).toBe('MISSING');
+
+    // The proposal is explainable (programme/industry/availability only, no score).
+    const factors = explainableFactors(
+      { programme: 'Science', industry: 'Energy', availability: 'monthly' },
+      { programme: 'science', industry: 'Health' },
+    );
+    expect(factors).toEqual({ programme: 'MATCH', industry: 'NO_MATCH', availability: 'STATED' });
+    expect(Object.keys(factors)).not.toContain('score');
+
+    // The algorithmic proposal alone never creates a relationship.
+    expect(relationshipMayBeCreated(null)).toBe(false);
+
+    const base: MentorshipReviewInput = {
+      reviewerId: 'reviewer-1', mentorUserId: 'mentor-1', menteeUserId: 'mentee-1',
+      conflict: 'CLEAR', suitability: 'SUITABLE', disclosure: 'COMPLETE',
+      consent: await consentOf('mentee-1'), requested: 'APPROVED',
+    };
+    // missing consent blocks approval in human review
+    expect(evaluateMentorshipReview(base)).toEqual({ ok: false, reason: 'SAFEGUARDING_BLOCK' });
+    consented.add('tenant-1|mentee-1|mentorship');
+    const withConsent = { ...base, consent: await consentOf('mentee-1') };
+    // a conflicted or unsafe mentor is blocked even with consent
+    expect(evaluateMentorshipReview({ ...withConsent, conflict: 'FLAGGED' })).toEqual({ ok: false, reason: 'SAFEGUARDING_BLOCK' });
+    expect(evaluateMentorshipReview({ ...withConsent, suitability: 'UNSUITABLE' })).toEqual({ ok: false, reason: 'SAFEGUARDING_BLOCK' });
+    // the mentor cannot be their own reviewer
+    expect(evaluateMentorshipReview({ ...withConsent, reviewerId: 'mentor-1' })).toEqual({ ok: false, reason: 'SELF_REVIEW' });
+    // only a distinct human reviewer with every check passing approves
+    const verdict = evaluateMentorshipReview(withConsent);
+    expect(verdict).toEqual({ ok: true, decision: 'APPROVED' });
+    expect(relationshipMayBeCreated({ decision: 'APPROVED', reviewerId: 'reviewer-1' })).toBe(true);
+    expect(relationshipMayBeCreated({ decision: 'REJECTED', reviewerId: 'reviewer-1' })).toBe(false);
+  });
+});

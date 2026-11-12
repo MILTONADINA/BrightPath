@@ -66,6 +66,7 @@ import { UxJourneysModule } from './ux-journeys/ux-journeys.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { RecruitmentModule } from './recruitment/recruitment.module';
+import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
@@ -240,6 +241,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     MaintenanceModule,
     AlumniModule,
     RecruitmentModule,
+    TertiaryModule,
     BoardingModule,
     DisciplinaryModule,
     TvetModule,

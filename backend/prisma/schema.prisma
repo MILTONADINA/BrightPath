@@ -19108,3 +19108,488 @@ model rights_export_capabilities {
   @@index([tenant_id, case_id], map: "idx_rights_export_capabilities_tenant_case")
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// BPB-TERTIARY-ADMISSION-PROGRESSION (feature 84)
+// Mirrors supabase/migrations/20261110174710_tertiary_admission_progression.sql.
+// ---------------------------------------------------------------------------
+
+model tertiary_policy_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  policy_kind     String
+  version_no      Int
+  status          String
+  body            Json
+  published_by    String   @db.Uuid
+  intent_id       String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_policy_versions_scope_key")
+  @@unique([tenant_id, organization_id, policy_kind, version_no], map: "tertiary_policy_versions_kind_version_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_policy_versions_intent_key")
+  @@schema("public")
+}
+
+model tertiary_programme_offerings {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  programme_ref   String
+  title           String
+  audience        String
+  published_from  DateTime  @db.Timestamptz(6)
+  published_to    DateTime? @db.Timestamptz(6)
+  status          String
+  published_by    String    @db.Uuid
+  intent_id       String
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_programme_offerings_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_programme_offerings_intent_key")
+  @@schema("public")
+}
+
+model tertiary_admission_cases {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  organization_id            String   @db.Uuid
+  offering_id                String   @db.Uuid
+  applicant_ref              String
+  applicant_user_id          String?  @db.Uuid
+  declared_conflict_user_ids String[] @db.Uuid
+  status                     String
+  version                    Int
+  evidence                   Json
+  evidence_status            String
+  submitted_by               String   @db.Uuid
+  intent_id                  String
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_admission_cases_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_admission_cases_intent_key")
+  @@schema("public")
+}
+
+model tertiary_admission_decisions {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  case_id             String    @db.Uuid
+  base_version        Int
+  outcome             String
+  reason              String
+  criteria_version_id String    @db.Uuid
+  reviewer_id         String    @db.Uuid
+  conflict_receipt    Json
+  notice_ref          String
+  appeal_until        DateTime  @db.Timestamptz(6)
+  offer_expires_at    DateTime? @db.Timestamptz(6)
+  intent_id           String
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_admission_decisions_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_admission_decisions_intent_key")
+  @@unique([tenant_id, organization_id, case_id, base_version], map: "tertiary_admission_decisions_base_key")
+  @@schema("public")
+}
+
+model tertiary_offer_responses {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  decision_id     String   @db.Uuid
+  case_id         String   @db.Uuid
+  response        String
+  note            String?
+  responded_by    String
+  intent_id       String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_offer_responses_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_offer_responses_intent_key")
+  @@unique([tenant_id, organization_id, decision_id], map: "tertiary_offer_responses_decision_key")
+  @@schema("public")
+}
+
+model tertiary_equivalency_decisions {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  case_id             String   @db.Uuid
+  version_no          Int
+  credential_hash     String
+  credential_state    String
+  criteria_version_id String   @db.Uuid
+  outcome             String
+  safe_reason         String
+  evaluator_id        String   @db.Uuid
+  supersedes_id       String?  @db.Uuid
+  intent_id           String
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_equivalency_decisions_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_equivalency_decisions_intent_key")
+  @@unique([tenant_id, organization_id, case_id, version_no], map: "tertiary_equivalency_decisions_version_key")
+  @@schema("public")
+}
+
+model tertiary_admission_waitlist_positions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  offering_id       String   @db.Uuid
+  case_id           String   @db.Uuid
+  priority_rank     Int
+  policy_version_id String   @db.Uuid
+  state             String
+  intent_id         String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_admission_waitlist_positions_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_admission_waitlist_positions_intent_key")
+  @@unique([tenant_id, organization_id, offering_id, case_id], map: "tertiary_admission_waitlist_positions_case_key")
+  @@unique([tenant_id, organization_id, offering_id, priority_rank], map: "tertiary_admission_waitlist_positions_rank_key")
+  @@schema("public")
+}
+
+model tertiary_admission_waitlist_offers {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  offering_id       String   @db.Uuid
+  position_id       String   @db.Uuid
+  release_ref       String
+  policy_version_id String   @db.Uuid
+  state             String
+  expires_at        DateTime @db.Timestamptz(6)
+  response_history  Json
+  intent_id         String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_admission_waitlist_offers_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_admission_waitlist_offers_intent_key")
+  @@schema("public")
+}
+
+model tertiary_enrolments {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  case_id         String   @db.Uuid
+  learner_ref     String
+  state           String
+  enrolled_by     String   @db.Uuid
+  intent_id       String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_enrolments_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_enrolments_intent_key")
+  @@unique([tenant_id, organization_id, case_id], map: "tertiary_enrolments_case_key")
+  @@schema("public")
+}
+
+model tertiary_admission_sequences {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  format_version  String
+  next_value      Int
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_admission_sequences_scope_key")
+  @@unique([tenant_id, organization_id, format_version], map: "tertiary_admission_sequences_format_key")
+  @@schema("public")
+}
+
+model tertiary_admission_identifiers {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  enrolment_id     String   @db.Uuid
+  format_version   String
+  sequence_value   Int
+  admission_number String
+  allocated_at     DateTime @db.Timestamptz(6)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_admission_identifiers_scope_key")
+  @@unique([tenant_id, organization_id, enrolment_id], map: "tertiary_admission_identifiers_enrolment_key")
+  @@unique([tenant_id, organization_id, admission_number], map: "tertiary_admission_identifiers_number_key")
+  @@unique([tenant_id, organization_id, format_version, sequence_value], map: "tertiary_admission_identifiers_sequence_key")
+  @@schema("public")
+}
+
+model tertiary_progression_decisions {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  learner_ref         String
+  kind                String
+  outcome_code        String
+  rule_version_id     String    @db.Uuid
+  calculation_version String
+  evidence            Json
+  reason              String
+  decided_by          String    @db.Uuid
+  support_start       DateTime? @db.Date
+  support_end         DateTime? @db.Date
+  notice_ref          String
+  appeal_until        DateTime  @db.Timestamptz(6)
+  version_no          Int
+  supersedes_id       String?   @db.Uuid
+  intent_id           String
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_progression_decisions_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_progression_decisions_intent_key")
+  @@unique([tenant_id, organization_id, learner_ref, kind, version_no], map: "tertiary_progression_decisions_version_key")
+  @@schema("public")
+}
+
+model tertiary_deferral_decisions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  learner_ref       String
+  kind              String
+  outcome           String
+  offering_id       String    @db.Uuid
+  policy_version_id String    @db.Uuid
+  effective_from    DateTime  @db.Date
+  effective_to      DateTime? @db.Date
+  consequences      Json
+  revalidation      Json?
+  notice_ref        String
+  appeal_until      DateTime  @db.Timestamptz(6)
+  decided_by        String    @db.Uuid
+  requested_at      DateTime  @db.Timestamptz(6)
+  version_no        Int
+  supersedes_id     String?   @db.Uuid
+  intent_id         String
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_deferral_decisions_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_deferral_decisions_intent_key")
+  @@unique([tenant_id, organization_id, learner_ref, version_no], map: "tertiary_deferral_decisions_version_key")
+  @@schema("public")
+}
+
+model tertiary_deferral_reasons {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  deferral_id     String   @db.Uuid
+  reason_text     String
+  evidence_ref    String?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_deferral_reasons_scope_key")
+  @@unique([tenant_id, organization_id, deferral_id], map: "tertiary_deferral_reasons_deferral_key")
+  @@schema("public")
+}
+
+model tertiary_clearances {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  learner_ref       String
+  kind              String
+  status            String
+  policy_version_id String?   @db.Uuid
+  restriction_scope String?
+  notice_ref        String?
+  appeal_until      DateTime? @db.Timestamptz(6)
+  version_no        Int
+  supersedes_id     String?   @db.Uuid
+  recorded_by       String    @db.Uuid
+  intent_id         String
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_clearances_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_clearances_intent_key")
+  @@unique([tenant_id, organization_id, learner_ref, kind, version_no], map: "tertiary_clearances_version_key")
+  @@schema("public")
+}
+
+model tertiary_award_classifications {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  learner_ref       String
+  award_ref         String
+  policy_version_id String   @db.Uuid
+  scale_version     String
+  rounding_version  String
+  repeat_treatment  String
+  final_score       Decimal  @db.Decimal(9, 4)
+  class_code        String
+  provenance        Json
+  computed_by       String   @db.Uuid
+  intent_id         String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_award_classifications_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_award_classifications_intent_key")
+  @@schema("public")
+}
+
+model tertiary_awards {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  classification_id String   @db.Uuid
+  learner_ref       String
+  award_ref         String
+  audience          String
+  version_no        Int
+  awarded_on        DateTime @db.Date
+  awarded_at        DateTime @db.Timestamptz(6)
+  supersedes_id     String?  @db.Uuid
+  recorded_by       String   @db.Uuid
+  intent_id         String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_awards_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_awards_intent_key")
+  @@unique([tenant_id, organization_id, learner_ref, award_ref, version_no], map: "tertiary_awards_version_key")
+  @@schema("public")
+}
+
+model tertiary_ceremonies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  ceremony_key    String
+  version_no      Int
+  title           String
+  audience        String
+  capacity        Int
+  interval_start  DateTime @db.Timestamptz(6)
+  interval_end    DateTime @db.Timestamptz(6)
+  status          String
+  reserved_count    Int
+  published_by    String   @db.Uuid
+  intent_id       String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_ceremonies_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_ceremonies_intent_key")
+  @@unique([tenant_id, organization_id, ceremony_key, version_no], map: "tertiary_ceremonies_version_key")
+  @@schema("public")
+}
+
+model tertiary_ceremony_registrations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  ceremony_id     String   @db.Uuid
+  award_id        String   @db.Uuid
+  state           String
+  registered_by   String   @db.Uuid
+  intent_id       String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_ceremony_registrations_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_ceremony_registrations_intent_key")
+  @@schema("public")
+}
+
+model tertiary_ceremony_registration_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  registration_id String   @db.Uuid
+  event           String
+  reason            String?
+  actor_id        String   @db.Uuid
+  intent_id       String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_ceremony_registration_events_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_ceremony_registration_events_intent_key")
+  @@schema("public")
+}
+
+model tertiary_ceremony_attendance {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  registration_id      String   @db.Uuid
+  ceremony_id          String   @db.Uuid
+  award_id             String   @db.Uuid
+  version_no           Int
+  status               String
+  checkin_evidence_ref String
+  correction_reason    String?
+  supersedes_id        String?  @db.Uuid
+  operator_id          String   @db.Uuid
+  intent_id            String
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_ceremony_attendance_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_ceremony_attendance_intent_key")
+  @@unique([tenant_id, organization_id, registration_id, version_no], map: "tertiary_ceremony_attendance_version_key")
+  @@schema("public")
+}
+
+model tertiary_certificates {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  award_id         String   @db.Uuid
+  award_version_no Int
+  content_json     String
+  content_sha256   String
+  signature        String
+  issuer_ref       String
+  supersedes_id    String?  @db.Uuid
+  issued_by        String   @db.Uuid
+  issued_at        DateTime @db.Timestamptz(6)
+  intent_id        String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_certificates_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_certificates_intent_key")
+  @@unique([tenant_id, organization_id, content_sha256], map: "tertiary_certificates_content_key")
+  @@schema("public")
+}
+
+model tertiary_certificate_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  certificate_id  String   @db.Uuid
+  event           String
+  reason          String?
+  actor_id        String   @db.Uuid
+  intent_id       String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_certificate_events_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_certificate_events_intent_key")
+  @@schema("public")
+}
+
+model tertiary_alumni_invitations {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  award_id          String   @db.Uuid
+  purpose           String
+  recipient_kind    String
+  recipient_ref     String
+  channel           String
+  policy_version_id String   @db.Uuid
+  state             String
+  expires_at        DateTime @db.Timestamptz(6)
+  state_changed_at  DateTime @db.Timestamptz(6)
+  created_by        String   @db.Uuid
+  intent_id         String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_alumni_invitations_scope_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_alumni_invitations_intent_key")
+  @@schema("public")
+}

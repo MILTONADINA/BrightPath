@@ -139,7 +139,7 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
     ],
   },
   deputy_vice_chancellor: {
-    routes: ['/dashboard', '/university/dvc/dashboard', '/university/vc/dashboard', '/university/dean/dashboard', '/reports', '/analytics'],
+    routes: ['/dashboard', '/university/dvc/dashboard', '/university/vc/dashboard', '/university/dean/dashboard', '/reports', '/analytics', '/tertiary/progression', '/tertiary/graduation'],
     features: ['view_all_academic_data', 'manage_research', 'manage_thesis', 'view_quality_metrics'],
     actions: ['approve_thesis', 'review_research', 'generate_academic_reports', 'set_quality_standards'],
   },
@@ -152,12 +152,13 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
       '/finance/reconciliation',
       '/finance/bank-transfers',
       '/finance/reports',
+      '/tertiary/graduation',
     ],
     features: ['manage_finance', 'create_invoices', 'record_payments', 'reconcile_payments', 'view_finance_reports'],
     actions: ['create_invoice', 'record_payment', 'generate_receipt', 'reconcile', 'export_statements'],
   },
   associate_dean: {
-    routes: ['/dashboard', '/university/dean/dashboard', '/university/lecturer/dashboard', '/university/department-chair/dashboard'],
+    routes: ['/dashboard', '/university/dean/dashboard', '/university/lecturer/dashboard', '/university/department-chair/dashboard', '/tertiary/admissions', '/tertiary/progression'],
     features: ['manage_faculty', 'view_faculty_data', 'approve_courses'],
     actions: ['approve_courses', 'manage_lecturers', 'view_faculty_reports'],
   },
@@ -207,7 +208,7 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
     actions: ['manage_instructors', 'view_all_reports'],
   },
   tvet_registrar: {
-    routes: ['/dashboard', '/tvet/principal/dashboard'],
+    routes: ['/dashboard', '/tvet/principal/dashboard', '/tertiary/admissions', '/tertiary/graduation'],
     features: ['manage_student_records', 'manage_admissions', 'process_transcripts'],
     actions: ['admit_student', 'create_transcript', 'manage_enrollment'],
   },

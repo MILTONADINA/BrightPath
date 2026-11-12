@@ -7,6 +7,7 @@ import {
 import type { ConversationListQueryDto } from './dto/conversation-list-query.dto';
 import type { ConversationParticipantDto } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
+import { hiddenCounterpartIds } from './message-visibility.helper';
 
 export async function listConversationPage(
   prisma: PrismaService,
@@ -16,6 +17,9 @@ export async function listConversationPage(
   query: ConversationListQueryDto,
 ) {
   const limit = query.limit ?? 50;
+  // FR-001: a blocked counterpart's messages do not appear as a last-message
+  // preview; an overflowing block lookup hides every preview (fail closed).
+  const blocked = await hiddenCounterpartIds(prisma, tenantId, userId, []);
   const where = {
     tenant_id: tenantId,
     is_archived: false,
@@ -37,6 +41,8 @@ export async function listConversationPage(
           where: {
             is_deleted: false,
             suppressions: { none: { recipient_id: userId } },
+            sender_id: { notIn: blocked.hidden },
+            ...(blocked.complete ? {} : { id: { in: [] } }),
           },
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
           take: 1,
@@ -72,6 +78,12 @@ export async function listConversationPage(
             SELECT 1 FROM comm_message_suppressions cs
              WHERE cs.message_id = cm.id
                AND cs.recipient_id = ${userId}::uuid)
+          AND NOT EXISTS (
+            SELECT 1 FROM comm_user_blocks b
+             WHERE b.tenant_id = ${tenantId}::uuid
+               AND b.state = 'active'
+               AND ((b.blocker_id = ${userId}::uuid AND b.blockee_id = cm.sender_id)
+                 OR (b.blockee_id = ${userId}::uuid AND b.blocker_id = cm.sender_id)))
         GROUP BY cm.conversation_id
       `
     : [];
@@ -134,6 +146,12 @@ export async function countUnreadConversationMessages(
         SELECT 1 FROM comm_message_suppressions cs
          WHERE cs.message_id = cm.id
            AND cs.recipient_id = ${userId}::uuid)
+      AND NOT EXISTS (
+        SELECT 1 FROM comm_user_blocks b
+         WHERE b.tenant_id = ${tenantId}::uuid
+           AND b.state = 'active'
+           AND ((b.blocker_id = ${userId}::uuid AND b.blockee_id = cm.sender_id)
+             OR (b.blockee_id = ${userId}::uuid AND b.blocker_id = cm.sender_id)))
   `;
   return { count: row?.unread ?? 0 };
 }

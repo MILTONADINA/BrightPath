@@ -189,3 +189,29 @@
   disables broadcast and SMS for every tenant, so it needs a decision first.
 - Controllers changed (decorators only): backend/openapi.json needs regeneration
   (swagger:export) at batch time. Not regenerated here.
+
+### FR-001 search and historical reload after block or relationship revocation
+
+- backend/src/messages/message-visibility.helper.ts: the counterparts hidden from a
+  viewer are every active block in either direction (mutual, as on the send path) plus,
+  for a relation-bound viewer, every counterpart the persisted school relationship no
+  longer authorizes (the same predicate that decides whether the viewer may send now,
+  tenant plus school scope). Lifting a block or re-establishing the relationship restores
+  the view; nothing is deleted.
+- Applied inside the query, before the cap, to: conversation history
+  (MessagesConversationsService.listMessages, ConversationsCrudService.listMessages),
+  conversation detail last message and unread count (MessagesReadService), legacy inbox
+  search and unread badge (MessagesInboxQueryService), and the portal /communication
+  message list including its total (communication/messages-list.helper.ts). The
+  conversation list previews and the raw-SQL unread counts filter active blocks.
+- Fail closed: a bounded lookup (1000 blocks, participants or distinct counterparts) that
+  overflows yields an empty result and a zero count, never a partially filtered one.
+- The edit/retract version view (ConversationMessageVersionsService) is sender-only, so
+  it can never show a hidden counterpart's content; no filter was needed there.
+- OPEN QUESTION (owner/safeguarding policy): during an active block, should the blocker
+  still see the blockee's messages sent BEFORE the block in history? This build hides
+  them while the block is active (fail closed); the spec says only "currently allowed".
+- OPEN: conversation list previews and the conversation unread counts apply blocks only,
+  not the relationship check (it would need a per-conversation relationship lookup).
+- Existing mock-based specs of these read paths may need their prisma mocks extended
+  (comm_user_blocks, distinct pre-queries). Not run.

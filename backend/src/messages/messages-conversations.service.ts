@@ -9,6 +9,7 @@ import {
 } from './dto/message-response.dto';
 import { FilesStorageService } from '../files/files-storage.service';
 import { freshMessageAttachmentUrl } from './messages-attachment.helper';
+import { visibleConversationHistoryWhere } from './message-visibility.helper';
 
 @Injectable()
 export class MessagesConversationsService {
@@ -49,8 +50,14 @@ export class MessagesConversationsService {
         conversation_id: query.conversationId,
         tenant_id: tenantId,
         is_deleted: false,
-        // FR-001: a message suppressed for this reader by a block is not shown.
-        suppressions: { none: { recipient_id: userId } },
+        // FR-001: suppressed messages and hidden counterparts (block, revoked
+        // relationship) are excluded before the page cap.
+        ...(await visibleConversationHistoryWhere(
+          this.prisma,
+          tenantId,
+          query.conversationId,
+          userId,
+        )),
         ...cursorCondition,
       },
       include: { users: true },

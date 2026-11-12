@@ -5,6 +5,7 @@ import {
   InboxMessageDto,
   toInboxMessage,
 } from './messages-inbox-query.helper';
+import { hiddenLegacyInboxCounterparts } from './messages-inbox-visibility.helper';
 
 const SEARCH_CAP = 100;
 const USER_SELECT = {
@@ -37,12 +38,21 @@ export class MessagesInboxQueryService {
   async unreadCount(userId: string): Promise<{ count: number }> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { count: 0 };
+    // FR-001: a hidden counterpart's messages are not counted (no leaked count).
+    const visibility = await hiddenLegacyInboxCounterparts(
+      this.prisma,
+      tenantId,
+      userId,
+      { received: {}, receivedRecipient: { read_at: null } },
+    );
+    if (!visibility.complete) return { count: 0 };
     const count = await this.prisma.message_recipients.count({
       where: {
         tenant_id: tenantId,
         recipient_id: userId,
         read_at: null,
         deleted_at: null,
+        messages: { sender_id: { notIn: visibility.hidden } },
       },
     });
     return { count };
@@ -54,20 +64,36 @@ export class MessagesInboxQueryService {
     if (!trimmed) return [];
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
+    const match = {
+      OR: [
+        { subject: { contains: trimmed, mode: 'insensitive' as const } },
+        { body: { contains: trimmed, mode: 'insensitive' as const } },
+      ],
+    };
+    // FR-001: hidden counterparts are excluded inside the capped query, so the
+    // result carries no count of hidden hits; an undecidable view returns nothing.
+    const { hidden, complete } = await hiddenLegacyInboxCounterparts(
+      this.prisma,
+      tenantId,
+      userId,
+      { received: match, sent: match },
+    );
+    if (!complete) return [];
     const rows = await this.prisma.messages.findMany({
       where: {
         tenant_id: tenantId,
         AND: [
+          match,
           {
             OR: [
-              { subject: { contains: trimmed, mode: 'insensitive' } },
-              { body: { contains: trimmed, mode: 'insensitive' } },
-            ],
-          },
-          {
-            OR: [
-              { sender_id: userId },
               {
+                sender_id: userId,
+                message_recipients: {
+                  some: { deleted_at: null, recipient_id: { notIn: hidden } },
+                },
+              },
+              {
+                sender_id: { notIn: hidden },
                 message_recipients: {
                   some: { recipient_id: userId, deleted_at: null },
                 },
@@ -79,7 +105,7 @@ export class MessagesInboxQueryService {
       include: {
         users: { select: USER_SELECT },
         message_recipients: {
-          where: { deleted_at: null },
+          where: { deleted_at: null, recipient_id: { notIn: hidden } },
           include: { users: { select: USER_SELECT } },
         },
       },

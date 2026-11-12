@@ -1,0 +1,167 @@
+import { Prisma } from '@prisma/client';
+import { resolveActorRoleRows } from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { listAuthorizedRelationshipConversationRecipientIds } from './conversation-recipient-directory.helper';
+import { classifyConversationRelationshipTargets } from './conversation-send-policy.helper';
+
+/**
+ * features/feature-09 FR-001 (BP-COMMS-BLOCK-001, BP-BLUEPRINT-0284-R03-AC-001).
+ * After a block, or after a guardian relationship stops authorizing a counterpart,
+ * search and historical reload return only what the viewer may currently see.
+ *
+ * - A counterpart in an active block with the viewer, in either direction, is hidden
+ *   (the same mutual policy the send path uses). Lifting the block restores the view;
+ *   nothing is deleted.
+ * - Where the viewer is relation-bound (parent/teacher identities), a counterpart that
+ *   the persisted school relationship no longer authorizes is hidden, using the same
+ *   predicate (tenant plus school scope) that decides whether the viewer may send now.
+ *
+ * Filters are applied inside the query before its cap, so a result never carries a
+ * count of hidden hits. When a bounded lookup overflows, `complete` is false and the
+ * caller returns an empty result rather than a partially filtered one (fail closed).
+ */
+export const VISIBILITY_LOOKUP_CAP = 1000;
+
+export interface HiddenCounterparts {
+  hidden: string[];
+  complete: boolean;
+}
+
+/** Counterparts in an active block with the viewer, in either direction. */
+async function blockedCounterparts(
+  prisma: PrismaService,
+  tenantId: string,
+  viewerId: string,
+): Promise<HiddenCounterparts> {
+  const rows = await prisma.comm_user_blocks.findMany({
+    where: {
+      tenant_id: tenantId,
+      state: 'active',
+      OR: [{ blocker_id: viewerId }, { blockee_id: viewerId }],
+    },
+    select: { blocker_id: true, blockee_id: true },
+    take: VISIBILITY_LOOKUP_CAP + 1,
+  });
+  const hidden = new Set<string>();
+  for (const row of rows.slice(0, VISIBILITY_LOOKUP_CAP)) {
+    hidden.add(row.blocker_id === viewerId ? row.blockee_id : row.blocker_id);
+  }
+  return { hidden: [...hidden], complete: rows.length <= VISIBILITY_LOOKUP_CAP };
+}
+
+/** Relationship-bound counterparts the viewer's current relationship no longer authorizes. */
+async function revokedRelationshipCounterparts(
+  prisma: PrismaService,
+  tenantId: string,
+  viewerId: string,
+  candidateIds: readonly string[],
+): Promise<string[]> {
+  const candidates = [...new Set(candidateIds.filter((id) => id !== viewerId))];
+  if (candidates.length === 0) return [];
+  const viewerRows = await resolveActorRoleRows(prisma, tenantId, viewerId);
+  const candidateRows = await prisma.user_roles.findMany({
+    // prisma-scan-allow-unbounded: the candidate set is capped at
+    // VISIBILITY_LOOKUP_CAP; the complete role set per candidate is required.
+    where: { tenant_id: tenantId, user_id: { in: candidates } },
+    select: { user_id: true, role: true },
+    distinct: ['user_id', 'role'],
+  });
+  const targets = classifyConversationRelationshipTargets(
+    viewerRows,
+    candidateRows,
+  );
+  const bound = [
+    ...new Set([...targets.parentToEducator, ...targets.educatorToParent]),
+  ];
+  if (bound.length === 0) return [];
+  const authorized = new Set(
+    await listAuthorizedRelationshipConversationRecipientIds(
+      prisma,
+      tenantId,
+      viewerId,
+      bound,
+    ),
+  );
+  return bound.filter((id) => !authorized.has(id));
+}
+
+/**
+ * The counterparts hidden from the viewer: every active block, plus the relationship
+ * check over `candidateIds` (the counterparts the read could return).
+ */
+export async function hiddenCounterpartIds(
+  prisma: PrismaService,
+  tenantId: string,
+  viewerId: string,
+  candidateIds: readonly string[],
+): Promise<HiddenCounterparts> {
+  const blocked = await blockedCounterparts(prisma, tenantId, viewerId);
+  if (!blocked.complete || candidateIds.length > VISIBILITY_LOOKUP_CAP) {
+    return { hidden: blocked.hidden, complete: false };
+  }
+  const revoked = await revokedRelationshipCounterparts(
+    prisma,
+    tenantId,
+    viewerId,
+    candidateIds,
+  );
+  return {
+    hidden: [...new Set([...blocked.hidden, ...revoked])],
+    complete: true,
+  };
+}
+
+/** Counterparts that could appear in one conversation's history (past members too). */
+export async function conversationCounterpartIds(
+  prisma: PrismaService,
+  tenantId: string,
+  conversationId: string,
+  viewerId: string,
+): Promise<{ ids: string[]; complete: boolean }> {
+  const rows = await prisma.conversation_participants.findMany({
+    where: { conversation_id: conversationId, tenant_id: tenantId },
+    select: { user_id: true },
+    take: VISIBILITY_LOOKUP_CAP + 1,
+  });
+  return {
+    ids: rows
+      .slice(0, VISIBILITY_LOOKUP_CAP)
+      .map((row) => row.user_id)
+      .filter((id) => id !== viewerId),
+    complete: rows.length <= VISIBILITY_LOOKUP_CAP,
+  };
+}
+
+/** A where fragment that matches no row; used when visibility cannot be decided. */
+const NO_ROWS: Prisma.conversation_messagesWhereInput = {
+  id: { in: [] },
+};
+
+/**
+ * The where fragment for one conversation's history as the viewer may currently see
+ * it: not suppressed for the viewer, and not sent by a hidden counterpart.
+ */
+export async function visibleConversationHistoryWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  conversationId: string,
+  viewerId: string,
+): Promise<Prisma.conversation_messagesWhereInput> {
+  const counterparts = await conversationCounterpartIds(
+    prisma,
+    tenantId,
+    conversationId,
+    viewerId,
+  );
+  const { hidden, complete } = await hiddenCounterpartIds(
+    prisma,
+    tenantId,
+    viewerId,
+    counterparts.ids,
+  );
+  if (!complete || !counterparts.complete) return NO_ROWS;
+  return {
+    suppressions: { none: { recipient_id: viewerId } },
+    sender_id: { notIn: hidden },
+  };
+}

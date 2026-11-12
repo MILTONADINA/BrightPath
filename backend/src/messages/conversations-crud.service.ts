@@ -19,6 +19,7 @@ import {
 } from './conversation-write-concurrency.helper';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { updateOwnMessageWithHistory } from './conversation-message-history.helper';
+import { visibleConversationHistoryWhere } from './message-visibility.helper';
 
 /** Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT. */
 @Injectable()
@@ -102,7 +103,12 @@ export class ConversationsCrudService {
         conversation_id: conversationId,
         tenant_id: tenantId,
         is_deleted: false,
-        suppressions: { none: { recipient_id: userId } },
+        ...(await visibleConversationHistoryWhere(
+          this.prisma,
+          tenantId,
+          conversationId,
+          userId,
+        )),
         ...beforeMessageCursor(before, beforeTs),
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],

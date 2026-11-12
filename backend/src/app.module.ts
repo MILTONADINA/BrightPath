@@ -65,6 +65,7 @@ import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
 import { ActivitiesModule } from './activities/activities.module';
+import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
 import { AssetsModule } from './assets/assets.module';
 import { CommonModule } from './common/common.module';
 import { SupabaseModule } from './supabase/supabase.module';
@@ -223,6 +224,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     DisciplinaryModule,
     TvetModule,
     ActivitiesModule,
+    CohortProfilesModule,
     AssetsModule,
     InstitutionModule,
     OrganizationModule,

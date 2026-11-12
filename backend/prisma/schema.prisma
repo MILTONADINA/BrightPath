@@ -5477,6 +5477,7 @@ model tenants {
   assessment_definition_versions assessment_definition_versions[]
   academic_effect_intents        academic_effect_intents[]
   boarding_leave_decisions             boarding_leave_decisions[]
+  cohort_members                 cohort_members[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -10198,5 +10199,203 @@ model boarding_reconciliation_resolutions {
   @@unique([tenant_id, intent_id], map: "boarding_reconciliation_resolutions_intent_key")
   @@unique([tenant_id, item_source, item_id, version], map: "boarding_reconciliation_resolutions_version_key")
   @@index([tenant_id, organization_id, item_source, item_id, version], map: "boarding_reconciliation_resolutions_item_idx")
+  @@schema("public")
+}
+
+// Feature 08 cohort-profile evidence, operational signals and release trust
+// (features/feature-08-cohort-profiles.md). Control-plane closed catalogue
+// class: platform scope, server-derived, no tenant client grant; only
+// cohort_members is tenant-keyed. RLS deny-direct in the migration.
+model profile_cells {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_key     String   @db.VarChar(64)
+  profile_version Int
+  dimension       String   @db.VarChar(32)
+  subject         String   @db.VarChar(64)
+  label           String   @db.VarChar(128)
+  status          String   @db.VarChar(16)
+  evidence_ref    String?  @db.VarChar(256)
+  owner           String?  @db.VarChar(128)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([profile_key, profile_version, dimension, subject], map: "profile_cells_profile_cell_key")
+  @@schema("public")
+}
+
+model performance_budgets {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_key           String   @db.VarChar(64)
+  metric                String   @db.VarChar(32)
+  device_model          String   @db.VarChar(128)
+  device_os             String   @db.VarChar(64)
+  device_ram_mb         Int
+  device_storage_gb     Int
+  device_browser        String   @db.VarChar(128)
+  network_profile       String   @db.VarChar(64)
+  network_downlink_kbps Int
+  network_rtt_ms        Int
+  power_condition       String   @db.VarChar(128)
+  storage_condition     String   @db.VarChar(128)
+  percentile            Int
+  sample_size           Int
+  window_start          DateTime @db.Timestamptz(6)
+  window_end            DateTime @db.Timestamptz(6)
+  value                 Decimal  @db.Decimal(16, 4)
+  unit                  String   @db.VarChar(32)
+  owner                 String   @db.VarChar(128)
+  evidence_ref          String   @db.VarChar(256)
+  intent_id             String   @unique(map: "performance_budgets_intent_key") @db.VarChar(128)
+  request_digest        String   @db.Char(64)
+  recorded_by           String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([profile_key, metric], map: "idx_performance_budgets_profile_metric")
+  @@schema("public")
+}
+
+model locale_admissions {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  locale                  String   @db.VarChar(35)
+  script                  String   @db.Char(4)
+  direction               String   @db.VarChar(3)
+  surface                 String   @db.VarChar(16)
+  journey_coverage        Json
+  translation_key_version String   @db.VarChar(64)
+  review_kind             String   @db.VarChar(32)
+  review_ref              String   @db.VarChar(256)
+  a11y_ref                String   @db.VarChar(256)
+  wcag_level              String?  @db.VarChar(16)
+  outcome                 String   @db.VarChar(16)
+  intent_id               String   @unique(map: "locale_admissions_intent_key") @db.VarChar(128)
+  request_digest          String   @db.Char(64)
+  recorded_by             String   @db.Uuid
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([locale, surface], map: "idx_locale_admissions_locale_surface")
+  @@schema("public")
+}
+
+model signal_inventories {
+  id                           String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  inventory_type               String                      @db.VarChar(16)
+  journey                      String                      @db.VarChar(64)
+  signal_name                  String                      @db.VarChar(64)
+  unit                         String                      @db.VarChar(16)
+  outcome_values               String[]
+  fields                       Json
+  labels                       Json
+  retention_class              String                      @db.VarChar(64)
+  retention_days               Int
+  alert_owner                  String                      @db.VarChar(128)
+  runbook_ref                  String                      @db.VarChar(256)
+  missing_signal_after_seconds Int
+  status                       String                      @db.VarChar(16)
+  intent_id                    String                      @unique(map: "signal_inventories_intent_key") @db.VarChar(128)
+  request_digest               String                      @db.Char(64)
+  approved_by                  String                      @db.Uuid
+  created_at                   DateTime                    @default(now()) @db.Timestamptz(6)
+  operational_signal_events    operational_signal_events[]
+
+  @@unique([inventory_type, journey, signal_name], map: "signal_inventories_type_journey_signal_key")
+  @@schema("public")
+}
+
+model operational_signal_events {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  inventory_id       String             @db.Uuid
+  journey            String             @db.VarChar(64)
+  signal_name        String             @db.VarChar(64)
+  outcome            String             @db.VarChar(64)
+  value              Decimal?           @db.Decimal(20, 4)
+  labels             Json
+  fields             Json
+  artifact_sha       String             @db.VarChar(64)
+  observed_at        DateTime           @default(now()) @db.Timestamptz(6)
+  expires_at         DateTime           @db.Timestamptz(6)
+  signal_inventories signal_inventories @relation(fields: [inventory_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([journey, signal_name, observed_at(sort: Desc)], map: "idx_operational_signal_events_journey_signal_observed")
+  @@index([expires_at], map: "idx_operational_signal_events_expires")
+  @@schema("public")
+}
+
+model operational_signal_drops {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  journey     String   @db.VarChar(64)
+  signal_name String   @db.VarChar(64)
+  reason      String   @db.VarChar(32)
+  dropped_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([journey, dropped_at(sort: Desc)], map: "idx_operational_signal_drops_journey_dropped")
+  @@schema("public")
+}
+
+model release_manifests {
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  environment          String                 @db.VarChar(64)
+  sequence             Int
+  manifest_digest      String                 @unique(map: "release_manifests_digest_key") @db.Char(64)
+  predecessor_digest   String?                @db.Char(64)
+  cohort_key           String                 @db.VarChar(64)
+  profile_key          String                 @db.VarChar(64)
+  profile_version      Int
+  not_before           DateTime               @db.Timestamptz(6)
+  not_after            DateTime               @db.Timestamptz(6)
+  enabled_operations   String[]
+  manifest_bytes       String
+  state                String                 @db.VarChar(16)
+  intent_id            String                 @unique(map: "release_manifests_intent_key") @db.VarChar(128)
+  request_digest       String                 @db.Char(64)
+  admitted_by          String                 @db.Uuid
+  created_at           DateTime               @default(now()) @db.Timestamptz(6)
+  state_changed_at     DateTime               @default(now()) @db.Timestamptz(6)
+  manifest_transitions manifest_transitions[]
+
+  @@unique([environment, sequence], map: "release_manifests_environment_sequence_key")
+  @@index([cohort_key, environment, state], map: "idx_release_manifests_cohort_env_state")
+  @@schema("public")
+}
+
+model manifest_transitions {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  manifest_id       String            @db.Uuid
+  from_state        String?           @db.VarChar(16)
+  to_state          String            @db.VarChar(16)
+  receipt_digest    String            @db.Char(64)
+  intent_id         String            @unique(map: "manifest_transitions_intent_key") @db.VarChar(160)
+  request_digest    String            @db.Char(64)
+  actor_id          String            @db.Uuid
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  release_manifests release_manifests @relation(fields: [manifest_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([manifest_id, created_at], map: "idx_manifest_transitions_manifest_created")
+  @@schema("public")
+}
+
+model cohort_members {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cohort_key            String   @db.VarChar(64)
+  tenant_id             String   @db.Uuid
+  status                String   @db.VarChar(16)
+  added_manifest_digest String?  @db.Char(64)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+  tenants               tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([cohort_key, tenant_id], map: "cohort_members_cohort_tenant_key")
+  @@index([tenant_id, status], map: "idx_cohort_members_tenant_status")
+  @@schema("public")
+}
+
+model control_plane_audit_facts {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  action        String   @db.VarChar(64)
+  resource_type String   @db.VarChar(64)
+  resource_id   String?  @db.Uuid
+  outcome_code  String   @db.VarChar(64)
+  actor_id      String?  @db.Uuid
+  details       Json     @default("{}")
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([action, created_at(sort: Desc)], map: "idx_control_plane_audit_facts_action_created")
   @@schema("public")
 }

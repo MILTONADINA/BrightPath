@@ -131,7 +131,6 @@ class MarkAttendanceScreen extends ConsumerWidget {
         className: className,
         studentCount: studentCount,
         useSafeArea: true,
-        useAllPresentLabel: true,
         onSaved: (a, b) {
           if (context.mounted) Navigator.pop(context);
         },

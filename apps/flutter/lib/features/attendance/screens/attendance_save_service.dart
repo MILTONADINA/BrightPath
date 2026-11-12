@@ -9,6 +9,8 @@ import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_owner_capture.dart';
 import '../../../core/offline/sync_queue.dart' show SyncOperation;
 import '../../../core/offline/sync_retry_policy.dart';
+import 'attendance_capture_custody.dart';
+import 'attendance_marks.dart';
 import 'attendance_models.dart';
 import 'attendance_offline_save.dart';
 import 'attendance_save_result.dart';
@@ -115,6 +117,11 @@ class AttendanceSaveService {
     if (rosterError != null) {
       return AttendanceSaveResult(success: false, errorMessage: rosterError);
     }
+    // FR-008/FR-012: a learner without a deliberate mark is never filled in.
+    final unmarkedError = attendanceUnmarkedError(students, attendance);
+    if (unmarkedError != null) {
+      return AttendanceSaveResult(success: false, errorMessage: unmarkedError);
+    }
     // `attendance_records.date` is a calendar day. It was resolved when the
     // snapshot was read and must not be re-resolved during this write
     // (INV-TIME-003).
@@ -158,6 +165,11 @@ class AttendanceSaveService {
           return AttendanceSaveResult(success: false, errorMessage: '$error');
         }
       }
+    }
+    final custodyError =
+        attendanceCaptureCustodyError(AttendanceCaptureKind.classRegister);
+    if (custodyError != null) {
+      return AttendanceSaveResult(success: false, errorMessage: custodyError);
     }
     try {
       await _enqueueSync(operation);

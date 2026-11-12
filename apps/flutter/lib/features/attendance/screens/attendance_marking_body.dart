@@ -13,6 +13,7 @@ import '../data/attendance_roster_loader.dart';
 import 'attendance_base_version.dart';
 import 'attendance_filter.dart';
 import 'attendance_header.dart';
+import 'attendance_marks.dart';
 import 'attendance_models.dart';
 import 'attendance_save_bar.dart';
 import 'attendance_save_service.dart';
@@ -30,7 +31,6 @@ class AttendanceMarkingBody extends ConsumerStatefulWidget {
   final int studentCount;
   final void Function(int present, int absent)? onSaved;
   final bool useSafeArea;
-  final bool useAllPresentLabel;
 
   const AttendanceMarkingBody({
     super.key,
@@ -39,7 +39,6 @@ class AttendanceMarkingBody extends ConsumerStatefulWidget {
     required this.studentCount,
     this.onSaved,
     this.useSafeArea = false,
-    this.useAllPresentLabel = false,
   });
 
   @override
@@ -81,6 +80,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   int get _presentCount =>
       _attendance.values.where((v) => v == 'present').length;
   int get _absentCount => _attendance.values.where((v) => v == 'absent').length;
+  int get _unmarkedCount => attendanceUnmarkedCount(_students, _attendance);
 
   List<AttendanceStudent> get _filteredStudents =>
       filterAttendanceStudents(_students, _searchQuery);
@@ -88,6 +88,8 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   Future<void> _save() async {
     final loadedCalendarDay = _loadedCalendarDay;
     if (loadedCalendarDay == null) return;
+    // FR-012: saving stays blocked until every learner is marked deliberately.
+    if (_unmarkedCount > 0) return;
     setState(() => _isSaving = true);
     try {
       // Bind the saver to the day whose snapshot populated this editor. A
@@ -133,7 +135,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
           className: widget.className,
           presentCount: _presentCount,
           absentCount: _absentCount,
-          useAllPresentLabel: widget.useAllPresentLabel,
+          unmarkedCount: _unmarkedCount,
           date: DateTime.parse(_loadedCalendarDay!),
         ),
         AttendanceSearchBar(
@@ -144,14 +146,13 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
             itemCount: filtered.length,
             itemBuilder: (_, i) {
               final s = filtered[i];
-              final status = _attendance[s.id] ?? 'present';
+              final status = _attendance[s.id];
               return AttendanceStudentRow(
                 student: s,
                 isPresent: status == 'present',
                 status: status,
                 onToggle: () => setState(
-                  () => _attendance[s.id] =
-                      status == 'present' ? 'absent' : 'present',
+                  () => _attendance[s.id] = nextDeliberateMark(status),
                 ),
               );
             },
@@ -160,6 +161,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
         AttendanceSaveBar(
           presentCount: _presentCount,
           absentCount: _absentCount,
+          unmarkedCount: _unmarkedCount,
           isSaving: _isSaving,
           onSave: _save,
           useSafeArea: widget.useSafeArea,

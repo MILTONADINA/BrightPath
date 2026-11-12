@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_context.dart';
 
+import 'attendance_marks.dart';
 import 'attendance_models.dart';
 
 /// A single row in the student attendance list.
 ///
 /// Displays the student name with a present/absent icon and an "ABSENT" badge
-/// when the student is marked absent. Tapping the row toggles the status.
+/// when the student is marked absent. A null [status] is UNMARKED (FR-012): it
+/// shows an empty marker and an "UNMARKED" badge, never a present tick. Tapping
+/// the row sets one deliberate mark.
 class AttendanceStudentRow extends StatelessWidget {
   final AttendanceStudent student;
   final bool isPresent;
@@ -25,6 +28,7 @@ class AttendanceStudentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (status == null) return _buildUnmarked(theme);
 
     return InkWell(
       onTap: onToggle,
@@ -56,6 +60,45 @@ class AttendanceStudentRow extends StatelessWidget {
               ),
             ),
             if (!isPresent) _AttendanceStatusBadge(status ?? 'absent'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+extension on AttendanceStudentRow {
+  Widget _buildUnmarked(ThemeData theme) {
+    return InkWell(
+      key: Key('attendance-unmarked-${student.id}'),
+      onTap: onToggle,
+      child: Container(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: theme.dividerColor, width: 0.5),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.radio_button_unchecked,
+              color: theme.colorScheme.outline,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(student.name, style: theme.textTheme.bodyLarge),
+            ),
+            Text(
+              attendanceUnmarkedLabel.toUpperCase(),
+              style: TextStyle(
+                color: theme.colorScheme.outline,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
       ),

@@ -415,4 +415,181 @@ CREATE TRIGGER statement_receipt_deliveries_no_truncate
   BEFORE TRUNCATE ON public.statement_receipt_deliveries
   FOR EACH STATEMENT EXECUTE FUNCTION public.bp_finance_record_append_only_guard();
 
+-- ===== transfers-enrolment-flutter-attendance (was 20261112064447_31_internal_transfers.sql) =====
+-- Feature 31 record boundaries: internal learner transfer (US-31.4; FR-035, FR-036).
+-- Spec: features/feature-31-record-boundaries.md (Key Entities: "Transfer: source
+-- decision, destination decision, approved packet, handover record"; Data Model:
+-- "transfer tables with distinct source and destination decisions; no copied
+-- profile"); BLUEPRINT 7.5 Transfer.
+--
+-- internal_transfers: one request to move a learner between two sibling leaf
+-- schools of one tenant. organization_id is the SOURCE leaf school;
+-- destination_organization_id is the destination leaf school. The source and
+-- destination decisions are separate column groups, made by distinct actors
+-- (CHECK). The row holds references only: no learner profile, guardian, payer,
+-- debt or conduct field is copied, and the source learner, finance and conduct
+-- rows are never written by a transfer (FR-036).
+--
+-- One open transfer per learner (partial unique index). Every transition is
+-- idempotent by its own intent id; decision columns are write-once (trigger).
+-- Effective handover, source closure and destination enrolment are later,
+-- separate states (BLUEPRINT 7.5) and are not represented here yet.
+--
+-- Additive only. RLS enabled with a static deny-direct policy: the NestJS backend
+-- (service_role) is the only reader and writer.
+
+CREATE TABLE IF NOT EXISTS public.internal_transfers (
+  id                           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id                    uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id              uuid NOT NULL,
+  destination_organization_id  uuid NOT NULL,
+  learner_id                   uuid NOT NULL,
+  effective_date               date NOT NULL,
+  state                        text NOT NULL DEFAULT 'requested'
+                                 CHECK (state IN ('requested', 'source_approved', 'source_refused',
+                                                  'destination_accepted', 'destination_refused')),
+  requested_by                 uuid NOT NULL,
+  request_intent_id            uuid NOT NULL,
+  request_digest               text NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
+  source_decision              text CHECK (source_decision IN ('approve', 'refuse')),
+  source_decided_by            uuid,
+  source_decided_at            timestamptz,
+  source_reason                text CHECK (source_reason IS NULL OR char_length(source_reason) <= 500),
+  source_intent_id             uuid,
+  source_digest                text CHECK (source_digest IS NULL OR source_digest ~ '^[0-9a-f]{64}$'),
+  destination_decision         text CHECK (destination_decision IN ('accept', 'refuse')),
+  destination_decided_by       uuid,
+  destination_decided_at       timestamptz,
+  destination_reason           text CHECK (destination_reason IS NULL OR char_length(destination_reason) <= 500),
+  destination_intent_id        uuid,
+  destination_digest           text CHECK (destination_digest IS NULL OR destination_digest ~ '^[0-9a-f]{64}$'),
+  created_at                   timestamptz NOT NULL DEFAULT now(),
+  updated_at                   timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT internal_transfers_source_org_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT,
+  CONSTRAINT internal_transfers_destination_org_fk FOREIGN KEY (tenant_id, destination_organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT,
+  CONSTRAINT internal_transfers_learner_fk FOREIGN KEY (tenant_id, organization_id, learner_id)
+    REFERENCES public.students (tenant_id, organization_id, id) ON DELETE RESTRICT,
+  CONSTRAINT internal_transfers_distinct_schools_ck
+    CHECK (organization_id <> destination_organization_id),
+  CONSTRAINT internal_transfers_request_intent_key UNIQUE (tenant_id, request_intent_id),
+  CONSTRAINT internal_transfers_scope_key UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT internal_transfers_source_complete_ck CHECK (
+    (source_decision IS NULL AND source_decided_by IS NULL AND source_decided_at IS NULL
+       AND source_intent_id IS NULL AND source_digest IS NULL)
+    OR (source_decision IS NOT NULL AND source_decided_by IS NOT NULL AND source_decided_at IS NOT NULL
+       AND source_intent_id IS NOT NULL AND source_digest IS NOT NULL)
+  ),
+  CONSTRAINT internal_transfers_destination_complete_ck CHECK (
+    (destination_decision IS NULL AND destination_decided_by IS NULL AND destination_decided_at IS NULL
+       AND destination_intent_id IS NULL AND destination_digest IS NULL)
+    OR (destination_decision IS NOT NULL AND destination_decided_by IS NOT NULL
+       AND destination_decided_at IS NOT NULL AND destination_intent_id IS NOT NULL
+       AND destination_digest IS NOT NULL)
+  ),
+  -- The destination decision follows an approving source decision only.
+  CONSTRAINT internal_transfers_decision_order_ck CHECK (
+    destination_decision IS NULL OR source_decision = 'approve'
+  ),
+  -- Independent authority: one actor never makes both decisions (FR-035).
+  CONSTRAINT internal_transfers_independent_ck CHECK (
+    destination_decided_by IS NULL OR destination_decided_by <> source_decided_by
+  ),
+  CONSTRAINT internal_transfers_state_ck CHECK (
+    (state = 'requested' AND source_decision IS NULL AND destination_decision IS NULL)
+    OR (state = 'source_approved' AND source_decision = 'approve' AND destination_decision IS NULL)
+    OR (state = 'source_refused' AND source_decision = 'refuse' AND destination_decision IS NULL)
+    OR (state = 'destination_accepted' AND destination_decision = 'accept')
+    OR (state = 'destination_refused' AND destination_decision = 'refuse')
+  )
+);
+
+-- One open transfer per learner.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_internal_transfers_open_learner
+  ON public.internal_transfers (tenant_id, learner_id)
+  WHERE state IN ('requested', 'source_approved', 'destination_accepted');
+
+CREATE INDEX IF NOT EXISTS idx_internal_transfers_destination
+  ON public.internal_transfers (tenant_id, destination_organization_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_internal_transfers_source
+  ON public.internal_transfers (tenant_id, organization_id, created_at DESC);
+
+-- Request columns are immutable; each decision group is write-once; a terminal
+-- state never changes. Source history is never overwritten (FR-035).
+CREATE OR REPLACE FUNCTION public.internal_transfer_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
+     OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
+     OR NEW.destination_organization_id IS DISTINCT FROM OLD.destination_organization_id
+     OR NEW.learner_id IS DISTINCT FROM OLD.learner_id
+     OR NEW.effective_date IS DISTINCT FROM OLD.effective_date
+     OR NEW.requested_by IS DISTINCT FROM OLD.requested_by
+     OR NEW.request_intent_id IS DISTINCT FROM OLD.request_intent_id
+     OR NEW.request_digest IS DISTINCT FROM OLD.request_digest
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'transfer.request_immutable' USING ERRCODE = 'check_violation';
+  END IF;
+  IF OLD.source_decision IS NOT NULL AND (
+       NEW.source_decision IS DISTINCT FROM OLD.source_decision
+       OR NEW.source_decided_by IS DISTINCT FROM OLD.source_decided_by
+       OR NEW.source_decided_at IS DISTINCT FROM OLD.source_decided_at
+       OR NEW.source_reason IS DISTINCT FROM OLD.source_reason
+       OR NEW.source_intent_id IS DISTINCT FROM OLD.source_intent_id
+       OR NEW.source_digest IS DISTINCT FROM OLD.source_digest) THEN
+    RAISE EXCEPTION 'transfer.source_decision_immutable' USING ERRCODE = 'check_violation';
+  END IF;
+  IF OLD.destination_decision IS NOT NULL AND (
+       NEW.destination_decision IS DISTINCT FROM OLD.destination_decision
+       OR NEW.destination_decided_by IS DISTINCT FROM OLD.destination_decided_by
+       OR NEW.destination_decided_at IS DISTINCT FROM OLD.destination_decided_at
+       OR NEW.destination_reason IS DISTINCT FROM OLD.destination_reason
+       OR NEW.destination_intent_id IS DISTINCT FROM OLD.destination_intent_id
+       OR NEW.destination_digest IS DISTINCT FROM OLD.destination_digest) THEN
+    RAISE EXCEPTION 'transfer.destination_decision_immutable' USING ERRCODE = 'check_violation';
+  END IF;
+  IF OLD.state IN ('source_refused', 'destination_refused')
+     AND NEW.state IS DISTINCT FROM OLD.state THEN
+    RAISE EXCEPTION 'transfer.state_terminal' USING ERRCODE = 'check_violation';
+  END IF;
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS internal_transfer_guard ON public.internal_transfers;
+CREATE TRIGGER internal_transfer_guard
+  BEFORE UPDATE ON public.internal_transfers
+  FOR EACH ROW EXECUTE FUNCTION public.internal_transfer_guard();
+
+CREATE OR REPLACE FUNCTION public.internal_transfer_no_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  RAISE EXCEPTION 'transfer.append_only' USING ERRCODE = 'check_violation';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS internal_transfer_no_delete ON public.internal_transfers;
+CREATE TRIGGER internal_transfer_no_delete
+  BEFORE DELETE ON public.internal_transfers
+  FOR EACH ROW EXECUTE FUNCTION public.internal_transfer_no_delete();
+
+ALTER TABLE public.internal_transfers ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS internal_transfers_deny_direct ON public.internal_transfers;
+CREATE POLICY internal_transfers_deny_direct ON public.internal_transfers
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
+REVOKE ALL ON public.internal_transfers FROM anon, authenticated;
+
 COMMIT;

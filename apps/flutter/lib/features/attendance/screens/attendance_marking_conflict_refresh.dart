@@ -41,10 +41,12 @@ extension _AttendanceConflictRefresh on _AttendanceMarkingBodyState {
       }
       // ignore: invalid_use_of_protected_member
       setState(() {
-        _attendance = {
-          for (final student in _students)
-            student.id: snapshot?.studentStatuses[student.id] ?? 'present',
-        };
+        // FR-008/FR-012: a learner the accepted server version does not mark
+        // stays UNMARKED; it is never defaulted to present.
+        _attendance = attendanceMarksFromServer(
+          _students,
+          snapshot?.studentStatuses ?? const {},
+        );
         _baseUpdatedAt = snapshot?.baseUpdatedAt;
         _isLoadingStudents = false;
       });

@@ -37,10 +37,12 @@ extension _AttendanceMarkingLoader on _AttendanceMarkingBodyState {
       setState(() {
         _students = result.students;
         _loadedCalendarDay = result.calendarDay;
-        _attendance = {
-          for (final student in _students)
-            student.id: result.studentStatuses[student.id] ?? 'present',
-        };
+        // FR-012: no default-present. A learner without a server mark stays
+        // UNMARKED (absent from the map) until the teacher marks them.
+        _attendance = attendanceMarksFromServer(
+          _students,
+          result.studentStatuses,
+        );
         _baseUpdatedAt = result.baseUpdatedAt;
         _isLoadingStudents = false;
       });

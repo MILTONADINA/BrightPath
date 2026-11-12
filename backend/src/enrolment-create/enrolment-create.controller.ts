@@ -8,6 +8,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -48,6 +49,10 @@ export class EnrolmentCreateController {
   })
   @ApiNotFoundResponse({
     description: 'Learner or cohort version not found at this school',
+  })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'ENROLMENT_APPLICATION_DECISION_REQUIRED: the prerequisite is a submitted or scored application; the decision, offer and acceptance transitions come first (FR-022)',
   })
   create(
     @Body() dto: CreateEnrolmentMembershipDto,

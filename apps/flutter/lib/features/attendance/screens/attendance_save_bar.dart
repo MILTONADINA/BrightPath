@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_context.dart';
+import 'attendance_marks.dart';
 
 /// Bottom bar with present/absent counts and a save button.
 ///
@@ -9,6 +10,7 @@ import '../../../l10n/l10n_context.dart';
 class AttendanceSaveBar extends StatelessWidget {
   final int presentCount;
   final int absentCount;
+  final int unmarkedCount;
   final bool isSaving;
   final VoidCallback onSave;
   final bool useSafeArea;
@@ -17,6 +19,7 @@ class AttendanceSaveBar extends StatelessWidget {
     super.key,
     required this.presentCount,
     required this.absentCount,
+    this.unmarkedCount = 0,
     required this.isSaving,
     required this.onSave,
     this.useSafeArea = false,
@@ -36,9 +39,19 @@ class AttendanceSaveBar extends StatelessWidget {
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
+          if (unmarkedCount > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              '$attendanceUnmarkedLabel: $unmarkedCount',
+              key: const Key('attendance-unmarked-count'),
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.error),
+            ),
+          ],
           const SizedBox(height: 8),
+          // FR-012: blocked until every learner carries a deliberate mark.
           FilledButton(
-            onPressed: isSaving ? null : onSave,
+            onPressed: isSaving || unmarkedCount > 0 ? null : onSave,
             style: FilledButton.styleFrom(
               minimumSize: const Size(double.infinity, 48),
             ),

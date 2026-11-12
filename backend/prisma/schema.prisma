@@ -9041,3 +9041,41 @@ model statement_receipt_deliveries {
   @@unique([receipt_id, recipient_guardian_id, channel], map: "statement_receipt_deliveries_recipient_key")
   @@schema("public")
 }
+
+/// Feature 31 internal transfer (FR-035, FR-036). Migration:
+/// supabase/migrations/20261112071509_31_record_boundary_records.sql.
+/// organization_id is the SOURCE leaf school. Back-relations on tenants,
+/// organizations and students are intentionally omitted (no relation fields),
+/// so only this block needs adding to schema.prisma.
+model internal_transfers {
+  id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String    @db.Uuid
+  organization_id             String    @db.Uuid
+  destination_organization_id String    @db.Uuid
+  learner_id                  String    @db.Uuid
+  effective_date              DateTime  @db.Date
+  state                       String    @default("requested")
+  requested_by                String    @db.Uuid
+  request_intent_id           String    @db.Uuid
+  request_digest              String
+  source_decision             String?
+  source_decided_by           String?   @db.Uuid
+  source_decided_at           DateTime? @db.Timestamptz(6)
+  source_reason               String?
+  source_intent_id            String?   @db.Uuid
+  source_digest               String?
+  destination_decision        String?
+  destination_decided_by      String?   @db.Uuid
+  destination_decided_at      DateTime? @db.Timestamptz(6)
+  destination_reason          String?
+  destination_intent_id       String?   @db.Uuid
+  destination_digest          String?
+  created_at                  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, request_intent_id], map: "internal_transfers_request_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "internal_transfers_scope_key")
+  @@index([tenant_id, destination_organization_id, created_at(sort: Desc)], map: "idx_internal_transfers_destination")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "idx_internal_transfers_source")
+  @@schema("public")
+}

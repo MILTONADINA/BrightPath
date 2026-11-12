@@ -31,7 +31,7 @@ abstract class RecordConflictCheckDto
   /// Role the check covers
   @BuiltValueField(wireName: r'role')
   RecordConflictCheckDtoRoleEnum get role;
-  // enum roleEnum {  investigator,  decision_maker,  appeal_reviewer,  executor,  };
+  // enum roleEnum {  investigator,  decision_maker,  appeal_reviewer,  executor,  protective_reviewer,  };
 
   /// True when the person declares a conflict for this case
   @BuiltValueField(wireName: r'conflict_declared')
@@ -207,6 +207,11 @@ class RecordConflictCheckDtoRoleEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'executor')
   static const RecordConflictCheckDtoRoleEnum executor =
       _$recordConflictCheckDtoRoleEnum_executor;
+
+  /// Role the check covers
+  @BuiltValueEnumConst(wireName: r'protective_reviewer')
+  static const RecordConflictCheckDtoRoleEnum protectiveReviewer =
+      _$recordConflictCheckDtoRoleEnum_protectiveReviewer;
 
   static Serializer<RecordConflictCheckDtoRoleEnum> get serializer =>
       _$recordConflictCheckDtoRoleEnumSerializer;

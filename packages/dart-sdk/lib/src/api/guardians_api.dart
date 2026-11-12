@@ -251,7 +251,7 @@ class GuardiansApi {
     return _response;
   }
 
-  /// Find a guardian by phone number
+  /// Disabled: guardian lookup by phone (O-21-2)
   ///
   ///
   /// Parameters:

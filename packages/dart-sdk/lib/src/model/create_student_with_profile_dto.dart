@@ -12,7 +12,7 @@ part 'create_student_with_profile_dto.g.dart';
 /// CreateStudentWithProfileDto
 ///
 /// Properties:
-/// * [pFullName]
+/// * [pFullName] - Full name; a single name is valid
 /// * [pEmail]
 /// * [pPhone]
 /// * [pDateOfBirth]
@@ -29,6 +29,7 @@ part 'create_student_with_profile_dto.g.dart';
 abstract class CreateStudentWithProfileDto
     implements
         Built<CreateStudentWithProfileDto, CreateStudentWithProfileDtoBuilder> {
+  /// Full name; a single name is valid
   @BuiltValueField(wireName: r'p_full_name')
   String get pFullName;
 

@@ -12,13 +12,23 @@ part 'review_support_cue_dto.g.dart';
 /// ReviewSupportCueDto
 ///
 /// Properties:
+/// * [intentId] - Idempotency key for this review
 /// * [outcome]
+/// * [note] - Reviewer note stored with the review. For NEEDS_INFO it records what information is requested.
 @BuiltValue()
 abstract class ReviewSupportCueDto
     implements Built<ReviewSupportCueDto, ReviewSupportCueDtoBuilder> {
+  /// Idempotency key for this review
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
+
   @BuiltValueField(wireName: r'outcome')
   ReviewSupportCueDtoOutcomeEnum get outcome;
   // enum outcomeEnum {  CONFIRM,  DISMISS,  NEEDS_INFO,  };
+
+  /// Reviewer note stored with the review. For NEEDS_INFO it records what information is requested.
+  @BuiltValueField(wireName: r'note')
+  String? get note;
 
   ReviewSupportCueDto._();
 
@@ -49,11 +59,23 @@ class _$ReviewSupportCueDtoSerializer
     ReviewSupportCueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
       specifiedType: const FullType(ReviewSupportCueDtoOutcomeEnum),
     );
+    if (object.note != null) {
+      yield r'note';
+      yield serializers.serialize(
+        object.note,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
   }
 
   @override
@@ -81,12 +103,27 @@ class _$ReviewSupportCueDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(ReviewSupportCueDtoOutcomeEnum),
           ) as ReviewSupportCueDtoOutcomeEnum;
           result.outcome = valueDes;
+          break;
+        case r'note':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.note = valueDes;
           break;
         default:
           unhandled.add(key);

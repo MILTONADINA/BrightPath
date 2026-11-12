@@ -1,0 +1,161 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
+import 'package:built_value/built_value.dart';
+import 'package:built_value/serializer.dart';
+
+part 'web_ceremony_mfa_verify_result_dto.g.dart';
+
+/// WebCeremonyMfaVerifyResultDto
+///
+/// Properties:
+/// * [status]
+/// * [sessionsRevoked] - True when every session was revoked (replacement); sign in again.
+@BuiltValue()
+abstract class WebCeremonyMfaVerifyResultDto
+    implements
+        Built<
+          WebCeremonyMfaVerifyResultDto,
+          WebCeremonyMfaVerifyResultDtoBuilder
+        > {
+  @BuiltValueField(wireName: r'status')
+  WebCeremonyMfaVerifyResultDtoStatusEnum get status;
+  // enum statusEnum {  ACTIVATED,  REPLACED,  };
+
+  /// True when every session was revoked (replacement); sign in again.
+  @BuiltValueField(wireName: r'sessions_revoked')
+  bool get sessionsRevoked;
+
+  WebCeremonyMfaVerifyResultDto._();
+
+  factory WebCeremonyMfaVerifyResultDto([
+    void updates(WebCeremonyMfaVerifyResultDtoBuilder b),
+  ]) = _$WebCeremonyMfaVerifyResultDto;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(WebCeremonyMfaVerifyResultDtoBuilder b) => b;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<WebCeremonyMfaVerifyResultDto> get serializer =>
+      _$WebCeremonyMfaVerifyResultDtoSerializer();
+}
+
+class _$WebCeremonyMfaVerifyResultDtoSerializer
+    implements PrimitiveSerializer<WebCeremonyMfaVerifyResultDto> {
+  @override
+  final Iterable<Type> types = const [
+    WebCeremonyMfaVerifyResultDto,
+    _$WebCeremonyMfaVerifyResultDto,
+  ];
+
+  @override
+  final String wireName = r'WebCeremonyMfaVerifyResultDto';
+
+  Iterable<Object?> _serializeProperties(
+    Serializers serializers,
+    WebCeremonyMfaVerifyResultDto object, {
+    FullType specifiedType = FullType.unspecified,
+  }) sync* {
+    yield r'status';
+    yield serializers.serialize(
+      object.status,
+      specifiedType: const FullType(WebCeremonyMfaVerifyResultDtoStatusEnum),
+    );
+    yield r'sessions_revoked';
+    yield serializers.serialize(
+      object.sessionsRevoked,
+      specifiedType: const FullType(bool),
+    );
+  }
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    WebCeremonyMfaVerifyResultDto object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
+  }
+
+  void _deserializeProperties(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+    required List<Object?> serializedList,
+    required WebCeremonyMfaVerifyResultDtoBuilder result,
+    required List<Object?> unhandled,
+  }) {
+    for (var i = 0; i < serializedList.length; i += 2) {
+      final key = serializedList[i] as String;
+      final value = serializedList[i + 1];
+      switch (key) {
+        case r'status':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WebCeremonyMfaVerifyResultDtoStatusEnum,
+            ),
+          ) as WebCeremonyMfaVerifyResultDtoStatusEnum;
+          result.status = valueDes;
+          break;
+        case r'sessions_revoked':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.sessionsRevoked = valueDes;
+          break;
+        default:
+          unhandled.add(key);
+          unhandled.add(value);
+          break;
+      }
+    }
+  }
+
+  @override
+  WebCeremonyMfaVerifyResultDto deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    final result = WebCeremonyMfaVerifyResultDtoBuilder();
+    final serializedList = (serialized as Iterable<Object?>).toList();
+    final unhandled = <Object?>[];
+    _deserializeProperties(
+      serializers,
+      serialized,
+      specifiedType: specifiedType,
+      serializedList: serializedList,
+      unhandled: unhandled,
+      result: result,
+    );
+    return result.build();
+  }
+}
+
+class WebCeremonyMfaVerifyResultDtoStatusEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'ACTIVATED')
+  static const WebCeremonyMfaVerifyResultDtoStatusEnum ACTIVATED =
+      _$webCeremonyMfaVerifyResultDtoStatusEnum_ACTIVATED;
+  @BuiltValueEnumConst(wireName: r'REPLACED')
+  static const WebCeremonyMfaVerifyResultDtoStatusEnum REPLACED =
+      _$webCeremonyMfaVerifyResultDtoStatusEnum_REPLACED;
+
+  static Serializer<WebCeremonyMfaVerifyResultDtoStatusEnum> get serializer =>
+      _$webCeremonyMfaVerifyResultDtoStatusEnumSerializer;
+
+  const WebCeremonyMfaVerifyResultDtoStatusEnum._(String name) : super(name);
+
+  static BuiltSet<WebCeremonyMfaVerifyResultDtoStatusEnum> get values =>
+      _$webCeremonyMfaVerifyResultDtoStatusEnumValues;
+  static WebCeremonyMfaVerifyResultDtoStatusEnum valueOf(String name) =>
+      _$webCeremonyMfaVerifyResultDtoStatusEnumValueOf(name);
+}

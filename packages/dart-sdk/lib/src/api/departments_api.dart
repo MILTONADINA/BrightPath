@@ -152,7 +152,7 @@ class DepartmentsApi {
     return _response;
   }
 
-  /// List all departments
+  /// List departments in the caller school scope
   ///
   ///
   /// Parameters:

@@ -1,0 +1,206 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
+import 'package:built_value/built_value.dart';
+import 'package:built_value/serializer.dart';
+
+part 'tenancy_lifecycle_create_school_dto.g.dart';
+
+/// TenancyLifecycleCreateSchoolDto
+///
+/// Properties:
+/// * [groupRootId] - Group root organization id (same tenant)
+/// * [displayName]
+/// * [schoolType]
+/// * [intentId] - Stable client intent id (1-128 chars)
+@BuiltValue()
+abstract class TenancyLifecycleCreateSchoolDto
+    implements
+        Built<
+          TenancyLifecycleCreateSchoolDto,
+          TenancyLifecycleCreateSchoolDtoBuilder
+        > {
+  /// Group root organization id (same tenant)
+  @BuiltValueField(wireName: r'group_root_id')
+  String get groupRootId;
+
+  @BuiltValueField(wireName: r'display_name')
+  String get displayName;
+
+  @BuiltValueField(wireName: r'school_type')
+  TenancyLifecycleCreateSchoolDtoSchoolTypeEnum get schoolType;
+  // enum schoolTypeEnum {  pre_primary,  primary,  secondary,  tertiary,  k12,  };
+
+  /// Stable client intent id (1-128 chars)
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
+
+  TenancyLifecycleCreateSchoolDto._();
+
+  factory TenancyLifecycleCreateSchoolDto([
+    void updates(TenancyLifecycleCreateSchoolDtoBuilder b),
+  ]) = _$TenancyLifecycleCreateSchoolDto;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(TenancyLifecycleCreateSchoolDtoBuilder b) => b;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<TenancyLifecycleCreateSchoolDto> get serializer =>
+      _$TenancyLifecycleCreateSchoolDtoSerializer();
+}
+
+class _$TenancyLifecycleCreateSchoolDtoSerializer
+    implements PrimitiveSerializer<TenancyLifecycleCreateSchoolDto> {
+  @override
+  final Iterable<Type> types = const [
+    TenancyLifecycleCreateSchoolDto,
+    _$TenancyLifecycleCreateSchoolDto,
+  ];
+
+  @override
+  final String wireName = r'TenancyLifecycleCreateSchoolDto';
+
+  Iterable<Object?> _serializeProperties(
+    Serializers serializers,
+    TenancyLifecycleCreateSchoolDto object, {
+    FullType specifiedType = FullType.unspecified,
+  }) sync* {
+    yield r'group_root_id';
+    yield serializers.serialize(
+      object.groupRootId,
+      specifiedType: const FullType(String),
+    );
+    yield r'display_name';
+    yield serializers.serialize(
+      object.displayName,
+      specifiedType: const FullType(String),
+    );
+    yield r'school_type';
+    yield serializers.serialize(
+      object.schoolType,
+      specifiedType: const FullType(
+        TenancyLifecycleCreateSchoolDtoSchoolTypeEnum,
+      ),
+    );
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
+  }
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    TenancyLifecycleCreateSchoolDto object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
+  }
+
+  void _deserializeProperties(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+    required List<Object?> serializedList,
+    required TenancyLifecycleCreateSchoolDtoBuilder result,
+    required List<Object?> unhandled,
+  }) {
+    for (var i = 0; i < serializedList.length; i += 2) {
+      final key = serializedList[i] as String;
+      final value = serializedList[i + 1];
+      switch (key) {
+        case r'group_root_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.groupRootId = valueDes;
+          break;
+        case r'display_name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.displayName = valueDes;
+          break;
+        case r'school_type':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TenancyLifecycleCreateSchoolDtoSchoolTypeEnum,
+            ),
+          ) as TenancyLifecycleCreateSchoolDtoSchoolTypeEnum;
+          result.schoolType = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
+        default:
+          unhandled.add(key);
+          unhandled.add(value);
+          break;
+      }
+    }
+  }
+
+  @override
+  TenancyLifecycleCreateSchoolDto deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    final result = TenancyLifecycleCreateSchoolDtoBuilder();
+    final serializedList = (serialized as Iterable<Object?>).toList();
+    final unhandled = <Object?>[];
+    _deserializeProperties(
+      serializers,
+      serialized,
+      specifiedType: specifiedType,
+      serializedList: serializedList,
+      unhandled: unhandled,
+      result: result,
+    );
+    return result.build();
+  }
+}
+
+class TenancyLifecycleCreateSchoolDtoSchoolTypeEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'pre_primary')
+  static const TenancyLifecycleCreateSchoolDtoSchoolTypeEnum prePrimary =
+      _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnum_prePrimary;
+  @BuiltValueEnumConst(wireName: r'primary')
+  static const TenancyLifecycleCreateSchoolDtoSchoolTypeEnum primary =
+      _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnum_primary;
+  @BuiltValueEnumConst(wireName: r'secondary')
+  static const TenancyLifecycleCreateSchoolDtoSchoolTypeEnum secondary =
+      _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnum_secondary;
+  @BuiltValueEnumConst(wireName: r'tertiary')
+  static const TenancyLifecycleCreateSchoolDtoSchoolTypeEnum tertiary =
+      _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnum_tertiary;
+  @BuiltValueEnumConst(wireName: r'k12')
+  static const TenancyLifecycleCreateSchoolDtoSchoolTypeEnum k12 =
+      _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnum_k12;
+
+  static Serializer<TenancyLifecycleCreateSchoolDtoSchoolTypeEnum>
+  get serializer => _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnumSerializer;
+
+  const TenancyLifecycleCreateSchoolDtoSchoolTypeEnum._(String name)
+    : super(name);
+
+  static BuiltSet<TenancyLifecycleCreateSchoolDtoSchoolTypeEnum> get values =>
+      _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnumValues;
+  static TenancyLifecycleCreateSchoolDtoSchoolTypeEnum valueOf(String name) =>
+      _$tenancyLifecycleCreateSchoolDtoSchoolTypeEnumValueOf(name);
+}

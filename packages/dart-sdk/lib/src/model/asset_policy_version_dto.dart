@@ -18,6 +18,7 @@ part 'asset_policy_version_dto.g.dart';
 /// * [maintenanceRule]
 /// * [dataClass]
 /// * [accountingPolicyRef] - Reference to the school-supplied accounting-policy version
+/// * [accountingPolicyVersionId] - FR-002: the accounting-policy version (same school, same accountingPolicyRef) this class policy uses
 /// * [effectiveFrom]
 /// * [effectiveTo] - Exclusive end
 @BuiltValue()
@@ -47,6 +48,10 @@ abstract class AssetPolicyVersionDto
   /// Reference to the school-supplied accounting-policy version
   @BuiltValueField(wireName: r'accountingPolicyRef')
   String get accountingPolicyRef;
+
+  /// FR-002: the accounting-policy version (same school, same accountingPolicyRef) this class policy uses
+  @BuiltValueField(wireName: r'accountingPolicyVersionId')
+  String? get accountingPolicyVersionId;
 
   @BuiltValueField(wireName: r'effectiveFrom')
   String get effectiveFrom;
@@ -120,6 +125,13 @@ class _$AssetPolicyVersionDtoSerializer
       object.accountingPolicyRef,
       specifiedType: const FullType(String),
     );
+    if (object.accountingPolicyVersionId != null) {
+      yield r'accountingPolicyVersionId';
+      yield serializers.serialize(
+        object.accountingPolicyVersionId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     yield r'effectiveFrom';
     yield serializers.serialize(
       object.effectiveFrom,
@@ -207,6 +219,14 @@ class _$AssetPolicyVersionDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.accountingPolicyRef = valueDes;
+          break;
+        case r'accountingPolicyVersionId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.accountingPolicyVersionId = valueDes;
           break;
         case r'effectiveFrom':
           final valueDes = serializers.deserialize(

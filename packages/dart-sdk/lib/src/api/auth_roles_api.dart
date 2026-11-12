@@ -9,8 +9,14 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_success_response_dto.dart';
 import 'package:brightpath_api/src/model/check_role_permission_dto.dart';
 import 'package:brightpath_api/src/model/create_role_context_dto.dart';
+import 'package:brightpath_api/src/model/roles_contexts_controller_create_role_context201_response.dart';
+import 'package:brightpath_api/src/model/roles_contexts_controller_get_all_contexts200_response.dart';
+import 'package:brightpath_api/src/model/roles_controller_get_effective_roles200_response.dart';
+import 'package:brightpath_api/src/model/roles_permissions_controller_check_permission200_response.dart';
+import 'package:brightpath_api/src/model/roles_permissions_controller_get_identity_by_username200_response.dart';
 import 'package:brightpath_api/src/model/update_role_context_dto.dart';
 
 class AuthRolesApi {
@@ -32,9 +38,10 @@ class AuthRolesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RolesContextsControllerCreateRoleContext201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rolesContextsControllerCreateRoleContext({
+  Future<Response<RolesContextsControllerCreateRoleContext201Response>>
+  rolesContextsControllerCreateRoleContext({
     required CreateRoleContextDto createRoleContextDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -83,7 +90,38 @@ class AuthRolesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RolesContextsControllerCreateRoleContext201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RolesContextsControllerCreateRoleContext201Response,
+              ),
+            ) as RolesContextsControllerCreateRoleContext201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RolesContextsControllerCreateRoleContext201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Delete a role context
@@ -98,9 +136,10 @@ class AuthRolesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsSuccessResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rolesContextsControllerDeleteRoleContext({
+  Future<Response<ApiDtoErrorsSuccessResponseDto>>
+  rolesContextsControllerDeleteRoleContext({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -135,7 +174,36 @@ class AuthRolesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ApiDtoErrorsSuccessResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(ApiDtoErrorsSuccessResponseDto),
+            ) as ApiDtoErrorsSuccessResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ApiDtoErrorsSuccessResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get all role contexts for the tenant
@@ -151,9 +219,10 @@ class AuthRolesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RolesContextsControllerGetAllContexts200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rolesContextsControllerGetAllContexts({
+  Future<Response<RolesContextsControllerGetAllContexts200Response>>
+  rolesContextsControllerGetAllContexts({
     String? cursor,
     JsonObject? take,
     CancelToken? cancelToken,
@@ -200,7 +269,38 @@ class AuthRolesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RolesContextsControllerGetAllContexts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RolesContextsControllerGetAllContexts200Response,
+              ),
+            ) as RolesContextsControllerGetAllContexts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RolesContextsControllerGetAllContexts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Update a role context
@@ -216,9 +316,10 @@ class AuthRolesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RolesContextsControllerCreateRoleContext201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rolesContextsControllerUpdateRoleContext({
+  Future<Response<RolesContextsControllerCreateRoleContext201Response>>
+  rolesContextsControllerUpdateRoleContext({
     required String id,
     required UpdateRoleContextDto updateRoleContextDto,
     CancelToken? cancelToken,
@@ -273,7 +374,38 @@ class AuthRolesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RolesContextsControllerCreateRoleContext201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RolesContextsControllerCreateRoleContext201Response,
+              ),
+            ) as RolesContextsControllerCreateRoleContext201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RolesContextsControllerCreateRoleContext201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get effective roles for a user
@@ -288,9 +420,10 @@ class AuthRolesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RolesControllerGetEffectiveRoles200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rolesControllerGetEffectiveRoles({
+  Future<Response<RolesControllerGetEffectiveRoles200Response>>
+  rolesControllerGetEffectiveRoles({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -329,7 +462,38 @@ class AuthRolesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RolesControllerGetEffectiveRoles200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RolesControllerGetEffectiveRoles200Response,
+              ),
+            ) as RolesControllerGetEffectiveRoles200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RolesControllerGetEffectiveRoles200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get all role contexts for a user
@@ -344,9 +508,10 @@ class AuthRolesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RolesControllerGetEffectiveRoles200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rolesControllerGetUserRoleContexts({
+  Future<Response<RolesControllerGetEffectiveRoles200Response>>
+  rolesControllerGetUserRoleContexts({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -385,7 +550,38 @@ class AuthRolesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RolesControllerGetEffectiveRoles200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RolesControllerGetEffectiveRoles200Response,
+              ),
+            ) as RolesControllerGetEffectiveRoles200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RolesControllerGetEffectiveRoles200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Check if a user has a specific permission
@@ -400,9 +596,10 @@ class AuthRolesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RolesPermissionsControllerCheckPermission200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rolesPermissionsControllerCheckPermission({
+  Future<Response<RolesPermissionsControllerCheckPermission200Response>>
+  rolesPermissionsControllerCheckPermission({
     required CheckRolePermissionDto checkRolePermissionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -451,7 +648,38 @@ class AuthRolesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RolesPermissionsControllerCheckPermission200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RolesPermissionsControllerCheckPermission200Response,
+              ),
+            ) as RolesPermissionsControllerCheckPermission200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RolesPermissionsControllerCheckPermission200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get user identity by user ID (own tenant)
@@ -466,9 +694,10 @@ class AuthRolesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RolesPermissionsControllerGetIdentityByUsername200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rolesPermissionsControllerGetIdentity({
+  Future<Response<RolesPermissionsControllerGetIdentityByUsername200Response>>
+  rolesPermissionsControllerGetIdentity({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -507,7 +736,38 @@ class AuthRolesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RolesPermissionsControllerGetIdentityByUsername200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RolesPermissionsControllerGetIdentityByUsername200Response,
+              ),
+            ) as RolesPermissionsControllerGetIdentityByUsername200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RolesPermissionsControllerGetIdentityByUsername200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Look up user identity by username (own tenant)
@@ -522,9 +782,10 @@ class AuthRolesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RolesPermissionsControllerGetIdentityByUsername200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rolesPermissionsControllerGetIdentityByUsername({
+  Future<Response<RolesPermissionsControllerGetIdentityByUsername200Response>>
+  rolesPermissionsControllerGetIdentityByUsername({
     required String username,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -563,6 +824,37 @@ class AuthRolesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RolesPermissionsControllerGetIdentityByUsername200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RolesPermissionsControllerGetIdentityByUsername200Response,
+              ),
+            ) as RolesPermissionsControllerGetIdentityByUsername200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RolesPermissionsControllerGetIdentityByUsername200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

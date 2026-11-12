@@ -315,6 +315,7 @@ class ClinicVisitsApi {
   ///
   /// Parameters:
   /// * [id] - Clinic visit UUID
+  /// * [intentId] - Client intent id (FR-011). A replay with the same intent confirms the same delete; a reused intent for another write is refused.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -326,6 +327,7 @@ class ClinicVisitsApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> clinicVisitsControllerRemove({
     required String id,
+    required String intentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -351,9 +353,18 @@ class ClinicVisitsApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      r'intent_id': encodeQueryParameter(
+        _serializers,
+        intentId,
+        const FullType(String),
+      ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

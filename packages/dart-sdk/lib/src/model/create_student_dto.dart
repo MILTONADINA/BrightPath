@@ -12,9 +12,9 @@ part 'create_student_dto.g.dart';
 /// CreateStudentDto
 ///
 /// Properties:
-/// * [firstName] - Student first name
+/// * [firstName] - Student given name. May be empty only when last_name is given; at least one name part is required.
 /// * [middleName] - Student middle name
-/// * [lastName] - Student last name
+/// * [lastName] - Student family name (optional; single-part names are valid)
 /// * [preferredName] - Preferred / nickname
 /// * [admissionNumber] - Unique admission number
 /// * [dateOfBirth] - Date of birth (ISO 8601)
@@ -53,7 +53,7 @@ part 'create_student_dto.g.dart';
 @BuiltValue()
 abstract class CreateStudentDto
     implements Built<CreateStudentDto, CreateStudentDtoBuilder> {
-  /// Student first name
+  /// Student given name. May be empty only when last_name is given; at least one name part is required.
   @BuiltValueField(wireName: r'first_name')
   String get firstName;
 
@@ -61,9 +61,9 @@ abstract class CreateStudentDto
   @BuiltValueField(wireName: r'middle_name')
   String? get middleName;
 
-  /// Student last name
+  /// Student family name (optional; single-part names are valid)
   @BuiltValueField(wireName: r'last_name')
-  String get lastName;
+  String? get lastName;
 
   /// Preferred / nickname
   @BuiltValueField(wireName: r'preferred_name')
@@ -246,11 +246,13 @@ class _$CreateStudentDtoSerializer
         specifiedType: const FullType(String),
       );
     }
-    yield r'last_name';
-    yield serializers.serialize(
-      object.lastName,
-      specifiedType: const FullType(String),
-    );
+    if (object.lastName != null) {
+      yield r'last_name';
+      yield serializers.serialize(
+        object.lastName,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.preferredName != null) {
       yield r'preferred_name';
       yield serializers.serialize(

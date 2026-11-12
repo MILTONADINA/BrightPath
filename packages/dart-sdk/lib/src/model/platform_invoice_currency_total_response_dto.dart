@@ -21,7 +21,7 @@ abstract class PlatformInvoiceCurrencyTotalResponseDto
           PlatformInvoiceCurrencyTotalResponseDtoBuilder
         > {
   @BuiltValueField(wireName: r'currency')
-  String get currency;
+  String? get currency;
 
   /// Exact currency-bucket total; never a JSON number
   @BuiltValueField(wireName: r'amount')
@@ -58,10 +58,12 @@ class _$PlatformInvoiceCurrencyTotalResponseDtoSerializer
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'currency';
-    yield serializers.serialize(
-      object.currency,
-      specifiedType: const FullType(String),
-    );
+    yield object.currency == null
+        ? null
+        : serializers.serialize(
+            object.currency,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'amount';
     yield serializers.serialize(
       object.amount,
@@ -97,8 +99,9 @@ class _$PlatformInvoiceCurrencyTotalResponseDtoSerializer
         case r'currency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.currency = valueDes;
           break;
         case r'amount':

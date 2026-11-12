@@ -9,20 +9,58 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:brightpath_api/src/model/accept_contribution_dto.dart';
-import 'package:brightpath_api/src/model/complete_in_kind_dto.dart';
+import 'package:brightpath_api/src/model/alumni_communication_consent_dto.dart';
+import 'package:brightpath_api/src/model/alumni_community_link_publish_dto.dart';
+import 'package:brightpath_api/src/model/alumni_community_link_report_dto.dart';
+import 'package:brightpath_api/src/model/alumni_community_link_withdraw_dto.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_accept_request_dto.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_complete_request_dto.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_custody_controller_complete200_response.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_model_controller_accept200_response.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_model_controller_offer0201_response.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_read_controller_get200_response.dart';
+import 'package:brightpath_api/src/model/alumni_contributions_controller_find_donations200_response.dart';
+import 'package:brightpath_api/src/model/alumni_contributions_controller_get_donation_stats200_response.dart';
+import 'package:brightpath_api/src/model/alumni_job_moderation_controller_queue200_response.dart';
+import 'package:brightpath_api/src/model/alumni_job_moderation_controller_reports200_response.dart';
+import 'package:brightpath_api/src/model/alumni_jobs_create_posting_dto.dart';
+import 'package:brightpath_api/src/model/alumni_jobs_handoff_dto.dart';
+import 'package:brightpath_api/src/model/alumni_jobs_moderation_dto.dart';
+import 'package:brightpath_api/src/model/alumni_jobs_report_dto.dart';
+import 'package:brightpath_api/src/model/alumni_newsletter_approve_dto.dart';
+import 'package:brightpath_api/src/model/alumni_newsletter_compose_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_achievements_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_award_link_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_biography_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_contact_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_external_link_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_grant_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_publish_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_revoke_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_transition_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_visibility_dto.dart';
+import 'package:brightpath_api/src/model/alumni_profile_consent_visibility_revoke_dto.dart';
+import 'package:brightpath_api/src/model/alumni_self_consent_controller_profile200_response.dart';
+import 'package:brightpath_api/src/model/alumni_self_consent_controller_publish200_response.dart';
+import 'package:brightpath_api/src/model/alumni_self_consent_controller_put_grant200_response.dart';
+import 'package:brightpath_api/src/model/alumni_self_consent_controller_put_visibility200_response.dart';
+import 'package:brightpath_api/src/model/alumni_self_profile_controller_put_biography200_response.dart';
+import 'package:brightpath_api/src/model/alumni_self_profile_controller_put_contact200_response.dart';
+import 'package:brightpath_api/src/model/alumni_self_profile_controller_put_external_link200_response.dart';
+import 'package:brightpath_api/src/model/alumni_staff_consent_controller_awards200_response.dart';
+import 'package:brightpath_api/src/model/alumni_staff_consent_controller_grant_states200_response.dart';
+import 'package:brightpath_api/src/model/alumni_staff_consent_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/alumni_staff_consent_controller_link_award201_response.dart';
 import 'package:brightpath_api/src/model/convert_to_alumni_dto.dart';
 import 'package:brightpath_api/src/model/correct_in_kind_dto.dart';
 import 'package:brightpath_api/src/model/create_alumni_dto.dart';
 import 'package:brightpath_api/src/model/create_contribution_dto.dart';
 import 'package:brightpath_api/src/model/create_contribution_offer_dto.dart';
 import 'package:brightpath_api/src/model/create_employment_dto.dart';
-import 'package:brightpath_api/src/model/create_event_dto.dart';
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:brightpath_api/src/model/link_finance_contribution_dto.dart';
-import 'package:brightpath_api/src/model/register_for_event_dto.dart';
 import 'package:brightpath_api/src/model/update_alumni_dto.dart';
 import 'package:brightpath_api/src/model/update_employment_dto.dart';
-import 'package:brightpath_api/src/model/update_event_dto.dart';
 
 class AlumniApi {
   final Dio _dio;
@@ -161,12 +199,12 @@ class AlumniApi {
     return _response;
   }
 
-  /// Attach independent custody evidence to an in-kind acceptance (FR-008)
+  /// Approve a newsletter and queue it for consenting alumni (alumni.newsletter.approve)
   ///
   ///
   /// Parameters:
   /// * [id]
-  /// * [completeInKindDto]
+  /// * [alumniNewsletterApproveDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -176,9 +214,569 @@ class AlumniApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniContributionCustodyControllerComplete({
+  Future<Response<void>> alumniCommunicationsControllerApprove({
     required String id,
-    required CompleteInKindDto completeInKindDto,
+    required AlumniNewsletterApproveDto alumniNewsletterApproveDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/newsletters/{id}/approve'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniNewsletterApproveDto);
+      _bodyData = _serializers.serialize(
+        alumniNewsletterApproveDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Compose a newsletter from approved content kinds (alumni.newsletter.compose)
+  ///
+  ///
+  /// Parameters:
+  /// * [alumniNewsletterComposeDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniCommunicationsControllerCompose({
+    required AlumniNewsletterComposeDto alumniNewsletterComposeDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/newsletters';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniNewsletterComposeDto);
+      _bodyData = _serializers.serialize(
+        alumniNewsletterComposeDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Grant or withdraw one purpose consent with its frequency
+  ///
+  ///
+  /// Parameters:
+  /// * [purpose]
+  /// * [alumniCommunicationConsentDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniCommunicationsControllerConsent({
+    required String purpose,
+    required AlumniCommunicationConsentDto alumniCommunicationConsentDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/communication-consents/{purpose}'
+        .replaceAll(
+          '{'
+          r'purpose'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            purpose,
+            const FullType(String),
+          ).toString(),
+        );
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniCommunicationConsentDto);
+      _bodyData = _serializers.serialize(
+        alumniCommunicationConsentDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Keyset-paged published community links for the viewer school
+  ///
+  ///
+  /// Parameters:
+  /// * [cursor] - Keyset cursor (last id)
+  /// * [limit]
+  /// * [graduationYear] - Narrowing filter only; grants no access
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniCommunityControllerList({
+    String? cursor,
+    num? limit = 25,
+    num? graduationYear,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/community-links';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (graduationYear != null)
+        r'graduation_year': encodeQueryParameter(
+          _serializers,
+          graduationYear,
+          const FullType(num),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Publish an external community link with owner, notices and exit (alumni.community.link)
+  ///
+  ///
+  /// Parameters:
+  /// * [alumniCommunityLinkPublishDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniCommunityControllerPublish({
+    required AlumniCommunityLinkPublishDto alumniCommunityLinkPublishDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/community-links';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniCommunityLinkPublishDto);
+      _bodyData = _serializers.serialize(
+        alumniCommunityLinkPublishDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Report an unsafe community link (hides it pending review)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [alumniCommunityLinkReportDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniCommunityControllerReport({
+    required String id,
+    required AlumniCommunityLinkReportDto alumniCommunityLinkReportDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/community-links/{id}/reports'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniCommunityLinkReportDto);
+      _bodyData = _serializers.serialize(
+        alumniCommunityLinkReportDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// News, forum or gallery binding; unavailable unless moderated
+  ///
+  ///
+  /// Parameters:
+  /// * [space]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniCommunityControllerSpace({
+    required String space,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/community/{space}'.replaceAll(
+      '{'
+      r'space'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        space,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Withdraw a community link and publish its exit path (alumni.community.link)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [alumniCommunityLinkWithdrawDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniCommunityControllerWithdraw({
+    required String id,
+    required AlumniCommunityLinkWithdrawDto alumniCommunityLinkWithdrawDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/community-links/{id}/withdraw'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniCommunityLinkWithdrawDto);
+      _bodyData = _serializers.serialize(
+        alumniCommunityLinkWithdrawDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Complete by family: in-kind custody evidence (FR-008) or engagement SCHEDULED -&gt; COMPLETED_EVIDENCED with required evidence (FR-001)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [alumniContributionCompleteRequestDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionCustodyControllerComplete200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniContributionCustodyControllerComplete200Response>>
+  alumniContributionCustodyControllerComplete({
+    required String id,
+    required AlumniContributionCompleteRequestDto
+    alumniContributionCompleteRequestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -208,9 +806,9 @@ class AlumniApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(CompleteInKindDto);
+      const _type = FullType(AlumniContributionCompleteRequestDto);
       _bodyData = _serializers.serialize(
-        completeInKindDto,
+        alumniContributionCompleteRequestDto,
         specifiedType: _type,
       );
     } catch (error, stackTrace) {
@@ -231,7 +829,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniContributionCustodyControllerComplete200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionCustodyControllerComplete200Response,
+              ),
+            ) as AlumniContributionCustodyControllerComplete200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionCustodyControllerComplete200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a linked correction to an in-kind acceptance; the original is retained (FR-008)
@@ -383,12 +1012,12 @@ class AlumniApi {
     return _response;
   }
 
-  /// Version an in-kind acceptance under the approved valuation policy (US-44.4, FR-008)
+  /// Accept by family: in-kind versioned acceptance (FR-008) or engagement OFFERED -&gt; SCHEDULED (FR-001)
   ///
   ///
   /// Parameters:
   /// * [id]
-  /// * [acceptContributionDto]
+  /// * [alumniContributionAcceptRequestDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -396,11 +1025,13 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionModelControllerAccept200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniContributionModelControllerAccept({
+  Future<Response<AlumniContributionModelControllerAccept200Response>>
+  alumniContributionModelControllerAccept({
     required String id,
-    required AcceptContributionDto acceptContributionDto,
+    required AlumniContributionAcceptRequestDto
+    alumniContributionAcceptRequestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -430,9 +1061,9 @@ class AlumniApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(AcceptContributionDto);
+      const _type = FullType(AlumniContributionAcceptRequestDto);
       _bodyData = _serializers.serialize(
-        acceptContributionDto,
+        alumniContributionAcceptRequestDto,
         specifiedType: _type,
       );
     } catch (error, stackTrace) {
@@ -453,7 +1084,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniContributionModelControllerAccept200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionModelControllerAccept200Response,
+              ),
+            ) as AlumniContributionModelControllerAccept200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionModelControllerAccept200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Link a monetary contribution to one exact finance settlement (FR-005, US-44.3)
@@ -522,7 +1184,7 @@ class AlumniApi {
     return _response;
   }
 
-  /// Record an in-kind or engagement contribution offer (OFFERED; never settled money)
+  /// Record an in-kind or engagement offer (OFFERED; never settled money). contribution-offers is a deprecated alias.
   ///
   ///
   /// Parameters:
@@ -535,9 +1197,119 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionModelControllerOffer0201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniContributionModelControllerOffer({
+  Future<Response<AlumniContributionModelControllerOffer0201Response>>
+  alumniContributionModelControllerOffer0({
+    required String alumniId,
+    required CreateContributionOfferDto createContributionOfferDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/{alumniId}/contributions/offers'.replaceAll(
+      '{'
+      r'alumniId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        alumniId,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(CreateContributionOfferDto);
+      _bodyData = _serializers.serialize(
+        createContributionOfferDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniContributionModelControllerOffer0201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionModelControllerOffer0201Response,
+              ),
+            ) as AlumniContributionModelControllerOffer0201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionModelControllerOffer0201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Record an in-kind or engagement offer (OFFERED; never settled money). contribution-offers is a deprecated alias.
+  ///
+  ///
+  /// Parameters:
+  /// * [alumniId]
+  /// * [createContributionOfferDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionModelControllerOffer0201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniContributionModelControllerOffer0201Response>>
+  alumniContributionModelControllerOffer1({
     required String alumniId,
     required CreateContributionOfferDto createContributionOfferDto,
     CancelToken? cancelToken,
@@ -596,7 +1368,251 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniContributionModelControllerOffer0201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionModelControllerOffer0201Response,
+              ),
+            ) as AlumniContributionModelControllerOffer0201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionModelControllerOffer0201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// One contribution record with family-specific state and distinct event instants (US-44.1, FR-007)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionReadControllerGet200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniContributionReadControllerGet200Response>>
+  alumniContributionReadControllerGet({
+    required String id,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/contributions/{id}'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniContributionReadControllerGet200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionReadControllerGet200Response,
+              ),
+            ) as AlumniContributionReadControllerGet200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionReadControllerGet200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Keyset index of contribution records by family, state, alumnus and school-local period (US-44.1, FR-007)
+  ///
+  ///
+  /// Parameters:
+  /// * [limit]
+  /// * [after] - Contribution id of the last row on the prior page (keyset)
+  /// * [family] - One contribution family
+  /// * [state] - A state of the family's own lifecycle
+  /// * [alumniId] - Alumnus filter
+  /// * [from] - First school-local date (YYYY-MM-DD) of the period, matched against the stored school-local value of the offer instant. Records with no offer instant (finance links, legacy rows) match no period.
+  /// * [to] - Last school-local date (YYYY-MM-DD) of the period, inclusive; same matching rule as `from`.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionsControllerFindDonations200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniContributionsControllerFindDonations200Response>>
+  alumniContributionReadControllerList({
+    num? limit = 25,
+    String? after,
+    String? family,
+    String? state,
+    String? alumniId,
+    Date? from,
+    Date? to,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/contributions';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+      if (family != null)
+        r'family': encodeQueryParameter(
+          _serializers,
+          family,
+          const FullType(String),
+        ),
+      if (state != null)
+        r'state': encodeQueryParameter(
+          _serializers,
+          state,
+          const FullType(String),
+        ),
+      if (alumniId != null)
+        r'alumni_id': encodeQueryParameter(
+          _serializers,
+          alumniId,
+          const FullType(String),
+        ),
+      if (from != null)
+        r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
+      if (to != null)
+        r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniContributionsControllerFindDonations200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionsControllerFindDonations200Response,
+              ),
+            ) as AlumniContributionsControllerFindDonations200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionsControllerFindDonations200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Refused 422: use contribution-offers
@@ -676,14 +1692,17 @@ class AlumniApi {
     return _response;
   }
 
-  /// List all contributions
+  /// DEPRECATED: use GET /alumni/contributions (FR-005)
   ///
   ///
   /// Parameters:
-  /// * [alumniId]
-  /// * [type]
-  /// * [fromDate]
-  /// * [toDate]
+  /// * [limit]
+  /// * [after] - Contribution id of the last row on the prior page (keyset)
+  /// * [family] - One contribution family
+  /// * [state] - A state of the family's own lifecycle
+  /// * [alumniId] - Alumnus filter
+  /// * [from] - First school-local date (YYYY-MM-DD) of the period, matched against the stored school-local value of the offer instant. Records with no offer instant (finance links, legacy rows) match no period.
+  /// * [to] - Last school-local date (YYYY-MM-DD) of the period, inclusive; same matching rule as `from`.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -691,13 +1710,18 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionsControllerFindDonations200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniContributionsControllerFindContributions({
-    required String alumniId,
-    required String type,
-    required String fromDate,
-    required String toDate,
+  @Deprecated('This operation has been deprecated')
+  Future<Response<AlumniContributionsControllerFindDonations200Response>>
+  alumniContributionsControllerFindContributions({
+    num? limit = 25,
+    String? after,
+    String? family,
+    String? state,
+    String? alumniId,
+    Date? from,
+    Date? to,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -719,22 +1743,40 @@ class AlumniApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'alumniId': encodeQueryParameter(
-        _serializers,
-        alumniId,
-        const FullType(String),
-      ),
-      r'type': encodeQueryParameter(_serializers, type, const FullType(String)),
-      r'fromDate': encodeQueryParameter(
-        _serializers,
-        fromDate,
-        const FullType(String),
-      ),
-      r'toDate': encodeQueryParameter(
-        _serializers,
-        toDate,
-        const FullType(String),
-      ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+      if (family != null)
+        r'family': encodeQueryParameter(
+          _serializers,
+          family,
+          const FullType(String),
+        ),
+      if (state != null)
+        r'state': encodeQueryParameter(
+          _serializers,
+          state,
+          const FullType(String),
+        ),
+      if (alumniId != null)
+        r'alumni_id': encodeQueryParameter(
+          _serializers,
+          alumniId,
+          const FullType(String),
+        ),
+      if (from != null)
+        r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
+      if (to != null)
+        r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
     };
 
     final _response = await _dio.request<Object>(
@@ -746,15 +1788,51 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniContributionsControllerFindDonations200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionsControllerFindDonations200Response,
+              ),
+            ) as AlumniContributionsControllerFindDonations200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionsControllerFindDonations200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
-  /// List alumni donations (contributions)
+  /// DEPRECATED: use GET /alumni/contributions (FR-005)
   ///
   ///
   /// Parameters:
-  /// * [alumniId]
-  /// * [year]
+  /// * [limit]
+  /// * [after] - Contribution id of the last row on the prior page (keyset)
+  /// * [family] - One contribution family
+  /// * [state] - A state of the family's own lifecycle
+  /// * [alumniId] - Alumnus filter
+  /// * [from] - First school-local date (YYYY-MM-DD) of the period, matched against the stored school-local value of the offer instant. Records with no offer instant (finance links, legacy rows) match no period.
+  /// * [to] - Last school-local date (YYYY-MM-DD) of the period, inclusive; same matching rule as `from`.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -762,11 +1840,18 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionsControllerFindDonations200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniContributionsControllerFindDonations({
-    required String alumniId,
-    required String year,
+  @Deprecated('This operation has been deprecated')
+  Future<Response<AlumniContributionsControllerFindDonations200Response>>
+  alumniContributionsControllerFindDonations({
+    num? limit = 25,
+    String? after,
+    String? family,
+    String? state,
+    String? alumniId,
+    Date? from,
+    Date? to,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -788,12 +1873,40 @@ class AlumniApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'alumniId': encodeQueryParameter(
-        _serializers,
-        alumniId,
-        const FullType(String),
-      ),
-      r'year': encodeQueryParameter(_serializers, year, const FullType(String)),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+      if (family != null)
+        r'family': encodeQueryParameter(
+          _serializers,
+          family,
+          const FullType(String),
+        ),
+      if (state != null)
+        r'state': encodeQueryParameter(
+          _serializers,
+          state,
+          const FullType(String),
+        ),
+      if (alumniId != null)
+        r'alumni_id': encodeQueryParameter(
+          _serializers,
+          alumniId,
+          const FullType(String),
+        ),
+      if (from != null)
+        r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
+      if (to != null)
+        r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
     };
 
     final _response = await _dio.request<Object>(
@@ -805,14 +1918,45 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniContributionsControllerFindDonations200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionsControllerFindDonations200Response,
+              ),
+            ) as AlumniContributionsControllerFindDonations200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionsControllerFindDonations200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
-  /// Alumni donation statistics by type
+  /// DEPRECATED: per-currency totals from finance-ledger settlements only (FR-006, US-44.3)
   ///
   ///
   /// Parameters:
-  /// * [year]
+  /// * [year] - School-local calendar year of the settlement (receipt) instant; legacy rows use their recorded contribution date
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -820,10 +1964,12 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionsControllerGetDonationStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniContributionsControllerGetDonationStats({
-    required String year,
+  @Deprecated('This operation has been deprecated')
+  Future<Response<AlumniContributionsControllerGetDonationStats200Response>>
+  alumniContributionsControllerGetDonationStats({
+    num? year,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -845,7 +1991,8 @@ class AlumniApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'year': encodeQueryParameter(_serializers, year, const FullType(String)),
+      if (year != null)
+        r'year': encodeQueryParameter(_serializers, year, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -857,7 +2004,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniContributionsControllerGetDonationStats200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionsControllerGetDonationStats200Response,
+              ),
+            ) as AlumniContributionsControllerGetDonationStats200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionsControllerGetDonationStats200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Alumni statistics (total/recent/byDecade)
@@ -950,7 +2128,7 @@ class AlumniApi {
     return _response;
   }
 
-  /// Mark a donation&#39;s thank-you (acknowledgment) sent
+  /// Disabled (FR-014): RELEASE.OPERATION.DISABLED
   ///
   ///
   /// Parameters:
@@ -1006,7 +2184,7 @@ class AlumniApi {
     return _response;
   }
 
-  /// Convert a student to alumni
+  /// Disabled (FR-002): replaced by eligibility and invitation; RELEASE.OPERATION.DISABLED
   ///
   ///
   /// Parameters:
@@ -1083,7 +2261,7 @@ class AlumniApi {
     return _response;
   }
 
-  /// Create an alumni record
+  /// Disabled (FR-002): profiles only via invitation and binding; RELEASE.OPERATION.DISABLED
   ///
   ///
   /// Parameters:
@@ -1203,7 +2381,7 @@ class AlumniApi {
   ///
   /// Parameters:
   /// * [graduationYear]
-  /// * [search]
+  /// * [search] - Deprecated: directory search moved to GET /alumni/directory; any value answers 404 RELEASE.OPERATION.DISABLED.
   /// * [limit]
   /// * [after] - Opaque continuation cursor
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -1217,8 +2395,8 @@ class AlumniApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> alumniControllerFindAllAlumni({
     num? graduationYear,
-    String? search,
-    num? limit = 50,
+    @Deprecated('search is deprecated') String? search,
+    num? limit = 25,
     String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1603,11 +2781,14 @@ class AlumniApi {
     return _response;
   }
 
-  /// Cancel event registration
+  /// Keyset-paged staff moderation queue for one leaf school (alumni.job.moderate)
   ///
   ///
   /// Parameters:
-  /// * [id]
+  /// * [organizationId] - Leaf school (ADR-006) the moderator acts in
+  /// * [cursor] - Keyset cursor (last id of the previous page)
+  /// * [limit]
+  /// * [state]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1615,10 +2796,14 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniJobModerationControllerQueue200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniEventsControllerCancelRegistration({
-    required String id,
+  Future<Response<AlumniJobModerationControllerQueue200Response>>
+  alumniJobModerationControllerQueue({
+    required String organizationId,
+    String? cursor,
+    num? limit = 25,
+    String? state = 'PENDING',
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1626,174 +2811,7 @@ class AlumniApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/alumni/registrations/{id}/cancel'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// Create an alumni event
-  ///
-  ///
-  /// Parameters:
-  /// * [createEventDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniEventsControllerCreateEvent({
-    required CreateEventDto createEventDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/alumni/events';
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(CreateEventDto);
-      _bodyData = _serializers.serialize(createEventDto, specifiedType: _type);
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// Delete an event
-  ///
-  ///
-  /// Parameters:
-  /// * [id]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniEventsControllerDeleteEvent({
-    required String id,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/alumni/events/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
-    final _options = Options(
-      method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// List alumni events
-  ///
-  ///
-  /// Parameters:
-  /// * [upcoming]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniEventsControllerFindAllEvents({
-    required String upcoming,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/alumni/events';
+    final _path = r'/api/v1/alumni/jobs/moderation-queue';
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{...?headers},
@@ -1807,11 +2825,29 @@ class AlumniApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'upcoming': encodeQueryParameter(
+      r'organization_id': encodeQueryParameter(
         _serializers,
-        upcoming,
+        organizationId,
         const FullType(String),
       ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (state != null)
+        r'state': encodeQueryParameter(
+          _serializers,
+          state,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -1823,14 +2859,48 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniJobModerationControllerQueue200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniJobModerationControllerQueue200Response,
+              ),
+            ) as AlumniJobModerationControllerQueue200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniJobModerationControllerQueue200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
-  /// Get event by ID
+  /// Append-only abuse reports for a posting (alumni.job.moderate; reporter pseudonymised)
   ///
   ///
   /// Parameters:
   /// * [id]
+  /// * [organizationId] - Leaf school (ADR-006) the moderator acts in
+  /// * [cursor] - Keyset cursor (last id of the previous page)
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1838,10 +2908,14 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniJobModerationControllerReports200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniEventsControllerFindEvent({
+  Future<Response<AlumniJobModerationControllerReports200Response>>
+  alumniJobModerationControllerReports({
     required String id,
+    required String organizationId,
+    String? cursor,
+    num? limit = 25,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1849,7 +2923,7 @@ class AlumniApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/alumni/events/{id}'.replaceAll(
+    final _path = r'/api/v1/alumni/jobs/{id}/reports'.replaceAll(
       '{'
       r'id'
       '}',
@@ -1867,104 +2941,93 @@ class AlumniApi {
       validateStatus: validateStatus,
     );
 
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// Mark attendance for event registration
-  ///
-  ///
-  /// Parameters:
-  /// * [id]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniEventsControllerMarkAttendance({
-    required String id,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/alumni/registrations/{id}/attend'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// Register alumni for event
-  ///
-  ///
-  /// Parameters:
-  /// * [eventId]
-  /// * [registerForEventDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniEventsControllerRegisterForEvent({
-    required String eventId,
-    required RegisterForEventDto registerForEventDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/alumni/events/{eventId}/register'.replaceAll(
-      '{'
-      r'eventId'
-      '}',
-      encodeQueryParameter(
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
         _serializers,
-        eventId,
+        organizationId,
         const FullType(String),
-      ).toString(),
+      ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
     );
+
+    AlumniJobModerationControllerReports200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniJobModerationControllerReports200Response,
+              ),
+            ) as AlumniJobModerationControllerReports200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniJobModerationControllerReports200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Draft a job posting for moderation (alumni.job.post)
+  ///
+  ///
+  /// Parameters:
+  /// * [alumniJobsCreatePostingDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniJobsCommunityControllerCreate({
+    required AlumniJobsCreatePostingDto alumniJobsCreatePostingDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/jobs';
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -1981,9 +3044,9 @@ class AlumniApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(RegisterForEventDto);
+      const _type = FullType(AlumniJobsCreatePostingDto);
       _bodyData = _serializers.serialize(
-        registerForEventDto,
+        alumniJobsCreatePostingDto,
         specifiedType: _type,
       );
     } catch (error, stackTrace) {
@@ -2007,12 +3070,12 @@ class AlumniApi {
     return _response;
   }
 
-  /// Update an event
+  /// Issue a single-use external hand-off token after re-validation
   ///
   ///
   /// Parameters:
   /// * [id]
-  /// * [updateEventDto]
+  /// * [alumniJobsHandoffDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2022,9 +3085,9 @@ class AlumniApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniEventsControllerUpdateEvent({
+  Future<Response<void>> alumniJobsCommunityControllerHandoff({
     required String id,
-    required UpdateEventDto updateEventDto,
+    required AlumniJobsHandoffDto alumniJobsHandoffDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2032,14 +3095,14 @@ class AlumniApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/alumni/events/{id}'.replaceAll(
+    final _path = r'/api/v1/alumni/jobs/{id}/handoffs'.replaceAll(
       '{'
       r'id'
       '}',
       encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
     );
     final _options = Options(
-      method: r'PATCH',
+      method: r'POST',
       headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
@@ -2054,8 +3117,11 @@ class AlumniApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(UpdateEventDto);
-      _bodyData = _serializers.serialize(updateEventDto, specifiedType: _type);
+      const _type = FullType(AlumniJobsHandoffDto);
+      _bodyData = _serializers.serialize(
+        alumniJobsHandoffDto,
+        specifiedType: _type,
+      );
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(_dio.options, _path),
@@ -2075,5 +3141,2084 @@ class AlumniApi {
     );
 
     return _response;
+  }
+
+  /// Keyset-paged discovery of moderated postings in the viewer audience
+  ///
+  ///
+  /// Parameters:
+  /// * [cursor] - Keyset cursor (last id)
+  /// * [limit]
+  /// * [graduationYear] - Narrowing filter only; grants no access
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniJobsCommunityControllerList({
+    String? cursor,
+    num? limit = 25,
+    num? graduationYear,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/jobs';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (graduationYear != null)
+        r'graduation_year': encodeQueryParameter(
+          _serializers,
+          graduationYear,
+          const FullType(num),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Record a moderation decision (alumni.job.moderate; not the poster)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [alumniJobsModerationDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniJobsCommunityControllerModerate({
+    required String id,
+    required AlumniJobsModerationDto alumniJobsModerationDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/jobs/{id}/moderation'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniJobsModerationDto);
+      _bodyData = _serializers.serialize(
+        alumniJobsModerationDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Read the reviewed external hand-off notice (no side effect)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniJobsCommunityControllerNotice({
+    required String id,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/jobs/{id}/handoff-notice'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Report an abusive or unsafe posting
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [alumniJobsReportDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> alumniJobsCommunityControllerReport({
+    required String id,
+    required AlumniJobsReportDto alumniJobsReportDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/jobs/{id}/reports'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniJobsReportDto);
+      _bodyData = _serializers.serialize(
+        alumniJobsReportDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Read own profile, grant and directory states
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfConsentControllerProfile200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfConsentControllerProfile200Response>>
+  alumniSelfConsentControllerProfile({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/profile';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfConsentControllerProfile200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfConsentControllerProfile200Response,
+              ),
+            ) as AlumniSelfConsentControllerProfile200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfConsentControllerProfile200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish own profile under an explicit grant
+  ///
+  ///
+  /// Parameters:
+  /// * [alumniProfileConsentPublishDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfConsentControllerPublish200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfConsentControllerPublish200Response>>
+  alumniSelfConsentControllerPublish({
+    required AlumniProfileConsentPublishDto alumniProfileConsentPublishDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/directory/publish';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentPublishDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentPublishDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfConsentControllerPublish200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfConsentControllerPublish200Response,
+              ),
+            ) as AlumniSelfConsentControllerPublish200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfConsentControllerPublish200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Create or replace one purpose grant (versioned)
+  ///
+  ///
+  /// Parameters:
+  /// * [purpose]
+  /// * [alumniProfileConsentGrantDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfConsentControllerPutGrant200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfConsentControllerPutGrant200Response>>
+  alumniSelfConsentControllerPutGrant({
+    required String purpose,
+    required AlumniProfileConsentGrantDto alumniProfileConsentGrantDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/grants/{purpose}'.replaceAll(
+      '{'
+      r'purpose'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        purpose,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentGrantDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentGrantDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfConsentControllerPutGrant200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfConsentControllerPutGrant200Response,
+              ),
+            ) as AlumniSelfConsentControllerPutGrant200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfConsentControllerPutGrant200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Set one field audience, purpose and window
+  ///
+  ///
+  /// Parameters:
+  /// * [field]
+  /// * [alumniProfileConsentVisibilityDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfConsentControllerPutVisibility200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfConsentControllerPutVisibility200Response>>
+  alumniSelfConsentControllerPutVisibility({
+    required String field,
+    required AlumniProfileConsentVisibilityDto
+    alumniProfileConsentVisibilityDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/visibility/{field}'.replaceAll(
+      '{'
+      r'field'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        field,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentVisibilityDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentVisibilityDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfConsentControllerPutVisibility200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfConsentControllerPutVisibility200Response,
+              ),
+            ) as AlumniSelfConsentControllerPutVisibility200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfConsentControllerPutVisibility200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Revoke one purpose grant; others are untouched
+  ///
+  ///
+  /// Parameters:
+  /// * [purpose]
+  /// * [alumniProfileConsentRevokeDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfConsentControllerPutGrant200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfConsentControllerPutGrant200Response>>
+  alumniSelfConsentControllerRevokeGrant({
+    required String purpose,
+    required AlumniProfileConsentRevokeDto alumniProfileConsentRevokeDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/grants/{purpose}'.replaceAll(
+      '{'
+      r'purpose'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        purpose,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'DELETE',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentRevokeDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentRevokeDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfConsentControllerPutGrant200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfConsentControllerPutGrant200Response,
+              ),
+            ) as AlumniSelfConsentControllerPutGrant200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfConsentControllerPutGrant200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Revoke one field visibility grant
+  ///
+  ///
+  /// Parameters:
+  /// * [field]
+  /// * [alumniProfileConsentVisibilityRevokeDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfConsentControllerPutVisibility200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfConsentControllerPutVisibility200Response>>
+  alumniSelfConsentControllerRevokeVisibility({
+    required String field,
+    required AlumniProfileConsentVisibilityRevokeDto
+    alumniProfileConsentVisibilityRevokeDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/visibility/{field}'.replaceAll(
+      '{'
+      r'field'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        field,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'DELETE',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentVisibilityRevokeDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentVisibilityRevokeDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfConsentControllerPutVisibility200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfConsentControllerPutVisibility200Response,
+              ),
+            ) as AlumniSelfConsentControllerPutVisibility200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfConsentControllerPutVisibility200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Withdraw own profile and its directory grant
+  ///
+  ///
+  /// Parameters:
+  /// * [alumniProfileConsentTransitionDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfConsentControllerPublish200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfConsentControllerPublish200Response>>
+  alumniSelfConsentControllerWithdraw({
+    required AlumniProfileConsentTransitionDto
+    alumniProfileConsentTransitionDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/directory/withdraw';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentTransitionDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentTransitionDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfConsentControllerPublish200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfConsentControllerPublish200Response,
+              ),
+            ) as AlumniSelfConsentControllerPublish200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfConsentControllerPublish200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Set achievements (labelled unverified)
+  ///
+  ///
+  /// Parameters:
+  /// * [alumniProfileConsentAchievementsDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfProfileControllerPutBiography200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfProfileControllerPutBiography200Response>>
+  alumniSelfProfileControllerPutAchievements({
+    required AlumniProfileConsentAchievementsDto
+    alumniProfileConsentAchievementsDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/profile/fields/achievements';
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentAchievementsDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentAchievementsDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfProfileControllerPutBiography200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfProfileControllerPutBiography200Response,
+              ),
+            ) as AlumniSelfProfileControllerPutBiography200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfProfileControllerPutBiography200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Set biography (bounded plain text)
+  ///
+  ///
+  /// Parameters:
+  /// * [alumniProfileConsentBiographyDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfProfileControllerPutBiography200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfProfileControllerPutBiography200Response>>
+  alumniSelfProfileControllerPutBiography({
+    required AlumniProfileConsentBiographyDto alumniProfileConsentBiographyDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/profile/fields/biography';
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentBiographyDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentBiographyDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfProfileControllerPutBiography200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfProfileControllerPutBiography200Response,
+              ),
+            ) as AlumniSelfProfileControllerPutBiography200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfProfileControllerPutBiography200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Add a new version of one contact point
+  ///
+  ///
+  /// Parameters:
+  /// * [kind]
+  /// * [alumniProfileConsentContactDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfProfileControllerPutContact200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfProfileControllerPutContact200Response>>
+  alumniSelfProfileControllerPutContact({
+    required String kind,
+    required AlumniProfileConsentContactDto alumniProfileConsentContactDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/contacts/{kind}'.replaceAll(
+      '{'
+      r'kind'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        kind,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentContactDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentContactDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfProfileControllerPutContact200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfProfileControllerPutContact200Response,
+              ),
+            ) as AlumniSelfProfileControllerPutContact200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfProfileControllerPutContact200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Set a validated external profile link
+  ///
+  ///
+  /// Parameters:
+  /// * [alumniProfileConsentExternalLinkDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfProfileControllerPutExternalLink200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfProfileControllerPutExternalLink200Response>>
+  alumniSelfProfileControllerPutExternalLink({
+    required AlumniProfileConsentExternalLinkDto
+    alumniProfileConsentExternalLinkDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/me/profile/fields/external-link';
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentExternalLinkDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentExternalLinkDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfProfileControllerPutExternalLink200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfProfileControllerPutExternalLink200Response,
+              ),
+            ) as AlumniSelfProfileControllerPutExternalLink200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfProfileControllerPutExternalLink200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Award associations projected from authority
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniStaffConsentControllerAwards200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniStaffConsentControllerAwards200Response>>
+  alumniStaffConsentControllerAwards({
+    required String id,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/{id}/awards'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniStaffConsentControllerAwards200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniStaffConsentControllerAwards200Response,
+              ),
+            ) as AlumniStaffConsentControllerAwards200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniStaffConsentControllerAwards200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Record a staff correction of achievements
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [alumniProfileConsentAchievementsDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfProfileControllerPutBiography200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfProfileControllerPutBiography200Response>>
+  alumniStaffConsentControllerCorrectAchievements({
+    required String id,
+    required AlumniProfileConsentAchievementsDto
+    alumniProfileConsentAchievementsDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/{id}/free-text/achievements'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentAchievementsDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentAchievementsDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfProfileControllerPutBiography200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfProfileControllerPutBiography200Response,
+              ),
+            ) as AlumniSelfProfileControllerPutBiography200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfProfileControllerPutBiography200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Record a staff correction of the biography
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [alumniProfileConsentBiographyDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfProfileControllerPutBiography200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfProfileControllerPutBiography200Response>>
+  alumniStaffConsentControllerCorrectBiography({
+    required String id,
+    required AlumniProfileConsentBiographyDto alumniProfileConsentBiographyDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/{id}/free-text/biography'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentBiographyDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentBiographyDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfProfileControllerPutBiography200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfProfileControllerPutBiography200Response,
+              ),
+            ) as AlumniSelfProfileControllerPutBiography200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfProfileControllerPutBiography200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Grant and directory states (no values)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniStaffConsentControllerGrantStates200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniStaffConsentControllerGrantStates200Response>>
+  alumniStaffConsentControllerGrantStates({
+    required String id,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/{id}/grant-states'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniStaffConsentControllerGrantStates200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniStaffConsentControllerGrantStates200Response,
+              ),
+            ) as AlumniStaffConsentControllerGrantStates200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniStaffConsentControllerGrantStates200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Attributable, separately versioned history
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniStaffConsentControllerHistory200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniStaffConsentControllerHistory200Response>>
+  alumniStaffConsentControllerHistory({
+    required String id,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/{id}/history'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniStaffConsentControllerHistory200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniStaffConsentControllerHistory200Response,
+              ),
+            ) as AlumniStaffConsentControllerHistory200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniStaffConsentControllerHistory200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Link an exact immutable award version
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [alumniProfileConsentAwardLinkDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniStaffConsentControllerLinkAward201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniStaffConsentControllerLinkAward201Response>>
+  alumniStaffConsentControllerLinkAward({
+    required String id,
+    required AlumniProfileConsentAwardLinkDto alumniProfileConsentAwardLinkDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/{id}/awards'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentAwardLinkDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentAwardLinkDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniStaffConsentControllerLinkAward201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniStaffConsentControllerLinkAward201Response,
+              ),
+            ) as AlumniStaffConsentControllerLinkAward201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniStaffConsentControllerLinkAward201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Mark eligible, suspend or correct (never publishes)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [transition]
+  /// * [alumniProfileConsentTransitionDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AlumniSelfConsentControllerPublish200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AlumniSelfConsentControllerPublish200Response>>
+  alumniStaffConsentControllerTransition({
+    required String id,
+    required String transition,
+    required AlumniProfileConsentTransitionDto
+    alumniProfileConsentTransitionDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/alumni/{id}/directory/{transition}'
+        .replaceAll(
+          '{'
+          r'id'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            id,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'transition'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            transition,
+            const FullType(String),
+          ).toString(),
+        );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AlumniProfileConsentTransitionDto);
+      _bodyData = _serializers.serialize(
+        alumniProfileConsentTransitionDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AlumniSelfConsentControllerPublish200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSelfConsentControllerPublish200Response,
+              ),
+            ) as AlumniSelfConsentControllerPublish200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSelfConsentControllerPublish200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

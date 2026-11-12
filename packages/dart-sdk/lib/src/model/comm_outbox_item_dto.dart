@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -38,7 +37,7 @@ abstract class CommOutboxItemDto
   num get reservedSegments;
 
   @BuiltValueField(wireName: r'suppression_reason')
-  JsonObject? get suppressionReason;
+  String? get suppressionReason;
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
@@ -94,13 +93,13 @@ class _$CommOutboxItemDtoSerializer
       object.reservedSegments,
       specifiedType: const FullType(num),
     );
-    if (object.suppressionReason != null) {
-      yield r'suppression_reason';
-      yield serializers.serialize(
-        object.suppressionReason,
-        specifiedType: const FullType(JsonObject),
-      );
-    }
+    yield r'suppression_reason';
+    yield object.suppressionReason == null
+        ? null
+        : serializers.serialize(
+            object.suppressionReason,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'created_at';
     yield serializers.serialize(
       object.createdAt,
@@ -171,8 +170,9 @@ class _$CommOutboxItemDtoSerializer
         case r'suppression_reason':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.suppressionReason = valueDes;
           break;
         case r'created_at':

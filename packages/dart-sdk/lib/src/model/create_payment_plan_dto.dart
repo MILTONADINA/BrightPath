@@ -18,7 +18,7 @@ part 'create_payment_plan_dto.g.dart';
 /// * [installmentsCount] - Number of installments
 /// * [frequency] - Payment frequency
 /// * [startDate] - Start date of the plan
-/// * [currency] - ISO 4217 currency code — 3 letters (e.g. KES, USD, NGN)
+/// * [currency] - Optional ISO 4217 assertion; must equal the linked invoice currency
 @BuiltValue()
 abstract class CreatePaymentPlanDto
     implements Built<CreatePaymentPlanDto, CreatePaymentPlanDtoBuilder> {
@@ -47,9 +47,9 @@ abstract class CreatePaymentPlanDto
   @BuiltValueField(wireName: r'startDate')
   String get startDate;
 
-  /// ISO 4217 currency code — 3 letters (e.g. KES, USD, NGN)
+  /// Optional ISO 4217 assertion; must equal the linked invoice currency
   @BuiltValueField(wireName: r'currency')
-  String get currency;
+  String? get currency;
 
   CreatePaymentPlanDto._();
 
@@ -112,11 +112,13 @@ class _$CreatePaymentPlanDtoSerializer
       object.startDate,
       specifiedType: const FullType(String),
     );
-    yield r'currency';
-    yield serializers.serialize(
-      object.currency,
-      specifiedType: const FullType(String),
-    );
+    if (object.currency != null) {
+      yield r'currency';
+      yield serializers.serialize(
+        object.currency,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override

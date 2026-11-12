@@ -9,11 +9,22 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/native_offline_journeys_controller_register200_response.dart';
+import 'package:brightpath_api/src/model/native_offline_journeys_controller_registry200_response.dart';
+import 'package:brightpath_api/src/model/native_offline_journeys_error_envelope_dto.dart';
+import 'package:brightpath_api/src/model/native_offline_journeys_register_intent_dto.dart';
 import 'package:brightpath_api/src/model/offline_pack_request_dto.dart';
 import 'package:brightpath_api/src/model/sync_conflict_resolution_dto.dart';
+import 'package:brightpath_api/src/model/sync_dataset_preload_controller_preload200_response.dart';
+import 'package:brightpath_api/src/model/sync_dataset_preload_controller_renew200_response.dart';
+import 'package:brightpath_api/src/model/sync_lease_renew_dto.dart';
+import 'package:brightpath_api/src/model/sync_offline_controller_get_offline_pack200_response.dart';
 import 'package:brightpath_api/src/model/sync_operation_batch_dto.dart';
 import 'package:brightpath_api/src/model/sync_operation_record_dto.dart';
+import 'package:brightpath_api/src/model/sync_record_controller_sync_record_create_request.dart';
 import 'package:brightpath_api/src/model/sync_repair_advisory_dto.dart';
+import 'package:brightpath_api/src/model/typed_offline_operation_intake_dto.dart';
+import 'package:brightpath_api/src/model/typed_operation_intake_controller_submit200_response.dart';
 
 class SyncApi {
   final Dio _dio;
@@ -21,6 +32,301 @@ class SyncApi {
   final Serializers _serializers;
 
   const SyncApi(this._dio, this._serializers);
+
+  /// Register a durable offline intent; replay returns the existing receipt
+  ///
+  ///
+  /// Parameters:
+  /// * [nativeOfflineJourneysRegisterIntentDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [NativeOfflineJourneysControllerRegister200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<NativeOfflineJourneysControllerRegister200Response>>
+  nativeOfflineJourneysControllerRegister({
+    required NativeOfflineJourneysRegisterIntentDto
+    nativeOfflineJourneysRegisterIntentDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/sync/native-offline/intents';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(NativeOfflineJourneysRegisterIntentDto);
+      _bodyData = _serializers.serialize(
+        nativeOfflineJourneysRegisterIntentDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    NativeOfflineJourneysControllerRegister200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                NativeOfflineJourneysControllerRegister200Response,
+              ),
+            ) as NativeOfflineJourneysControllerRegister200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<NativeOfflineJourneysControllerRegister200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Read the generated error registry (paged)
+  ///
+  ///
+  /// Parameters:
+  /// * [cursor] - Opaque cursor: last code returned
+  /// * [limit]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [NativeOfflineJourneysControllerRegistry200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<NativeOfflineJourneysControllerRegistry200Response>>
+  nativeOfflineJourneysControllerRegistry({
+    String? cursor,
+    num? limit = 25,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/sync/native-offline/error-registry';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    NativeOfflineJourneysControllerRegistry200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                NativeOfflineJourneysControllerRegistry200Response,
+              ),
+            ) as NativeOfflineJourneysControllerRegistry200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<NativeOfflineJourneysControllerRegistry200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Authenticated status read by intent_id
+  ///
+  ///
+  /// Parameters:
+  /// * [intentId]
+  /// * [organizationId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [NativeOfflineJourneysControllerRegister200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<NativeOfflineJourneysControllerRegister200Response>>
+  nativeOfflineJourneysControllerStatus({
+    required String intentId,
+    required String organizationId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/sync/native-offline/intents/{intentId}'.replaceAll(
+      '{'
+      r'intentId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        intentId,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+        _serializers,
+        organizationId,
+        const FullType(String),
+      ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    NativeOfflineJourneysControllerRegister200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                NativeOfflineJourneysControllerRegister200Response,
+              ),
+            ) as NativeOfflineJourneysControllerRegister200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<NativeOfflineJourneysControllerRegister200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
 
   /// Read a conflict: authored and server versions side by side
   ///
@@ -224,7 +530,7 @@ class SyncApi {
     return _response;
   }
 
-  /// Refused: generic table envelopes are not accepted
+  /// Disabled: generic table envelopes are not accepted; submit a generated intent to POST /sync/intents
   ///
   ///
   /// Parameters:
@@ -281,6 +587,241 @@ class SyncApi {
     return _response;
   }
 
+  /// One bounded page of a named dataset version with descriptor and lease (FR-001, FR-003)
+  ///
+  ///
+  /// Parameters:
+  /// * [datasetId] - Named dataset id from the closed list
+  /// * [schoolId] - School leaf of the partition
+  /// * [cursor] - Signed keyset cursor from the previous page
+  /// * [limit]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [SyncDatasetPreloadControllerPreload200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<SyncDatasetPreloadControllerPreload200Response>>
+  syncDatasetPreloadControllerPreload({
+    required String datasetId,
+    required String schoolId,
+    String? cursor,
+    num? limit = 100,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/sync/datasets/{datasetId}/preload'.replaceAll(
+      '{'
+      r'datasetId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        datasetId,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'school_id': encodeQueryParameter(
+        _serializers,
+        schoolId,
+        const FullType(String),
+      ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    SyncDatasetPreloadControllerPreload200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SyncDatasetPreloadControllerPreload200Response,
+              ),
+            ) as SyncDatasetPreloadControllerPreload200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncDatasetPreloadControllerPreload200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Online-only monotonic renewal of an authorization lease (FR-003)
+  ///
+  ///
+  /// Parameters:
+  /// * [leaseId] - Server-issued lease id
+  /// * [idempotencyKey]
+  /// * [xIdempotencyKey]
+  /// * [idempotencyKey2] - Replay key for the shared IdempotencyInterceptor
+  /// * [syncLeaseRenewDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [SyncDatasetPreloadControllerRenew200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<SyncDatasetPreloadControllerRenew200Response>>
+  syncDatasetPreloadControllerRenew({
+    required String leaseId,
+    required String idempotencyKey,
+    required String xIdempotencyKey,
+    required String idempotencyKey2,
+    required SyncLeaseRenewDto syncLeaseRenewDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/sync/leases/{leaseId}/renew'.replaceAll(
+      '{'
+      r'leaseId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        leaseId,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'idempotency-key': idempotencyKey,
+        r'x-idempotency-key': xIdempotencyKey,
+        r'Idempotency-Key': idempotencyKey2,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(SyncLeaseRenewDto);
+      _bodyData = _serializers.serialize(
+        syncLeaseRenewDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    SyncDatasetPreloadControllerRenew200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SyncDatasetPreloadControllerRenew200Response,
+              ),
+            ) as SyncDatasetPreloadControllerRenew200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncDatasetPreloadControllerRenew200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Get offline data pack for PWA/Flutter
   ///
   ///
@@ -293,9 +834,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncOfflineControllerGetOfflinePack200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncOfflineControllerGetOfflinePack({
+  Future<Response<SyncOfflineControllerGetOfflinePack200Response>>
+  syncOfflineControllerGetOfflinePack({
     required OfflinePackRequestDto offlinePackRequestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -344,7 +886,38 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncOfflineControllerGetOfflinePack200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SyncOfflineControllerGetOfflinePack200Response,
+              ),
+            ) as SyncOfflineControllerGetOfflinePack200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncOfflineControllerGetOfflinePack200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Authenticated status of one intent (FR-012, INDETERMINATE recovery)
@@ -374,7 +947,7 @@ class SyncApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/sync/operations/{intentId}/status'.replaceAll(
+    final _path = r'/api/v1/sync/intents/{intentId}/status'.replaceAll(
       '{'
       r'intentId'
       '}',
@@ -415,6 +988,7 @@ class SyncApi {
   ///
   ///
   /// Parameters:
+  /// * [idempotencyKey] - Client-minted key bound to intent_id and the semantic digest
   /// * [syncOperationRecordDto]
   /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
   /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
@@ -428,6 +1002,7 @@ class SyncApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> syncOperationControllerSubmit({
+    required String idempotencyKey,
     required SyncOperationRecordDto syncOperationRecordDto,
     String? xSyncUserID,
     String? xTenantID,
@@ -438,12 +1013,13 @@ class SyncApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/sync/operations';
+    final _path = r'/api/v1/sync/intents';
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
         if (xSyncUserID != null) r'X-Sync-User-ID': xSyncUserID,
         if (xTenantID != null) r'X-Tenant-ID': xTenantID,
+        r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
       extra: <String, dynamic>{
@@ -489,6 +1065,7 @@ class SyncApi {
   ///
   ///
   /// Parameters:
+  /// * [idempotencyKey] - Client-minted key bound to intent_id and the semantic digest
   /// * [syncOperationBatchDto]
   /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
   /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
@@ -502,6 +1079,7 @@ class SyncApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> syncOperationControllerSubmitBatch({
+    required String idempotencyKey,
     required SyncOperationBatchDto syncOperationBatchDto,
     String? xSyncUserID,
     String? xTenantID,
@@ -512,7 +1090,94 @@ class SyncApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/sync/operations/batch';
+    final _path = r'/api/v1/sync/intents/batch';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        if (xSyncUserID != null) r'X-Sync-User-ID': xSyncUserID,
+        if (xTenantID != null) r'X-Tenant-ID': xTenantID,
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(SyncOperationBatchDto);
+      _bodyData = _serializers.serialize(
+        syncOperationBatchDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Push offline sync record (Flutter create)
+  ///
+  ///
+  /// Parameters:
+  /// * [table]
+  /// * [syncRecordControllerSyncRecordCreateRequest]
+  /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
+  /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> syncRecordControllerSyncRecordCreate({
+    required String table,
+    required SyncRecordControllerSyncRecordCreateRequest
+    syncRecordControllerSyncRecordCreateRequest,
+    String? xSyncUserID,
+    String? xTenantID,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/sync/record/{table}'.replaceAll(
+      '{'
+      r'table'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        table,
+        const FullType(String),
+      ).toString(),
+    );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -533,9 +1198,185 @@ class SyncApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(SyncOperationBatchDto);
+      const _type = FullType(SyncRecordControllerSyncRecordCreateRequest);
       _bodyData = _serializers.serialize(
-        syncOperationBatchDto,
+        syncRecordControllerSyncRecordCreateRequest,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Push offline sync delete (Flutter delete)
+  ///
+  ///
+  /// Parameters:
+  /// * [table]
+  /// * [id]
+  /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
+  /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> syncRecordControllerSyncRecordDelete({
+    required String table,
+    required String id,
+    String? xSyncUserID,
+    String? xTenantID,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/sync/record/{table}/{id}'
+        .replaceAll(
+          '{'
+          r'table'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            table,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'id'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            id,
+            const FullType(String),
+          ).toString(),
+        );
+    final _options = Options(
+      method: r'DELETE',
+      headers: <String, dynamic>{
+        if (xSyncUserID != null) r'X-Sync-User-ID': xSyncUserID,
+        if (xTenantID != null) r'X-Tenant-ID': xTenantID,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Push offline sync update (Flutter update)
+  ///
+  ///
+  /// Parameters:
+  /// * [table]
+  /// * [id]
+  /// * [syncRecordControllerSyncRecordCreateRequest]
+  /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
+  /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> syncRecordControllerSyncRecordUpdate({
+    required String table,
+    required String id,
+    required SyncRecordControllerSyncRecordCreateRequest
+    syncRecordControllerSyncRecordCreateRequest,
+    String? xSyncUserID,
+    String? xTenantID,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/sync/record/{table}/{id}'
+        .replaceAll(
+          '{'
+          r'table'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            table,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'id'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            id,
+            const FullType(String),
+          ).toString(),
+        );
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        if (xSyncUserID != null) r'X-Sync-User-ID': xSyncUserID,
+        if (xTenantID != null) r'X-Tenant-ID': xTenantID,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(SyncRecordControllerSyncRecordCreateRequest);
+      _bodyData = _serializers.serialize(
+        syncRecordControllerSyncRecordCreateRequest,
         specifiedType: _type,
       );
     } catch (error, stackTrace) {
@@ -679,5 +1520,108 @@ class SyncApi {
     );
 
     return _response;
+  }
+
+  /// Submit one typed offline operation record (allowlisted catalogue operation only)
+  ///
+  ///
+  /// Parameters:
+  /// * [idempotencyKey] - Must equal `<catalogue_operation_id>:<intent_id>` (bound idempotency key).
+  /// * [typedOfflineOperationIntakeDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [TypedOperationIntakeControllerSubmit200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<TypedOperationIntakeControllerSubmit200Response>>
+  typedOperationIntakeControllerSubmit({
+    required String idempotencyKey,
+    required TypedOfflineOperationIntakeDto typedOfflineOperationIntakeDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/sync/operations';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TypedOfflineOperationIntakeDto);
+      _bodyData = _serializers.serialize(
+        typedOfflineOperationIntakeDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    TypedOperationIntakeControllerSubmit200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TypedOperationIntakeControllerSubmit200Response,
+              ),
+            ) as TypedOperationIntakeControllerSubmit200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TypedOperationIntakeControllerSubmit200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

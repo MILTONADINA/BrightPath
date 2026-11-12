@@ -22,9 +22,7 @@ part 'update_asset_dto.g.dart';
 /// * [purchasePrice] - Exact decimal purchase price
 /// * [purchaseCurrency] - ISO-4217 currency code of purchase_price
 /// * [supplier] - Supplier
-/// * [location] - Location
 /// * [status] - Status
-/// * [condition] - Condition
 /// * [assetCategoryId] - Asset category ID
 /// * [organizationId] - Organization ID
 @BuiltValue()
@@ -74,17 +72,9 @@ abstract class UpdateAssetDto
   @BuiltValueField(wireName: r'supplier')
   String? get supplier;
 
-  /// Location
-  @BuiltValueField(wireName: r'location')
-  String? get location;
-
   /// Status
   @BuiltValueField(wireName: r'status')
   String? get status;
-
-  /// Condition
-  @BuiltValueField(wireName: r'condition')
-  String? get condition;
 
   /// Asset category ID
   @BuiltValueField(wireName: r'asset_category_id')
@@ -197,24 +187,10 @@ class _$UpdateAssetDtoSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.location != null) {
-      yield r'location';
-      yield serializers.serialize(
-        object.location,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.status != null) {
       yield r'status';
       yield serializers.serialize(
         object.status,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.condition != null) {
-      yield r'condition';
-      yield serializers.serialize(
-        object.condition,
         specifiedType: const FullType(String),
       );
     }
@@ -336,26 +312,12 @@ class _$UpdateAssetDtoSerializer
           ) as String;
           result.supplier = valueDes;
           break;
-        case r'location':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.location = valueDes;
-          break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
           result.status = valueDes;
-          break;
-        case r'condition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.condition = valueDes;
           break;
         case r'asset_category_id':
           final valueDes = serializers.deserialize(

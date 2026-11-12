@@ -18,6 +18,8 @@ part 'student_statement_meta_response_dto.g.dart';
 /// * [paymentCount]
 /// * [complete]
 /// * [generatedAt]
+/// * [asOf] - The single as-of point the cohort was read at (equals generatedAt)
+/// * [cohortId] - Order-independent digest of tenant, student, authorization scope and row ids
 /// * [sourceVersion] - SHA-256 digest of the exact invoice and payment rows read
 /// * [currencies]
 /// * [coverage]
@@ -40,6 +42,14 @@ abstract class StudentStatementMetaResponseDto
 
   @BuiltValueField(wireName: r'generatedAt')
   DateTime get generatedAt;
+
+  /// The single as-of point the cohort was read at (equals generatedAt)
+  @BuiltValueField(wireName: r'asOf')
+  DateTime get asOf;
+
+  /// Order-independent digest of tenant, student, authorization scope and row ids
+  @BuiltValueField(wireName: r'cohortId')
+  String get cohortId;
 
   /// SHA-256 digest of the exact invoice and payment rows read
   @BuiltValueField(wireName: r'sourceVersion')
@@ -103,6 +113,16 @@ class _$StudentStatementMetaResponseDtoSerializer
     yield serializers.serialize(
       object.generatedAt,
       specifiedType: const FullType(DateTime),
+    );
+    yield r'asOf';
+    yield serializers.serialize(
+      object.asOf,
+      specifiedType: const FullType(DateTime),
+    );
+    yield r'cohortId';
+    yield serializers.serialize(
+      object.cohortId,
+      specifiedType: const FullType(String),
     );
     yield r'sourceVersion';
     yield serializers.serialize(
@@ -178,6 +198,20 @@ class _$StudentStatementMetaResponseDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.generatedAt = valueDes;
+          break;
+        case r'asOf':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.asOf = valueDes;
+          break;
+        case r'cohortId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.cohortId = valueDes;
           break;
         case r'sourceVersion':
           final valueDes = serializers.deserialize(

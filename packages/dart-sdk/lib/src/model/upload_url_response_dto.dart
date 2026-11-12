@@ -11,17 +11,23 @@ part 'upload_url_response_dto.g.dart';
 /// UploadUrlResponseDto
 ///
 /// Properties:
+/// * [intentId] - Feature 26 FR-012: id of the server-issued reservation. Send only this to POST /files/confirm; never persist the uploadUrl.
 /// * [uploadUrl] - Presigned URL the client should PUT the file to
-/// * [path] - Storage path of the file (use this when confirming the upload)
+/// * [path] - Deprecated (FR-012): server-selected storage path, kept only for clients not yet migrated to intentId. Clients must not persist it.
 /// * [expiresIn] - Seconds until the presigned URL expires
 @BuiltValue()
 abstract class UploadUrlResponseDto
     implements Built<UploadUrlResponseDto, UploadUrlResponseDtoBuilder> {
+  /// Feature 26 FR-012: id of the server-issued reservation. Send only this to POST /files/confirm; never persist the uploadUrl.
+  @BuiltValueField(wireName: r'intentId')
+  String get intentId;
+
   /// Presigned URL the client should PUT the file to
   @BuiltValueField(wireName: r'uploadUrl')
   String get uploadUrl;
 
-  /// Storage path of the file (use this when confirming the upload)
+  /// Deprecated (FR-012): server-selected storage path, kept only for clients not yet migrated to intentId. Clients must not persist it.
+  @Deprecated('path has been deprecated')
   @BuiltValueField(wireName: r'path')
   String get path;
 
@@ -58,6 +64,11 @@ class _$UploadUrlResponseDtoSerializer
     UploadUrlResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'intentId';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
     yield r'uploadUrl';
     yield serializers.serialize(
       object.uploadUrl,
@@ -100,6 +111,13 @@ class _$UploadUrlResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'intentId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         case r'uploadUrl':
           final valueDes = serializers.deserialize(
             value,

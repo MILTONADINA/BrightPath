@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/admissions_decision_score_evidence_dto.dart';
 import 'package:brightpath_api/src/model/decision_base_versions_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -16,8 +17,10 @@ part 'record_decision_dto.g.dart';
 /// * [intentId] - Client-generated stable intent identifier for replay
 /// * [organizationId] - School leaf organization id
 /// * [outcome]
-/// * [reasons] - Reasons for the decision (required)
+/// * [reasons] - Source-linked human reasons for the decision (required)
 /// * [baseVersions]
+/// * [conflictDeclaration] - True when the decider has a declared conflict (refused, 403)
+/// * [scoreEvidence] - Transparent score shown as evidence only; never the basis
 @BuiltValue()
 abstract class RecordDecisionDto
     implements Built<RecordDecisionDto, RecordDecisionDtoBuilder> {
@@ -33,12 +36,20 @@ abstract class RecordDecisionDto
   RecordDecisionDtoOutcomeEnum get outcome;
   // enum outcomeEnum {  ADMIT,  REJECT,  };
 
-  /// Reasons for the decision (required)
+  /// Source-linked human reasons for the decision (required)
   @BuiltValueField(wireName: r'reasons')
   BuiltList<String> get reasons;
 
   @BuiltValueField(wireName: r'base_versions')
   DecisionBaseVersionsDto get baseVersions;
+
+  /// True when the decider has a declared conflict (refused, 403)
+  @BuiltValueField(wireName: r'conflict_declaration')
+  bool get conflictDeclaration;
+
+  /// Transparent score shown as evidence only; never the basis
+  @BuiltValueField(wireName: r'score_evidence')
+  AdmissionsDecisionScoreEvidenceDto? get scoreEvidence;
 
   RecordDecisionDto._();
 
@@ -91,6 +102,20 @@ class _$RecordDecisionDtoSerializer
       object.baseVersions,
       specifiedType: const FullType(DecisionBaseVersionsDto),
     );
+    yield r'conflict_declaration';
+    yield serializers.serialize(
+      object.conflictDeclaration,
+      specifiedType: const FullType(bool),
+    );
+    if (object.scoreEvidence != null) {
+      yield r'score_evidence';
+      yield serializers.serialize(
+        object.scoreEvidence,
+        specifiedType: const FullType.nullable(
+          AdmissionsDecisionScoreEvidenceDto,
+        ),
+      );
+    }
   }
 
   @override
@@ -152,6 +177,23 @@ class _$RecordDecisionDtoSerializer
             specifiedType: const FullType(DecisionBaseVersionsDto),
           ) as DecisionBaseVersionsDto;
           result.baseVersions.replace(valueDes);
+          break;
+        case r'conflict_declaration':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.conflictDeclaration = valueDes;
+          break;
+        case r'score_evidence':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AdmissionsDecisionScoreEvidenceDto,
+            ),
+          ) as AdmissionsDecisionScoreEvidenceDto?;
+          if (valueDes == null) continue;
+          result.scoreEvidence.replace(valueDes);
           break;
         default:
           unhandled.add(key);

@@ -45,7 +45,7 @@ abstract class PlatformSubscriptionInvoiceRowResponseDto
   String get amount;
 
   @BuiltValueField(wireName: r'currency')
-  String get currency;
+  String? get currency;
 
   @BuiltValueField(wireName: r'status')
   PlatformSubscriptionInvoiceRowResponseDtoStatusEnum get status;
@@ -114,10 +114,12 @@ class _$PlatformSubscriptionInvoiceRowResponseDtoSerializer
       specifiedType: const FullType(String),
     );
     yield r'currency';
-    yield serializers.serialize(
-      object.currency,
-      specifiedType: const FullType(String),
-    );
+    yield object.currency == null
+        ? null
+        : serializers.serialize(
+            object.currency,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'status';
     yield serializers.serialize(
       object.status,
@@ -202,8 +204,9 @@ class _$PlatformSubscriptionInvoiceRowResponseDtoSerializer
         case r'currency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.currency = valueDes;
           break;
         case r'status':

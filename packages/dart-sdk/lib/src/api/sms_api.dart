@@ -465,7 +465,7 @@ class SMSApi {
     );
   }
 
-  /// Send bulk SMS messages
+  /// Send bulk SMS messages (refused: bulk SMS is accepted only through the communication outbox)
   ///
   ///
   /// Parameters:
@@ -528,7 +528,7 @@ class SMSApi {
     return _response;
   }
 
-  /// Send an SMS message
+  /// Send an SMS message (refused: raw-number sends must use the communication outbox)
   ///
   ///
   /// Parameters:

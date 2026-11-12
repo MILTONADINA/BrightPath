@@ -14,6 +14,8 @@ part 'decide_leave_dto.g.dart';
 /// Properties:
 /// * [decision]
 /// * [reason] - Required when decision is REJECT
+/// * [custodySnapshotRef] - Custody snapshot digest (SHA-256 hex) the approver reviewed; required when decision is APPROVE
+/// * [intentId] - Client intent id; a replay with the same id and payload returns the stored decision
 @BuiltValue()
 abstract class DecideLeaveDto
     implements Built<DecideLeaveDto, DecideLeaveDtoBuilder> {
@@ -24,6 +26,14 @@ abstract class DecideLeaveDto
   /// Required when decision is REJECT
   @BuiltValueField(wireName: r'reason')
   String? get reason;
+
+  /// Custody snapshot digest (SHA-256 hex) the approver reviewed; required when decision is APPROVE
+  @BuiltValueField(wireName: r'custody_snapshot_ref')
+  String? get custodySnapshotRef;
+
+  /// Client intent id; a replay with the same id and payload returns the stored decision
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
   DecideLeaveDto._();
 
@@ -63,6 +73,18 @@ class _$DecideLeaveDtoSerializer
         specifiedType: const FullType(String),
       );
     }
+    if (object.custodySnapshotRef != null) {
+      yield r'custody_snapshot_ref';
+      yield serializers.serialize(
+        object.custodySnapshotRef,
+        specifiedType: const FullType(String),
+      );
+    }
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -103,6 +125,20 @@ class _$DecideLeaveDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.reason = valueDes;
+          break;
+        case r'custody_snapshot_ref':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.custodySnapshotRef = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         default:
           unhandled.add(key);

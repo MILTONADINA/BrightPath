@@ -18,9 +18,13 @@ import 'package:brightpath_api/src/model/analytics_grade_levels_controller_get_g
 import 'package:brightpath_api/src/model/configure_collection_policy_dto.dart';
 import 'package:brightpath_api/src/model/create_onboarding_state_dto.dart';
 import 'package:brightpath_api/src/model/generate_support_cue_dto.dart';
+import 'package:brightpath_api/src/model/lms_analytics_indicator_contest_dto.dart';
+import 'package:brightpath_api/src/model/participation_indicator_contests_controller_raise201_response.dart';
 import 'package:brightpath_api/src/model/raise_participation_contest_dto.dart';
 import 'package:brightpath_api/src/model/review_participation_contest_dto.dart';
 import 'package:brightpath_api/src/model/review_support_cue_dto.dart';
+import 'package:brightpath_api/src/model/support_cues_review_controller_list_queue200_response.dart';
+import 'package:brightpath_api/src/model/support_cues_review_controller_review_cue200_response.dart';
 import 'package:brightpath_api/src/model/track_onboarding_event_dto.dart';
 import 'package:brightpath_api/src/model/update_validation_rules_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_collection_policy_dto.dart';
@@ -2268,6 +2272,117 @@ class AnalyticsApi {
     return _response;
   }
 
+  /// Contest an indicator value (spec path, human-reviewed, idempotent)
+  ///
+  ///
+  /// Parameters:
+  /// * [valueId]
+  /// * [lmsAnalyticsIndicatorContestDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ParticipationIndicatorContestsControllerRaise201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ParticipationIndicatorContestsControllerRaise201Response>>
+  participationIndicatorContestsControllerRaise({
+    required String valueId,
+    required LmsAnalyticsIndicatorContestDto lmsAnalyticsIndicatorContestDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/analytics/participation/indicators/{valueId}/contests'
+            .replaceAll(
+              '{'
+              r'valueId'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                valueId,
+                const FullType(String),
+              ).toString(),
+            );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(LmsAnalyticsIndicatorContestDto);
+      _bodyData = _serializers.serialize(
+        lmsAnalyticsIndicatorContestDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ParticipationIndicatorContestsControllerRaise201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ParticipationIndicatorContestsControllerRaise201Response,
+              ),
+            ) as ParticipationIndicatorContestsControllerRaise201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ParticipationIndicatorContestsControllerRaise201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Read versioned participation indicator values with a completeness block (raw counts only)
   ///
   ///
@@ -2444,6 +2559,110 @@ class AnalyticsApi {
     return _response;
   }
 
+  /// Support cue review queue (spec path, &lt;&#x3D; 100)
+  ///
+  ///
+  /// Parameters:
+  /// * [organizationId] - School leaf the queue is read for
+  /// * [limit]
+  /// * [cursor]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [SupportCuesReviewControllerListQueue200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<SupportCuesReviewControllerListQueue200Response>>
+  supportCuesReviewControllerListQueue({
+    required String organizationId,
+    num? limit = 50,
+    String? cursor,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/analytics/support-cues';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+        _serializers,
+        organizationId,
+        const FullType(String),
+      ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    SupportCuesReviewControllerListQueue200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SupportCuesReviewControllerListQueue200Response,
+              ),
+            ) as SupportCuesReviewControllerListQueue200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SupportCuesReviewControllerListQueue200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Record a human review outcome for a support cue
   ///
   ///
@@ -2457,9 +2676,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SupportCuesReviewControllerReviewCue200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> supportCuesReviewControllerReviewCue({
+  Future<Response<SupportCuesReviewControllerReviewCue200Response>>
+  supportCuesReviewControllerReviewCue({
     required String cueId,
     required ReviewSupportCueDto reviewSupportCueDto,
     CancelToken? cancelToken,
@@ -2518,7 +2738,38 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SupportCuesReviewControllerReviewCue200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SupportCuesReviewControllerReviewCue200Response,
+              ),
+            ) as SupportCuesReviewControllerReviewCue200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SupportCuesReviewControllerReviewCue200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Open support cues awaiting human review (&lt;&#x3D; 100)
@@ -2535,9 +2786,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SupportCuesReviewControllerListQueue200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> supportCuesReviewControllerReviewQueue({
+  Future<Response<SupportCuesReviewControllerListQueue200Response>>
+  supportCuesReviewControllerReviewQueue({
     required String organizationId,
     num? limit = 50,
     String? cursor,
@@ -2590,6 +2842,37 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SupportCuesReviewControllerListQueue200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SupportCuesReviewControllerListQueue200Response,
+              ),
+            ) as SupportCuesReviewControllerListQueue200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SupportCuesReviewControllerListQueue200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

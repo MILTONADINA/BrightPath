@@ -9,10 +9,8 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:brightpath_api/src/model/add_trusted_device_dto.dart';
 import 'package:brightpath_api/src/model/check_in_visitor_dto.dart';
 import 'package:brightpath_api/src/model/check_ip_whitelist_dto.dart';
-import 'package:brightpath_api/src/model/check_trusted_device_dto.dart';
 import 'package:brightpath_api/src/model/create_error_log_dto.dart';
 import 'package:brightpath_api/src/model/create_ip_whitelist_dto.dart';
 import 'package:brightpath_api/src/model/delete_sessions_dto.dart';
@@ -23,9 +21,17 @@ import 'package:brightpath_api/src/model/process_gate_pass_dto.dart';
 import 'package:brightpath_api/src/model/security_api_keys_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/security_controller_get_my_session_details200_response.dart';
 import 'package:brightpath_api/src/model/security_controller_get_user_sessions200_response.dart';
+import 'package:brightpath_api/src/model/security_devices_controller_add_trusted_device201_response.dart';
+import 'package:brightpath_api/src/model/security_devices_controller_check_trusted_device200_response.dart';
+import 'package:brightpath_api/src/model/security_devices_controller_get_trusted_devices200_response.dart';
+import 'package:brightpath_api/src/model/security_keys_trusted_device_check_dto.dart';
+import 'package:brightpath_api/src/model/security_keys_trusted_device_register_dto.dart';
 import 'package:brightpath_api/src/model/security_mfa_controller_enable_mfa200_response.dart';
 import 'package:brightpath_api/src/model/security_mfa_controller_regenerate_backup_codes200_response.dart';
 import 'package:brightpath_api/src/model/security_mfa_controller_verify_mfa200_response.dart';
+import 'package:brightpath_api/src/model/security_onprem_controller_get_settings200_response.dart';
+import 'package:brightpath_api/src/model/security_visitors_controller_check_in201_response.dart';
+import 'package:brightpath_api/src/model/security_visitors_controller_get_visitors200_response.dart';
 import 'package:brightpath_api/src/model/terminate_other_sessions_dto.dart';
 import 'package:brightpath_api/src/model/update_security_incident_dto.dart';
 import 'package:brightpath_api/src/model/update_security_settings_dto.dart';
@@ -254,7 +260,7 @@ class SecurityApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> miscSecurityControllerListErrorLogs({
-    String? limit = '100',
+    num? limit = 100,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -280,7 +286,7 @@ class SecurityApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(String),
+          const FullType(num),
         ),
     };
 
@@ -1272,11 +1278,11 @@ class SecurityApi {
   }
 
   /// Register a trusted device for a user
-  ///
+  /// Device-integrity, root/jailbreak, presence, distribution and signature claims are telemetry only (FR-019).
   ///
   /// Parameters:
   /// * [userId]
-  /// * [addTrustedDeviceDto]
+  /// * [securityKeysTrustedDeviceRegisterDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1284,11 +1290,13 @@ class SecurityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityDevicesControllerAddTrustedDevice201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityDevicesControllerAddTrustedDevice({
+  Future<Response<SecurityDevicesControllerAddTrustedDevice201Response>>
+  securityDevicesControllerAddTrustedDevice({
     required String userId,
-    required AddTrustedDeviceDto addTrustedDeviceDto,
+    required SecurityKeysTrustedDeviceRegisterDto
+    securityKeysTrustedDeviceRegisterDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1322,9 +1330,9 @@ class SecurityApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(AddTrustedDeviceDto);
+      const _type = FullType(SecurityKeysTrustedDeviceRegisterDto);
       _bodyData = _serializers.serialize(
-        addTrustedDeviceDto,
+        securityKeysTrustedDeviceRegisterDto,
         specifiedType: _type,
       );
     } catch (error, stackTrace) {
@@ -1345,15 +1353,46 @@ class SecurityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityDevicesControllerAddTrustedDevice201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityDevicesControllerAddTrustedDevice201Response,
+              ),
+            ) as SecurityDevicesControllerAddTrustedDevice201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityDevicesControllerAddTrustedDevice201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Check whether a device fingerprint is trusted
-  ///
+  /// Decided from trusted_devices only; any client claim is telemetry and never trust (FR-019).
   ///
   /// Parameters:
   /// * [userId]
-  /// * [checkTrustedDeviceDto]
+  /// * [securityKeysTrustedDeviceCheckDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1361,11 +1400,13 @@ class SecurityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityDevicesControllerCheckTrustedDevice200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityDevicesControllerCheckTrustedDevice({
+  Future<Response<SecurityDevicesControllerCheckTrustedDevice200Response>>
+  securityDevicesControllerCheckTrustedDevice({
     required String userId,
-    required CheckTrustedDeviceDto checkTrustedDeviceDto,
+    required SecurityKeysTrustedDeviceCheckDto
+    securityKeysTrustedDeviceCheckDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1399,9 +1440,9 @@ class SecurityApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(CheckTrustedDeviceDto);
+      const _type = FullType(SecurityKeysTrustedDeviceCheckDto);
       _bodyData = _serializers.serialize(
-        checkTrustedDeviceDto,
+        securityKeysTrustedDeviceCheckDto,
         specifiedType: _type,
       );
     } catch (error, stackTrace) {
@@ -1422,7 +1463,38 @@ class SecurityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityDevicesControllerCheckTrustedDevice200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityDevicesControllerCheckTrustedDevice200Response,
+              ),
+            ) as SecurityDevicesControllerCheckTrustedDevice200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityDevicesControllerCheckTrustedDevice200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get trusted devices for a user
@@ -1437,9 +1509,10 @@ class SecurityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityDevicesControllerGetTrustedDevices200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityDevicesControllerGetTrustedDevices({
+  Future<Response<SecurityDevicesControllerGetTrustedDevices200Response>>
+  securityDevicesControllerGetTrustedDevices({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1478,7 +1551,38 @@ class SecurityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityDevicesControllerGetTrustedDevices200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityDevicesControllerGetTrustedDevices200Response,
+              ),
+            ) as SecurityDevicesControllerGetTrustedDevices200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityDevicesControllerGetTrustedDevices200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get recent audit logs
@@ -2582,51 +2686,6 @@ class SecurityApi {
     return _response;
   }
 
-  /// List visitors currently on site
-  ///
-  ///
-  /// Parameters:
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityOnpremControllerGetCurrentVisitors({
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/security/visitors/current';
-    final _options = Options(
-      method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
   /// List gate passes
   ///
   ///
@@ -2853,9 +2912,10 @@ class SecurityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityOnpremControllerGetSettings200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityOnpremControllerGetSettings({
+  Future<Response<SecurityOnpremControllerGetSettings200Response>>
+  securityOnpremControllerGetSettings({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2884,7 +2944,38 @@ class SecurityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityOnpremControllerGetSettings200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOnpremControllerGetSettings200Response,
+              ),
+            ) as SecurityOnpremControllerGetSettings200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityOnpremControllerGetSettings200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Security dashboard aggregate stats
@@ -2924,71 +3015,6 @@ class SecurityApi {
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// List visitor logs
-  ///
-  ///
-  /// Parameters:
-  /// * [search] - Free-text search on visitor name
-  /// * [limit] - Max rows (1–100)
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityOnpremControllerGetVisitors({
-    String? search,
-    num? limit = 50,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/security/visitors';
-    final _options = Options(
-      method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _queryParameters = <String, dynamic>{
-      if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
-    };
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -3108,7 +3134,7 @@ class SecurityApi {
     return _response;
   }
 
-  /// Check in a new visitor
+  /// Retired legacy check-in (always refused; collects nothing)
   ///
   ///
   /// Parameters:
@@ -3120,9 +3146,10 @@ class SecurityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityVisitorsControllerCheckIn201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityVisitorsControllerCheckIn({
+  Future<Response<SecurityVisitorsControllerCheckIn201Response>>
+  securityVisitorsControllerCheckIn({
     required CheckInVisitorDto checkInVisitorDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3171,10 +3198,41 @@ class SecurityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityVisitorsControllerCheckIn201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityVisitorsControllerCheckIn201Response,
+              ),
+            ) as SecurityVisitorsControllerCheckIn201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityVisitorsControllerCheckIn201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
-  /// Check out an on-site visitor
+  /// Retired legacy check-out (always refused; history is never rewritten)
   ///
   ///
   /// Parameters:
@@ -3186,9 +3244,10 @@ class SecurityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityVisitorsControllerCheckIn201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityVisitorsControllerCheckOut({
+  Future<Response<SecurityVisitorsControllerCheckIn201Response>>
+  securityVisitorsControllerCheckOut({
     required String visitorLogId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3228,7 +3287,212 @@ class SecurityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityVisitorsControllerCheckIn201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityVisitorsControllerCheckIn201Response,
+              ),
+            ) as SecurityVisitorsControllerCheckIn201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityVisitorsControllerCheckIn201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List the caller&#39;s school legacy visitors still checked in (minimised)
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [SecurityVisitorsControllerGetVisitors200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<SecurityVisitorsControllerGetVisitors200Response>>
+  securityVisitorsControllerGetCurrentVisitors({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/security/visitors/current';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    SecurityVisitorsControllerGetVisitors200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityVisitorsControllerGetVisitors200Response,
+              ),
+            ) as SecurityVisitorsControllerGetVisitors200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityVisitorsControllerGetVisitors200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List the caller&#39;s school legacy visitor logs (minimised, at most 100)
+  ///
+  ///
+  /// Parameters:
+  /// * [search] - Free-text search on visitor name
+  /// * [limit] - Max rows (1–100)
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [SecurityVisitorsControllerGetVisitors200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<SecurityVisitorsControllerGetVisitors200Response>>
+  securityVisitorsControllerGetVisitors({
+    String? search,
+    num? limit = 50,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/security/visitors';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (search != null)
+        r'search': encodeQueryParameter(
+          _serializers,
+          search,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    SecurityVisitorsControllerGetVisitors200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityVisitorsControllerGetVisitors200Response,
+              ),
+            ) as SecurityVisitorsControllerGetVisitors200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityVisitorsControllerGetVisitors200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Clear a user’s login attempts

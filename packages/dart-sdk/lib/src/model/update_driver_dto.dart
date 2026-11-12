@@ -12,7 +12,7 @@ part 'update_driver_dto.g.dart';
 ///
 /// Properties:
 /// * [firstName] - Driver first name
-/// * [lastName] - Driver last name
+/// * [lastName] - Driver last name (may be empty)
 /// * [phone] - Phone number
 /// * [licenseNumber] - License number
 /// * [licenseExpiry] - License expiry date
@@ -25,7 +25,7 @@ abstract class UpdateDriverDto
   @BuiltValueField(wireName: r'first_name')
   String? get firstName;
 
-  /// Driver last name
+  /// Driver last name (may be empty)
   @BuiltValueField(wireName: r'last_name')
   String? get lastName;
 

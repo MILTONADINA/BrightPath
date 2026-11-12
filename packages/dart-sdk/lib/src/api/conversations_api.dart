@@ -342,7 +342,7 @@ class ConversationsApi {
     return _response;
   }
 
-  /// Soft-delete a message (sender only)
+  /// Retract a message from permitted views (sender only)
   ///
   ///
   /// Parameters:
@@ -398,7 +398,7 @@ class ConversationsApi {
     return _response;
   }
 
-  /// Edit a message (sender only)
+  /// Edit a message as a new version (sender only)
   ///
   ///
   /// Parameters:

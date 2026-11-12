@@ -12,7 +12,7 @@ part 'update_student_dto.g.dart';
 ///
 /// Properties:
 /// * [firstName] - First name
-/// * [lastName] - Last name
+/// * [lastName] - Last name (may be empty)
 /// * [dateOfBirth] - Date of birth (ISO string)
 /// * [gender] - Gender
 /// * [admissionNumber] - Admission number
@@ -23,7 +23,7 @@ abstract class UpdateStudentDto
   @BuiltValueField(wireName: r'first_name')
   String? get firstName;
 
-  /// Last name
+  /// Last name (may be empty)
   @BuiltValueField(wireName: r'last_name')
   String? get lastName;
 

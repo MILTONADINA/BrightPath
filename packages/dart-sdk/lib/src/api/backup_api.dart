@@ -8,6 +8,7 @@ import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
+import 'package:brightpath_api/src/model/backup_restore_result_dto.dart';
 import 'package:brightpath_api/src/model/restore_backup_dto.dart';
 
 class BackupApi {
@@ -111,6 +112,9 @@ class BackupApi {
   ///
   ///
   /// Parameters:
+  /// * [idempotencyKey]
+  /// * [xIdempotencyKey]
+  /// * [idempotencyKey2]
   /// * [restoreBackupDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -119,9 +123,12 @@ class BackupApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [BackupRestoreResultDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> backupControllerRestoreData({
+  Future<Response<BackupRestoreResultDto>> backupControllerRestoreData({
+    required String idempotencyKey,
+    required String xIdempotencyKey,
+    required String idempotencyKey2,
     required RestoreBackupDto restoreBackupDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -133,7 +140,12 @@ class BackupApi {
     final _path = r'/api/v1/backup/restore';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        r'idempotency-key': idempotencyKey,
+        r'x-idempotency-key': xIdempotencyKey,
+        r'Idempotency-Key': idempotencyKey2,
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
@@ -170,6 +182,35 @@ class BackupApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    BackupRestoreResultDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(BackupRestoreResultDto),
+            ) as BackupRestoreResultDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BackupRestoreResultDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

@@ -14,11 +14,9 @@ part 'create_hearing_dto.g.dart';
 /// Properties:
 /// * [incidentId] - Related incident ID
 /// * [hearingDate] - Hearing date
-/// * [decision] - Decision status
 /// * [panelMembers] - Panel members (array of names/roles)
 /// * [venue] - Hearing venue/location
 /// * [hearingTime] - Hearing time (HH:mm or HH:mm:ss)
-/// * [decisionRationale] - Decision rationale
 /// * [presidedBy] - Presided by user ID
 @BuiltValue()
 abstract class CreateHearingDto
@@ -31,10 +29,6 @@ abstract class CreateHearingDto
   @BuiltValueField(wireName: r'hearing_date')
   String get hearingDate;
 
-  /// Decision status
-  @BuiltValueField(wireName: r'decision')
-  String get decision;
-
   /// Panel members (array of names/roles)
   @BuiltValueField(wireName: r'panel_members')
   BuiltList<String> get panelMembers;
@@ -46,10 +40,6 @@ abstract class CreateHearingDto
   /// Hearing time (HH:mm or HH:mm:ss)
   @BuiltValueField(wireName: r'hearing_time')
   String? get hearingTime;
-
-  /// Decision rationale
-  @BuiltValueField(wireName: r'decision_rationale')
-  String? get decisionRationale;
 
   /// Presided by user ID
   @BuiltValueField(wireName: r'presided_by')
@@ -91,11 +81,6 @@ class _$CreateHearingDtoSerializer
       object.hearingDate,
       specifiedType: const FullType(String),
     );
-    yield r'decision';
-    yield serializers.serialize(
-      object.decision,
-      specifiedType: const FullType(String),
-    );
     yield r'panel_members';
     yield serializers.serialize(
       object.panelMembers,
@@ -112,13 +97,6 @@ class _$CreateHearingDtoSerializer
       yield r'hearing_time';
       yield serializers.serialize(
         object.hearingTime,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.decisionRationale != null) {
-      yield r'decision_rationale';
-      yield serializers.serialize(
-        object.decisionRationale,
         specifiedType: const FullType(String),
       );
     }
@@ -170,13 +148,6 @@ class _$CreateHearingDtoSerializer
           ) as String;
           result.hearingDate = valueDes;
           break;
-        case r'decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.decision = valueDes;
-          break;
         case r'panel_members':
           final valueDes = serializers.deserialize(
             value,
@@ -197,13 +168,6 @@ class _$CreateHearingDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.hearingTime = valueDes;
-          break;
-        case r'decision_rationale':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.decisionRationale = valueDes;
           break;
         case r'presided_by':
           final valueDes = serializers.deserialize(

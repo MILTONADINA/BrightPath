@@ -16,6 +16,7 @@ part 'request_upload_url_dto.g.dart';
 /// * [mimeType] - MIME type of the file
 /// * [fileSize] - File size in bytes
 /// * [category] - Upload category determining size/type constraints
+/// * [organizationId] - Feature 26: ADR-006 leaf school the file belongs to. Omit for tenant-wide content. The caller must hold a role scoped to this school.
 @BuiltValue()
 abstract class RequestUploadUrlDto
     implements Built<RequestUploadUrlDto, RequestUploadUrlDtoBuilder> {
@@ -35,6 +36,10 @@ abstract class RequestUploadUrlDto
   @BuiltValueField(wireName: r'category')
   RequestUploadUrlDtoCategoryEnum get category;
   // enum categoryEnum {  avatar,  document,  assignment,  chat_attachment,  };
+
+  /// Feature 26: ADR-006 leaf school the file belongs to. Omit for tenant-wide content. The caller must hold a role scoped to this school.
+  @BuiltValueField(wireName: r'organizationId')
+  String? get organizationId;
 
   RequestUploadUrlDto._();
 
@@ -85,6 +90,13 @@ class _$RequestUploadUrlDtoSerializer
       object.category,
       specifiedType: const FullType(RequestUploadUrlDtoCategoryEnum),
     );
+    if (object.organizationId != null) {
+      yield r'organizationId';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
   }
 
   @override
@@ -139,6 +151,14 @@ class _$RequestUploadUrlDtoSerializer
             specifiedType: const FullType(RequestUploadUrlDtoCategoryEnum),
           ) as RequestUploadUrlDtoCategoryEnum;
           result.category = valueDes;
+          break;
+        case r'organizationId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.organizationId = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -12,12 +12,22 @@ part 'decision_base_versions_dto.g.dart';
 ///
 /// Properties:
 /// * [applicationVersion] - Application version read
+/// * [capacityVersionId] - admission_capacity_versions row the decision packet showed
+/// * [policyVersionId] - admission_policy_versions row the decision packet showed
 @BuiltValue()
 abstract class DecisionBaseVersionsDto
     implements Built<DecisionBaseVersionsDto, DecisionBaseVersionsDtoBuilder> {
   /// Application version read
   @BuiltValueField(wireName: r'application_version')
   num get applicationVersion;
+
+  /// admission_capacity_versions row the decision packet showed
+  @BuiltValueField(wireName: r'capacity_version_id')
+  String get capacityVersionId;
+
+  /// admission_policy_versions row the decision packet showed
+  @BuiltValueField(wireName: r'policy_version_id')
+  String get policyVersionId;
 
   DecisionBaseVersionsDto._();
 
@@ -54,6 +64,16 @@ class _$DecisionBaseVersionsDtoSerializer
       object.applicationVersion,
       specifiedType: const FullType(num),
     );
+    yield r'capacity_version_id';
+    yield serializers.serialize(
+      object.capacityVersionId,
+      specifiedType: const FullType(String),
+    );
+    yield r'policy_version_id';
+    yield serializers.serialize(
+      object.policyVersionId,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -87,6 +107,20 @@ class _$DecisionBaseVersionsDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.applicationVersion = valueDes;
+          break;
+        case r'capacity_version_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.capacityVersionId = valueDes;
+          break;
+        case r'policy_version_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.policyVersionId = valueDes;
           break;
         default:
           unhandled.add(key);

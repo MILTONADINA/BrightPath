@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/date.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -25,6 +26,7 @@ part 'change_assessment_response_dto.g.dart';
 /// * [unit]
 /// * [weight]
 /// * [assessmentDate]
+/// * [responsibleActorIds] - Responsible actors of this version (FR-002); empty only for a version written before actors were recorded
 /// * [inUse] - True when grades already reference the prior version
 /// * [priorVersionRetained] - Always true: version N stays readable
 @BuiltValue()
@@ -69,6 +71,10 @@ abstract class ChangeAssessmentResponseDto
 
   @BuiltValueField(wireName: r'assessment_date')
   Date get assessmentDate;
+
+  /// Responsible actors of this version (FR-002); empty only for a version written before actors were recorded
+  @BuiltValueField(wireName: r'responsible_actor_ids')
+  BuiltList<String> get responsibleActorIds;
 
   /// True when grades already reference the prior version
   @BuiltValueField(wireName: r'in_use')
@@ -174,6 +180,11 @@ class _$ChangeAssessmentResponseDtoSerializer
     yield serializers.serialize(
       object.assessmentDate,
       specifiedType: const FullType(Date),
+    );
+    yield r'responsible_actor_ids';
+    yield serializers.serialize(
+      object.responsibleActorIds,
+      specifiedType: const FullType(BuiltList, [FullType(String)]),
     );
     if (object.inUse != null) {
       yield r'in_use';
@@ -307,6 +318,13 @@ class _$ChangeAssessmentResponseDtoSerializer
             specifiedType: const FullType(Date),
           ) as Date;
           result.assessmentDate = valueDes;
+          break;
+        case r'responsible_actor_ids':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.responsibleActorIds.replace(valueDes);
           break;
         case r'in_use':
           final valueDes = serializers.deserialize(

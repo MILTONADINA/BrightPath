@@ -1,0 +1,197 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/finance_adjustments_correction_summary_dto.dart';
+import 'package:built_value/built_value.dart';
+import 'package:built_value/serializer.dart';
+
+part 'finance_adjustments_correction_list_response_dto.g.dart';
+
+/// FinanceAdjustmentsCorrectionListResponseDto
+///
+/// Properties:
+/// * [items]
+/// * [nextCursor] - Pass as `after` for the next page; null on the last page
+/// * [completeness] - COMPLETE: every matching correction in the caller school is reachable through next_cursor; nothing is silently dropped
+@BuiltValue()
+abstract class FinanceAdjustmentsCorrectionListResponseDto
+    implements
+        Built<
+          FinanceAdjustmentsCorrectionListResponseDto,
+          FinanceAdjustmentsCorrectionListResponseDtoBuilder
+        > {
+  @BuiltValueField(wireName: r'items')
+  BuiltList<FinanceAdjustmentsCorrectionSummaryDto> get items;
+
+  /// Pass as `after` for the next page; null on the last page
+  @BuiltValueField(wireName: r'next_cursor')
+  String? get nextCursor;
+
+  /// COMPLETE: every matching correction in the caller school is reachable through next_cursor; nothing is silently dropped
+  @BuiltValueField(wireName: r'completeness')
+  FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum get completeness;
+  // enum completenessEnum {  COMPLETE,  };
+
+  FinanceAdjustmentsCorrectionListResponseDto._();
+
+  factory FinanceAdjustmentsCorrectionListResponseDto([
+    void updates(FinanceAdjustmentsCorrectionListResponseDtoBuilder b),
+  ]) = _$FinanceAdjustmentsCorrectionListResponseDto;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(FinanceAdjustmentsCorrectionListResponseDtoBuilder b) =>
+      b;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<FinanceAdjustmentsCorrectionListResponseDto>
+  get serializer => _$FinanceAdjustmentsCorrectionListResponseDtoSerializer();
+}
+
+class _$FinanceAdjustmentsCorrectionListResponseDtoSerializer
+    implements
+        PrimitiveSerializer<FinanceAdjustmentsCorrectionListResponseDto> {
+  @override
+  final Iterable<Type> types = const [
+    FinanceAdjustmentsCorrectionListResponseDto,
+    _$FinanceAdjustmentsCorrectionListResponseDto,
+  ];
+
+  @override
+  final String wireName = r'FinanceAdjustmentsCorrectionListResponseDto';
+
+  Iterable<Object?> _serializeProperties(
+    Serializers serializers,
+    FinanceAdjustmentsCorrectionListResponseDto object, {
+    FullType specifiedType = FullType.unspecified,
+  }) sync* {
+    yield r'items';
+    yield serializers.serialize(
+      object.items,
+      specifiedType: const FullType(BuiltList, [
+        FullType(FinanceAdjustmentsCorrectionSummaryDto),
+      ]),
+    );
+    yield r'next_cursor';
+    yield object.nextCursor == null
+        ? null
+        : serializers.serialize(
+            object.nextCursor,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'completeness';
+    yield serializers.serialize(
+      object.completeness,
+      specifiedType: const FullType(
+        FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum,
+      ),
+    );
+  }
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    FinanceAdjustmentsCorrectionListResponseDto object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
+  }
+
+  void _deserializeProperties(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+    required List<Object?> serializedList,
+    required FinanceAdjustmentsCorrectionListResponseDtoBuilder result,
+    required List<Object?> unhandled,
+  }) {
+    for (var i = 0; i < serializedList.length; i += 2) {
+      final key = serializedList[i] as String;
+      final value = serializedList[i + 1];
+      switch (key) {
+        case r'items':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(FinanceAdjustmentsCorrectionSummaryDto),
+            ]),
+          ) as BuiltList<FinanceAdjustmentsCorrectionSummaryDto>;
+          result.items.replace(valueDes);
+          break;
+        case r'next_cursor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.nextCursor = valueDes;
+          break;
+        case r'completeness':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum,
+            ),
+          ) as FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum;
+          result.completeness = valueDes;
+          break;
+        default:
+          unhandled.add(key);
+          unhandled.add(value);
+          break;
+      }
+    }
+  }
+
+  @override
+  FinanceAdjustmentsCorrectionListResponseDto deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    final result = FinanceAdjustmentsCorrectionListResponseDtoBuilder();
+    final serializedList = (serialized as Iterable<Object?>).toList();
+    final unhandled = <Object?>[];
+    _deserializeProperties(
+      serializers,
+      serialized,
+      specifiedType: specifiedType,
+      serializedList: serializedList,
+      unhandled: unhandled,
+      result: result,
+    );
+    return result.build();
+  }
+}
+
+class FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum
+    extends EnumClass {
+  /// COMPLETE: every matching correction in the caller school is reachable through next_cursor; nothing is silently dropped
+  @BuiltValueEnumConst(wireName: r'COMPLETE')
+  static const FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum
+  COMPLETE =
+      _$financeAdjustmentsCorrectionListResponseDtoCompletenessEnum_COMPLETE;
+
+  static Serializer<FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum>
+  get serializer =>
+      _$financeAdjustmentsCorrectionListResponseDtoCompletenessEnumSerializer;
+
+  const FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum._(
+    String name,
+  ) : super(name);
+
+  static BuiltSet<FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum>
+  get values =>
+      _$financeAdjustmentsCorrectionListResponseDtoCompletenessEnumValues;
+  static FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum valueOf(
+    String name,
+  ) => _$financeAdjustmentsCorrectionListResponseDtoCompletenessEnumValueOf(
+    name,
+  );
+}

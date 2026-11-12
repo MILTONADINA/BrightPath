@@ -9,8 +9,13 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:brightpath_api/src/model/allocate_bed_dto.dart';
 import 'package:brightpath_api/src/model/appeal_leave_dto.dart';
+import 'package:brightpath_api/src/model/boarding_exeat_review_controller_decide_leave200_response.dart';
+import 'package:brightpath_api/src/model/boarding_exeat_review_controller_read_custody_snapshot200_response.dart';
+import 'package:brightpath_api/src/model/boarding_placement_list_page_dto.dart';
+import 'package:brightpath_api/src/model/boarding_reconciliation_items_controller_resolve_item200_response.dart';
+import 'package:brightpath_api/src/model/boarding_reconciliation_items_page_dto.dart';
+import 'package:brightpath_api/src/model/boarding_resolve_reconciliation_dto.dart';
 import 'package:brightpath_api/src/model/configure_leave_policy_dto.dart';
 import 'package:brightpath_api/src/model/configure_placement_policy_dto.dart';
 import 'package:brightpath_api/src/model/correct_leave_dto.dart';
@@ -26,7 +31,6 @@ import 'package:brightpath_api/src/model/dispute_recipient_authorization_dto.dar
 import 'package:brightpath_api/src/model/end_allocation_dto.dart';
 import 'package:brightpath_api/src/model/end_placement_dto.dart';
 import 'package:brightpath_api/src/model/exeat_reason_dto.dart';
-import 'package:brightpath_api/src/model/mark_hostel_attendance_dto.dart';
 import 'package:brightpath_api/src/model/open_roll_call_dto.dart';
 import 'package:brightpath_api/src/model/place_learner_dto.dart';
 import 'package:brightpath_api/src/model/record_departure_dto.dart';
@@ -47,69 +51,6 @@ class BoardingApi {
   final Serializers _serializers;
 
   const BoardingApi(this._dio, this._serializers);
-
-  /// Allocate a bed to a student
-  ///
-  ///
-  /// Parameters:
-  /// * [allocateBedDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> boardingAllocationsControllerAllocateBed({
-    required AllocateBedDto allocateBedDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/boarding/allocations';
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(AllocateBedDto);
-      _bodyData = _serializers.serialize(allocateBedDto, specifiedType: _type);
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
 
   /// End a bed allocation
   ///
@@ -1293,9 +1234,10 @@ class BoardingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [BoardingExeatReviewControllerDecideLeave200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> boardingExeatReviewControllerDecideLeave({
+  Future<Response<BoardingExeatReviewControllerDecideLeave200Response>>
+  boardingExeatReviewControllerDecideLeave({
     required String id,
     required DecideLeaveDto decideLeaveDto,
     CancelToken? cancelToken,
@@ -1347,7 +1289,129 @@ class BoardingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    BoardingExeatReviewControllerDecideLeave200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                BoardingExeatReviewControllerDecideLeave200Response,
+              ),
+            ) as BoardingExeatReviewControllerDecideLeave200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingExeatReviewControllerDecideLeave200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Current custody snapshot digest and minimum custody summary for a leave request
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingExeatReviewControllerReadCustodySnapshot200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingExeatReviewControllerReadCustodySnapshot200Response>>
+  boardingExeatReviewControllerReadCustodySnapshot({
+    required String id,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/leave-requests/{id}/custody-snapshot'
+        .replaceAll(
+          '{'
+          r'id'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            id,
+            const FullType(String),
+          ).toString(),
+        );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingExeatReviewControllerReadCustodySnapshot200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                BoardingExeatReviewControllerReadCustodySnapshot200Response,
+              ),
+            ) as BoardingExeatReviewControllerReadCustodySnapshot200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      BoardingExeatReviewControllerReadCustodySnapshot200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a fresh human custody review of a pending leave request with a reason
@@ -1363,9 +1427,10 @@ class BoardingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [BoardingExeatReviewControllerDecideLeave200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> boardingExeatReviewControllerRecordCustodyReview({
+  Future<Response<BoardingExeatReviewControllerDecideLeave200Response>>
+  boardingExeatReviewControllerRecordCustodyReview({
     required String id,
     required ExeatReasonDto exeatReasonDto,
     CancelToken? cancelToken,
@@ -1422,7 +1487,38 @@ class BoardingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    BoardingExeatReviewControllerDecideLeave200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                BoardingExeatReviewControllerDecideLeave200Response,
+              ),
+            ) as BoardingExeatReviewControllerDecideLeave200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingExeatReviewControllerDecideLeave200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Grant a named recipient explicit authority to take a learner into custody (idempotent by intent_id)
@@ -2316,6 +2412,125 @@ class BoardingApi {
     return _response;
   }
 
+  /// List placements (history included) for the dormitories the caller holds a placement or occupancy grant for; minimized fields; physical_state is always NOT_RECORDED
+  ///
+  ///
+  /// Parameters:
+  /// * [limit] - Page size (1-100, default 25)
+  /// * [after] - Opaque keyset cursor from the previous page (meta.nextCursor)
+  /// * [dormitoryId] - Only this dormitory; a dormitory outside the caller assignments is 404
+  /// * [learnerId] - Only this learner
+  /// * [status] - Only placements in this status (ended rows are history)
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingPlacementListPageDto] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingPlacementListPageDto>>
+  boardingPlacementListControllerListPlacements({
+    num? limit,
+    String? after,
+    String? dormitoryId,
+    String? learnerId,
+    String? status,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/placements';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+      if (dormitoryId != null)
+        r'dormitory_id': encodeQueryParameter(
+          _serializers,
+          dormitoryId,
+          const FullType(String),
+        ),
+      if (learnerId != null)
+        r'learner_id': encodeQueryParameter(
+          _serializers,
+          learnerId,
+          const FullType(String),
+        ),
+      if (status != null)
+        r'status': encodeQueryParameter(
+          _serializers,
+          status,
+          const FullType(String),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingPlacementListPageDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(BoardingPlacementListPageDto),
+            ) as BoardingPlacementListPageDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingPlacementListPageDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Configure a new placement policy version for a school (idempotent by intent_id)
   ///
   ///
@@ -2513,6 +2728,226 @@ class BoardingApi {
     );
 
     return _response;
+  }
+
+  /// Open reconciliation items for the dormitories the caller holds an occupancy or welfare-read grant for; both sides of each item and the closed resolution options; keyset cursor, default 25, at most 100
+  ///
+  ///
+  /// Parameters:
+  /// * [limit] - Page size (1-100, default 25)
+  /// * [after] - Opaque keyset cursor from the previous page (meta.nextCursor)
+  /// * [dormitoryId] - Only items of this dormitory; a dormitory outside the caller assignments is 404
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingReconciliationItemsPageDto] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingReconciliationItemsPageDto>>
+  boardingReconciliationItemsControllerListItems({
+    num? limit,
+    String? after,
+    String? dormitoryId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/reconciliation-items';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+      if (dormitoryId != null)
+        r'dormitory_id': encodeQueryParameter(
+          _serializers,
+          dormitoryId,
+          const FullType(String),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingReconciliationItemsPageDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(BoardingReconciliationItemsPageDto),
+            ) as BoardingReconciliationItemsPageDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingReconciliationItemsPageDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Append a resolution fact (closed set) to one item; requires BOARDING_OCCUPANCY for the dormitory and not having recorded either side; never edits observations and closes no incident, health or leave workflow (idempotent by intent_id)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [boardingResolveReconciliationDto]
+  /// * [idempotencyKey] - Shared idempotency key (SECURITY_SPEC 1.5)
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingReconciliationItemsControllerResolveItem200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingReconciliationItemsControllerResolveItem200Response>>
+  boardingReconciliationItemsControllerResolveItem({
+    required String id,
+    required BoardingResolveReconciliationDto boardingResolveReconciliationDto,
+    String? idempotencyKey,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/reconciliation-items/{id}/resolve'
+        .replaceAll(
+          '{'
+          r'id'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            id,
+            const FullType(String),
+          ).toString(),
+        );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        if (idempotencyKey != null) r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(BoardingResolveReconciliationDto);
+      _bodyData = _serializers.serialize(
+        boardingResolveReconciliationDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingReconciliationItemsControllerResolveItem200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                BoardingReconciliationItemsControllerResolveItem200Response,
+              ),
+            ) as BoardingReconciliationItemsControllerResolveItem200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      BoardingReconciliationItemsControllerResolveItem200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List open return discrepancies (ids, kind and times only; no welfare or contact detail)
@@ -3392,72 +3827,6 @@ class BoardingApi {
 
     final _response = await _dio.request<Object>(
       _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// Mark hostel attendance
-  ///
-  ///
-  /// Parameters:
-  /// * [markHostelAttendanceDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> boardingWardenControllerMarkAttendance({
-    required MarkHostelAttendanceDto markHostelAttendanceDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/boarding/attendance';
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(MarkHostelAttendanceDto);
-      _bodyData = _serializers.serialize(
-        markHostelAttendanceDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,

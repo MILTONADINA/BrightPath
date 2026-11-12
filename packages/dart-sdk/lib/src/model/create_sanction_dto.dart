@@ -17,7 +17,6 @@ part 'create_sanction_dto.g.dart';
 /// * [approvalReference] - FR-016: approval reference of the named human applying this sanction
 /// * [approverUserId] - US-60.5: the named human who approves this sanction; must differ from the executor
 /// * [startDate] - Start date of sanction
-/// * [status] - Sanction status
 /// * [endDate] - End date of sanction
 /// * [durationDays] - Duration in days
 /// * [hearingId] - Hearing ID
@@ -49,10 +48,6 @@ abstract class CreateSanctionDto
   /// Start date of sanction
   @BuiltValueField(wireName: r'start_date')
   String get startDate;
-
-  /// Sanction status
-  @BuiltValueField(wireName: r'status')
-  String? get status;
 
   /// End date of sanction
   @BuiltValueField(wireName: r'end_date')
@@ -130,13 +125,6 @@ class _$CreateSanctionDtoSerializer
       object.startDate,
       specifiedType: const FullType(String),
     );
-    if (object.status != null) {
-      yield r'status';
-      yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.endDate != null) {
       yield r'end_date';
       yield serializers.serialize(
@@ -240,13 +228,6 @@ class _$CreateSanctionDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.startDate = valueDes;
-          break;
-        case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.status = valueDes;
           break;
         case r'end_date':
           final valueDes = serializers.deserialize(

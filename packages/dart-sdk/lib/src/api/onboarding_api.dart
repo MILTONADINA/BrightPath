@@ -9,13 +9,14 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:brightpath_api/src/model/accept_invitation_dto.dart';
-import 'package:brightpath_api/src/model/accept_invitation_response_dto.dart';
-import 'package:brightpath_api/src/model/create_invitation_dto.dart';
-import 'package:brightpath_api/src/model/create_invitation_response_dto.dart';
+import 'package:brightpath_api/src/model/feature96_invitation_preview_dto.dart';
+import 'package:brightpath_api/src/model/feature96_invitation_reissue_dto.dart';
+import 'package:brightpath_api/src/model/feature96_invitation_revoke_dto.dart';
+import 'package:brightpath_api/src/model/invitation_preview_body_controller_preview200_response.dart';
+import 'package:brightpath_api/src/model/invitation_reissue_controller_reissue200_response.dart';
+import 'package:brightpath_api/src/model/invitation_revoke_controller_revoke200_response.dart';
 import 'package:brightpath_api/src/model/invitations_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/onboarding_controller_get_onboarding_state200_response.dart';
-import 'package:brightpath_api/src/model/onboarding_invitations_controller_get_invitation_by_token200_response.dart';
 import 'package:brightpath_api/src/model/onboarding_send_otp_dto.dart';
 import 'package:brightpath_api/src/model/verify_otp_dto.dart';
 
@@ -26,7 +27,315 @@ class OnboardingApi {
 
   const OnboardingApi(this._dio, this._serializers);
 
-  /// Cancel an invitation (soft-cancel)
+  /// Preview an invitation (generic when invalid)
+  ///
+  ///
+  /// Parameters:
+  /// * [feature96InvitationPreviewDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [InvitationPreviewBodyControllerPreview200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<InvitationPreviewBodyControllerPreview200Response>>
+  invitationPreviewBodyControllerPreview({
+    required Feature96InvitationPreviewDto feature96InvitationPreviewDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/onboarding/invitation/preview';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(Feature96InvitationPreviewDto);
+      _bodyData = _serializers.serialize(
+        feature96InvitationPreviewDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    InvitationPreviewBodyControllerPreview200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InvitationPreviewBodyControllerPreview200Response,
+              ),
+            ) as InvitationPreviewBodyControllerPreview200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InvitationPreviewBodyControllerPreview200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Revoke a pending invitation and issue a new one (re-send)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [feature96InvitationReissueDto]
+  /// * [idempotencyKey] - Replays answer the first response (shared interceptor)
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [InvitationReissueControllerReissue200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<InvitationReissueControllerReissue200Response>>
+  invitationReissueControllerReissue({
+    required String id,
+    required Feature96InvitationReissueDto feature96InvitationReissueDto,
+    String? idempotencyKey,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/invitations/{id}/reissue'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        if (idempotencyKey != null) r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(Feature96InvitationReissueDto);
+      _bodyData = _serializers.serialize(
+        feature96InvitationReissueDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    InvitationReissueControllerReissue200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InvitationReissueControllerReissue200Response,
+              ),
+            ) as InvitationReissueControllerReissue200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InvitationReissueControllerReissue200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Revoke one unused invitation immediately
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [feature96InvitationRevokeDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [InvitationRevokeControllerRevoke200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<InvitationRevokeControllerRevoke200Response>>
+  invitationRevokeControllerRevoke({
+    required String id,
+    required Feature96InvitationRevokeDto feature96InvitationRevokeDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/invitations/{id}/revoke'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(Feature96InvitationRevokeDto);
+      _bodyData = _serializers.serialize(
+        feature96InvitationRevokeDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    InvitationRevokeControllerRevoke200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InvitationRevokeControllerRevoke200Response,
+              ),
+            ) as InvitationRevokeControllerRevoke200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InvitationRevokeControllerRevoke200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Disabled: legacy invitation cancel (O-21-2)
   ///
   ///
   /// Parameters:
@@ -183,7 +492,7 @@ class OnboardingApi {
     );
   }
 
-  /// Resend an invitation (re-issue token with a new 72h expiry + re-email)
+  /// Disabled: legacy invitation resend (O-21-2)
   ///
   ///
   /// Parameters:
@@ -648,11 +957,10 @@ class OnboardingApi {
     return _response;
   }
 
-  /// Accept an invitation
+  /// Disabled: legacy invitation acceptance (O-21-2)
   ///
   ///
   /// Parameters:
-  /// * [acceptInvitationDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -660,11 +968,9 @@ class OnboardingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AcceptInvitationResponseDto] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AcceptInvitationResponseDto>>
-  onboardingInvitationsControllerAcceptInvitation({
-    required AcceptInvitationDto acceptInvitationDto,
+  Future<Response<void>> onboardingInvitationsControllerAcceptInvitation({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -682,73 +988,24 @@ class OnboardingApi {
         ],
         ...?extra,
       },
-      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(AcceptInvitationDto);
-      _bodyData = _serializers.serialize(
-        acceptInvitationDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
     final _response = await _dio.request<Object>(
       _path,
-      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    AcceptInvitationResponseDto? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(AcceptInvitationResponseDto),
-            ) as AcceptInvitationResponseDto;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<AcceptInvitationResponseDto>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
-  /// Create an invitation for a new user
+  /// Disabled: legacy invitation issue (O-21-2)
   ///
   ///
   /// Parameters:
-  /// * [createInvitationDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -756,11 +1013,9 @@ class OnboardingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [CreateInvitationResponseDto] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<CreateInvitationResponseDto>>
-  onboardingInvitationsControllerCreateInvitation({
-    required CreateInvitationDto createInvitationDto,
+  Future<Response<void>> onboardingInvitationsControllerCreateInvitation({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -778,69 +1033,21 @@ class OnboardingApi {
         ],
         ...?extra,
       },
-      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(CreateInvitationDto);
-      _bodyData = _serializers.serialize(
-        createInvitationDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
     final _response = await _dio.request<Object>(
       _path,
-      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    CreateInvitationResponseDto? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(CreateInvitationResponseDto),
-            ) as CreateInvitationResponseDto;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<CreateInvitationResponseDto>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
-  /// Look up an invitation by token
+  /// Disabled: legacy invitation lookup (O-21-2)
   ///
   ///
   /// Parameters:
@@ -852,12 +1059,9 @@ class OnboardingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [OnboardingInvitationsControllerGetInvitationByToken200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<
-    Response<OnboardingInvitationsControllerGetInvitationByToken200Response>
-  >
-  onboardingInvitationsControllerGetInvitationByToken({
+  Future<Response<void>> onboardingInvitationsControllerGetInvitationByToken({
     required String token,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -891,41 +1095,7 @@ class OnboardingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    OnboardingInvitationsControllerGetInvitationByToken200Response?
-    _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OnboardingInvitationsControllerGetInvitationByToken200Response,
-              ),
-            ) as OnboardingInvitationsControllerGetInvitationByToken200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<
-      OnboardingInvitationsControllerGetInvitationByToken200Response
-    >(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// Validate onboarding step completion for the current user

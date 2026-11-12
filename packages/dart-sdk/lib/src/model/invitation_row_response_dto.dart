@@ -28,6 +28,7 @@ part 'invitation_row_response_dto.g.dart';
 /// * [tenantNote]
 /// * [createdAt]
 /// * [updatedAt]
+/// * [version] - Feature 96 compare-and-set version; send as base_version to revoke or re-issue
 @BuiltValue()
 abstract class InvitationRowResponseDto
     implements
@@ -82,6 +83,10 @@ abstract class InvitationRowResponseDto
 
   @BuiltValueField(wireName: r'updated_at')
   DateTime get updatedAt;
+
+  /// Feature 96 compare-and-set version; send as base_version to revoke or re-issue
+  @BuiltValueField(wireName: r'version')
+  String get version;
 
   InvitationRowResponseDto._();
 
@@ -211,6 +216,11 @@ class _$InvitationRowResponseDtoSerializer
     yield serializers.serialize(
       object.updatedAt,
       specifiedType: const FullType(DateTime),
+    );
+    yield r'version';
+    yield serializers.serialize(
+      object.version,
+      specifiedType: const FullType(String),
     );
   }
 
@@ -364,6 +374,13 @@ class _$InvitationRowResponseDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.updatedAt = valueDes;
+          break;
+        case r'version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.version = valueDes;
           break;
         default:
           unhandled.add(key);

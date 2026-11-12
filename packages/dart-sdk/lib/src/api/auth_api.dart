@@ -9,22 +9,49 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_dev_assign_role_response_dto.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_generate_verification_response_dto.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_resend_verification_response_dto.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_session_settings_response_dto.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_success_message_response_dto.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_success_response_dto.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_verify_verification_response_dto.dart';
+import 'package:brightpath_api/src/model/auth_controller_check_permission200_response.dart';
 import 'package:brightpath_api/src/model/auth_controller_get_current_user_roles200_response.dart';
+import 'package:brightpath_api/src/model/auth_identity_controller_get_identity_by_id200_response.dart';
+import 'package:brightpath_api/src/model/auth_identity_controller_get_identity_by_username200_response.dart';
+import 'package:brightpath_api/src/model/auth_username_controller_check_username_exists200_response.dart';
+import 'package:brightpath_api/src/model/auth_username_controller_validate_username201_response.dart';
 import 'package:brightpath_api/src/model/bff_login_dto.dart';
 import 'package:brightpath_api/src/model/bff_web_session_controller_login200_response.dart';
 import 'package:brightpath_api/src/model/check_permission_dto.dart';
 import 'package:brightpath_api/src/model/dev_assign_role_dto.dart';
-import 'package:brightpath_api/src/model/end_impersonation_dto.dart';
+import 'package:brightpath_api/src/model/elevation_ceremony_controller_elevate200_response.dart';
 import 'package:brightpath_api/src/model/generate_verification_dto.dart';
-import 'package:brightpath_api/src/model/log_impersonation_action_dto.dart';
 import 'package:brightpath_api/src/model/lookup_email_by_username_dto.dart';
+import 'package:brightpath_api/src/model/provider_ceremony_controller_start200_response.dart';
+import 'package:brightpath_api/src/model/recovery_ceremony_controller_complete_recovery200_response.dart';
+import 'package:brightpath_api/src/model/recovery_ceremony_controller_start_recovery202_response.dart';
 import 'package:brightpath_api/src/model/resend_verification_dto.dart';
 import 'package:brightpath_api/src/model/send_resume_signup_dto.dart';
 import 'package:brightpath_api/src/model/set_username_dto.dart';
-import 'package:brightpath_api/src/model/start_impersonation_dto.dart';
+import 'package:brightpath_api/src/model/signup_intents_controller_find_by_token200_response.dart';
 import 'package:brightpath_api/src/model/update_session_settings_dto.dart';
 import 'package:brightpath_api/src/model/validate_username_dto.dart';
 import 'package:brightpath_api/src/model/verify_verification_dto.dart';
+import 'package:brightpath_api/src/model/web_ceremony_elevate_dto.dart';
+import 'package:brightpath_api/src/model/web_ceremony_link_complete_dto.dart';
+import 'package:brightpath_api/src/model/web_ceremony_mfa_enroll_dto.dart';
+import 'package:brightpath_api/src/model/web_ceremony_mfa_replace_dto.dart';
+import 'package:brightpath_api/src/model/web_ceremony_mfa_verify_dto.dart';
+import 'package:brightpath_api/src/model/web_ceremony_provider_callback_dto.dart';
+import 'package:brightpath_api/src/model/web_ceremony_provider_start_dto.dart';
+import 'package:brightpath_api/src/model/web_ceremony_recovery_start_dto.dart';
+import 'package:brightpath_api/src/model/web_native_credentials_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/web_native_credentials_controller_revoke_all200_response.dart';
+import 'package:brightpath_api/src/model/web_native_credentials_revoke_dto.dart';
+import 'package:brightpath_api/src/model/web_session_mfa_ceremony_controller_enroll200_response.dart';
+import 'package:brightpath_api/src/model/web_session_mfa_ceremony_controller_verify200_response.dart';
 
 class AuthApi {
   final Dio _dio;
@@ -90,9 +117,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AuthControllerCheckPermission200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authControllerCheckPermission({
+  Future<Response<AuthControllerCheckPermission200Response>>
+  authControllerCheckPermission({
     required CheckPermissionDto checkPermissionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -141,7 +169,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AuthControllerCheckPermission200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AuthControllerCheckPermission200Response,
+              ),
+            ) as AuthControllerCheckPermission200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AuthControllerCheckPermission200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get the current user roles
@@ -233,9 +292,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsDevAssignRoleResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authDevControllerDevAssignRole({
+  Future<Response<ApiDtoErrorsDevAssignRoleResponseDto>>
+  authDevControllerDevAssignRole({
     required DevAssignRoleDto devAssignRoleDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -284,7 +344,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ApiDtoErrorsDevAssignRoleResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ApiDtoErrorsDevAssignRoleResponseDto,
+              ),
+            ) as ApiDtoErrorsDevAssignRoleResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ApiDtoErrorsDevAssignRoleResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get identity by user ID (own tenant only)
@@ -299,9 +390,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AuthIdentityControllerGetIdentityById200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authIdentityControllerGetIdentityById({
+  Future<Response<AuthIdentityControllerGetIdentityById200Response>>
+  authIdentityControllerGetIdentityById({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -340,7 +432,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AuthIdentityControllerGetIdentityById200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AuthIdentityControllerGetIdentityById200Response,
+              ),
+            ) as AuthIdentityControllerGetIdentityById200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AuthIdentityControllerGetIdentityById200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get identity by username (own tenant only)
@@ -355,9 +478,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AuthIdentityControllerGetIdentityByUsername200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authIdentityControllerGetIdentityByUsername({
+  Future<Response<AuthIdentityControllerGetIdentityByUsername200Response>>
+  authIdentityControllerGetIdentityByUsername({
     required String username,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -396,7 +520,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AuthIdentityControllerGetIdentityByUsername200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AuthIdentityControllerGetIdentityByUsername200Response,
+              ),
+            ) as AuthIdentityControllerGetIdentityByUsername200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AuthIdentityControllerGetIdentityByUsername200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Set username for a user
@@ -411,9 +566,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsSuccessResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authIdentityControllerSetUsername({
+  Future<Response<ApiDtoErrorsSuccessResponseDto>>
+  authIdentityControllerSetUsername({
     required SetUsernameDto setUsernameDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -459,7 +615,36 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ApiDtoErrorsSuccessResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(ApiDtoErrorsSuccessResponseDto),
+            ) as ApiDtoErrorsSuccessResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ApiDtoErrorsSuccessResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a fresh re-authentication for the caller
@@ -474,9 +659,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsSuccessMessageResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authIdentityControllerTriggerReauth({
+  Future<Response<ApiDtoErrorsSuccessMessageResponseDto>>
+  authIdentityControllerTriggerReauth({
     required String userId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -515,390 +701,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
-  }
-
-  /// End impersonation session
-  ///
-  ///
-  /// Parameters:
-  /// * [sessionId]
-  /// * [endImpersonationDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authImpersonationControllerEndImpersonation({
-    required String sessionId,
-    required EndImpersonationDto endImpersonationDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/auth/impersonation/{sessionId}/end'.replaceAll(
-      '{'
-      r'sessionId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        sessionId,
-        const FullType(String),
-      ).toString(),
-    );
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
+    ApiDtoErrorsSuccessMessageResponseDto? _responseData;
 
     try {
-      const _type = FullType(EndImpersonationDto);
-      _bodyData = _serializers.serialize(
-        endImpersonationDto,
-        specifiedType: _type,
-      );
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ApiDtoErrorsSuccessMessageResponseDto,
+              ),
+            ) as ApiDtoErrorsSuccessMessageResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _response.requestOptions,
+        response: _response,
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
       );
     }
 
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
+    return Response<ApiDtoErrorsSuccessMessageResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
     );
-
-    return _response;
-  }
-
-  /// List impersonation audit logs for the tenant
-  ///
-  ///
-  /// Parameters:
-  /// * [cursor] - Last session UUID from the prior page
-  /// * [startDate] - Filter sessions started on/after this ISO date
-  /// * [endDate] - Filter sessions started on/before this ISO date
-  /// * [impersonatorId] - Filter by impersonator (admin) user id
-  /// * [impersonatedId] - Filter by impersonated (target) user id
-  /// * [isActive] - Only active (not yet ended) sessions
-  /// * [limit] - Page size (1-100)
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authImpersonationControllerGetImpersonationLogs({
-    String? cursor,
-    String? startDate,
-    String? endDate,
-    String? impersonatorId,
-    String? impersonatedId,
-    String? isActive,
-    num? limit,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/auth/impersonation/logs';
-    final _options = Options(
-      method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _queryParameters = <String, dynamic>{
-      if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
-      if (startDate != null)
-        r'startDate': encodeQueryParameter(
-          _serializers,
-          startDate,
-          const FullType(String),
-        ),
-      if (endDate != null)
-        r'endDate': encodeQueryParameter(
-          _serializers,
-          endDate,
-          const FullType(String),
-        ),
-      if (impersonatorId != null)
-        r'impersonatorId': encodeQueryParameter(
-          _serializers,
-          impersonatorId,
-          const FullType(String),
-        ),
-      if (impersonatedId != null)
-        r'impersonatedId': encodeQueryParameter(
-          _serializers,
-          impersonatedId,
-          const FullType(String),
-        ),
-      if (isActive != null)
-        r'isActive': encodeQueryParameter(
-          _serializers,
-          isActive,
-          const FullType(String),
-        ),
-      if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
-    };
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      queryParameters: _queryParameters,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// Aggregate impersonation stats for the tenant
-  ///
-  ///
-  /// Parameters:
-  /// * [periodDays] - Window in days to aggregate over (1-365)
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authImpersonationControllerGetImpersonationStats({
-    num? periodDays,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/auth/impersonation/stats';
-    final _options = Options(
-      method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _queryParameters = <String, dynamic>{
-      if (periodDays != null)
-        r'periodDays': encodeQueryParameter(
-          _serializers,
-          periodDays,
-          const FullType(num),
-        ),
-    };
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      queryParameters: _queryParameters,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// Log an action during impersonation
-  ///
-  ///
-  /// Parameters:
-  /// * [sessionId]
-  /// * [logImpersonationActionDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authImpersonationControllerLogImpersonationAction({
-    required String sessionId,
-    required LogImpersonationActionDto logImpersonationActionDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/auth/impersonation/{sessionId}/log-action'
-        .replaceAll(
-          '{'
-          r'sessionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            sessionId,
-            const FullType(String),
-          ).toString(),
-        );
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(LogImpersonationActionDto);
-      _bodyData = _serializers.serialize(
-        logImpersonationActionDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// Start impersonation session
-  ///
-  ///
-  /// Parameters:
-  /// * [startImpersonationDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authImpersonationControllerStartImpersonation({
-    required StartImpersonationDto startImpersonationDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/auth/impersonation/start';
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(StartImpersonationDto);
-      _bodyData = _serializers.serialize(
-        startImpersonationDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
   }
 
   /// Record a successful login for the current user
@@ -958,9 +792,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsSessionSettingsResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authSessionControllerUpdateSessionSettings({
+  Future<Response<ApiDtoErrorsSessionSettingsResponseDto>>
+  authSessionControllerUpdateSessionSettings({
     required UpdateSessionSettingsDto updateSessionSettingsDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1009,7 +844,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ApiDtoErrorsSessionSettingsResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ApiDtoErrorsSessionSettingsResponseDto,
+              ),
+            ) as ApiDtoErrorsSessionSettingsResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ApiDtoErrorsSessionSettingsResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Check if a username exists
@@ -1025,9 +891,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AuthUsernameControllerCheckUsernameExists200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authUsernameControllerCheckUsernameExists({
+  Future<Response<AuthUsernameControllerCheckUsernameExists200Response>>
+  authUsernameControllerCheckUsernameExists({
     required String username,
     String? tenantId,
     CancelToken? cancelToken,
@@ -1073,7 +940,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AuthUsernameControllerCheckUsernameExists200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AuthUsernameControllerCheckUsernameExists200Response,
+              ),
+            ) as AuthUsernameControllerCheckUsernameExists200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AuthUsernameControllerCheckUsernameExists200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Look up email by username (public)
@@ -1210,9 +1108,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AuthUsernameControllerValidateUsername201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authUsernameControllerValidateUsername({
+  Future<Response<AuthUsernameControllerValidateUsername201Response>>
+  authUsernameControllerValidateUsername({
     required ValidateUsernameDto validateUsernameDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1261,7 +1160,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AuthUsernameControllerValidateUsername201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AuthUsernameControllerValidateUsername201Response,
+              ),
+            ) as AuthUsernameControllerValidateUsername201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AuthUsernameControllerValidateUsername201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Generate an email verification code
@@ -1276,9 +1206,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsGenerateVerificationResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authVerificationControllerGenerate({
+  Future<Response<ApiDtoErrorsGenerateVerificationResponseDto>>
+  authVerificationControllerGenerate({
     required GenerateVerificationDto generateVerificationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1322,7 +1253,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ApiDtoErrorsGenerateVerificationResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ApiDtoErrorsGenerateVerificationResponseDto,
+              ),
+            ) as ApiDtoErrorsGenerateVerificationResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ApiDtoErrorsGenerateVerificationResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Resend an email verification code (60s cooldown)
@@ -1337,9 +1299,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsResendVerificationResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authVerificationControllerResend({
+  Future<Response<ApiDtoErrorsResendVerificationResponseDto>>
+  authVerificationControllerResend({
     required ResendVerificationDto resendVerificationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1383,7 +1346,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ApiDtoErrorsResendVerificationResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ApiDtoErrorsResendVerificationResponseDto,
+              ),
+            ) as ApiDtoErrorsResendVerificationResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ApiDtoErrorsResendVerificationResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Verify a submitted email verification code
@@ -1398,9 +1392,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsVerifyVerificationResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> authVerificationControllerVerify({
+  Future<Response<ApiDtoErrorsVerifyVerificationResponseDto>>
+  authVerificationControllerVerify({
     required VerifyVerificationDto verifyVerificationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1444,7 +1439,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ApiDtoErrorsVerifyVerificationResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ApiDtoErrorsVerifyVerificationResponseDto,
+              ),
+            ) as ApiDtoErrorsVerifyVerificationResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ApiDtoErrorsVerifyVerificationResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Portal password login; sets the opaque session cookie
@@ -1751,6 +1777,574 @@ class AuthApi {
     );
   }
 
+  /// Step up with password + TOTP for one purpose (15 minutes)
+  ///
+  ///
+  /// Parameters:
+  /// * [webCeremonyElevateDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ElevationCeremonyControllerElevate200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ElevationCeremonyControllerElevate200Response>>
+  elevationCeremonyControllerElevate({
+    required WebCeremonyElevateDto webCeremonyElevateDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/elevate';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebCeremonyElevateDto);
+      _bodyData = _serializers.serialize(
+        webCeremonyElevateDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ElevationCeremonyControllerElevate200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ElevationCeremonyControllerElevate200Response,
+              ),
+            ) as ElevationCeremonyControllerElevate200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ElevationCeremonyControllerElevate200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Complete a provider ceremony (all disabled: 404)
+  ///
+  ///
+  /// Parameters:
+  /// * [webCeremonyProviderCallbackDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BffWebSessionControllerLogin200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BffWebSessionControllerLogin200Response>>
+  providerCeremonyControllerCallback({
+    required WebCeremonyProviderCallbackDto webCeremonyProviderCallbackDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/provider/callback';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebCeremonyProviderCallbackDto);
+      _bodyData = _serializers.serialize(
+        webCeremonyProviderCallbackDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BffWebSessionControllerLogin200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                BffWebSessionControllerLogin200Response,
+              ),
+            ) as BffWebSessionControllerLogin200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BffWebSessionControllerLogin200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Start a provider ceremony (all disabled: 404)
+  ///
+  ///
+  /// Parameters:
+  /// * [webCeremonyProviderStartDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ProviderCeremonyControllerStart200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ProviderCeremonyControllerStart200Response>>
+  providerCeremonyControllerStart({
+    required WebCeremonyProviderStartDto webCeremonyProviderStartDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/provider/start';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebCeremonyProviderStartDto);
+      _bodyData = _serializers.serialize(
+        webCeremonyProviderStartDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ProviderCeremonyControllerStart200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderCeremonyControllerStart200Response,
+              ),
+            ) as ProviderCeremonyControllerStart200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProviderCeremonyControllerStart200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Set a new password from a recovery link
+  ///
+  ///
+  /// Parameters:
+  /// * [webCeremonyLinkCompleteDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [RecoveryCeremonyControllerCompleteRecovery200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<RecoveryCeremonyControllerCompleteRecovery200Response>>
+  recoveryCeremonyControllerCompleteRecovery({
+    required WebCeremonyLinkCompleteDto webCeremonyLinkCompleteDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/recovery/complete';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebCeremonyLinkCompleteDto);
+      _bodyData = _serializers.serialize(
+        webCeremonyLinkCompleteDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    RecoveryCeremonyControllerCompleteRecovery200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecoveryCeremonyControllerCompleteRecovery200Response,
+              ),
+            ) as RecoveryCeremonyControllerCompleteRecovery200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecoveryCeremonyControllerCompleteRecovery200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Set the first password from an invitation link
+  ///
+  ///
+  /// Parameters:
+  /// * [webCeremonyLinkCompleteDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [RecoveryCeremonyControllerCompleteRecovery200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<RecoveryCeremonyControllerCompleteRecovery200Response>>
+  recoveryCeremonyControllerCompleteSetup({
+    required WebCeremonyLinkCompleteDto webCeremonyLinkCompleteDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/setup/complete';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebCeremonyLinkCompleteDto);
+      _bodyData = _serializers.serialize(
+        webCeremonyLinkCompleteDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    RecoveryCeremonyControllerCompleteRecovery200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecoveryCeremonyControllerCompleteRecovery200Response,
+              ),
+            ) as RecoveryCeremonyControllerCompleteRecovery200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecoveryCeremonyControllerCompleteRecovery200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Request a password recovery link (identity-opaque)
+  ///
+  ///
+  /// Parameters:
+  /// * [webCeremonyRecoveryStartDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [RecoveryCeremonyControllerStartRecovery202Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<RecoveryCeremonyControllerStartRecovery202Response>>
+  recoveryCeremonyControllerStartRecovery({
+    required WebCeremonyRecoveryStartDto webCeremonyRecoveryStartDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/recovery/start';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebCeremonyRecoveryStartDto);
+      _bodyData = _serializers.serialize(
+        webCeremonyRecoveryStartDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    RecoveryCeremonyControllerStartRecovery202Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecoveryCeremonyControllerStartRecovery202Response,
+              ),
+            ) as RecoveryCeremonyControllerStartRecovery202Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecoveryCeremonyControllerStartRecovery202Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Fetch a signup intent by its resume token
   ///
   ///
@@ -1763,9 +2357,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SignupIntentsControllerFindByToken200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> signupIntentsControllerFindByToken({
+  Future<Response<SignupIntentsControllerFindByToken200Response>>
+  signupIntentsControllerFindByToken({
     required String token,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1799,7 +2394,38 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SignupIntentsControllerFindByToken200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SignupIntentsControllerFindByToken200Response,
+              ),
+            ) as SignupIntentsControllerFindByToken200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SignupIntentsControllerFindByToken200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Re-send the resume-signup email for an intent
@@ -1814,9 +2440,10 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsSuccessResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> signupIntentsControllerSendResume({
+  Future<Response<ApiDtoErrorsSuccessResponseDto>>
+  signupIntentsControllerSendResume({
     required SendResumeSignupDto sendResumeSignupDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1860,6 +2487,689 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ApiDtoErrorsSuccessResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(ApiDtoErrorsSuccessResponseDto),
+            ) as ApiDtoErrorsSuccessResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ApiDtoErrorsSuccessResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List my sessions as privacy-safe facts with opaque revoke references (&lt;&#x3D; 100 per page)
+  ///
+  ///
+  /// Parameters:
+  /// * [cursor] - Opaque keyset cursor returned as next_cursor by the previous page.
+  /// * [limit]
+  /// * [targetUserId] - Security-actor listing of ANOTHER principal. Requires an explicit scope grant (none exists: deny-by-default), a reason and an audit row.
+  /// * [reason] - Required reason when target_user_id is given.
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [WebNativeCredentialsControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<WebNativeCredentialsControllerList200Response>>
+  webNativeCredentialsControllerList({
+    String? cursor,
+    num? limit = 25,
+    String? targetUserId,
+    String? reason,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/sessions';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (targetUserId != null)
+        r'target_user_id': encodeQueryParameter(
+          _serializers,
+          targetUserId,
+          const FullType(String),
+        ),
+      if (reason != null)
+        r'reason': encodeQueryParameter(
+          _serializers,
+          reason,
+          const FullType(String),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    WebNativeCredentialsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WebNativeCredentialsControllerList200Response,
+              ),
+            ) as WebNativeCredentialsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WebNativeCredentialsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Revoke all my sessions (increments the principal epoch, clears the cookie)
+  ///
+  ///
+  /// Parameters:
+  /// * [idempotencyKey] - Required. A replay after success returns the first outcome; reuse with a different body answers 409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST.
+  /// * [webNativeCredentialsRevokeDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [WebNativeCredentialsControllerRevokeAll200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<WebNativeCredentialsControllerRevokeAll200Response>>
+  webNativeCredentialsControllerRevokeAll({
+    required String idempotencyKey,
+    required WebNativeCredentialsRevokeDto webNativeCredentialsRevokeDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/sessions/revoke-all';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebNativeCredentialsRevokeDto);
+      _bodyData = _serializers.serialize(
+        webNativeCredentialsRevokeDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    WebNativeCredentialsControllerRevokeAll200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WebNativeCredentialsControllerRevokeAll200Response,
+              ),
+            ) as WebNativeCredentialsControllerRevokeAll200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WebNativeCredentialsControllerRevokeAll200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Revoke one of my sessions by its opaque reference (terminal)
+  ///
+  ///
+  /// Parameters:
+  /// * [ref] - Opaque revoke reference from the session list.
+  /// * [idempotencyKey] - Required. A replay after success returns the first outcome; reuse with a different body answers 409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST.
+  /// * [webNativeCredentialsRevokeDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [WebNativeCredentialsControllerRevokeAll200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<WebNativeCredentialsControllerRevokeAll200Response>>
+  webNativeCredentialsControllerRevokeOne({
+    required String ref,
+    required String idempotencyKey,
+    required WebNativeCredentialsRevokeDto webNativeCredentialsRevokeDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/sessions/{ref}/revoke'.replaceAll(
+      '{'
+      r'ref'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        ref,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebNativeCredentialsRevokeDto);
+      _bodyData = _serializers.serialize(
+        webNativeCredentialsRevokeDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    WebNativeCredentialsControllerRevokeAll200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WebNativeCredentialsControllerRevokeAll200Response,
+              ),
+            ) as WebNativeCredentialsControllerRevokeAll200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WebNativeCredentialsControllerRevokeAll200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Start TOTP enrolment for the current session
+  ///
+  ///
+  /// Parameters:
+  /// * [webCeremonyMfaEnrollDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [WebSessionMfaCeremonyControllerEnroll200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<WebSessionMfaCeremonyControllerEnroll200Response>>
+  webSessionMfaCeremonyControllerEnroll({
+    required WebCeremonyMfaEnrollDto webCeremonyMfaEnrollDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/mfa/enroll';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebCeremonyMfaEnrollDto);
+      _bodyData = _serializers.serialize(
+        webCeremonyMfaEnrollDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    WebSessionMfaCeremonyControllerEnroll200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WebSessionMfaCeremonyControllerEnroll200Response,
+              ),
+            ) as WebSessionMfaCeremonyControllerEnroll200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WebSessionMfaCeremonyControllerEnroll200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Start replacing an active factor (needs FACTOR_CHANGE elevation)
+  ///
+  ///
+  /// Parameters:
+  /// * [webCeremonyMfaReplaceDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [WebSessionMfaCeremonyControllerEnroll200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<WebSessionMfaCeremonyControllerEnroll200Response>>
+  webSessionMfaCeremonyControllerReplace({
+    required WebCeremonyMfaReplaceDto webCeremonyMfaReplaceDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/mfa/replace';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebCeremonyMfaReplaceDto);
+      _bodyData = _serializers.serialize(
+        webCeremonyMfaReplaceDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    WebSessionMfaCeremonyControllerEnroll200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WebSessionMfaCeremonyControllerEnroll200Response,
+              ),
+            ) as WebSessionMfaCeremonyControllerEnroll200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WebSessionMfaCeremonyControllerEnroll200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Verify a TOTP code and activate the pending factor
+  ///
+  ///
+  /// Parameters:
+  /// * [webCeremonyMfaVerifyDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [WebSessionMfaCeremonyControllerVerify200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<WebSessionMfaCeremonyControllerVerify200Response>>
+  webSessionMfaCeremonyControllerVerify({
+    required WebCeremonyMfaVerifyDto webCeremonyMfaVerifyDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/mfa/verify';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WebCeremonyMfaVerifyDto);
+      _bodyData = _serializers.serialize(
+        webCeremonyMfaVerifyDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    WebSessionMfaCeremonyControllerVerify200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WebSessionMfaCeremonyControllerVerify200Response,
+              ),
+            ) as WebSessionMfaCeremonyControllerVerify200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WebSessionMfaCeremonyControllerVerify200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

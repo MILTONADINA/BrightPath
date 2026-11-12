@@ -11,28 +11,33 @@ part 'correct_result_dto.g.dart';
 /// CorrectResultDto
 ///
 /// Properties:
-/// * [baseVersion]
-/// * [value]
-/// * [sourceRef]
-/// * [reason]
-/// * [intentId]
+/// * [intentId] - Client idempotency key
+/// * [markId] - Moderated and board-approved replacement mark
+/// * [correctionReason] - Why the published result is superseded
+/// * [transcriptSourceRef] - Exact transcript source reference
+/// * [gpaSourceRef] - Exact GPA source reference
 @BuiltValue()
 abstract class CorrectResultDto
     implements Built<CorrectResultDto, CorrectResultDtoBuilder> {
-  @BuiltValueField(wireName: r'base_version')
-  int get baseVersion;
-
-  @BuiltValueField(wireName: r'value')
-  String get value;
-
-  @BuiltValueField(wireName: r'source_ref')
-  String get sourceRef;
-
-  @BuiltValueField(wireName: r'reason')
-  String get reason;
-
+  /// Client idempotency key
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
+
+  /// Moderated and board-approved replacement mark
+  @BuiltValueField(wireName: r'mark_id')
+  String get markId;
+
+  /// Why the published result is superseded
+  @BuiltValueField(wireName: r'correction_reason')
+  String get correctionReason;
+
+  /// Exact transcript source reference
+  @BuiltValueField(wireName: r'transcript_source_ref')
+  String get transcriptSourceRef;
+
+  /// Exact GPA source reference
+  @BuiltValueField(wireName: r'gpa_source_ref')
+  String get gpaSourceRef;
 
   CorrectResultDto._();
 
@@ -60,29 +65,29 @@ class _$CorrectResultDtoSerializer
     CorrectResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'base_version';
-    yield serializers.serialize(
-      object.baseVersion,
-      specifiedType: const FullType(int),
-    );
-    yield r'value';
-    yield serializers.serialize(
-      object.value,
-      specifiedType: const FullType(String),
-    );
-    yield r'source_ref';
-    yield serializers.serialize(
-      object.sourceRef,
-      specifiedType: const FullType(String),
-    );
-    yield r'reason';
-    yield serializers.serialize(
-      object.reason,
-      specifiedType: const FullType(String),
-    );
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
+      specifiedType: const FullType(String),
+    );
+    yield r'mark_id';
+    yield serializers.serialize(
+      object.markId,
+      specifiedType: const FullType(String),
+    );
+    yield r'correction_reason';
+    yield serializers.serialize(
+      object.correctionReason,
+      specifiedType: const FullType(String),
+    );
+    yield r'transcript_source_ref';
+    yield serializers.serialize(
+      object.transcriptSourceRef,
+      specifiedType: const FullType(String),
+    );
+    yield r'gpa_source_ref';
+    yield serializers.serialize(
+      object.gpaSourceRef,
       specifiedType: const FullType(String),
     );
   }
@@ -112,40 +117,40 @@ class _$CorrectResultDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'base_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
-          result.baseVersion = valueDes;
-          break;
-        case r'value':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.value = valueDes;
-          break;
-        case r'source_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.sourceRef = valueDes;
-          break;
-        case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.reason = valueDes;
-          break;
         case r'intent_id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
           result.intentId = valueDes;
+          break;
+        case r'mark_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.markId = valueDes;
+          break;
+        case r'correction_reason':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.correctionReason = valueDes;
+          break;
+        case r'transcript_source_ref':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.transcriptSourceRef = valueDes;
+          break;
+        case r'gpa_source_ref':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.gpaSourceRef = valueDes;
           break;
         default:
           unhandled.add(key);

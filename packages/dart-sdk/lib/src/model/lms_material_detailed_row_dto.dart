@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/lms_material_course_ref_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -31,6 +32,10 @@ part 'lms_material_detailed_row_dto.g.dart';
 /// * [createdAt]
 /// * [updatedAt]
 /// * [courses]
+/// * [category]
+/// * [publicationState]
+/// * [externalResourceState] - unavailable: the approved destination failed its check; the approved alternative is offered.
+/// * [alternativeUrl]
 @BuiltValue()
 abstract class LmsMaterialDetailedRowDto
     implements
@@ -91,6 +96,21 @@ abstract class LmsMaterialDetailedRowDto
 
   @BuiltValueField(wireName: r'courses')
   LmsMaterialCourseRefDto? get courses;
+
+  @BuiltValueField(wireName: r'category')
+  String? get category;
+
+  @BuiltValueField(wireName: r'publication_state')
+  LmsMaterialDetailedRowDtoPublicationStateEnum get publicationState;
+  // enum publicationStateEnum {  draft,  reviewed,  published,  withdrawn,  };
+
+  /// unavailable: the approved destination failed its check; the approved alternative is offered.
+  @BuiltValueField(wireName: r'external_resource_state')
+  LmsMaterialDetailedRowDtoExternalResourceStateEnum get externalResourceState;
+  // enum externalResourceStateEnum {  available,  unavailable,  none,  };
+
+  @BuiltValueField(wireName: r'alternative_url')
+  String? get alternativeUrl;
 
   LmsMaterialDetailedRowDto._();
 
@@ -238,6 +258,34 @@ class _$LmsMaterialDetailedRowDtoSerializer
         : serializers.serialize(
             object.courses,
             specifiedType: const FullType.nullable(LmsMaterialCourseRefDto),
+          );
+    yield r'category';
+    yield object.category == null
+        ? null
+        : serializers.serialize(
+            object.category,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'publication_state';
+    yield serializers.serialize(
+      object.publicationState,
+      specifiedType: const FullType(
+        LmsMaterialDetailedRowDtoPublicationStateEnum,
+      ),
+    );
+    yield r'external_resource_state';
+    yield serializers.serialize(
+      object.externalResourceState,
+      specifiedType: const FullType(
+        LmsMaterialDetailedRowDtoExternalResourceStateEnum,
+      ),
+    );
+    yield r'alternative_url';
+    yield object.alternativeUrl == null
+        ? null
+        : serializers.serialize(
+            object.alternativeUrl,
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -410,6 +458,40 @@ class _$LmsMaterialDetailedRowDtoSerializer
           if (valueDes == null) continue;
           result.courses.replace(valueDes);
           break;
+        case r'category':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.category = valueDes;
+          break;
+        case r'publication_state':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsMaterialDetailedRowDtoPublicationStateEnum,
+            ),
+          ) as LmsMaterialDetailedRowDtoPublicationStateEnum;
+          result.publicationState = valueDes;
+          break;
+        case r'external_resource_state':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsMaterialDetailedRowDtoExternalResourceStateEnum,
+            ),
+          ) as LmsMaterialDetailedRowDtoExternalResourceStateEnum;
+          result.externalResourceState = valueDes;
+          break;
+        case r'alternative_url':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.alternativeUrl = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -437,4 +519,60 @@ class _$LmsMaterialDetailedRowDtoSerializer
     );
     return result.build();
   }
+}
+
+class LmsMaterialDetailedRowDtoPublicationStateEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'draft')
+  static const LmsMaterialDetailedRowDtoPublicationStateEnum draft =
+      _$lmsMaterialDetailedRowDtoPublicationStateEnum_draft;
+  @BuiltValueEnumConst(wireName: r'reviewed')
+  static const LmsMaterialDetailedRowDtoPublicationStateEnum reviewed =
+      _$lmsMaterialDetailedRowDtoPublicationStateEnum_reviewed;
+  @BuiltValueEnumConst(wireName: r'published')
+  static const LmsMaterialDetailedRowDtoPublicationStateEnum published =
+      _$lmsMaterialDetailedRowDtoPublicationStateEnum_published;
+  @BuiltValueEnumConst(wireName: r'withdrawn')
+  static const LmsMaterialDetailedRowDtoPublicationStateEnum withdrawn =
+      _$lmsMaterialDetailedRowDtoPublicationStateEnum_withdrawn;
+
+  static Serializer<LmsMaterialDetailedRowDtoPublicationStateEnum>
+  get serializer => _$lmsMaterialDetailedRowDtoPublicationStateEnumSerializer;
+
+  const LmsMaterialDetailedRowDtoPublicationStateEnum._(String name)
+    : super(name);
+
+  static BuiltSet<LmsMaterialDetailedRowDtoPublicationStateEnum> get values =>
+      _$lmsMaterialDetailedRowDtoPublicationStateEnumValues;
+  static LmsMaterialDetailedRowDtoPublicationStateEnum valueOf(String name) =>
+      _$lmsMaterialDetailedRowDtoPublicationStateEnumValueOf(name);
+}
+
+class LmsMaterialDetailedRowDtoExternalResourceStateEnum extends EnumClass {
+  /// unavailable: the approved destination failed its check; the approved alternative is offered.
+  @BuiltValueEnumConst(wireName: r'available')
+  static const LmsMaterialDetailedRowDtoExternalResourceStateEnum available =
+      _$lmsMaterialDetailedRowDtoExternalResourceStateEnum_available;
+
+  /// unavailable: the approved destination failed its check; the approved alternative is offered.
+  @BuiltValueEnumConst(wireName: r'unavailable')
+  static const LmsMaterialDetailedRowDtoExternalResourceStateEnum unavailable =
+      _$lmsMaterialDetailedRowDtoExternalResourceStateEnum_unavailable;
+
+  /// unavailable: the approved destination failed its check; the approved alternative is offered.
+  @BuiltValueEnumConst(wireName: r'none')
+  static const LmsMaterialDetailedRowDtoExternalResourceStateEnum none =
+      _$lmsMaterialDetailedRowDtoExternalResourceStateEnum_none;
+
+  static Serializer<LmsMaterialDetailedRowDtoExternalResourceStateEnum>
+  get serializer =>
+      _$lmsMaterialDetailedRowDtoExternalResourceStateEnumSerializer;
+
+  const LmsMaterialDetailedRowDtoExternalResourceStateEnum._(String name)
+    : super(name);
+
+  static BuiltSet<LmsMaterialDetailedRowDtoExternalResourceStateEnum>
+  get values => _$lmsMaterialDetailedRowDtoExternalResourceStateEnumValues;
+  static LmsMaterialDetailedRowDtoExternalResourceStateEnum valueOf(
+    String name,
+  ) => _$lmsMaterialDetailedRowDtoExternalResourceStateEnumValueOf(name);
 }

@@ -12,12 +12,17 @@ part 'publish_policy_dto.g.dart';
 ///
 /// Properties:
 /// * [intentId] - Client intent; a replay returns the same published version
+/// * [baseVersion] - Authoritative base version the caller last read (the draft version_no). The transition, operation and contract version are server-derived and never read from the request. Under the current report-only contract entry a missing or stale value is logged, not refused.
 @BuiltValue()
 abstract class PublishPolicyDto
     implements Built<PublishPolicyDto, PublishPolicyDtoBuilder> {
   /// Client intent; a replay returns the same published version
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
+
+  /// Authoritative base version the caller last read (the draft version_no). The transition, operation and contract version are server-derived and never read from the request. Under the current report-only contract entry a missing or stale value is logged, not refused.
+  @BuiltValueField(wireName: r'base_version')
+  num? get baseVersion;
 
   PublishPolicyDto._();
 
@@ -50,6 +55,13 @@ class _$PublishPolicyDtoSerializer
       object.intentId,
       specifiedType: const FullType(String),
     );
+    if (object.baseVersion != null) {
+      yield r'base_version';
+      yield serializers.serialize(
+        object.baseVersion,
+        specifiedType: const FullType.nullable(num),
+      );
+    }
   }
 
   @override
@@ -83,6 +95,14 @@ class _$PublishPolicyDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.intentId = valueDes;
+          break;
+        case r'base_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
+          if (valueDes == null) continue;
+          result.baseVersion = valueDes;
           break;
         default:
           unhandled.add(key);

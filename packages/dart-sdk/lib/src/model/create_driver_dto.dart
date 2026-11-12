@@ -11,8 +11,8 @@ part 'create_driver_dto.g.dart';
 /// CreateDriverDto
 ///
 /// Properties:
-/// * [firstName] - Driver first name
-/// * [lastName] - Driver last name
+/// * [firstName] - Driver given name. May be empty only when last_name is given; at least one name part is required.
+/// * [lastName] - Driver family name (optional; single-part names are valid)
 /// * [phone] - Phone number
 /// * [licenseNumber] - License number
 /// * [licenseExpiry] - License expiry date
@@ -25,13 +25,13 @@ part 'create_driver_dto.g.dart';
 @BuiltValue()
 abstract class CreateDriverDto
     implements Built<CreateDriverDto, CreateDriverDtoBuilder> {
-  /// Driver first name
+  /// Driver given name. May be empty only when last_name is given; at least one name part is required.
   @BuiltValueField(wireName: r'first_name')
   String get firstName;
 
-  /// Driver last name
+  /// Driver family name (optional; single-part names are valid)
   @BuiltValueField(wireName: r'last_name')
-  String get lastName;
+  String? get lastName;
 
   /// Phone number
   @BuiltValueField(wireName: r'phone')
@@ -75,7 +75,7 @@ abstract class CreateDriverDto
       _$CreateDriverDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateDriverDtoBuilder b) => b;
+  static void _defaults(CreateDriverDtoBuilder b) => b..lastName = '';
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CreateDriverDto> get serializer =>
@@ -100,11 +100,13 @@ class _$CreateDriverDtoSerializer
       object.firstName,
       specifiedType: const FullType(String),
     );
-    yield r'last_name';
-    yield serializers.serialize(
-      object.lastName,
-      specifiedType: const FullType(String),
-    );
+    if (object.lastName != null) {
+      yield r'last_name';
+      yield serializers.serialize(
+        object.lastName,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'phone';
     yield serializers.serialize(
       object.phone,

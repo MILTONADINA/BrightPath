@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/sync_operation_authority_tuple_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_record_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -22,12 +23,13 @@ part 'sync_operation_record_dto.g.dart';
 /// * [recordId] - Target record id (client-generated for upserts)
 /// * [baseVersion] - Server updated_at the client authored against (FR-007). An update of an existing record without it is refused with SYNC.BASE_VERSION.REQUIRED; a newer server record refuses the operation with SYNC.BASE_VERSION.STALE before any write.
 /// * [payload]
+/// * [capturedAuthority] - FR-013 captured authority tuple; compared with current authority before any effect, never trusted for granting
 @BuiltValue()
 abstract class SyncOperationRecordDto
     implements Built<SyncOperationRecordDto, SyncOperationRecordDtoBuilder> {
   @BuiltValueField(wireName: r'operation_id')
   SyncOperationRecordDtoOperationIdEnum get operationId;
-  // enum operationIdEnum {  attendance_records.upsert,  grades.upsert,  clinic_visits.upsert,  security_rounds.upsert,  attendance_records.delete,  grades.delete,  clinic_visits.delete,  security_rounds.delete,  students.delete,  classes.delete,  };
+  // enum operationIdEnum {  attendance_records.upsert,  grades.upsert,  security_rounds.upsert,  attendance_records.delete,  grades.delete,  security_rounds.delete,  students.delete,  classes.delete,  };
 
   /// Stable client intent identity (not a transport request id)
   @BuiltValueField(wireName: r'intent_id')
@@ -58,6 +60,10 @@ abstract class SyncOperationRecordDto
 
   @BuiltValueField(wireName: r'payload')
   SyncPushRecordDto? get payload;
+
+  /// FR-013 captured authority tuple; compared with current authority before any effect, never trusted for granting
+  @BuiltValueField(wireName: r'captured_authority')
+  SyncOperationAuthorityTupleDto? get capturedAuthority;
 
   SyncOperationRecordDto._();
 
@@ -136,6 +142,13 @@ class _$SyncOperationRecordDtoSerializer
       yield serializers.serialize(
         object.payload,
         specifiedType: const FullType(SyncPushRecordDto),
+      );
+    }
+    if (object.capturedAuthority != null) {
+      yield r'captured_authority';
+      yield serializers.serialize(
+        object.capturedAuthority,
+        specifiedType: const FullType.nullable(SyncOperationAuthorityTupleDto),
       );
     }
   }
@@ -230,6 +243,16 @@ class _$SyncOperationRecordDtoSerializer
           ) as SyncPushRecordDto;
           result.payload.replace(valueDes);
           break;
+        case r'captured_authority':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              SyncOperationAuthorityTupleDto,
+            ),
+          ) as SyncOperationAuthorityTupleDto?;
+          if (valueDes == null) continue;
+          result.capturedAuthority.replace(valueDes);
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -267,9 +290,6 @@ class SyncOperationRecordDtoOperationIdEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'grades.upsert')
   static const SyncOperationRecordDtoOperationIdEnum gradesPeriodUpsert =
       _$syncOperationRecordDtoOperationIdEnum_gradesPeriodUpsert;
-  @BuiltValueEnumConst(wireName: r'clinic_visits.upsert')
-  static const SyncOperationRecordDtoOperationIdEnum clinicVisitsPeriodUpsert =
-      _$syncOperationRecordDtoOperationIdEnum_clinicVisitsPeriodUpsert;
   @BuiltValueEnumConst(wireName: r'security_rounds.upsert')
   static const SyncOperationRecordDtoOperationIdEnum
   securityRoundsPeriodUpsert =
@@ -281,9 +301,6 @@ class SyncOperationRecordDtoOperationIdEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'grades.delete')
   static const SyncOperationRecordDtoOperationIdEnum gradesPeriodDelete =
       _$syncOperationRecordDtoOperationIdEnum_gradesPeriodDelete;
-  @BuiltValueEnumConst(wireName: r'clinic_visits.delete')
-  static const SyncOperationRecordDtoOperationIdEnum clinicVisitsPeriodDelete =
-      _$syncOperationRecordDtoOperationIdEnum_clinicVisitsPeriodDelete;
   @BuiltValueEnumConst(wireName: r'security_rounds.delete')
   static const SyncOperationRecordDtoOperationIdEnum
   securityRoundsPeriodDelete =

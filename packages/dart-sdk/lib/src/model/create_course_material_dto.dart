@@ -14,13 +14,15 @@ part 'create_course_material_dto.g.dart';
 /// Properties:
 /// * [title]
 /// * [description]
+/// * [descriptionLocale] - Language of the description (must be an approved locale).
+/// * [category] - A category from the school's approved content policy.
+/// * [intentId] - Optional client intent id: a retry with the same id returns the original outcome.
 /// * [materialType]
 /// * [fileUrl]
 /// * [externalUrl]
 /// * [courseId]
 /// * [subjectId]
 /// * [classId]
-/// * [visibility]
 /// * [fileSizeBytes]
 /// * [durationSeconds]
 /// * [displayOrder]
@@ -34,6 +36,18 @@ abstract class CreateCourseMaterialDto
 
   @BuiltValueField(wireName: r'description')
   String? get description;
+
+  /// Language of the description (must be an approved locale).
+  @BuiltValueField(wireName: r'description_locale')
+  String? get descriptionLocale;
+
+  /// A category from the school's approved content policy.
+  @BuiltValueField(wireName: r'category')
+  String get category;
+
+  /// Optional client intent id: a retry with the same id returns the original outcome.
+  @BuiltValueField(wireName: r'intent_id')
+  String? get intentId;
 
   @BuiltValueField(wireName: r'material_type')
   CreateCourseMaterialDtoMaterialTypeEnum get materialType;
@@ -53,10 +67,6 @@ abstract class CreateCourseMaterialDto
 
   @BuiltValueField(wireName: r'class_id')
   String? get classId;
-
-  @BuiltValueField(wireName: r'visibility')
-  CreateCourseMaterialDtoVisibilityEnum? get visibility;
-  // enum visibilityEnum {  public,  students_only,  draft,  };
 
   @BuiltValueField(wireName: r'file_size_bytes')
   num? get fileSizeBytes;
@@ -115,6 +125,25 @@ class _$CreateCourseMaterialDtoSerializer
         specifiedType: const FullType(String),
       );
     }
+    if (object.descriptionLocale != null) {
+      yield r'description_locale';
+      yield serializers.serialize(
+        object.descriptionLocale,
+        specifiedType: const FullType(String),
+      );
+    }
+    yield r'category';
+    yield serializers.serialize(
+      object.category,
+      specifiedType: const FullType(String),
+    );
+    if (object.intentId != null) {
+      yield r'intent_id';
+      yield serializers.serialize(
+        object.intentId,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'material_type';
     yield serializers.serialize(
       object.materialType,
@@ -153,13 +182,6 @@ class _$CreateCourseMaterialDtoSerializer
       yield serializers.serialize(
         object.classId,
         specifiedType: const FullType(String),
-      );
-    }
-    if (object.visibility != null) {
-      yield r'visibility';
-      yield serializers.serialize(
-        object.visibility,
-        specifiedType: const FullType(CreateCourseMaterialDtoVisibilityEnum),
       );
     }
     if (object.fileSizeBytes != null) {
@@ -238,6 +260,27 @@ class _$CreateCourseMaterialDtoSerializer
           ) as String;
           result.description = valueDes;
           break;
+        case r'description_locale':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.descriptionLocale = valueDes;
+          break;
+        case r'category':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.category = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         case r'material_type':
           final valueDes = serializers.deserialize(
             value,
@@ -281,15 +324,6 @@ class _$CreateCourseMaterialDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.classId = valueDes;
-          break;
-        case r'visibility':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CreateCourseMaterialDtoVisibilityEnum,
-            ),
-          ) as CreateCourseMaterialDtoVisibilityEnum;
-          result.visibility = valueDes;
           break;
         case r'file_size_bytes':
           final valueDes = serializers.deserialize(
@@ -384,26 +418,4 @@ class CreateCourseMaterialDtoMaterialTypeEnum extends EnumClass {
       _$createCourseMaterialDtoMaterialTypeEnumValues;
   static CreateCourseMaterialDtoMaterialTypeEnum valueOf(String name) =>
       _$createCourseMaterialDtoMaterialTypeEnumValueOf(name);
-}
-
-class CreateCourseMaterialDtoVisibilityEnum extends EnumClass {
-  @BuiltValueEnumConst(wireName: r'public')
-  static const CreateCourseMaterialDtoVisibilityEnum public =
-      _$createCourseMaterialDtoVisibilityEnum_public;
-  @BuiltValueEnumConst(wireName: r'students_only')
-  static const CreateCourseMaterialDtoVisibilityEnum studentsOnly =
-      _$createCourseMaterialDtoVisibilityEnum_studentsOnly;
-  @BuiltValueEnumConst(wireName: r'draft')
-  static const CreateCourseMaterialDtoVisibilityEnum draft =
-      _$createCourseMaterialDtoVisibilityEnum_draft;
-
-  static Serializer<CreateCourseMaterialDtoVisibilityEnum> get serializer =>
-      _$createCourseMaterialDtoVisibilityEnumSerializer;
-
-  const CreateCourseMaterialDtoVisibilityEnum._(String name) : super(name);
-
-  static BuiltSet<CreateCourseMaterialDtoVisibilityEnum> get values =>
-      _$createCourseMaterialDtoVisibilityEnumValues;
-  static CreateCourseMaterialDtoVisibilityEnum valueOf(String name) =>
-      _$createCourseMaterialDtoVisibilityEnumValueOf(name);
 }

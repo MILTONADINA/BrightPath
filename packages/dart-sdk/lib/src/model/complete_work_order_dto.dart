@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/maintenance_completion_findings_dto.dart';
 import 'package:brightpath_api/src/model/completion_cost_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -17,6 +18,7 @@ part 'complete_work_order_dto.g.dart';
 /// * [performerRef] - Authorized performer (profile id)
 /// * [performedAt] - Instant of the work
 /// * [findings] - Parts and meter findings
+/// * [findingsDetail] - Structured parts and meter findings, each with its unit
 /// * [cost]
 /// * [financeRef] - Finance reference
 /// * [inspectionRef] - Inspection reference
@@ -44,6 +46,10 @@ abstract class CompleteWorkOrderDto
   /// Parts and meter findings
   @BuiltValueField(wireName: r'findings')
   String? get findings;
+
+  /// Structured parts and meter findings, each with its unit
+  @BuiltValueField(wireName: r'findingsDetail')
+  MaintenanceCompletionFindingsDto? get findingsDetail;
 
   @BuiltValueField(wireName: r'cost')
   CompletionCostDto get cost;
@@ -118,6 +124,15 @@ class _$CompleteWorkOrderDtoSerializer
       yield serializers.serialize(
         object.findings,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.findingsDetail != null) {
+      yield r'findingsDetail';
+      yield serializers.serialize(
+        object.findingsDetail,
+        specifiedType: const FullType.nullable(
+          MaintenanceCompletionFindingsDto,
+        ),
       );
     }
     yield r'cost';
@@ -206,6 +221,16 @@ class _$CompleteWorkOrderDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.findings = valueDes;
+          break;
+        case r'findingsDetail':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              MaintenanceCompletionFindingsDto,
+            ),
+          ) as MaintenanceCompletionFindingsDto?;
+          if (valueDes == null) continue;
+          result.findingsDetail.replace(valueDes);
           break;
         case r'cost':
           final valueDes = serializers.deserialize(

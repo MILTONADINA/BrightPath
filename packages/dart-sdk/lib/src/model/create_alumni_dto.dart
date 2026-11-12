@@ -13,9 +13,6 @@ part 'create_alumni_dto.g.dart';
 /// Properties:
 /// * [studentId] - Student ID to associate
 /// * [graduationYear] - Graduation year
-/// * [currentEmail] - Current email address
-/// * [currentPhone] - Current phone number
-/// * [isContactable] - Whether alumnus is contactable
 @BuiltValue()
 abstract class CreateAlumniDto
     implements Built<CreateAlumniDto, CreateAlumniDtoBuilder> {
@@ -26,18 +23,6 @@ abstract class CreateAlumniDto
   /// Graduation year
   @BuiltValueField(wireName: r'graduation_year')
   num get graduationYear;
-
-  /// Current email address
-  @BuiltValueField(wireName: r'current_email')
-  String? get currentEmail;
-
-  /// Current phone number
-  @BuiltValueField(wireName: r'current_phone')
-  String? get currentPhone;
-
-  /// Whether alumnus is contactable
-  @BuiltValueField(wireName: r'is_contactable')
-  bool? get isContactable;
 
   CreateAlumniDto._();
 
@@ -75,27 +60,6 @@ class _$CreateAlumniDtoSerializer
       object.graduationYear,
       specifiedType: const FullType(num),
     );
-    if (object.currentEmail != null) {
-      yield r'current_email';
-      yield serializers.serialize(
-        object.currentEmail,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.currentPhone != null) {
-      yield r'current_phone';
-      yield serializers.serialize(
-        object.currentPhone,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.isContactable != null) {
-      yield r'is_contactable';
-      yield serializers.serialize(
-        object.isContactable,
-        specifiedType: const FullType(bool),
-      );
-    }
   }
 
   @override
@@ -136,27 +100,6 @@ class _$CreateAlumniDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.graduationYear = valueDes;
-          break;
-        case r'current_email':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.currentEmail = valueDes;
-          break;
-        case r'current_phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.currentPhone = valueDes;
-          break;
-        case r'is_contactable':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.isContactable = valueDes;
           break;
         default:
           unhandled.add(key);

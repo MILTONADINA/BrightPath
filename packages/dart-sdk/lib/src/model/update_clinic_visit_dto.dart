@@ -27,6 +27,7 @@ part 'update_clinic_visit_dto.g.dart';
 /// * [referredTo] - Facility/person the student was referred to
 /// * [returnToClass] - Whether the student returned to class
 /// * [notes] - Free-form notes
+/// * [intentId] - Client intent id (FR-011). Binds this update to one effect; a replay with the same intent returns the same visit.
 @BuiltValue()
 abstract class UpdateClinicVisitDto
     implements Built<UpdateClinicVisitDto, UpdateClinicVisitDtoBuilder> {
@@ -90,6 +91,10 @@ abstract class UpdateClinicVisitDto
   /// Free-form notes
   @BuiltValueField(wireName: r'notes')
   String? get notes;
+
+  /// Client intent id (FR-011). Binds this update to one effect; a replay with the same intent returns the same visit.
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
   UpdateClinicVisitDto._();
 
@@ -226,6 +231,11 @@ class _$UpdateClinicVisitDtoSerializer
         specifiedType: const FullType(String),
       );
     }
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -357,6 +367,13 @@ class _$UpdateClinicVisitDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.notes = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         default:
           unhandled.add(key);

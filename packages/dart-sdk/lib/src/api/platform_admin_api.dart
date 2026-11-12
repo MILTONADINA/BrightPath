@@ -15,12 +15,15 @@ import 'package:brightpath_api/src/model/bulk_feature_dto.dart';
 import 'package:brightpath_api/src/model/bulk_plan_dto.dart';
 import 'package:brightpath_api/src/model/create_policy_dto.dart';
 import 'package:brightpath_api/src/model/create_tenant_dto.dart';
+import 'package:brightpath_api/src/model/full_platform_coverage_controller_census200_response.dart';
+import 'package:brightpath_api/src/model/full_platform_coverage_controller_family200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_revenue200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_stats200_response.dart';
 import 'package:brightpath_api/src/model/platform_insights_controller_get_dashboard_metrics200_response.dart';
 import 'package:brightpath_api/src/model/platform_insights_controller_get_mrr200_response.dart';
+import 'package:brightpath_api/src/model/platform_release_readiness_controller_get_readiness200_response.dart';
 import 'package:brightpath_api/src/model/platform_revenue_controller_get_monthly_revenue200_response.dart';
 import 'package:brightpath_api/src/model/platform_revenue_controller_get_outstanding200_response.dart';
 import 'package:brightpath_api/src/model/platform_revenue_controller_get_payment_issues200_response.dart';
@@ -28,6 +31,7 @@ import 'package:brightpath_api/src/model/platform_revenue_controller_get_revenue
 import 'package:brightpath_api/src/model/platform_revenue_controller_get_revenue_by_plan200_response.dart';
 import 'package:brightpath_api/src/model/platform_revenue_controller_get_top_tenants200_response.dart';
 import 'package:brightpath_api/src/model/platform_subscription_plan_mutation_response_dto.dart';
+import 'package:brightpath_api/src/model/platform_system_controller_get_system_health200_response.dart';
 import 'package:brightpath_api/src/model/platform_tenants_controller_get_all_plans200_response.dart';
 import 'package:brightpath_api/src/model/platform_tenants_controller_get_subscription_plans200_response.dart';
 import 'package:brightpath_api/src/model/review_transfer_request_dto.dart';
@@ -38,7 +42,6 @@ import 'package:brightpath_api/src/model/update_scheduled_job_dto.dart';
 import 'package:brightpath_api/src/model/update_support_ticket_dto.dart';
 import 'package:brightpath_api/src/model/update_tenant_dto.dart';
 import 'package:brightpath_api/src/model/upsert_subscription_plan_dto.dart';
-import 'package:brightpath_api/src/model/upsert_tenant_subscription_dto.dart';
 
 class PlatformAdminApi {
   final Dio _dio;
@@ -47,11 +50,200 @@ class PlatformAdminApi {
 
   const PlatformAdminApi(this._dio, this._serializers);
 
+  /// Full-platform census gate (operator only)
+  /// Returns the full-platform completion gate, its counts and one page of open reasons. Example: gate OPEN while required cells have no evidence. A pilot profile result never closes this gate.
+  ///
+  /// Parameters:
+  /// * [limit]
+  /// * [cursor] - Opaque cursor from page.next
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [FullPlatformCoverageControllerCensus200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<FullPlatformCoverageControllerCensus200Response>>
+  fullPlatformCoverageControllerCensus({
+    num? limit = 25,
+    String? cursor,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/platform/coverage/census';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    FullPlatformCoverageControllerCensus200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FullPlatformCoverageControllerCensus200Response,
+              ),
+            ) as FullPlatformCoverageControllerCensus200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FullPlatformCoverageControllerCensus200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// One capability family coverage state (operator only)
+  ///
+  ///
+  /// Parameters:
+  /// * [familyId] - Family id exactly as in the register
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [FullPlatformCoverageControllerFamily200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<FullPlatformCoverageControllerFamily200Response>>
+  fullPlatformCoverageControllerFamily({
+    required String familyId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/platform/coverage/families/{familyId}'.replaceAll(
+      '{'
+      r'familyId'
+      '}',
+      encodeQueryParameter(
+        _serializers,
+        familyId,
+        const FullType(String),
+      ).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    FullPlatformCoverageControllerFamily200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FullPlatformCoverageControllerFamily200Response,
+              ),
+            ) as FullPlatformCoverageControllerFamily200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FullPlatformCoverageControllerFamily200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Get platform audit logs
   ///
   ///
   /// Parameters:
-  /// * [limit]
+  /// * [limit] - Number of items per page
+  /// * [after] - Cursor for forward pagination (opaque string from previous response)
+  /// * [before] - Cursor for backward pagination
+  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
+  /// * [sort] - Sort field and direction (e.g., created_at:desc)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -62,7 +254,11 @@ class PlatformAdminApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> platformAdminControllerGetAuditLogs({
-    num? limit,
+    int? limit = 25,
+    String? after,
+    String? before,
+    int? page,
+    String? sort,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -88,7 +284,27 @@ class PlatformAdminApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(num),
+          const FullType(int),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+      if (before != null)
+        r'before': encodeQueryParameter(
+          _serializers,
+          before,
+          const FullType(String),
+        ),
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
+      if (sort != null)
+        r'sort': encodeQueryParameter(
+          _serializers,
+          sort,
+          const FullType(String),
         ),
     };
 
@@ -1430,58 +1646,6 @@ class PlatformAdminApi {
     return _response;
   }
 
-  /// Send a real signed test payload to a configured webhook and return its true status
-  ///
-  ///
-  /// Parameters:
-  /// * [id]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformControllerTestWebhook({
-    required String id,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/platform/webhooks/{id}/test'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
   /// Assign an orphaned HOD to a department
   ///
   ///
@@ -2349,6 +2513,83 @@ class PlatformAdminApi {
     );
 
     return _response;
+  }
+
+  /// Read the release artifact manifest (operator, read only)
+  /// Returns the verified artifact member table, or a typed empty (\&quot;no admitted set\&quot;) or error state. Never returns secrets, environment values, connection strings or tenant identifiers.
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [PlatformReleaseReadinessControllerGetReadiness200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<PlatformReleaseReadinessControllerGetReadiness200Response>>
+  platformReleaseReadinessControllerGetReadiness({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/platform/release/readiness';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    PlatformReleaseReadinessControllerGetReadiness200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformReleaseReadinessControllerGetReadiness200Response,
+              ),
+            ) as PlatformReleaseReadinessControllerGetReadiness200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformReleaseReadinessControllerGetReadiness200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Distinct audit-log actions (filter dropdown)
@@ -3274,12 +3515,11 @@ class PlatformAdminApi {
     );
   }
 
-  /// Create or update tenant subscription
+  /// Retired: use POST /platform/tenants/:tenantId/subscriptions or /trials
   ///
   ///
   /// Parameters:
   /// * [tenantId]
-  /// * [upsertTenantSubscriptionDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -3289,10 +3529,10 @@ class PlatformAdminApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
+  @Deprecated('This operation has been deprecated')
   Future<Response<void>>
   platformSubscriptionsControllerUpsertTenantSubscription({
     required String tenantId,
-    required UpsertTenantSubscriptionDto upsertTenantSubscriptionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3320,30 +3560,11 @@ class PlatformAdminApi {
         ],
         ...?extra,
       },
-      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(UpsertTenantSubscriptionDto);
-      _bodyData = _serializers.serialize(
-        upsertTenantSubscriptionDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
     final _response = await _dio.request<Object>(
       _path,
-      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
@@ -3466,9 +3687,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformSystemControllerGetSystemHealth200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformSystemControllerGetSystemHealth({
+  Future<Response<PlatformSystemControllerGetSystemHealth200Response>>
+  platformSystemControllerGetSystemHealth({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3497,10 +3719,41 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformSystemControllerGetSystemHealth200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PlatformSystemControllerGetSystemHealth200Response,
+              ),
+            ) as PlatformSystemControllerGetSystemHealth200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformSystemControllerGetSystemHealth200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
-  /// Create a new tenant (platform admin)
+  /// Create a tenant; its slug is reserved and confirmed as a slug claim (FR-024)
   ///
   ///
   /// Parameters:
@@ -3563,7 +3816,7 @@ class PlatformAdminApi {
     return _response;
   }
 
-  /// Delete a tenant (platform admin)
+  /// Retired: decommission is a restriction (FR-022) or a deletion plan (FR-019/FR-020)
   ///
   ///
   /// Parameters:
@@ -4153,7 +4406,7 @@ class PlatformAdminApi {
     return _response;
   }
 
-  /// Update a tenant
+  /// Update tenant name, tier or country (domain/status/slug are separate operations)
   ///
   ///
   /// Parameters:

@@ -18,6 +18,12 @@ export interface ApiReplayEffectIntent {
   readonly provider: string;
 }
 
+/** Provider acceptance carries a reference; the state is never CONFIRMED here. */
+export interface ApiReplayInitiateResult {
+  readonly state: 'INDETERMINATE';
+  readonly reference?: string;
+}
+
 export type ApiReplayEffectEvent =
   | 'idempotency.reserved'
   | 'idempotency.indeterminate'
@@ -72,4 +78,38 @@ export async function recordApiReplayEffectEvent(
       actor_id: scope.actorId,
     },
   });
+}
+
+type EffectWriter = Pick<
+  Prisma.TransactionClient,
+  'api_replay_external_effects' | 'api_replay_effect_events'
+>;
+
+/**
+ * Compare-and-set RESERVED -> INDETERMINATE and record the durable audit fact
+ * BEFORE the provider is called. False means another caller already claimed
+ * the effect: the retry is reconciled, never re-sent.
+ */
+export async function claimApiReplayEffectIndeterminate(
+  db: EffectWriter,
+  scope: ApiReplayEffectScope,
+  effectId: string,
+): Promise<boolean> {
+  const claimed = await db.api_replay_external_effects.updateMany({
+    where: {
+      id: effectId,
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      state: 'RESERVED',
+    },
+    data: { state: 'INDETERMINATE', updated_at: new Date() },
+  });
+  if (claimed.count !== 1) return false;
+  await recordApiReplayEffectEvent(
+    db,
+    scope,
+    effectId,
+    'idempotency.indeterminate',
+  );
+  return true;
 }

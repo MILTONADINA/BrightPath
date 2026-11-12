@@ -15,9 +15,22 @@ export const API_REPLAY_PROFILE_PORT = Symbol('API_REPLAY_PROFILE_PORT');
 
 export type ProviderEffectStatus = 'CONFIRMED' | 'FAILED' | 'UNKNOWN';
 
+/** V1 external effect (OWNER-PROVIDER-001): transactional email only. */
+export const API_REPLAY_EMAIL_OPERATION = 'EMAIL.TRANSACTIONAL.SEND';
+/** The only provider name bound in V1: the sandbox email adapter. */
+export const API_REPLAY_SANDBOX_EMAIL_PROVIDER = 'sandbox-email';
+
 export interface ApiReplayProviderPort {
-  /** The effect id is the provider-side idempotency key. */
-  initiate(effectId: string, provider: string): Promise<{ reference: string }>;
+  /**
+   * The effect id is the provider-side idempotency key. The payload is handed
+   * over in-process only and is never persisted: reconciliation reads status
+   * and never needs it, because it never initiates a replacement.
+   */
+  initiate(
+    effectId: string,
+    provider: string,
+    payload?: unknown,
+  ): Promise<{ reference: string }>;
   /** Authenticated status read; never initiates. */
   status(
     effectId: string,

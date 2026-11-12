@@ -17,6 +17,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { voidInvoiceWithAudit } from './invoice-void.helper';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
+import { ApiReplayEffectBoundaryService } from '../common/api-replay/api-replay-effect-boundary.service';
 
 /**
  * Per-invoice / per-receipt lifecycle actions that the portal hits as discrete
@@ -29,6 +30,7 @@ export class FinanceInvoiceActionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly supabase: SupabaseService,
+    private readonly effects: ApiReplayEffectBoundaryService,
   ) {}
 
   private async tenant(userId: string): Promise<string | null> {
@@ -112,6 +114,7 @@ export class FinanceInvoiceActionsService {
       dto,
       requestIdempotencyKey,
       actorScope,
+      { boundary: this.effects, actorId: userId },
     );
   }
 

@@ -8,6 +8,7 @@ import { FinanceInvoiceActionsService } from './finance-invoice-actions.service'
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { ApiReplayEffectBoundaryService } from '../common/api-replay/api-replay-effect-boundary.service';
 import { Prisma } from '@prisma/client';
 import {
   lockAndAssertInvoiceRelations,
@@ -173,6 +174,15 @@ describe('FinanceInvoiceActionsService', () => {
           provide: SupabaseService,
           useValue: {
             getClient: () => ({ functions: { invoke: relayInvoke } }),
+          },
+        },
+        // FR-006: email reminders initiate only through the effect boundary;
+        // a fail-closed stub keeps the non-email cases independent of it.
+        {
+          provide: ApiReplayEffectBoundaryService,
+          useValue: {
+            reserve: jest.fn().mockRejectedValue(new Error('no headroom')),
+            initiate: jest.fn().mockRejectedValue(new Error('denied')),
           },
         },
       ],

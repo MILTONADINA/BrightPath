@@ -1,6 +1,14 @@
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { effectHarness } from './api-replay-effect.spec-helper';
+import { ApiReplayEffectBoundaryService } from './api-replay-effect-boundary.service';
+import {
+  ApiReplaySandboxEmailProvider,
+  apiReplayEmailIdempotencyKey,
+} from './api-replay-email-provider.adapter';
+import { NoSignedReleaseProfile } from './api-replay-effect.ports';
+import { EmailSandboxTransport } from '../../communication/email/email-sandbox-transport';
+import { deliverEmailThroughEffectBoundary } from '../../communication/email/email-effect-delivery.helper';
 
 describe('FR-006 external effects reserve headroom and a durable audit fact before initiation', () => {
   it('reserve writes the RESERVED effect and its audit fact; nothing is sent yet', async () => {
@@ -67,5 +75,134 @@ describe('FR-006 external effects reserve headroom and a durable audit fact befo
       ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
     );
     expect(h.provider.initiate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('FR-006 email (the one V1 external effect) goes through the reserve-first boundary', () => {
+  const ORIGINAL_ENV = { ...process.env };
+  afterEach(() => {
+    process.env = { ...ORIGINAL_ENV };
+  });
+
+  function emailBoundary(opts: { headroom?: string | null } = {}) {
+    const h = effectHarness(opts);
+    const transport = new EmailSandboxTransport();
+    const send = jest.spyOn(transport, 'send');
+    const service = new ApiReplayEffectBoundaryService(
+      h.prisma as never,
+      new ApiReplaySandboxEmailProvider(transport),
+      h.headroom,
+      h.profile,
+    );
+    return { h, service, send };
+  }
+
+  const message = { to: 'parent@x.test', subject: 'Reminder', text: 'Owed' };
+
+  it('reserves headroom and the audit fact before the sandbox adapter is reached, then stays INDETERMINATE', async () => {
+    process.env.NODE_ENV = 'test';
+    const { h, service, send } = emailBoundary();
+    const effect = { scope: h.scope, intentId: h.intent.intentId };
+    const result = await deliverEmailThroughEffectBoundary(
+      service,
+      h.prisma as never,
+      effect,
+      message,
+    );
+    expect(result).toMatchObject({
+      success: true,
+      effectState: 'INDETERMINATE',
+    });
+    expect(h.headroom.reserve).toHaveBeenCalledWith(
+      h.scope.tenantId,
+      'sandbox-email',
+      h.intent.intentId,
+    );
+    expect(h.effects[0]).toMatchObject({
+      state: 'INDETERMINATE',
+      catalogue_operation_id: 'EMAIL.TRANSACTIONAL.SEND',
+      provider: 'sandbox-email',
+      provider_reference: result.messageId,
+    });
+    expect(h.events).toEqual([
+      'idempotency.reserved',
+      'idempotency.indeterminate',
+    ]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][1]).toBe(
+      apiReplayEmailIdempotencyKey(h.effects[0].id as string),
+    );
+  });
+
+  it('no headroom => nothing reserved, nothing sent', async () => {
+    process.env.NODE_ENV = 'test';
+    const { h, service, send } = emailBoundary({ headroom: null });
+    const result = await deliverEmailThroughEffectBoundary(
+      service,
+      h.prisma as never,
+      { scope: h.scope, intentId: h.intent.intentId },
+      message,
+    );
+    expect(result).toEqual({ success: false, error: 'EMAIL_EFFECT_DENIED' });
+    expect(h.effects).toHaveLength(0);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('the profile is rechecked at the effect boundary: disabled => denied, row retained RESERVED', async () => {
+    process.env.NODE_ENV = 'test';
+    const { h, service, send } = emailBoundary();
+    h.profile.isOperationEnabled.mockResolvedValue(false);
+    const result = await deliverEmailThroughEffectBoundary(
+      service,
+      h.prisma as never,
+      { scope: h.scope, intentId: h.intent.intentId },
+      message,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      error: 'EMAIL_EFFECT_DENIED',
+      effectState: 'RESERVED',
+    });
+    expect(h.effects[0].state).toBe('RESERVED');
+    expect(h.events).toEqual(['idempotency.reserved', 'idempotency.denied']);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('an incomplete scope (no school or actor) is refused before any reservation', async () => {
+    const { h, service } = emailBoundary();
+    const result = await deliverEmailThroughEffectBoundary(
+      service,
+      h.prisma as never,
+      { scope: { ...h.scope, organizationId: '' }, intentId: h.intent.intentId },
+      message,
+    );
+    expect(result).toEqual({
+      success: false,
+      error: 'EMAIL_EFFECT_SCOPE_INVALID',
+    });
+    expect(h.headroom.reserve).not.toHaveBeenCalled();
+  });
+
+  it('the sandbox adapter refuses outside development/test, leaving the effect INDETERMINATE', async () => {
+    process.env.NODE_ENV = 'production';
+    const { h, service } = emailBoundary();
+    const result = await deliverEmailThroughEffectBoundary(
+      service,
+      h.prisma as never,
+      { scope: h.scope, intentId: h.intent.intentId },
+      message,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      error: 'EMAIL_EFFECT_INDETERMINATE',
+    });
+    expect(h.effects[0].state).toBe('INDETERMINATE');
+    expect(h.effects[0].provider_reference).toBeNull();
+  });
+
+  it('the default module binding keeps the profile port fail-closed', async () => {
+    await expect(
+      new NoSignedReleaseProfile().isOperationEnabled(),
+    ).resolves.toBe(false);
   });
 });

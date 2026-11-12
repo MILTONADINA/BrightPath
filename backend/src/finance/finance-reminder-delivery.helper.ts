@@ -1,7 +1,6 @@
 import { createHash } from 'crypto';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
 import { canonicalizePhone } from '../common/phone-normalization.helper';
 import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
@@ -22,13 +21,21 @@ import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 import { financeRelationIntegrityFailure } from './finance-relation-integrity-preflight.helper';
 import { usageCounterBigInt } from './usage-counter-value.helper';
+import {
+  type EmailEffectBoundary,
+  type EmailEffectContext,
+  type EmailEffectStore,
+  EMAIL_EFFECT_ERRORS,
+  deliverEmailThroughEffectBoundary,
+} from '../communication/email/email-effect-delivery.helper';
 
 const PAYABLE_REMINDER_STATUSES = new Set<string>(OUTSTANDING_INVOICE_STATUSES);
 
 /**
  * Outcome of an actual fee-reminder delivery attempt.
  *
- * `sent`    — SMTP or the trusted phone relay confirmed provider acceptance.
+ * `sent`    — the email effect boundary or the trusted phone relay reported
+ *             provider acceptance (email stays INDETERMINATE until reconciled).
  * `queued`  — accepted for a channel delivered elsewhere (`sms`, `whatsapp`,
  *             or `in_app`) when no trusted relay was supplied here.
  * `failed`  — an attempted local or relayed delivery could not be performed.
@@ -48,6 +55,23 @@ export interface ReminderPayload {
   subject?: string;
   message?: string;
   relay?: Pick<SupabaseClient, 'functions'>;
+  /**
+   * BPB-API-REPLAY FR-006 / FR-007: an email reminder is initiated only
+   * through the reserve-first effect boundary. Absent => nothing is sent.
+   */
+  emailEffect?: ReminderEmailEffect;
+}
+
+export interface ReminderEmailEffect {
+  readonly boundary: EmailEffectBoundary;
+  readonly store: EmailEffectStore;
+  readonly context: EmailEffectContext;
+}
+
+/** Caller-supplied effect authority: the boundary and the acting user. */
+export interface InvoiceReminderEffectActor {
+  readonly boundary: EmailEffectBoundary;
+  readonly actorId: string;
 }
 
 type ReminderContacts = { emails: string[]; phones: string[] };
@@ -120,7 +144,8 @@ async function loadAllReminderGuardianLinks(
  * delivery that lied to the bursar's success toast AND inflated the reminder
  * delivery-rate dashboard (FinanceFeeRemindersService.stats counts 'sent').
  *
- * Email is sent via SMTP. SMS and WhatsApp use their service-role-only edge
+ * Email is initiated only through the BPB-API-REPLAY effect boundary (reserve
+ * headroom + audit fact, effect-time recheck). SMS and WhatsApp use their service-role-only edge
  * relays from this trusted backend; no browser JWT or client-selected recipient
  * reaches those arbitrary-content provider endpoints.
  */
@@ -144,24 +169,16 @@ export async function deliverInvoiceReminder(
     return { status: 'failed', message: 'No recipient email addresses' };
   }
 
-  const host = process.env.SMTP_HOST;
-  if (!host) {
-    // No fabricated success: surface that nothing was sent so the bursar UI and
-    // the delivery-rate stats reflect reality.
-    return { status: 'failed', message: 'Email provider not configured' };
+  if (!payload.emailEffect) {
+    // FAIL-CLOSED (FR-006): without a tenant/school/actor/intent reservation
+    // there is no audit fact or effect-time recheck, so nothing is sent.
+    return { status: 'failed', message: 'Email delivery is not available' };
   }
-
-  try {
-    const port = Number(process.env.SMTP_PORT ?? 587); // justified: SMTP network port, never money.
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: process.env.SMTP_USER
-        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-        : undefined,
-    });
-    await transporter.sendMail({
+  const result = await deliverEmailThroughEffectBoundary(
+    payload.emailEffect.boundary,
+    payload.emailEffect.store,
+    payload.emailEffect.context,
+    {
       from:
         process.env.MAIL_FROM ??
         process.env.EMAIL_FROM ??
@@ -169,14 +186,24 @@ export async function deliverInvoiceReminder(
       to: recipients,
       subject: payload.subject ?? 'Payment reminder',
       text: payload.message ?? 'You have an outstanding fee invoice.',
-    });
-    return { status: 'sent' };
-  } catch {
+    },
+  );
+  if (result.success) return { status: 'sent' };
+  if (result.error === EMAIL_EFFECT_ERRORS.indeterminate) {
+    // Possibly sent: keep the claim queued; only reconciliation may resolve
+    // it, and a retry replays this claim instead of sending again.
     return {
-      status: 'failed',
-      message: 'Reminder delivery failed',
+      status: 'queued',
+      message: 'Delivery outcome is pending reconciliation',
     };
   }
+  return {
+    status: 'failed',
+    message:
+      result.error === EMAIL_EFFECT_ERRORS.denied
+        ? 'Email delivery is not authorized for this school'
+        : 'Reminder delivery failed',
+  };
 }
 
 async function deliverPhoneReminder(
@@ -350,6 +377,7 @@ export async function sendResolvedInvoiceReminder(
   dto: SendInvoiceReminderDto,
   requestIdempotencyKey?: string,
   actorScope?: ActorOrganizationScope,
+  effectActor?: InvoiceReminderEffectActor,
 ) {
   const channel = dto.channel ?? 'email';
   const claimed = await claimReminderDispatch(prisma, {
@@ -379,6 +407,7 @@ export async function sendResolvedInvoiceReminder(
     invoiceId,
     dispatchId: log.id,
     relay,
+    emailEffect: reminderEmailEffect(prisma, tenantId, log, effectActor),
     subject: claimed.subject ?? dto.subject ?? 'Invoice payment reminder',
     message:
       claimed.message ??
@@ -430,6 +459,8 @@ type DispatchLog = {
   id: string;
   status?: string | null;
   acquired: boolean;
+  /** The invoice's school; the email effect is scoped to it. */
+  organizationId?: string | null;
   balance?: string;
   currency?: string | null;
   subject?: string;
@@ -544,9 +575,11 @@ async function claimReminderDispatchLocked(
       total_amount: Prisma.Decimal;
       amount_paid: Prisma.Decimal | null;
       currency: string | null;
+      organization_id: string | null;
     }>
   >(Prisma.sql`
-    SELECT student_id, status, invoice_number, total_amount, amount_paid, currency
+    SELECT student_id, status, invoice_number, total_amount, amount_paid, currency,
+      organization_id
     FROM public.invoices
     WHERE id = ${input.invoiceId}::uuid
       AND tenant_id = ${input.tenantId}::uuid
@@ -723,6 +756,7 @@ async function claimReminderDispatchLocked(
     return {
       ...created,
       acquired: true,
+      organizationId: invoice.organization_id,
       balance: balanceText,
       currency,
       subject,
@@ -740,6 +774,33 @@ async function claimReminderDispatchLocked(
     }
     throw error;
   }
+}
+
+/**
+ * BPB-API-REPLAY FR-006: the email effect of one reminder dispatch. The durable
+ * dispatch claim id is the intent id, so a retry of the same dispatch can only
+ * reconcile its one effect. No school, actor or boundary => no effect context,
+ * and the email branch then sends nothing (deny by default).
+ */
+function reminderEmailEffect(
+  prisma: PrismaService,
+  tenantId: string,
+  log: DispatchLog,
+  effectActor?: InvoiceReminderEffectActor,
+): ReminderEmailEffect | undefined {
+  if (!effectActor || !log.organizationId) return undefined;
+  return {
+    boundary: effectActor.boundary,
+    store: prisma,
+    context: {
+      scope: {
+        tenantId,
+        organizationId: log.organizationId,
+        actorId: effectActor.actorId,
+      },
+      intentId: log.id,
+    },
+  };
 }
 
 function reminderInProgress(): ConflictException {

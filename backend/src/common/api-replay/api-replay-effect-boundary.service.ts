@@ -22,6 +22,8 @@ import { apiReplayIndeterminate } from './api-replay-timeout.helper';
 import {
   type ApiReplayEffectIntent,
   type ApiReplayEffectScope,
+  type ApiReplayInitiateResult,
+  claimApiReplayEffectIndeterminate,
   loadApiReplayEffect,
   recordApiReplayEffectEvent,
 } from './api-replay-effect-boundary.helper';
@@ -29,6 +31,7 @@ import {
 export type {
   ApiReplayEffectIntent,
   ApiReplayEffectScope,
+  ApiReplayInitiateResult,
 } from './api-replay-effect-boundary.helper';
 
 @Injectable()
@@ -81,7 +84,8 @@ export class ApiReplayEffectBoundaryService {
   async initiate(
     scope: ApiReplayEffectScope,
     effectId: string,
-  ): Promise<{ state: 'INDETERMINATE' }> {
+    payload?: unknown,
+  ): Promise<ApiReplayInitiateResult> {
     const row = await loadApiReplayEffect(this.prisma, scope, effectId);
     if (row.state !== 'RESERVED') {
       // Already initiated: a retry is reconciled, never re-sent.
@@ -110,25 +114,14 @@ export class ApiReplayEffectBoundaryService {
         'This action is no longer authorized; nothing was sent',
       );
     }
-    const claimed = await this.prisma.api_replay_external_effects.updateMany({
-      where: {
-        id: row.id,
-        tenant_id: scope.tenantId,
-        organization_id: scope.organizationId,
-        state: 'RESERVED',
-      },
-      data: { state: 'INDETERMINATE', updated_at: new Date() },
-    });
-    if (claimed.count !== 1)
+    if (!(await claimApiReplayEffectIndeterminate(this.prisma, scope, row.id)))
       throw apiReplayIndeterminate(row, row.intent_id, row.id);
-    await recordApiReplayEffectEvent(
-      this.prisma,
-      scope,
-      row.id,
-      'idempotency.indeterminate',
-    );
     try {
-      const { reference } = await this.provider.initiate(row.id, row.provider);
+      const { reference } = await this.provider.initiate(
+        row.id,
+        row.provider,
+        payload,
+      );
       await this.prisma.api_replay_external_effects.updateMany({
         where: {
           id: row.id,
@@ -137,10 +130,13 @@ export class ApiReplayEffectBoundaryService {
         },
         data: { provider_reference: reference, updated_at: new Date() },
       });
+      // Provider acceptance is not confirmation: the row stays INDETERMINATE
+      // until authenticated status reconciliation (FR-006).
+      return { state: 'INDETERMINATE', reference };
     } catch {
       // Outcome unknown: the row stays INDETERMINATE for reconciliation.
+      return { state: 'INDETERMINATE' };
     }
-    return { state: 'INDETERMINATE' };
   }
 
   /** Authenticated status reconciliation; never initiates a replacement. */

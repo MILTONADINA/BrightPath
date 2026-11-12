@@ -42,8 +42,14 @@ export interface OperationRetryDeclaration {
   operationId: string;
   effectClass: EffectClass;
   maxAttempts: number;
-  timeoutMs: number;
-  circuit: { failureThreshold: number; openMs: number };
+  /**
+   * BrightPath-side timeout. null declares that no BrightPath-side timeout is
+   * enforced today (the provider SDK default applies); it is a declaration,
+   * never an implied default number.
+   */
+  timeoutMs: number | null;
+  /** null declares that no circuit breaker exists for the operation. */
+  circuit: { failureThreshold: number; openMs: number } | null;
   disabled: boolean;
 }
 

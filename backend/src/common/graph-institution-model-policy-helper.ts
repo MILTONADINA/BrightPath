@@ -11,6 +11,13 @@
  *
  * Spec: features/feature-62-institution-model.md (FR-001, FR-002, FR-003,
  * FR-004, FR-012, FR-021; US-62.1, US-62.2, US-62.5).
+ *
+ * The remaining D2 verdicts live in sibling files and are re-exported at the
+ * end of this module so every D2 anchor imports from one place:
+ * - graph-institution-model-subject-rules-policy-helper.ts (FR-005..FR-008)
+ * - graph-institution-model-authority-policy-helper.ts (FR-009..FR-011,
+ *   FR-013..FR-015)
+ * - graph-institution-model-tertiary-policy-helper.ts (FR-016..FR-019)
  */
 
 // ------------------------------------------------- FR-002 source classification
@@ -397,3 +404,9 @@ export function evaluateActivationApplicability(
   }
   return { activatable: blockers.length === 0, blockers };
 }
+
+// ------------------------------------------------ sibling D2 verdict modules
+
+export * from './graph-institution-model-subject-rules-policy-helper';
+export * from './graph-institution-model-authority-policy-helper';
+export * from './graph-institution-model-tertiary-policy-helper';

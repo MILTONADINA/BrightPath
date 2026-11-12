@@ -298,6 +298,102 @@
         ]
       }
     },
+    "/api/v1/health/api-contract": {
+      "get": {
+        "operationId": "ApiDtoErrorsContractController_report",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque keyset cursor: next_cursor of the previous page",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "violation",
+            "required": false,
+            "in": "query",
+            "description": "Only operations carrying this violation",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REQUEST_DTO_MISSING",
+                "RESPONSE_SCHEMA_MISSING",
+                "AUTHORITY_DENYLIST_MISSING",
+                "AUTHORITY_DENYLIST_STALE",
+                "RESPONSE_NOT_PROJECTED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ApiDtoErrorsContractReportDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Report which routes lack a request DTO or response schema",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
     "/api/v1/queues/status": {
       "get": {
         "operationId": "QueueStatusController_getStatus",
@@ -7464,7 +7560,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiDtoErrorsSessionSettingsResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -101913,6 +102016,86 @@
           "meta"
         ]
       },
+      "ApiDtoErrorsContractRowDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "description": "Controller.handler, stable across restarts"
+          },
+          "http_method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Route path without the global prefix"
+          },
+          "admissible": {
+            "type": "boolean",
+            "description": "D2 verdict: admissible to a release profile"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REQUEST_DTO_MISSING",
+                "RESPONSE_SCHEMA_MISSING",
+                "AUTHORITY_DENYLIST_MISSING",
+                "AUTHORITY_DENYLIST_STALE",
+                "RESPONSE_NOT_PROJECTED"
+              ]
+            }
+          },
+          "projects_response": {
+            "type": "boolean",
+            "description": "Body is projected onto its response DTO"
+          }
+        },
+        "required": [
+          "operation_id",
+          "http_method",
+          "path",
+          "admissible",
+          "violations",
+          "projects_response"
+        ]
+      },
+      "ApiDtoErrorsContractReportDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiDtoErrorsContractRowDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total_operations": {
+            "type": "number",
+            "description": "Operations inspected (whole set, counted)"
+          },
+          "inadmissible_operations": {
+            "type": "number",
+            "description": "Operations with at least one violation"
+          },
+          "denylist_version": {
+            "type": "number",
+            "description": "Authority-field denylist version in force"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "total_operations",
+          "inadmissible_operations",
+          "denylist_version"
+        ]
+      },
       "SmsRecipientDto": {
         "type": "object",
         "properties": {
@@ -106263,6 +106446,28 @@
             "description": "Days before requiring 2FA re-verification (1-365)"
           }
         }
+      },
+      "ApiDtoErrorsSessionSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Always true on a 2xx response",
+            "example": true
+          },
+          "settings": {
+            "description": "The session settings that were persisted",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateSessionSettingsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "settings"
+        ]
       },
       "CheckRolePermissionDto": {
         "type": "object",
@@ -146633,30 +146838,39 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Machine-readable failure code: VALIDATION.FAILED (400), TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or SERVICE_UNAVAILABLE (503)"
+            "description": "Machine-readable failure code: a VALIDATION.* code (400; for example VALIDATION.FIELD_INVALID or VALIDATION.FIELD.UNKNOWN), TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or SERVICE_UNAVAILABLE (503)"
           },
           "message": {
             "type": "string",
             "description": "Human-readable failure message; Validation failed for a 400"
           },
-          "errors": {
+          "request_id": {
+            "type": "string",
+            "description": "Correlation id of the request (also the X-Request-Id response header); quote it when reporting a failure"
+          },
+          "details": {
             "type": "object",
-            "description": "Present on a 400 only: per-field validation failures, e.g. { fields: [{ field, constraints }] }. Absent on 429, 500 and 503.",
+            "description": "Present on a 400 only: per-field validation failures with safe field paths, constraint names and value-free messages, never the rejected values. Absent on 429, 500 and 503.",
             "example": {
               "fields": [
                 {
-                  "field": "platform",
-                  "constraints": {
-                    "isIn": "platform must be one of the following values: android, ios, windows, macos, unknown"
-                  }
+                  "path": "platform",
+                  "code": "VALIDATION.FIELD_INVALID",
+                  "constraint": "isIn",
+                  "message": "platform must be one of the following values: android, ios, windows, macos, unknown"
                 }
               ]
             }
+          },
+          "errors": {
+            "type": "object",
+            "description": "Legacy structured validation failures emitted by handlers that throw a BadRequestException with an errors array. Absent for DTO validation."
           }
         },
         "required": [
           "code",
-          "message"
+          "message",
+          "request_id"
         ]
       },
       "VersionCheckErrorMetaDto": {

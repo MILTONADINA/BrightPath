@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
   "digest": "sha256:f6f44364cea5b760f274e5d01bd3440f592874fdabefc4200a1674a1c7da26a0",
-  "count": 1863,
+  "count": 1878,
   "unclassified_count": 67,
   "operations": [
     {
@@ -3265,6 +3265,48 @@
       "source": "backend/src/assignments/assignment-submissions-read.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/attendance/configured-sessions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/configured-sessions",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-configured-session.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/configured-sessions/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/configured-sessions/:id",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-configured-session.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/configured-sessions/:id/roster",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/configured-sessions/:id/roster",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-configured-session.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/attendance/markable-classes",
       "surface": "backend-http",
       "method": "GET",
@@ -3277,6 +3319,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-markable-classes.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/policies",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/policies",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/attendance/policies/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/attendance/policies/current",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-policy.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/attendance/records",
@@ -7653,6 +7723,20 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/common/health.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/health/api-contract",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/health/api-contract",
+      "owning_module": "common",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/common/validation/api-dto-errors-contract.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/health/data-integrity",
@@ -17924,6 +18008,48 @@
       "source": "backend/src/assignments/assignment-file-uploads.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/attendance/commits/:id/corrections",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/commits/:id/corrections",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-correction.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/configured-sessions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/configured-sessions",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-configured-session.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/configured-sessions/:id/commits",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/configured-sessions/:id/commits",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-configured-commit.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/attendance/entries",
       "surface": "backend-http",
       "method": "POST",
@@ -17950,6 +18076,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/attendance/attendance-write.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/policies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/policies",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/attendance/policies/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/attendance/policies/:id/publish",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/attendance-policy.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/attendance/records",
@@ -19557,6 +19711,62 @@
       ],
       "public_marker": false,
       "source": "backend/src/enrollments/enrollments-bulk.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/enrolment-memberships",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/enrolment-memberships",
+      "owning_module": "enrolment-create",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-create/enrolment-create.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/enrolment-prerequisite-policies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/enrolment-prerequisite-policies",
+      "owning_module": "enrolment-create",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-create/enrolment-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/enrolment-prerequisite-policies/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/enrolment-prerequisite-policies/:id/publish",
+      "owning_module": "enrolment-create",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-create/enrolment-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/enrolment-prerequisites",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/enrolment-prerequisites",
+      "owning_module": "enrolment-create",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-create/enrolment-prerequisite.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/entitlements/denial",

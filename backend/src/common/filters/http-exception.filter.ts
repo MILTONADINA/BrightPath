@@ -7,11 +7,16 @@ import {
   Logger,
   Optional,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+
+const MALFORMED_JSON_MESSAGE =
+  /is not valid JSON|JSON at position|Unexpected (token|end of JSON)/;
+const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{8,64}$/;
 
 /**
  * Global exception filter — formats all errors in standard API response format.
@@ -57,6 +62,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
       } else if (typeof exceptionResponse === 'object') {
         const responseObj = exceptionResponse as Record<string, unknown>;
         message = (responseObj.message as string) || message;
+        // A JSON parse failure from the body parser quotes a fragment of the
+        // rejected body; never echo it (feature 53 FR-007).
+        if (
+          status === HttpStatus.BAD_REQUEST &&
+          MALFORMED_JSON_MESSAGE.test(message)
+        ) {
+          message = 'Request body is not valid JSON';
+        }
 
         // Handle validation errors (from class-validator via ValidationPipe)
         if (Array.isArray(responseObj.message)) {
@@ -163,6 +176,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
       details = null;
     }
 
+    // Feature 53 FR-007: every failure carries a correlation id. A client
+    // supplied X-Request-Id is echoed only when it is a plain token (no
+    // reflection of arbitrary header content); otherwise a fresh UUID.
+    const requestId = this.correlationId(request);
+    if (typeof response.setHeader === 'function') {
+      response.setHeader('X-Request-Id', requestId);
+    }
+
     // justified: canonical error-envelope builder — this is the ONE place
     // success:false is correct, paired with the real HTTP status set below.
     const errorResponse = {
@@ -171,6 +192,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       error: {
         code,
         message,
+        request_id: requestId,
         ...(details && { details }),
         ...(validationErrors && { errors: validationErrors }),
       },
@@ -193,6 +215,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
     exception: unknown,
   ): exception is Error & { code?: string } {
     return exception instanceof Error && exception.name === 'MulterError';
+  }
+
+  private correlationId(request: Request): string {
+    const inbound =
+      (request as Request & { requestId?: string }).requestId ??
+      request.headers?.['x-request-id'];
+    return typeof inbound === 'string' && SAFE_REQUEST_ID.test(inbound)
+      ? inbound
+      : randomUUID();
   }
 
   private httpStatusToCode(status: number): string {

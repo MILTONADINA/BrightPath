@@ -10,6 +10,10 @@ import {
   resolveGrantOrganizationId,
   roleRowWriteScopeWhere,
 } from './role-grant-scope.helper';
+import {
+  ROLE_CONTEXT_RESPONSE_SELECT,
+  toRoleContextResponse,
+} from './role-context-response.mapper';
 
 /**
  * INV-TENANCY-002 for /auth/roles/contexts.
@@ -55,11 +59,12 @@ export async function listRoleContextsInActorScope(
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: page.take + 1,
     ...(page.cursor ? { cursor: { id: page.cursor }, skip: 1 } : {}),
+    select: ROLE_CONTEXT_RESPONSE_SELECT,
   });
   const hasMore = rows.length > page.take;
   const items = hasMore ? rows.slice(0, page.take) : rows;
   return {
-    items,
+    items: items.map(toRoleContextResponse),
     hasMore,
     nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,
   };
@@ -87,7 +92,7 @@ export async function createRoleContextInActorScope(
     organizationId,
     data.role,
   );
-  return prisma.user_roles.create({
+  const created = await prisma.user_roles.create({
     data: {
       user_id: data.user_id,
       role,
@@ -96,5 +101,7 @@ export async function createRoleContextInActorScope(
       tenant_id: tenantId,
       organization_id: organizationId,
     },
+    select: ROLE_CONTEXT_RESPONSE_SELECT,
   });
+  return toRoleContextResponse(created);
 }

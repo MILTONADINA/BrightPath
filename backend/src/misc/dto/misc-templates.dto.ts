@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ArrayMaxSize,
 } from 'class-validator';
 
 const REPORT_TYPES = [
@@ -38,6 +39,7 @@ export class CreateSmsTemplateDto {
 
   @ApiPropertyOptional({ description: 'Template variables', type: [String] })
   @IsOptional()
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   variables?: string[];

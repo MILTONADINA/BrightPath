@@ -23,6 +23,11 @@ import { evaluatePermissionCheck } from './permission-check.policy';
 import { resolvePermissionCheckRoles } from './auth-permission-target.helper';
 import { readCurrentUserAuthority } from './current-user-authority.helper';
 import { CurrentUserRolesResponseDto } from './dto/current-user-roles-response.dto';
+import {
+  ProjectResponseOnto,
+  ProjectedResponse,
+} from '../common/validation/response-projection';
+import { ApiDtoErrorsPermissionCheckResponseDto } from './dto/auth-common-response.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -51,6 +56,7 @@ export class AuthController {
   @AllowWithoutMfa()
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check user permission' })
+  @ProjectedResponse(ApiDtoErrorsPermissionCheckResponseDto)
   async checkPermission(
     @Request() req: AuthenticatedRequest,
     @Body() data: CheckPermissionDto,
@@ -88,6 +94,7 @@ export class AuthController {
   @Get('roles')
   @ApiOperation({ summary: 'Get the current user roles' })
   @ApiOkResponse({ type: CurrentUserRolesResponseDto })
+  @ProjectResponseOnto(CurrentUserRolesResponseDto)
   async getCurrentUserRoles(@Request() req: AuthenticatedRequest) {
     try {
       const userId = req.user.sub;

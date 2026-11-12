@@ -1,6 +1,10 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 import { roleRowWriteScopeWhere } from './role-grant-scope.helper';
+import {
+  ROLE_CONTEXT_RESPONSE_SELECT,
+  toRoleContextResponse,
+} from './role-context-response.mapper';
 
 /** Cross-user role reads are bounded by the schools granting caller authority. */
 export async function listUserRolesInActorScope(
@@ -15,7 +19,7 @@ export async function listUserRolesInActorScope(
     actorUserId,
     ['admin', 'principal', 'owner'],
   );
-  return prisma.user_roles.findMany({
+  const rows = await prisma.user_roles.findMany({
     // prisma-scan-allow-unbounded: one target user's finite role universe;
     // truncating authorization state is the security bug.
     where: {
@@ -24,5 +28,7 @@ export async function listUserRolesInActorScope(
       ...roleRowWriteScopeWhere(scope),
     },
     orderBy: { created_at: 'desc' },
+    select: ROLE_CONTEXT_RESPONSE_SELECT,
   });
+  return rows.map(toRoleContextResponse);
 }

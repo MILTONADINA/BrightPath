@@ -6,6 +6,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { inspectRlsControls } from './health-rls-diagnostic.helper';
+import { ProjectedResponse } from './validation/response-projection';
+import * as R from './dto/health-admin-response.dto';
 
 const SECURITY_RLS_TABLES = [
   'profiles',
@@ -41,6 +43,7 @@ export class HealthAdminChecksController {
    */
   @Get('security')
   @ApiOperation({ summary: 'Check security settings' })
+  @ProjectedResponse(R.ApiDtoErrorsSecurityCheckResponseDto)
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkSecurity() {
@@ -66,6 +69,7 @@ export class HealthAdminChecksController {
    */
   @Get('integrations')
   @ApiOperation({ summary: 'Check integration readiness' })
+  @ProjectedResponse(R.ApiDtoErrorsIntegrationsResponseDto)
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkIntegrations(@Request() req: AuthenticatedRequest) {
@@ -80,6 +84,8 @@ export class HealthAdminChecksController {
     if (tenantId) {
       const mpesa = await this.prisma.mpesa_settings.findFirst({
         where: { tenant_id: tenantId },
+        // FR-006: read only the column the readiness verdict needs.
+        select: { environment: true },
       });
 
       if (mpesa) {

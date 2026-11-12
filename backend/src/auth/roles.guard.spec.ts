@@ -10,6 +10,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { ROLES_KEY } from './roles.decorator';
+import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { SaasRenewalPlatformController } from '../subscriptions/lifecycle/saas-renewal-platform.controller';
 import {
   SAAS_LIFECYCLE_GUARD_INVENTORY,
@@ -19,7 +20,7 @@ import {
 describe('RolesGuard', () => {
   let guard: RolesGuard;
   let reflector: Reflector;
-  let mockPrismaService: {
+  let mockPrismaService: ReturnType<typeof requestSnapshotReads> & {
     user_roles: {
       findFirst: jest.Mock;
       findMany: jest.Mock;
@@ -28,9 +29,12 @@ describe('RolesGuard', () => {
 
   beforeEach(async () => {
     mockPrismaService = {
+      // FR-014: RolesGuard decides on the per-request snapshot, built from
+      // these live reads for a live principal of tenant-1.
+      ...requestSnapshotReads(),
       user_roles: {
         findFirst: jest.fn(),
-        findMany: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
       },
     };
 
@@ -58,6 +62,24 @@ describe('RolesGuard', () => {
   afterEach(() => {
     jest.clearAllMocks();
   });
+
+  /** FR-014: the trusted tenant is the live profile tenant, not a JWT field. */
+  function profileWithoutTenant(): void {
+    mockPrismaService.profiles.findUnique.mockResolvedValue({
+      tenant_id: null,
+      organization_id: null,
+      status: 'active',
+      updated_at: new Date('2026-01-01T00:00:00Z'),
+      must_change_password: false,
+    });
+  }
+
+  /** Every role read is confined to the live profile tenant. */
+  function expectRoleReadsOnlyIn(tenantId: string | null): void {
+    for (const [args] of mockPrismaService.user_roles.findMany.mock.calls) {
+      expect(args.where).toEqual({ user_id: 'user-1', tenant_id: tenantId });
+    }
+  }
 
   it('should be defined', () => {
     expect(guard).toBeDefined();
@@ -288,10 +310,10 @@ describe('RolesGuard', () => {
       await expect(guard.canActivate(context)).rejects.toThrow(
         'No roles assigned',
       );
-      expect(mockPrismaService.user_roles.findFirst).toHaveBeenCalledWith({
-        where: { user_id: 'user-1', tenant_id: null },
-        select: { tenant_id: true },
-      });
+      // FR-014: the empty snapshot row set IS the denial; no second
+      // (possibly cross-tenant) diagnostic read is issued.
+      expect(mockPrismaService.user_roles.findFirst).not.toHaveBeenCalled();
+      expectRoleReadsOnlyIn('tenant-1');
     });
   });
 
@@ -323,6 +345,7 @@ describe('RolesGuard', () => {
     it('should throw when X-Tenant-ID header is supplied but JWT has NO tenant', async () => {
       // Core vulnerability: a null JWT tenant must NOT fall back to the
       // attacker-controlled header. The mismatch check is unconditional.
+      profileWithoutTenant();
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
         if (key === SKIP_ROLES_KEY) return undefined;
         return [APP_ROLES.ADMIN];
@@ -344,7 +367,9 @@ describe('RolesGuard', () => {
       await expect(guard.canActivate(context)).rejects.toThrow(
         'Tenant context mismatch',
       );
-      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+      // FR-014: the snapshot reads roles before the spoof check, but only in
+      // the live profile tenant (here: global rows), never the header tenant.
+      expectRoleReadsOnlyIn(null);
     });
   });
 
@@ -404,6 +429,7 @@ describe('RolesGuard', () => {
 
       // user has no tenant_id in JWT — the old code used the query value as the
       // effective tenant; the new code rejects it as a spoof attempt.
+      profileWithoutTenant();
       const context = createMockExecutionContext(
         { sub: 'user-1' },
         {},
@@ -413,10 +439,11 @@ describe('RolesGuard', () => {
       await expect(guard.canActivate(context)).rejects.toThrow(
         'Tenant context mismatch',
       );
-      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+      expectRoleReadsOnlyIn(null);
     });
 
     it('should DENY a supplied body tenant_id when the JWT has NO tenant (no fallback)', async () => {
+      profileWithoutTenant();
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
         if (key === SKIP_ROLES_KEY) return undefined;
         return [APP_ROLES.ADMIN];
@@ -439,6 +466,7 @@ describe('RolesGuard', () => {
   // must never promote a tenant role into request.tenantId.
   describe('canActivate — no tenant context available', () => {
     it('queries only global roles when the profile has no tenant', async () => {
+      profileWithoutTenant();
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
         if (key === SKIP_ROLES_KEY) return undefined;
         return [APP_ROLES.ADMIN];
@@ -461,6 +489,7 @@ describe('RolesGuard', () => {
     });
 
     it('skips tenant assignment when single role has null tenant_id', async () => {
+      profileWithoutTenant();
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
         if (key === SKIP_ROLES_KEY) return undefined;
         return [APP_ROLES.ADMIN];
@@ -477,6 +506,7 @@ describe('RolesGuard', () => {
     });
 
     it('rejects a planted tenant role instead of deriving tenant access from it', async () => {
+      profileWithoutTenant();
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
         if (key === SKIP_ROLES_KEY) return undefined;
         return [APP_ROLES.ADMIN];
@@ -503,8 +533,13 @@ describe('RolesGuard', () => {
         getClass: () => ({}),
       } as unknown as ExecutionContext;
 
+      // FR-014: a tenant-less profile reads only GLOBAL rows, so the planted
+      // tenant row never enters the snapshot and the caller has no roles.
       await expect(guard.canActivate(context)).rejects.toThrow(
-        'do not have permission',
+        new ForbiddenException('No roles assigned to this user'),
+      );
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { user_id: 'orphan-user', tenant_id: null } }),
       );
       expect((request as { tenantId?: string }).tenantId).toBeUndefined();
     });
@@ -552,6 +587,7 @@ describe('RolesGuard — additional coverage', () => {
       .fn()
       .mockResolvedValue([{ role: 'admin', tenant_id: 'bt1' }]);
     const guard = new RolesGuard(reflector, {
+      ...requestSnapshotReads({ tenantId: 'bt1' }),
       user_roles: { findMany, findFirst: jest.fn() },
     } as any);
     const ctx = {
@@ -698,7 +734,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
   const SCHOOL_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
   function build(rows: Array<{ role: string; organization_id: string | null }>) {
+    const reads = requestSnapshotReads();
     const prisma = {
+      ...reads,
       user_roles: {
         findMany: jest
           .fn()
@@ -706,6 +744,7 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
         findFirst: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       },
       organizations: {
+        ...reads.organizations,
         findMany: jest.fn(({ where }: { where: { id: { in: string[] } } }) =>
           Promise.resolve(where.id.in.map((id) => ({ id }))),
         ),
@@ -789,7 +828,22 @@ describe('RolesGuard', () => {
   ];
 
   function guardWithRows(): RolesGuard {
+    // FR-014: each subject's live profile tenant scopes its role read.
+    const profileTenant: Record<string, string | null> = {
+      'school-admin': 'tenant-1',
+      operator: null,
+    };
     const prisma = {
+      ...requestSnapshotReads(),
+      profiles: {
+        findUnique: jest.fn(async ({ where }: { where: { id: string } }) => ({
+          tenant_id: profileTenant[where.id] ?? null,
+          organization_id: null,
+          status: 'active',
+          updated_at: new Date('2026-01-01T00:00:00Z'),
+          must_change_password: false,
+        })),
+      },
       user_roles: {
         findMany: jest.fn(
           async ({

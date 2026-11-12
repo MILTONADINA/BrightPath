@@ -4,6 +4,7 @@ import { RolesController } from './roles.controller';
 import { RolesContextsController } from './roles-contexts.controller';
 import { RolesPermissionsController } from './roles-permissions.controller';
 import { PrismaService } from '../prisma/prisma.service';
+import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { ROLE_CONTEXT_RESPONSE_SELECT } from './role-context-response.mapper';
@@ -30,6 +31,7 @@ describe('RolesController', () => {
       findFirst: jest.fn(),
       findUnique: jest.fn(),
     },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $executeRaw: jest.fn().mockResolvedValue(1),
     $queryRaw: jest
       .fn()
@@ -381,15 +383,38 @@ describe('RolesController', () => {
     it('updates only within the caller tenant (updateMany scoped) + returns the row', async () => {
       asActorRoles('owner'); // owner outranks principal, so the grant is allowed
       mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
+      // FR-003 (feature 36): the holder of the row is read in the same tx and
+      // its authority generation is bumped with the role change.
       mockPrismaService.user_roles.findFirst
         .mockResolvedValueOnce({ role: 'teacher', organization_id: null })
+        .mockResolvedValueOnce({ user_id: 'user-2' })
         .mockResolvedValueOnce({ id: 'rc-1', role: 'principal' });
-      const result = await contextsController.updateRoleContext(
-        mockReq,
-        'rc-1',
-        { role: 'principal' } as any,
+      const ownerRows = [{ target_is_owner: false, owner_would_remain: true }];
+      mockPrismaService.$queryRaw.mockImplementation(
+        async (sql: { strings?: readonly string[] }) =>
+          (sql?.strings ?? []).join('').includes('authority_generations')
+            ? [{ generation: 2n }]
+            : ownerRows,
       );
-      expect(result?.role).toBe('principal');
+      try {
+        const result = await contextsController.updateRoleContext(
+          mockReq,
+          'rc-1',
+          { role: 'principal' } as any,
+        );
+        expect(result?.role).toBe('principal');
+      } finally {
+        mockPrismaService.$queryRaw.mockReset().mockResolvedValue(ownerRows);
+      }
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            action: 'AUTHORITY_GENERATION_BUMP',
+            resource_id: 'user-2',
+          }),
+        }),
+      );
       expect(mockPrismaService.user_roles.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'rc-1',
@@ -893,7 +918,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
 
   it('BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource', async () => {
     // Boundary 1 (CLIENT_TO_NESTJS): RolesGuard decides from the snapshot.
+    const reads = requestSnapshotReads();
     const prisma = {
+      ...reads,
       user_roles: {
         findMany: jest.fn().mockResolvedValue([
           { role: 'admin', tenant_id: 'tenant-1', organization_id: SCHOOL_A },
@@ -901,6 +928,7 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
         findFirst: jest.fn(),
       },
       organizations: {
+        ...reads.organizations,
         findMany: jest.fn().mockResolvedValue([{ id: SCHOOL_B }]),
       },
       schools: { findMany: jest.fn().mockResolvedValue([]) },
@@ -982,6 +1010,8 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
         tenant_id: 'tenant-1',
         organization_id: { in: [SCHOOL_A] },
       },
+      // FR-006: the explicit response projection.
+      select: ROLE_CONTEXT_RESPONSE_SELECT,
       orderBy: { created_at: 'desc' },
     });
     warn.mockRestore();

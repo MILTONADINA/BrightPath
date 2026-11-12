@@ -5,6 +5,7 @@ import { RolesGuard, type RoleScopedRequest } from './roles.guard';
 import { ROLES_KEY } from './roles.decorator';
 import { APP_ROLES } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
+import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 
 const controllerWith = (callerRows: unknown[], targetRows: unknown[]) => {
   const prisma = {
@@ -117,7 +118,10 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
   function guardWithLiveRows(
     rows: Array<{ role: string; organization_id: string | null }>,
   ) {
+    // FR-014: the guard decides on the snapshot of a live tenant-1 principal.
+    const reads = requestSnapshotReads();
     const prisma = {
+      ...reads,
       user_roles: {
         findMany: jest
           .fn()
@@ -125,6 +129,7 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
         findFirst: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       },
       organizations: {
+        ...reads.organizations,
         findMany: jest.fn(({ where }: { where: { id: { in: string[] } } }) =>
           Promise.resolve(where.id.in.map((id) => ({ id }))),
         ),

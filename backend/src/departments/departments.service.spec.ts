@@ -2,6 +2,15 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { DepartmentsService } from './departments.service';
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import {
+  ApplicabilityRow,
+  DepartmentAdverseCategory,
+  DepartmentAtomicRow,
+  EvidenceItem,
+  assertDepartmentAcceptance,
+} from '../common/graph-department-acceptance-policy-helper';
 
 describe('DepartmentsService', () => {
   let service: DepartmentsService;
@@ -692,5 +701,225 @@ describe('DepartmentsService', () => {
       expect(updateArg.data.code).toBe('D');
       expect(updateArg.data.is_active).toBe(true);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// BPA-DEPARTMENT-ACCEPTANCE exemplar manifest (features/feature-12-department-
+// acceptance.md). The departments module is one exemplar DepartmentAtomicRow;
+// the manifest maps existing test titles in this directory to acceptance
+// categories. The identities are FIXTURE identities standing in for the
+// commit/receipt identities FR-005 requires (the CI wrapper, open item C5,
+// will supply real ones). A title that no longer exists in its spec file has
+// a null current digest, so a deleted or renamed test is stale evidence.
+
+const DEPARTMENT_EXEMPLAR_OPERATION = 'backend:POST /api/v1/departments';
+const DEPARTMENT_EXEMPLAR_REQUIREMENT = 'BP-BLUEPRINT-0171-001';
+const DEPARTMENT_EXEMPLAR_AC = 'BP-BLUEPRINT-0171-AC-001';
+const FIXTURE_IMPLEMENTER = 'fixture-identity:departments-implementer';
+const FIXTURE_REVIEWER = 'fixture-identity:independent-reviewer';
+
+const DEPARTMENT_EXEMPLAR_ROW: DepartmentAtomicRow = {
+  requirement_id: DEPARTMENT_EXEMPLAR_REQUIREMENT,
+  catalogue_operation_id: DEPARTMENT_EXEMPLAR_OPERATION,
+  acceptance_ids: [DEPARTMENT_EXEMPLAR_AC],
+  implementation_authors: [FIXTURE_IMPLEMENTER],
+  target_profile: null,
+};
+
+/**
+ * The register cells of BP-BLUEPRINT-0171-001 as committed in
+ * docs/product/PRODUCT_REQUIREMENT_REGISTER.csv: 013 APPLIES, 001..012 PENDING.
+ */
+const DEPARTMENT_EXEMPLAR_REGISTER: readonly ApplicabilityRow[] =
+  Array.from({ length: 13 }, (_, i) => {
+    const criterion = `BP_GLOBAL_AC_${String(i + 1).padStart(3, '0')}`;
+    return {
+      requirement_id: DEPARTMENT_EXEMPLAR_REQUIREMENT,
+      criterion,
+      decision: criterion === 'BP_GLOBAL_AC_013' ? 'APPLIES' : 'PENDING',
+      receipt_ref: null,
+    } as const;
+  });
+
+/** Same row with every global cell decided, to isolate evidence verdicts. */
+const DEPARTMENT_DECIDED_REGISTER: readonly ApplicabilityRow[] =
+  DEPARTMENT_EXEMPLAR_REGISTER.map((c) => ({ ...c, decision: 'APPLIES' as const }));
+
+interface DepartmentManifestEntry {
+  readonly file: 'departments.service.spec.ts' | 'departments.controller.spec.ts';
+  readonly title: string;
+  readonly category: DepartmentAdverseCategory | 'success_path';
+  readonly asserted_outcome: 'ALLOWED' | 'DENIED';
+}
+
+/** Legacy service-level tests that are adverse seeds (spec Assumptions). */
+const DEPARTMENT_SERVICE_LEGACY_MANIFEST: readonly DepartmentManifestEntry[] = [
+  {
+    file: 'departments.service.spec.ts',
+    title: 'should create a department scoped to tenant',
+    category: 'success_path',
+    asserted_outcome: 'ALLOWED',
+  },
+  {
+    file: 'departments.service.spec.ts',
+    title: 'R15-02: rejects a cross-tenant school_id and does not write',
+    category: 'wrong_tenant',
+    asserted_outcome: 'DENIED',
+  },
+  {
+    file: 'departments.service.spec.ts',
+    title: 'R15-02: rejects a cross-tenant head_of_department_id and does not write',
+    category: 'wrong_resource_or_relationship',
+    asserted_outcome: 'DENIED',
+  },
+  {
+    file: 'departments.service.spec.ts',
+    title: 'PII clamp: staff projection is a narrow select with no financial/identity columns',
+    category: 'sensitive_field_disclosure',
+    asserted_outcome: 'ALLOWED',
+  },
+  {
+    file: 'departments.service.spec.ts',
+    title: 'blocks the delete with 409 when an active staff membership exists (R11-07)',
+    category: 'retention_or_deletion',
+    asserted_outcome: 'DENIED',
+  },
+];
+
+
+const sourceCache = new Map<string, string>();
+function specSource(file: string): string {
+  if (!sourceCache.has(file)) {
+    sourceCache.set(file, readFileSync(join(__dirname, file), 'utf8'));
+  }
+  return sourceCache.get(file)!;
+}
+
+/** Turn manifest entries into validator evidence for the exemplar row. */
+function manifestEvidence(
+  entries: readonly DepartmentManifestEntry[],
+  author: string = FIXTURE_REVIEWER,
+): EvidenceItem[] {
+  return entries.map((entry) => {
+    const digest = `title:${entry.file}::${entry.title}`;
+    return {
+      category: entry.category,
+      success_or_adverse: entry.category === 'success_path' ? 'SUCCESS_PATH' : 'ADVERSE',
+      asserted_outcome: entry.asserted_outcome,
+      test_anchor: `JEST-CASE backend/src/departments/${entry.file}::${entry.title}`,
+      reviewed_digest: digest,
+      current_digest: specSource(entry.file).includes(entry.title) ? digest : null,
+      author,
+      author_authority: 'ACTIVE',
+      catalogue_operation_ids: [DEPARTMENT_EXEMPLAR_OPERATION],
+      acceptance_ids: [DEPARTMENT_EXEMPLAR_AC],
+    };
+  });
+}
+
+// BPA-DEPARTMENT-ACCEPTANCE D3: the departments module as one exemplar
+// DepartmentAtomicRow, judged by the acceptance validator (INV-VERIFY-091).
+describe('department acceptance server primitives', () => {
+  it('BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit', () => {
+    const evidence = manifestEvidence(DEPARTMENT_SERVICE_LEGACY_MANIFEST);
+    // Every legacy title still exists in this file (otherwise it is stale).
+    expect(evidence.every((e) => e.current_digest === e.reviewed_digest)).toBe(true);
+
+    // Against the committed register cells (001..012 PENDING) the row is
+    // pending for each undecided global criterion.
+    const [registered] = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      evidence,
+      DEPARTMENT_EXEMPLAR_REGISTER,
+    );
+    expect(registered.verdict).toBe('APPLICABILITY_PENDING');
+    expect(
+      registered.reasons.filter((r) => r.code === 'MISSING_APPLICABILITY'),
+    ).toHaveLength(12);
+
+    // With the legacy tests only, the verdict names the missing service-level
+    // adverse categories; a valid success path is proven, so it is not a
+    // denial-only rejection.
+    const [legacy] = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      evidence,
+      DEPARTMENT_DECIDED_REGISTER,
+    );
+    expect(legacy.verdict).toBe('APPLICABILITY_PENDING');
+    const missing = legacy.reasons
+      .filter((r) => r.code === 'MISSING_ADVERSE_CATEGORY')
+      .map((r) => r.subject);
+    expect(missing).toEqual(
+      expect.arrayContaining([
+        'sibling school',
+        'stale or revoked authority',
+        'duplicate or concurrent transition',
+      ]),
+    );
+    expect(missing).not.toContain('wrong tenant');
+    expect(missing).not.toContain('retention or deletion');
+    expect(legacy.reasons.map((r) => r.code)).not.toContain(
+      'DENIAL_ONLY_EVIDENCE',
+    );
+    expect(legacy.reasons.map((r) => r.code)).not.toContain(
+      'MISSING_SUCCESS_PATH',
+    );
+  });
+
+  it('removing one mapped legacy test from the manifest re-opens exactly its category', () => {
+    const baseline = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      manifestEvidence(DEPARTMENT_SERVICE_LEGACY_MANIFEST),
+      DEPARTMENT_DECIDED_REGISTER,
+    )[0].reasons;
+    const [reopened] = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      manifestEvidence(
+        DEPARTMENT_SERVICE_LEGACY_MANIFEST.filter(
+          (e) => e.category !== 'retention_or_deletion',
+        ),
+      ),
+      DEPARTMENT_DECIDED_REGISTER,
+    );
+    const added = reopened.reasons.filter(
+      (r) =>
+        !baseline.some((b) => b.code === r.code && b.subject === r.subject),
+    );
+    expect(added).toEqual([
+      { code: 'MISSING_ADVERSE_CATEGORY', subject: 'retention or deletion' },
+    ]);
+  });
+
+  it('a renamed legacy test is stale evidence, not proof', () => {
+    const renamed = DEPARTMENT_SERVICE_LEGACY_MANIFEST.map((e) =>
+      e.category === 'wrong_tenant'
+        ? { ...e, title: `${e.title} (renamed away)` }
+        : e,
+    );
+    const [verdict] = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      manifestEvidence(renamed),
+      DEPARTMENT_DECIDED_REGISTER,
+    );
+    expect(verdict.reasons).toContainEqual({
+      code: 'MISSING_ADVERSE_CATEGORY',
+      subject: 'wrong tenant',
+    });
+    expect(verdict.reasons.map((r) => r.code)).toContain('STALE_EVIDENCE');
+  });
+
+  it('legacy tests authored by the implementation author are not independent', () => {
+    const [verdict] = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      manifestEvidence(
+        DEPARTMENT_SERVICE_LEGACY_MANIFEST,
+        DEPARTMENT_EXEMPLAR_ROW.implementation_authors[0],
+      ),
+      DEPARTMENT_DECIDED_REGISTER,
+    );
+    expect(verdict.reasons.map((r) => r.code)).toEqual(
+      expect.arrayContaining(['MISSING_SUCCESS_PATH', 'NOT_INDEPENDENT']),
+    );
   });
 });

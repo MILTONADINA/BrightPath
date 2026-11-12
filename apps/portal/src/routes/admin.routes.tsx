@@ -102,6 +102,7 @@ const LeaveManagement = lazyWithRetry(() => import("@/pages/hr/LeaveManagement")
 const RecruitmentRequisitions = lazyWithRetry(() => import("@/pages/staff/recruitment/RequisitionPublish"), "RecruitmentRequisitions");
 const RecruitmentApplicantInbox = lazyWithRetry(() => import("@/pages/staff/recruitment/ApplicantInbox"), "RecruitmentApplicantInbox");
 const RecruitmentInterviewScorecard = lazyWithRetry(() => import("@/pages/staff/recruitment/InterviewScorecard"), "RecruitmentInterviewScorecard");
+const RecruitmentApplicantDecision = lazyWithRetry(() => import("@/pages/staff/recruitment/ApplicantDecision"), "RecruitmentApplicantDecision");
 
 export const adminRoutes: RouteObject[] = [
   // Admin Routes
@@ -184,6 +185,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/portal/staff/recruitment/requisitions", RecruitmentRequisitions),
   rbacRoute("/portal/staff/recruitment/applications", RecruitmentApplicantInbox),
   rbacRoute("/portal/staff/recruitment/interviews", RecruitmentInterviewScorecard),
+  rbacRoute("/portal/staff/recruitment/decisions", RecruitmentApplicantDecision),
 
   // Analytics routes under admin
   rbacRoute("/analytics/onboarding", OnboardingAnalytics),

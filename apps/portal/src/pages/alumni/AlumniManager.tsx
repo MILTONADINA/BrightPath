@@ -23,6 +23,7 @@ import type { AlumniOverview } from "@/hooks/useAlumni";
 import { useState } from "react";
 import { AlumniJobsPanel } from "@/pages/alumni/jobs";
 import { AlumniCommunityTab, AlumniNewsletterTab } from "@/pages/alumni/community";
+import { CommunicationPreferencesPanel } from "@/pages/alumni/preferences";
 
 // `current_employer` dropped: no such column on the alumni table and nothing
 // derives it — the employer is the joined alumni_employment company_name, which
@@ -132,6 +133,7 @@ export default function AlumniManager() {
           <TabsTrigger value="jobs">Jobs</TabsTrigger>
           <TabsTrigger value="newsletter">Newsletter</TabsTrigger>
           <TabsTrigger value="community">Community</TabsTrigger>
+          <TabsTrigger value="preferences">Preferences</TabsTrigger>
         </TabsList>
 
         <TabsContent value="alumni">
@@ -187,6 +189,7 @@ export default function AlumniManager() {
         <TabsContent value="jobs">{tab === "jobs" && <AlumniJobsPanel />}</TabsContent>
         <TabsContent value="newsletter">{tab === "newsletter" && <AlumniNewsletterTab />}</TabsContent>
         <TabsContent value="community">{tab === "community" && <AlumniCommunityTab />}</TabsContent>
+        <TabsContent value="preferences">{tab === "preferences" && <CommunicationPreferencesPanel />}</TabsContent>
       </Tabs>
     </Box>
   );

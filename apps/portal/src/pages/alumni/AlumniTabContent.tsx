@@ -14,6 +14,7 @@ import { sanitizeUrl } from '@/lib/security';
 import { formatStoredFeeMoney } from '@/lib/fee-currency';
 
 export { AlumniNewsletterTab, AlumniCommunityTab } from './community';
+export { CommunicationPreferencesPanel } from './preferences';
 
 // Derived/real columns only. `is_willing_to_mentor` and `bio` were removed:
 // neither is a column on the alumni table, so both were always undefined —

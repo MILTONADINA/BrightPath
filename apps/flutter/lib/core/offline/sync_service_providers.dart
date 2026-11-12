@@ -34,6 +34,7 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     allowLegacyUnownedOperations: false,
     uploadReplay: ref.read(fileUploadServiceProvider).replayQueued, // R4-05
     messageReplay: ref.read(messageReplayProvider), // offline chat send replay
+    observationReplay: ref.read(securityObservationReplayProvider), // FR-012
   );
   ref.onDispose(() => service.dispose());
   return service;

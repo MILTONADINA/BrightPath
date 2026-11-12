@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../auth/auth_service.dart';
 import '../responsive/desktop_shell.dart';
 import '../../features/auth/screens/login_screen.dart';
@@ -20,6 +21,7 @@ import '../../features/clinic/screens/clinic_visit_form_screen.dart';
 import '../../features/security/screens/round_form_screen.dart';
 import '../../features/security/screens/incident_form_screen.dart';
 import '../../features/security/screens/security_log_screen.dart';
+import '../../features/security/security_routes.dart';
 import 'auth_compliance_routes.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
@@ -130,6 +132,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/security/log',
             builder: (context, _) => const SecurityLogScreen(),
           ),
+          // Feature 33: assigned rounds, observations, visitor entry
+          ...securityRoundRoutes,
         ],
       ),
     ],

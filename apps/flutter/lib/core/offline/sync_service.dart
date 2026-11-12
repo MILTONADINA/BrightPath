@@ -7,6 +7,10 @@ import '../api/api_client.dart';
 import '../auth/sync_session_fence.dart';
 import '../../features/messaging/data/message_replay.dart'
     show MessageReplay, messageReplayProvider;
+import '../../features/security/data/observation_operation.dart'
+    show SecurityObservationOperation;
+import '../../features/security/data/observation_replay.dart'
+    show SecurityObservationReplay, securityObservationReplayProvider;
 import '../services/file_upload_service.dart'
     show
         FileUploadReplay,
@@ -17,6 +21,7 @@ import 'sync_create_preflight.dart';
 import 'sync_queue.dart';
 import 'sync_replay_scope.dart';
 import 'sync_read_model_handoff.dart';
+import 'sync_record_dispatch.dart';
 import 'sync_retry_policy.dart';
 import 'sync_ordering.dart'
     show
@@ -40,6 +45,7 @@ class SyncService {
   final bool _allowLegacyUnownedOperations;
   final FileUploadReplay? _uploadReplay; // R4-05: replays queued file uploads
   final MessageReplay? _messageReplay; // replays queued offline chat messages
+  final SecurityObservationReplay? _observationReplay; // FR-012 typed replay
   Timer? _periodicSync;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   bool _isSyncing = false;
@@ -53,13 +59,15 @@ class SyncService {
     bool allowLegacyUnownedOperations = true,
     FileUploadReplay? uploadReplay,
     MessageReplay? messageReplay,
+    SecurityObservationReplay? observationReplay,
   })  : _api = api,
         _queue = queue,
         _currentUserId = currentUserId,
         _currentTenantId = currentTenantId,
         _allowLegacyUnownedOperations = allowLegacyUnownedOperations,
         _uploadReplay = uploadReplay,
-        _messageReplay = messageReplay;
+        _messageReplay = messageReplay,
+        _observationReplay = observationReplay;
 
   void startPeriodicSync() {
     _periodicSync?.cancel();
@@ -176,22 +184,16 @@ class SyncService {
   Future<void> _executeOperation(SyncOperation op) async {
     if (op.table == 'file_uploads') return _uploadReplay!(op); // R4-05
     if (op.table == 'messages') return _messageReplay!(op); // offline chat send
+    if (op.table == SecurityObservationOperation.table) {
+      return _observationReplay!(op); // FR-012: never via /sync/record
+    }
     if (op.table == 'clinic_visits' &&
         op.type == SyncOperationType.create &&
         !op.data.containsKey('_base_updated_at')) {
       await _api.post<void>('/clinic-visits', data: op.data);
       return;
     }
-    switch (op.type) {
-      case SyncOperationType.create:
-        await _api.post<void>('/sync/record/${op.table}', data: op.data);
-      case SyncOperationType.update:
-        final id = op.data['id'];
-        await _api.patch<void>('/sync/record/${op.table}/$id', data: op.data);
-      case SyncOperationType.delete:
-        final id = op.data['id'];
-        await _api.delete<void>('/sync/record/${op.table}/$id');
-    }
+    await dispatchSyncRecord(_api, op);
   }
 
   void dispose() => stopPeriodicSync();

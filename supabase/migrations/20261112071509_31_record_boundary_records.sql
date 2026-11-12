@@ -211,4 +211,208 @@ CREATE POLICY message_recipient_operations_deny_direct ON public.message_recipie
 
 REVOKE ALL ON public.message_recipient_operations FROM anon, authenticated;
 
+-- ===== finance-writeoff-statements (was 20261112063615_31_writeoffs_receipts.sql) =====
+-- Feature 31 record boundaries, finance (US-31.8; FR-019, FR-020, FR-034).
+--
+-- finance_writeoffs           one prepared write-off of an outstanding obligation (append-only fact)
+-- finance_writeoff_approvals  the separate approval of one write-off; approved_by <> prepared_by
+-- statement_receipts          content-addressed receipt versions of an authenticated settlement
+-- statement_receipt_deliveries separate recipient delivery operations of one receipt version
+--
+-- Every table is tenant-scoped and school-scoped (ADR-006 leaf organization_id NOT NULL),
+-- RLS is enabled with a static deny-direct policy (the backend reaches these tables only
+-- through NestJS/Prisma as service_role), and every table is append-only: history is never
+-- updated, deleted or truncated. Write-offs never change the invoice, its payments or their
+-- receipts, so the original facts stay reconstructable and attributable.
+-- Amounts are numeric(15,2) with a per-row ISO currency; nothing sums across currencies.
+
+CREATE OR REPLACE FUNCTION public.bp_finance_record_append_only_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  RAISE EXCEPTION 'finance record table % is append-only', TG_TABLE_NAME
+    USING ERRCODE = 'check_violation';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.bp_finance_record_append_only_guard() FROM PUBLIC;
+
+-- ---------------------------------------------------------------------------
+-- finance_writeoffs
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.finance_writeoffs (
+  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id           uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id     uuid NOT NULL REFERENCES public.organizations(id) ON DELETE NO ACTION,
+  invoice_id          uuid NOT NULL REFERENCES public.invoices(id) ON DELETE NO ACTION,
+  student_id          uuid NOT NULL REFERENCES public.students(id) ON DELETE NO ACTION,
+  intent_id           uuid NOT NULL,
+  request_digest      char(64) NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
+  currency            char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  amount              numeric(15,2) NOT NULL CHECK (amount > 0),
+  reason              text NOT NULL CHECK (btrim(reason) <> '' AND char_length(reason) <= 500),
+  policy_version_id   uuid NOT NULL,
+  basis_total_amount  numeric(15,2) NOT NULL CHECK (basis_total_amount >= 0),
+  basis_amount_paid   numeric(15,2) NOT NULL CHECK (basis_amount_paid >= 0),
+  prepared_by         uuid NOT NULL,
+  prepared_at         timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT finance_writeoffs_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT finance_writeoffs_scope_key UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT finance_writeoffs_preparer_key UNIQUE (id, prepared_by),
+  CONSTRAINT finance_writeoffs_within_basis CHECK (amount <= basis_total_amount - basis_amount_paid)
+);
+
+CREATE INDEX IF NOT EXISTS idx_finance_writeoffs_invoice
+  ON public.finance_writeoffs (tenant_id, organization_id, invoice_id, prepared_at DESC, id DESC);
+
+ALTER TABLE public.finance_writeoffs ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS finance_writeoffs_deny_direct ON public.finance_writeoffs;
+CREATE POLICY finance_writeoffs_deny_direct ON public.finance_writeoffs
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+DROP TRIGGER IF EXISTS finance_writeoffs_append_only ON public.finance_writeoffs;
+CREATE TRIGGER finance_writeoffs_append_only
+  BEFORE UPDATE OR DELETE ON public.finance_writeoffs
+  FOR EACH ROW EXECUTE FUNCTION public.bp_finance_record_append_only_guard();
+
+DROP TRIGGER IF EXISTS finance_writeoffs_no_truncate ON public.finance_writeoffs;
+CREATE TRIGGER finance_writeoffs_no_truncate
+  BEFORE TRUNCATE ON public.finance_writeoffs
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_finance_record_append_only_guard();
+
+-- ---------------------------------------------------------------------------
+-- finance_writeoff_approvals
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.finance_writeoff_approvals (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id        uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id  uuid NOT NULL,
+  writeoff_id      uuid NOT NULL,
+  intent_id        uuid NOT NULL,
+  request_digest   char(64) NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
+  prepared_by      uuid NOT NULL,
+  approved_by      uuid NOT NULL,
+  approved_at      timestamptz NOT NULL DEFAULT now(),
+  -- Separation of duties is a database fact, not only a service check.
+  CONSTRAINT finance_writeoff_approvals_separation CHECK (approved_by <> prepared_by),
+  CONSTRAINT finance_writeoff_approvals_writeoff_fk FOREIGN KEY (tenant_id, organization_id, writeoff_id)
+    REFERENCES public.finance_writeoffs (tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT finance_writeoff_approvals_preparer_fk FOREIGN KEY (writeoff_id, prepared_by)
+    REFERENCES public.finance_writeoffs (id, prepared_by) ON DELETE NO ACTION,
+  -- One decision per write-off: a concurrent second approval loses here.
+  CONSTRAINT finance_writeoff_approvals_writeoff_key UNIQUE (writeoff_id),
+  CONSTRAINT finance_writeoff_approvals_intent_key UNIQUE (tenant_id, intent_id)
+);
+
+ALTER TABLE public.finance_writeoff_approvals ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS finance_writeoff_approvals_deny_direct ON public.finance_writeoff_approvals;
+CREATE POLICY finance_writeoff_approvals_deny_direct ON public.finance_writeoff_approvals
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+DROP TRIGGER IF EXISTS finance_writeoff_approvals_append_only ON public.finance_writeoff_approvals;
+CREATE TRIGGER finance_writeoff_approvals_append_only
+  BEFORE UPDATE OR DELETE ON public.finance_writeoff_approvals
+  FOR EACH ROW EXECUTE FUNCTION public.bp_finance_record_append_only_guard();
+
+DROP TRIGGER IF EXISTS finance_writeoff_approvals_no_truncate ON public.finance_writeoff_approvals;
+CREATE TRIGGER finance_writeoff_approvals_no_truncate
+  BEFORE TRUNCATE ON public.finance_writeoff_approvals
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_finance_record_append_only_guard();
+
+-- ---------------------------------------------------------------------------
+-- statement_receipts
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.statement_receipts (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id    uuid NOT NULL REFERENCES public.organizations(id) ON DELETE NO ACTION,
+  payment_id         uuid NOT NULL REFERENCES public.payments(id) ON DELETE NO ACTION,
+  student_id         uuid NOT NULL REFERENCES public.students(id) ON DELETE NO ACTION,
+  version_no         integer NOT NULL CHECK (version_no >= 1),
+  supersedes_id      uuid,
+  content_digest     char(64) NOT NULL CHECK (content_digest ~ '^[0-9a-f]{64}$'),
+  source_version     char(64) NOT NULL CHECK (source_version ~ '^[0-9a-f]{64}$'),
+  currency           char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  amount             numeric(15,2) NOT NULL CHECK (amount >= 0),
+  content            jsonb NOT NULL CHECK (jsonb_typeof(content) = 'object'),
+  correction_reason  text CHECK (correction_reason IS NULL OR (btrim(correction_reason) <> '' AND char_length(correction_reason) <= 500)),
+  intent_id          uuid NOT NULL,
+  request_digest     char(64) NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
+  issued_by          uuid NOT NULL,
+  issued_at          timestamptz NOT NULL DEFAULT now(),
+  -- Version 1 is the original; every later version is a reasoned, linked correction.
+  CONSTRAINT statement_receipts_lineage CHECK (
+    (version_no = 1 AND supersedes_id IS NULL AND correction_reason IS NULL)
+    OR (version_no > 1 AND supersedes_id IS NOT NULL AND correction_reason IS NOT NULL)
+  ),
+  CONSTRAINT statement_receipts_scope_key UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT statement_receipts_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT statement_receipts_version_key UNIQUE (tenant_id, payment_id, version_no),
+  CONSTRAINT statement_receipts_digest_key UNIQUE (tenant_id, content_digest),
+  -- Linear lineage: one successor per version, so two concurrent corrections cannot both win.
+  CONSTRAINT statement_receipts_successor_key UNIQUE (supersedes_id),
+  CONSTRAINT statement_receipts_supersedes_fk FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.statement_receipts (tenant_id, organization_id, id) ON DELETE NO ACTION
+);
+
+CREATE INDEX IF NOT EXISTS idx_statement_receipts_payment
+  ON public.statement_receipts (tenant_id, organization_id, payment_id, version_no);
+
+ALTER TABLE public.statement_receipts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS statement_receipts_deny_direct ON public.statement_receipts;
+CREATE POLICY statement_receipts_deny_direct ON public.statement_receipts
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+DROP TRIGGER IF EXISTS statement_receipts_append_only ON public.statement_receipts;
+CREATE TRIGGER statement_receipts_append_only
+  BEFORE UPDATE OR DELETE ON public.statement_receipts
+  FOR EACH ROW EXECUTE FUNCTION public.bp_finance_record_append_only_guard();
+
+DROP TRIGGER IF EXISTS statement_receipts_no_truncate ON public.statement_receipts;
+CREATE TRIGGER statement_receipts_no_truncate
+  BEFORE TRUNCATE ON public.statement_receipts
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_finance_record_append_only_guard();
+
+-- ---------------------------------------------------------------------------
+-- statement_receipt_deliveries
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.statement_receipt_deliveries (
+  id                     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id              uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id        uuid NOT NULL,
+  receipt_id             uuid NOT NULL,
+  recipient_guardian_id  uuid NOT NULL REFERENCES public.guardians(id) ON DELETE NO ACTION,
+  channel                text NOT NULL CHECK (channel IN ('portal')),
+  state                  text NOT NULL DEFAULT 'QUEUED' CHECK (state IN ('QUEUED')),
+  intent_id              uuid NOT NULL,
+  request_digest         char(64) NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
+  requested_by           uuid NOT NULL,
+  requested_at           timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT statement_receipt_deliveries_receipt_fk FOREIGN KEY (tenant_id, organization_id, receipt_id)
+    REFERENCES public.statement_receipts (tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT statement_receipt_deliveries_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT statement_receipt_deliveries_recipient_key UNIQUE (receipt_id, recipient_guardian_id, channel)
+);
+
+ALTER TABLE public.statement_receipt_deliveries ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS statement_receipt_deliveries_deny_direct ON public.statement_receipt_deliveries;
+CREATE POLICY statement_receipt_deliveries_deny_direct ON public.statement_receipt_deliveries
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+DROP TRIGGER IF EXISTS statement_receipt_deliveries_append_only ON public.statement_receipt_deliveries;
+CREATE TRIGGER statement_receipt_deliveries_append_only
+  BEFORE UPDATE OR DELETE ON public.statement_receipt_deliveries
+  FOR EACH ROW EXECUTE FUNCTION public.bp_finance_record_append_only_guard();
+
+DROP TRIGGER IF EXISTS statement_receipt_deliveries_no_truncate ON public.statement_receipt_deliveries;
+CREATE TRIGGER statement_receipt_deliveries_no_truncate
+  BEFORE TRUNCATE ON public.statement_receipt_deliveries
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_finance_record_append_only_guard();
+
 COMMIT;

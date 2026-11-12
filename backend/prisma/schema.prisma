@@ -8951,3 +8951,93 @@ model message_recipient_operations {
   @@unique([tenant_id, organization_id, snapshot_id, recipient_user_id, channel], map: "message_recipient_operations_recipient_key")
   @@schema("public")
 }
+
+// Feature 31 finance record boundaries (US-31.8). Migration:
+// supabase/migrations/20261112071509_31_record_boundary_records.sql
+// No back-relations are added to existing models (tenants, invoices, payments,
+// students, organizations, guardians); the backend uses plain scalar columns and
+// explicit tenant_id + organization_id predicates. FKs exist in SQL only.
+
+model finance_writeoffs {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  invoice_id         String   @db.Uuid
+  student_id         String   @db.Uuid
+  intent_id          String   @db.Uuid
+  request_digest     String   @db.Char(64)
+  currency           String   @db.Char(3)
+  amount             Decimal  @db.Decimal(15, 2)
+  reason             String
+  policy_version_id  String   @db.Uuid
+  basis_total_amount Decimal  @db.Decimal(15, 2)
+  basis_amount_paid  Decimal  @db.Decimal(15, 2)
+  prepared_by        String   @db.Uuid
+  prepared_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "finance_writeoffs_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "finance_writeoffs_scope_key")
+  @@unique([id, prepared_by], map: "finance_writeoffs_preparer_key")
+  @@index([tenant_id, organization_id, invoice_id, prepared_at(sort: Desc), id(sort: Desc)], map: "idx_finance_writeoffs_invoice")
+  @@schema("public")
+}
+
+model finance_writeoff_approvals {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  writeoff_id     String   @unique(map: "finance_writeoff_approvals_writeoff_key") @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  prepared_by     String   @db.Uuid
+  approved_by     String   @db.Uuid
+  approved_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "finance_writeoff_approvals_intent_key")
+  @@schema("public")
+}
+
+model statement_receipts {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  payment_id        String   @db.Uuid
+  student_id        String   @db.Uuid
+  version_no        Int
+  supersedes_id     String?  @unique(map: "statement_receipts_successor_key") @db.Uuid
+  content_digest    String   @db.Char(64)
+  source_version    String   @db.Char(64)
+  currency          String   @db.Char(3)
+  amount            Decimal  @db.Decimal(15, 2)
+  content           Json
+  correction_reason String?
+  intent_id         String   @db.Uuid
+  request_digest    String   @db.Char(64)
+  issued_by         String   @db.Uuid
+  issued_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "statement_receipts_scope_key")
+  @@unique([tenant_id, intent_id], map: "statement_receipts_intent_key")
+  @@unique([tenant_id, payment_id, version_no], map: "statement_receipts_version_key")
+  @@unique([tenant_id, content_digest], map: "statement_receipts_digest_key")
+  @@index([tenant_id, organization_id, payment_id, version_no], map: "idx_statement_receipts_payment")
+  @@schema("public")
+}
+
+model statement_receipt_deliveries {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  receipt_id            String   @db.Uuid
+  recipient_guardian_id String   @db.Uuid
+  channel               String
+  state                 String   @default("QUEUED")
+  intent_id             String   @db.Uuid
+  request_digest        String   @db.Char(64)
+  requested_by          String   @db.Uuid
+  requested_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "statement_receipt_deliveries_intent_key")
+  @@unique([receipt_id, recipient_guardian_id, channel], map: "statement_receipt_deliveries_recipient_key")
+  @@schema("public")
+}

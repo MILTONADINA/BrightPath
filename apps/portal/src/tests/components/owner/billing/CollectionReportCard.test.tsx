@@ -25,7 +25,7 @@ vi.mock('recharts', () => ({
 }));
 
 vi.mock('@/lib/chart-colors', () => ({
-  getChartColor: (key: string) => '#000000',
+  getChartColor: () => '#000000',
   CHART_COLORS: { info: '#000', success: '#000', unknown: '#000' },
 }));
 

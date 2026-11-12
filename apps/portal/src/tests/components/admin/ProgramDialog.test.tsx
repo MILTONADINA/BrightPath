@@ -45,7 +45,7 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => (
+  Select: ({ children, value }: any) => (
     <div data-testid="select" data-value={value}>{children}</div>
   ),
   SelectTrigger: ({ children }: any) => <div data-testid="select-trigger">{children}</div>,
@@ -56,13 +56,14 @@ vi.mock('@/components/ui/select', () => ({
 
 import { ProgramDialog } from '@/components/admin/ProgramDialog';
 import { programTypes } from '@/components/admin/ProgramDialog.constants';
+import type { ProgramFormData } from '@/hooks/useProgramsManagement';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const defaultFormData = {
+const defaultFormData: ProgramFormData = {
   program_code: '',
   program_name: '',
   program_type: '',
@@ -71,6 +72,7 @@ const defaultFormData = {
   duration_years: '',
   credit_hours_required: '',
   description: '',
+  is_active: true,
 };
 
 describe('ProgramDialog', () => {

@@ -60,10 +60,11 @@ vi.mock('date-fns', () => ({
 vi.mock('lucide-react', () => ({ default: () => <svg /> }));
 
 import { ConsentToggles } from '@/components/privacy/ConsentToggles';
+import type { Consent } from '@/lib/api/consent';
 
-const mockConsents = [
-  { id: 'c1', consent_type: 'marketing', granted: true, granted_at: '2025-01-01T00:00:00Z' },
-  { id: 'c2', consent_type: 'analytics', granted: false, granted_at: '' },
+const mockConsents: Consent[] = [
+  { id: 'c1', consent_type: 'marketing', granted: true, granted_at: '2025-01-01T00:00:00Z', legal_basis: 'consent', version: 1 },
+  { id: 'c2', consent_type: 'analytics', granted: false, granted_at: '', legal_basis: 'consent', version: 1 },
 ];
 
 const defaultProps = {

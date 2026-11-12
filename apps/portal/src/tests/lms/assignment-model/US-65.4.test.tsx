@@ -5,7 +5,6 @@
  * audit read pages prior versions with a keyset cursor (limit at most 100).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import React from "react";
 import { render, screen } from "@testing-library/react";
 
 const get = vi.fn();

@@ -37,13 +37,16 @@ vi.mock('recharts', () => ({
 }));
 
 import { ChartTooltipContent } from '@/components/ui/ChartTooltipContent';
+import type { TooltipPayloadEntry } from 'recharts';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
-const mockPayload = [
+// recharts 3 tooltip entries carry the id of the graphical item they belong to.
+const mockPayload: TooltipPayloadEntry[] = [
   {
+    graphicalItemId: 'bar-revenue',
     dataKey: 'revenue',
     name: 'revenue',
     value: 1234,

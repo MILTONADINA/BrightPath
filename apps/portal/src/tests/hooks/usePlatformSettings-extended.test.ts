@@ -66,7 +66,6 @@ vi.mock('@/lib/api/platform', () => ({
   saveTenantCRMData: vi.fn().mockResolvedValue(undefined),
   fetchAllTenantsList: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
   fetchContractOverrides: vi.fn().mockResolvedValue([]),
-  createContractOverride: vi.fn().mockResolvedValue(undefined),
   fetchPlanCatalog: vi.fn().mockResolvedValue([{ id: 'plan1', name: 'Basic' }]),
   fetchPlanFeatures: vi.fn().mockResolvedValue([{ key: 'sms', label: 'SMS' }]),
   deletePlanCatalogItem: vi.fn().mockResolvedValue(undefined),
@@ -104,11 +103,17 @@ vi.mock('@/lib/api/platform', () => ({
   }),
 }));
 
+// useCreateContractOverride lazy-imports its writer from the contract-overrides module.
+vi.mock('@/lib/api/contractOverrides', () => ({
+  createContractOverride: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
 import * as platformApi from '@/lib/api/platform';
+import * as contractOverridesApi from '@/lib/api/contractOverrides';
 import {
   useSaveChangelogEntry,
   useDeleteChangelogEntry,
@@ -274,7 +279,7 @@ describe('usePlatformSettings Extended Mutations', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(platformApi.createContractOverride).toHaveBeenCalled();
+      expect(contractOverridesApi.createContractOverride).toHaveBeenCalled();
     });
   });
 

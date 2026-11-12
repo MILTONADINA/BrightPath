@@ -177,7 +177,7 @@ describe('CreateDepartmentDialog', () => {
     const { rerender } = render(
       <QueryClientProvider client={queryClient}>
         <MuiThemeProvider theme={lightTheme}>
-          <CreateDepartmentDialog open={true} onOpenChange={vi.fn()} department={{ id: 'd1', school_id: 's1', name: 'Math', code: 'MATH', description: null, hod_id: null, created_at: '', updated_at: '' }} />
+          <CreateDepartmentDialog open={true} onOpenChange={vi.fn()} department={{ id: 'd1', school_id: 's1', name: 'Math', code: 'MATH', description: null, head_id: null, created_at: '', updated_at: '' }} />
         </MuiThemeProvider>
       </QueryClientProvider>
     );

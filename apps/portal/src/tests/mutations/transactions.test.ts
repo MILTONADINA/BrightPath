@@ -4,11 +4,12 @@
  */
 
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { renderHook, waitFor, cleanup } from '@testing-library/react';
+import { renderHook, cleanup } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import * as financialApi from '@/lib/api/financial';
+import { makeAuthContext } from '../hooks/authContextMock';
 
 // Mock dependencies
 vi.mock('@/contexts/AuthContext');
@@ -80,51 +81,39 @@ describe('Database Transaction Tests (via API)', () => {
         avatar_url: null,
       };
 
-      vi.mocked(useAuth).mockReturnValue({
-        profile: mockProfile,
-        user: { 
-          id: 'user-1',
-          app_metadata: {},
-          user_metadata: {},
-          aud: 'authenticated',
-          created_at: new Date().toISOString()
-        },
-        loading: false,
-        signOut: vi.fn(),
-      });
+      vi.mocked(useAuth).mockReturnValue(
+        makeAuthContext({ profile: mockProfile, user: { id: 'user-1' } }),
+      );
 
       // Mock API success
       vi.mocked(financialApi.createInvoiceFromHook).mockResolvedValue({
-        invoice: { id: 'invoice-1', total_amount: 1000 },
-        items: [{ id: 'item-1', amount: 1000 }]
-      } as Awaited<ReturnType<typeof financialApi.createInvoiceFromHook>>);
+        id: 'invoice-1',
+        total_amount: '1000.00',
+        items: [{ id: 'item-1', amount: '1000.00' }],
+      });
 
       const { useCreateInvoice } = await import('@/hooks/useFees');
       const { result } = renderHook(() => useCreateInvoice(), { wrapper });
 
+      // Flat InvoiceCreatePayload with exact-decimal money strings; tenant comes from the JWT.
       await result.current.mutateAsync({
-        invoice: {
-          student_id: 'student-1',
-          due_date: new Date().toISOString(),
-          tenant_id: 'tenant-1',
-          school_id: 'school-1',
-          academic_year_id: 'ay-1',
-        },
+        student_id: 'student-1',
+        due_date: new Date().toISOString(),
+        school_id: 'school-1',
+        academic_year_id: 'ay-1',
         items: [
           {
             description: 'Tuition',
-            amount: 1000,
+            amount: '1000.00',
             quantity: 1,
-            unit_price: 1000,
+            unit_price: '1000.00',
           },
         ],
       });
 
       // Verify API was called
       expect(financialApi.createInvoiceFromHook).toHaveBeenCalledWith(
-        expect.objectContaining({
-            invoice: expect.objectContaining({ student_id: 'student-1' })
-        }),
+        expect.objectContaining({ student_id: 'student-1' }),
         'user-1'
       );
     });
@@ -141,18 +130,9 @@ describe('Database Transaction Tests (via API)', () => {
         avatar_url: null,
       };
 
-      vi.mocked(useAuth).mockReturnValue({
-        profile: mockProfile,
-        user: { 
-          id: 'user-1', 
-          app_metadata: {},
-          user_metadata: {},
-          aud: 'authenticated',
-          created_at: new Date().toISOString()
-        },
-        loading: false,
-        signOut: vi.fn(),
-      });
+      vi.mocked(useAuth).mockReturnValue(
+        makeAuthContext({ profile: mockProfile, user: { id: 'user-1' } }),
+      );
 
       // Mock API failure
       vi.mocked(financialApi.createInvoiceFromHook).mockRejectedValue(new Error('API Error'));
@@ -162,14 +142,11 @@ describe('Database Transaction Tests (via API)', () => {
 
       await expect(
         result.current.mutateAsync({
-          invoice: {
-            student_id: 'student-1',
-            due_date: new Date().toISOString(),
-            tenant_id: 'tenant-1',
-            school_id: 'school-1',
-            academic_year_id: 'ay-1',
-          },
-          items: [{ description: 'Tuition', amount: 1000, quantity: 1, unit_price: 1000 }],
+          student_id: 'student-1',
+          due_date: new Date().toISOString(),
+          school_id: 'school-1',
+          academic_year_id: 'ay-1',
+          items: [{ description: 'Tuition', amount: '1000.00', quantity: 1, unit_price: '1000.00' }],
         })
       ).rejects.toThrow('API Error');
     });
@@ -188,34 +165,28 @@ describe('Database Transaction Tests (via API)', () => {
         avatar_url: null,
       };
 
-      vi.mocked(useAuth).mockReturnValue({
-        profile: mockProfile,
-        user: { 
-          id: 'user-1',
-          app_metadata: {},
-          user_metadata: {},
-          aud: 'authenticated',
-          created_at: new Date().toISOString()
-        },
-        loading: false,
-        signOut: vi.fn(),
-      });
+      vi.mocked(useAuth).mockReturnValue(
+        makeAuthContext({ profile: mockProfile, user: { id: 'user-1' } }),
+      );
 
       // Mock API success
       vi.mocked(financialApi.recordPaymentFromHook).mockResolvedValue({
         id: 'payment-1',
-        amount: 500
+        amount: '500.00'
       } as Awaited<ReturnType<typeof financialApi.recordPaymentFromHook>>);
 
       const { useRecordPayment } = await import('@/hooks/useFees');
       const { result } = renderHook(() => useRecordPayment(), { wrapper });
 
       await result.current.mutateAsync({
+        receipt_number: 'RCPT-1',
+        student_id: 'student-1',
         invoice_id: 'invoice-1',
-        amount: 500,
-        method: 'mpesa',
+        amount: '500.00',
+        payment_method: 'mpesa',
         status: 'completed',
         payment_reference: 'REF123',
+        payment_date: '2026-01-01',
       });
 
       // Verify API was called
@@ -225,7 +196,7 @@ describe('Database Transaction Tests (via API)', () => {
       expect(financialApi.recordPaymentFromHook).toHaveBeenCalledWith(
         expect.objectContaining({
             invoice_id: 'invoice-1',
-            amount: 500
+            amount: '500.00'
         }),
       );
     });

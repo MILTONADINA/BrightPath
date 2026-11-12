@@ -10,8 +10,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 
-import * as studentsApi from '@/lib/api/students';
-
 
 // Mock dependencies
 vi.mock('@/contexts/AuthContext');
@@ -201,7 +199,6 @@ describe('Mutation Authorization Tests', () => {
           date_of_birth: '2010-01-01',
           gender: 'male',
           enrollment_date: '2024-01-01',
-          organization_id: 'org-1',
         })
       ).rejects.toThrow('Permission denied');
     });
@@ -290,18 +287,16 @@ describe('Mutation Authorization Tests', () => {
       const { useCreateInvoice } = await import('@/hooks/useFees');
       const { result } = renderHook(() => useCreateInvoice(), { wrapper });
 
+      // Flat InvoiceCreatePayload (POST /finance/invoices); tenant is derived from the JWT.
       await result.current.mutateAsync({
-        invoice: {
-          student_id: 'student-1',
-          due_date: new Date().toISOString(),
-          tenant_id: 'tenant-1',
-          school_id: 'school-1',
-          academic_year_id: 'ay-1', // Added required field
-        },
+        student_id: 'student-1',
+        due_date: new Date().toISOString(),
+        school_id: 'school-1',
+        academic_year_id: 'ay-1',
         items: [
           {
             description: 'Tuition',
-            amount: 1000,
+            amount: '1000.00',
             quantity: 1,
           },
         ],
@@ -347,15 +342,14 @@ describe('Mutation Authorization Tests', () => {
       const { useCreateStaff } = await import('@/hooks/queries/useStaff');
       const { result } = renderHook(() => useCreateStaff(), { wrapper });
 
+      // CreateStaffPayload (camelCase, mirrors CreateStaffDto); tenant/school come from the JWT.
       await result.current.mutateAsync({
-        full_name: 'Test Staff',
+        fullName: 'Test Staff',
         email: 'staff@test.com',
         role: 'teacher',
-        tenant_id: 'tenant-1',
-        school_id: 'school-1',
+        hireDate: '2024-01-01',
         designation: 'Teacher',
-        staff_type: 'teaching',
-        status: 'active'
+        employeeType: 'teaching',
       });
 
       await waitFor(() => {

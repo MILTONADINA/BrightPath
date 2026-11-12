@@ -20,6 +20,10 @@ describe("buildErrorsCSV formula-injection neutralization", () => {
     errors: [{ row: 2, field: "full_name", message: "is required" }],
     duplicates: [],
     warnings: [],
+    errorsTotal: 1,
+    warningsTotal: 0,
+    errorsTruncated: false,
+    warningsTruncated: false,
   });
 
   it("prefixes dangerous data cells with a single quote", () => {

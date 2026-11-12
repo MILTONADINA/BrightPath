@@ -64,9 +64,16 @@ async function padToFloor(
   floorMs: number,
   now: () => number,
 ): Promise<void> {
-  const remaining = floorMs - (now() - startedAt);
-  if (remaining > 0) {
-    await new Promise<void>((resolve) => setTimeout(resolve, remaining));
+  // A timer may fire up to ~1 ms early against the monotonic clock (libuv
+  // rounds and caches loop time), which would let a refusal finish below the
+  // floor (FR-026). Re-check and wait out the remainder; bounded so a clock
+  // that does not advance can never spin.
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const remaining = floorMs - (now() - startedAt);
+    if (remaining <= 0) return;
+    await new Promise<void>((resolve) =>
+      setTimeout(resolve, Math.ceil(remaining)),
+    );
   }
 }
 

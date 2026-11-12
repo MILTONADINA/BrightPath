@@ -18633,3 +18633,26 @@ model placement_log_sync_records {
   @@index([tenant_id, organization_id, placement_id], map: "idx_placement_log_sync_scope")
   @@schema("public")
 }
+
+/// Feature 27 (BPA-OFFLINE-BOUNDARIES): control-plane projection of the offline
+/// boundary each release profile admits per surface. Closed control-plane class
+/// (INV-AUTHZ-028): no tenant_id, no school data, RLS deny-all for non-service
+/// roles; read only for the server-derived compiled profile and never able to
+/// widen it (offline-boundaries.helper.ts).
+model surface_offline_boundary {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_id             String
+  surface                String
+  journey_id             String
+  catalogue_operation_id String
+  custody_class          String
+  retention_rule         String
+  purge_rule             String
+  effective_from         DateTime  @db.Timestamptz(6)
+  effective_to           DateTime? @db.Timestamptz(6)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([profile_id, surface, journey_id, catalogue_operation_id, effective_from], map: "surface_offline_boundary_version_key")
+  @@index([profile_id, surface, effective_from], map: "surface_offline_boundary_lookup_idx")
+  @@schema("public")
+}

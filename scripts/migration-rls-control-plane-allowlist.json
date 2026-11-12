@@ -196,6 +196,11 @@
       "reason": "Shared locale catalogue (code, name, rtl) for every tenant."
     },
     {
+      "table": "surface_offline_boundary",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 27 offline-boundary projection of the release profile per surface (profile_id, surface, journey, operation, custody, retention, purge); no tenant or school data, service-role only, bounded by the compiled profile (INV-AUTHZ-028)."
+    },
+    {
       "table": "system_health_metrics",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Platform operational metrics sampled for the whole deployment; not per-tenant data."

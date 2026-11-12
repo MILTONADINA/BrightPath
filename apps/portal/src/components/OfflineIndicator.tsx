@@ -33,11 +33,11 @@ export function OfflineIndicator() {
                     <AlertDescription sx={{ color: isOnline ? 'success.main' : 'warning.main' }}>
                         {isOnline ? (
                             <>
-                                <strong>Back online!</strong> Syncing changes...
+                                <strong>Back online.</strong>
                             </>
                         ) : (
                             <>
-                                <strong>Offline mode</strong> - Changes will sync when connection returns
+                                <strong>You are offline.</strong> Nothing is saved on this device.
                             </>
                         )}
                     </AlertDescription>

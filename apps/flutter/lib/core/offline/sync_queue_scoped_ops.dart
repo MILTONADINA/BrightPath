@@ -153,4 +153,13 @@ extension SyncQueueScopedOps on SyncQueueManager {
           operationId: operationId,
         ),
       );
+
+  /// Feature 27 FR-005: purge every record of one owner and tenant (explicit
+  /// sign-out, revocation, profile withdrawal). Returns the removed count.
+  Future<int> purgeOwner({required String userId, required String tenantId}) =>
+      _mutate((q) {
+        final before = q.length;
+        q.removeWhere((op) => op.userId == userId && op.tenantId == tenantId);
+        return before - q.length;
+      });
 }

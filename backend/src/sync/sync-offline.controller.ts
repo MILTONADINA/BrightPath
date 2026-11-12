@@ -21,18 +21,17 @@ import { type AppRole } from '../auth/app-roles';
 import { SyncHelperService } from './sync-helper.service';
 import { OfflinePackRequestDto } from './dto/offline-pack-request.dto';
 import { canReadOfflineTable } from './sync-offline-authz';
+import {
+  ApiSyncOperationDisabled,
+  assertSyncOfflinePackAdmitted,
+} from './sync-offline-admission.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
   userRoles?: AppRole[];
 }
 
-const ALLOWED_READ_TABLES = [
-  'students',
-  'classes',
-  'subjects',
-  'staff',
-] as const;
+const ALLOWED_READ_TABLES = ['students', 'classes', 'subjects', 'staff'] as const;
 type AllowedReadTable = (typeof ALLOWED_READ_TABLES)[number];
 
 /**
@@ -54,11 +53,9 @@ export class SyncOfflineController {
   @Post('offline-pack')
   @OfflineRecoveryOperationGate('sync.offline_pack')
   @OfflineRecoveryExportThrottle()
-  // SECURITY: explicit @Roles() union of every role that may legitimately pull
-  // AT LEAST ONE allowed table — this makes RolesGuard run (validating tenant
-  // and attaching req.userRoles) instead of short-circuiting on @SkipRoles().
-  // STUDENT/PARENT are included so they can still pull classes/subjects; the
-  // per-table gate below strips the students/staff roster from their pack.
+  // SECURITY: explicit @Roles() union of every role that may pull at least one
+  // allowed table, so RolesGuard runs (tenant + req.userRoles). STUDENT/PARENT
+  // pull classes/subjects; the per-table gate strips the students/staff roster.
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,
@@ -76,10 +73,12 @@ export class SyncOfflineController {
     description: 'Validation failed or missing tenant',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncOperationDisabled()
   async getOfflinePack(
     @Request() req: AuthenticatedRequest,
     @Body() data: OfflinePackRequestDto,
   ) {
+    assertSyncOfflinePackAdmitted(); // feature 27 FR-010: admission before any read
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
 

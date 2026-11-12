@@ -259,6 +259,8 @@ void main() {
     );
     await queue.init();
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -296,6 +298,8 @@ void main() {
         seenSteps.add(step);
       };
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -335,16 +339,20 @@ void main() {
     var tenantId = 'tenant-a';
     var userId = 'user-a';
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
       currentTenantId: () => tenantId,
       currentUserId: () => userId,
       protocol: protocol,
-      outbox: FileUploadOutbox(directory: () {
-        if (!directoryRequested.isCompleted) directoryRequested.complete();
-        return releaseDirectory.future;
-      },),
+      outbox: FileUploadOutbox(
+        directory: () {
+          if (!directoryRequested.isCompleted) directoryRequested.complete();
+          return releaseDirectory.future;
+        },
+      ),
     );
 
     final upload = service.upload(source);
@@ -377,6 +385,8 @@ void main() {
       };
     var reconcileCalls = 0;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -404,6 +414,8 @@ void main() {
     expect(staged.existsSync(), isTrue);
 
     final restartedService = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: restartedQueue,
@@ -435,6 +447,8 @@ void main() {
     final protocol = _CheckpointProtocol(failFetchOnce: true);
     var reconcileCalls = 0;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -477,6 +491,8 @@ void main() {
       missingOnFirstConfirm: true,
     );
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -518,6 +534,8 @@ void main() {
       expireFirstReservation: true,
     );
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -563,6 +581,8 @@ void main() {
       rejectFirstRetryAsExpired: true,
     );
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -598,6 +618,8 @@ void main() {
       missingErrorCode: 'ROUTE.NOT_FOUND',
     );
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -629,6 +651,8 @@ void main() {
     await queue.init();
     final protocol = _CheckpointProtocol();
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -671,6 +695,8 @@ void main() {
     await queue.init();
     final protocol = _CheckpointProtocol(emptySignedUrlFetches: 1);
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -721,6 +747,8 @@ void main() {
       };
     var reconcileCalls = 0;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -760,6 +788,8 @@ void main() {
     await queue.init();
     var reconcileCalls = 0;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -811,6 +841,8 @@ void main() {
     );
     var reconcileCalls = 0;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: api,
       isOnline: () => true,
       syncQueue: queue,

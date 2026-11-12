@@ -25,6 +25,10 @@ import {
   SyncPushRecordDto,
 } from './dto/sync-push-record.dto';
 import { ApiSyncPushBody } from './sync-push-body.decorator';
+import {
+  ApiSyncOperationDisabled,
+  assertSyncReplayAdmitted,
+} from './sync-offline-admission.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -61,6 +65,8 @@ export class SyncController {
   @Post(':table')
   @OfflineRecoveryOperationGate('sync.replay')
   @ApiOperation({ summary: 'Push offline sync data for a table (PWA)' })
+  // Above ApiSyncPushBody so the combined 404 description is the one kept.
+  @ApiSyncOperationDisabled('push')
   @ApiSyncPushBody()
   @ApiResponse({ status: 201, description: 'Sync data pushed' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -73,6 +79,8 @@ export class SyncController {
     // applies the selected table's stricter required-field DTO.
     @Body() data: SyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
+    // Feature 27 FR-003/FR-005: release admission before any tenant check or read.
+    assertSyncReplayAdmitted(table);
     return this.handleSyncPush(req, table, data);
   }
 

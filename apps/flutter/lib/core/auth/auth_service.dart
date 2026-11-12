@@ -182,7 +182,7 @@ class AuthNotifier extends Notifier<AuthState> {
       debugPrint('[Auth] Provider invalidation failed (non-fatal): $e');
     }
 
-    await wipeOfflineData(ref); // R7-20: wipe cached PII + queued ops on logout
+    await wipeOfflineData(ref, purgeOwnerQueue: true); // R7-20 + f27 FR-005
     await Supabase.instance.client.auth.signOut();
     await _clearTokens();
   }

@@ -25,6 +25,7 @@ import {
   admittedOfflineRecoveryRoutes,
 } from '../offline/offline-recovery-routes.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import * as admission from './sync-offline-admission.helper';
 import { SyncController } from './sync.controller';
 import { SyncUpsertService } from './sync-upsert.service';
 
@@ -176,10 +177,25 @@ describe('generated sync client contract', () => {
     ]);
   });
 
-  it('accepts the generated attendance body and persists its tenant-scoped row', async () => {
+  it('feature 27: answers RELEASE.OPERATION.DISABLED while the release profile admits no native operation', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/sync/attendance_records')
       .send(BODY);
+
+    expect(response.status).toBe(404);
+    expect(JSON.stringify(response.body)).toContain('RELEASE.OPERATION.DISABLED');
+    expect(tx.attendance_records.create).not.toHaveBeenCalled();
+  });
+
+  it('accepts the generated attendance body and persists its tenant-scoped row', async () => {
+    // Simulate a release profile that admits attendance.capture.commit.
+    const admissionSpy = jest
+      .spyOn(admission, 'assertSyncReplayAdmitted')
+      .mockImplementation(() => undefined);
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/sync/attendance_records')
+      .send(BODY);
+    admissionSpy.mockRestore();
 
     if (response.status !== 201) {
       throw new Error(`sync rejected: ${JSON.stringify(response.body)}`);

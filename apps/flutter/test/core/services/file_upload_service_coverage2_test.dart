@@ -99,6 +99,8 @@ void main() {
     });
     final api = _ScriptedApiClient(bodies: bodies, errors: errors);
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: api,
       isOnline: () => true,
       syncQueue: queue,

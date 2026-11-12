@@ -76,7 +76,7 @@ void main() {
         () async {
       final queue = SyncQueueManager(storage: FakeSecureStorage());
       await queue.init();
-      final enqueue = buildMessageOfflineEnqueue(queue);
+      final enqueue = buildMessageOfflineEnqueue(queue, admit: (op) => op);
 
       await enqueue(
         owner: SyncOwnerScope.require(

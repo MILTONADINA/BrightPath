@@ -779,4 +779,61 @@ class AppLocalizationsAm extends AppLocalizations {
   ) {
     return '$subject, $start to $end';
   }
+  String get offlineSectionTitle => 'Works offline';
+
+  @override
+  String get offlineSectionIntro =>
+      'Only the tasks listed here can be used without a connection.';
+
+  @override
+  String get offlineSectionEmpty =>
+      'Nothing works offline in this release. Your work is saved only when you are connected.';
+
+  @override
+  String get offlineStatusReady => 'Ready';
+
+  @override
+  String offlineStatusQueued(int count) {
+    return '$count waiting to sync';
+  }
+
+  @override
+  String get offlineStatusNeedsAttention => 'Needs attention';
+
+  @override
+  String get offlineStatusNeedsConnection => 'Needs a connection to finish.';
+
+  @override
+  String get offlinePendingReconciliation =>
+      'Pending reconciliation until the school\'s records confirm it.';
+
+  @override
+  String get offlineOperationAttendance => 'Attendance';
+
+  @override
+  String get offlineOperationGrades => 'Grades';
+
+  @override
+  String get offlineOperationClinicVisits => 'Clinic visits';
+
+  @override
+  String get offlineOperationSecurityRounds => 'Security rounds';
+
+  @override
+  String get offlineOperationIncidents => 'Incident reports';
+
+  @override
+  String get offlineOperationConversations => 'New conversations';
+
+  @override
+  String get offlineOperationMessages => 'Messages';
+
+  @override
+  String get offlineOperationFileUploads => 'File uploads';
+
+  @override
+  String get offlineOperationFeePayment => 'Fee payment';
+
+  @override
+  String get offlineOperationOther => 'School task';
 }

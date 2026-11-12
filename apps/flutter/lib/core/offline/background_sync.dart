@@ -14,8 +14,8 @@ import '../database/app_database.dart';
 import '../services/file_upload_service.dart';
 import 'background_task_outcome.dart';
 import 'sync_queue.dart';
+import 'sync_queue_drift_store.dart';
 import 'sync_queue_isolate_lock.dart';
-import 'sync_queue_lock.dart';
 import 'sync_service.dart';
 
 /// Unique name + tag for the periodic background-sync task.
@@ -103,7 +103,7 @@ Future<bool> runBackgroundSyncTask({
 }) async {
   AppDatabase? database;
   try {
-    database = await (databaseFactory ?? AppDatabase.open)();
+    final opened = database = await (databaseFactory ?? AppDatabase.open)();
     return await reportBackgroundTaskOutcome(
       () async {
         // F-008: fence the background drain to the user whose session is current
@@ -113,10 +113,7 @@ Future<bool> runBackgroundSyncTask({
         await _rejectHiddenLegacyFence(storage, userId, tenantId);
         await runQueueFlush(
           api: ApiClient(storage: storage),
-          queue: SyncQueueManager(
-            storage: storage,
-            lock: SyncQueueLock(database: database),
-          ),
+          queue: driftSyncQueue(opened, legacyStorage: storage),
           currentUserId: () => userId,
           currentTenantId: () => tenantId,
         );

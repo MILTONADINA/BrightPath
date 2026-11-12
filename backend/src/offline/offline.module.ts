@@ -9,12 +9,15 @@ import {
   OFFLINE_RECOVERY_ISSUANCE,
   OfflineRecoveryIssuancePolicy,
 } from './offline-recovery-issuance.helper';
+import { OfflineBoundariesController } from './offline-boundaries.controller';
+import { OfflineBoundariesHelper } from './offline-boundaries.helper';
 
 @Module({
   controllers: [
     OfflineController,
     OfflinePreloadController,
     OfflineRecoveryController,
+    OfflineBoundariesController,
   ],
   providers: [
     OfflinePacksService,
@@ -28,6 +31,7 @@ import {
         new OfflineRecoveryIssuancePolicy(prisma),
       inject: [PrismaService],
     },
+    OfflineBoundariesHelper,
   ],
 })
 export class OfflineModule {}

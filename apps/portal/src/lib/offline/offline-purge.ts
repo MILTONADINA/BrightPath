@@ -52,12 +52,33 @@ function deleteDatabase(factory: IDBFactory, name: string): Promise<void> {
   });
 }
 
-/** Delete legacy offline-queue IndexedDB databases and localStorage keys. Never rejects. */
+/** Names of every database of this origin, where the browser can list them; never rejects or hangs. */
+function listDatabaseNames(factory: IDBFactory): Promise<string[]> {
+  if (typeof factory.databases !== "function") return Promise.resolve([]);
+  return new Promise<string[]>((resolve) => {
+    const timer = setTimeout(() => resolve([]), DELETE_TIMEOUT_MS);
+    factory
+      .databases()
+      .then((dbs) => dbs.map((db) => db.name ?? "").filter((name) => name.length > 0))
+      .catch(() => [])
+      .then((names) => {
+        clearTimeout(timer);
+        resolve(names);
+      });
+  });
+}
+
+/** Delete every offline IndexedDB database (legacy names plus any listed one) and legacy localStorage keys. Never rejects. */
 export async function purgeLegacyOfflineQueueData(): Promise<void> {
   try {
     const factory = typeof indexedDB === "undefined" ? undefined : indexedDB;
     if (factory) {
-      await Promise.all(LEGACY_OFFLINE_DB_NAMES.map((name) => deleteDatabase(factory, name)));
+      // Feature 27 FR-011: PWA mode is off and no journey is admitted, so no
+      // database of this origin may survive, not only the legacy names. Where
+      // the browser can list databases, every listed one is deleted too.
+      const listed = await listDatabaseNames(factory);
+      const names = new Set<string>([...LEGACY_OFFLINE_DB_NAMES, ...listed]);
+      await Promise.all([...names].map((name) => deleteDatabase(factory, name)));
     }
   } catch (error: unknown) {
     prodConsole.warn("[offline-purge] IndexedDB purge failed", error);
@@ -74,5 +95,27 @@ export async function purgeLegacyOfflineQueueData(): Promise<void> {
     for (const key of doomed) localStorage.removeItem(key);
   } catch (error: unknown) {
     prodConsole.warn("[offline-purge] localStorage purge failed", error);
+  }
+}
+
+/**
+ * Feature 27 FR-009: delete the named per-journey databases and every listed
+ * database whose name starts with one of `prefixes` (a journey's namespace).
+ * This module stays the only one that touches IndexedDB, and it only deletes.
+ * Never rejects.
+ */
+export async function purgeOfflineDatabases(
+  names: readonly string[],
+  prefixes: readonly string[] = [],
+): Promise<void> {
+  try {
+    const factory = typeof indexedDB === "undefined" ? undefined : indexedDB;
+    if (!factory) return;
+    const listed = prefixes.length > 0 ? await listDatabaseNames(factory) : [];
+    const matching = listed.filter((name) => prefixes.some((prefix) => name.startsWith(prefix)));
+    const doomed = new Set<string>([...names, ...matching]);
+    await Promise.all([...doomed].map((name) => deleteDatabase(factory, name)));
+  } catch (error: unknown) {
+    prodConsole.warn("[offline-purge] journey database purge failed", error);
   }
 }

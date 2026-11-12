@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/error_envelope_contract.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
@@ -14,8 +15,7 @@ import '../../../core/time/tenant_clock_provider.dart';
 import '../../../shared/utils/uuid_validation.dart';
 import 'clinic_visit_offline_enqueue.dart';
 
-// showClinicVisitSaveSnackBar lives in clinic_visit_save_feedback.dart
-// (file-size budget); re-exported so existing imports keep working.
+// Re-exported from clinic_visit_save_feedback.dart (file-size budget).
 export 'clinic_visit_save_feedback.dart' show showClinicVisitSaveSnackBar;
 
 /// Result of a clinic-visit save operation.
@@ -24,10 +24,14 @@ class ClinicVisitSaveResult {
   final bool savedOffline;
   final String? errorMessage;
 
+  /// Feature 25 (FR-008): typed server answer of a rejected save.
+  final ErrorOutcome? outcome;
+
   const ClinicVisitSaveResult({
     required this.success,
     this.savedOffline = false,
     this.errorMessage,
+    this.outcome,
   });
 }
 
@@ -180,6 +184,14 @@ class ClinicVisitSaveService {
       // that 400s forever. Surface the real error so the form can correct it.
       if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
         return queueOffline(e);
+      }
+      if (e is DioException) {
+        final outcome = decodeDioFailure(e);
+        return ClinicVisitSaveResult(
+          success: false,
+          errorMessage: outcome.safeSummary,
+          outcome: outcome,
+        );
       }
       return ClinicVisitSaveResult(success: false, errorMessage: e.toString());
     }

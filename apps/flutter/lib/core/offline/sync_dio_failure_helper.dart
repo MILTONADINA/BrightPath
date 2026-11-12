@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../api/error_envelope_contract.dart';
+import 'lost_response_identity.dart';
 import 'sync_attention_state.dart';
 import 'sync_queue.dart';
 import 'sync_rate_limit_bucket.dart';
@@ -69,12 +70,13 @@ Future<bool> handleSyncDioFailure(
   }
   if (status == 409 && _isIndeterminateIdempotencyOutcome(error)) {
     // Feature 25 FR-009: the effect may already exist. Keep the same intent
-    // and request key (a new key is prohibited) and retain the work as
-    // attention until an authenticated status read by intent resolves it.
-    await queue.markFailed(
-      op.id,
-      attentionMarkerIndeterminate,
-      permanent: true,
+    // and request key (a new key is prohibited), persist the identity beside
+    // the op and hold it as attention until the authenticated status read by
+    // intent (GET /sync/native-offline/intents/:intentId) resolves it.
+    await holdIndeterminateForReconciliation(
+      queue,
+      op,
+      decodeDioFailure(error),
     );
     return false;
   }
@@ -161,7 +163,10 @@ bool _isPendingIdempotencyReservation(DioException error) {
 
 bool _isIndeterminateIdempotencyOutcome(DioException error) {
   final code = _errorCode(error);
-  if (code == 'IDEMPOTENCY_OUTCOME_INDETERMINATE') return true;
+  if (code == 'IDEMPOTENCY_OUTCOME_INDETERMINATE' ||
+      code == 'IDEMPOTENCY.OUTCOME.INDETERMINATE') {
+    return true;
+  }
   if (code != 'CONFLICT') return false;
   final data = error.response?.data;
   if (data is! Map) return false;

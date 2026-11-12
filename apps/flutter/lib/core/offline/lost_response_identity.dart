@@ -1,4 +1,11 @@
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../api/error_envelope_contract.dart';
+import '../auth/app_secure_storage.dart';
+import 'sync_attention_state.dart' show attentionMarkerIndeterminate;
+import 'sync_queue.dart';
 
 /// Feature 25 (FR-009, US-25.4): after a lost response the same intent,
 /// request key, server-issued effect set and reconciliation identity are
@@ -99,4 +106,84 @@ void assertNoNewRequestKey(IntentIdentity previous, String requestKey) {
   if (requestKey != previous.idempotencyKey) {
     throw StateError('a new request key is prohibited for an existing intent');
   }
+}
+
+// ---------------------------------------------------------------------------
+// Queue binding (FR-009 wiring). The replay key of a queued operation is its
+// durable id (AuthInterceptor sends `Idempotency-Key: op.id`), so the intent
+// id and request key of a queued intent are both `op.id` and never rotate.
+// ---------------------------------------------------------------------------
+
+/// The identity a queued operation already carries.
+IntentIdentity identityForQueuedOperation(SyncOperation op) =>
+    IntentIdentity(intentId: op.id, idempotencyKey: op.id);
+
+/// Durable side record of the server-issued effect set and reconciliation id
+/// for one queued intent. It holds identifiers only (no payload, token or URL)
+/// and lives beside the queue in the same platform secure storage. The queued
+/// payload itself is sent verbatim on replay, so identity never rides in it.
+class IntentIdentityStore {
+  IntentIdentityStore({FlutterSecureStorage? storage})
+    : _storage = storage ?? appSecureStorage;
+
+  /// Replaceable for tests and background isolates.
+  static IntentIdentityStore instance = IntentIdentityStore();
+
+  static const String _prefix = 'native_offline_intent_identity.';
+  final FlutterSecureStorage _storage;
+
+  Future<IntentIdentity?> read(String intentId) async {
+    try {
+      final raw = await _storage.read(key: '$_prefix$intentId');
+      if (raw == null) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      final identity = IntentIdentity.fromJson(
+        Map<String, Object?>.from(decoded),
+      );
+      return identity.intentId == intentId ? identity : null;
+    } catch (_) {
+      return null; // unreadable side record: the op still carries its id
+    }
+  }
+
+  /// Best effort: the durable queue hold is written first, and the intent id
+  /// and request key stay derivable from the op if this write fails.
+  Future<void> write(IntentIdentity identity) async {
+    try {
+      await _storage.write(
+        key: '$_prefix${identity.intentId}',
+        value: jsonEncode(identity.toJson()),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> delete(String intentId) async {
+    try {
+      await _storage.delete(key: '$_prefix$intentId');
+    } catch (_) {}
+  }
+}
+
+/// The indeterminate-outcome branch of the replay failure handler. The op is
+/// held as attention ("wait for reconciliation") with the same intent id and
+/// request key; only the authenticated status read by intent may resolve it.
+Future<void> holdIndeterminateForReconciliation(
+  SyncQueueManager queue,
+  SyncOperation op,
+  ErrorOutcome outcome, {
+  IntentIdentityStore? store,
+}) async {
+  final identities = store ?? IntentIdentityStore.instance;
+  final identity =
+      await identities.read(op.id) ?? identityForQueuedOperation(op);
+  assertNoNewRequestKey(identity, op.id);
+  final plan = retryPlanAfterLostResponse(
+    identity,
+    outcome,
+    providerBacked: false,
+  );
+  assert(!plan.mintsNewRequestKey);
+  await queue.markFailed(op.id, attentionMarkerIndeterminate, permanent: true);
+  await identities.write(plan.identity);
 }

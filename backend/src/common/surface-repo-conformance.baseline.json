@@ -1,0 +1,62 @@
+{
+  "schema": "surface-repo-conformance-baseline/v1",
+  "_comment": [
+    "Ratchet baseline for backend/src/common/surface-repo-conformance.spec.ts (feature 35 FR-005..FR-011).",
+    "Entries may only be REMOVED. A finding not listed here fails; a listed entry whose finding is gone fails as stale until removed.",
+    "tailwindPaths: pre-existing portal Tailwind debt (FR-007). providerClientPaths: the transitional portal direct-Supabase clients CLAUDE.md rule 3 records as a release blocker (FR-009).",
+    "surfaceFindings: PWA manifest shortcuts/share_target and a Cache Storage writer that O-27-2 (PWA subset not claimed, no caching worker) leaves unapproved (FR-005).",
+    "contractFindings: no projection records the OpenAPI digest it was generated from, packages/shared carries no generated projection, and this read-only check cannot reproduce a tree (FR-011).",
+    "projectionTreeDigests: reviewed digest of each generated tree listed in .openapi-generator/FILES; a regeneration or hand edit changes it and must be re-reviewed."
+  ],
+  "tailwindPaths": [
+    "apps/portal/src/pages/admin/BackendHealthDashboard.tsx",
+    "apps/portal/src/pages/admin/SchoolCalendar.tsx",
+    "apps/portal/src/pages/hod/HODDashboardNew.tsx",
+    "apps/portal/src/pages/jss/ClubsManagement.tsx",
+    "apps/portal/src/pages/platform/BulkTenantOperations.tsx",
+    "apps/portal/src/pages/platform/LiveActivityFeed.tsx",
+    "apps/portal/src/pages/platform/NetworkWizard.tsx",
+    "apps/portal/src/pages/platform/SupportTicketReplyDialog.tsx",
+    "apps/portal/src/pages/platform/TenantNotesCRM.tsx",
+    "apps/portal/src/pages/preprimary/ECDDailySchedule.tsx",
+    "apps/portal/src/pages/principal/Broadcast.tsx",
+    "apps/portal/src/pages/principal/GradeRelease.tsx",
+    "apps/portal/src/pages/settings/AccessibilitySettingsPage.tsx",
+    "apps/portal/src/pages/student/StudentAssignmentSubmission.tsx",
+    "apps/portal/src/pages/support/it/ITTabContent.tsx",
+    "apps/portal/src/pages/support/maintenance/MaintenanceTabContent.tsx",
+    "apps/portal/src/pages/teacher/MaterialUploadDialog.tsx"
+  ],
+  "providerClientPaths": [
+    "apps/portal/src/components/auth/SocialLoginButtons.tsx",
+    "apps/portal/src/contexts/AuthContext.tsx",
+    "apps/portal/src/contexts/auth-helpers.ts",
+    "apps/portal/src/contexts/auth-types.ts",
+    "apps/portal/src/contexts/useProfileManager.ts",
+    "apps/portal/src/contexts/useSessionManager.ts",
+    "apps/portal/src/integrations/supabase/client.ts",
+    "apps/portal/src/lib/api/vendor.ts",
+    "apps/portal/src/lib/auth/authService.ts",
+    "apps/portal/src/lib/auth/supabase-client.ts",
+    "apps/portal/src/lib/services/storageService.ts",
+    "apps/portal/src/lib/tenancy/dbFactory.ts",
+    "apps/portal/src/types/database.types.ts"
+  ],
+  "nativeProviderPaths": [],
+  "surfaceFindings": [
+    "surface_journey_unapproved|pwa:/dashboard",
+    "surface_journey_unapproved|pwa:/grades",
+    "surface_journey_unapproved|pwa:/students",
+    "surface_journey_unapproved|pwa:/teacher/attendance",
+    "surface_journey_unapproved|pwa:share:/share",
+    "surface_journey_unapproved|pwa:sw-cache:apps/portal/src/lib/offline/cache-strategy.ts"
+  ],
+  "contractFindings": [
+    "contract_projection_missing|typescript",
+    "contract_projection_stale|dart:source",
+    "contract_projection_stale|dart:tree"
+  ],
+  "projectionTreeDigests": {
+    "dart": "sha256:ff68ef84d2ee8a09bd5f185b4f17ef0841d980afa7b87f903a927f3b0c053130"
+  }
+}

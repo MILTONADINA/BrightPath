@@ -14,8 +14,7 @@ import {
 import { verifyRequestBearer } from './supabase-token-verification.helper';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 import { isSessionRevoked } from './session-tracking.helper';
-import { loadVerifiedMfaFactor } from './user-mfa-version-fallback.helper';
-import { mfaSessionProof } from './mfa-session-proof.helper';
+import { loadSessionElevation, type SessionElevation } from './mfa-session-proof.helper';
 import { isTenantRowInactive } from './tenant-active.guard';
 import { unverifiable } from '../common/guards/subscription-tenant-resolver';
 
@@ -59,10 +58,16 @@ export interface SnapshotRoleRow {
   readonly organization_id: string | null;
 }
 
+/**
+ * The provider factor that elevated THIS session (FR-004 / FR-014). Derived
+ * only from the provider-owned elevation record; never from `user_mfa` or a
+ * BrightPath-written legacy session proof (SECURITY_SPEC 1.6, BP-BLUEPRINT-0148).
+ */
 export interface SnapshotMfaFactor {
   readonly id: string;
+  /** BFF principal epoch the elevation is bound to. */
   readonly version: number;
-  /** Epoch ms; a number so the frozen snapshot holds no mutable Date. */
+  /** Epoch ms of the provider-verified challenge; a number so the frozen snapshot holds no mutable Date. */
   readonly verifiedAtMs: number | null;
 }
 
@@ -90,8 +95,9 @@ export interface RequestAuthorizationSnapshot extends AuthorizationSnapshot {
   readonly roleRows: readonly SnapshotRoleRow[];
   readonly mfa: {
     readonly requireMfa: boolean;
+    /** Provider factor of the CURRENT session's live elevation; null when not elevated. */
     readonly factor: SnapshotMfaFactor | null;
-    /** The CURRENT session completed a challenge for the CURRENT factor version. */
+    /** The CURRENT provider session holds a live provider-owned elevation (aal2). */
     readonly sessionProven: boolean;
   };
   readonly sessionRevoked: boolean;
@@ -116,9 +122,9 @@ type SnapshotPrisma = Pick<
   | 'user_roles'
   | 'organizations'
   | 'tenant_security_settings'
-  | 'user_mfa'
   | 'user_sessions'
   | 'public_users'
+  | '$queryRaw'
 >;
 
 type PrincipalRequest = {
@@ -159,6 +165,14 @@ export function carrySnapshot(principal: object, snapshot: RequestAuthorizationS
   });
 }
 
+/**
+ * The snapshot carried on a principal (BFF token-only validation), for the
+ * browser-safe session projection (assurance / mfaRequired). Read-only.
+ */
+export function carriedSnapshotOf(principal: unknown): RequestAuthorizationSnapshot | undefined {
+  return carried(principal);
+}
+
 function carried(principal: unknown): RequestAuthorizationSnapshot | undefined {
   if (!principal || typeof principal !== 'object') return undefined;
   return (principal as { [CARRIED]?: RequestAuthorizationSnapshot })[CARRIED];
@@ -182,7 +196,7 @@ export async function buildRequestAuthorizationSnapshot(
       },
     });
     const tenantId = profile?.tenant_id ?? null;
-    const [tenantRow, roles, settings, factor, sessionRevoked] = await Promise.all([
+    const [tenantRow, roles, settings, elevation, sessionRevoked] = await Promise.all([
       tenantId
         ? prisma.tenants.findUnique({
             where: { id: tenantId },
@@ -203,7 +217,7 @@ export async function buildRequestAuthorizationSnapshot(
             select: { require_mfa: true },
           })
         : Promise.resolve(null),
-      loadVerifiedMfaFactor(prisma, subjectId),
+      loadSessionElevation(prisma, subjectId, principal.sessionId),
       isSessionRevoked(
         prisma as PrismaService,
         subjectId,
@@ -216,13 +230,8 @@ export async function buildRequestAuthorizationSnapshot(
       role: r.role,
       organization_id: r.organization_id ?? null,
     }));
-    const sessionProven = await currentSessionProven(
-      prisma,
-      subjectId,
-      tenantId,
-      principal.sessionId,
-      factor,
-    );
+    // A revoked session never carries assurance, whatever its elevation row says.
+    const sessionProven = elevation !== null && !sessionRevoked;
     const leafSchoolId = await resolveLeafSchool(
       prisma,
       tenantId,
@@ -269,13 +278,7 @@ export async function buildRequestAuthorizationSnapshot(
       roleRows,
       mfa: {
         requireMfa: settings?.require_mfa === true,
-        factor: factor
-          ? {
-              id: factor.id,
-              version: factor.version,
-              verifiedAtMs: factor.verified_at ? factor.verified_at.getTime() : null,
-            }
-          : null,
+        factor: sessionProven ? elevationFactor(elevation as SessionElevation) : null,
         sessionProven,
       },
       sessionRevoked,
@@ -287,31 +290,12 @@ export async function buildRequestAuthorizationSnapshot(
   }
 }
 
-async function currentSessionProven(
-  prisma: SnapshotPrisma,
-  userId: string,
-  tenantId: string | null,
-  sessionId: string | null,
-  factor: { id: string; version: number; verified_at: Date | null } | null,
-): Promise<boolean> {
-  if (!factor?.verified_at || !sessionId) return false;
-  const session = await prisma.user_sessions.findFirst({
-    where: {
-      user_id: userId,
-      tenant_id: tenantId,
-      session_token: sessionId,
-      is_active: true,
-      ended_at: null,
-    },
-    select: { device_info: true },
-  });
-  const proof = mfaSessionProof(session?.device_info);
-  return (
-    !!proof &&
-    proof.at >= factor.verified_at &&
-    proof.factorId === factor.id &&
-    proof.factorVersion === factor.version
-  );
+function elevationFactor(elevation: SessionElevation): SnapshotMfaFactor {
+  return {
+    id: elevation.factorId,
+    version: elevation.principalEpoch,
+    verifiedAtMs: elevation.elevatedAtMs,
+  };
 }
 
 /**

@@ -19,15 +19,17 @@ import {
 } from './request-authorization-snapshot.helper';
 
 /**
- * FR-014 pure MFA verdict over the request snapshot. Same outcomes as the
- * former per-guard reads:
- * - proof mode `first-enrollment` on the caller's own account with no verified
- *   factor stays reachable (bootstrap);
- * - any other proof mode needs the CURRENT session's proof for the caller's
- *   CURRENT verified factor version;
+ * FR-004 / FR-014 pure MFA verdict over the request snapshot. The only proof
+ * is the provider-owned elevation of the CURRENT provider session (written by
+ * the /auth/mfa/challenge ceremony after the provider verified the code); the
+ * guard never reads a BrightPath factor store (SECURITY_SPEC 1.6,
+ * BP-BLUEPRINT-0148):
+ * - every proof mode needs that elevation. `first-enrollment` no longer
+ *   bypasses: BrightPath cannot see provider factor state per request, and the
+ *   provider-owned enrolment routes are @AllowWithoutMfa (deny by default);
  * - outside proof mode, a tenant-less principal or a tenant without
- *   require_mfa passes; otherwise the same session proof is required.
- * Snapshot `assurance` is aal2 exactly when that session proof holds.
+ *   require_mfa passes; otherwise the same elevation is required.
+ * Snapshot `assurance` is aal2 exactly when that elevation holds.
  */
 export function decideMfaPolicy(
   snapshot: Pick<RequestAuthorizationSnapshot, 'subjectId' | 'principalTenantId' | 'mfa'>,
@@ -35,19 +37,19 @@ export function decideMfaPolicy(
   targetUserIdParam: string | undefined,
 ): 'allow' | 'deny' {
   const proven = !!snapshot.mfa.factor?.verifiedAtMs && snapshot.mfa.sessionProven;
-  if (proofMode) {
-    const targetUserId = targetUserIdParam ?? snapshot.subjectId;
-    if (
-      proofMode === 'first-enrollment' &&
-      targetUserId === snapshot.subjectId &&
-      !snapshot.mfa.factor
-    ) {
-      return 'allow';
-    }
-    return proven ? 'allow' : 'deny';
-  }
+  // targetUserIdParam is kept for the decorator contract; with no bootstrap
+  // bypass left, every proof mode needs the caller's own elevation.
+  void targetUserIdParam;
+  if (proofMode) return proven ? 'allow' : 'deny';
   if (!snapshot.principalTenantId || !snapshot.mfa.requireMfa) return 'allow';
   return proven ? 'allow' : 'deny';
+}
+
+/** True when this snapshot's principal must still complete two-step sign-in. */
+export function mfaStillRequired(
+  snapshot: Pick<RequestAuthorizationSnapshot, 'subjectId' | 'principalTenantId' | 'mfa'>,
+): boolean {
+  return decideMfaPolicy(snapshot, undefined, undefined) === 'deny';
 }
 
 /**
@@ -145,8 +147,8 @@ export class MfaPolicyGuard implements CanActivate {
       code: 'MFA_REQUIRED',
       message: proofMode
         ? 'Complete two-factor verification before changing MFA settings.'
-        : 'Your school requires two-factor authentication. Complete ' +
-          'verification in Security settings to continue.',
+        : 'Your school requires two-step sign-in. Enter a code from your ' +
+          'authenticator app to continue.',
     });
   }
 }

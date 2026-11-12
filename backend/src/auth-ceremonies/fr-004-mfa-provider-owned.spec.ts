@@ -60,7 +60,7 @@ describe('FR-004 provider-owned TOTP ceremony', () => {
     const t = setup();
     const { factor_id } = await t.svc.enrol(USER, 'totp', 'a');
     t.provider.verifyOutcome = 'rejected';
-    await expect(t.svc.challenge(USER, factor_id, '123456')).rejects.toMatchObject({
+    await expect(t.svc.challenge(USER, factor_id, '123456', 'sess-1')).rejects.toMatchObject({
       response: { code: ErrorCode.AUTH_CEREMONY_REFUSED },
     });
   });
@@ -68,7 +68,7 @@ describe('FR-004 provider-owned TOTP ceremony', () => {
   it('never removes the last verified factor', async () => {
     const t = setup();
     const { factor_id } = await t.svc.enrol(USER, 'totp', 'a');
-    await t.svc.challenge(USER, factor_id, '123456');
+    await t.svc.challenge(USER, factor_id, '123456', 'sess-1');
     await expect(t.svc.remove(USER, factor_id)).rejects.toMatchObject({
       response: { code: ErrorCode.AUTH_MFA_LAST_FACTOR },
     });
@@ -77,9 +77,9 @@ describe('FR-004 provider-owned TOTP ceremony', () => {
   it('removal and replacement end every session (assurance only drops)', async () => {
     const t = setup();
     const a = await t.svc.enrol(USER, 'totp', 'a');
-    await t.svc.challenge(USER, a.factor_id, '111111');
+    await t.svc.challenge(USER, a.factor_id, '111111', 'sess-1');
     const b = await t.svc.enrol(USER, 'totp', 'b');
-    await t.svc.challenge(USER, b.factor_id, '222222');
+    await t.svc.challenge(USER, b.factor_id, '222222', 'sess-1');
     await expect(t.svc.replace(USER, a.factor_id, b.factor_id)).resolves.toMatchObject({
       reauthentication_required: true,
     });

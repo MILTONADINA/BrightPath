@@ -146,7 +146,10 @@ export function prismaDouble(extra: Record<string, unknown> = {}): {
   const db: Record<string, unknown> = {
     queries,
     $queryRaw: async (sql: { sql?: string; strings?: string[] }) => {
-      queries.push(sql.sql ?? (sql.strings ?? []).join('?'));
+      const text = sql.sql ?? (sql.strings ?? []).join('?');
+      queries.push(text);
+      // FR-004: auth_mfa_elevate answers one boolean row (session elevated).
+      if (text.includes('auth_mfa_elevate(')) return [{ ok: true }];
       return [{ epoch: 1 }];
     },
     ...extra,

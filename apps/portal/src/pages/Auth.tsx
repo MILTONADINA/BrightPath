@@ -18,9 +18,14 @@ import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
 import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
 import { AuthFooterLinks } from "./AuthFooterLinks";
+import { SignInMfaStep } from "@/components/auth-ceremonies/mfa/SignInMfaStep";
+import { currentWebSessionPrincipal, webSessionLogout } from "@/lib/api/auth/web-session";
 
 function Auth() {
-  const { showRedirectMessage } = useAuthRedirect();
+  // US-05.4: a live session the server still holds at aal1 under require_mfa.
+  const [mfaStep, setMfaStep] = useState(() => currentWebSessionPrincipal()?.mfaRequired === true);
+  // The post-login redirect holds while the two-step sign-in is open.
+  const { showRedirectMessage } = useAuthRedirect(mfaStep);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -57,6 +62,10 @@ function Auth() {
             variant: "destructive",
           });
         }, 0);
+        return;
+      }
+      if (currentWebSessionPrincipal()?.mfaRequired === true) {
+        setMfaStep(true); // the server decides; the step re-reads assurance
         return;
       }
       setTimeout(() => {
@@ -116,6 +125,23 @@ function Auth() {
       setIsResettingPassword(false);
     }
   };
+
+  // Two-step sign-in comes before any redirect: business reads stay 403 until aal2.
+  if (mfaStep) {
+    return (
+      <Box sx={{ display: "flex", minHeight: "100vh", alignItems: "center", justifyContent: "center", p: { xs: 2, sm: 3 } }}>
+        <Paper elevation={3} sx={{ width: "100%", maxWidth: 480, p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
+          <SignInMfaStep
+            onElevated={() => {
+              setMfaStep(false);
+              toast({ title: "Welcome back!", description: "Logged in successfully" });
+            }}
+            onCancel={() => { void webSessionLogout().catch(() => undefined).finally(() => setMfaStep(false)); }}
+          />
+        </Paper>
+      </Box>
+    );
+  }
 
   // Show password reset form
   if (showPasswordReset) {

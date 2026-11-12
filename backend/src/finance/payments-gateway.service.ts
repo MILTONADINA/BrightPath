@@ -19,7 +19,7 @@ import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
 } from './exact-decimal.helper';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
 
 type PaymentByReference = {
@@ -116,11 +116,8 @@ export class PaymentsGatewayService {
       id: pay.id,
       status: pay.status,
       amount: fixedMoneyFromMinorUnits(amountMinor),
-      currency: (
-        pay.invoices?.currency ??
-        pay.currency ??
-        DEFAULT_CURRENCY
-      ).toUpperCase(),
+      // FR-009: the record's own unit, or null when unrecorded — never KES.
+      currency: explicitCurrencyOrNull(pay.invoices?.currency ?? pay.currency),
       payment_reference: pay.payment_reference,
       updated_at: pay.updated_at.toISOString(),
     };

@@ -1,6 +1,9 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import {
+  explicitCurrencyOrNull,
+  requireExplicitCurrency,
+} from './currency-default';
 import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
@@ -109,12 +112,9 @@ export async function assertSubscriptionCancellationHasNoPayments(
   }
 }
 
+/** FR-009: exact unit only; a NULL payment currency matches no invoice. */
 function paymentCurrencyWhere(currency: string) {
-  return currency === PLATFORM_DEFAULT_CURRENCY
-    ? {
-        OR: [{ currency: PLATFORM_DEFAULT_CURRENCY }, { currency: null }],
-      }
-    : { currency };
+  return { currency };
 }
 
 /**
@@ -134,7 +134,8 @@ export async function assertSubscriptionPaymentWithinBalance(
     currency: string | null;
   },
 ): Promise<string> {
-  const currency = args.currency ?? PLATFORM_DEFAULT_CURRENCY;
+  // FR-009: the invoice's own unit, or a 422 refusal — never USD by default.
+  const currency = requireExplicitCurrency(args.currency, 'subscription invoice');
   const groups = await tx.subscription_payments.groupBy({
     by: ['currency'],
     where: {
@@ -146,7 +147,8 @@ export async function assertSubscriptionPaymentWithinBalance(
   });
   let paid = new Prisma.Decimal(0);
   for (const group of groups) {
-    const groupCurrency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
+    const groupCurrency =
+      explicitCurrencyOrNull(group.currency) ?? 'an unrecorded-currency';
     if (groupCurrency !== currency) {
       throw new BadRequestException(
         `Existing ${groupCurrency} payment cannot settle a ${currency} subscription invoice`,

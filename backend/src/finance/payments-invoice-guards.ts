@@ -1,6 +1,6 @@
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { requireExplicitCurrency } from './currency-default';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 import {
   fixedMoneyFromMinorUnits,
@@ -56,7 +56,8 @@ export async function assertInvoicePayable(
   // The payment row must inherit the invoice denomination. Letting Prisma apply
   // payments.currency's KES default credits (for example) an NGN invoice with a
   // KES-tagged payment, corrupting currency-based reconciliation and reporting.
-  return invoice.currency || DEFAULT_CURRENCY;
+  // FR-009: an invoice with no recorded unit is refused, never assumed KES.
+  return requireExplicitCurrency(invoice.currency, 'invoice');
 }
 
 /**

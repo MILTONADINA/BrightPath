@@ -2432,6 +2432,8 @@ model fee_structures {
   created_at        DateTime        @default(now()) @db.Timestamptz(6)
   updated_at        DateTime        @default(now()) @db.Timestamptz(6)
   fee_type          String?         @db.VarChar(50)
+  /// FR-009: explicit ISO 4217 unit of `amount`; NULL = unresolved, never defaulted.
+  currency          String?         @db.VarChar(3)
   academic_years    academic_years  @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   grade_levels      grade_levels?   @relation(fields: [grade_level_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   organizations     organizations?  @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)

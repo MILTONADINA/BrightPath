@@ -7,7 +7,7 @@ import { resolvePaymentWriteCurrency } from './payment-write-currency.helper';
 import { creditLockedRequired } from './required-invoice-credit.helper';
 import { invoicePaymentAttemptKey } from './pending-payment-idempotency.helper';
 import { lockPaymentReference } from './payment-reference-lock.helper';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { sameExplicitCurrency } from './currency-default';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   lockAndAssertInvoiceRelations,
@@ -108,8 +108,7 @@ async function findManualPaymentReplay(
     });
     if (
       !invoice ||
-      (invoice.currency ?? DEFAULT_CURRENCY).toUpperCase() !==
-        (duplicate.currency ?? DEFAULT_CURRENCY).toUpperCase() ||
+      !sameExplicitCurrency(invoice.currency, duplicate.currency) ||
       invoice.organization_id !== duplicate.organization_id
     ) {
       throw new ConflictException(

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import React from 'react';
 import { backendApi } from '@/lib/api/backendApi';
 import RecognitionReviewPanel from '@/pages/activities/RecognitionReviewPanel';
 import type { ActivityOperationId } from '@/pages/activities/activitiesApi';

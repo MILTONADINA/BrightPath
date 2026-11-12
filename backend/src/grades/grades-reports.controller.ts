@@ -15,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -29,6 +30,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
+import { Feature90UnofficialTranscriptResponseDto } from './dto/feature90-unofficial-transcript.dto';
 
 /**
  * Grades Reports Controller (split from GradesWorkflowController)
@@ -95,8 +97,11 @@ export class GradesReportsController {
     UserRole.EXAM_OFFICER,
   )
   @ApiOperation({
-    summary: 'Generate a full academic transcript for a student',
+    summary: 'Unofficial interim transcript projection (not an official artifact)',
+    description:
+      'Labelled authenticity=unofficial, scope=interim with labels.as_of; carries no seal or issuance reference. Official transcripts come only from signed issuance.',
   })
+  @ApiOkResponse({ type: Feature90UnofficialTranscriptResponseDto, description: 'Unofficial interim projection with labels' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   getTranscript(
     @Param('studentId', ParseUUIDPipe) studentId: string,

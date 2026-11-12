@@ -56,6 +56,7 @@ function harness(subject = SUBJECT, failAt?: string) {
       ),
     },
     tenant_provisioning_intents: intentsApi,
+    tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
     $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => {
       const snapshot = JSON.stringify(intents);
       try {

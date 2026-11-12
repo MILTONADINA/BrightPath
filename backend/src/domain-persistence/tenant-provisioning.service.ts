@@ -10,10 +10,10 @@ import {
   type ProvisioningState,
 } from '../common/graph-domain-persistence-policy-helper';
 import {
-  intentReused,
-  persistenceNotFound,
-  requestDigest,
-} from './domain-persistence-identity.helper';
+  discloseCatalogueRow,
+  type CataloguePrincipal,
+} from '../common/domain-persistence-review/disclosure-wiring.helper';
+import { intentReused, requestDigest } from './domain-persistence-identity.helper';
 import type {
   DomainPersistenceProvisionResultView,
   DomainPersistenceProvisionTenantDto,
@@ -35,12 +35,17 @@ import {
   PROVISIONING_SUBJECT_VERIFIER,
   type ProvisioningSubjectVerifier,
 } from './tenant-provisioning-verifier';
+import { assertTenantAcceptsNewEffects } from './tenant-effect-gate.helper';
+import { assertProvisioningInput } from './tenant-provisioning-input.helper';
 
 /**
  * BP-TENANT-PROVISION-001 (feature 14): reconcile one verified provider
  * subject into one standalone tenant aggregate in one idempotent transition.
  * Operator-only; the subject comes only from the verified proof, so a
  * caller-selected subject, role or owner cannot reach the aggregate.
+ * FR-011: a replay against a tenant that has since been archived is refused
+ * (no new effect on an archived tenant). FR-003: an intent is disclosed only
+ * to a principal holding the PROVISIONING closed class.
  */
 @Injectable()
 export class TenantProvisioningService {
@@ -55,6 +60,8 @@ export class TenantProvisioningService {
     operatorId: string,
     dto: DomainPersistenceProvisionTenantDto,
   ): Promise<DomainPersistenceProvisionResultView> {
+    // 0467-R01 / 0105-R01: privilege injection and invalid profile, before any read or write.
+    assertProvisioningInput(dto);
     const { subject } = await this.verifier.verify(dto.provider_subject_proof);
     if (!SUPPORTED_PROVISIONING_TOPOLOGIES.includes(dto.topology)) {
       throw new DomainException(
@@ -89,7 +96,12 @@ export class TenantProvisioningService {
       if (decision.reason === 'REQUEST_MISMATCH') throw intentReused();
       throw provisioningSubjectConflict();
     }
-    if (existing && decision.action === 'REPLAY') return provisioningView(existing);
+    if (existing && decision.action === 'REPLAY') {
+      if (existing.tenant_id) {
+        await assertTenantAcceptsNewEffects(this.prisma, existing.tenant_id, { kind: 'session' });
+      }
+      return provisioningView(existing);
+    }
     if (existing && (existing.state === 'ABANDONED' || intentExpired(existing, now))) {
       return provisioningView(await abandonProvisioningIntent(this.prisma, existing));
     }
@@ -126,6 +138,10 @@ export class TenantProvisioningService {
         );
       });
     } catch (error) {
+      // A concurrent duplicate of the same intent that already committed
+      // (slug/intent uniqueness) answers the one committed outcome.
+      const settled = await findProvisioningIntent(this.prisma, dto.intent_id);
+      if (settled?.state === 'COMMITTED') return provisioningView(settled);
       await failProvisioningIntent(this.prisma, intent.id, error);
       throw error;
     }
@@ -133,9 +149,20 @@ export class TenantProvisioningService {
     return provisioningView(committed ?? intent);
   }
 
-  async status(intentId: string): Promise<DomainPersistenceProvisionResultView> {
-    const intent = await findProvisioningIntent(this.prisma, intentId);
-    if (!intent) throw persistenceNotFound('Provisioning intent');
+  async status(
+    principal: CataloguePrincipal,
+    intentId: string,
+  ): Promise<DomainPersistenceProvisionResultView> {
+    const row = await findProvisioningIntent(this.prisma, intentId);
+    // The class is assigned by the server from the table, never read from input.
+    const intent = discloseCatalogueRow(
+      'platform.tenants.provision.status',
+      'PROVISIONING',
+      principal,
+      row && { ...row, scopeClass: 'PROVISIONING' as const },
+      (disclosed) => disclosed,
+      'Provisioning intent',
+    );
     if (intentExpired(intent, new Date())) {
       return provisioningView(await abandonProvisioningIntent(this.prisma, intent));
     }

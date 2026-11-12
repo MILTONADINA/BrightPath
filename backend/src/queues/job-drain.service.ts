@@ -29,6 +29,7 @@ import {
   operationPolicyFor,
 } from './job-operation-policy';
 import { loadDrainPolicy, reportStarvation } from './job-drain-fairness.helper';
+import { admitTenantJob } from '../domain-persistence/tenant-archive-admission.helper';
 
 export interface DrainResult {
   processed: number;
@@ -122,6 +123,7 @@ export class JobDrainService {
 
   private async runJob(job: LeasedJob): Promise<Outcome> {
     try {
+      await admitTenantJob(this.prisma, job); // FR-011: archived tenant => no new job effect
       const gate = await recheckGateOrBlock(this.prisma, job);
       if (!gate.open) return 'blocked';
       if (isExternalDelivery(job)) {

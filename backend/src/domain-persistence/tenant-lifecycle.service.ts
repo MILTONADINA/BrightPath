@@ -1,11 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import {
-  evaluateArchiveEdge,
-  evaluateRestoreEdge,
-  type TenantLifecycleState,
-} from '../common/graph-domain-persistence-policy-helper';
+import type { TenantLifecycleState } from '../common/graph-domain-persistence-policy-helper';
 import {
   persistenceNotFound,
   requestDigest,
@@ -22,6 +18,7 @@ import {
   lifecycleView,
   replayTransition,
 } from './tenant-lifecycle.helper';
+import { decideLifecycleEdge } from './tenant-lifecycle-edges.helper';
 
 /**
  * BP-TENANT-ARCHIVE-001 (feature 14): archive is a reversible access and
@@ -29,7 +26,9 @@ import {
  * deleted; restore returns the tenant to the state it was archived from with
  * the same identity, scope and history. Disabled in FIRST_SCHOOL_PORTAL_V1
  * (list C) and, until the archivable states are decided, every archive edge
- * is refused by the policy helper.
+ * is refused. Every edge is looked up in the explicit matrix
+ * (tenant-lifecycle-edges.helper.ts) inside the transaction, against the
+ * latest versioned transition, so a racing transition cannot slip past it.
  */
 @Injectable()
 export class TenantLifecycleService {
@@ -52,10 +51,17 @@ export class TenantLifecycleService {
       effective_at: effectiveAt.toISOString(),
     });
     return this.transition(operatorId, tenantId, dto.intent_id, digest, (latest) => {
+      const decision = decideLifecycleEdge({
+        operation: 'archive',
+        currentState: latest?.to_state,
+        archivedFrom: null,
+        requestedEffectiveAt: effectiveAt,
+        body: dto,
+        now: new Date(),
+      });
+      if (!decision.allowed) throw forbiddenEdge(decision.reason);
       const from = (latest?.to_state ?? null) as TenantLifecycleState | null;
-      const verdict = evaluateArchiveEdge(from);
-      if (!verdict.allowed) throw forbiddenEdge(verdict.reason);
-      return { from, to: 'ARCHIVED', reason: dto.reason, effectiveAt };
+      return { from, to: decision.to, reason: dto.reason, effectiveAt: decision.effectiveAt };
     });
   }
 
@@ -67,16 +73,21 @@ export class TenantLifecycleService {
     await this.requireTenant(tenantId);
     const digest = requestDigest({ op: 'restore', tenantId, reason: dto.reason });
     return this.transition(operatorId, tenantId, dto.intent_id, digest, (latest) => {
-      const verdict = evaluateRestoreEdge(
-        (latest?.to_state ?? null) as TenantLifecycleState | null,
-        (latest?.from_state ?? null) as TenantLifecycleState | null,
-      );
-      if (!verdict.allowed) throw forbiddenEdge(verdict.reason);
+      // Restore keeps identity, scope and history: same tenant id, one appended
+      // row, back to exactly the state the tenant was archived from.
+      const decision = decideLifecycleEdge({
+        operation: 'restore',
+        currentState: latest?.to_state,
+        archivedFrom: latest?.from_state,
+        body: dto,
+        now: new Date(),
+      });
+      if (!decision.allowed) throw forbiddenEdge(decision.reason);
       return {
         from: 'ARCHIVED',
-        to: verdict.to,
+        to: decision.to,
         reason: dto.reason,
-        effectiveAt: new Date(),
+        effectiveAt: decision.effectiveAt,
       };
     });
   }

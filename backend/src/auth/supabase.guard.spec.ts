@@ -31,7 +31,11 @@ describe('SupabaseGuard', () => {
 
   beforeEach(() => {
     reflector = { getAllAndOverride: jest.fn() };
-    guard = new SupabaseGuard(reflector as unknown as Reflector);
+    // FR-011 archive admission: no lifecycle transition => tenant not archived.
+    const lifecycle = {
+      tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    guard = new SupabaseGuard(reflector as unknown as Reflector, lifecycle as never);
     // Replace the inherited canActivate (from AuthGuard('jwt')) at the
     // SupabaseGuard parent prototype level so super.canActivate() inside
     // the guard's body picks up our mock.

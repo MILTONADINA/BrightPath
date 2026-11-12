@@ -14,6 +14,7 @@ import { StudentEnrollmentsCompatController } from './student-enrollments-compat
 import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
 import { EnrolmentExitController } from './enrolment-exit.controller';
 import { EnrolmentExitService } from './enrolment-exit.service';
+import { EnrolmentExitCorrectionController } from './enrolment-exit-correction.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { LearnerBatchController } from './learner-batch/learner-batch.controller';
 import { LearnerBatchSupersedeController } from './learner-batch/learner-batch-supersede.controller';
@@ -33,6 +34,7 @@ import { LearnerBatchSupersedeService } from './learner-batch/learner-batch-supe
     EnrollmentsMutationsController,
     StudentEnrollmentsCompatController,
     EnrolmentExitController,
+    EnrolmentExitCorrectionController,
   ],
   providers: [
     EnrollmentsService,

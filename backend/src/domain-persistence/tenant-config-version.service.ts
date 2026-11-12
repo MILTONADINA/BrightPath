@@ -7,6 +7,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import {
+  discloseOrCount,
+  principalForVerifiedSchool,
+} from '../common/domain-persistence-review/disclosure-wiring.helper';
+import {
   intentReused,
   isUniqueViolation,
   persistenceNotFound,
@@ -21,8 +25,10 @@ import {
   tenantConfigDefinition,
   tenantConfigValueValid,
 } from './tenant-config-registry.helper';
+import { assertTenantAcceptsNewEffects } from './tenant-effect-gate.helper';
 
 type VersionRow = {
+  tenant_id: string;
   key: string;
   organization_id: string;
   version: number;
@@ -33,6 +39,7 @@ type VersionRow = {
 };
 
 const VERSION_SELECT = {
+  tenant_id: true,
   key: true,
   organization_id: true,
   version: true,
@@ -47,6 +54,8 @@ const VERSION_SELECT = {
  * append-only, versioned row scoped to tenant + leaf school. It never writes
  * the platform catalogue, a request without tenant scope never selects an
  * override, and a historical civil day keeps the version effective then.
+ * FR-003: every row is projected only through discloseOrCount; FR-011: a
+ * write on an archived tenant is refused at effect time inside the tx.
  */
 @Injectable()
 export class TenantConfigVersionService {
@@ -80,14 +89,19 @@ export class TenantConfigVersionService {
       select: VERSION_SELECT,
     });
     if (prior) {
-      if (prior.request_digest !== digest) throw intentReused();
-      return this.view(prior);
+      // Another school's row under the same intent is never projected.
+      const principal = principalForVerifiedSchool(actor.tenantId, actor.scope, scope.organization_id);
+      const op = 'settings.tenant-config.put.replay' as const;
+      const view = discloseOrCount(op, principal, this.scoped(prior), true, (r) => this.view(r));
+      if (!view || prior.request_digest !== digest) throw intentReused();
+      return view;
     }
     const effectiveFrom = new Date(
       await resolveTenantLocalDate(this.prisma, scope.tenant_id),
     );
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await assertTenantAcceptsNewEffects(tx, scope.tenant_id, { kind: 'session' });
         const latest = await tx.tenant_config_versions.findFirst({
           where: { ...scope, key },
           orderBy: { version: 'desc' },
@@ -144,7 +158,13 @@ export class TenantConfigVersionService {
       orderBy: [{ effective_from: 'desc' }, { version: 'desc' }],
       select: VERSION_SELECT,
     });
-    return row ? this.view(row) : null;
+    const principal = { tenantId: scope.tenantId, organizationIds: [scope.organizationId] };
+    const op = 'settings.tenant-config.effective' as const;
+    return discloseOrCount(op, principal, row && this.scoped(row), true, (r) => this.view(r));
+  }
+
+  private scoped(row: VersionRow) {
+    return { ...row, tenantId: row.tenant_id, organizationId: row.organization_id };
   }
 
   private async resolveScope(actor: DomainPersistenceActor, organizationId: string) {

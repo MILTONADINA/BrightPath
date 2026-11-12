@@ -1,5 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   partitionWithdrawal,
@@ -20,6 +22,48 @@ export interface EnrolmentExitWrite {
   effectiveDay: Date;
   now: Date;
 }
+
+/**
+ * BP-BLUEPRINT-0213-R01 / 0557 / 0210-R04: the ONLY inputs a withdrawal
+ * accepts. No allegation, exclusion, exit-interview, score, attendance,
+ * balance, refund or transcript input exists; any other key is refused even
+ * if a caller bypasses the global ValidationPipe whitelist.
+ */
+export const WITHDRAWAL_INPUT_KEYS = [
+  'effective_at',
+  'reason_code',
+  'reason_text',
+  'intent_id',
+] as const;
+
+export function assertMinimalWithdrawalInput(dto: object): void {
+  const extra = Object.keys(dto).filter(
+    (key) => !(WITHDRAWAL_INPUT_KEYS as readonly string[]).includes(key),
+  );
+  if (extra.length > 0) {
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'Withdrawal accepts only effective_at, reason_code, reason_text and intent_id',
+    );
+  }
+}
+
+/**
+ * Every Prisma model the withdrawal transaction may touch. Invoices,
+ * payments, settlements, refunds, grades, report cards, attendance, library
+ * loans, transcripts, progression decisions and audit history are absent BY
+ * DESIGN (FR-010, BP-BLUEPRINT-0557): withdrawal neither settles nor erases an
+ * obligation, never issues a transcript, and is never triggered by, nor
+ * triggers, a score, attendance or balance change (0210-R04). The audit row is
+ * appended through AuditService on the same transaction.
+ */
+export const WITHDRAWAL_TX_MODELS = [
+  'student_enrollments',
+  'bed_allocations',
+  'transport_assignments',
+  'enrolment_exits',
+  'membership_end_events',
+] as const;
 
 /**
  * Bed and transport memberships close only when this enrolment is the

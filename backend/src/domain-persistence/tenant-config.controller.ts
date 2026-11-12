@@ -15,7 +15,10 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { rolesForDomainPersistenceCapability } from '../common/capabilities/domain-persistence.capabilities';
-import { domainPersistenceActor } from './domain-persistence-identity.helper';
+import {
+  domainPersistenceActor,
+  domainPersistenceMutationActor,
+} from './domain-persistence-identity.helper';
 import { CONFIG_WRITE_THROTTLE } from './domain-persistence-throttle';
 import { SchoolCalendarReader } from './school-calendar-read.helper';
 import {
@@ -46,7 +49,8 @@ export class TenantConfigController {
 
   /**
    * FR-012: school calendar version effective on a civil day. Denied
-   * (TENANT.CONFIG.KEY_UNKNOWN) until a calendar key is registered.
+   * (TENANT.CONFIG.KEY_UNKNOWN) until a calendar key is registered. FR-003:
+   * every version row is disclosed only inside the verified tenant + school.
    */
   @Get('school-calendar/effective')
   @Roles(...rolesForDomainPersistenceCapability('settings.config.read'))
@@ -67,13 +71,15 @@ export class TenantConfigController {
   @ApiOperation({ summary: 'Write a new version of a tenant configuration override' })
   @ApiOkResponse({ type: DomainPersistenceTenantConfigVersionView })
   @ApiNotFoundResponse({ description: 'School not found in scope' })
-  @ApiConflictResponse({ description: 'base_version is stale' })
+  @ApiConflictResponse({
+    description: 'base_version is stale, or the tenant is archived (TENANT.ARCHIVED.EFFECT_DENIED)',
+  })
   @ApiUnprocessableEntityResponse({ description: 'Unknown key or invalid value' })
   put(
     @Req() req: RoleScopedRequest,
     @Param() params: DomainPersistenceTenantConfigKeyParamsDto,
     @Body() dto: DomainPersistencePutTenantConfigDto,
   ) {
-    return this.configs.put(domainPersistenceActor(req), params.key, dto);
+    return this.configs.put(domainPersistenceMutationActor(req), params.key, dto);
   }
 }

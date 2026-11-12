@@ -33,6 +33,8 @@ describe('JobDrainService', () => {
   );
 
   const mockPrisma = {
+    // FR-011 archive gate: no lifecycle transition => tenant not archived.
+    tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
     $transaction: transaction,
     job_queue: { update, count },
   };

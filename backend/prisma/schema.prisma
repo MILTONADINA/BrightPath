@@ -2929,8 +2929,13 @@ model file_records {
   uploaded_by String?   @db.Uuid
   deleted_at  DateTime? @db.Timestamptz(6)
   created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  /// Feature 26: leaf school inherited from the consumed reservation; NULL = tenant-wide content.
+  organization_id String? @db.Uuid
+  /// Feature 26 FR-014 custody state; NULL = legacy/unknown (never servable by the proxy).
+  custody_state   String?
 
   @@unique([tenant_id, path], map: "file_records_tenant_path_uniq")
+  @@index([tenant_id, organization_id], map: "idx_file_records_tenant_org")
   @@index([tenant_id], map: "idx_file_records_tenant")
   @@index([created_at(sort: Desc)], map: "idx_file_records_created_at")
   @@index([entity_type, entity_id], map: "idx_file_records_entity")
@@ -2949,8 +2954,11 @@ model file_upload_intents {
   expires_at   DateTime  @db.Timestamptz(6)
   consumed_at  DateTime? @db.Timestamptz(6)
   created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  /// Feature 26: leaf school the reservation was issued for; NULL = tenant-wide content.
+  organization_id String? @db.Uuid
 
   @@unique([tenant_id, path], map: "file_upload_intents_tenant_path_uniq")
+  @@index([tenant_id, organization_id], map: "idx_file_upload_intents_tenant_org")
   @@index([expires_at], map: "idx_file_upload_intents_expiry")
   @@schema("public")
 }

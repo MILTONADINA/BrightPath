@@ -79,7 +79,12 @@ export class FilesController {
   ): Promise<UploadUrlResponseDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const userId = requireActorId(req.user?.sub);
-    return this.filesService.requestUploadUrl(dto, tenantId, userId);
+    return this.filesService.requestUploadUrl(
+      dto,
+      tenantId,
+      userId,
+      req.userRoles ?? [],
+    );
   }
 
   // ──────────────────────────────────────────────
@@ -106,7 +111,7 @@ export class FilesController {
   @ApiOperation({
     summary: 'Confirm a completed file upload',
     description:
-      'After the client has uploaded the file to the presigned URL, call this endpoint to verify the file exists in storage and register its metadata.',
+      'FR-012: send the reservation intentId only; the server resolves the object path from the tenant- and school-scoped reservation. A differing legacy path is refused. The file lands in quarantine.',
   })
   @ApiResponse({
     status: 201,
@@ -114,10 +119,14 @@ export class FilesController {
     type: FileResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 403, description: 'Path does not belong to tenant' })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Client path differs from the reservation, or a sensitive document binding needs an attachment authorization',
+  })
   @ApiResponse({
     status: 404,
-    description: 'File not found in storage — upload may not have completed',
+    description: 'Reservation or stored object not found for this caller',
   })
   async confirmUpload(
     @Body() dto: ConfirmUploadDto,
@@ -125,18 +134,13 @@ export class FilesController {
   ): Promise<FileResponseDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const userId = requireActorId(req.user?.sub);
-
-    // The client sends the real file name / MIME / size in ConfirmUploadDto;
-    // fall back to deriving the name from the path. The service additionally
-    // reconciles MIME/size against the actual storage object metadata.
-    const pathParts = dto.path.split('/');
-    const filenameFromPath = pathParts[pathParts.length - 1] ?? 'unknown';
-
+    // MIME/size are reconciled against the stored object; the file name is
+    // taken from the reservation, never derived from a client path.
     return this.filesService.confirmUpload(
       dto,
       tenantId,
       userId,
-      dto.fileName ?? filenameFromPath,
+      dto.fileName ?? 'unknown',
       dto.mimeType ?? 'application/octet-stream',
       dto.sizeBytes ?? 0,
     );

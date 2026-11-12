@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ConfirmUploadDto, FileResponseDto, FileCategory } from './dto';
+import { FileResponseDto, FileCategory } from './dto';
 import {
   assertSafeTenantPath,
   assertStoredObjectAllowed,
@@ -9,10 +9,8 @@ import {
   resolveStoredObjectMeta,
 } from './path-safety.helper';
 import { softDeleteFileRecord } from './files-storage-gc.helper';
-import {
-  preflightFileConfirmation,
-  registerConfirmedFile,
-} from './file-confirmation.helper';
+import type { ResolvedConfirmUploadDto } from './file-confirmation.helper';
+import { preflightFileConfirmation, registerConfirmedFile } from './file-confirmation.helper';
 
 export const STORAGE_BUCKET = 'uploads';
 
@@ -51,7 +49,7 @@ export class FilesStorageService {
   ) {}
 
   async confirmUpload(
-    dto: ConfirmUploadDto,
+    dto: ResolvedConfirmUploadDto,
     tenantId: string,
     userId: string,
     filename: string,
@@ -65,6 +63,7 @@ export class FilesStorageService {
       path: dto.path,
       requestedBy: userId,
       category: dto.category,
+      intentId: dto.intentId,
     });
     if (existing) return this.toResponse(existing);
 
@@ -99,8 +98,7 @@ export class FilesStorageService {
       resolvedSize,
       () => client.storage.from(STORAGE_BUCKET).remove([dto.path]),
     );
-    // The DB transaction consumes the caller-bound one-use intent and claims
-    // the path permanently. Deleted rows are tombstones, never new uploads.
+    // Consume the intent and claim the path once; deleted rows are tombstones.
     const record = await registerConfirmedFile(this.prisma, {
       tenantId,
       path: dto.path,
@@ -110,6 +108,7 @@ export class FilesStorageService {
       resolvedSize,
       entityType: dto.entityType,
       entityId: dto.entityId,
+      intentId: dto.intentId,
     });
     this.logger.log(
       `File registered: ${record.id} (${record.category ?? 'uncategorised'}) by user ${userId} in tenant ${tenantId}`,

@@ -1,4 +1,6 @@
 import {
+  IsOptional,
+  IsUUID,
   IsString,
   IsEnum,
   IsInt,
@@ -7,7 +9,7 @@ import {
   MaxLength,
   Matches,
 } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
  * File upload categories with associated validation rules.
@@ -140,12 +142,31 @@ export class RequestUploadUrlDto {
   })
   @IsEnum(FileCategory)
   category!: FileCategory;
+
+  @ApiPropertyOptional({
+    description:
+      'Feature 26: ADR-006 leaf school the file belongs to. Omit for ' +
+      'tenant-wide content. The caller must hold a role scoped to this school.',
+    format: 'uuid',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID('4')
+  organizationId?: string;
 }
 
 /**
  * Response DTO for the presigned upload URL.
  */
 export class UploadUrlResponseDto {
+  @ApiProperty({
+    description:
+      'Feature 26 FR-012: id of the server-issued reservation. Send only this ' +
+      'to POST /files/confirm; never persist the uploadUrl.',
+    format: 'uuid',
+  })
+  intentId!: string;
+
   @ApiProperty({
     description: 'Presigned URL the client should PUT the file to',
     example: 'https://xyz.supabase.co/storage/v1/object/upload/sign/...',
@@ -154,8 +175,10 @@ export class UploadUrlResponseDto {
 
   @ApiProperty({
     description:
-      'Storage path of the file (use this when confirming the upload)',
+      'Deprecated (FR-012): server-selected storage path, kept only for ' +
+      'clients not yet migrated to intentId. Clients must not persist it.',
     example: 'tenant-123/avatar/2026/abc-def.jpg',
+    deprecated: true,
   })
   path!: string;
 

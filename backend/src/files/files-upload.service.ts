@@ -9,6 +9,7 @@ import {
   FILE_SIZE_LIMITS,
   isMimeTypeAllowed,
 } from './dto';
+import { assertOrganizationAccessibleToActor } from '../common/organization-tenant-guard';
 import {
   PENDING_MIGRATION,
   requireAppliedSchema,
@@ -34,7 +35,13 @@ export class FilesUploadService {
     dto: RequestUploadUrlDto,
     tenantId: string,
     userId: string,
-  ): Promise<{ uploadUrl: string; path: string; expiresIn: number }> {
+    roles: readonly string[] = [],
+  ): Promise<{
+    intentId: string;
+    uploadUrl: string;
+    path: string;
+    expiresIn: number;
+  }> {
     const maxSize = FILE_SIZE_LIMITS[dto.category];
     if (dto.fileSize > maxSize) {
       throw new DomainException(
@@ -49,6 +56,19 @@ export class FilesUploadService {
         ErrorCode.FILE_TYPE_NOT_ALLOWED,
         `MIME type "${dto.mimeType}" is not allowed for category "${dto.category}"`,
         { mimeType: dto.mimeType, category: dto.category },
+      );
+    }
+
+    // Feature 26: the reservation's school must be covered by the caller's
+    // current role rows; absent means tenant-wide content.
+    const organizationId = dto.organizationId ?? null;
+    if (organizationId) {
+      await assertOrganizationAccessibleToActor(
+        this.prisma,
+        tenantId,
+        userId,
+        organizationId,
+        roles,
       );
     }
 
@@ -69,13 +89,14 @@ export class FilesUploadService {
     // fails the request closed, before anything is issued. An orphaned intent
     // (URL minting fails afterwards) is inert: it expires in
     // UPLOAD_URL_EXPIRY_SECONDS and confirmation still requires a real object.
-    await requireAppliedSchema(
+    const intent = await requireAppliedSchema(
       'File upload',
       PENDING_MIGRATION.FILE_UPLOAD_PATH_CLAIMS,
       () =>
         this.prisma.file_upload_intents.create({
           data: {
             tenant_id: tenantId,
+            organization_id: organizationId,
             path,
             requested_by: userId,
             category: dto.category,
@@ -84,6 +105,7 @@ export class FilesUploadService {
             size_bytes: BigInt(dto.fileSize),
             expires_at: new Date(Date.now() + UPLOAD_URL_EXPIRY_SECONDS * 1000),
           },
+          select: { id: true },
         }),
     );
 
@@ -105,6 +127,7 @@ export class FilesUploadService {
     }
 
     return {
+      intentId: intent.id,
       uploadUrl: data.signedUrl,
       path,
       expiresIn: UPLOAD_URL_EXPIRY_SECONDS,

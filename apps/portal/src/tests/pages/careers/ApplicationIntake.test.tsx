@@ -48,3 +48,40 @@ describe('US-32.2 ApplicationIntake (careers)', () => {
     expect(screen.getByRole('main', { name: 'Apply for a job' })).toBeInTheDocument();
   });
 });
+
+// D4 journey anchors (features/anchors/BPA-RECRUITMENT.json, PRODUCT-D4 VITEST
+// rows). The case names below are the contract strings and must stay verbatim.
+// O-32-1 (decided): no applicant surface in release 1, so the journey proves
+// the closed state collects nothing and issues no submission request.
+describe('D4 journey anchors: ApplicationIntake', () => {
+  it('journey: BP-RECRUITMENT-DATA-MINIMIZATION-AC-001: Without field-specific necessity/timing/reviewer/fairness authority, protected traits, photo', () => {
+    render(<ThemeProvider theme={lightTheme}><ApplicationIntake /></ThemeProvider>);
+    const forbidden = /photo|photograph|gender|sex|religion|ethnic|tribe|race|marital|family|children|health|disability|date of birth|age|credit|social media|facebook|instagram|linkedin|nationality/i;
+    expect(screen.queryByLabelText(forbidden)).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+    expect(document.querySelector('input, select, textarea')).toBeNull();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+    expect(document.querySelector('img, video, canvas')).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('journey: BP-RECRUITMENT-DATA-MINIMIZATION-AC-002: A prospective applicant can submit the accessible minimum application for the exact published', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    render(<ThemeProvider theme={lightTheme}><ApplicationIntake /></ThemeProvider>);
+    // Accessible closed state: labelled landmark, heading and a status message.
+    expect(screen.getByRole('main', { name: 'Apply for a job' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Not accepting applications in this release');
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing has been sent and nothing about you has been stored');
+    // No submission control and no request of any kind: nothing can create an application, account or contact.
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(document.querySelector('form')).toBeNull();
+    expect(get).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+    setItem.mockRestore();
+  });
+});

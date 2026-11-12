@@ -364,6 +364,43 @@ it('policy: BP-RECRUITMENT-DATA-MINIMIZATION-AC-002: A prospective applicant can
   });
 });
 
+it('policy: BP-RECRUITMENT-HUMAN-DECISION-AC-002: An authorized conflict-checked reviewer records one decision and its source-linked reasons using', () => {
+  // The authorized, non-conflicted human reviewer bound to the current
+  // application, evidence and criterion versions may record the decision.
+  expect(evaluateDecision(decision())).toEqual({ ok: true });
+  // Every precondition refuses with its own typed reason; none overwrites.
+  const refusals: Array<[Partial<DecisionFacts>, string]> = [
+    [{ actorIsHuman: false }, RECRUITMENT_REFUSAL.DECISION_NOT_HUMAN],
+    [
+      { actorHasDecideCapability: false },
+      RECRUITMENT_REFUSAL.DECISION_NOT_AUTHORIZED,
+    ],
+    [{ actorConflicted: true }, RECRUITMENT_REFUSAL.DECISION_REVIEWER_CONFLICTED],
+    [{ applicationVersion: 1 }, RECRUITMENT_REFUSAL.DECISION_STALE_EVIDENCE],
+    [
+      { currentEvidenceDigest: 'digest-ev-2' },
+      RECRUITMENT_REFUSAL.DECISION_STALE_EVIDENCE,
+    ],
+    [{ criteriaVersion: 3 }, RECRUITMENT_REFUSAL.DECISION_STALE_EVIDENCE],
+    [{ decisionAlreadyRecorded: true }, RECRUITMENT_REFUSAL.DECISION_CONCURRENT],
+    [{ reasons: [] }, RECRUITMENT_REFUSAL.DECISION_REASONS_REQUIRED],
+  ];
+  for (const [overrides, reason] of refusals) {
+    expect(evaluateDecision(decision(overrides))).toEqual({
+      ok: false,
+      reason,
+    });
+  }
+  // An appeal never replaces the original decision or its evidence digest.
+  expect(
+    appealRetainsOriginal({ decisionId: 'dec-1', evidenceDigest: 'digest-ev-1' }),
+  ).toEqual({
+    originalRetained: true,
+    decisionId: 'dec-1',
+    evidenceDigest: 'digest-ev-1',
+  });
+});
+
 // ------------------------------------------------- FR rows (behaviour tests)
 
 it('FR-001: conversion creates one employment for an accepted offer and never a second one', () => {

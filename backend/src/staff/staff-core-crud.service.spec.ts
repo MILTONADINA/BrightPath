@@ -2,6 +2,14 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { randomUUID } from 'crypto';
+import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import type { RecruitmentCapability } from '../common/capabilities/recruitment.capabilities';
+import { RecruitmentGrantSource } from '../recruitment/recruitment-capability.guard';
+import { RecruitmentConversionService } from '../recruitment/recruitment-conversion.service';
+import type { RequisitionActor } from '../recruitment/recruitment-requisition-model.helper';
 
 describe('StaffCoreCrudService', () => {
   let service: StaffCoreCrudService;
@@ -749,5 +757,301 @@ describe('StaffCoreCrudService', () => {
 
       expect(result).toEqual({ id: 'staff-1' });
     });
+  });
+});
+
+// D3 primitive anchor for BPA-RECRUITMENT hiring-to-employment conversion
+// (features/feature-32-recruitment.md US-32.5 / FR-001, FR-002;
+// BP-EMPLOYMENT-CONVERSION-AC-001). The real RecruitmentConversionService runs
+// against an in-memory store of the offer/conversion tables only. staff,
+// users, user_roles, sessions, payees and every other table throw on access,
+// so a conversion that created a staff account, role grant, session or payee
+// would fail this test.
+describe('BP-EMPLOYMENT-CONVERSION primitive (RecruitmentConversionService)', () => {
+  const TENANT = 'tenant-1';
+  const SCHOOL_A = '0a000000-0000-4000-8000-00000000000a';
+  const APPROVER_A = '1a000000-0000-4000-8000-0000000000a1';
+  const APPROVER_B = '1b000000-0000-4000-8000-0000000000b1';
+  const OFFER_1 = '7f000000-0000-4000-8000-000000000011';
+  const OFFER_2 = '7f000000-0000-4000-8000-000000000012';
+  const APPLICATION_1 = '6a000000-0000-4000-8000-000000000011';
+  const APPLICATION_2 = '6a000000-0000-4000-8000-000000000012';
+  const COMPLETE_INTENT = '5a1e0000-0000-4000-8000-000000000601';
+  const ABANDON_INTENT = '5a1e0000-0000-4000-8000-000000000602';
+  const RECOVER_INTENT = '5a1e0000-0000-4000-8000-000000000603';
+  const CAPABILITY: RecruitmentCapability = 'recruitment.conversion.complete';
+
+  type Row = Record<string, unknown>;
+  type Where = Record<string, unknown>;
+
+  const UNIQUE: Record<string, string[][]> = {
+    recruitment_offers: [],
+    recruitment_offer_operation_intents: [['tenant_id', 'intent_id']],
+    recruitment_employment_relationships: [
+      ['tenant_id', 'organization_id', 'offer_id'],
+    ],
+    recruitment_employment_conversions: [
+      ['tenant_id', 'organization_id', 'offer_id'],
+    ],
+  };
+
+  const acceptedOffer = (id: string, applicationId: string): Row => ({
+    id,
+    tenant_id: TENANT,
+    organization_id: SCHOOL_A,
+    requisition_id: '3e000000-0000-4000-8000-000000000003',
+    candidate_ref: null,
+    application_id: applicationId,
+    version_no: 1,
+    supersedes_offer_id: null,
+    compensation_min: '1200.00',
+    compensation_max: '1500.00',
+    currency: 'KES',
+    start_date: new Date('2027-01-15T00:00:00Z'),
+    terms_ref: 'offer-terms-2027-v1',
+    terms_digest: 'a'.repeat(64),
+    state: 'accepted',
+    decision_evidence_ref: 'evidence-acceptance-letter-01',
+    decided_at: new Date('2026-11-10T17:00:00Z'),
+    issued_at: new Date('2026-11-10T15:00:00Z'),
+  });
+
+  function conversionStore() {
+    let state: Record<string, Row[]> = {
+      recruitment_offers: [
+        acceptedOffer(OFFER_1, APPLICATION_1),
+        acceptedOffer(OFFER_2, APPLICATION_2),
+      ],
+      recruitment_offer_operation_intents: [],
+      recruitment_employment_relationships: [],
+      recruitment_employment_conversions: [],
+    };
+    const queries: Array<{ table: string; where: Where }> = [];
+    const touched: string[] = [];
+    const matches = (row: Row, where: Where = {}) =>
+      Object.entries(where).every(([key, value]) => {
+        if (value === undefined) return true;
+        if (value !== null && typeof value === 'object' && 'in' in value) {
+          return (value as { in: unknown[] }).in.includes(row[key]);
+        }
+        return row[key] === value;
+      });
+    const unique = () =>
+      Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+    const delegate = (table: string) => ({
+      findFirst: async ({ where }: { where: Where }) => {
+        queries.push({ table, where });
+        return state[table].find((row) => matches(row, where)) ?? null;
+      },
+      create: async ({ data }: { data: Row }) => {
+        for (const keys of UNIQUE[table] ?? []) {
+          if (state[table].some((row) => keys.every((k) => row[k] === data[k]))) {
+            throw unique();
+          }
+        }
+        const row: Row = {
+          id: randomUUID(),
+          ...(table === 'recruitment_employment_conversions'
+            ? { employment_id: null }
+            : {}),
+          ...data,
+        };
+        state[table].push(row);
+        return row;
+      },
+      update: async ({ where, data }: { where: Where; data: Row }) => {
+        const hit = state[table].find((row) => matches(row, where));
+        if (!hit) throw new Error(`${table} row missing`);
+        Object.assign(hit, data);
+        return hit;
+      },
+    });
+    const delegates: Record<string, unknown> = {};
+    const tables: Record<string, unknown> = new Proxy(delegates, {
+      get(target, prop) {
+        if (typeof prop !== 'string') return undefined;
+        if (prop === '$transaction') {
+          return async (cb: (tx: unknown) => Promise<unknown>) => {
+            const snapshot = structuredClone(state);
+            try {
+              return await cb(tables);
+            } catch (error) {
+              state = snapshot;
+              throw error;
+            }
+          };
+        }
+        if (prop in state) return (target[prop] ??= delegate(prop));
+        if (prop === 'then' || prop === 'constructor') return undefined;
+        touched.push(prop);
+        throw new Error(`conversion touched a foreign table: ${prop}`);
+      },
+    });
+    return {
+      tables,
+      queries,
+      touched,
+      rows: (table: string) => state[table],
+    };
+  }
+
+  /** Grant source whose answer can change between attempts (authority is never cached). */
+  class MutableGrantSource extends RecruitmentGrantSource {
+    readonly granted = new Set<string>();
+    calls = 0;
+    capabilitiesOf(
+      actor: RequisitionActor,
+    ): Promise<readonly RecruitmentCapability[]> {
+      this.calls += 1;
+      return Promise.resolve(this.granted.has(actor.userId) ? [CAPABILITY] : []);
+    }
+  }
+
+  function conversionSetup() {
+    const store = conversionStore();
+    const prisma: PrismaService = Object.create(PrismaService.prototype);
+    for (const prop of ['$transaction', ...Object.keys(UNIQUE)]) {
+      Object.defineProperty(prisma, prop, { get: () => store.tables[prop] });
+    }
+    const audit = { logAwait: jest.fn(async () => undefined) };
+    const auditService: AuditService = Object.assign(
+      Object.create(AuditService.prototype),
+      audit,
+    );
+    const grants = new MutableGrantSource();
+    const conversions = new RecruitmentConversionService(
+      prisma,
+      auditService,
+      grants,
+    );
+    const actor = (userId: string): RequisitionActor => ({
+      tenantId: TENANT,
+      userId,
+      scope: { tenantWide: false, organizationIds: [SCHOOL_A] },
+    });
+    return { store, audit, grants, conversions, actor };
+  }
+
+  async function refusalCode(promise: Promise<unknown>): Promise<string> {
+    try {
+      await promise;
+    } catch (error) {
+      if (error instanceof DomainException) return error.code;
+      throw error;
+    }
+    throw new Error('expected a refusal');
+  }
+
+  it('primitive: BP-EMPLOYMENT-CONVERSION-AC-001: Retry onboarding after ambiguous response and changed authority', async () => {
+    const { store, audit, grants, conversions, actor } = conversionSetup();
+    const employments = () => store.rows('recruitment_employment_relationships');
+    const conversionsOf = (offerId: string) =>
+      store
+        .rows('recruitment_employment_conversions')
+        .filter((row) => row.offer_id === offerId);
+
+    // Ambiguous response: the first completion commits but its response is lost.
+    grants.granted.add(APPROVER_A);
+    const first = await conversions.complete(actor(APPROVER_A), OFFER_1, {
+      intent_id: COMPLETE_INTENT,
+    });
+    expect(first.state).toBe('completed');
+    expect(employments()).toHaveLength(1);
+    const auditAfterFirst = audit.logAwait.mock.calls.length;
+
+    // The retry by the same intent_id returns the same employment exactly once,
+    // even though the approver's authority changed in between.
+    grants.granted.delete(APPROVER_A);
+    const retried = await conversions.complete(actor(APPROVER_A), OFFER_1, {
+      intent_id: COMPLETE_INTENT,
+    });
+    expect(retried).toEqual(first);
+    expect(employments()).toHaveLength(1);
+    expect(audit.logAwait.mock.calls.length).toBe(auditAfterFirst);
+    // A differently keyed attempt never makes a second employment.
+    grants.granted.add(APPROVER_A);
+    expect(
+      await refusalCode(
+        conversions.complete(actor(APPROVER_A), OFFER_1, {
+          intent_id: randomUUID(),
+        }),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_CONVERSION_ALREADY_COMPLETED);
+    expect(employments()).toHaveLength(1);
+
+    // Abandonment is explicit and creates no employment.
+    const abandoned = await conversions.abandon(actor(APPROVER_A), OFFER_2, {
+      intent_id: ABANDON_INTENT,
+    });
+    expect(abandoned).toMatchObject({
+      offer_id: OFFER_2,
+      state: 'abandoned',
+      employment_id: null,
+    });
+    expect(employments()).toHaveLength(1);
+
+    // Changed authority: the approver lost the capability, so recovery refuses
+    // and writes nothing; the abandoned conversion stays recoverable.
+    grants.granted.delete(APPROVER_A);
+    const callsBefore = grants.calls;
+    expect(
+      await refusalCode(
+        conversions.complete(actor(APPROVER_A), OFFER_2, {
+          intent_id: RECOVER_INTENT,
+        }),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_CONVERSION_APPROVER_NOT_AUTHORIZED);
+    expect(grants.calls).toBe(callsBefore + 1);
+    expect(employments()).toHaveLength(1);
+    expect(conversionsOf(OFFER_2)).toHaveLength(1);
+    expect(conversionsOf(OFFER_2)[0].state).toBe('abandoned');
+    expect(
+      store
+        .rows('recruitment_offer_operation_intents')
+        .some((row) => row.intent_id === RECOVER_INTENT),
+    ).toBe(false);
+
+    // A currently authorized approver recovers it to exactly one employment on
+    // the same conversion record.
+    grants.granted.add(APPROVER_B);
+    const recovered = await conversions.complete(actor(APPROVER_B), OFFER_2, {
+      intent_id: RECOVER_INTENT,
+    });
+    expect(recovered.state).toBe('completed');
+    expect(conversionsOf(OFFER_2)).toHaveLength(1);
+    expect(conversionsOf(OFFER_2)[0].employment_id).toBe(recovered.employment_id);
+    expect(employments()).toHaveLength(2);
+    expect(
+      employments().filter((row) => row.offer_id === OFFER_2),
+    ).toHaveLength(1);
+
+    // No role grant, session, account or payee: the declared side effects are
+    // zero, employment rows carry no access fields, and no foreign table
+    // (staff, users, user_roles, payees, sessions) was ever touched.
+    for (const result of [first, recovered]) {
+      expect(result.side_effects).toEqual({
+        roleGrants: 0,
+        sessions: 0,
+        accounts: 0,
+        payees: 0,
+      });
+    }
+    for (const employment of employments()) {
+      expect(Object.keys(employment).sort()).toEqual(
+        [
+          'application_id',
+          'candidate_ref',
+          'id',
+          'offer_id',
+          'organization_id',
+          'start_date',
+          'tenant_id',
+        ].sort(),
+      );
+    }
+    expect(store.touched).toEqual([]);
+    for (const { where } of store.queries) {
+      expect(where.tenant_id).toBe(TENANT);
+    }
   });
 });

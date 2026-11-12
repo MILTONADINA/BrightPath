@@ -307,6 +307,7 @@ accepted product and architecture contract before they may be published.
 | `/tvet/attachments` | IndustryAttachments.tsx | **PRT** | desktop-heavy | Industry attachments |
 | `/tvet/logbooks` | AttachmentLogbooks.tsx | **APP** | mobile-first | Logbook entries — field use |
 | `/tvet/competency-summary` | CompetencySummaryPage.tsx | **PRT** | desktop-heavy | Summary reports |
+| `/tvet/competency-awards` | competency-awards/CompetencyAwardsPage.tsx | **PRT** | desktop-heavy | Award eligibility and recorded award decisions (feature 91; online-only) |
 
 ---
 

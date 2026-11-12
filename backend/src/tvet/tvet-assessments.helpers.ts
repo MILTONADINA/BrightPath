@@ -92,7 +92,7 @@ export async function queryCompetencyProgressCounts(
     SELECT
       COUNT(*) FILTER (WHERE latest_result = 'competent') AS competent,
       COUNT(*) FILTER (WHERE latest_result = 'not_yet_competent') AS not_yet,
-      COUNT(*) AS assessed
+      COUNT(*) FILTER (WHERE latest_result IN ('competent', 'not_yet_competent')) AS assessed
     FROM (
       SELECT DISTINCT ON (ca.unit_id)
              ca.unit_id, ca.overall_result AS latest_result

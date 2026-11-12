@@ -1,300 +1,189 @@
 /**
- * Competency Units Management
- * CRUD for TVET competency-based curriculum units
+ * Competency Units (feature 91: FR-014, FR-015, FR-016, US-91.8)
+ *
+ * Units are immutable versions: the catalogue shows each unit's latest version
+ * with a version chip and a "New version" action. Edit-in-place and delete are
+ * removed; superseded versions are read-only history. A unit can exist before
+ * any programme references it, so an empty catalogue is a valid state.
  */
 
-import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
-import { EmptyState } from "@/components/shared/EmptyState";
+import { useMemo, useState, type ReactNode } from "react";
 import AddIcon from "@mui/icons-material/Add";
-import SearchIcon from "@mui/icons-material/Search";
-import EditIcon from "@mui/icons-material/Edit";
-import DeleteIcon from "@mui/icons-material/Delete";
-import CircularProgress from "@mui/material/CircularProgress";
-import { IconButton, Tooltip } from "@mui/material";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { CompetencyUnitDialog } from "./CompetencyUnitDialog";
-import {
-  useCompetencyUnits,
-  useCreateCompetencyUnit,
-  useUpdateCompetencyUnit,
-  useDeleteCompetencyUnit,
-} from "@/hooks/useTvet";
-import { usePrograms } from "@/hooks/useAcademicData";
-import { useDebounce } from "@/hooks/useDebounce";
-import { toast } from "sonner";
-
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Skeleton from "@mui/material/Skeleton";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { useAuth } from "@/contexts/AuthContext";
+import { usePrograms } from "@/hooks/useAcademicData";
+import {
+  classifyTvetUnitVersionError,
+  useTvetCompetencyUnitVersions,
+  type TvetCompetencyUnitVersion,
+} from "@/hooks/useTvet/competencyUnitVersions";
+import { NewUnitVersionDialog } from "./unit-versions/NewUnitVersionDialog";
+import { ProgrammeUnitReferenceDialog } from "./unit-versions/ProgrammeUnitReferenceDialog";
+import { UnitVersionHistory } from "./unit-versions/UnitVersionHistory";
+import { UnitVersionsTable } from "./unit-versions/UnitVersionsTable";
+import { deriveTvetRuleOptions, latestTvetUnitVersions } from "./unit-versions/unitVersionForm";
+
+const PAGE_SIZE = 50;
+
+type NewVersionTarget = { base: TvetCompetencyUnitVersion | null } | null;
 
 export default function CompetencyUnits() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearch = useDebounce(searchQuery.trim(), 400);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
-  const [deleteUnitId, setDeleteUnitId] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
-    program_id: "",
-    code: "",
-    title: "",
-    description: "",
-    level: "",
-    theory_hours: 0,
-    practical_hours: 0,
-  });
+  const { getCurrentOrganizationId } = useAuth();
+  const organizationId = getCurrentOrganizationId();
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [newTarget, setNewTarget] = useState<NewVersionTarget>(null);
+  const [historyKey, setHistoryKey] = useState<string | null>(null);
+  const [referenceVersion, setReferenceVersion] = useState<TvetCompetencyUnitVersion | null>(null);
 
-  const { data: units, isLoading, error, } = useCompetencyUnits(
-    debouncedSearch ? { search: debouncedSearch } : undefined,
-  );
+  const catalogue = useTvetCompetencyUnitVersions(organizationId, page, PAGE_SIZE);
   const { data: programs } = usePrograms();
-  const createMutation = useCreateCompetencyUnit();
-  const updateMutation = useUpdateCompetencyUnit();
-  const deleteMutation = useDeleteCompetencyUnit();
+  const rows = useMemo(() => catalogue.data?.data ?? [], [catalogue.data]);
+  const ruleOptions = useMemo(() => deriveTvetRuleOptions(rows), [rows]);
+  const units = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const latest = latestTvetUnitVersions(rows);
+    return term ? latest.filter((u) => u.unit_key.toLowerCase().includes(term)) : latest;
+  }, [rows, search]);
+  const total = catalogue.data?.total ?? 0;
+  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  const filteredUnits = units?.filter(
-    (unit) =>
-      unit.code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      unit.title?.toLowerCase().includes(searchQuery.toLowerCase())
+  const reload = () => {
+    setNewTarget(null);
+    void catalogue.refetch();
+  };
+
+  const header = (
+    <PageHeader
+      title="Competency Units"
+      description="Author immutable competency-unit versions under the selected curriculum or accreditor rule"
+      actions={
+        organizationId ? (
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setNewTarget({ base: null })}>
+            New unit
+          </Button>
+        ) : undefined
+      }
+    />
   );
 
-  const handleCreate = () => {
-    if (!formData.program_id) {
-      toast.error("Please select a program");
-      return;
-    }
-    if (!formData.code || !formData.title) {
-      toast.error("Unit code and title are required");
-      return;
-    }
-    if (!formData.level) {
-      toast.error("Please select a level");
-      return;
-    }
-
-    const theory = Number(formData.theory_hours) || 0;
-    const practical = Number(formData.practical_hours) || 0;
-
-    const payload = {
-      program_id: formData.program_id,
-      unit_code: formData.code,
-      unit_title: formData.title,
-      description: formData.description || undefined,
-      level: parseInt(formData.level, 10),
-      theory_hours: theory,
-      practical_hours: practical,
-      total_hours: theory + practical,
-    };
-
-    if (editingUnitId) {
-      updateMutation.mutate({ id: editingUnitId, ...payload });
-    } else {
-      createMutation.mutate(payload);
-    }
-
-    setIsCreateDialogOpen(false);
-    resetForm();
-  };
-
-  const resetForm = () => {
-    setEditingUnitId(null);
-    setFormData({
-      program_id: "",
-      code: "",
-      title: "",
-      description: "",
-      level: "",
-      theory_hours: 0,
-      practical_hours: 0,
-    });
-  };
-
-  if (isLoading) {
+  if (!organizationId) {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+        {header}
+        <Alert severity="info">Choose a school to see and author its competency units.</Alert>
       </Box>
     );
   }
 
-
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
+  let body: ReactNode;
+  if (catalogue.isLoading) {
+    body = (
+      <Box aria-busy="true" aria-label="Loading competency units">
+        <Skeleton height={48} />
+        <Skeleton height={48} />
+        <Skeleton height={48} />
+      </Box>
     );
-  }
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader
-        title="Competency Units"
-        description="Manage TVET curriculum competency units"
-      />
-
-      {/* Actions Bar */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-        <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
-          <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
-          <Input
-            placeholder="Search units..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            sx={{ pl: 4.5 }}
-          />
-        </Box>
-        <Button onClick={() => { resetForm(); setIsCreateDialogOpen(true); }}>
-          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          Add Unit
+  } else if (catalogue.isError) {
+    const kind = classifyTvetUnitVersionError(catalogue.error);
+    body =
+      kind === "denied" ? (
+        <Alert severity="warning">You do not have permission to view competency units in this school.</Alert>
+      ) : kind === "unavailable" ? (
+        <Alert severity="info">Competency units are not available right now.</Alert>
+      ) : (
+        <Alert
+          severity="error"
+          role="alert"
+          action={<Button color="inherit" size="small" onClick={() => void catalogue.refetch()}>Retry</Button>}
+        >
+          The competency units could not be loaded.
+        </Alert>
+      );
+  } else if (rows.length === 0) {
+    body = (
+      <Box sx={{ textAlign: "center", py: 4, display: "flex", flexDirection: "column", gap: 2, alignItems: "center" }}>
+        <Typography variant="h6">No competency units defined yet</Typography>
+        <Typography color="text.secondary">
+          A unit can be authored before any programme exists; programmes reference exact versions later.
+        </Typography>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setNewTarget({ base: null })}>
+          Author the first unit
         </Button>
       </Box>
+    );
+  } else {
+    body = (
+      <>
+        {units.length === 0 ? (
+          <Typography color="text.secondary">No units on this page match your search.</Typography>
+        ) : (
+          <UnitVersionsTable
+            units={units}
+            onNewVersion={(base) => setNewTarget({ base })}
+            onHistory={setHistoryKey}
+            onReference={setReferenceVersion}
+          />
+        )}
+        <Box sx={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 1, mt: 2 }}>
+          <Button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>
+            Previous
+          </Button>
+          <Typography variant="body2">
+            Page {page} of {lastPage}
+          </Typography>
+          <Button onClick={() => setPage((p) => p + 1)} disabled={page >= lastPage}>
+            Next
+          </Button>
+        </Box>
+      </>
+    );
+  }
 
-      {/* Units Table */}
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      {header}
+      <TextField
+        label="Filter this page by unit key"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        size="small"
+        sx={{ maxWidth: "24rem" }}
+      />
       <Card>
-        <CardHeader>
-          <CardTitle>Competency Units ({filteredUnits?.length || 0})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {filteredUnits && filteredUnits.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Level</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Theory (hrs)</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Practical (hrs)</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Total</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredUnits.map((unit) => (
-                  <TableRow key={unit.id}>
-                    <TableCell sx={{ fontFamily: 'monospace' }}>{unit.code}</TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>{unit.title}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">Level {unit.level || "N/A"}</Badge>
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{unit.theory_hours || 0}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{unit.practical_hours || 0}</TableCell>
-                    <TableCell sx={{ textAlign: 'center', fontWeight: 500 }}>
-                      {(unit.theory_hours || 0) + (unit.practical_hours || 0)}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>
-                      <Tooltip title={`Edit ${unit.code}`}>
-                        <IconButton
-                          size="small"
-                          sx={{ height: 32, width: 32 }}
-                          aria-label={`Edit ${unit.code}`}
-                          onClick={() => {
-                            setEditingUnitId(unit.id);
-                            setFormData({
-                              program_id: unit.program_id || "",
-                              code: unit.code,
-                              title: unit.title,
-                              description: unit.description || "",
-                              level: unit.level ? String(unit.level) : "",
-                              theory_hours: unit.theory_hours || 0,
-                              practical_hours: unit.practical_hours || 0,
-                            });
-                            setIsCreateDialogOpen(true);
-                          }}
-                        >
-                          <EditIcon sx={{ height: 16, width: 16 }} />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title={`Delete ${unit.code}`}>
-                        <IconButton
-                          size="small"
-                          sx={{ height: 32, width: 32, color: 'error.main' }}
-                          onClick={() => setDeleteUnitId(unit.id)}
-                          aria-label={`Delete ${unit.code}`}
-                        >
-                          <DeleteIcon sx={{ height: 16, width: 16 }} />
-                        </IconButton>
-                      </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <EmptyState
-              icon={SearchIcon}
-              title="No competency units found"
-              description="Get started by creating a new competency unit."
-              actionLabel="Create your first unit"
-              onAction={() => { resetForm(); setIsCreateDialogOpen(true); }}
-            />
-          )}
-        </CardContent>
+        <CardContent>{body}</CardContent>
       </Card>
 
-      {/* Create Dialog */}
-      <CompetencyUnitDialog
-        open={isCreateDialogOpen}
-        onOpenChange={(open) => {
-          setIsCreateDialogOpen(open);
-          if (!open) resetForm();
-        }}
-        formData={formData}
-        onFormDataChange={setFormData}
-        programs={programs?.map((p) => ({ id: p.id, name: p.name })) ?? []}
-        onSubmit={() => handleCreate()}
-        isPending={createMutation.isPending || updateMutation.isPending}
+      <NewUnitVersionDialog
+        open={newTarget !== null}
+        organizationId={organizationId}
+        base={newTarget?.base ?? null}
+        ruleOptions={ruleOptions}
+        onClose={() => setNewTarget(null)}
+        onReload={reload}
       />
-
-      {/* Delete Confirmation */}
-      <AlertDialog open={!!deleteUnitId} onOpenChange={() => setDeleteUnitId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Competency Unit?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the
-              competency unit and all associated data.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                if (!deleteUnitId) return;
-                deleteMutation.mutate(deleteUnitId, {
-                  onSettled: () => setDeleteUnitId(null),
-                });
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <UnitVersionHistory
+        open={historyKey !== null}
+        organizationId={organizationId}
+        unitKey={historyKey}
+        onClose={() => setHistoryKey(null)}
+      />
+      <ProgrammeUnitReferenceDialog
+        open={referenceVersion !== null}
+        organizationId={organizationId}
+        version={referenceVersion}
+        programmes={programs?.map((p) => ({ id: p.id, name: p.name })) ?? []}
+        onClose={() => setReferenceVersion(null)}
+      />
     </Box>
   );
 }

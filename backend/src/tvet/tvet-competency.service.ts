@@ -1,10 +1,7 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 import { assertProgramInTenant } from './tvet-program-fk-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
@@ -23,6 +20,32 @@ import {
   TVET_UNIT_READ_ROLES,
   TVET_UNIT_WRITE_ROLES,
 } from './tvet-organization-scope.helper';
+
+/** FR-014 replacement for every legacy competency-unit edit or delete. */
+export const TVET_UNIT_VERSION_ROUTE =
+  'POST /tvet/competency-units/:unitKey/versions';
+
+/** Swagger operation doc shared by the two deprecated legacy unit routes. */
+export const LEGACY_UNIT_OPERATION_DOC = {
+  summary: 'Retired: competency units are versioned',
+  description: `Deprecated (FR-014). Always 409 COMPETENCY.UNIT_VERSION_CONFLICT before any read; use ${TVET_UNIT_VERSION_ROUTE}.`,
+  deprecated: true,
+};
+
+/**
+ * FR-014/FR-009: a competency-unit version is immutable. The legacy
+ * PATCH/DELETE /tvet/competency-units/:id refuse before any domain read or
+ * write; a change is a superseding unit version.
+ */
+export function legacyUnitInPlaceRefusal(
+  operation: 'update' | 'delete',
+): DomainException {
+  return new DomainException(
+    ErrorCode.COMPETENCY_UNIT_VERSION_CONFLICT,
+    'Competency units are never edited or deleted in place; create a superseding unit version instead',
+    { operation, replacement: TVET_UNIT_VERSION_ROUTE },
+  );
+}
 
 @Injectable()
 export class TvetCompetencyService {
@@ -116,84 +139,22 @@ export class TvetCompetencyService {
     return unit;
   }
 
-  async updateCompetencyUnit(
-    id: string,
-    tenantId: string,
-    data: Prisma.competency_unitsUncheckedUpdateInput,
-    caller?: TvetUnitCaller,
-  ) {
-    await this.findCompetencyUnitById(
-      id,
-      tenantId,
-      caller,
-      TVET_UNIT_WRITE_ROLES,
-    );
-    // R75-01: `program_id` is a client-supplied, mutable FK on this PATCH. The
-    // unit's own tenant is validated above, but re-pointing `program_id` is not
-    // — and the DB role bypasses RLS, so without this guard a tenant-A caller
-    // could re-point a unit it owns at a tenant-B program_id and leak that
-    // program's full record via the `include: { programs: true }` reads above.
-    // Mirror the create path: validate any provided program_id in-tenant first.
-    if (typeof data.program_id === 'string') {
-      await assertProgramInTenant(this.prisma, tenantId, data.program_id);
-      await assertTvetProgramForActor(
-        this.prisma,
-        tenantId,
-        data.program_id,
-        caller,
-        TVET_UNIT_WRITE_ROLES,
-      );
-    }
-    return this.prisma.competency_units.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
+  /** FR-014: refused before any read; signature kept for the expand step. */
+  updateCompetencyUnit(
+    _id: string,
+    _tenantId: string,
+    _data: Prisma.competency_unitsUncheckedUpdateInput,
+    _caller?: TvetUnitCaller,
+  ): Promise<never> {
+    return Promise.reject(legacyUnitInPlaceRefusal('update'));
   }
 
-  async deleteCompetencyUnit(
-    id: string,
-    tenantId: string,
-    caller?: TvetUnitCaller,
-  ) {
-    await this.findCompetencyUnitById(id, tenantId, caller, ['admin']);
-    // R28-sib: competency_assessments.unit_id is onDelete: Cascade and
-    // competency_assessments has no deleted_at — it carries real student
-    // results (theory_result, practical_result, overall_result, assessor).
-    // A bare deleteMany on the unit would permanently hard-wipe every student's
-    // competency assessment for it, so block the delete when any exist.
-    // NOT justified by RESTRICT: 20260816120000_w006 flips this FK to Restrict
-    // but is NOT APPLIED (ledger stops at 20260726140338), so pg_constraint
-    // still reports ON DELETE CASCADE. An assessment committed between the count
-    // and the delete is hard-wiped — with its theory/practical/overall results —
-    // and the P2003 fallback never fires because the cascade succeeds.
-    return deleteParentWithLockedGuard(
-      this.prisma,
-      'competency_units',
-      id,
-      tenantId,
-      () => new NotFoundException('Competency unit not found'),
-      async (tx) => {
-        const assessments = await tx.competency_assessments.count({
-          where: { unit_id: id, tenant_id: tenantId },
-        });
-        if (assessments > 0) {
-          throw new ConflictException(
-            `Cannot delete competency unit: ${assessments} student assessment(s) reference it. Remove those first.`,
-          );
-        }
-        try {
-          return await tx.competency_units.deleteMany({
-            where: { id, tenant_id: tenantId },
-          });
-        } catch (error) {
-          if ((error as { code?: string })?.code === 'P2003') {
-            throw new ConflictException(
-              'Cannot delete competency unit: a student assessment now references it.',
-            );
-          }
-          throw error;
-        }
-      },
-    );
+  /** FR-014: refused before any read; signature kept for the expand step. */
+  deleteCompetencyUnit(
+    _id: string,
+    _tenantId: string,
+    _caller?: TvetUnitCaller,
+  ): Promise<never> {
+    return Promise.reject(legacyUnitInPlaceRefusal('delete'));
   }
 }

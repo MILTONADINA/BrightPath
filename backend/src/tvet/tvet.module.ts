@@ -23,6 +23,17 @@ import { TvetTradesService } from './tvet-trades.service';
 import { TvetStatsService } from './tvet-stats.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { TvetStatsController } from './tvet-stats.controller';
+import { TvetCompetencyUnitsController } from './tvet-competency-units.controller';
+import { TvetCompetencyAttemptsController } from './tvet-competency-attempts.controller';
+import { TvetCompetencyAwardsController } from './tvet-competency-awards.controller';
+import { TvetCompetencyUnitsService } from './competency/tvet-competency-units.service';
+import { TvetCompetencyAttemptsService } from './competency/tvet-competency-attempts.service';
+import { TvetCompetencyProgressService } from './competency/tvet-competency-progress.service';
+import { TvetCompetencyAwardsService } from './competency/tvet-competency-awards.service';
+import { TvetCompetencyOutcomesService } from './competency/tvet-competency-outcomes.service';
+import { TvetCompetencyAccommodationsService } from './competency/tvet-competency-accommodations.service';
+import { TvetCompetencyProgrammeReferencesService } from './competency/tvet-competency-programme-references.service';
+import { TvetCompetencyProgrammesController } from './tvet-competency-programmes.controller';
 
 @Module({
   imports: [PrismaModule],
@@ -38,6 +49,10 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetIndustryReportingController,
     TvetUnitInstructorController,
     TvetEquipmentController,
+    TvetCompetencyUnitsController,
+    TvetCompetencyAttemptsController,
+    TvetCompetencyAwardsController,
+    TvetCompetencyProgrammesController,
   ],
   providers: [
     TvetService,
@@ -52,6 +67,13 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetStatsService,
     TvetUnitInstructorService,
     TvetEquipmentService,
+    TvetCompetencyUnitsService,
+    TvetCompetencyAttemptsService,
+    TvetCompetencyProgressService,
+    TvetCompetencyAwardsService,
+    TvetCompetencyOutcomesService,
+    TvetCompetencyAccommodationsService,
+    TvetCompetencyProgrammeReferencesService,
   ],
   exports: [TvetService],
 })

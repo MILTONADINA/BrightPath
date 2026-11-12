@@ -30,6 +30,8 @@ export interface TvetCompetencyAttemptPolicy {
   maxAttempts: number;
   /** Days after the first attempt within which attempts are allowed. */
   windowDays: number | null;
+  /** Minimum whole days between attempt openings; null means no interval. */
+  minIntervalDays: number | null;
   costRequired: boolean;
   safetyPreconditions: string[];
   appealRoute: string;
@@ -83,6 +85,14 @@ export function assertTvetCompetencyRuleValid(
     (!Number.isInteger(comp.n) || comp.n < 1 || comp.n > comp.components.length)
   ) {
     invalid('composition n out of range');
+  }
+  const ap = rule.attemptPolicy;
+  if (
+    ap &&
+    ap.minIntervalDays !== null &&
+    (!Number.isInteger(ap.minIntervalDays) || ap.minIntervalDays < 0)
+  ) {
+    invalid('attemptPolicy.minIntervalDays must be a non-negative integer');
   }
   for (const acc of rule.accommodations) {
     if (!keys.includes(acc.componentKey)) {

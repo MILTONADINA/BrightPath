@@ -24,6 +24,7 @@ export function tvetRuleFixture(
     attemptPolicy: {
       maxAttempts: 3,
       windowDays: 90,
+      minIntervalDays: null,
       costRequired: false,
       safetyPreconditions: [],
       appealRoute: 'appeals-office',

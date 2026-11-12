@@ -17,6 +17,7 @@ export interface TvetAttemptConditions {
 export interface TvetAttemptPolicySnapshot {
   maxAttempts: number | null;
   windowDays: number | null;
+  minIntervalDays: number | null;
   costRequired: boolean;
   safetyPreconditions: string[];
   appealRoute: string | null;
@@ -33,11 +34,15 @@ export interface TvetAttemptOpening {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function precondition(message: string, missing: unknown): never {
+function precondition(
+  message: string,
+  missing: unknown,
+  extra: Record<string, unknown> = {},
+): never {
   throw new DomainException(
     ErrorCode.COMPETENCY_POLICY_PRECONDITION_FAILED,
     message,
-    { missing },
+    { missing, ...extra },
   );
 }
 
@@ -84,17 +89,37 @@ export function evaluateTvetAttemptOpening(
     ) {
       exhausted('The reassessment window has closed');
     }
+    // US-91.5: every unmet condition under a policy offers support + appeal.
+    const offer = {
+      appealRoute: policy.appealRoute,
+      remedialSupport: policy.remedialSupport,
+    };
+    const latest = prior.reduce<Date | null>(
+      (max, a) => (max === null || a.openedAt > max ? a.openedAt : max),
+      null,
+    );
+    if (policy.minIntervalDays !== null && latest !== null) {
+      const earliest = latest.getTime() + policy.minIntervalDays * DAY_MS;
+      if (now.getTime() < earliest) {
+        precondition(
+          'The minimum interval since the last attempt has not passed',
+          'min_interval',
+          { ...offer, earliestPermittedAt: new Date(earliest).toISOString() },
+        );
+      }
+    }
     if (policy.costRequired && !conditions.costSettlementRef) {
       precondition(
         'The policy requires a settled reassessment cost',
         'cost_settlement',
+        offer,
       );
     }
     const unmet = policy.safetyPreconditions.filter(
       (p) => !conditions.safetyConfirmed.includes(p),
     );
     if (unmet.length > 0)
-      precondition('Safety preconditions are not met', unmet);
+      precondition('Safety preconditions are not met', unmet, offer);
   }
   return {
     attemptNo,
@@ -102,6 +127,7 @@ export function evaluateTvetAttemptOpening(
     snapshot: {
       maxAttempts: policy?.maxAttempts ?? null,
       windowDays: policy?.windowDays ?? null,
+      minIntervalDays: policy?.minIntervalDays ?? null,
       costRequired: policy?.costRequired ?? false,
       safetyPreconditions: policy?.safetyPreconditions ?? [],
       appealRoute: policy?.appealRoute ?? null,

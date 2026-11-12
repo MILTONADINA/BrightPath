@@ -102,6 +102,11 @@ export function parseTvetCompetencyRule(
         ap.windowDays === null
           ? null
           : int(ap.windowDays, 'attemptPolicy.windowDays'),
+      // Absent or null means the rule sets no interval; never a default.
+      minIntervalDays:
+        ap.minIntervalDays === undefined || ap.minIntervalDays === null
+          ? null
+          : int(ap.minIntervalDays, 'attemptPolicy.minIntervalDays'),
       costRequired: bool(ap.costRequired, 'attemptPolicy.costRequired'),
       safetyPreconditions: strs(
         ap.safetyPreconditions,

@@ -264,7 +264,9 @@ export async function scenario0634(
       description: 'Private note about Amina',
     };
     const attempt = (dto: Record<string, unknown>, rows = TEACHER_X) =>
-      create(service, { ...body, ...dto }, rows).catch((e) => e);
+      create(service, { ...body, ...dto }, rows).catch(
+        (e) => e,
+      ) as Promise<any>;
 
     // When I create an assignment with class 7A and subject "Physics".
     const crossSchool = await attempt({
@@ -458,7 +460,7 @@ export async function scenario0635() {
     authority: 'lms.assignment.extend',
     reason: 'power outage on the due day',
   });
-  expect(transition.created_at).toBeInstanceOf(Date);
+  expect((transition as any).created_at).toBeInstanceOf(Date);
 
   // And no mutable late-penalty or percentage field is read or written.
   for (const row of [
@@ -675,8 +677,11 @@ export async function scenario0636(
     ),
   ).toBe('ASSIGNMENT_CREATOR_STALE');
   expect(
-    w.tables.lms_assignments.rows.find((r: any) => r.id === 'asg-stale')
-      .lifecycle_state,
+    (
+      w.tables.lms_assignments.rows.find(
+        (r: any) => r.id === 'asg-stale',
+      ) as any
+    ).lifecycle_state,
   ).toBe('draft');
 
   // Continued: a wrong payload type bound to each enabled format, or a stale creator, is
@@ -717,7 +722,7 @@ export async function scenario0636(
     expect(error).toMatchObject({ code: 'ASSIGNMENT_POLICY_INVALID' });
     expect(error.details.failing_inputs).toContainEqual({ input, reason });
     expect(
-      v.tables.lms_assignments.rows.find((r: any) => r.id === id)
+      (v.tables.lms_assignments.rows.find((r: any) => r.id === id) as any)
         .lifecycle_state,
     ).toBe('draft');
   }
@@ -1191,8 +1196,11 @@ export async function scenario0641(port?: LmsLearnerPortFactory) {
     )[0];
     expect(latest).toMatchObject({ attempt_no: 2, state: 'withdrawn' });
     expect(
-      w.tables.lms_assignment_attempts.rows.find((r: any) => r.attempt_no === 1)
-        .state,
+      (
+        w.tables.lms_assignment_attempts.rows.find(
+          (r: any) => r.attempt_no === 1,
+        ) as any
+      ).state,
     ).toBe('superseded');
 
     // And C1 and C2 and their outcome provenance remain retrievable by an auditor and are

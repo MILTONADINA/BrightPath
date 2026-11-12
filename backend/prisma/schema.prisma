@@ -8672,8 +8672,10 @@ model admission_reviews {
   @@schema("public")
 }
 
-// BP-ADMISSION-DECIDE-001 (FR-004): migration 20261110151349. Immutable except
-// notice_state (trigger-enforced). No score, rank, waitlist or placement column.
+// BP-ADMISSION-DECIDE-001 (FR-004): migrations 20261110151349 and
+// 20261112082527_02. Immutable except notice_state (trigger-enforced). No rank,
+// waitlist or placement column. score_evidence is a transparent score stored
+// labelled EVIDENCE_ONLY; it is never the decision basis.
 model admission_decisions {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String   @db.Uuid
@@ -8683,6 +8685,7 @@ model admission_decisions {
   outcome          String   @db.VarChar(20)
   reasons          Json
   base_versions    Json
+  score_evidence   Json?
   decision_version Int      @default(1)
   notice_state     String   @default("PENDING") @db.VarChar(20)
   intent_id        String   @db.VarChar(120)
@@ -8878,6 +8881,25 @@ model admission_outbox {
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, aggregate_type, aggregate_id, event_type])
+  @@schema("public")
+}
+
+// FR-021 / FR-004: migration 20261112082527_02. One append-only row per channel per
+// relay attempt of a notice fact. Identifiers and closed codes only (FR-020).
+model admission_notice_delivery_attempts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  outbox_id       String   @db.Uuid
+  attempt_no      Int
+  channel         String   @db.VarChar(30)
+  outcome         String   @db.VarChar(20)
+  failure_code    String?  @db.VarChar(60)
+  attempted_at    DateTime @db.Timestamptz(6)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, outbox_id, channel, attempt_no])
+  @@index([tenant_id, organization_id, outbox_id], map: "idx_admission_notice_delivery_attempts_outbox")
   @@schema("public")
 }
 

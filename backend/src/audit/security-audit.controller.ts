@@ -44,6 +44,7 @@ import {
   SecurityAuditCreateExportDto,
   SecurityAuditTenantQueryDto,
 } from './dto/security-audit.dto';
+import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
 
 const EXPORT_ROLES = [
   UserRole.ADMIN,
@@ -135,7 +136,7 @@ export class SecurityAuditController {
     res.setHeader('Cache-Control', 'no-store');
     return new StreamableFile(Readable.from(artifact.body), {
       type: 'application/x-ndjson',
-      disposition: `attachment; filename="${artifact.filename}"`,
+      disposition: attachmentDisposition(artifact.filename),
     });
   }
 }

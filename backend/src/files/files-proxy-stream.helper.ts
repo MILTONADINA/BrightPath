@@ -38,6 +38,7 @@ import {
 } from '../common/custody/file-proxy-revalidation.policy';
 import { FileCustodyState, isServable } from '../common/custody/file-custody-state';
 import { PrismaService } from '../prisma/prisma.service';
+import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
 
 export const FILE_PROXY_PROFILE_SOURCE = Symbol('FILE_PROXY_PROFILE_SOURCE');
 export const FILE_PROXY_PURPOSE = 'FILE_CONTENT_READ';
@@ -236,8 +237,9 @@ function boundaryDenied(): never {
   );
 }
 
-function asciiFileName(name: string): string {
-  return name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 200) || 'file';
+/** At most 200 code points of the stored name reach the header encoder. */
+function boundedFileName(name: string): string {
+  return Array.from(name).slice(0, 200).join('') || 'file';
 }
 
 export function proxyResponseHeaders(
@@ -249,7 +251,7 @@ export function proxyResponseHeaders(
   return {
     'Content-Type': record.mime_type || 'application/octet-stream',
     'Content-Length': String(length),
-    'Content-Disposition': `attachment; filename="${asciiFileName(record.file_name)}"; filename*=UTF-8''${encodeURIComponent(record.file_name)}`,
+    'Content-Disposition': attachmentDisposition(boundedFileName(record.file_name)),
     'Cache-Control': 'private, no-store',
     Pragma: 'no-cache',
     'X-Content-Type-Options': 'nosniff',

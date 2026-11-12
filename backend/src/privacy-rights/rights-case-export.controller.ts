@@ -35,6 +35,7 @@ import {
   PrivacyRightsExportCapabilityDto,
   PrivacyRightsExportManifestDto,
 } from './dto/privacy-rights-export.dto';
+import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
 
 /**
  * Feature 83 FR-015 / US-83.8: access and portability export. The export is
@@ -133,7 +134,7 @@ export class RightsCaseExportController {
     const out = await this.delivery.redeem(privacyActor(user, req), dto);
     return new StreamableFile(out.bytes, {
       type: out.contentType,
-      disposition: `attachment; filename="rights-export-${out.digest.slice(0, 16)}.json"`,
+      disposition: attachmentDisposition(`rights-export-${out.digest.slice(0, 16)}.json`),
     });
   }
 }

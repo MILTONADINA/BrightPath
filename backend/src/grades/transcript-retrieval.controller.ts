@@ -20,6 +20,7 @@ import {
 } from './dto/transcript-retrieval.dto';
 import { TranscriptRetrievalService } from './transcript-retrieval.service';
 import { TranscriptCustodyService } from './transcript-custody.service';
+import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
 
 /**
  * FR-019 (BP-BLUEPRINT-0588-001): mint a short-lived capability for one issuance, download
@@ -76,7 +77,7 @@ export class TranscriptRetrievalController {
     );
     return new StreamableFile(bytes, {
       type: 'application/json',
-      disposition: 'attachment; filename="transcript-issuance.json"',
+      disposition: attachmentDisposition('transcript-issuance.json'),
     });
   }
 

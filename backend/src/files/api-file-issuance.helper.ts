@@ -7,6 +7,7 @@ import {
   rolesEffectiveInOrganization,
 } from '../common/organization-scope.helper';
 import type { FileLifecycleScope } from './file-lifecycle.types';
+import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
 
 /**
  * Build the lifecycle scope from the verified principal: tenant and actor from
@@ -33,7 +34,7 @@ export async function resolveFileLifecycleScope(
 export function promotedContentHeaders(mimeType: string): Record<string, string> {
   return {
     'Content-Type': mimeType,
-    'Content-Disposition': 'attachment; filename="download"',
+    'Content-Disposition': attachmentDisposition('download'),
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'no-store',
   };

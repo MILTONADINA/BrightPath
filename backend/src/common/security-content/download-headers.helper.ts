@@ -64,21 +64,26 @@ export function setDownloadHeaders(
   res: DownloadHeaderTarget,
   headers: DownloadHeaders,
 ): void {
+  // Every value is validated before the first header is written, so a
+  // refused download never leaves a partial header set on the response.
   const contentType = headerValueOrThrow('Content-Type', headers.contentType);
   const disposition = headerValueOrThrow(
     'Content-Disposition',
     attachmentDisposition(headers.filename),
   );
+  if (
+    headers.contentLength !== undefined &&
+    (!Number.isSafeInteger(headers.contentLength) || headers.contentLength < 0)
+  ) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'The download could not be prepared',
+    );
+  }
   res.setHeader('Content-Type', contentType);
   res.setHeader('Content-Disposition', disposition);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (headers.contentLength !== undefined) {
-    if (!Number.isSafeInteger(headers.contentLength) || headers.contentLength < 0) {
-      throw new DomainException(
-        ErrorCode.INTERNAL_ERROR,
-        'The download could not be prepared',
-      );
-    }
     res.setHeader('Content-Length', headers.contentLength);
   }
 }

@@ -42,6 +42,7 @@ import { FilesUseCaller } from './files-use-scope.helper';
 import { DurableProcessAttachFileDto, DurableProcessAttachmentResponseDto } from './dto/files-use-attach.dto';
 import { DurableProcessReadEnvelopeDto, DurableProcessReadFileQueryDto } from './dto/files-use-read.dto';
 import { PROXY_RESIDUAL_STATEMENT } from './files-read.helper';
+import { attachmentDisposition } from '../../common/security-content/context-encoders.helper';
 
 export function filesUseCaller(req: Request): FilesUseCaller {
   return {
@@ -124,7 +125,7 @@ export class FilesUsageController {
     // The server-assigned id, never a stored or caller-supplied filename.
     return new StreamableFile(part.bytes, {
       type: 'application/octet-stream',
-      disposition: `attachment; filename="${id}.part${part.chunk}"`,
+      disposition: attachmentDisposition(`${id}.part${part.chunk}`),
       length: part.bytes.length,
     });
   }

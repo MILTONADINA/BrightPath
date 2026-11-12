@@ -177,6 +177,9 @@ export function buildGradeEntryEvent(
  *
  * With no bands (unset scale, or a failed read) NO letter is produced: the row
  * then omits letter_grade and the server stamps it from the tenant's ranges.
+ * FR-002 (feature 90): DEFAULT_PERCENTAGE_SCALE no longer exists anywhere in
+ * the portal; {@link gradeEntryScaleState} tells the screen to show "not
+ * configured" instead of a letter column when the school has no active band.
  */
 export function computeGradeOnScoreChange(
   studentId: string,
@@ -192,4 +195,19 @@ export function computeGradeOnScoreChange(
     return { ...current, score: scoreValue, grade: letterFromScale(percentage, bands) ?? "" };
   }
   return { ...current, score: scoreValue, grade: "" };
+}
+
+/**
+ * FR-002 / US-90.1 (BP-BLUEPRINT-0579-001): whether the grade entry screen has a
+ * configured scale to preview letters with. No active, labelled band means
+ * `not_configured`: the screen shows marks only and never invents a letter or a
+ * 4.0 point value (the server stamps letters only from the school's own scale).
+ */
+export function gradeEntryScaleState(
+  bands: GradeScaleItem[] | null | undefined
+): "configured" | "not_configured" {
+  const active = (bands ?? []).filter(
+    (b) => b.is_active !== false && (b.grade ?? "").trim() !== ""
+  );
+  return active.length > 0 ? "configured" : "not_configured";
 }

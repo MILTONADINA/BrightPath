@@ -7,13 +7,15 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { applyGpaRule, type GpaSummary } from './gpa-rule-apply.helper';
-import { loadCompleteGpaRows } from './grades-complete-read.helper';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
 import { GpaProjectionDto } from './dto/gpa-projection.dto';
-import { freezeSourceRows, gpaContentAddress } from './gpa-projection.helper';
-import { loadVersionedLetterScale } from './gpa-scale-points.helper';
 import { appendGpaProjectionVersion } from './gpa-projection-write.helper';
+import {
+  assertGpaSourceUnchanged,
+  freezeGpaGeneration,
+  type GpaGeneration,
+  type GpaRuleInForce,
+} from './gpa-projection-source-mismatch.helper';
 import { GpaRuleService } from './gpa-rule.service';
 
 /**
@@ -21,7 +23,8 @@ import { GpaRuleService } from './gpa-rule.service';
  * A GPA projection is computed from one frozen set of course results under the rule in
  * force, content-addressed, and appended as the next version that supersedes the last
  * one. The cumulative_gpa cache is never read. A refusal writes nothing and names the
- * last valid projection that is retained.
+ * last valid projection that is retained; a source that changes during the generation is
+ * a 409 GPA.PROJECTION.SOURCE_MISMATCH naming the original generation (FR-027).
  */
 @Injectable()
 export class GpaProjectionService {
@@ -41,7 +44,7 @@ export class GpaProjectionService {
     const replay = await this.findByIntent(tenantId, dto.intent_id);
     if (replay) return this.assertSameStudent(replay, studentId);
 
-    let rule: Awaited<ReturnType<GpaRuleService['getCurrentRule']>>;
+    let rule: GpaRuleInForce;
     try {
       rule = await this.rules.getCurrentRule(tenantId);
     } catch (error) {
@@ -50,45 +53,40 @@ export class GpaProjectionService {
       }
       throw error;
     }
-    // FR-010: points come from the versioned scale in force, not grade_ranges.
-    const scale = await loadVersionedLetterScale(this.prisma, tenantId);
-    if (!scale) {
-      return this.refuse(tenantId, studentId, {
-        code: 'GRADING.SCALE.NOT_CONFIGURED',
-        message: 'No grading scale is configured; no GPA is calculated',
-      });
-    }
-    // FR-007: only published course results enter a projection.
-    const rows = await loadCompleteGpaRows(this.prisma, tenantId, studentId, {
-      publishedOnly: true,
-    });
-    const treatments = rule.treatments as Record<string, unknown>;
-    // FR-007 / US-90.4: the named rule selects and weights the results.
-    const { selected, summary } = applyGpaRule(rows, treatments, scale);
-    const { frozen, unmapped } = freezeSourceRows(
-      selected,
-      scale,
-      treatments.attempted_vs_earned,
+    // FR-007 / FR-009 / FR-010: one frozen generation from the scale and rule in force.
+    const frozen = await freezeGpaGeneration(
+      this.prisma,
+      tenantId,
+      studentId,
+      rule,
     );
-    if (unmapped.length > 0) {
-      return this.refuse(tenantId, studentId, {
-        code: 'GPA.SCALE.UNMAPPED_GRADE',
-        message: 'A recorded letter is not defined by the scale in force',
-        missing: unmapped,
-      });
+    if ('refusal' in frozen) {
+      return this.refuse(tenantId, studentId, frozen.refusal);
     }
-    const address = gpaContentAddress({
-      ruleVersionNo: rule.version_no,
-      rule: treatments,
-      scale,
-      source: frozen,
-    });
-    return this.append(tenantId, userId, studentId, dto.intent_id, {
-      ruleVersionNo: rule.version_no,
-      address,
-      sourceCount: frozen.length,
-      summary,
-    });
+    // FR-027: a source that changed since the freeze is a 409 naming this generation.
+    await assertGpaSourceUnchanged(
+      this.prisma,
+      {
+        tenantId,
+        studentId,
+        intentId: dto.intent_id,
+        original: frozen.generation,
+      },
+      async () =>
+        freezeGpaGeneration(
+          this.prisma,
+          tenantId,
+          studentId,
+          await this.rules.getCurrentRule(tenantId),
+        ),
+    );
+    return this.append(
+      tenantId,
+      userId,
+      studentId,
+      dto.intent_id,
+      frozen.generation,
+    );
   }
 
   /** The latest projection of the student (404 when none). Never a cached GPA. */
@@ -104,12 +102,7 @@ export class GpaProjectionService {
     userId: string,
     studentId: string,
     intentId: string,
-    next: {
-      ruleVersionNo: number;
-      address: string;
-      sourceCount: number;
-      summary: GpaSummary;
-    },
+    next: GpaGeneration,
   ) {
     try {
       return await appendGpaProjectionVersion(this.prisma, this.audit, {

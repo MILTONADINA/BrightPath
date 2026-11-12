@@ -1,7 +1,15 @@
 /**
  * Grades Manager
- * View and manage student grades
+ * View and manage student grades, and (feature 90, registrar / academic office)
+ * configure the grading scale version, the GPA rule version and GPA projections.
  */
+import { useState } from "react";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
+import Divider from "@mui/material/Divider";
+import { GradingScaleEditor } from "./scale/GradingScaleEditor";
+import { GpaRuleEditor } from "./gpa/GpaRuleEditor";
+import { GpaProjectionViewer } from "./gpa/GpaProjectionViewer";
 
 import GradeIcon from "@mui/icons-material/Grade";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -18,7 +26,34 @@ import type { Assessment } from "@/lib/api/grades";
 
 import Box from "@mui/material/Box";
 
+type ManagerTab = "assessments" | "scale" | "gpa";
+
 export default function GradesManager() {
+  const [tab, setTab] = useState<ManagerTab>("assessments");
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <PageHeader title="Grades Manager" description="View and manage student grades" />
+      <Tabs value={tab} onChange={(_, value: ManagerTab) => setTab(value)} aria-label="Grades manager sections">
+        <Tab value="assessments" label="Assessments" id="grades-tab-assessments" aria-controls="grades-panel-assessments" />
+        <Tab value="scale" label="Grading scale" id="grades-tab-scale" aria-controls="grades-panel-scale" />
+        <Tab value="gpa" label="GPA rule and projections" id="grades-tab-gpa" aria-controls="grades-panel-gpa" />
+      </Tabs>
+      <Box role="tabpanel" id={`grades-panel-${tab}`} aria-labelledby={`grades-tab-${tab}`}>
+        {tab === "assessments" && <AssessmentsOverview />}
+        {tab === "scale" && <GradingScaleEditor />}
+        {tab === "gpa" && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <GpaRuleEditor />
+            <Divider />
+            <GpaProjectionViewer />
+          </Box>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+function AssessmentsOverview() {
   const { data: grades, isLoading, error: gradesError } = useGrades();
 
   if (isLoading) {
@@ -48,8 +83,6 @@ export default function GradesManager() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Grades Manager" description="View and manage student grades" />
-
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

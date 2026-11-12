@@ -13,12 +13,19 @@ import {
   assertStudentGradeAccess,
   type GradeReadCaller,
 } from './grades-read-authorization.helper';
+import { labelLegacyTranscriptProjection } from './grades-transcript-unofficial-label.helper';
 
 // Transcript generation extracted from GradesReportsService for Q-10.
 // Both report-card and transcript flows reason over a student's grade
 // history, but they shape the output differently (single-term snapshot
 // vs cross-term cumulative) and have distinct downstream consumers.
 // Keeping each one focused makes the per-row math easier to read.
+//
+// FR-014 / BR-05: this on-the-fly projection is NOT an official artifact. It
+// has no issuer, signature or issuance record, so every response is labelled
+// authenticity 'unofficial', scope 'interim' with its exact as-of boundary,
+// and carries no seal or issuance reference. Official transcripts come only
+// from signed issuance (FR-015).
 
 @Injectable()
 export class GradesTranscriptService {
@@ -60,8 +67,8 @@ export class GradesTranscriptService {
     // the transcript. The aggregate now applies assessment weights to each
     // grade percentage; otherwise 10/10@30 + 50/100@70 was reported as 54.55%
     // instead of 65%. Only verified grades or grades on a tenant-bound released
-    // assessment enter this official artifact. Retained historical grades stay
-    // eligible; there is deliberately no students.deleted_at join.
+    // assessment enter this unofficial interim projection. Retained historical
+    // grades stay eligible; there is deliberately no students.deleted_at join.
     const rows = await requireAssessmentSoftDeleteSchema(() =>
       this.prisma.$queryRaw<
         Array<{
@@ -157,11 +164,12 @@ export class GradesTranscriptService {
         this.gradesCrud.calculateLetterGrade(percentage, gradeRanges),
     );
 
-    return {
+    // generatedAt is the as-of boundary stated in labels.as_of.
+    return labelLegacyTranscriptProjection({
       student,
       generatedAt: new Date(),
       history,
       cumulativeAverage,
-    };
+    });
   }
 }

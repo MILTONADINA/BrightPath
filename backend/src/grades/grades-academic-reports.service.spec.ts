@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesAcademicReportsService } from './grades-academic-reports.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ConflictException } from '@nestjs/common';
+import { runActivationEvidence } from './transcript-activation-evidence.helper';
+import { assertTranscriptActivationEvidenced } from './transcript-activation-gate.helper';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -384,5 +387,39 @@ describe('GradesAcademicReportsService', () => {
     const res = await service.recentGradesWithAssessments(U, 'stu-1');
     expect(res[0].assessments?.date).toBe(due.toISOString());
     expect(res[0].subjects.code).toBeUndefined();
+  });
+});
+
+describe('GradesAcademicReportsService verification', () => {
+  it('BP-BLUEPRINT-0594-AC-001 passes boundary signing snapshot and appeal recovery cases independently before activation', async () => {
+    const { status, cases } = await runActivationEvidence();
+    const byCode = new Map(cases.map((c) => [c.code, c]));
+    // Boundary, rounding, credit, scale, snapshot replay and signing cases each pass on their own.
+    for (const code of [
+      'FR026.boundary.integer_and_decimal',
+      'FR026.rounding.declared_stage_only',
+      'FR026.credits.zero_or_missing',
+      'FR026.scale.missing_or_withdrawn',
+      'FR026.snapshot.replay_content_address',
+      'FR026.signing.historical_key_verifies',
+      'FR026.signing.substitution_and_tamper_refused',
+      'FR026.signing.revocation_and_supersession_state',
+    ]) {
+      expect(byCode.get(code)?.status).toBe('passed');
+    }
+    // Snapshot and appeal race families are not proven in-process; activation stays blocked.
+    expect(
+      byCode.get('FR026.snapshot.repeat_correction_race')?.status,
+    ).toBe('not_evidenced');
+    expect(
+      byCode.get('FR026.appeal.identity_conflict_and_publication_race')?.status,
+    ).toBe('not_evidenced');
+    expect(status).toBe('blocked');
+    // FR-027: every case names its recovery.
+    for (const c of cases) expect(c.recovery.operator.length).toBeGreaterThan(0);
+    // FR-026: official issuance is refused while blocked.
+    await expect(assertTranscriptActivationEvidenced()).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 });

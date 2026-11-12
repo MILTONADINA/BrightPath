@@ -2,6 +2,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { GradesStudentReportService } from './grades-student-report.service';
 import { GradesCrudService } from './grades-crud.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { TranscriptIssuerSchemaService } from './transcript-issuer-schema.service';
+import { TranscriptDocumentService } from './transcript-document.service';
+import { TranscriptReadinessService } from './transcript-readiness.service';
+import { TranscriptRecognitionReadService } from './transcript-recognition-read.service';
+import { MinimizedTranscriptDto } from './dto/transcript-issuer.dto';
+import { makeTable } from './transcript-issuer-key-fake.spec-helper';
+import type { Row } from './transcript-issuer-key-fake.spec-helper';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -249,5 +256,244 @@ describe('GradesStudentReportService', () => {
     prisma.grades.groupBy.mockResolvedValueOnce([]);
     const res = await service.subjectPerformance(U, 'stu-1');
     expect(res[0].subject).toBe('Subject');
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.6 (BP-BLUEPRINT-0584-001). The student report that
+ * leaves as a transcript document is built by TranscriptDocumentService: it carries
+ * only fields that are both requested and allowed by the issuer's latest APPROVED
+ * schema; sensitive extras are omitted and named in the audit, the source record is
+ * not mutated, and without an approved schema no document is produced.
+ */
+describe('GradesStudentReportService minimization', () => {
+  const TENANT = 'tenant-A';
+  const ISSUER = 'uni-issuer-1';
+  const STUDENT = '3b9e5d1a-2c4f-4a7b-9d8e-1f2a3b4c5d6e';
+  const CALLER = { userId: 'registrar-1', roles: ['REGISTRAR'] };
+
+  function documents(schemaRow: Record<string, unknown> | null) {
+    const sourceRecord = {
+      student: {
+        first_name: 'Ada',
+        last_name: 'Obi',
+        admission_number: 'ADM-1',
+        national_id: 'NID-99',
+        date_of_birth: '2008-02-14',
+        health_note: 'asthma',
+      },
+      generatedAt: new Date('2026-11-10T09:00:00.000Z'),
+      history: [{ termName: 'Term 1', subjects: [] }],
+    };
+    const ready = (value: unknown) => jest.fn().mockResolvedValue(value);
+    const prisma = {
+      transcript_issuer_schemas: { findFirst: ready(schemaRow) },
+      grading_scale_versions: { findFirst: ready({ version_no: 1 }) },
+      gpa_rule_versions: { findFirst: ready({ version_no: 1 }) },
+      transcript_disclosure_policies: {
+        findFirst: ready({ issuer_id: ISSUER, schema_version: 1 }),
+      },
+    };
+    const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+    const grades = { generateTranscript: jest.fn().mockResolvedValue(sourceRecord) };
+    const service = new TranscriptDocumentService(
+      grades as never,
+      new TranscriptIssuerSchemaService(prisma as never, audit as never),
+      audit as never,
+      new TranscriptReadinessService(prisma as never),
+    );
+    return { service, sourceRecord, audit, grades };
+  }
+  const request = (requested_fields: string[]) =>
+    ({ student_id: STUDENT, issuer_id: ISSUER, requested_fields }) as MinimizedTranscriptDto;
+
+  it('BP-BLUEPRINT-0584-AC-001 minimizes the transcript to the approved issuer schema fields', async () => {
+    const env = documents({
+      id: 's1',
+      tenant_id: TENANT,
+      issuer_id: ISSUER,
+      schema_version: 1,
+      allowed_fields: ['learner_name', 'student_number', 'courses'],
+    });
+    const before = JSON.stringify(env.sourceRecord);
+    const result = await env.service.issueMinimizedDocument(
+      TENANT,
+      CALLER,
+      request([
+        'learner_name',
+        'student_number',
+        'national_id',
+        'date_of_birth',
+        'health_note',
+        'issue_date',
+      ]),
+    );
+    expect(Object.keys(result.document).sort()).toEqual([
+      'learner_name',
+      'student_number',
+    ]);
+    expect(result.document).toEqual({ learner_name: 'Ada Obi', student_number: 'ADM-1' });
+    expect(result.omitted_fields).toEqual([
+      'date_of_birth',
+      'health_note',
+      'issue_date',
+      'national_id',
+    ]);
+    expect(JSON.stringify(result.document)).not.toContain('NID-99');
+    // The database copy keeps every field.
+    expect(JSON.stringify(env.sourceRecord)).toBe(before);
+    expect(env.audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: TENANT,
+        action: 'READ',
+        resourceType: 'TranscriptDocument',
+        changes: expect.objectContaining({
+          issuer_id: ISSUER,
+          schema_version: 1,
+          omitted_fields: result.omitted_fields,
+        }),
+      }),
+    );
+
+    // No approved schema: refused before any grade read.
+    const none = documents(null);
+    await expect(
+      none.service.issueMinimizedDocument(TENANT, CALLER, request(['learner_name'])),
+    ).rejects.toMatchObject({
+      response: { code: 'TRANSCRIPT.AUTHORITY.NOT_CONFIGURED' },
+    });
+    expect(none.grades.generateTranscript).not.toHaveBeenCalled();
+
+    // An approved schema cannot widen the document with an uncatalogued field.
+    const widened = documents({
+      id: 's2',
+      tenant_id: TENANT,
+      issuer_id: ISSUER,
+      schema_version: 2,
+      allowed_fields: ['learner_name', 'national_id'],
+    });
+    await expect(
+      widened.service.issueMinimizedDocument(TENANT, CALLER, request(['national_id'])),
+    ).rejects.toMatchObject({ response: { code: 'TRANSCRIPT.SCHEMA.INVALID' } });
+    expect(widened.grades.generateTranscript).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.13 (BP-BLUEPRINT-0591-001). A recognition field (an
+ * honours label) reaches a transcript only when an approved award decision with granted
+ * consent exists AND the issuer's disclosure policy names that exact field. Otherwise the
+ * award stays a private projection, withheld with its reason, and the minimized
+ * transcript document can never carry it as a field of its own.
+ */
+describe('GradesStudentReportService recognition field', () => {
+  const TENANT = 'tenant-A';
+  const SCHOOL = 'school-1';
+  const REGISTRAR = 'registrar-1';
+  const ISSUER = 'uni-issuer-1';
+  const STUDENT = '30000000-0000-4000-8000-000000000051';
+  const REQUEST = '40000000-0000-4000-8000-000000000051';
+
+  function recognitionEnv(
+    awards: Row[],
+    policy: { disclosed_recognition_fields: string[] } | null,
+  ) {
+    let seq = 0;
+    const db: Row = {
+      user_roles: makeTable([
+        { user_id: REGISTRAR, tenant_id: TENANT, role: 'registrar', organization_id: SCHOOL },
+      ]),
+      transcript_requests: makeTable([
+        { id: REQUEST, tenant_id: TENANT, organization_id: SCHOOL, student_id: STUDENT },
+      ]),
+      transcript_award_decisions: makeTable(
+        awards.map((a) => ({ tenant_id: TENANT, student_id: STUDENT, recorded_seq: ++seq, ...a })),
+      ),
+      transcript_disclosure_policies: makeTable(
+        policy
+          ? [{ tenant_id: TENANT, issuer_id: ISSUER, schema_version: 1, ...policy }]
+          : [],
+      ),
+    };
+    const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+    const service = new TranscriptRecognitionReadService(db as never, audit as never);
+    return {
+      audit,
+      read: () => service.recognitionFieldsForRequest(REQUEST, TENANT, ISSUER, REGISTRAR),
+    };
+  }
+  const honours = (status: string, consent: string) => ({
+    award_code: 'HONOURS',
+    status,
+    consent,
+  });
+
+  it('BP-BLUEPRINT-0591-AC-001 omits recognition fields from the transcript unless award and issuer disclosure both permit', async () => {
+    const cases: Array<[Row[], { disclosed_recognition_fields: string[] } | null, string[], string | null]> = [
+      // Held award, but the issuer policy does not disclose it.
+      [[honours('approved', 'granted')], { disclosed_recognition_fields: [] }, [], 'disclosure_not_authorized'],
+      // Held award, no issuer policy at all.
+      [[honours('approved', 'granted')], null, [], 'policy_not_configured'],
+      // Policy discloses it, but the award is only pending.
+      [[honours('pending', 'granted')], { disclosed_recognition_fields: ['HONOURS'] }, [], 'no_approved_award'],
+      // Policy discloses it, award approved, consent never recorded.
+      [[honours('approved', 'not_recorded')], { disclosed_recognition_fields: ['HONOURS'] }, [], 'consent_not_granted'],
+      // Award and issuer disclosure both permit.
+      [[honours('approved', 'granted')], { disclosed_recognition_fields: ['HONOURS'] }, ['HONOURS'], null],
+    ];
+    for (const [awards, policy, published, reason] of cases) {
+      const env = recognitionEnv(awards, policy);
+      const result = await env.read();
+      expect(result.published).toEqual(published);
+      if (reason) {
+        expect(result.withheld).toEqual([{ award_code: 'HONOURS', reason }]);
+      } else {
+        expect(result.withheld).toEqual([]);
+      }
+      expect(env.audit.logAwait).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: TENANT,
+          action: 'READ',
+          resourceType: 'TranscriptRecognitionFields',
+          resourceId: REQUEST,
+        }),
+      );
+    }
+
+    // The minimized transcript document has no recognition field of its own: even an
+    // explicit request for an honours field is omitted.
+    const prisma = {
+      transcript_issuer_schemas: {
+        findFirst: jest.fn().mockResolvedValue({
+          issuer_id: ISSUER,
+          schema_version: 1,
+          allowed_fields: ['learner_name'],
+        }),
+      },
+    };
+    const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+    const documents = new TranscriptDocumentService(
+      {
+        generateTranscript: jest.fn().mockResolvedValue({
+          student: { first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-1' },
+          generatedAt: new Date('2026-11-10T09:00:00.000Z'),
+          history: [],
+        }),
+      } as never,
+      new TranscriptIssuerSchemaService(prisma as never, audit as never),
+      audit as never,
+      { assertReady: jest.fn().mockResolvedValue(undefined) } as never,
+    );
+    const document = await documents.issueMinimizedDocument(
+      TENANT,
+      { userId: REGISTRAR, roles: ['REGISTRAR'] },
+      {
+        student_id: STUDENT,
+        issuer_id: ISSUER,
+        requested_fields: ['learner_name', 'honours', 'HONOURS'],
+      } as MinimizedTranscriptDto,
+    );
+    expect(document.document).toEqual({ learner_name: 'Ada Obi' });
+    expect(document.omitted_fields).toEqual(['HONOURS', 'honours']);
   });
 });

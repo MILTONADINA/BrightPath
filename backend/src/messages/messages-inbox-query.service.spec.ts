@@ -8,6 +8,7 @@ describe('MessagesInboxQueryService', () => {
     profiles: { findUnique: jest.Mock };
     message_recipients: { count: jest.Mock; findMany: jest.Mock };
     messages: { findMany: jest.Mock; findFirst: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   const withTenant = () =>
@@ -20,6 +21,8 @@ describe('MessagesInboxQueryService', () => {
       profiles: { findUnique: jest.fn() },
       message_recipients: { count: jest.fn(), findMany: jest.fn() },
       messages: { findMany: jest.fn(), findFirst: jest.fn() },
+      // FR-028 search re-check: no relationship-bound roles by default.
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

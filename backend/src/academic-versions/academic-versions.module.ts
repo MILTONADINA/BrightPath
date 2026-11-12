@@ -1,0 +1,29 @@
+import { Module } from '@nestjs/common';
+import { AcademicAssignmentVersionController } from './academic-assignment-version.controller';
+import { AcademicAssignmentVersionService } from './academic-assignment-version.service';
+import { AcademicCalendarVersionController } from './academic-calendar-version.controller';
+import { AcademicCalendarVersionService } from './academic-calendar-version.service';
+import { AcademicCohortVersionController } from './academic-cohort-version.controller';
+import { AcademicCohortVersionService } from './academic-cohort-version.service';
+import { AcademicResourceVersionController } from './academic-resource-version.controller';
+import { AcademicResourceVersionService } from './academic-resource-version.service';
+
+/**
+ * Academic structure versions of features/feature-31-record-boundaries.md
+ * (US-31.1): calendars, cohorts, staff assignments and room/resource definitions as exact, appended versions.
+ */
+@Module({
+  controllers: [
+    AcademicCalendarVersionController,
+    AcademicCohortVersionController,
+    AcademicAssignmentVersionController,
+    AcademicResourceVersionController,
+  ],
+  providers: [
+    AcademicCalendarVersionService,
+    AcademicCohortVersionService,
+    AcademicAssignmentVersionService,
+    AcademicResourceVersionService,
+  ],
+})
+export class AcademicVersionsModule {}

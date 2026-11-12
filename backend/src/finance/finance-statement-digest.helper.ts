@@ -38,3 +38,32 @@ export function statementSourceVersion(
   };
   return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
+
+export interface StatementCohortIdentity {
+  tenantId: string | null;
+  studentId: string;
+  authorization: { scope: 'school' | 'tenant'; organizationIds: string[] };
+  invoiceIds: readonly string[];
+  paymentIds: readonly string[];
+}
+
+/**
+ * Identity of one as-of statement cohort (FR-033): who it is for, under which
+ * authorization it was cut and exactly which obligation and settlement rows it
+ * contains. Ids are sorted so the database return order never changes it.
+ * Two reads with equal cohortId saw the same membership; `sourceVersion`
+ * additionally proves they saw the same row content.
+ */
+export function statementCohortId(identity: StatementCohortIdentity): string {
+  const canonical = canonicalize({
+    tenantId: identity.tenantId,
+    studentId: identity.studentId,
+    authorization: {
+      scope: identity.authorization.scope,
+      organizationIds: [...identity.authorization.organizationIds].sort(),
+    },
+    invoiceIds: [...identity.invoiceIds].sort(),
+    paymentIds: [...identity.paymentIds].sort(),
+  });
+  return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
+}

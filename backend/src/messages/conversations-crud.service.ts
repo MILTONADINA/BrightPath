@@ -86,7 +86,7 @@ export class ConversationsCrudService {
     limit: number,
     before?: string,
   ): Promise<MessageResponseDto[]> {
-    await this.conversations.verifyParticipant(
+    await this.conversations.verifyCurrentReader(
       conversationId,
       userId,
       tenantId,

@@ -10,6 +10,7 @@ import {
 import { FilesStorageService } from '../files/files-storage.service';
 import { freshMessageAttachmentUrl } from './messages-attachment.helper';
 import { visibleConversationHistoryWhere } from './message-visibility.helper';
+import { conversationRelationshipsCurrent } from './conversation-relationship-current.helper';
 
 @Injectable()
 export class MessagesConversationsService {
@@ -24,7 +25,7 @@ export class MessagesConversationsService {
     tenantId: string,
   ): Promise<PaginatedMessagesResponseDto> {
     const limit = query.limit || 50;
-    await this.verifyParticipant(query.conversationId, userId, tenantId);
+    await this.verifyCurrentReader(query.conversationId, userId, tenantId);
 
     // Compound cursor: order by (created_at desc, id desc) and page with a
     // tuple comparison so rows sharing the boundary created_at (same-tick bulk/
@@ -123,6 +124,33 @@ export class MessagesConversationsService {
     });
 
     if (!participant) {
+      throw new DomainException(
+        ErrorCode.OPERATION_NOT_PERMITTED,
+        'You are not a participant of this conversation',
+        { conversationId },
+      );
+    }
+  }
+
+  /**
+   * History reload (FR-028): a participant whose relationship to a
+   * relationship-bound counterpart was revoked gets the same refusal as a
+   * non-participant, so no content and no count is revealed.
+   */
+  async verifyCurrentReader(
+    conversationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<void> {
+    await this.verifyParticipant(conversationId, userId, tenantId);
+    if (
+      !(await conversationRelationshipsCurrent(
+        this.prisma,
+        conversationId,
+        userId,
+        tenantId,
+      ))
+    ) {
       throw new DomainException(
         ErrorCode.OPERATION_NOT_PERMITTED,
         'You are not a participant of this conversation',

@@ -10474,6 +10474,9 @@ model academic_calendar_versions {
   created_at       DateTime  @default(now()) @db.Timestamptz(6)
   published_by     String?   @db.Uuid
   published_at     DateTime? @db.Timestamptz(6)
+  intent_id         String?   @db.Uuid
+  intent_digest     String?
+  publish_intent_id String?   @db.Uuid
 
   @@unique([tenant_id, organization_id, id], map: "academic_calendar_versions_scope_key")
   @@unique([tenant_id, organization_id, academic_year_id, version_no], map: "academic_calendar_version_no_key")
@@ -10507,6 +10510,8 @@ model academic_cohort_versions {
   status              String
   published_by        String   @db.Uuid
   published_at        DateTime @default(now()) @db.Timestamptz(6)
+  intent_id           String?  @db.Uuid
+  intent_digest       String?
 
   @@unique([tenant_id, organization_id, id], map: "academic_cohort_versions_scope_key")
   @@unique([tenant_id, organization_id, cohort_key, version_no], map: "academic_cohort_version_no_key")
@@ -10527,6 +10532,8 @@ model academic_assignment_versions {
   status            String
   published_by      String    @db.Uuid
   published_at      DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id         String?   @db.Uuid
+  intent_digest     String?
 
   @@unique([tenant_id, organization_id, id], map: "academic_assignment_versions_scope_key")
   @@unique([tenant_id, organization_id, assignment_key, version_no], map: "academic_assignment_version_no_key")
@@ -19210,5 +19217,313 @@ model access_exit_work_items {
 
   @@unique([fence_id, kind], map: "access_exit_work_items_fence_kind_key")
   @@index([tenant_id, organization_id, fence_id], map: "idx_access_exit_work_items_scope")
+  @@schema("public")
+}
+
+// BP-ACADEMIC-RESOURCE-VERSION-001 (feature 31, FR-037, FR-038).
+// Mirrors supabase/migrations/20261110182419_31_academic_version_intents.sql;
+// the one-published partial index and the guard triggers are DDL-only.
+model academic_resource_versions {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  resource_key        String   @db.Uuid
+  version_no          Int
+  name                String   @db.VarChar(120)
+  resource_kind       String
+  capacity            Int
+  effective_from      DateTime @db.Date
+  availability        Json
+  accessibility       String[] @default([])
+  safety_assertions   Json
+  evidence_provenance String   @db.VarChar(500)
+  status              String
+  published_by        String   @db.Uuid
+  published_at        DateTime @default(now()) @db.Timestamptz(6)
+  intent_id           String   @db.Uuid
+  intent_digest       String
+
+  @@unique([tenant_id, organization_id, id], map: "academic_resource_versions_scope_key")
+  @@unique([tenant_id, organization_id, resource_key, version_no], map: "academic_resource_version_no_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "academic_resource_versions_intent_key")
+  @@schema("public")
+}
+
+// Feature 31 message audience boundary (FR-025..FR-029, US-31.6).
+// Migration: supabase/migrations/20261112071509_31_record_boundary_records.sql
+// Append to backend/prisma/schema.prisma. No back-relations are required on
+// tenants/organizations/classes (the composite FKs live in the migration only);
+// if the integrator prefers relation fields, add them on both sides.
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model message_audience_snapshots {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  kind                String
+  purpose             String
+  sender_user_id      String    @db.Uuid
+  target_class_id     String?   @db.Uuid
+  target_user_id      String?   @db.Uuid
+  body                String
+  attachment_file_ids String[]  @default([]) @db.Uuid
+  audience_digest     String
+  estimated_count     Int
+  excluded_count      Int
+  committed_count     Int
+  exclusion_counts    Json      @default("{}")
+  dispatch_state      String    @default("accepted")
+  intent_id           String    @db.Uuid
+  intent_digest       String
+  accepted_at         DateTime  @default(now()) @db.Timestamptz(6)
+  completed_at        DateTime? @db.Timestamptz(6)
+
+  message_recipient_operations message_recipient_operations[]
+
+  @@unique([tenant_id, organization_id, id], map: "message_audience_snapshots_scope_key")
+  @@unique([tenant_id, intent_id], map: "message_audience_snapshots_intent_key")
+  @@index([tenant_id, organization_id, sender_user_id, accepted_at(sort: Desc)], map: "idx_message_audience_snapshots_sender")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model message_recipient_operations {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  snapshot_id           String    @db.Uuid
+  recipient_user_id     String    @db.Uuid
+  channel               String
+  authorization_basis   String
+  authorization_outcome String
+  dispatch_state        String    @default("pending")
+  withheld_reason       String?
+  claim_token           String?   @db.Uuid
+  lease_until           DateTime? @db.Timestamptz(6)
+  dispatch_attempts     Int       @default(0)
+  revalidated_at        DateTime? @db.Timestamptz(6)
+  dispatched_at         DateTime? @db.Timestamptz(6)
+  provider_state        String    @default("not_requested")
+  provider_reference    String?
+  read_state            String    @default("unread")
+  read_at               DateTime? @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  message_audience_snapshots message_audience_snapshots @relation(fields: [tenant_id, organization_id, snapshot_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction, map: "message_recipient_operations_snapshot_fk")
+
+  @@unique([tenant_id, organization_id, snapshot_id, recipient_user_id, channel], map: "message_recipient_operations_recipient_key")
+  @@schema("public")
+}
+
+// Feature 31 finance record boundaries (US-31.8). Migration:
+// supabase/migrations/20261112071509_31_record_boundary_records.sql
+// No back-relations are added to existing models (tenants, invoices, payments,
+// students, organizations, guardians); the backend uses plain scalar columns and
+// explicit tenant_id + organization_id predicates. FKs exist in SQL only.
+
+model finance_writeoffs {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  invoice_id         String   @db.Uuid
+  student_id         String   @db.Uuid
+  intent_id          String   @db.Uuid
+  request_digest     String   @db.Char(64)
+  currency           String   @db.Char(3)
+  amount             Decimal  @db.Decimal(15, 2)
+  reason             String
+  policy_version_id  String   @db.Uuid
+  basis_total_amount Decimal  @db.Decimal(15, 2)
+  basis_amount_paid  Decimal  @db.Decimal(15, 2)
+  prepared_by        String   @db.Uuid
+  prepared_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "finance_writeoffs_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "finance_writeoffs_scope_key")
+  @@unique([id, prepared_by], map: "finance_writeoffs_preparer_key")
+  @@index([tenant_id, organization_id, invoice_id, prepared_at(sort: Desc), id(sort: Desc)], map: "idx_finance_writeoffs_invoice")
+  @@schema("public")
+}
+
+model finance_writeoff_approvals {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  writeoff_id     String   @unique(map: "finance_writeoff_approvals_writeoff_key") @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  prepared_by     String   @db.Uuid
+  approved_by     String   @db.Uuid
+  approved_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "finance_writeoff_approvals_intent_key")
+  @@schema("public")
+}
+
+model statement_receipts {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  payment_id        String   @db.Uuid
+  student_id        String   @db.Uuid
+  version_no        Int
+  supersedes_id     String?  @unique(map: "statement_receipts_successor_key") @db.Uuid
+  content_digest    String   @db.Char(64)
+  source_version    String   @db.Char(64)
+  currency          String   @db.Char(3)
+  amount            Decimal  @db.Decimal(15, 2)
+  content           Json
+  correction_reason String?
+  intent_id         String   @db.Uuid
+  request_digest    String   @db.Char(64)
+  issued_by         String   @db.Uuid
+  issued_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "statement_receipts_scope_key")
+  @@unique([tenant_id, intent_id], map: "statement_receipts_intent_key")
+  @@unique([tenant_id, payment_id, version_no], map: "statement_receipts_version_key")
+  @@unique([tenant_id, content_digest], map: "statement_receipts_digest_key")
+  @@index([tenant_id, organization_id, payment_id, version_no], map: "idx_statement_receipts_payment")
+  @@schema("public")
+}
+
+model statement_receipt_deliveries {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  receipt_id            String   @db.Uuid
+  recipient_guardian_id String   @db.Uuid
+  channel               String
+  state                 String   @default("QUEUED")
+  intent_id             String   @db.Uuid
+  request_digest        String   @db.Char(64)
+  requested_by          String   @db.Uuid
+  requested_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "statement_receipt_deliveries_intent_key")
+  @@unique([receipt_id, recipient_guardian_id, channel], map: "statement_receipt_deliveries_recipient_key")
+  @@schema("public")
+}
+
+/// Feature 31 internal transfer (FR-035, FR-036). Migration:
+/// supabase/migrations/20261112071509_31_record_boundary_records.sql.
+/// organization_id is the SOURCE leaf school. Back-relations on tenants,
+/// organizations and students are intentionally omitted (no relation fields),
+/// so only this block needs adding to schema.prisma.
+model internal_transfers {
+  id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String    @db.Uuid
+  organization_id             String    @db.Uuid
+  destination_organization_id String    @db.Uuid
+  learner_id                  String    @db.Uuid
+  effective_date              DateTime  @db.Date
+  state                       String    @default("requested")
+  requested_by                String    @db.Uuid
+  request_intent_id           String    @db.Uuid
+  request_digest              String
+  source_decision             String?
+  source_decided_by           String?   @db.Uuid
+  source_decided_at           DateTime? @db.Timestamptz(6)
+  source_reason               String?
+  source_intent_id            String?   @db.Uuid
+  source_digest               String?
+  destination_decision        String?
+  destination_decided_by      String?   @db.Uuid
+  destination_decided_at      DateTime? @db.Timestamptz(6)
+  destination_reason          String?
+  destination_intent_id       String?   @db.Uuid
+  destination_digest          String?
+  created_at                  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, request_intent_id], map: "internal_transfers_request_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "internal_transfers_scope_key")
+  @@index([tenant_id, destination_organization_id, created_at(sort: Desc)], map: "idx_internal_transfers_destination")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "idx_internal_transfers_source")
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
+// Feature 31 (record boundaries): report-card issues and attendance exports.
+// BP-REPORT-CARD-ISSUE-001 / BP-REPORT-CARD-REISSUE-001 / BP-ATTENDANCE-PROJECTION-001
+// Mirrors supabase/migrations/20261112071509_31_record_boundary_records.sql.
+// The partial unique index (one root issue per learner and term), the CHECK
+// constraints and the append-only triggers are DDL-only. Relation fields are
+// omitted, as for the other record-boundary models.
+// ---------------------------------------------------------------------------
+
+model report_card_issues {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  student_id        String   @db.Uuid
+  term_id           String   @db.Uuid
+  class_section_id  String   @db.Uuid
+  intent_id         String   @db.Uuid
+  intent_digest     String
+  content_digest    String
+  source_digests    Json
+  policy_digest     String
+  template_id       String
+  template_hash     String
+  locale            String
+  fields            String[]
+  document          Json
+  publication_state String   @default("PUBLISHED")
+  supersedes_id     String?  @db.Uuid
+  reason            String?
+  issued_by         String   @db.Uuid
+  issued_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "report_card_issues_scope_key")
+  @@unique([tenant_id, organization_id, content_digest], map: "report_card_issues_digest_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "report_card_issues_intent_key")
+  @@unique([tenant_id, organization_id, supersedes_id], map: "report_card_issues_successor_key")
+  @@index([tenant_id, organization_id, student_id, term_id], map: "idx_report_card_issues_student")
+  @@schema("public")
+}
+
+model report_card_issue_deliveries {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  issue_id        String   @db.Uuid
+  channel         String
+  state           String
+  failure_code    String?
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, issue_id, recorded_at(sort: Desc)], map: "idx_report_card_issue_deliveries_issue")
+  @@schema("public")
+}
+
+model attendance_exports {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  cohort_id          String   @db.Uuid
+  purpose            String
+  period_from        DateTime @db.Date
+  period_to          DateTime @db.Date
+  as_of              DateTime @db.Timestamptz(6)
+  intent_id          String   @db.Uuid
+  intent_digest      String
+  policy_version_ids String[] @db.Uuid
+  source_digest      String
+  artifact_digest    String
+  suppressed         Boolean
+  suppression_floor  Int
+  session_count      Int
+  learner_count      Int?
+  numerator          Int?
+  denominator        Int?
+  rate_basis         String
+  artifact           Json
+  generated_by       String   @db.Uuid
+  generated_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "attendance_exports_scope_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "attendance_exports_intent_key")
+  @@index([tenant_id, organization_id, cohort_id, generated_at(sort: Desc)], map: "idx_attendance_exports_cohort")
   @@schema("public")
 }

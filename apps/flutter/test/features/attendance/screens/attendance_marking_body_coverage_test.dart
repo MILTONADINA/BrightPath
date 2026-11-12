@@ -153,7 +153,6 @@ Widget _buildBody({
   required SyncQueueManager queue,
   void Function(int, int)? onSaved,
   bool useSafeArea = false,
-  bool useAllPresentLabel = false,
   TenantClock? tenantClock,
 }) {
   final db = AppDatabase(NativeDatabase.memory());
@@ -180,7 +179,6 @@ Widget _buildBody({
           studentCount: 2,
           onSaved: onSaved,
           useSafeArea: useSafeArea,
-          useAllPresentLabel: useAllPresentLabel,
         ),
       ),
     ),
@@ -533,7 +531,7 @@ void main() {
       );
     });
 
-    testWidgets('useAllPresentLabel renders the All Present chip label',
+    testWidgets('renders no All Present control or label (FR-012)',
         (tester) async {
       tester.view.physicalSize = const Size(800, 1400);
       tester.view.devicePixelRatio = 1.0;
@@ -544,14 +542,13 @@ void main() {
       final queue = await _makeQueue();
 
       await tester.pumpWidget(
-        _buildBody(api: api, queue: queue, useAllPresentLabel: true),
+        _buildBody(api: api, queue: queue),
       );
       await _pumpUntilLoaded(tester);
 
-      // With everyone present (absentCount == 0) the "All Present" label shows.
-      // The chip renders the label plus the count ("All Present 2"), so match
-      // on a substring rather than an exact string.
-      expect(find.textContaining('All Present'), findsOneWidget);
+      // There is no mark-all control and no default-present: both learners
+      // load UNMARKED and the "All Present" label never renders.
+      expect(find.textContaining('All Present'), findsNothing);
     });
   });
 }

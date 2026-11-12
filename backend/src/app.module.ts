@@ -30,6 +30,13 @@ import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
 import { AttendanceConfiguredModule } from './attendance/attendance-configured.module';
 import { TertiaryAttendanceDecisionsModule } from './attendance/tertiary-attendance-decisions.module';
+import { AcademicVersionsModule } from './academic-versions/academic-versions.module';
+import { RecordBoundariesAttendanceExportsModule } from './record-boundaries/attendance-exports/attendance-exports.module';
+import { RecordBoundariesAttendanceProjectionsModule } from './record-boundaries/attendance-projections/attendance-projections.module';
+import { RecordBoundariesReportCardIssuesModule } from './record-boundaries/report-cards/report-card-issues.module';
+import { RecordBoundariesTransfersModule } from './record-boundaries/transfers/transfers.module';
+import { RecordBoundariesFinanceModule } from './record-boundaries/finance/record-boundaries-finance.module';
+import { RecordBoundariesMessagesModule } from './record-boundaries/messages/record-boundaries-messages.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
 import { HealthModule } from './health/health.module';
@@ -200,6 +207,13 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     EnrolmentCreateModule,
     AttendanceConfiguredModule,
     TertiaryAttendanceDecisionsModule,
+    AcademicVersionsModule,
+    RecordBoundariesMessagesModule,
+    RecordBoundariesFinanceModule,
+    RecordBoundariesTransfersModule,
+    RecordBoundariesReportCardIssuesModule,
+    RecordBoundariesAttendanceExportsModule,
+    RecordBoundariesAttendanceProjectionsModule,
     AnalyticsModule,
     GuardiansModule,
     MedicalRecordsModule,

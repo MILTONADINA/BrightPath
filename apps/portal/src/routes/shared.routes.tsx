@@ -23,7 +23,7 @@ import {
   NotificationCenter,
   ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager, AssessmentDetail,
   GradeVerificationPage, GradeScaleSnapshotPage,
-  AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail,
+  AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark,
   GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
   AssessmentPolicyManager, AssessmentDefinitionForm,
   CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
@@ -220,6 +220,10 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/attendance/stats", AttendanceStatsDashboard),
   // F-010: single attendance-session view ("View session" button)
   rbacRoute("/attendance/session/:id", AttendanceSessionDetail),
+  // Feature 31: policy (admin capability routes) and configured-session marking (admin + teacher)
+  rbacRoute("/attendance/policy", AttendancePolicyAdmin),
+  rbacRoute("/attendance/configured/mark", ConfiguredSessionMark),
+  rbacRoute("/teacher/attendance/configured", ConfiguredSessionMark),
 
   // Academic
   rbacRoute("/academic/grade-levels", GradeLevelsManager),

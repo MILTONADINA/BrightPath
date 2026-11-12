@@ -13,7 +13,11 @@ import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 import type { RoleScopedRequest } from '../../auth/roles.guard';
-import type { ApiReplayPolicyDeclaration } from './api-replay-policy.decorator';
+import {
+  apiReplayPolicyForParams,
+  type ApiReplayParamPolicyDeclaration,
+  type ApiReplayPolicyDeclaration,
+} from './api-replay-policy.decorator';
 import type {
   ApiReplayIntentBinding,
   ApiReplayTx,
@@ -21,6 +25,13 @@ import type {
 
 /** Injection token for the admitted replay window/retention configuration. */
 export const API_REPLAY_CONFIG = Symbol('API_REPLAY_CONFIG');
+
+/**
+ * Bound for a declared base-version field the request does not carry: the
+ * client asserts there is no prior version (a create). The effect still runs
+ * its own version check, so this marker never bypasses a conflict.
+ */
+export const API_REPLAY_BASE_ABSENT = 'ABSENT';
 
 /** Response header flagging a replay of a completed intent (API Requirements). */
 export const API_REPLAY_RESPONSE_HEADER = 'Idempotent-Replay';
@@ -113,16 +124,48 @@ export function apiReplayOrganizationId(
   return ids[0];
 }
 
-function apiReplayBaseVersions(
+export function apiReplayBaseVersions(
   req: ApiReplayRequest,
+  policy?: Pick<ApiReplayPolicyDeclaration, 'baseVersionFields'>,
 ): Record<string, string | number> {
-  const raw = bodyRecord(req).base_versions;
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+  const body = bodyRecord(req);
+  const raw = body.base_versions;
   const out: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof v === 'string' || typeof v === 'number') out[k] = v;
+  if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof v === 'string' || typeof v === 'number') out[k] = v;
+    }
+  }
+  for (const field of policy?.baseVersionFields ?? []) {
+    const v = body[field];
+    out[field] =
+      typeof v === 'string' || typeof v === 'number'
+        ? v
+        : API_REPLAY_BASE_ABSENT;
   }
   return out;
+}
+
+/**
+ * The declaration that governs THIS request. A fixed declaration applies as is;
+ * a per-parameter declaration is selected by the path parameter value, and a
+ * value it does not list is refused before any write (deny by default).
+ */
+export function apiReplayRequestPolicy(
+  req: ApiReplayRequest,
+  declared: ApiReplayPolicyDeclaration | ApiReplayParamPolicyDeclaration,
+): ApiReplayPolicyDeclaration {
+  if (!('operations' in declared)) return declared;
+  const policy = apiReplayPolicyForParams(
+    declared,
+    req.params as Record<string, unknown> | undefined,
+  );
+  if (!policy) {
+    refuse(
+      'This operation has no declared replay contract and is not admitted',
+    );
+  }
+  return policy;
 }
 
 /**
@@ -157,6 +200,6 @@ export function apiReplayBinding(
     tenantId: apiReplayTenantId(req),
     organizationId: apiReplayOrganizationId(req, policy),
     semanticDigest: apiReplaySemanticDigest(req, policy),
-    baseVersions: apiReplayBaseVersions(req),
+    baseVersions: apiReplayBaseVersions(req, policy),
   };
 }

@@ -18,9 +18,14 @@
  * Registered globally from ApiReplayModule (APP_INTERCEPTOR), the same pattern
  * app.module.ts uses for IdempotencyInterceptor.
  *
- * OPEN (ADR-007, not accepted): no existing business controller is decorated
- * yet, because the catalogue_operation_id vocabulary belongs to the operation
- * catalogue. Until then this dispatch serves no production route.
+ * A route may also declare one operation per path-parameter value
+ * (@ApiReplayPolicyByParam, e.g. POST /sync/:table); the value selects the
+ * operation and an unlisted value is refused before any write.
+ *
+ * OPEN (ADR-007, not accepted): the catalogue_operation_id values in use are
+ * typed placeholders until the operation catalogue assigns them; every declared
+ * route also stays refused (IDEMPOTENCY.WINDOW.NOT_CONFIGURED) until the
+ * retention is admitted (O-56-1).
  */
 import {
   CallHandler,
@@ -34,7 +39,9 @@ import type { Response } from 'express';
 import { from, lastValueFrom, Observable } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
+  API_REPLAY_PARAM_POLICY_KEY,
   API_REPLAY_POLICY_KEY,
+  type ApiReplayParamPolicyDeclaration,
   type ApiReplayPolicyDeclaration,
 } from './api-replay-policy.decorator';
 import {
@@ -47,6 +54,7 @@ import {
   API_REPLAY_CONFIG,
   API_REPLAY_RESPONSE_HEADER,
   apiReplayBinding,
+  apiReplayRequestPolicy,
   type ApiReplayRequest,
 } from './api-replay-dispatch.helper';
 
@@ -60,23 +68,32 @@ export class ApiReplayDispatchInterceptor implements NestInterceptor {
   ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const policy = this.reflector.getAllAndOverride<
-      ApiReplayPolicyDeclaration | undefined
-    >(API_REPLAY_POLICY_KEY, [context.getHandler(), context.getClass()]);
-    if (!policy || context.getType() !== 'http') return next.handle();
+    if (context.getType() !== 'http') return next.handle();
+    const targets = [context.getHandler(), context.getClass()];
+    const declared =
+      this.reflector.getAllAndOverride<ApiReplayPolicyDeclaration | undefined>(
+        API_REPLAY_POLICY_KEY,
+        targets,
+      ) ??
+      this.reflector.getAllAndOverride<
+        ApiReplayParamPolicyDeclaration | undefined
+      >(API_REPLAY_PARAM_POLICY_KEY, targets);
+    if (!declared) return next.handle();
     const http = context.switchToHttp();
     const request = http.getRequest<ApiReplayRequest>();
     const response = http.getResponse<Response>();
-    return from(this.dispatch(policy, request, response, next));
+    return from(this.dispatch(declared, request, response, next));
   }
 
   private async dispatch(
-    policy: ApiReplayPolicyDeclaration,
+    declared: ApiReplayPolicyDeclaration | ApiReplayParamPolicyDeclaration,
     request: ApiReplayRequest,
     response: Response,
     next: CallHandler,
   ): Promise<unknown> {
-    // Refuses (before any write) when the binding is incomplete.
+    // Both refuse (before any write): an undeclared parameter value, or an
+    // incomplete binding.
+    const policy = apiReplayRequestPolicy(request, declared);
     const binding = apiReplayBinding(request, policy);
     request.apiReplayIntent = {
       catalogueOperationId: policy.catalogueOperationId,

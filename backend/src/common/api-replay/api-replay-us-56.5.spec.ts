@@ -24,6 +24,9 @@ import {
   request,
   run,
 } from './api-replay-dispatch.spec-helper';
+import { clientRetryVerdict } from '../graph-api-replay-policy-helper';
+import * as sync from '../../sync/sync-replay.spec-helper';
+import { SYNC_PUSH_REPLAY_OPERATIONS } from '../../sync/sync-push-replay-policy.helper';
 
 // TEST-ONLY grant: OWNER-GRANT-001 is undecided, so production grants stay
 // empty (asserted in api-replay-fr-010.spec.ts). Here the status read is
@@ -150,5 +153,56 @@ describe('US-56.5 clients retry only as the generated policy says (server side)'
     expect((err as DomainException).code).toBe(
       ErrorCode.IDEMPOTENCY_KEY_CONFLICT,
     );
+  });
+});
+
+describe('US-56.5 the sync push route answers per its generated policy (server side)', () => {
+  const binding = {
+    principal: sync.ACTOR,
+    scope: sync.TENANT,
+    bodyDigest: 'digest',
+    operation: 'SYNC.SECURITY_ROUNDS.PUSH',
+    intentId: sync.INTENT,
+    idempotencyKey: sync.KEY,
+    sessionGeneration: 1,
+  };
+
+  it('the published sync policy never lets a client resend after a 401 or a timeout', () => {
+    for (const op of Object.values(SYNC_PUSH_REPLAY_OPERATIONS)) {
+      for (const trigger of ['HTTP_401', 'TIMEOUT'] as const) {
+        expect(
+          clientRetryVerdict(
+            op.clientPolicy ?? 'NEVER',
+            trigger,
+            binding,
+            binding,
+          ),
+        ).toEqual({ action: 'QUERY_ORIGINAL_INTENT' });
+      }
+    }
+  });
+
+  it('a timeout before acknowledgement yields the reconciliation identity; the bound replay then returns the sole committed result', async () => {
+    const db = new sync.SyncReplayFakeDb();
+    const instance = sync.syncInstance(db);
+    db.timeoutAfterCommit = true;
+    const err = (await sync
+      .pushThrough(instance, sync.syncPushRequest())
+      .catch((e: unknown) => e)) as DomainException;
+    expect(err.code).toBe(ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE);
+    expect(err.details).toEqual({
+      reconciliation_identity: {
+        catalogue_operation_id: 'SYNC.SECURITY_ROUNDS.PUSH',
+        intent_id: sync.INTENT,
+      },
+      client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+    });
+
+    // After a 401 the committed effect stays durable: the same intent and key
+    // observe the one stored result and never a second round.
+    const replay = await sync.pushThrough(instance, sync.syncPushRequest());
+    expect(replay.replayHeader).toBe(true);
+    expect(replay.body).toMatchObject({ id: sync.ROUND_ID, created: true });
+    expect(db.roundCreates).toBe(1);
   });
 });

@@ -95,7 +95,8 @@ describe("US-15.6 release activation page", () => {
     });
     renderAt("/platform/release-activation/FIRST_SCHOOL_PORTAL_V1");
     fireEvent.click(await screen.findByRole("button", { name: "Enable" }));
-    const submit = screen.getAllByRole("button", { name: "Enable" }).at(-1)!;
+    const enableButtons = screen.getAllByRole("button", { name: "Enable" });
+    const submit = enableButtons[enableButtons.length - 1];
     expect(submit).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Signed receipt reference/), {
       target: { value: "envelope-42" },

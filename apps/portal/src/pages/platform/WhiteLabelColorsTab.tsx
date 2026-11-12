@@ -120,7 +120,8 @@ export function WhiteLabelColorsTab({ config, onChange }: WhiteLabelColorsTabPro
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="custom-css">Custom CSS (optional)</Label>
-          <textarea
+          <Box
+            component="textarea"
             id="custom-css"
             aria-label="Custom CSS"
             sx={{ width: '100%', height: 128, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, fontFamily: 'monospace', fontSize: '0.875rem' }}

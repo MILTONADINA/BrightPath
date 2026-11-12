@@ -13,10 +13,10 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 export type { CourseEnrollment, GPARecord, TranscriptRequest, ProgramRequirements } from "@/lib/api/grades";
 export { gradeToPoints } from "@/lib/api/grades";
 
-export function getStandingLabel(standing: gradesApi.GPARecord["academic_standing"]): string {
-  const labels: Record<gradesApi.GPARecord["academic_standing"], string> = { good: "Good Standing", probation: "Academic Probation", suspension: "Academic Suspension", dean_list: "Dean's List", president_list: "President's List" };
-  return labels[standing] || standing;
-}
+// BR-08 / FR-021 / FR-025: `getStandingLabel` was removed. It rendered honour labels
+// ("Dean's List", "President's List") and probation from a GPA-derived standing code.
+// Standing is a reasoned decision (see hooks/useAcademicDecisions.ts) and recognition
+// labels come only from award decisions plus the issuer disclosure policy.
 
 export function checkGraduationEligibility(gpa: number, creditsEarned: number, requirements: gradesApi.ProgramRequirements): { eligible: boolean; issues: string[] } {
   const issues: string[] = [];

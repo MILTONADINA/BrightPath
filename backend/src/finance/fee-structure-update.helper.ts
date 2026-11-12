@@ -7,6 +7,7 @@ import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
 import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
+import { writeFinanceLegacyAudit } from './finance-legacy-audit.helper';
 import {
   feeStructureWriteScopeWhere,
   resolveFeeStructureUpdateOrganization,
@@ -116,6 +117,7 @@ export function updateFinanceFeeStructureSerialized(
   id: string,
   dto: FinanceUpdateFeeStructureDto,
   scope?: ActorOrganizationScope,
+  actorId?: string,
 ) {
   return withNaturalKeyLock(
     prisma,
@@ -191,7 +193,7 @@ export function updateFinanceFeeStructureSerialized(
           );
       }
 
-      return tx.fee_structures.update({
+      const updated = await tx.fee_structures.update({
         where: { id, tenant_id: tenantId },
         data: updateData(
           dto,
@@ -199,6 +201,17 @@ export function updateFinanceFeeStructureSerialized(
           organizationId !== current.organization_id,
         ),
       });
+      // FR-004: the edit and its audit fact share this transaction; the fact
+      // carries opaque ids only (no name, amount or category).
+      await writeFinanceLegacyAudit(tx, {
+        tenantId,
+        actorId,
+        resourceType: 'FeeStructure',
+        resourceId: id,
+        organizationId,
+        action: 'finance.fee_structure.updated',
+      });
+      return updated;
     },
   );
 }

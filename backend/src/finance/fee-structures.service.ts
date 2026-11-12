@@ -128,6 +128,7 @@ export class FeeStructuresService {
       id,
       dto,
       scope,
+      userId,
     );
   }
 

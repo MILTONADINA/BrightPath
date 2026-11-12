@@ -53,6 +53,7 @@ describe('credit-note expiry eligibility (INV-MONEY-014)', () => {
       credit_note_applications: {
         create: jest.fn().mockResolvedValue({ id: 'application-1' }),
       },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     const prisma = {
       tenants: {

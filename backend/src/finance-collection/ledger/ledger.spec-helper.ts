@@ -129,6 +129,9 @@ function table(rows: Row[]) {
   };
 }
 
+/** Same in-memory table, for row-named specs that need another table. */
+export const ledgerTable = (rows: Row[] = []) => table(rows);
+
 export interface InvoiceSeed {
   id: string;
   total: string;
@@ -156,10 +159,28 @@ export function ledgerStore() {
     update: jest.fn(),
     updateMany: jest.fn(),
   };
+  const paymentRows: Row[] = [];
+  const refunds = table([]);
+  const disputes = table([]);
+  const disputeEvents = table([]);
+  const paymentReversals = table([]);
   const tx = {
     $queryRaw: jest.fn(async () => [{ locked: true }]),
     invoices: invoicesApi,
-    payments: { create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+    payments: {
+      findFirst: jest.fn(async ({ where }: { where: Where }) =>
+        paymentRows.find(
+          (p) => p.id === where.id && p.tenant_id === where.tenant_id,
+        ) ?? null,
+      ),
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+    },
+    refunds,
+    payment_reversals: paymentReversals,
+    finance_payment_disputes: disputes,
+    finance_payment_dispute_events: disputeEvents,
     ledger_settlements: settlements,
     ledger_allocations: allocations,
     ledger_adjustments: adjustments,
@@ -193,6 +214,21 @@ export function ledgerStore() {
         currency: seed.currency === undefined ? 'KES' : seed.currency,
         status: seed.status ?? 'sent',
         students: { organization_id: seed.organizationId ?? SCHOOL },
+      });
+    },
+    payments: paymentRows,
+    /** A settled legacy payment row (read only by the ledger). */
+    seedPayment(seed: Partial<Row> & { id: string; amount: string }) {
+      paymentRows.push({
+        tenant_id: TENANT,
+        student_id: STUDENT,
+        currency: 'KES',
+        status: 'completed',
+        payment_method: 'cash',
+        metadata: null,
+        students: { organization_id: SCHOOL },
+        ...seed,
+        amount: new Prisma.Decimal(seed.amount),
       });
     },
     seedSettlement(seed: Partial<Row> & { amount: string }) {

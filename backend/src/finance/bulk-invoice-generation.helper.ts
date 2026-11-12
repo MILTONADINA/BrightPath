@@ -29,6 +29,7 @@ import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.he
 import type { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { writeFinanceLegacyAudit } from './finance-legacy-audit.helper';
 
 const logger = new Logger('BulkInvoiceGeneration');
 
@@ -174,6 +175,7 @@ async function amendUncollectedInvoice(
   currency: string,
   applicability: Parameters<typeof assertBulkInvoiceApplicabilityLocked>[1],
   feePolicyVersionId: string,
+  actorId: string,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await lockAndAssertInvoiceRelations(tx, {
@@ -187,6 +189,7 @@ async function amendUncollectedInvoice(
       where: { id: invoice.id, tenant_id: tenantId, deleted_at: null },
       select: {
         id: true,
+        organization_id: true,
         subtotal: true,
         discount_amount: true,
         total_amount: true,
@@ -197,7 +200,7 @@ async function amendUncollectedInvoice(
           select: { fee_structure_id: true, amount: true },
         },
       },
-    })) as ExistingBulkInvoice | null;
+    })) as (ExistingBulkInvoice & { organization_id?: string | null }) | null;
     if (!live) {
       throw new BadRequestException(
         'Bulk invoice changed concurrently; retry before applying an adjustment',
@@ -245,6 +248,15 @@ async function amendUncollectedInvoice(
       invoiceId: live.id,
       context: 'Amended bulk invoice',
       actorScope: applicability.scope,
+    });
+    // FR-004: issuing the draft and its audit fact commit together.
+    await writeFinanceLegacyAudit(tx, {
+      tenantId,
+      actorId,
+      resourceType: 'Invoice',
+      resourceId: live.id,
+      organizationId: live.organization_id ?? null,
+      action: 'finance.invoice.bulk_draft_issued',
     });
   });
 }
@@ -343,6 +355,7 @@ export async function bulkGenerateInvoices(args: {
             scope,
           },
           version.id,
+          userId,
         );
         created += 1;
         continue;
@@ -388,6 +401,17 @@ export async function bulkGenerateInvoices(args: {
               structures,
               scope,
               lockedStudent,
+            }),
+          // FR-004: one audit fact per issued invoice, on the insert's own
+          // transaction client; opaque ids only (no amount, name or payer).
+          afterInsert: (tx, issued) =>
+            writeFinanceLegacyAudit(tx, {
+              tenantId,
+              actorId: userId,
+              resourceType: 'Invoice',
+              resourceId: issued.id,
+              organizationId: issued.organization_id,
+              action: 'finance.invoice.bulk_issued',
             }),
         },
       );

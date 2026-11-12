@@ -21,6 +21,7 @@ import {
 } from './invoice-status';
 import { creditNoteExpiryEligibility } from './credit-note-expiry.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import { writeFinanceLegacyAudit } from './finance-legacy-audit.helper';
 
 type RedemptionArgs = {
   tenantId: string;
@@ -157,7 +158,13 @@ export async function applyCreditNoteRedemption(
           deleted_at: null,
           ...invoiceOrganizationWhere(args.actorScope, args.tenantId),
         },
-        select: { id: true, status: true, student_id: true, currency: true },
+        select: {
+          id: true,
+          status: true,
+          student_id: true,
+          currency: true,
+          organization_id: true,
+        },
       });
       if (!invoice) {
         throw new NotFoundException(`Invoice ${args.invoiceId} not found`);
@@ -288,6 +295,16 @@ export async function applyCreditNoteRedemption(
         applicationId: application.id,
         currency: requireExplicitCurrency(note.currency, 'credit note'),
         actorId: args.actorId,
+      });
+      // FR-004: the redemption and its audit fact commit or roll back
+      // together; opaque ids only (no amount, currency or payer data).
+      await writeFinanceLegacyAudit(tx, {
+        tenantId: args.tenantId,
+        actorId: args.actorId,
+        resourceType: 'CreditNoteApplication',
+        resourceId: application.id,
+        organizationId: invoice.organization_id,
+        action: 'finance.credit_note.redeemed',
       });
       return {
         success: true,

@@ -19,6 +19,9 @@ import { AssetStockCountsService } from './asset-stock-counts.service';
 import { AssetStockCountsController } from './asset-stock-counts.controller';
 import { AssetPolicyVersionsService } from './asset-policy-versions.service';
 import { AssetPolicyVersionsController } from './asset-policy-versions.controller';
+import { AssetStockModelService } from './asset-stock-model.service';
+import { AssetStockModelController } from './asset-stock-model.controller';
+import { AssetStockModelLedgerController } from './asset-stock-model-ledger.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -43,6 +46,10 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetCustodyController,
     // FR-008: POST /assets/ownership-transfers and its approval route.
     AssetOwnershipController,
+    // Feature 59 US-59.1/59.2/59.4: GET /assets/register, valuation, custody
+    // history, handover outcomes and stock ledger reads, before /assets/:id.
+    AssetStockModelController,
+    AssetStockModelLedgerController,
     AssetsController,
     AssetsAssignmentsController,
   ],
@@ -57,6 +64,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetStockLedgerService,
     AssetStockCountsService,
     AssetPolicyVersionsService,
+    AssetStockModelService,
   ],
   exports: [AssetsService],
 })

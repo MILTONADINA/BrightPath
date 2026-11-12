@@ -5849,6 +5849,24 @@ model asset_custody_events {
   @@schema("public")
 }
 
+/// FR-007 (BP-BLUEPRINT-0753-001): one final, append-only outcome per handover.
+model asset_custody_handover_outcomes {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  handover_id     String   @db.Uuid
+  outcome         String
+  reason          String   @db.VarChar(500)
+  intent_id       String   @db.Uuid
+  intent_digest   String
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "asset_custody_handover_outcomes_tenant_intent_key")
+  @@unique([tenant_id, handover_id], map: "asset_custody_handover_outcomes_tenant_handover_key")
+  @@schema("public")
+}
+
 /// FR-008 (BP-BLUEPRINT-0753-001): an append-only request for a legal
 /// ownership change. The owner is derived server-side, never client-written.
 model asset_ownership_requests {

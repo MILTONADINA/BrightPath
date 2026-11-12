@@ -199,12 +199,11 @@ describe('FR-002 department routes authorize by capability plus tenant and leaf'
   });
 
   it('FR-002: every handler carries @DepartmentRoute(operationId, capability) and the guard chain is release profile, Supabase, capability', () => {
-    const reflector = new Reflector();
     for (const [name, [operationId, capability]] of Object.entries(HANDLERS)) {
-      expect(reflector.get(DEPARTMENT_OPERATION_KEY, proto[name])).toBe(
+      expect(Reflect.getMetadata(DEPARTMENT_OPERATION_KEY, proto[name])).toBe(
         operationId,
       );
-      expect(reflector.get(DEPARTMENT_CAPABILITY_KEY, proto[name])).toBe(
+      expect(Reflect.getMetadata(DEPARTMENT_CAPABILITY_KEY, proto[name])).toBe(
         capability,
       );
       expect(Reflect.getMetadata(GUARDS_METADATA, proto[name])).toBeUndefined();

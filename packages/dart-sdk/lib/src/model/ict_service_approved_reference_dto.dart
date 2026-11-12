@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -30,7 +29,7 @@ abstract class IctServiceApprovedReferenceDto
   String get identifier;
 
   @BuiltValueField(wireName: r'label')
-  JsonObject? get label;
+  String? get label;
 
   IctServiceApprovedReferenceDto._();
 
@@ -76,7 +75,7 @@ class _$IctServiceApprovedReferenceDtoSerializer
       yield r'label';
       yield serializers.serialize(
         object.label,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -123,8 +122,8 @@ class _$IctServiceApprovedReferenceDtoSerializer
         case r'label':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.label = valueDes;
           break;

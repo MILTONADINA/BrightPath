@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_instants_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -44,11 +43,11 @@ abstract class AlumniContributionReadItemDto
   String get alumniId;
 
   @BuiltValueField(wireName: r'relationship_version_id')
-  JsonObject? get relationshipVersionId;
+  String? get relationshipVersionId;
 
   /// Exact finance settlement reference; the only money source
   @BuiltValueField(wireName: r'finance_settlement_id')
-  JsonObject? get financeSettlementId;
+  String? get financeSettlementId;
 
   @BuiltValueField(wireName: r'instants')
   AlumniContributionInstantsDto get instants;
@@ -108,14 +107,14 @@ class _$AlumniContributionReadItemDtoSerializer
         ? null
         : serializers.serialize(
             object.relationshipVersionId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'finance_settlement_id';
     yield object.financeSettlementId == null
         ? null
         : serializers.serialize(
             object.financeSettlementId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'instants';
     yield serializers.serialize(
@@ -184,16 +183,16 @@ class _$AlumniContributionReadItemDtoSerializer
         case r'relationship_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.relationshipVersionId = valueDes;
           break;
         case r'finance_settlement_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.financeSettlementId = valueDes;
           break;

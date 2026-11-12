@@ -6,7 +6,6 @@
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/payroll_amount_dto.dart';
 import 'package:brightpath_api/src/model/payroll_adjustment_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -42,7 +41,7 @@ abstract class PayrollMemberDto
   String get inputsDigest;
 
   @BuiltValueField(wireName: r'userId')
-  JsonObject? get userId;
+  String? get userId;
 
   @BuiltValueField(wireName: r'base')
   PayrollAmountDto get base_;
@@ -105,7 +104,7 @@ class _$PayrollMemberDtoSerializer
       yield r'userId';
       yield serializers.serialize(
         object.userId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'base';
@@ -185,8 +184,8 @@ class _$PayrollMemberDtoSerializer
         case r'userId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.userId = valueDes;
           break;

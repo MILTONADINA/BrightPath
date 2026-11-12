@@ -3,8 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -45,7 +45,7 @@ abstract class FinanceDisputeResponseDto
   num get version;
 
   @BuiltValueField(wireName: r'response_deadline')
-  JsonObject? get responseDeadline;
+  Date? get responseDeadline;
 
   /// Settlement truth is never edited by a dispute transition
   @BuiltValueField(wireName: r'settlement_unchanged')
@@ -115,7 +115,7 @@ class _$FinanceDisputeResponseDtoSerializer
       yield r'response_deadline';
       yield serializers.serialize(
         object.responseDeadline,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(Date),
       );
     }
     yield r'settlement_unchanged';
@@ -195,8 +195,8 @@ class _$FinanceDisputeResponseDtoSerializer
         case r'response_deadline':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(Date),
+          ) as Date?;
           if (valueDes == null) continue;
           result.responseDeadline = valueDes;
           break;

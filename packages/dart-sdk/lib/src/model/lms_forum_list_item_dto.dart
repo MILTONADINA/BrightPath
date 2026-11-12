@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/lms_forum_item_capabilities_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -35,16 +34,16 @@ abstract class LmsForumListItemDto
   String get organizationId;
 
   @BuiltValueField(wireName: r'course_offering_id')
-  JsonObject? get courseOfferingId;
+  String? get courseOfferingId;
 
   @BuiltValueField(wireName: r'class_id')
-  JsonObject? get classId;
+  String? get classId;
 
   @BuiltValueField(wireName: r'title')
   String get title;
 
   @BuiltValueField(wireName: r'description')
-  JsonObject? get description;
+  String? get description;
 
   @BuiltValueField(wireName: r'lifecycle_state')
   LmsForumListItemDtoLifecycleStateEnum get lifecycleState;
@@ -106,14 +105,14 @@ class _$LmsForumListItemDtoSerializer
         ? null
         : serializers.serialize(
             object.courseOfferingId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'class_id';
     yield object.classId == null
         ? null
         : serializers.serialize(
             object.classId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'title';
     yield serializers.serialize(
@@ -125,7 +124,7 @@ class _$LmsForumListItemDtoSerializer
         ? null
         : serializers.serialize(
             object.description,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'lifecycle_state';
     yield serializers.serialize(
@@ -196,16 +195,16 @@ class _$LmsForumListItemDtoSerializer
         case r'course_offering_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.courseOfferingId = valueDes;
           break;
         case r'class_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.classId = valueDes;
           break;
@@ -219,8 +218,8 @@ class _$LmsForumListItemDtoSerializer
         case r'description':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.description = valueDes;
           break;

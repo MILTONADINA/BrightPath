@@ -38,13 +38,13 @@ abstract class TertiaryLatePolicyViewDto
   JsonObject? get graceIntervalMinutes;
 
   @BuiltValueField(wireName: r'late_state_meaning')
-  JsonObject? get lateStateMeaning;
+  String? get lateStateMeaning;
 
   @BuiltValueField(wireName: r'aggregate_consequence')
-  JsonObject? get aggregateConsequence;
+  String? get aggregateConsequence;
 
   @BuiltValueField(wireName: r'supersedes_id')
-  JsonObject? get supersedesId;
+  String? get supersedesId;
 
   TertiaryLatePolicyViewDto._();
 
@@ -103,21 +103,21 @@ class _$TertiaryLatePolicyViewDtoSerializer
         ? null
         : serializers.serialize(
             object.lateStateMeaning,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'aggregate_consequence';
     yield object.aggregateConsequence == null
         ? null
         : serializers.serialize(
             object.aggregateConsequence,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'supersedes_id';
     yield object.supersedesId == null
         ? null
         : serializers.serialize(
             object.supersedesId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -178,24 +178,24 @@ class _$TertiaryLatePolicyViewDtoSerializer
         case r'late_state_meaning':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.lateStateMeaning = valueDes;
           break;
         case r'aggregate_consequence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.aggregateConsequence = valueDes;
           break;
         case r'supersedes_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supersedesId = valueDes;
           break;

@@ -77,16 +77,16 @@ abstract class TertiaryEligibilityDecisionViewDto
   String get reason;
 
   @BuiltValueField(wireName: r'notice_reference')
-  JsonObject? get noticeReference;
+  String? get noticeReference;
 
   @BuiltValueField(wireName: r'appeal_window_ends')
-  JsonObject? get appealWindowEnds;
+  DateTime? get appealWindowEnds;
 
   @BuiltValueField(wireName: r'override_expires')
-  JsonObject? get overrideExpires;
+  DateTime? get overrideExpires;
 
   @BuiltValueField(wireName: r'supersedes_id')
-  JsonObject? get supersedesId;
+  String? get supersedesId;
 
   @BuiltValueField(wireName: r'decided_by')
   String get decidedBy;
@@ -193,28 +193,28 @@ class _$TertiaryEligibilityDecisionViewDtoSerializer
         ? null
         : serializers.serialize(
             object.noticeReference,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'appeal_window_ends';
     yield object.appealWindowEnds == null
         ? null
         : serializers.serialize(
             object.appealWindowEnds,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(DateTime),
           );
     yield r'override_expires';
     yield object.overrideExpires == null
         ? null
         : serializers.serialize(
             object.overrideExpires,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(DateTime),
           );
     yield r'supersedes_id';
     yield object.supersedesId == null
         ? null
         : serializers.serialize(
             object.supersedesId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'decided_by';
     yield serializers.serialize(
@@ -345,32 +345,32 @@ class _$TertiaryEligibilityDecisionViewDtoSerializer
         case r'notice_reference':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.noticeReference = valueDes;
           break;
         case r'appeal_window_ends':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.appealWindowEnds = valueDes;
           break;
         case r'override_expires':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.overrideExpires = valueDes;
           break;
         case r'supersedes_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supersedesId = valueDes;
           break;

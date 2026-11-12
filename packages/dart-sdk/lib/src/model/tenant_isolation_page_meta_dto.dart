@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:brightpath_api/src/model/tenant_isolation_page_cohort_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -36,7 +35,7 @@ abstract class TenantIsolationPageMetaDto
   bool get hasMore;
 
   @BuiltValueField(wireName: r'nextCursor')
-  JsonObject? get nextCursor;
+  String? get nextCursor;
 
   @BuiltValueField(wireName: r'cohort')
   TenantIsolationPageCohortDto? get cohort;
@@ -98,7 +97,7 @@ class _$TenantIsolationPageMetaDtoSerializer
       yield r'nextCursor';
       yield serializers.serialize(
         object.nextCursor,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.cohort != null) {
@@ -171,8 +170,8 @@ class _$TenantIsolationPageMetaDtoSerializer
         case r'nextCursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

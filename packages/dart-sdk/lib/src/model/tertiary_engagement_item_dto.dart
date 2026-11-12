@@ -47,10 +47,10 @@ abstract class TertiaryEngagementItemDto
   BuiltMap<String, JsonObject?>? get indicator;
 
   @BuiltValueField(wireName: r'interpretation')
-  JsonObject? get interpretation;
+  String? get interpretation;
 
   @BuiltValueField(wireName: r'suppression')
-  JsonObject? get suppression;
+  String? get suppression;
 
   @BuiltValueField(wireName: r'human_review')
   bool get humanReview;
@@ -128,14 +128,14 @@ class _$TertiaryEngagementItemDtoSerializer
         ? null
         : serializers.serialize(
             object.interpretation,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'suppression';
     yield object.suppression == null
         ? null
         : serializers.serialize(
             object.suppression,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'human_review';
     yield serializers.serialize(
@@ -223,16 +223,16 @@ class _$TertiaryEngagementItemDtoSerializer
         case r'interpretation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.interpretation = valueDes;
           break;
         case r'suppression':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.suppression = valueDes;
           break;

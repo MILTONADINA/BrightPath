@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -51,16 +50,16 @@ abstract class TertiaryExceptionViewDto
   String get requestedBy;
 
   @BuiltValueField(wireName: r'approved_by')
-  JsonObject? get approvedBy;
+  String? get approvedBy;
 
   @BuiltValueField(wireName: r'expires_at')
   DateTime get expiresAt;
 
   @BuiltValueField(wireName: r'decided_at')
-  JsonObject? get decidedAt;
+  DateTime? get decidedAt;
 
   @BuiltValueField(wireName: r'supersedes_id')
-  JsonObject? get supersedesId;
+  String? get supersedesId;
 
   TertiaryExceptionViewDto._();
 
@@ -132,7 +131,7 @@ class _$TertiaryExceptionViewDtoSerializer
         ? null
         : serializers.serialize(
             object.approvedBy,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'expires_at';
     yield serializers.serialize(
@@ -144,14 +143,14 @@ class _$TertiaryExceptionViewDtoSerializer
         ? null
         : serializers.serialize(
             object.decidedAt,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(DateTime),
           );
     yield r'supersedes_id';
     yield object.supersedesId == null
         ? null
         : serializers.serialize(
             object.supersedesId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -232,8 +231,8 @@ class _$TertiaryExceptionViewDtoSerializer
         case r'approved_by':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.approvedBy = valueDes;
           break;
@@ -247,16 +246,16 @@ class _$TertiaryExceptionViewDtoSerializer
         case r'decided_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.decidedAt = valueDes;
           break;
         case r'supersedes_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supersedesId = valueDes;
           break;

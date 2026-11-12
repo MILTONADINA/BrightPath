@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/tertiary_excuse_evidence_item_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -42,7 +41,7 @@ abstract class TertiaryExcuseEvidenceViewDto
   // enum outcomeEnum {  REQUESTED,  APPROVED,  REJECTED,  };
 
   @BuiltValueField(wireName: r'denominator_effect')
-  JsonObject? get denominatorEffect;
+  String? get denominatorEffect;
 
   @BuiltValueField(wireName: r'decision_version')
   num get decisionVersion;
@@ -105,7 +104,7 @@ class _$TertiaryExcuseEvidenceViewDtoSerializer
         ? null
         : serializers.serialize(
             object.denominatorEffect,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'decision_version';
     yield serializers.serialize(
@@ -179,8 +178,8 @@ class _$TertiaryExcuseEvidenceViewDtoSerializer
         case r'denominator_effect':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.denominatorEffect = valueDes;
           break;

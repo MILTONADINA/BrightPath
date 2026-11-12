@@ -2279,8 +2279,8 @@ class BoardingApi {
   ///
   /// Parameters:
   /// * [id]
-  /// * [after] - Cursor
-  /// * [limit] - 1 to 100
+  /// * [limit] - Page size (max 100); the endpoint default applies when omitted
+  /// * [after] - Opaque cursor from the previous response (nextCursor)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2292,8 +2292,8 @@ class BoardingApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> boardingOccupancyControllerOccupancy({
     required String id,
-    JsonObject? after,
-    JsonObject? limit,
+    int? limit,
+    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2320,17 +2320,17 @@ class BoardingApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(JsonObject),
-        ),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(JsonObject),
+          const FullType(int),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
         ),
     };
 
@@ -3152,8 +3152,8 @@ class BoardingApi {
   ///
   /// Parameters:
   /// * [id]
-  /// * [after] - Learner id cursor
-  /// * [limit] - 1 to 100
+  /// * [limit] - Page size (max 100); the endpoint default applies when omitted
+  /// * [after] - Opaque cursor from the previous response (nextCursor)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -3165,8 +3165,8 @@ class BoardingApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> boardingRollCallControllerRead({
     required String id,
-    JsonObject? after,
-    JsonObject? limit,
+    int? limit,
+    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3193,17 +3193,17 @@ class BoardingApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(JsonObject),
-        ),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(JsonObject),
+          const FullType(int),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
         ),
     };
 

@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -49,7 +48,7 @@ abstract class Feature96LearnerBatchSupersessionDto
   String get outcome;
 
   @BuiltValueField(wireName: r'withdrawn_enrollment_id')
-  JsonObject? get withdrawnEnrollmentId;
+  String? get withdrawnEnrollmentId;
 
   Feature96LearnerBatchSupersessionDto._();
 
@@ -120,7 +119,7 @@ class _$Feature96LearnerBatchSupersessionDtoSerializer
       yield r'withdrawn_enrollment_id';
       yield serializers.serialize(
         object.withdrawnEnrollmentId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -202,8 +201,8 @@ class _$Feature96LearnerBatchSupersessionDtoSerializer
         case r'withdrawn_enrollment_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.withdrawnEnrollmentId = valueDes;
           break;

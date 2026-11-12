@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/lms_offline_representation_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -29,14 +28,14 @@ abstract class LmsOfflineRepresentationsDto
   BuiltList<LmsOfflineRepresentationDto> get items;
 
   @BuiltValueField(wireName: r'chosen_id')
-  JsonObject? get chosenId;
+  String? get chosenId;
 
   @BuiltValueField(wireName: r'download_offered')
   bool get downloadOffered;
 
   /// Text or transcript reference
   @BuiltValueField(wireName: r'text_alternative_ref')
-  JsonObject? get textAlternativeRef;
+  String? get textAlternativeRef;
 
   LmsOfflineRepresentationsDto._();
 
@@ -79,7 +78,7 @@ class _$LmsOfflineRepresentationsDtoSerializer
       yield r'chosen_id';
       yield serializers.serialize(
         object.chosenId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'download_offered';
@@ -91,7 +90,7 @@ class _$LmsOfflineRepresentationsDtoSerializer
       yield r'text_alternative_ref';
       yield serializers.serialize(
         object.textAlternativeRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -133,8 +132,8 @@ class _$LmsOfflineRepresentationsDtoSerializer
         case r'chosen_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.chosenId = valueDes;
           break;
@@ -148,8 +147,8 @@ class _$LmsOfflineRepresentationsDtoSerializer
         case r'text_alternative_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.textAlternativeRef = valueDes;
           break;

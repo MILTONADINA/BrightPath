@@ -1074,7 +1074,7 @@ class ActivitiesApi {
   ///
   ///
   /// Parameters:
-  /// * [limit] - Page size; values above 100 are clamped to 100
+  /// * [limit] - Page size; at most 100 (feature 79 FR-014)
   /// * [cursor] - Opaque next_cursor from the previous page of the same list
   /// * [activityId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -1179,7 +1179,7 @@ class ActivitiesApi {
   ///
   ///
   /// Parameters:
-  /// * [limit] - Page size; values above 100 are clamped to 100
+  /// * [limit] - Page size; at most 100 (feature 79 FR-014)
   /// * [cursor] - Opaque next_cursor from the previous page of the same list
   /// * [activityId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -1284,7 +1284,7 @@ class ActivitiesApi {
   ///
   ///
   /// Parameters:
-  /// * [limit] - Page size; values above 100 are clamped to 100
+  /// * [limit] - Page size; at most 100 (feature 79 FR-014)
   /// * [cursor] - Opaque next_cursor from the previous page of the same list
   /// * [participationId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation

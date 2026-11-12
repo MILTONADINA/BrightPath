@@ -34473,6 +34473,9 @@
           "403": {
             "description": "PROVIDER.OPERATION.NOT_ADMITTED or PROVIDER.ACCOUNT.MISMATCH: no current exact PROMPT decision for this provider, account, environment, country, currency and school"
           },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
+          },
           "409": {
             "description": "PROVIDER.AUTHORITY.STALE: the PROMPT decision is expired or revoked"
           },
@@ -34506,14 +34509,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -34555,14 +34558,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: this operation is not enabled"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

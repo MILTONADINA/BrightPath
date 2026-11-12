@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -42,11 +41,11 @@ abstract class LocalePolicyErasureWorkItemDto
   // enum stateEnum {  pending,  completed,  failed,  lawfully_excepted,  };
 
   @BuiltValueField(wireName: r'exception_ground')
-  JsonObject? get exceptionGround;
+  String? get exceptionGround;
 
   /// Reason class only, never a payload
   @BuiltValueField(wireName: r'failure_class')
-  JsonObject? get failureClass;
+  String? get failureClass;
 
   @BuiltValueField(wireName: r'attempts')
   num get attempts;
@@ -105,14 +104,14 @@ class _$LocalePolicyErasureWorkItemDtoSerializer
       yield r'exception_ground';
       yield serializers.serialize(
         object.exceptionGround,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.failureClass != null) {
       yield r'failure_class';
       yield serializers.serialize(
         object.failureClass,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'attempts';
@@ -182,16 +181,16 @@ class _$LocalePolicyErasureWorkItemDtoSerializer
         case r'exception_ground':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.exceptionGround = valueDes;
           break;
         case r'failure_class':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.failureClass = valueDes;
           break;

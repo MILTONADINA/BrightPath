@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -51,7 +50,7 @@ abstract class InstitutionModelRegistrationCaseCreateDto
 
   /// The current case version this one supersedes (re-binding).
   @BuiltValueField(wireName: r'supersedes_case_id')
-  JsonObject? get supersedesCaseId;
+  String? get supersedesCaseId;
 
   InstitutionModelRegistrationCaseCreateDto._();
 
@@ -118,7 +117,7 @@ class _$InstitutionModelRegistrationCaseCreateDtoSerializer
       yield r'supersedes_case_id';
       yield serializers.serialize(
         object.supersedesCaseId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -193,8 +192,8 @@ class _$InstitutionModelRegistrationCaseCreateDtoSerializer
         case r'supersedes_case_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supersedesCaseId = valueDes;
           break;

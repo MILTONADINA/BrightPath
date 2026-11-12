@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -45,10 +44,10 @@ abstract class TertiaryExamEligibilityViewDto
   // enum source_Enum {  decision,  not_required,  policy_missing,  no_decision,  exception,  };
 
   @BuiltValueField(wireName: r'decision_id')
-  JsonObject? get decisionId;
+  String? get decisionId;
 
   @BuiltValueField(wireName: r'exception_id')
-  JsonObject? get exceptionId;
+  String? get exceptionId;
 
   TertiaryExamEligibilityViewDto._();
 
@@ -110,14 +109,14 @@ class _$TertiaryExamEligibilityViewDtoSerializer
         ? null
         : serializers.serialize(
             object.decisionId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'exception_id';
     yield object.exceptionId == null
         ? null
         : serializers.serialize(
             object.exceptionId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -188,16 +187,16 @@ class _$TertiaryExamEligibilityViewDtoSerializer
         case r'decision_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.decisionId = valueDes;
           break;
         case r'exception_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.exceptionId = valueDes;
           break;

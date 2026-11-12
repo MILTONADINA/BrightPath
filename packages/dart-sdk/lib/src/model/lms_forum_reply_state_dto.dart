@@ -34,7 +34,7 @@ abstract class LmsForumReplyStateDto
   num get topicVersion;
 
   @BuiltValueField(wireName: r'parent_reply_id')
-  JsonObject? get parentReplyId;
+  String? get parentReplyId;
 
   @BuiltValueField(wireName: r'current_version')
   num get currentVersion;
@@ -99,7 +99,7 @@ class _$LmsForumReplyStateDtoSerializer
         ? null
         : serializers.serialize(
             object.parentReplyId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'current_version';
     yield serializers.serialize(
@@ -174,8 +174,8 @@ class _$LmsForumReplyStateDtoSerializer
         case r'parent_reply_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.parentReplyId = valueDes;
           break;

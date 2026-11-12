@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -42,7 +41,7 @@ abstract class InstitutionModelRegistrationEvidenceDto
 
   /// Correction: the current binding this one supersedes.
   @BuiltValueField(wireName: r'supersedes_binding_id')
-  JsonObject? get supersedesBindingId;
+  String? get supersedesBindingId;
 
   InstitutionModelRegistrationEvidenceDto._();
 
@@ -100,7 +99,7 @@ class _$InstitutionModelRegistrationEvidenceDtoSerializer
       yield r'supersedes_binding_id';
       yield serializers.serialize(
         object.supersedesBindingId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -163,8 +162,8 @@ class _$InstitutionModelRegistrationEvidenceDtoSerializer
         case r'supersedes_binding_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supersedesBindingId = valueDes;
           break;

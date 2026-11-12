@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -52,7 +51,7 @@ abstract class RecordBoundaryAssignmentViewDto
   String get effectiveFrom;
 
   @BuiltValueField(wireName: r'effective_to')
-  JsonObject? get effectiveTo;
+  String? get effectiveTo;
 
   @BuiltValueField(wireName: r'status')
   RecordBoundaryAssignmentViewDtoStatusEnum get status;
@@ -130,7 +129,7 @@ class _$RecordBoundaryAssignmentViewDtoSerializer
       yield r'effective_to';
       yield serializers.serialize(
         object.effectiveTo,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'status';
@@ -222,8 +221,8 @@ class _$RecordBoundaryAssignmentViewDtoSerializer
         case r'effective_to':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
           break;

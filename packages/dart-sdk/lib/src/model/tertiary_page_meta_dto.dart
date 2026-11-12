@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -25,7 +24,7 @@ abstract class TertiaryPageMetaDto
   bool get hasMore;
 
   @BuiltValueField(wireName: r'nextCursor')
-  JsonObject? get nextCursor;
+  String? get nextCursor;
 
   TertiaryPageMetaDto._();
 
@@ -71,7 +70,7 @@ class _$TertiaryPageMetaDtoSerializer
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -117,8 +116,8 @@ class _$TertiaryPageMetaDtoSerializer
         case r'nextCursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

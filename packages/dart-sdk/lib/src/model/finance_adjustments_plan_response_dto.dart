@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_plan_installment_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -37,7 +36,7 @@ abstract class FinanceAdjustmentsPlanResponseDto
   // enum stateEnum {  proposed,  agreed,  review,  superseded,  };
 
   @BuiltValueField(wireName: r'supersedes_id')
-  JsonObject? get supersedesId;
+  String? get supersedesId;
 
   @BuiltValueField(wireName: r'currency')
   String get currency;
@@ -50,7 +49,7 @@ abstract class FinanceAdjustmentsPlanResponseDto
 
   /// Agreement that superseded this one
   @BuiltValueField(wireName: r'successor_id')
-  JsonObject? get successorId;
+  String? get successorId;
 
   @BuiltValueField(wireName: r'replayed')
   bool get replayed;
@@ -100,7 +99,7 @@ class _$FinanceAdjustmentsPlanResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.supersedesId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'currency';
     yield serializers.serialize(
@@ -124,7 +123,7 @@ class _$FinanceAdjustmentsPlanResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.successorId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'replayed';
     yield serializers.serialize(
@@ -177,8 +176,8 @@ class _$FinanceAdjustmentsPlanResponseDtoSerializer
         case r'supersedes_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supersedesId = valueDes;
           break;
@@ -208,8 +207,8 @@ class _$FinanceAdjustmentsPlanResponseDtoSerializer
         case r'successor_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.successorId = valueDes;
           break;

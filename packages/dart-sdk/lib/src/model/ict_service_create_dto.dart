@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/ict_service_approved_reference_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -31,11 +30,11 @@ abstract class IctServiceCreateDto
 
   /// Opaque reference to the current provider account; never a credential
   @BuiltValueField(wireName: r'provider_account_ref')
-  JsonObject? get providerAccountRef;
+  String? get providerAccountRef;
 
   /// Opaque reference to the current environment
   @BuiltValueField(wireName: r'environment')
-  JsonObject? get environment;
+  String? get environment;
 
   /// Client intent id (ZERO_OR_ONE)
   @BuiltValueField(wireName: r'intent_id')
@@ -101,14 +100,14 @@ class _$IctServiceCreateDtoSerializer
       yield r'provider_account_ref';
       yield serializers.serialize(
         object.providerAccountRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.environment != null) {
       yield r'environment';
       yield serializers.serialize(
         object.environment,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'intent_id';
@@ -183,16 +182,16 @@ class _$IctServiceCreateDtoSerializer
         case r'provider_account_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.providerAccountRef = valueDes;
           break;
         case r'environment':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.environment = valueDes;
           break;

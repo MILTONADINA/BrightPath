@@ -81,7 +81,7 @@ abstract class LmsForumTopicReadDto
   BuiltList<LmsForumReplyReadDto> get replies;
 
   @BuiltValueField(wireName: r'next_reply_cursor')
-  JsonObject? get nextReplyCursor;
+  String? get nextReplyCursor;
 
   LmsForumTopicReadDto._();
 
@@ -192,7 +192,7 @@ class _$LmsForumTopicReadDtoSerializer
         ? null
         : serializers.serialize(
             object.nextReplyCursor,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -327,8 +327,8 @@ class _$LmsForumTopicReadDtoSerializer
         case r'next_reply_cursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextReplyCursor = valueDes;
           break;

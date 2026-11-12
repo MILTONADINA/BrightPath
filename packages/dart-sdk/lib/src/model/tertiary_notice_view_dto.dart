@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/tertiary_notice_delivery_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -42,7 +41,7 @@ abstract class TertiaryNoticeViewDto
   // enum stateEnum {  ISSUED,  WITHDRAWN,  CORRECTED,  };
 
   @BuiltValueField(wireName: r'corrects_id')
-  JsonObject? get correctsId;
+  String? get correctsId;
 
   @BuiltValueField(wireName: r'deliveries')
   BuiltList<TertiaryNoticeDeliveryDto> get deliveries;
@@ -111,7 +110,7 @@ class _$TertiaryNoticeViewDtoSerializer
         ? null
         : serializers.serialize(
             object.correctsId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'deliveries';
     yield serializers.serialize(
@@ -190,8 +189,8 @@ class _$TertiaryNoticeViewDtoSerializer
         case r'corrects_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.correctsId = valueDes;
           break;

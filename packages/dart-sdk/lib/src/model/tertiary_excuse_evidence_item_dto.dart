@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,7 +27,7 @@ abstract class TertiaryExcuseEvidenceItemDto
 
   /// Null while quarantined: grants no authority
   @BuiltValueField(wireName: r'reference')
-  JsonObject? get reference;
+  String? get reference;
 
   TertiaryExcuseEvidenceItemDto._();
 
@@ -70,7 +69,7 @@ class _$TertiaryExcuseEvidenceItemDtoSerializer
         ? null
         : serializers.serialize(
             object.reference,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -111,8 +110,8 @@ class _$TertiaryExcuseEvidenceItemDtoSerializer
         case r'reference':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.reference = valueDes;
           break;

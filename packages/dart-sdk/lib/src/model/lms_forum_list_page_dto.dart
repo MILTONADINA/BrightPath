@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/lms_forum_list_item_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -23,7 +22,7 @@ abstract class LmsForumListPageDto
   BuiltList<LmsForumListItemDto> get items;
 
   @BuiltValueField(wireName: r'next_cursor')
-  JsonObject? get nextCursor;
+  String? get nextCursor;
 
   LmsForumListPageDto._();
 
@@ -64,7 +63,7 @@ class _$LmsForumListPageDtoSerializer
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -105,8 +104,8 @@ class _$LmsForumListPageDtoSerializer
         case r'next_cursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

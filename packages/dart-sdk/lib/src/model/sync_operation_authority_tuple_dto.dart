@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -38,7 +37,7 @@ abstract class SyncOperationAuthorityTupleDto
 
   /// Roster/assignment version at capture. Not verifiable yet: any value yields CHANGED_AUTHORITY (deny by default).
   @BuiltValueField(wireName: r'roster_version')
-  JsonObject? get rosterVersion;
+  String? get rosterVersion;
 
   SyncOperationAuthorityTupleDto._();
 
@@ -89,7 +88,7 @@ class _$SyncOperationAuthorityTupleDtoSerializer
       yield r'roster_version';
       yield serializers.serialize(
         object.rosterVersion,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -143,8 +142,8 @@ class _$SyncOperationAuthorityTupleDtoSerializer
         case r'roster_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.rosterVersion = valueDes;
           break;

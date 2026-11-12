@@ -50,7 +50,7 @@ abstract class WorkflowJobsSchedulePolicyResponseDto
   String get timezone;
 
   @BuiltValueField(wireName: r'calendar_ref')
-  JsonObject? get calendarRef;
+  String? get calendarRef;
 
   @BuiltValueField(wireName: r'local_times')
   BuiltList<String> get localTimes;
@@ -98,7 +98,7 @@ abstract class WorkflowJobsSchedulePolicyResponseDto
   JsonObject? get lastRunAt;
 
   @BuiltValueField(wireName: r'last_run_status')
-  JsonObject? get lastRunStatus;
+  String? get lastRunStatus;
 
   WorkflowJobsSchedulePolicyResponseDto._();
 
@@ -149,7 +149,7 @@ class _$WorkflowJobsSchedulePolicyResponseDtoSerializer
       yield r'calendar_ref';
       yield serializers.serialize(
         object.calendarRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'local_times';
@@ -237,7 +237,7 @@ class _$WorkflowJobsSchedulePolicyResponseDtoSerializer
       yield r'last_run_status';
       yield serializers.serialize(
         object.lastRunStatus,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -291,8 +291,8 @@ class _$WorkflowJobsSchedulePolicyResponseDtoSerializer
         case r'calendar_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.calendarRef = valueDes;
           break;
@@ -407,8 +407,8 @@ class _$WorkflowJobsSchedulePolicyResponseDtoSerializer
         case r'last_run_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.lastRunStatus = valueDes;
           break;

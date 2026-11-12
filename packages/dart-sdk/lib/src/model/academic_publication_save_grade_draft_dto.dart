@@ -33,7 +33,7 @@ abstract class AcademicPublicationSaveGradeDraftDto
 
   /// Decimal score as a string, or null for \"not entered\". A blank is never zero.
   @BuiltValueField(wireName: r'value')
-  JsonObject? get value;
+  String? get value;
 
   /// Maximum score the client drafted against; a changed scale is a conflict, never rounded.
   @BuiltValueField(wireName: r'drafted_max_value')
@@ -86,7 +86,7 @@ class _$AcademicPublicationSaveGradeDraftDtoSerializer
         ? null
         : serializers.serialize(
             object.value,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'drafted_max_value';
     yield serializers.serialize(
@@ -138,8 +138,8 @@ class _$AcademicPublicationSaveGradeDraftDtoSerializer
         case r'value':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.value = valueDes;
           break;

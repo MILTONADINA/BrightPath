@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -29,10 +28,10 @@ abstract class RecordBoundaryResourceSafetyViewDto
   String get kind;
 
   @BuiltValueField(wireName: r'evidence_ref')
-  JsonObject? get evidenceRef;
+  String? get evidenceRef;
 
   @BuiltValueField(wireName: r'expires_on')
-  JsonObject? get expiresOn;
+  String? get expiresOn;
 
   @BuiltValueField(wireName: r'label')
   RecordBoundaryResourceSafetyViewDtoLabelEnum get label;
@@ -81,14 +80,14 @@ class _$RecordBoundaryResourceSafetyViewDtoSerializer
       yield r'evidence_ref';
       yield serializers.serialize(
         object.evidenceRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.expiresOn != null) {
       yield r'expires_on';
       yield serializers.serialize(
         object.expiresOn,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'label';
@@ -140,16 +139,16 @@ class _$RecordBoundaryResourceSafetyViewDtoSerializer
         case r'evidence_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.evidenceRef = valueDes;
           break;
         case r'expires_on':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.expiresOn = valueDes;
           break;

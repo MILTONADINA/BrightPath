@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/record_boundary_calendar_term_view_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -41,7 +40,7 @@ abstract class RecordBoundaryCalendarViewDto
   // enum statusEnum {  draft,  published,  superseded,  };
 
   @BuiltValueField(wireName: r'published_at')
-  JsonObject? get publishedAt;
+  String? get publishedAt;
 
   @BuiltValueField(wireName: r'terms')
   BuiltList<RecordBoundaryCalendarTermViewDto> get terms;
@@ -100,7 +99,7 @@ class _$RecordBoundaryCalendarViewDtoSerializer
       yield r'published_at';
       yield serializers.serialize(
         object.publishedAt,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'terms';
@@ -170,8 +169,8 @@ class _$RecordBoundaryCalendarViewDtoSerializer
         case r'published_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.publishedAt = valueDes;
           break;

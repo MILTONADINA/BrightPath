@@ -35,7 +35,7 @@ abstract class TypedOfflinePackResponseDto
 
   /// Withheld on a partial pack
   @BuiltValueField(wireName: r'lastSync')
-  JsonObject? get lastSync;
+  String? get lastSync;
 
   @BuiltValueField(wireName: r'partial')
   bool? get partial;
@@ -100,7 +100,7 @@ class _$TypedOfflinePackResponseDtoSerializer
       yield r'lastSync';
       yield serializers.serialize(
         object.lastSync,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.partial != null) {
@@ -174,8 +174,8 @@ class _$TypedOfflinePackResponseDtoSerializer
         case r'lastSync':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.lastSync = valueDes;
           break;

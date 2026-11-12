@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/lms_quiz_journey_question_ref_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -61,7 +60,7 @@ abstract class LmsQuizJourneyAttemptDto
   num get lastSequence;
 
   @BuiltValueField(wireName: r'final_at')
-  JsonObject? get finalAt;
+  String? get finalAt;
 
   /// Always false until the result policy opens
   @BuiltValueField(wireName: r'results_available')
@@ -149,7 +148,7 @@ class _$LmsQuizJourneyAttemptDtoSerializer
       yield r'final_at';
       yield serializers.serialize(
         object.finalAt,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'results_available';
@@ -259,8 +258,8 @@ class _$LmsQuizJourneyAttemptDtoSerializer
         case r'final_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.finalAt = valueDes;
           break;

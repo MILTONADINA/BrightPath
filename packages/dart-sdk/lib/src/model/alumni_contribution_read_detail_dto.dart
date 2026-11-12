@@ -7,7 +7,6 @@ import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_acceptance_version_dto.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_custody_completion_dto.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_instants_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -51,18 +50,18 @@ abstract class AlumniContributionReadDetailDto
   String get alumniId;
 
   @BuiltValueField(wireName: r'relationship_version_id')
-  JsonObject? get relationshipVersionId;
+  String? get relationshipVersionId;
 
   /// Exact finance settlement reference; the only money source
   @BuiltValueField(wireName: r'finance_settlement_id')
-  JsonObject? get financeSettlementId;
+  String? get financeSettlementId;
 
   @BuiltValueField(wireName: r'instants')
   AlumniContributionInstantsDto get instants;
 
   /// Restricted-purpose allocation reference (no amount)
   @BuiltValueField(wireName: r'restricted_allocation_id')
-  JsonObject? get restrictedAllocationId;
+  String? get restrictedAllocationId;
 
   /// In-kind only: acceptance versions, newest first, at most 100. Empty for other families.
   @BuiltValueField(wireName: r'acceptance_versions')
@@ -78,7 +77,7 @@ abstract class AlumniContributionReadDetailDto
 
   /// In-kind only: the approved valuation policy version an acceptance would cite for the record's school; null when none is approved (acceptance is then refused).
   @BuiltValueField(wireName: r'approved_valuation_policy_version_id')
-  JsonObject? get approvedValuationPolicyVersionId;
+  String? get approvedValuationPolicyVersionId;
 
   AlumniContributionReadDetailDto._();
 
@@ -135,14 +134,14 @@ class _$AlumniContributionReadDetailDtoSerializer
         ? null
         : serializers.serialize(
             object.relationshipVersionId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'finance_settlement_id';
     yield object.financeSettlementId == null
         ? null
         : serializers.serialize(
             object.financeSettlementId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'instants';
     yield serializers.serialize(
@@ -154,7 +153,7 @@ class _$AlumniContributionReadDetailDtoSerializer
         ? null
         : serializers.serialize(
             object.restrictedAllocationId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'acceptance_versions';
     yield serializers.serialize(
@@ -182,7 +181,7 @@ class _$AlumniContributionReadDetailDtoSerializer
         ? null
         : serializers.serialize(
             object.approvedValuationPolicyVersionId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -246,16 +245,16 @@ class _$AlumniContributionReadDetailDtoSerializer
         case r'relationship_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.relationshipVersionId = valueDes;
           break;
         case r'finance_settlement_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.financeSettlementId = valueDes;
           break;
@@ -269,8 +268,8 @@ class _$AlumniContributionReadDetailDtoSerializer
         case r'restricted_allocation_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.restrictedAllocationId = valueDes;
           break;
@@ -303,8 +302,8 @@ class _$AlumniContributionReadDetailDtoSerializer
         case r'approved_valuation_policy_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.approvedValuationPolicyVersionId = valueDes;
           break;

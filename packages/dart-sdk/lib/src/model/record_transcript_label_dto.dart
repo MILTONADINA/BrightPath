@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/transcript_label_result_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -38,7 +37,7 @@ abstract class RecordTranscriptLabelDto
 
   /// Exact as-of boundary; required for an interim transcript
   @BuiltValueField(wireName: r'as_of')
-  JsonObject? get asOf;
+  DateTime? get asOf;
 
   /// Whether the issuer completeness rule is satisfied. Required true for final.
   @BuiltValueField(wireName: r'completeness_rule_satisfied')
@@ -96,7 +95,7 @@ class _$RecordTranscriptLabelDtoSerializer
       yield r'as_of';
       yield serializers.serialize(
         object.asOf,
-        specifiedType: const FullType(JsonObject),
+        specifiedType: const FullType.nullable(DateTime),
       );
     }
     yield r'completeness_rule_satisfied';
@@ -164,8 +163,9 @@ class _$RecordTranscriptLabelDtoSerializer
         case r'as_of':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
           result.asOf = valueDes;
           break;
         case r'completeness_rule_satisfied':

@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -32,7 +31,7 @@ abstract class CountryProfileValidateContactDto
 
   /// Informational only. Rules always come from the caller school selected profile version.
   @BuiltValueField(wireName: r'country_hint')
-  JsonObject? get countryHint;
+  String? get countryHint;
 
   CountryProfileValidateContactDto._();
 
@@ -78,7 +77,7 @@ class _$CountryProfileValidateContactDtoSerializer
       yield r'country_hint';
       yield serializers.serialize(
         object.countryHint,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -127,8 +126,8 @@ class _$CountryProfileValidateContactDtoSerializer
         case r'country_hint':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.countryHint = valueDes;
           break;

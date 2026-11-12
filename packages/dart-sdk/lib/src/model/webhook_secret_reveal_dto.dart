@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/webhook_subscription_view_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -24,7 +23,7 @@ abstract class WebhookSecretRevealDto
 
   /// Shown once; null on an idempotent replay of the same intent
   @BuiltValueField(wireName: r'secret')
-  JsonObject? get secret;
+  String? get secret;
 
   @BuiltValueField(wireName: r'key_id')
   String get keyId;
@@ -68,7 +67,7 @@ class _$WebhookSecretRevealDtoSerializer
       yield r'secret';
       yield serializers.serialize(
         object.secret,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'key_id';
@@ -113,8 +112,8 @@ class _$WebhookSecretRevealDtoSerializer
         case r'secret':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.secret = valueDes;
           break;

@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -18,7 +17,7 @@ part 'locale_policy_page_meta_dto.g.dart';
 abstract class LocalePolicyPageMetaDto
     implements Built<LocalePolicyPageMetaDto, LocalePolicyPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'nextCursor')
-  JsonObject? get nextCursor;
+  String? get nextCursor;
 
   /// True when this page is the last page (declared completeness)
   @BuiltValueField(wireName: r'complete')
@@ -58,7 +57,7 @@ class _$LocalePolicyPageMetaDtoSerializer
       yield r'nextCursor';
       yield serializers.serialize(
         object.nextCursor,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'complete';
@@ -96,8 +95,8 @@ class _$LocalePolicyPageMetaDtoSerializer
         case r'nextCursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

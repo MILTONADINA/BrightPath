@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/alumni_contribution_offer_response_dto.dart';
+import 'package:brightpath_api/src/model/research_access_result_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'alumni_contribution_model_controller_offer0201_response.g.dart';
+part 'university_research_access_controller_read_project200_response.g.dart';
 
-/// AlumniContributionModelControllerOffer0201Response
+/// UniversityResearchAccessControllerReadProject200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'alumni_contribution_model_controller_offer0201_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class AlumniContributionModelControllerOffer0201Response
+abstract class UniversityResearchAccessControllerReadProject200Response
     implements
         Built<
-          AlumniContributionModelControllerOffer0201Response,
-          AlumniContributionModelControllerOffer0201ResponseBuilder
+          UniversityResearchAccessControllerReadProject200Response,
+          UniversityResearchAccessControllerReadProject200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  AlumniContributionOfferResponseDto get data;
+  ResearchAccessResultDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,40 +36,43 @@ abstract class AlumniContributionModelControllerOffer0201Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  AlumniContributionModelControllerOffer0201Response._();
+  UniversityResearchAccessControllerReadProject200Response._();
 
-  factory AlumniContributionModelControllerOffer0201Response([
-    void updates(AlumniContributionModelControllerOffer0201ResponseBuilder b),
-  ]) = _$AlumniContributionModelControllerOffer0201Response;
+  factory UniversityResearchAccessControllerReadProject200Response([
+    void updates(
+      UniversityResearchAccessControllerReadProject200ResponseBuilder b,
+    ),
+  ]) = _$UniversityResearchAccessControllerReadProject200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniContributionModelControllerOffer0201ResponseBuilder b,
+    UniversityResearchAccessControllerReadProject200ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AlumniContributionModelControllerOffer0201Response>
+  static Serializer<UniversityResearchAccessControllerReadProject200Response>
   get serializer =>
-      _$AlumniContributionModelControllerOffer0201ResponseSerializer();
+      _$UniversityResearchAccessControllerReadProject200ResponseSerializer();
 }
 
-class _$AlumniContributionModelControllerOffer0201ResponseSerializer
+class _$UniversityResearchAccessControllerReadProject200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniContributionModelControllerOffer0201Response
+          UniversityResearchAccessControllerReadProject200Response
         > {
   @override
   final Iterable<Type> types = const [
-    AlumniContributionModelControllerOffer0201Response,
-    _$AlumniContributionModelControllerOffer0201Response,
+    UniversityResearchAccessControllerReadProject200Response,
+    _$UniversityResearchAccessControllerReadProject200Response,
   ];
 
   @override
-  final String wireName = r'AlumniContributionModelControllerOffer0201Response';
+  final String wireName =
+      r'UniversityResearchAccessControllerReadProject200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    AlumniContributionModelControllerOffer0201Response object, {
+    UniversityResearchAccessControllerReadProject200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -80,7 +83,7 @@ class _$AlumniContributionModelControllerOffer0201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(AlumniContributionOfferResponseDto),
+      specifiedType: const FullType(ResearchAccessResultDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -101,7 +104,7 @@ class _$AlumniContributionModelControllerOffer0201ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    AlumniContributionModelControllerOffer0201Response object, {
+    UniversityResearchAccessControllerReadProject200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -116,7 +119,8 @@ class _$AlumniContributionModelControllerOffer0201ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required AlumniContributionModelControllerOffer0201ResponseBuilder result,
+    required UniversityResearchAccessControllerReadProject200ResponseBuilder
+    result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -133,8 +137,8 @@ class _$AlumniContributionModelControllerOffer0201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(AlumniContributionOfferResponseDto),
-          ) as AlumniContributionOfferResponseDto;
+            specifiedType: const FullType(ResearchAccessResultDto),
+          ) as ResearchAccessResultDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -160,12 +164,13 @@ class _$AlumniContributionModelControllerOffer0201ResponseSerializer
   }
 
   @override
-  AlumniContributionModelControllerOffer0201Response deserialize(
+  UniversityResearchAccessControllerReadProject200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = AlumniContributionModelControllerOffer0201ResponseBuilder();
+    final result =
+        UniversityResearchAccessControllerReadProject200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

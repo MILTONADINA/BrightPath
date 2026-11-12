@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,7 +27,7 @@ abstract class CountryProfileSelectDto
 
   /// Id of the selection the caller last read; required when one exists. A stale base answers 409.
   @BuiltValueField(wireName: r'base_version')
-  JsonObject? get baseVersion;
+  String? get baseVersion;
 
   /// Client intent id; a retry with the same id returns the stored selection.
   @BuiltValueField(wireName: r'intent_id')
@@ -78,7 +77,7 @@ class _$CountryProfileSelectDtoSerializer
       yield r'base_version';
       yield serializers.serialize(
         object.baseVersion,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'intent_id';
@@ -130,8 +129,8 @@ class _$CountryProfileSelectDtoSerializer
         case r'base_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.baseVersion = valueDes;
           break;

@@ -47,7 +47,7 @@ abstract class ReleaseControlDisableResultDto
   BuiltList<String> get reasons;
 
   @BuiltValueField(wireName: r'manifest_id')
-  JsonObject? get manifestId;
+  String? get manifestId;
 
   @BuiltValueField(wireName: r'generation')
   JsonObject? get generation;
@@ -118,7 +118,7 @@ class _$ReleaseControlDisableResultDtoSerializer
       yield r'manifest_id';
       yield serializers.serialize(
         object.manifestId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.generation != null) {
@@ -207,8 +207,8 @@ class _$ReleaseControlDisableResultDtoSerializer
         case r'manifest_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.manifestId = valueDes;
           break;

@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -39,7 +38,7 @@ abstract class LmsOfflineLeaseDto
   DateTime get expiresAt;
 
   @BuiltValueField(wireName: r'revoked_at')
-  JsonObject? get revokedAt;
+  DateTime? get revokedAt;
 
   LmsOfflineLeaseDto._();
 
@@ -96,7 +95,7 @@ class _$LmsOfflineLeaseDtoSerializer
       yield r'revoked_at';
       yield serializers.serialize(
         object.revokedAt,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(DateTime),
       );
     }
   }
@@ -164,8 +163,8 @@ class _$LmsOfflineLeaseDtoSerializer
         case r'revoked_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.revokedAt = valueDes;
           break;

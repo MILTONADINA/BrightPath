@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_money_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -60,7 +59,7 @@ abstract class FinanceAdjustmentsSettlementResponseDto
   FinanceAdjustmentsMoneyDto get money;
 
   @BuiltValueField(wireName: r'proposed_obligation_id')
-  JsonObject? get proposedObligationId;
+  String? get proposedObligationId;
 
   /// Settled value not yet explicitly allocated
   @BuiltValueField(wireName: r'unallocated')
@@ -152,7 +151,7 @@ class _$FinanceAdjustmentsSettlementResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.proposedObligationId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'unallocated';
     yield serializers.serialize(
@@ -262,8 +261,8 @@ class _$FinanceAdjustmentsSettlementResponseDtoSerializer
         case r'proposed_obligation_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.proposedObligationId = valueDes;
           break;

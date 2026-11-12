@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -38,11 +37,11 @@ abstract class Feature96InvitationPreviewResponseDto
 
   /// School name, if the grant is school-bound
   @BuiltValueField(wireName: r'school_name')
-  JsonObject? get schoolName;
+  String? get schoolName;
 
   /// Masked invitee address, e.g. j***@example.org
   @BuiltValueField(wireName: r'masked_email')
-  JsonObject? get maskedEmail;
+  String? get maskedEmail;
 
   @BuiltValueField(wireName: r'expires_at')
   DateTime? get expiresAt;
@@ -100,14 +99,14 @@ class _$Feature96InvitationPreviewResponseDtoSerializer
       yield r'school_name';
       yield serializers.serialize(
         object.schoolName,
-        specifiedType: const FullType(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.maskedEmail != null) {
       yield r'masked_email';
       yield serializers.serialize(
         object.maskedEmail,
-        specifiedType: const FullType(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.expiresAt != null) {
@@ -168,15 +167,17 @@ class _$Feature96InvitationPreviewResponseDtoSerializer
         case r'school_name':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.schoolName = valueDes;
           break;
         case r'masked_email':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.maskedEmail = valueDes;
           break;
         case r'expires_at':

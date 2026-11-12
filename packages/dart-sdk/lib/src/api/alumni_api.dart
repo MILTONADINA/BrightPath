@@ -17,7 +17,7 @@ import 'package:brightpath_api/src/model/alumni_contribution_accept_request_dto.
 import 'package:brightpath_api/src/model/alumni_contribution_complete_request_dto.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_custody_controller_complete200_response.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_model_controller_accept200_response.dart';
-import 'package:brightpath_api/src/model/alumni_contribution_model_controller_offer0201_response.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_model_controller_offer201_response.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_read_controller_get200_response.dart';
 import 'package:brightpath_api/src/model/alumni_contributions_controller_find_donations200_response.dart';
 import 'package:brightpath_api/src/model/alumni_contributions_controller_get_donation_stats200_response.dart';
@@ -1184,7 +1184,7 @@ class AlumniApi {
     return _response;
   }
 
-  /// Record an in-kind or engagement offer (OFFERED; never settled money). contribution-offers is a deprecated alias.
+  /// Record an in-kind or engagement offer (OFFERED; never settled money).
   ///
   ///
   /// Parameters:
@@ -1197,10 +1197,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AlumniContributionModelControllerOffer0201Response] as data
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionModelControllerOffer201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AlumniContributionModelControllerOffer0201Response>>
-  alumniContributionModelControllerOffer0({
+  Future<Response<AlumniContributionModelControllerOffer201Response>>
+  alumniContributionModelControllerOffer({
     required String alumniId,
     required CreateContributionOfferDto createContributionOfferDto,
     CancelToken? cancelToken,
@@ -1259,7 +1259,7 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    AlumniContributionModelControllerOffer0201Response? _responseData;
+    AlumniContributionModelControllerOffer201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1268,9 +1268,9 @@ class AlumniApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniContributionModelControllerOffer0201Response,
+                AlumniContributionModelControllerOffer201Response,
               ),
-            ) as AlumniContributionModelControllerOffer0201Response;
+            ) as AlumniContributionModelControllerOffer201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1281,7 +1281,7 @@ class AlumniApi {
       );
     }
 
-    return Response<AlumniContributionModelControllerOffer0201Response>(
+    return Response<AlumniContributionModelControllerOffer201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1293,7 +1293,7 @@ class AlumniApi {
     );
   }
 
-  /// Record an in-kind or engagement offer (OFFERED; never settled money). contribution-offers is a deprecated alias.
+  /// DEPRECATED alias of POST /alumni/{alumniId}/contributions/offers (OFFERED; never settled money)
   ///
   ///
   /// Parameters:
@@ -1306,10 +1306,11 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AlumniContributionModelControllerOffer0201Response] as data
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionModelControllerOffer201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AlumniContributionModelControllerOffer0201Response>>
-  alumniContributionModelControllerOffer1({
+  @Deprecated('This operation has been deprecated')
+  Future<Response<AlumniContributionModelControllerOffer201Response>>
+  alumniContributionOfferAliasControllerOffer({
     required String alumniId,
     required CreateContributionOfferDto createContributionOfferDto,
     CancelToken? cancelToken,
@@ -1368,7 +1369,7 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    AlumniContributionModelControllerOffer0201Response? _responseData;
+    AlumniContributionModelControllerOffer201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1377,9 +1378,9 @@ class AlumniApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniContributionModelControllerOffer0201Response,
+                AlumniContributionModelControllerOffer201Response,
               ),
-            ) as AlumniContributionModelControllerOffer0201Response;
+            ) as AlumniContributionModelControllerOffer201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1390,7 +1391,7 @@ class AlumniApi {
       );
     }
 
-    return Response<AlumniContributionModelControllerOffer0201Response>(
+    return Response<AlumniContributionModelControllerOffer201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

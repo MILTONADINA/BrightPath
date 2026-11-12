@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,17 +27,17 @@ abstract class LocalePolicyJurisdictionDto
 
   /// ISO 3166-1 alpha-2, server-derived
   @BuiltValueField(wireName: r'country_code')
-  JsonObject? get countryCode;
+  String? get countryCode;
 
   /// Counsel-approved legal and data-class matrix version
   @BuiltValueField(wireName: r'matrix_version')
-  JsonObject? get matrixVersion;
+  String? get matrixVersion;
 
   @BuiltValueField(wireName: r'rights_deadline_policy_ref')
-  JsonObject? get rightsDeadlinePolicyRef;
+  String? get rightsDeadlinePolicyRef;
 
   @BuiltValueField(wireName: r'retention_policy_ref')
-  JsonObject? get retentionPolicyRef;
+  String? get retentionPolicyRef;
 
   LocalePolicyJurisdictionDto._();
 
@@ -79,28 +78,28 @@ class _$LocalePolicyJurisdictionDtoSerializer
       yield r'country_code';
       yield serializers.serialize(
         object.countryCode,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.matrixVersion != null) {
       yield r'matrix_version';
       yield serializers.serialize(
         object.matrixVersion,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.rightsDeadlinePolicyRef != null) {
       yield r'rights_deadline_policy_ref';
       yield serializers.serialize(
         object.rightsDeadlinePolicyRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.retentionPolicyRef != null) {
       yield r'retention_policy_ref';
       yield serializers.serialize(
         object.retentionPolicyRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -142,32 +141,32 @@ class _$LocalePolicyJurisdictionDtoSerializer
         case r'country_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.countryCode = valueDes;
           break;
         case r'matrix_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.matrixVersion = valueDes;
           break;
         case r'rights_deadline_policy_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.rightsDeadlinePolicyRef = valueDes;
           break;
         case r'retention_policy_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.retentionPolicyRef = valueDes;
           break;

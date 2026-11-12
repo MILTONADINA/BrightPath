@@ -452,7 +452,7 @@ class DisciplinaryApi {
   /// Parameters:
   /// * [id]
   /// * [factKind]
-  /// * [limit] - Max 100
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -465,7 +465,7 @@ class DisciplinaryApi {
   Future<Response<void>> conductCaseFactControllerListFacts({
     required String id,
     required String factKind,
-    JsonObject? limit,
+    int? limit = 50,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -501,7 +501,7 @@ class DisciplinaryApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(JsonObject),
+          const FullType(int),
         ),
     };
 
@@ -1769,7 +1769,7 @@ class DisciplinaryApi {
   ///
   /// Parameters:
   /// * [id]
-  /// * [limit] - Max 100
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1781,7 +1781,7 @@ class DisciplinaryApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> conductProtectiveMeasureControllerListForIncident({
     required String id,
-    JsonObject? limit,
+    int? limit = 50,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1817,7 +1817,7 @@ class DisciplinaryApi {
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(JsonObject),
+          const FullType(int),
         ),
     };
 

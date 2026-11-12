@@ -65,7 +65,7 @@ abstract class CountryProfileUpsertDto
 
   /// Content-addressed device envelope ref `<path>@sha256:<hex>`; required for EVIDENCED.
   @BuiltValueField(wireName: r'device_envelope_ref')
-  JsonObject? get deviceEnvelopeRef;
+  String? get deviceEnvelopeRef;
 
   /// Per-claim content-addressed evidence refs; every claim needs evidence for EVIDENCED.
   @BuiltValueField(wireName: r'evidence_refs')
@@ -167,7 +167,7 @@ class _$CountryProfileUpsertDtoSerializer
       yield r'device_envelope_ref';
       yield serializers.serialize(
         object.deviceEnvelopeRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'evidence_refs';
@@ -292,8 +292,8 @@ class _$CountryProfileUpsertDtoSerializer
         case r'device_envelope_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.deviceEnvelopeRef = valueDes;
           break;

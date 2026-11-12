@@ -8,7 +8,6 @@ import 'package:brightpath_api/src/model/institution_model_calendar_policy_dto.d
 import 'package:brightpath_api/src/model/institution_model_age_policy_dto.dart';
 import 'package:brightpath_api/src/model/institution_model_guardian_policy_dto.dart';
 import 'package:brightpath_api/src/model/institution_model_attendance_policy_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -44,7 +43,7 @@ abstract class InstitutionModelPublishPolicyDto
   DateTime get effectiveFrom;
 
   @BuiltValueField(wireName: r'effective_to')
-  JsonObject? get effectiveTo;
+  DateTime? get effectiveTo;
 
   @BuiltValueField(wireName: r'age')
   InstitutionModelAgePolicyDto? get age;
@@ -112,7 +111,7 @@ class _$InstitutionModelPublishPolicyDtoSerializer
       yield r'effective_to';
       yield serializers.serialize(
         object.effectiveTo,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(DateTime),
       );
     }
     if (object.age != null) {
@@ -202,8 +201,8 @@ class _$InstitutionModelPublishPolicyDtoSerializer
         case r'effective_to':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
           break;

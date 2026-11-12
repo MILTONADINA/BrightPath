@@ -182,8 +182,12 @@ import 'package:brightpath_api/src/api/tvet_api.dart';
 import 'package:brightpath_api/src/api/teacher_api.dart';
 import 'package:brightpath_api/src/api/tenancy_lifecycle_api.dart';
 import 'package:brightpath_api/src/api/tertiary_api.dart';
+import 'package:brightpath_api/src/api/tertiary_academic_periods_api.dart';
 import 'package:brightpath_api/src/api/tertiary_attendance_api.dart';
 import 'package:brightpath_api/src/api/tertiary_attendance_decisions_api.dart';
+import 'package:brightpath_api/src/api/tertiary_catalogue_api.dart';
+import 'package:brightpath_api/src/api/tertiary_offerings_api.dart';
+import 'package:brightpath_api/src/api/tertiary_registration_api.dart';
 import 'package:brightpath_api/src/api/timetable_versions_api.dart';
 import 'package:brightpath_api/src/api/timetables_api.dart';
 import 'package:brightpath_api/src/api/transport_api.dart';
@@ -1301,6 +1305,12 @@ class BrightpathApi {
     return TertiaryApi(dio, serializers);
   }
 
+  /// Get TertiaryAcademicPeriodsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TertiaryAcademicPeriodsApi getTertiaryAcademicPeriodsApi() {
+    return TertiaryAcademicPeriodsApi(dio, serializers);
+  }
+
   /// Get TertiaryAttendanceApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   TertiaryAttendanceApi getTertiaryAttendanceApi() {
@@ -1311,6 +1321,24 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   TertiaryAttendanceDecisionsApi getTertiaryAttendanceDecisionsApi() {
     return TertiaryAttendanceDecisionsApi(dio, serializers);
+  }
+
+  /// Get TertiaryCatalogueApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TertiaryCatalogueApi getTertiaryCatalogueApi() {
+    return TertiaryCatalogueApi(dio, serializers);
+  }
+
+  /// Get TertiaryOfferingsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TertiaryOfferingsApi getTertiaryOfferingsApi() {
+    return TertiaryOfferingsApi(dio, serializers);
+  }
+
+  /// Get TertiaryRegistrationApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TertiaryRegistrationApi getTertiaryRegistrationApi() {
+    return TertiaryRegistrationApi(dio, serializers);
   }
 
   /// Get TimetableVersionsApi instance, base route and serializer can be overridden by a given but be careful,

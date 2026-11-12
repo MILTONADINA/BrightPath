@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -56,11 +55,11 @@ abstract class InstitutionModelAppointmentRecordDto
   DateTime get effectiveFrom;
 
   @BuiltValueField(wireName: r'effective_to')
-  JsonObject? get effectiveTo;
+  DateTime? get effectiveTo;
 
   /// The current appointment this one replaces. A stale or concurrently replaced base answers 409.
   @BuiltValueField(wireName: r'supersedes_appointment_id')
-  JsonObject? get supersedesAppointmentId;
+  String? get supersedesAppointmentId;
 
   InstitutionModelAppointmentRecordDto._();
 
@@ -135,14 +134,14 @@ class _$InstitutionModelAppointmentRecordDtoSerializer
       yield r'effective_to';
       yield serializers.serialize(
         object.effectiveTo,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(DateTime),
       );
     }
     if (object.supersedesAppointmentId != null) {
       yield r'supersedes_appointment_id';
       yield serializers.serialize(
         object.supersedesAppointmentId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -228,16 +227,16 @@ class _$InstitutionModelAppointmentRecordDtoSerializer
         case r'effective_to':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
           break;
         case r'supersedes_appointment_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supersedesAppointmentId = valueDes;
           break;

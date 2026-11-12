@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -33,7 +32,7 @@ abstract class CommEmergencyInitiateDto
 
   /// Key of a school-approved emergency template; no template is approved yet (LB-07)
   @BuiltValueField(wireName: r'template_key')
-  JsonObject? get templateKey;
+  String? get templateKey;
 
   /// Incident claims the message would make. Safety, police presence, closure and next-update claims are refused without current incident evidence.
   @BuiltValueField(wireName: r'claims')
@@ -91,7 +90,7 @@ class _$CommEmergencyInitiateDtoSerializer
       yield r'template_key';
       yield serializers.serialize(
         object.templateKey,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.claims != null) {
@@ -155,8 +154,8 @@ class _$CommEmergencyInitiateDtoSerializer
         case r'template_key':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.templateKey = valueDes;
           break;

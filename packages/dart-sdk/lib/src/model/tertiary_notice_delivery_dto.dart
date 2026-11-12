@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -40,10 +39,10 @@ abstract class TertiaryNoticeDeliveryDto
 
   /// Denial reason code; never a message body
   @BuiltValueField(wireName: r'denial_code')
-  JsonObject? get denialCode;
+  String? get denialCode;
 
   @BuiltValueField(wireName: r'attempted_at')
-  JsonObject? get attemptedAt;
+  DateTime? get attemptedAt;
 
   TertiaryNoticeDeliveryDto._();
 
@@ -100,14 +99,14 @@ class _$TertiaryNoticeDeliveryDtoSerializer
         ? null
         : serializers.serialize(
             object.denialCode,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'attempted_at';
     yield object.attemptedAt == null
         ? null
         : serializers.serialize(
             object.attemptedAt,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(DateTime),
           );
   }
 
@@ -169,16 +168,16 @@ class _$TertiaryNoticeDeliveryDtoSerializer
         case r'denial_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.denialCode = valueDes;
           break;
         case r'attempted_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.attemptedAt = valueDes;
           break;

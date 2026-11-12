@@ -6,7 +6,6 @@
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_ledger_entry_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_money_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -49,7 +48,7 @@ abstract class FinanceAdjustmentsCorrectionDetailDto
   String get sourceId;
 
   @BuiltValueField(wireName: r'prior_correction_id')
-  JsonObject? get priorCorrectionId;
+  String? get priorCorrectionId;
 
   @BuiltValueField(wireName: r'kind')
   FinanceAdjustmentsCorrectionDetailDtoKindEnum get kind;
@@ -72,7 +71,7 @@ abstract class FinanceAdjustmentsCorrectionDetailDto
   String get preparedBy;
 
   @BuiltValueField(wireName: r'decided_by')
-  JsonObject? get decidedBy;
+  String? get decidedBy;
 
   @BuiltValueField(wireName: r'replayed')
   bool get replayed;
@@ -154,7 +153,7 @@ class _$FinanceAdjustmentsCorrectionDetailDtoSerializer
         ? null
         : serializers.serialize(
             object.priorCorrectionId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'kind';
     yield serializers.serialize(
@@ -197,7 +196,7 @@ class _$FinanceAdjustmentsCorrectionDetailDtoSerializer
         ? null
         : serializers.serialize(
             object.decidedBy,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'replayed';
     yield serializers.serialize(
@@ -299,8 +298,8 @@ class _$FinanceAdjustmentsCorrectionDetailDtoSerializer
         case r'prior_correction_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.priorCorrectionId = valueDes;
           break;
@@ -355,8 +354,8 @@ class _$FinanceAdjustmentsCorrectionDetailDtoSerializer
         case r'decided_by':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.decidedBy = valueDes;
           break;

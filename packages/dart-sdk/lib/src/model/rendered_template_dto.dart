@@ -34,7 +34,7 @@ abstract class RenderedTemplateDto
 
   /// Null when no reviewed text exists
   @BuiltValueField(wireName: r'body')
-  JsonObject? get body;
+  String? get body;
 
   @BuiltValueField(wireName: r'fallback')
   JsonObject? get fallback;
@@ -88,7 +88,7 @@ class _$RenderedTemplateDtoSerializer
         ? null
         : serializers.serialize(
             object.body,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'fallback';
     yield object.fallback == null
@@ -148,8 +148,8 @@ class _$RenderedTemplateDtoSerializer
         case r'body':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.body = valueDes;
           break;

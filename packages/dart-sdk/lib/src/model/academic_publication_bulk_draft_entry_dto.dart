@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -26,7 +25,7 @@ abstract class AcademicPublicationBulkDraftEntryDto
 
   /// null leaves the learner unchanged
   @BuiltValueField(wireName: r'value')
-  JsonObject? get value;
+  String? get value;
 
   AcademicPublicationBulkDraftEntryDto._();
 
@@ -68,7 +67,7 @@ class _$AcademicPublicationBulkDraftEntryDtoSerializer
         ? null
         : serializers.serialize(
             object.value,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -107,8 +106,8 @@ class _$AcademicPublicationBulkDraftEntryDtoSerializer
         case r'value':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.value = valueDes;
           break;

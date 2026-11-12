@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -31,7 +30,7 @@ abstract class InstitutionModelDepartmentVersionCreateDto
   String get intentId;
 
   @BuiltValueField(wireName: r'base_version_id')
-  JsonObject? get baseVersionId;
+  String? get baseVersionId;
 
   @BuiltValueField(wireName: r'department_name')
   String get departmentName;
@@ -40,15 +39,15 @@ abstract class InstitutionModelDepartmentVersionCreateDto
   String get departmentCode;
 
   @BuiltValueField(wireName: r'description')
-  JsonObject? get description;
+  String? get description;
 
   /// Exact published same-leaf faculty version. Required by a parented structure model; optional in a flat one.
   @BuiltValueField(wireName: r'faculty_version_id')
-  JsonObject? get facultyVersionId;
+  String? get facultyVersionId;
 
   /// Exact published same-leaf parent department version, only where the structure rule allows nesting.
   @BuiltValueField(wireName: r'parent_department_version_id')
-  JsonObject? get parentDepartmentVersionId;
+  String? get parentDepartmentVersionId;
 
   InstitutionModelDepartmentVersionCreateDto._();
 
@@ -90,7 +89,7 @@ class _$InstitutionModelDepartmentVersionCreateDtoSerializer
       yield r'base_version_id';
       yield serializers.serialize(
         object.baseVersionId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'department_name';
@@ -107,21 +106,21 @@ class _$InstitutionModelDepartmentVersionCreateDtoSerializer
       yield r'description';
       yield serializers.serialize(
         object.description,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.facultyVersionId != null) {
       yield r'faculty_version_id';
       yield serializers.serialize(
         object.facultyVersionId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.parentDepartmentVersionId != null) {
       yield r'parent_department_version_id';
       yield serializers.serialize(
         object.parentDepartmentVersionId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -161,8 +160,8 @@ class _$InstitutionModelDepartmentVersionCreateDtoSerializer
         case r'base_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.baseVersionId = valueDes;
           break;
@@ -183,24 +182,24 @@ class _$InstitutionModelDepartmentVersionCreateDtoSerializer
         case r'description':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.description = valueDes;
           break;
         case r'faculty_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.facultyVersionId = valueDes;
           break;
         case r'parent_department_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.parentDepartmentVersionId = valueDes;
           break;

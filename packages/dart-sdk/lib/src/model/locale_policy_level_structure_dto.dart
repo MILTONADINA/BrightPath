@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -55,10 +54,10 @@ abstract class LocalePolicyLevelStructureDto
   String get effectiveFrom;
 
   @BuiltValueField(wireName: r'effective_to')
-  JsonObject? get effectiveTo;
+  String? get effectiveTo;
 
   @BuiltValueField(wireName: r'prior_version_id')
-  JsonObject? get priorVersionId;
+  String? get priorVersionId;
 
   @BuiltValueField(wireName: r'levels')
   BuiltList<LocalePolicyLevelDto> get levels;
@@ -132,14 +131,14 @@ class _$LocalePolicyLevelStructureDtoSerializer
       yield r'effective_to';
       yield serializers.serialize(
         object.effectiveTo,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.priorVersionId != null) {
       yield r'prior_version_id';
       yield serializers.serialize(
         object.priorVersionId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'levels';
@@ -230,16 +229,16 @@ class _$LocalePolicyLevelStructureDtoSerializer
         case r'effective_to':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
           break;
         case r'prior_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.priorVersionId = valueDes;
           break;

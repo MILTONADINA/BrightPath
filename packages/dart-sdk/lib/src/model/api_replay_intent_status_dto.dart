@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -29,7 +28,7 @@ abstract class ApiReplayIntentStatusDto
   // enum stateEnum {  PENDING,  COMPLETED,  INDETERMINATE,  RECONCILED,  RESERVED,  CONFIRMED,  FAILED,  };
 
   @BuiltValueField(wireName: r'effect_id')
-  JsonObject? get effectId;
+  String? get effectId;
 
   @BuiltValueField(wireName: r'catalogue_operation_id')
   String get catalogueOperationId;
@@ -78,7 +77,7 @@ class _$ApiReplayIntentStatusDtoSerializer
       yield r'effect_id';
       yield serializers.serialize(
         object.effectId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'catalogue_operation_id';
@@ -130,8 +129,8 @@ class _$ApiReplayIntentStatusDtoSerializer
         case r'effect_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.effectId = valueDes;
           break;

@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -56,7 +55,7 @@ abstract class LocalePolicySubjectDto
   num get versionNo;
 
   @BuiltValueField(wireName: r'prior_version_id')
-  JsonObject? get priorVersionId;
+  String? get priorVersionId;
 
   LocalePolicySubjectDto._();
 
@@ -137,7 +136,7 @@ class _$LocalePolicySubjectDtoSerializer
       yield r'prior_version_id';
       yield serializers.serialize(
         object.priorVersionId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -233,8 +232,8 @@ class _$LocalePolicySubjectDtoSerializer
         case r'prior_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.priorVersionId = valueDes;
           break;

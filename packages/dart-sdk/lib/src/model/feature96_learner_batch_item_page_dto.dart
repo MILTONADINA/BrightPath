@@ -5,7 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/feature96_learner_batch_item_page_meta_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:brightpath_api/src/model/feature96_learner_batch_item_dto.dart';
+import 'package:brightpath_api/src/model/feature96_learner_batch_item_view_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -24,7 +24,7 @@ abstract class Feature96LearnerBatchItemPageDto
           Feature96LearnerBatchItemPageDtoBuilder
         > {
   @BuiltValueField(wireName: r'data')
-  BuiltList<Feature96LearnerBatchItemDto> get data;
+  BuiltList<Feature96LearnerBatchItemViewDto> get data;
 
   @BuiltValueField(wireName: r'meta')
   Feature96LearnerBatchItemPageMetaDto get meta;
@@ -63,7 +63,7 @@ class _$Feature96LearnerBatchItemPageDtoSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(BuiltList, [
-        FullType(Feature96LearnerBatchItemDto),
+        FullType(Feature96LearnerBatchItemViewDto),
       ]),
     );
     yield r'meta';
@@ -102,9 +102,9 @@ class _$Feature96LearnerBatchItemPageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(Feature96LearnerBatchItemDto),
+              FullType(Feature96LearnerBatchItemViewDto),
             ]),
-          ) as BuiltList<Feature96LearnerBatchItemDto>;
+          ) as BuiltList<Feature96LearnerBatchItemViewDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':

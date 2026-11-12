@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -46,7 +45,7 @@ abstract class SetMessageConsentDto
   bool get channelEnabled;
 
   @BuiltValueField(wireName: r'current_recipient_id')
-  JsonObject? get currentRecipientId;
+  String? get currentRecipientId;
 
   SetMessageConsentDto._();
 
@@ -116,7 +115,7 @@ class _$SetMessageConsentDtoSerializer
       yield r'current_recipient_id';
       yield serializers.serialize(
         object.currentRecipientId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -198,8 +197,8 @@ class _$SetMessageConsentDtoSerializer
         case r'current_recipient_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.currentRecipientId = valueDes;
           break;

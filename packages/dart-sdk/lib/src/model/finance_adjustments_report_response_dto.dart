@@ -6,7 +6,6 @@
 import 'package:brightpath_api/src/model/finance_adjustments_currency_group_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_report_row_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -54,7 +53,7 @@ abstract class FinanceAdjustmentsReportResponseDto
   BuiltList<FinanceAdjustmentsReportRowDto> get rows;
 
   @BuiltValueField(wireName: r'next_cursor')
-  JsonObject? get nextCursor;
+  String? get nextCursor;
 
   /// Totals completeness; paging never truncates a total
   @BuiltValueField(wireName: r'completeness')
@@ -135,7 +134,7 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'completeness';
     yield serializers.serialize(
@@ -227,8 +226,8 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
         case r'next_cursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

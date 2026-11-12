@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -32,10 +31,10 @@ abstract class TenantIsolationAuditFactDto
   String get tenantId;
 
   @BuiltValueField(wireName: r'school_id')
-  JsonObject? get schoolId;
+  String? get schoolId;
 
   @BuiltValueField(wireName: r'user_id')
-  JsonObject? get userId;
+  String? get userId;
 
   @BuiltValueField(wireName: r'action')
   String get action;
@@ -44,7 +43,7 @@ abstract class TenantIsolationAuditFactDto
   String get resourceType;
 
   @BuiltValueField(wireName: r'resource_id')
-  JsonObject? get resourceId;
+  String? get resourceId;
 
   @BuiltValueField(wireName: r'status')
   String get status;
@@ -96,14 +95,14 @@ class _$TenantIsolationAuditFactDtoSerializer
       yield r'school_id';
       yield serializers.serialize(
         object.schoolId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.userId != null) {
       yield r'user_id';
       yield serializers.serialize(
         object.userId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'action';
@@ -120,7 +119,7 @@ class _$TenantIsolationAuditFactDtoSerializer
       yield r'resource_id';
       yield serializers.serialize(
         object.resourceId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'status';
@@ -177,16 +176,16 @@ class _$TenantIsolationAuditFactDtoSerializer
         case r'school_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.schoolId = valueDes;
           break;
         case r'user_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.userId = valueDes;
           break;
@@ -207,8 +206,8 @@ class _$TenantIsolationAuditFactDtoSerializer
         case r'resource_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.resourceId = valueDes;
           break;

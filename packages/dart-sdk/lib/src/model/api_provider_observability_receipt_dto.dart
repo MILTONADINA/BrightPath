@@ -61,7 +61,7 @@ abstract class ApiProviderObservabilityReceiptDto
   BuiltMap<String, JsonObject?> get retainedResult;
 
   @BuiltValueField(wireName: r'organization_id')
-  JsonObject? get organizationId;
+  String? get organizationId;
 
   /// Open reconciliation records for this receipt
   @BuiltValueField(wireName: r'open_reconciliations')
@@ -153,7 +153,7 @@ class _$ApiProviderObservabilityReceiptDtoSerializer
       yield r'organization_id';
       yield serializers.serialize(
         object.organizationId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'open_reconciliations';
@@ -261,8 +261,8 @@ class _$ApiProviderObservabilityReceiptDtoSerializer
         case r'organization_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.organizationId = valueDes;
           break;

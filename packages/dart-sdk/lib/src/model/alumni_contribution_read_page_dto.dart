@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_read_item_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,7 +27,7 @@ abstract class AlumniContributionReadPageDto
 
   /// Pass as `after` for the next page; null on the last page
   @BuiltValueField(wireName: r'next_cursor')
-  JsonObject? get nextCursor;
+  String? get nextCursor;
 
   AlumniContributionReadPageDto._();
 
@@ -72,7 +71,7 @@ class _$AlumniContributionReadPageDtoSerializer
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
   }
 
@@ -113,8 +112,8 @@ class _$AlumniContributionReadPageDtoSerializer
         case r'next_cursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

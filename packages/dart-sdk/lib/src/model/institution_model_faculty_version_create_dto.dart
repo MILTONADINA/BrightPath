@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -30,7 +29,7 @@ abstract class InstitutionModelFacultyVersionCreateDto
 
   /// The version this draft supersedes. Omit only for the first version; a stale base answers 409 TERTIARY.VERSION.CONFLICT.
   @BuiltValueField(wireName: r'base_version_id')
-  JsonObject? get baseVersionId;
+  String? get baseVersionId;
 
   @BuiltValueField(wireName: r'faculty_name')
   String get facultyName;
@@ -39,7 +38,7 @@ abstract class InstitutionModelFacultyVersionCreateDto
   String get facultyCode;
 
   @BuiltValueField(wireName: r'description')
-  JsonObject? get description;
+  String? get description;
 
   InstitutionModelFacultyVersionCreateDto._();
 
@@ -80,7 +79,7 @@ class _$InstitutionModelFacultyVersionCreateDtoSerializer
       yield r'base_version_id';
       yield serializers.serialize(
         object.baseVersionId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'faculty_name';
@@ -97,7 +96,7 @@ class _$InstitutionModelFacultyVersionCreateDtoSerializer
       yield r'description';
       yield serializers.serialize(
         object.description,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -137,8 +136,8 @@ class _$InstitutionModelFacultyVersionCreateDtoSerializer
         case r'base_version_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.baseVersionId = valueDes;
           break;
@@ -159,8 +158,8 @@ class _$InstitutionModelFacultyVersionCreateDtoSerializer
         case r'description':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.description = valueDes;
           break;

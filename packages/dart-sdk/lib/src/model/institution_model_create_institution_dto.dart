@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -39,7 +38,7 @@ abstract class InstitutionModelCreateInstitutionDto
   // enum institutionTypeEnum {  PRE_PRIMARY,  PRIMARY,  SECONDARY,  COLLEGE,  POLYTECHNIC,  TVET,  UNIVERSITY,  };
 
   @BuiltValueField(wireName: r'local_label')
-  JsonObject? get localLabel;
+  String? get localLabel;
 
   /// Leaf type. Only \"school\" is accepted (ADR-006); any other value answers 422 LEAF_TYPE_INVALID.
   @BuiltValueField(wireName: r'organization_type')
@@ -47,7 +46,7 @@ abstract class InstitutionModelCreateInstitutionDto
 
   /// Same-tenant group root the leaf sits under.
   @BuiltValueField(wireName: r'parent_organization_id')
-  JsonObject? get parentOrganizationId;
+  String? get parentOrganizationId;
 
   InstitutionModelCreateInstitutionDto._();
 
@@ -100,7 +99,7 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
       yield r'local_label';
       yield serializers.serialize(
         object.localLabel,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.organizationType != null) {
@@ -114,7 +113,7 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
       yield r'parent_organization_id';
       yield serializers.serialize(
         object.parentOrganizationId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -170,8 +169,8 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
         case r'local_label':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.localLabel = valueDes;
           break;
@@ -185,8 +184,8 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
         case r'parent_organization_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.parentOrganizationId = valueDes;
           break;

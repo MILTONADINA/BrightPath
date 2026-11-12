@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/locale_policy_erasure_work_item_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -45,10 +44,10 @@ abstract class LocalePolicyRightsCaseDto
 
   /// Reference into the approved legal matrix
   @BuiltValueField(wireName: r'deadline_policy_ref')
-  JsonObject? get deadlinePolicyRef;
+  String? get deadlinePolicyRef;
 
   @BuiltValueField(wireName: r'matrix_version')
-  JsonObject? get matrixVersion;
+  String? get matrixVersion;
 
   @BuiltValueField(wireName: r'request_count')
   num get requestCount;
@@ -115,14 +114,14 @@ class _$LocalePolicyRightsCaseDtoSerializer
       yield r'deadline_policy_ref';
       yield serializers.serialize(
         object.deadlinePolicyRef,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.matrixVersion != null) {
       yield r'matrix_version';
       yield serializers.serialize(
         object.matrixVersion,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     yield r'request_count';
@@ -202,16 +201,16 @@ class _$LocalePolicyRightsCaseDtoSerializer
         case r'deadline_policy_ref':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.deadlinePolicyRef = valueDes;
           break;
         case r'matrix_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.matrixVersion = valueDes;
           break;

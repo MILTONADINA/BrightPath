@@ -24,6 +24,8 @@ part 'version_check_error_detail_dto.g.dart';
 /// * [retryability]
 /// * [reconciliation]
 /// * [clientTransition]
+/// * [userKey]
+/// * [nextAction]
 @BuiltValue()
 abstract class VersionCheckErrorDetailDto
     implements
@@ -69,6 +71,12 @@ abstract class VersionCheckErrorDetailDto
 
   @BuiltValueField(wireName: r'client_transition')
   String get clientTransition;
+
+  @BuiltValueField(wireName: r'user_key')
+  String get userKey;
+
+  @BuiltValueField(wireName: r'next_action')
+  String get nextAction;
 
   VersionCheckErrorDetailDto._();
 
@@ -162,6 +170,16 @@ class _$VersionCheckErrorDetailDtoSerializer
     yield r'client_transition';
     yield serializers.serialize(
       object.clientTransition,
+      specifiedType: const FullType(String),
+    );
+    yield r'user_key';
+    yield serializers.serialize(
+      object.userKey,
+      specifiedType: const FullType(String),
+    );
+    yield r'next_action';
+    yield serializers.serialize(
+      object.nextAction,
       specifiedType: const FullType(String),
     );
   }
@@ -274,6 +292,20 @@ class _$VersionCheckErrorDetailDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.clientTransition = valueDes;
+          break;
+        case r'user_key':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.userKey = valueDes;
+          break;
+        case r'next_action':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.nextAction = valueDes;
           break;
         default:
           unhandled.add(key);

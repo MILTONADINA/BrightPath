@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -42,10 +41,10 @@ abstract class WebhookSubscriptionViewDto
   num get version;
 
   @BuiltValueField(wireName: r'verified_at')
-  JsonObject? get verifiedAt;
+  String? get verifiedAt;
 
   @BuiltValueField(wireName: r'key_created_at')
-  JsonObject? get keyCreatedAt;
+  String? get keyCreatedAt;
 
   WebhookSubscriptionViewDto._();
 
@@ -106,14 +105,14 @@ class _$WebhookSubscriptionViewDtoSerializer
       yield r'verified_at';
       yield serializers.serialize(
         object.verifiedAt,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.keyCreatedAt != null) {
       yield r'key_created_at';
       yield serializers.serialize(
         object.keyCreatedAt,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -181,16 +180,16 @@ class _$WebhookSubscriptionViewDtoSerializer
         case r'verified_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.verifiedAt = valueDes;
           break;
         case r'key_created_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.keyCreatedAt = valueDes;
           break;

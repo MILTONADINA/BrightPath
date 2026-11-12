@@ -42,6 +42,8 @@ function harness(
         },
       }),
     },
+    // US-19.9: no linked ledger settlement in these cases.
+    ledger_settlements: { findFirst: jest.fn().mockResolvedValue(null) },
     finance_payment_disputes: {
       findFirst: jest.fn().mockResolvedValue(null),
       aggregate: jest.fn().mockResolvedValue({

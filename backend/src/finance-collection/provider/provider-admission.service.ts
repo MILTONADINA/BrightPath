@@ -20,6 +20,7 @@ export const PROVIDER_ROW = {
   CALLBACK: 'BP-PAYMENT-CALLBACK-001',
   SETTLE: 'BP-PAYMENT-SETTLE-001',
   RECONCILE: 'BP-PAYMENT-RECONCILE-001',
+  REFUND: 'BP-PAYMENT-REFUND-001',
 } as const;
 export type ProviderRow = (typeof PROVIDER_ROW)[keyof typeof PROVIDER_ROW];
 

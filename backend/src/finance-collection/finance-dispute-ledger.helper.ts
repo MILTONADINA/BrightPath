@@ -7,6 +7,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { paymentOrganizationWhere } from '../finance/finance-organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { semanticDigest } from './finance-collection-intent.helper';
+import { loadLedgerSettlement } from './ledger/ledger-headroom.helper';
 import type {
   FinanceDisputeListQueryDto,
   FinanceDisputeOpenDto,
@@ -90,14 +91,34 @@ export async function loadDisputedSettlement(
       _sum: { amount: true },
     }),
   ]);
+  let headroom = new Prisma.Decimal(payment.amount)
+    .minus(refunded._sum.amount ?? 0)
+    .minus(disputed._sum.amount ?? 0);
+  // US-19.9: when the payment is the source of a ledger settlement, a dispute
+  // also reserves against that settlement's one remaining headroom (after
+  // allocations, ledger refunds/reversals, live refunds and other disputes).
+  const linked = await tx.ledger_settlements.findFirst({
+    where: {
+      tenant_id: args.tenantId,
+      organization_id: organizationId,
+      source_payment_id: payment.id,
+    },
+    select: { id: true },
+  });
+  if (linked) {
+    const view = await loadLedgerSettlement(tx, {
+      tenantId: args.tenantId,
+      settlementId: linked.id,
+      scope: { tenantWide: false, organizationIds: [organizationId] },
+    });
+    if (view.unallocated.lt(headroom)) headroom = view.unallocated;
+  }
   return {
     id: payment.id,
     studentId: payment.student_id,
     organizationId,
     currency: payment.currency,
-    headroom: new Prisma.Decimal(payment.amount)
-      .minus(refunded._sum.amount ?? 0)
-      .minus(disputed._sum.amount ?? 0),
+    headroom,
   };
 }
 

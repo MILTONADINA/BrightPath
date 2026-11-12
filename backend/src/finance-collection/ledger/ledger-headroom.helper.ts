@@ -60,6 +60,8 @@ export async function loadLedgerObligation(
     obligationId: string;
     scope: ActorOrganizationScope;
     excludeAdjustmentId?: string;
+    /** A finance waiver being decided does not reserve against itself. */
+    excludeWaiverId?: string;
     requireOpen?: boolean;
   },
 ): Promise<LedgerObligation> {
@@ -97,64 +99,17 @@ export async function loadLedgerObligation(
       'This obligation is not open for settlement value or credit',
     );
   }
-  const scoped = {
-    tenant_id: args.tenantId,
-    organization_id: organizationId,
-  };
-  const [allocated, unwound, credits, ledgerWaivers, waivers] =
-    await Promise.all([
-      tx.ledger_allocations.aggregate({
-        where: { ...scoped, obligation_id: invoice.id, kind: 'allocate' },
-        _sum: { amount: true },
-      }),
-      tx.ledger_allocations.aggregate({
-        where: { ...scoped, obligation_id: invoice.id, kind: 'unwind' },
-        _sum: { amount: true },
-      }),
-      tx.ledger_adjustments.aggregate({
-        where: {
-          ...scoped,
-          obligation_id: invoice.id,
-          kind: 'credit',
-          status: { in: LEDGER_HEADROOM_HOLDING_STATUSES },
-          ...(args.excludeAdjustmentId
-            ? { id: { not: args.excludeAdjustmentId } }
-            : {}),
-        },
-        _sum: { amount: true },
-      }),
-      tx.ledger_adjustments.aggregate({
-        where: {
-          ...scoped,
-          obligation_id: invoice.id,
-          kind: 'waiver',
-          status: { in: LEDGER_HEADROOM_HOLDING_STATUSES },
-        },
-        _sum: { amount: true },
-      }),
-      tx.finance_waivers.aggregate({
-        where: {
-          ...scoped,
-          invoice_id: invoice.id,
-          status: { in: LEDGER_HEADROOM_HOLDING_STATUSES },
-        },
-        _sum: { amount: true },
-      }),
-    ]);
-  const total = dec(invoice.total_amount);
-  const legacyRecordedPaid = dec(invoice.amount_paid);
-  const netAllocated = dec(allocated._sum.amount).minus(
-    dec(unwound._sum.amount),
-  );
-  const credited = dec(credits._sum.amount);
-  const waived = dec(ledgerWaivers._sum.amount).plus(
-    dec(waivers._sum.amount),
-  );
-  const headroom = total
-    .minus(legacyRecordedPaid)
-    .minus(netAllocated)
-    .minus(credited)
-    .minus(waived);
+  const shared = await computeObligationHeadroom(tx, {
+    tenantId: args.tenantId,
+    organizationId,
+    obligationId: invoice.id,
+    total: invoice.total_amount,
+    amountPaid: invoice.amount_paid,
+    excludeAdjustmentId: args.excludeAdjustmentId,
+    excludeWaiverId: args.excludeWaiverId,
+  });
+  const { total, legacyRecordedPaid, netAllocated, credited, waived, headroom } =
+    shared;
   return {
     id: invoice.id,
     studentId: invoice.student_id,
@@ -169,6 +124,105 @@ export async function loadLedgerObligation(
     waived,
     headroom: headroom.lt(ZERO) ? ZERO : headroom,
     overcommitted: headroom.lt(ZERO),
+  };
+}
+
+export interface ObligationHeadroomParts {
+  total: Prisma.Decimal;
+  legacyRecordedPaid: Prisma.Decimal;
+  netAllocated: Prisma.Decimal;
+  credited: Prisma.Decimal;
+  waived: Prisma.Decimal;
+  /** Raw (may be negative when overcommitted). */
+  headroom: Prisma.Decimal;
+}
+
+/**
+ * US-19.5: the ONE remaining headroom of an obligation, shared by allocation,
+ * credit (ledger_adjustments kind=credit) and waiver (ledger kind=waiver and
+ * finance_waivers): total − legacy recorded paid − net allocations − credits
+ * − waivers, requested and applied alike. Every reader (allocation, credit,
+ * waiver) uses this one computation, so racing adjusters serialised by the
+ * tenant finance writer lock conserve outstanding value.
+ */
+export async function computeObligationHeadroom(
+  tx: Tx,
+  args: {
+    tenantId: string;
+    organizationId: string;
+    obligationId: string;
+    total: Prisma.Decimal.Value;
+    amountPaid: Prisma.Decimal.Value | null;
+    excludeAdjustmentId?: string;
+    excludeWaiverId?: string;
+  },
+): Promise<ObligationHeadroomParts> {
+  const scoped = {
+    tenant_id: args.tenantId,
+    organization_id: args.organizationId,
+  };
+  const [allocated, unwound, credits, ledgerWaivers, waivers] =
+    await Promise.all([
+      tx.ledger_allocations.aggregate({
+        where: { ...scoped, obligation_id: args.obligationId, kind: 'allocate' },
+        _sum: { amount: true },
+      }),
+      tx.ledger_allocations.aggregate({
+        where: { ...scoped, obligation_id: args.obligationId, kind: 'unwind' },
+        _sum: { amount: true },
+      }),
+      tx.ledger_adjustments.aggregate({
+        where: {
+          ...scoped,
+          obligation_id: args.obligationId,
+          kind: 'credit',
+          status: { in: LEDGER_HEADROOM_HOLDING_STATUSES },
+          ...(args.excludeAdjustmentId
+            ? { id: { not: args.excludeAdjustmentId } }
+            : {}),
+        },
+        _sum: { amount: true },
+      }),
+      tx.ledger_adjustments.aggregate({
+        where: {
+          ...scoped,
+          obligation_id: args.obligationId,
+          kind: 'waiver',
+          status: { in: LEDGER_HEADROOM_HOLDING_STATUSES },
+          ...(args.excludeAdjustmentId
+            ? { id: { not: args.excludeAdjustmentId } }
+            : {}),
+        },
+        _sum: { amount: true },
+      }),
+      tx.finance_waivers.aggregate({
+        where: {
+          ...scoped,
+          invoice_id: args.obligationId,
+          status: { in: LEDGER_HEADROOM_HOLDING_STATUSES },
+          ...(args.excludeWaiverId ? { id: { not: args.excludeWaiverId } } : {}),
+        },
+        _sum: { amount: true },
+      }),
+    ]);
+  const total = dec(args.total);
+  const legacyRecordedPaid = dec(args.amountPaid);
+  const netAllocated = dec(allocated._sum.amount).minus(
+    dec(unwound._sum.amount),
+  );
+  const credited = dec(credits._sum.amount);
+  const waived = dec(ledgerWaivers._sum.amount).plus(dec(waivers._sum.amount));
+  return {
+    total,
+    legacyRecordedPaid,
+    netAllocated,
+    credited,
+    waived,
+    headroom: total
+      .minus(legacyRecordedPaid)
+      .minus(netAllocated)
+      .minus(credited)
+      .minus(waived),
   };
 }
 
@@ -225,6 +279,8 @@ export async function loadLedgerSettlement(
     settlementId: string;
     scope: ActorOrganizationScope;
     excludeAdjustmentId?: string;
+    /** A legacy refund being approved does not reserve against itself. */
+    excludeRefundId?: string;
   },
 ): Promise<LedgerSettlementView> {
   const row = await tx.ledger_settlements.findFirst({
@@ -278,6 +334,12 @@ export async function loadLedgerSettlement(
       'Too many pending refunds or reversals on this settlement; decide them first',
     );
   }
+  const sourceHeld = await readSourcePaymentHolds(tx, {
+    tenantId: args.tenantId,
+    organizationId: row.organization_id,
+    paymentId: row.source_payment_id ?? null,
+    excludeRefundId: args.excludeRefundId,
+  });
   const amount = dec(row.amount);
   const netAllocated = dec(allocated._sum.amount).minus(
     dec(unwound._sum.amount),
@@ -285,10 +347,12 @@ export async function loadLedgerSettlement(
   const returned = dec(applied._sum.amount);
   // A pending reversal reserves its amount, net of the allocations its plan
   // will unwind on approval (those stay allocated until then).
-  const reserved = pendingRows.reduce(
-    (acc, r) => acc.plus(dec(r.amount)).minus(sumUnwindPlan(r.unwind_plan)),
-    ZERO,
-  );
+  const reserved = pendingRows
+    .reduce(
+      (acc, r) => acc.plus(dec(r.amount)).minus(sumUnwindPlan(r.unwind_plan)),
+      ZERO,
+    )
+    .plus(sourceHeld);
   const unallocated = amount
     .minus(netAllocated)
     .minus(returned)
@@ -308,6 +372,57 @@ export async function loadLedgerSettlement(
     reserved,
     unallocated: unallocated.lt(ZERO) ? ZERO : unallocated,
   };
+}
+
+/** Legacy refund states that still hold or consumed refundable value. */
+export const SOURCE_LIVE_REFUND_STATUSES = [
+  'pending',
+  'approved',
+  'processed',
+  'completed',
+];
+/** Dispute states that reserve (open) or consumed (upheld) settled value. */
+export const SOURCE_HOLDING_DISPUTE_STATUSES = ['open', 'upheld'];
+
+/**
+ * US-19.9: value held on a settlement's source payment outside the ledger
+ * adjustment table: live legacy refunds and open or upheld disputes. It is
+ * reserved against the ONE settlement headroom, so a refund, a reversal and
+ * a dispute racing on one settled source never together exceed it. The
+ * payment and settlement rows are only read, never edited.
+ */
+export async function readSourcePaymentHolds(
+  tx: Tx,
+  args: {
+    tenantId: string;
+    organizationId: string;
+    paymentId: string | null;
+    excludeRefundId?: string;
+  },
+): Promise<Prisma.Decimal> {
+  if (!args.paymentId) return ZERO;
+  const [refunds, disputes] = await Promise.all([
+    tx.refunds.aggregate({
+      where: {
+        tenant_id: args.tenantId,
+        payment_id: args.paymentId,
+        deleted_at: null,
+        status: { in: SOURCE_LIVE_REFUND_STATUSES },
+        ...(args.excludeRefundId ? { id: { not: args.excludeRefundId } } : {}),
+      },
+      _sum: { amount: true },
+    }),
+    tx.finance_payment_disputes.aggregate({
+      where: {
+        tenant_id: args.tenantId,
+        organization_id: args.organizationId,
+        payment_id: args.paymentId,
+        status: { in: SOURCE_HOLDING_DISPUTE_STATUSES },
+      },
+      _sum: { amount: true },
+    }),
+  ]);
+  return dec(refunds._sum.amount).plus(dec(disputes._sum.amount));
 }
 
 /** Accepted, indeterminate or failed funds allocate and reverse nothing. */

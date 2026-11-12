@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
+import { computeObligationHeadroom } from './ledger/ledger-headroom.helper';
 import type {
   FinanceWaiverListQueryDto,
   FinanceWaiverResponseDto,
@@ -26,8 +27,8 @@ export interface WaiverObligation {
 
 /**
  * Load one obligation inside the caller's school scope and compute its exact
- * waiver headroom: total − amount already paid or credited − waivers already
- * applied (and, when `includeRequested`, waivers still awaiting decision).
+ * waiver headroom: the one obligation headroom shared with allocation and
+ * credit (total − legacy paid − net allocations − credits − waivers).
  * The obligation itself is never edited: a waiver is its own ledger fact and
  * never touches `amount_paid`, so it cannot impersonate payment (FR-020).
  */
@@ -70,22 +71,20 @@ export async function loadWaiverObligation(
       'The obligation has no school; it cannot be waived until corrected',
     );
   }
-  const statuses = args.includeRequested
-    ? ['applied', 'requested']
-    : ['applied'];
-  const waived = await tx.finance_waivers.aggregate({
-    where: {
-      tenant_id: args.tenantId,
-      organization_id: organizationId,
-      invoice_id: invoice.id,
-      status: { in: statuses },
-      ...(args.excludeWaiverId ? { id: { not: args.excludeWaiverId } } : {}),
-    },
-    _sum: { amount: true },
+  // US-19.5: the waiver reads the ONE obligation headroom shared with
+  // allocation and credit (requested and applied holds alike), so a racing
+  // waiver and credit conserve outstanding value. `includeRequested` is kept
+  // for callers; requested holds always reserve.
+  void args.includeRequested;
+  const shared = await computeObligationHeadroom(tx, {
+    tenantId: args.tenantId,
+    organizationId,
+    obligationId: invoice.id,
+    total: invoice.total_amount,
+    amountPaid: invoice.amount_paid,
+    excludeWaiverId: args.excludeWaiverId,
   });
-  const headroom = new Prisma.Decimal(invoice.total_amount)
-    .minus(invoice.amount_paid ?? 0)
-    .minus(waived._sum.amount ?? 0);
+  const headroom = shared.headroom;
   return {
     id: invoice.id,
     studentId: invoice.student_id,

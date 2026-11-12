@@ -26,6 +26,22 @@ const TranscriptRequests = lazyWithRetry(() => import("@/pages/tertiary/Transcri
 const CourseOfferingsPage = lazyWithRetry(() => import("@/pages/tertiary/CourseOfferingsPage"), "CourseOfferingsPage");
 const ProgramCatalog = lazyWithRetry(() => import("@/pages/tertiary/ProgramCatalog"), "ProgramCatalog");
 
+// Tertiary Examinations (feature 87). Staff screens; every write is refused by the
+// backend until an exam capability grant source exists (OWNER-GRANT-001).
+const TertiaryExamsHome = lazyWithRetry(() => import("@/pages/tertiary/exams/TertiaryExamsHome"), "TertiaryExamsHome");
+const ExamModesPage = lazyWithRetry(() => import("@/pages/tertiary/exams/ExamModesPage"), "ExamModesPage");
+const ExamPeriodsPage = lazyWithRetry(() => import("@/pages/tertiary/exams/ExamPeriodsPage"), "ExamPeriodsPage");
+const ExamRegistrationsPage = lazyWithRetry(() => import("@/pages/tertiary/exams/ExamRegistrationsPage"), "ExamRegistrationsPage");
+const ExamSlipPage = lazyWithRetry(() => import("@/pages/tertiary/exams/ExamSlipPage"), "ExamSlipPage");
+const TimetableBuilderPage = lazyWithRetry(() => import("@/pages/tertiary/exams-schedule/TimetableBuilderPage"), "TimetableBuilderPage");
+const ExamVenuesPage = lazyWithRetry(() => import("@/pages/tertiary/exams-schedule/ExamVenuesPage"), "ExamVenuesPage");
+const SeatingPlansPage = lazyWithRetry(() => import("@/pages/tertiary/exams-schedule/SeatingPlansPage"), "SeatingPlansPage");
+const InvigilatorsPage = lazyWithRetry(() => import("@/pages/tertiary/exams-schedule/InvigilatorsPage"), "InvigilatorsPage");
+const EligibilityPage = lazyWithRetry(() => import("@/pages/tertiary/exams-schedule/EligibilityPage"), "EligibilityPage");
+const ExamResultsPage = lazyWithRetry(() => import("@/pages/tertiary/exams-results/ResultsPage"), "ExamResultsPage");
+const ExamCustodyPage = lazyWithRetry(() => import("@/pages/tertiary/exams-results/CustodyPage"), "ExamCustodyPage");
+const ExamReportsPage = lazyWithRetry(() => import("@/pages/tertiary/exams-results/ExamReportsPage"), "ExamReportsPage");
+
 // University Admin Dashboards
 const VCDashboard = lazyWithRetry(() => import("@/pages/university/vc/Dashboard"), "VCDashboard");
 const DeanDashboard = lazyWithRetry(() => import("@/pages/university/dean/Dashboard"), "DeanDashboard");
@@ -75,6 +91,21 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tertiary/transcripts", TranscriptRequests),
   rbacRoute("/tertiary/course-offerings", CourseOfferingsPage),
   rbacRoute("/tertiary/programs", ProgramCatalog),
+
+  // Tertiary Examination Routes (feature 87)
+  rbacRoute("/tertiary/exams", TertiaryExamsHome),
+  rbacRoute("/tertiary/exams/modes", ExamModesPage),
+  rbacRoute("/tertiary/exams/periods", ExamPeriodsPage),
+  rbacRoute("/tertiary/exams/registrations", ExamRegistrationsPage),
+  rbacRoute("/tertiary/exams/slips", ExamSlipPage),
+  rbacRoute("/tertiary/exams/timetable", TimetableBuilderPage),
+  rbacRoute("/tertiary/exams/venues", ExamVenuesPage),
+  rbacRoute("/tertiary/exams/seating", SeatingPlansPage),
+  rbacRoute("/tertiary/exams/invigilators", InvigilatorsPage),
+  rbacRoute("/tertiary/exams/eligibility", EligibilityPage),
+  rbacRoute("/tertiary/exams/results", ExamResultsPage),
+  rbacRoute("/tertiary/exams/custody", ExamCustodyPage),
+  rbacRoute("/tertiary/exams/reports", ExamReportsPage),
 
   // University Admin Routes
   rbacRoute("/university/vc/dashboard", VCDashboard),

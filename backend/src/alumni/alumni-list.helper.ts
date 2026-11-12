@@ -45,7 +45,8 @@ export async function listAlumniPage(
   scope: ActorOrganizationScope | undefined,
   query: AlumniListQuery = {},
 ) {
-  const limit = query.limit ?? 50;
+  // Keyset page: default 25, never more than 100 (API Requirements).
+  const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
   const where: Prisma.alumniWhereInput = {
     tenant_id: tenantId,
     ...alumniStudentScopeWhere(scope),
@@ -55,8 +56,9 @@ export async function listAlumniPage(
   const searchTerms = query.search?.trim().split(/\s+/).filter(Boolean) ?? [];
   for (const term of searchTerms) {
     and.push({
+      // FR-008: contact values live in the contact partition and are never
+      // a search key; only the displayed student identity is searchable.
       OR: [
-        { current_email: { contains: term, mode: 'insensitive' } },
         {
           students: {
             is: {

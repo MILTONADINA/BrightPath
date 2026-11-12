@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import { Prisma } from '@prisma/client';
@@ -20,11 +16,14 @@ import {
 } from './alumni-employment.helper';
 import { ALUMNI_EVENT_REGISTRATION_LIVE_SELECT } from './alumni-registration.helper';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
-import {
-  alumniStudentScopeWhere,
-  assertStudentInAlumniScope,
-} from './alumni-organization-scope.helper';
+import { alumniStudentScopeWhere } from './alumni-organization-scope.helper';
 import { acknowledgeAlumniContribution } from './alumni-contribution-acknowledgment.helper';
+import {
+  convertStudentToAlumni,
+  createAlumniIdentity,
+  refuseNonConformingAlumniWrite,
+} from './alumni-conversion.helper';
+import { discloseForStaff } from './alumni-disclosure.helper';
 
 @Injectable()
 export class AlumniRecordsService {
@@ -34,13 +33,8 @@ export class AlumniRecordsService {
     data: Prisma.alumniUncheckedCreateInput,
     scope: ActorOrganizationScope | undefined,
   ) {
-    await assertStudentInAlumniScope(
-      this.prisma,
-      String(data.tenant_id),
-      String(data.student_id),
-      scope,
-    );
-    return this.prisma.alumni.create({ data });
+    // FR-002/FR-004/FR-008: own leaf scope, no contact copy, no consent flag.
+    return createAlumniIdentity(this.prisma, data, scope);
   }
 
   findAllAlumni(
@@ -48,7 +42,12 @@ export class AlumniRecordsService {
     scope: ActorOrganizationScope | undefined,
     query?: AlumniListQuery,
   ) {
-    return listAlumniPage(this.prisma, tenantId, scope, query);
+    return listAlumniPage(this.prisma, tenantId, scope, query).then(
+      async (page) => ({
+        ...page,
+        data: await discloseForStaff(this.prisma, tenantId, scope, page.data),
+      }),
+    );
   }
 
   async findAlumniById(
@@ -76,7 +75,10 @@ export class AlumniRecordsService {
       },
     });
     if (!alumni) throw new NotFoundException('Alumni not found');
-    return alumni;
+    const [disclosed] = await discloseForStaff(this.prisma, tenantId, scope, [
+      alumni,
+    ]);
+    return disclosed;
   }
 
   async updateAlumni(
@@ -85,6 +87,8 @@ export class AlumniRecordsService {
     data: Prisma.alumniUncheckedUpdateInput,
     scope: ActorOrganizationScope | undefined,
   ) {
+    // FR-005/FR-002/FR-008: award labels, contacts and consent are refused.
+    refuseNonConformingAlumniWrite(data);
     await this.findAlumniById(id, tenantId, scope);
     return this.prisma.alumni.update({
       where: { id },
@@ -129,29 +133,19 @@ export class AlumniRecordsService {
     );
   }
 
-  async convertToAlumni(
+  convertToAlumni(
     studentId: string,
     tenantId: string,
     graduationYear: number,
     scope: ActorOrganizationScope | undefined,
   ) {
-    await assertStudentInAlumniScope(this.prisma, tenantId, studentId, scope);
-
-    const existing = await this.prisma.alumni.findFirst({
-      where: { student_id: studentId },
-    });
-    if (existing)
-      throw new BadRequestException('Student already converted to alumni');
-
-    return this.prisma.alumni.create({
-      data: {
-        student_id: studentId,
-        current_email: null,
-        current_phone: null,
-        graduation_year: graduationYear,
-        tenant_id: tenantId,
-      },
-    });
+    return convertStudentToAlumni(
+      this.prisma,
+      studentId,
+      tenantId,
+      graduationYear,
+      scope,
+    );
   }
 
   async addEmployment(

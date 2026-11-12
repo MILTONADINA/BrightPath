@@ -82,6 +82,13 @@ describe('AlumniService', () => {
     public_users: {
       findFirst: jest.fn(),
     },
+    // BPB-ALUMNI-PROFILE-CONSENT: staff reads load field grants, free text and
+    // external links for the disclosure filter (FR-012); none exist here.
+    alumni_field_visibility_grants: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    alumni_free_text: { findMany: jest.fn().mockResolvedValue([]) },
+    alumni_external_profiles: { findMany: jest.fn().mockResolvedValue([]) },
     students: {
       findFirst: jest.fn(),
     },
@@ -154,7 +161,9 @@ describe('AlumniService', () => {
       });
 
       expect(result.data).not.toHaveLength(0);
-      expect(result.data[0].graduation_year).toBe(2024);
+      expect(result.data[0].id).toBe('1');
+      // FR-006: graduation_year is a mutable copy, never emitted as a label.
+      expect(result.data[0]).not.toHaveProperty('graduation_year');
     });
 
     it('prefers a current employer and pushes unknown start dates last', async () => {
@@ -199,7 +208,10 @@ describe('AlumniService', () => {
         tenant_id: 'tenant-1',
       };
       const mockAlumni = { id: 'alumni-1', ...data };
-      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'stu-1',
+        organization_id: 'org-1',
+      });
       mockPrismaService.alumni.create.mockResolvedValue(mockAlumni);
 
       const result = await service.createAlumni(data as any);
@@ -210,7 +222,15 @@ describe('AlumniService', () => {
         where: { id: 'stu-1', tenant_id: 'tenant-1', deleted_at: null },
         select: { id: true },
       });
-      expect(mockPrismaService.alumni.create).toHaveBeenCalledWith({ data });
+      // FR-002/FR-004: own leaf scope, identity version, Boolean pinned false.
+      expect(mockPrismaService.alumni.create).toHaveBeenCalledWith({
+        data: {
+          ...data,
+          organization_id: 'org-1',
+          identity_version: 1,
+          is_contactable: false,
+        },
+      });
     });
 
     // R9-03 regression: a cross-tenant student_id must 404 before the write —
@@ -242,7 +262,13 @@ describe('AlumniService', () => {
 
       const result = await service.findAlumniById('alumni-1', 'tenant-1');
 
-      expect(result).toEqual(mockAlumni);
+      // FR-012: with no field grant only identity and registrations leave.
+      expect(result).toMatchObject({
+        id: 'alumni-1',
+        tenant_id: 'tenant-1',
+        alumni_employment: [],
+        alumni_event_registrations: [],
+      });
       const registrationSelect =
         mockPrismaService.alumni.findFirst.mock.calls[0][0].include
           .alumni_event_registrations.select;
@@ -287,21 +313,39 @@ describe('AlumniService', () => {
       mockPrismaService.alumni.findFirst.mockResolvedValue(mockAlumni);
       mockPrismaService.alumni.update.mockResolvedValue({
         ...mockAlumni,
-        current_email: 'new@email.com',
+        full_name: 'Ama Mensah',
       });
 
       const result = await service.updateAlumni('alumni-1', 'tenant-1', {
-        current_email: 'new@email.com',
+        full_name: 'Ama Mensah',
       });
 
-      expect(result.current_email).toBe('new@email.com');
+      expect(result.full_name).toBe('Ama Mensah');
       expect(mockPrismaService.alumni.update).toHaveBeenCalledWith({
         where: { id: 'alumni-1' },
         data: expect.objectContaining({
-          current_email: 'new@email.com',
+          full_name: 'Ama Mensah',
           updated_at: expect.any(Date),
         }),
       });
+    });
+
+    it('FR-008 refuses a staff write of a contact copy (contact partition only)', async () => {
+      await expect(
+        service.updateAlumni('alumni-1', 'tenant-1', {
+          current_email: 'new@email.com',
+        }),
+      ).rejects.toMatchObject({ response: { code: 'ALUMNI.CONSENT.REQUIRED' } });
+      expect(mockPrismaService.alumni.update).not.toHaveBeenCalled();
+    });
+
+    it('FR-005 refuses a graduation year edit with ALUMNI.AWARD.AUTHORITY_ONLY', async () => {
+      await expect(
+        service.updateAlumni('alumni-1', 'tenant-1', { graduation_year: 2001 }),
+      ).rejects.toMatchObject({
+        response: { code: 'ALUMNI.AWARD.AUTHORITY_ONLY' },
+      });
+      expect(mockPrismaService.alumni.update).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when alumni to update not found', async () => {
@@ -793,6 +837,7 @@ describe('AlumniService', () => {
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 'stu-1',
         tenant_id: 'tenant-1',
+        organization_id: 'org-1',
       });
       mockPrismaService.alumni.findFirst.mockResolvedValue(null);
       mockPrismaService.alumni.create.mockResolvedValue({
@@ -839,15 +884,44 @@ describe('AlumniService', () => {
       expect(mockPrismaService.alumni.create).not.toHaveBeenCalled();
     });
 
-    it('should throw BadRequestException when already converted', async () => {
-      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+    it('US-50.1 a replayed conversion returns the first identity and creates nothing', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'stu-1',
+        organization_id: 'org-1',
+      });
       mockPrismaService.alumni.findFirst.mockResolvedValue({
         id: 'alumni-exists',
       });
 
-      await expect(
-        service.convertToAlumni('stu-1', 'tenant-1', 2025),
-      ).rejects.toThrow('already converted');
+      const result = await service.convertToAlumni('stu-1', 'tenant-1', 2025);
+
+      expect(result).toMatchObject({ id: 'alumni-exists', replayed: true });
+      expect(mockPrismaService.alumni.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-001 conversion writes no consent and reports every purpose as NONE', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'stu-1',
+        organization_id: 'org-1',
+      });
+      mockPrismaService.alumni.findFirst.mockResolvedValue(null);
+      mockPrismaService.alumni.create.mockImplementation(async (args: any) => ({
+        id: 'alumni-new',
+        ...args.data,
+      }));
+
+      const result = await service.convertToAlumni('stu-1', 'tenant-1', 2025);
+
+      expect(mockPrismaService.alumni.create.mock.calls[0][0].data).toMatchObject(
+        { is_contactable: false, organization_id: 'org-1', identity_version: 1 },
+      );
+      expect(Object.values(result.grant_states)).toEqual([
+        'NONE',
+        'NONE',
+        'NONE',
+        'NONE',
+        'NONE',
+      ]);
     });
   });
 
@@ -1200,7 +1274,7 @@ describe('AlumniService', () => {
   // findAllAlumni — search filter
   // =========================================================================
   describe('findAllAlumni — search', () => {
-    it('should filter by the displayed student identity and email', async () => {
+    it('should filter by the displayed student identity, never a contact value', async () => {
       mockPrismaService.alumni.findMany.mockResolvedValue([]);
 
       await service.findAllAlumni('tenant-1', { search: 'john' });
@@ -1211,12 +1285,6 @@ describe('AlumniService', () => {
             AND: [
               {
                 OR: [
-                  {
-                    current_email: {
-                      contains: 'john',
-                      mode: 'insensitive',
-                    },
-                  },
                   {
                     students: {
                       is: {

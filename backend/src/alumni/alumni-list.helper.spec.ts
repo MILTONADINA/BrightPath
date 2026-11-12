@@ -92,7 +92,6 @@ describe('listAlumniPage', () => {
     expect(where.AND).toHaveLength(2);
     expect(where.AND[0]).toEqual({
       OR: [
-        { current_email: { contains: 'John', mode: 'insensitive' } },
         {
           students: {
             is: {
@@ -111,7 +110,7 @@ describe('listAlumniPage', () => {
         },
       ],
     });
-    expect(where.AND[1].OR[1].students.is.OR[0].first_name.contains).toBe(
+    expect(where.AND[1].OR[0].students.is.OR[0].first_name.contains).toBe(
       'Doe',
     );
   });

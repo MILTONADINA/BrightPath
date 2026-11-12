@@ -38,7 +38,7 @@ import {
   createWebCeremoniesRuntime,
 } from './web-ceremonies/web-ceremonies.runtime';
 import { RecoveryCeremonyController } from './web-ceremonies/recovery-ceremony.controller';
-import { MfaCeremonyController } from './web-ceremonies/mfa-ceremony.controller';
+import { WebSessionMfaCeremonyController } from './web-ceremonies/mfa-ceremony.controller';
 import { ElevationCeremonyController } from './web-ceremonies/elevation-ceremony.controller';
 import { ProviderCeremonyController } from './web-ceremonies/provider-ceremony.controller';
 import { WebNativeCredentialsController } from './web-native-credentials.controller';
@@ -66,7 +66,7 @@ const webCeremonyRoutes =
   webCeremoniesRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
     ? [
         RecoveryCeremonyController,
-        MfaCeremonyController,
+        WebSessionMfaCeremonyController,
         ElevationCeremonyController,
         ProviderCeremonyController,
       ]

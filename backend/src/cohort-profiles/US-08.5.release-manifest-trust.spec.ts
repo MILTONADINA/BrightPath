@@ -17,7 +17,7 @@ import {
   UnavailableReleaseAncestryFacts,
   type ReleaseCommitFacts,
 } from './release-ancestry.helper';
-import { ReleaseControlController } from './release-control.controller';
+import { CohortProfileReleaseControlController } from './release-control.controller';
 import { ReleaseControlReadService } from './release-control-read.service';
 import { ReleaseManifestAdmissionService } from './release-manifest-admission.service';
 import { ReleaseManifestTransitionService } from './release-manifest-transition.service';
@@ -32,7 +32,7 @@ import { cohortProfilesPrismaDouble } from './testing/cohort-profiles-prisma.fix
  * Independent test: manifests signed by a wrong, revoked or expired key, with
  * insufficient quorum, an older sequence or broken dev-to-main ancestry are
  * each denied; a correctly signed, in-sequence, ancestry-clean manifest
- * verifies. Driven end to end through ReleaseControlController ->
+ * verifies. Driven end to end through CohortProfileReleaseControlController ->
  * ReleaseManifestAdmissionService / ReleaseManifestTransitionService with the
  * real verifier, a fixture registry and an independent ancestry fact source.
  */
@@ -172,7 +172,7 @@ function harness(opts: {
   });
   const admission = new ReleaseManifestAdmissionService(prisma as never, reg, new AncestryReleaseProvenance(source));
   const transitions = new ReleaseManifestTransitionService(prisma as never, reg);
-  const controller = new ReleaseControlController(access, admission, transitions, new ReleaseControlReadService(prisma as never));
+  const controller = new CohortProfileReleaseControlController(access, admission, transitions, new ReleaseControlReadService(prisma as never));
   return { prisma, controller, admission, source };
 }
 

@@ -51,7 +51,7 @@ const VERIFY_REFUSALS =
 })
 @Controller('control')
 @UseGuards(SupabaseGuard)
-export class ReleaseControlController {
+export class CohortProfileReleaseControlController {
   constructor(
     private readonly access: CohortProfilesAccessService,
     private readonly admission: ReleaseManifestAdmissionService,

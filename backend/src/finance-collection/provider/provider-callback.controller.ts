@@ -41,7 +41,7 @@ const ACK: FinanceCollectionProviderCallbackAckDto = { received: true };
 @ApiTags('Finance')
 @Controller('payments/providers')
 @UseGuards(FinanceCollectionOperationContractGuard)
-export class ProviderCallbackController {
+export class PaymentProviderCallbackController {
   constructor(private readonly callbacks: ProviderCallbackService) {}
 
   @Post(':operationId/callbacks')

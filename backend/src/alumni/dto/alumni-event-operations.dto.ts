@@ -138,7 +138,7 @@ export class AlumniEventOpsMediaDraftDto extends AlumniEventOpsIntentDto {
   @Matches(/^[A-Z_]{3,64}$/)
   audience!: string;
 
-  @ApiProperty({ description: 'Identifiable participants (registrations)', isArray: true, format: 'uuid' })
+  @ApiProperty({ description: 'Identifiable participants (registrations)', isArray: true, type: String, format: 'uuid' })
   @IsArray()
   @ArrayMaxSize(100)
   @ArrayUnique()

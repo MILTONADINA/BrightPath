@@ -5,7 +5,7 @@ import { FinanceCollectionCapabilityGuard } from '../finance-collection-capabili
 import { FinanceCollectionCapabilityService } from '../finance-collection-capability.service';
 import { ProviderAdapterRegistry } from './provider-adapter.registry';
 import { ProviderAdmissionService } from './provider-admission.service';
-import { ProviderCallbackController } from './provider-callback.controller';
+import { PaymentProviderCallbackController } from './provider-callback.controller';
 import { ProviderCallbackService } from './provider-callback.service';
 import { ProviderIntentController } from './provider-intent.controller';
 import { ProviderIntentService } from './provider-intent.service';
@@ -25,7 +25,7 @@ import { FinanceCollectionApplicabilityGuard } from '../applicability/finance-co
   controllers: [
     ProviderIntentController,
     ProviderReconcileController,
-    ProviderCallbackController,
+    PaymentProviderCallbackController,
   ],
   providers: [
     FinanceCollectionOperationContractGuard,

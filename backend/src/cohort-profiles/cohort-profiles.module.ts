@@ -18,7 +18,7 @@ import { ProfileClaimsController } from './profile-claims.controller';
 import { ProfileClaimsService } from './profile-claims.service';
 import { ProfileEvidenceController } from './profile-evidence.controller';
 import { ProfileLocaleAdmissionService } from './profile-locale-admission.service';
-import { ReleaseControlController } from './release-control.controller';
+import { CohortProfileReleaseControlController } from './release-control.controller';
 import { ReleaseControlReadService } from './release-control-read.service';
 import { ReleaseManifestAdmissionService } from './release-manifest-admission.service';
 import { ReleaseManifestTransitionService } from './release-manifest-transition.service';
@@ -40,7 +40,7 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
     ProfileClaimsController,
     ProfileEvidenceController,
     OpsSignalsController,
-    ReleaseControlController,
+    CohortProfileReleaseControlController,
   ],
   providers: [
     CohortProfilesAccessService,

@@ -55,7 +55,7 @@ const enrolment = (e: MfaEnrolment): WebCeremonyMfaEnrolmentDto => ({
 @ApiCookieAuth(BFF_SESSION_SECURITY)
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @Controller('auth/web-session/mfa')
-export class MfaCeremonyController {
+export class WebSessionMfaCeremonyController {
   constructor(
     @Inject(WEB_CEREMONIES_RUNTIME)
     private readonly runtime: WebCeremoniesRuntime | null,

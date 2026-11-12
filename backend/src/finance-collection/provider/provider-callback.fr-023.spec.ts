@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { ServiceUnavailableException } from '@nestjs/common';
-import { ProviderCallbackController } from './provider-callback.controller';
+import { PaymentProviderCallbackController } from './provider-callback.controller';
 import {
   ACTOR,
   harness,
@@ -143,7 +143,7 @@ describe('FR-023 authenticated provider callback intake', () => {
 
   it('the controller returns the same generic acknowledgement for accepted and forged callbacks', async () => {
     const h = harness();
-    const controller = new ProviderCallbackController(h.callbacks);
+    const controller = new PaymentProviderCallbackController(h.callbacks);
     const res = await initiated(h);
     const good = signedCallback(successEvent(res.effect_id));
     const forged = signedCallback(successEvent(res.effect_id), Buffer.from('attacker'));

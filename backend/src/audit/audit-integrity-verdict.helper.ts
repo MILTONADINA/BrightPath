@@ -37,6 +37,27 @@ export class UnverifiedAuditIntegritySource
 
 const logger = new Logger('AuditIntegrity');
 
+export type AuditPageIntegrityDecision =
+  | { allowed: true; status: AuditIntegrityStatus }
+  | { allowed: false; reason: 'TAMPERED' };
+
+/**
+ * Pure verdict for one page: denied when any requested event is reported
+ * mutated; otherwise the producer's status (an empty page is VERIFIED, since
+ * it discloses nothing). Carries no event id.
+ */
+export function evaluatePageIntegrity(
+  verdict: AuditIntegrityVerdict,
+  eventIds: string[],
+): AuditPageIntegrityDecision {
+  if (eventIds.length === 0) return { allowed: true, status: 'VERIFIED' };
+  const requested = new Set(eventIds);
+  if (verdict.mutatedIds.some((id) => requested.has(id))) {
+    return { allowed: false, reason: 'TAMPERED' };
+  }
+  return { allowed: true, status: verdict.status };
+}
+
 /**
  * Deny the whole page when any of its events is reported mutated. The error
  * names no event id and the page's rows are never returned, so the read and
@@ -47,14 +68,13 @@ export async function assertPageIntegrity(
   eventIds: string[],
 ): Promise<AuditIntegrityStatus> {
   if (eventIds.length === 0) return 'VERIFIED';
-  const verdict = await source.verify(eventIds);
-  const requested = new Set(eventIds);
-  if (verdict.mutatedIds.some((id) => requested.has(id))) {
+  const decision = evaluatePageIntegrity(await source.verify(eventIds), eventIds);
+  if (!decision.allowed) {
     logger.error('Audit integrity: mutated retained event in requested range');
     throw new DomainException(
       ErrorCode.AUDIT_INTEGRITY_TAMPERED,
       'This range of audit facts failed its integrity check and cannot be shown or exported.',
     );
   }
-  return verdict.status;
+  return decision.status;
 }

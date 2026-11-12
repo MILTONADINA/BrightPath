@@ -150,6 +150,9 @@ export const SharedResourcesDashboard = lazyWithRetry(() => import("@/pages/reso
 // Staff
 export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/staff/LeaveManagement").then(module => ({ default: module.StaffLeaveManagementPage })), "StaffLeaveManagement");
 
+// Careers (feature 32, O-32-1): closed-state applicant shell only; performs no submission
+export const CareersApplicationIntake = lazyWithRetry(() => import("@/pages/careers/ApplicationIntake"), "CareersApplicationIntake");
+
 // Advanced Features
 export const HouseManagement = lazyWithRetry(() => import("@/components/house/HouseManagement").then(module => ({ default: module.HouseManagementPage })), "HouseManagement");
 export const ClinicManagement = lazyWithRetry(() => import("@/components/health/ClinicManagement").then(module => ({ default: module.ClinicManagementPage })), "ClinicManagement");

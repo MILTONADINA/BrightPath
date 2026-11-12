@@ -12,7 +12,10 @@ import {
   assertWireObject,
 } from './money';
 import type {
+  CorrectionDetail,
+  CorrectionListPage,
   CorrectionRecord,
+  CorrectionSummary,
   ExportRecord,
   ExportSnapshot,
   FinanceAdjustmentsMoney,
@@ -110,6 +113,49 @@ export function parseCorrection(data: unknown): CorrectionRecord {
     prepared_by: str(o, 'prepared_by'),
     decided_by: strOrNull(o, 'decided_by'),
     replayed: bool(o, 'replayed'),
+  };
+}
+
+function parseSummary(value: unknown): CorrectionSummary {
+  const o = assertWireObject(value, 'items');
+  return {
+    id: str(o, 'id'),
+    source_id: str(o, 'source_id'),
+    kind: str(o, 'kind'),
+    money: assertWireMoney(o.money, 'money'),
+    state: str(o, 'state'),
+    prepared_by: str(o, 'prepared_by'),
+    caller_is_preparer: bool(o, 'caller_is_preparer'),
+    created_at: str(o, 'created_at'),
+  };
+}
+
+export function parseCorrectionList(data: unknown): CorrectionListPage {
+  const o = assertWireObject(data, 'corrections');
+  return {
+    items: list(o, 'items').map(parseSummary),
+    next_cursor: strOrNull(o, 'next_cursor'),
+    completeness: str(o, 'completeness'),
+  };
+}
+
+/** The remaining value must be in the correction currency, never another. */
+export function parseCorrectionDetail(data: unknown): CorrectionDetail {
+  const o = assertWireObject(data, 'correction');
+  const base = parseCorrection(o);
+  const remaining = assertWireMoney(o.source_remaining, 'source_remaining');
+  sameCurrency(remaining, base.money.currency, 'source_remaining');
+  return {
+    ...base,
+    reason: str(o, 'reason'),
+    evidence_ref: str(o, 'evidence_ref'),
+    destination_ref: strOrNull(o, 'destination_ref'),
+    created_at: str(o, 'created_at'),
+    decided_at: strOrNull(o, 'decided_at'),
+    decision_note: strOrNull(o, 'decision_note'),
+    source_remaining: remaining,
+    source_version: int(o, 'source_version'),
+    caller_is_preparer: bool(o, 'caller_is_preparer'),
   };
 }
 

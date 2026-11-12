@@ -36,6 +36,7 @@ import { CreatePaymentPlanDto } from './dto/create-payment-plan.dto';
 import { FinancePaginationQueryDto } from './dto/finance-student-pagination-query.dto';
 import { StudentFinancialSummaryResponseDto } from './dto/student-statement-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -77,7 +78,6 @@ export class FinanceStudentFinanceController {
       },
     };
   }
-
   @Get('students/:studentId/invoices')
   @UseGuards(FinanceStudentRecordGuard)
   @ApiOperation({ summary: 'Invoices for a student' })
@@ -99,7 +99,6 @@ export class FinanceStudentFinanceController {
       req.organizationScope,
     );
   }
-
   @Get('students/:studentId/invoices/unpaid')
   @ApiOperation({ summary: 'Outstanding invoices for a student' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
@@ -136,6 +135,7 @@ export class FinanceStudentFinanceController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Create a payment plan' })
   @Roles(UserRole.ADMIN, UserRole.BURSAR, UserRole.PARENT)
+  @LegacyFinanceWriterRoute()
   async createPaymentPlan(
     @Body() dto: CreatePaymentPlanDto,
     @Request() req: RoleScopedRequest,

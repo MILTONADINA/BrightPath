@@ -33,6 +33,7 @@ import {
   CreditNotePageResponseDto,
 } from './dto/credit-note-redemption.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 
 const RECONCILIATION_ROLES = [
   UserRole.ADMIN,
@@ -67,12 +68,12 @@ export class FinanceReconciliationController {
       query,
     );
   }
-
   @Post('credit-notes/:creditNoteId/apply')
   @ApiOperation({ summary: 'Idempotently apply a credit note to an invoice' })
   @ApiCreatedResponse({ type: CreditNoteApplicationResponseDto })
   @ApiParam({ name: 'creditNoteId', format: 'uuid' })
   @Roles(...RECONCILIATION_ROLES)
+  @LegacyFinanceWriterRoute()
   applyCreditNote(
     @Request() req: RoleScopedRequest,
     @Param('creditNoteId', new ParseUUIDPipe({ version: '4' }))
@@ -91,7 +92,6 @@ export class FinanceReconciliationController {
       },
     );
   }
-
   @Get('reconciliation/history')
   @ApiOperation({ summary: 'Get reconciliation history' })
   @Roles(...RECONCILIATION_ROLES)
@@ -105,10 +105,10 @@ export class FinanceReconciliationController {
       req.organizationScope,
     );
   }
-
   @Post('reconciliation')
   @ApiOperation({ summary: 'Manually reconcile a payment to an invoice' })
   @Roles(...RECONCILIATION_ROLES)
+  @LegacyFinanceWriterRoute()
   reconcilePaymentManual(
     @Request() req: RoleScopedRequest,
     @Body() dto: ReconcilePaymentDto,
@@ -121,10 +121,10 @@ export class FinanceReconciliationController {
       req.organizationScope,
     );
   }
-
   @Post('reconciliation/auto-match')
   @ApiOperation({ summary: 'Auto-match unreconciled payments' })
   @Roles(...RECONCILIATION_ROLES)
+  @LegacyFinanceWriterRoute()
   autoMatchPayments(@Request() req: RoleScopedRequest) {
     return this.reconciliationService.autoMatchAll(
       requireTenantId(req.user.tenant_id),
@@ -135,6 +135,7 @@ export class FinanceReconciliationController {
   @Post('reconciliation/match')
   @ApiOperation({ summary: 'Match a payment to an invoice (full amount)' })
   @Roles(...RECONCILIATION_ROLES)
+  @LegacyFinanceWriterRoute()
   matchPayment(
     @Request() req: RoleScopedRequest,
     @Body() dto: MatchPaymentDto,

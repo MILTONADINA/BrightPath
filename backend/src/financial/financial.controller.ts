@@ -31,6 +31,7 @@ import { FinanceStatsResponseDto } from '../finance/dto/finance-stats-response.d
 import { FinancialPaymentListQueryDto } from './financial-list-query.dto';
 import { FinancialPaymentPageResponseDto } from './financial-ledger-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 
 export { RecordPaymentDto } from './record-payment.dto';
 export { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
@@ -66,6 +67,7 @@ export class FinancialController {
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
   @Roles('admin', 'bursar')
+  @LegacyFinanceWriterRoute()
   recordPayment(
     @Request() req: RoleScopedRequest,
     @Body() body: RecordPaymentDto,

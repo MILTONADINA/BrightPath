@@ -19,11 +19,11 @@ import {
 } from './offline-packs-scope.helper';
 import {
   OFFLINE_RECOVERY_ISSUANCE,
-  OfflineRecoveryIssuance,
   OfflineRecoveryIssuancePolicy,
   projectOfflinePackManifest,
   stampOfflinePackManifest,
 } from './offline-recovery-issuance.helper';
+import type { OfflineRecoveryIssuance } from './offline-recovery-issuance.helper';
 
 export type { OfflinePackView } from './offline-packs-view.helper';
 

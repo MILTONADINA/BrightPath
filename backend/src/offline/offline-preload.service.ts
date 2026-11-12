@@ -4,9 +4,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { OfflinePreloadBundle } from './offline-preload-bundle.helper';
 import {
   OFFLINE_RECOVERY_ISSUANCE,
-  OfflineRecoveryIssuance,
   OfflineRecoveryIssuancePolicy,
 } from './offline-recovery-issuance.helper';
+import type { OfflineRecoveryIssuance } from './offline-recovery-issuance.helper';
 import { loadPreloadAttendance } from './offline-preload-attendance.util';
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import {

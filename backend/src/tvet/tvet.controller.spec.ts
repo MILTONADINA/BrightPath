@@ -29,6 +29,21 @@ const APPROVE_DTO = {
 const START_DTO = { intent_id: 'intent-start-01' };
 
 describe('TvetController', () => {
+  // FR-014 / FR-009 (feature-91): the legacy in-place unit and assessment
+  // routes refuse synchronously before any read, staff lookup or service call.
+  const refusalOf = (handler: () => unknown): unknown => {
+    try {
+      handler();
+    } catch (error) {
+      return error;
+    }
+    throw new Error('expected the legacy route to refuse');
+  };
+  const UNIT_REFUSED = {
+    status: 409,
+    code: 'COMPETENCY.UNIT_VERSION_CONFLICT',
+  };
+  const OUTCOME_REFUSED = { status: 409, code: 'COMPETENCY.OUTCOME_IMMUTABLE' };
   // Proxy-merged across 5 controllers (tvet + assessments + attachments +
   // logbook + industry) so existing tests that call methods moved to
   // sub-controllers still resolve.
@@ -241,26 +256,21 @@ describe('TvetController', () => {
   });
 
   describe('updateCompetencyUnit', () => {
-    it('should call service with id, tenant_id, and dto', () => {
-      const dto = { title: 'Updated' } as any;
-      controller.updateCompetencyUnit('cu1', dto, mockReq());
-      expect(mockTvetService.updateCompetencyUnit).toHaveBeenCalledWith(
-        'cu1',
-        'tenant-1',
-        expect.anything(),
-        { actorUserId: 'user-1', roles: undefined },
-      );
+    it('refuses in-place unit edits (409) without calling the service', () => {
+      const dto = { title: 'Updated' } as never;
+      expect(
+        refusalOf(() => controller.updateCompetencyUnit('cu1', dto, mockReq())),
+      ).toMatchObject(UNIT_REFUSED);
+      expect(mockTvetService.updateCompetencyUnit).not.toHaveBeenCalled();
     });
   });
 
   describe('deleteCompetencyUnit', () => {
-    it('should call service with id and tenant_id', () => {
-      controller.deleteCompetencyUnit('cu1', mockReq());
-      expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith(
-        'cu1',
-        'tenant-1',
-        { actorUserId: 'user-1', roles: undefined },
-      );
+    it('refuses in-place unit deletes (409) without calling the service', () => {
+      expect(
+        refusalOf(() => controller.deleteCompetencyUnit('cu1', mockReq())),
+      ).toMatchObject(UNIT_REFUSED);
+      expect(mockTvetService.deleteCompetencyUnit).not.toHaveBeenCalled();
     });
   });
 
@@ -346,42 +356,32 @@ describe('TvetController', () => {
   });
 
   describe('updateAssessment', () => {
-    it('should forward the resolved staff.id as the object-level caller id', async () => {
-      const dto = { theory_result: 'competent' } as any;
-      await controller.updateAssessment('a1', dto, mockReq());
-      // Object-level assessor auth keys on staff.id (the assessor_id space).
-      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
-        'a1',
-        expect.anything(),
-        'tenant-1',
-        { userId: 'staff-1', actorUserId: 'user-1', roles: undefined },
-      );
+    it('refuses an in-place result edit (409) before resolving any staff row', () => {
+      const dto = { theory_result: 'competent' } as never;
+      expect(
+        refusalOf(() => controller.updateAssessment('a1', dto, mockReq())),
+      ).toMatchObject(OUTCOME_REFUSED);
+      expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(mockTvetService.updateCompetencyAssessment).not.toHaveBeenCalled();
     });
 
-    it('falls back to the auth user id when no staff row (privileged callers bypass)', async () => {
-      mockPrisma.staff.findFirst.mockResolvedValueOnce(null);
-      await controller.updateAssessment('a1', {} as any, mockReq());
-      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
-        'a1',
-        expect.anything(),
-        'tenant-1',
-        { userId: 'user-1', actorUserId: 'user-1', roles: undefined },
-      );
+    it('refuses a privileged caller with no staff row the same way', () => {
+      expect(
+        refusalOf(() =>
+          controller.updateAssessment('a1', {} as never, mockReq()),
+        ),
+      ).toMatchObject(OUTCOME_REFUSED);
+      expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(mockTvetService.updateCompetencyAssessment).not.toHaveBeenCalled();
     });
   });
 
   describe('deleteAssessment', () => {
-    it('should call service with id and tenant_id', () => {
-      controller.deleteAssessment('a1', mockReq());
-      expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith(
-        'a1',
-        'tenant-1',
-        {
-          userId: 'user-1',
-          actorUserId: 'user-1',
-          roles: undefined,
-        },
-      );
+    it('refuses an in-place delete (409) without calling the service', () => {
+      expect(
+        refusalOf(() => controller.deleteAssessment('a1', mockReq())),
+      ).toMatchObject(OUTCOME_REFUSED);
+      expect(mockTvetService.deleteCompetencyAssessment).not.toHaveBeenCalled();
     });
   });
 
@@ -930,17 +930,21 @@ describe('TvetController', () => {
 
     // updateCompetencyUnit — missing tenant_id is refused
     it('updateCompetencyUnit with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.updateCompetencyUnit('id1', {}, reqNoTenant()),
-      ).rejects.toThrow(ForbiddenException);
+      // Refused before the tenant is even read: nothing can run either way.
+      expect(
+        refusalOf(() =>
+          controller.updateCompetencyUnit('id1', {}, reqNoTenant()),
+        ),
+      ).toMatchObject(UNIT_REFUSED);
       expect(mockTvetService.updateCompetencyUnit).not.toHaveBeenCalled();
     });
 
     // deleteCompetencyUnit — missing tenant_id is refused
     it('deleteCompetencyUnit with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.deleteCompetencyUnit('id1', reqNoTenant()),
-      ).rejects.toThrow(ForbiddenException);
+      // Refused before the tenant is even read: nothing can run either way.
+      expect(
+        refusalOf(() => controller.deleteCompetencyUnit('id1', reqNoTenant())),
+      ).toMatchObject(UNIT_REFUSED);
       expect(mockTvetService.deleteCompetencyUnit).not.toHaveBeenCalled();
     });
 
@@ -986,17 +990,19 @@ describe('TvetController', () => {
 
     // updateAssessment — missing tenant_id is refused (staff resolves to the default row)
     it('updateAssessment with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.updateAssessment('id1', {}, reqNoTenant()),
-      ).rejects.toThrow(ForbiddenException);
+      // Refused before the tenant is even read: nothing can run either way.
+      expect(
+        refusalOf(() => controller.updateAssessment('id1', {}, reqNoTenant())),
+      ).toMatchObject(OUTCOME_REFUSED);
       expect(mockTvetService.updateCompetencyAssessment).not.toHaveBeenCalled();
     });
 
     // deleteAssessment — missing tenant_id is refused
     it('deleteAssessment with missing tenant_id', async () => {
-      await expect(async () =>
-        controller.deleteAssessment('id1', reqNoTenant()),
-      ).rejects.toThrow(ForbiddenException);
+      // Refused before the tenant is even read: nothing can run either way.
+      expect(
+        refusalOf(() => controller.deleteAssessment('id1', reqNoTenant())),
+      ).toMatchObject(OUTCOME_REFUSED);
       expect(mockTvetService.deleteCompetencyAssessment).not.toHaveBeenCalled();
     });
 
@@ -1524,28 +1530,21 @@ describe('TvetController', () => {
     });
 
     // ── updateAssessment: tenant present ──
-    it('updateAssessment with tenant present', async () => {
-      await controller.updateAssessment('a1', {} as any, mockReq());
-      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
-        'a1',
-        expect.anything(),
-        'tenant-1',
-        { userId: 'staff-1', actorUserId: 'user-1', roles: undefined },
-      );
+    it('updateAssessment with tenant present is refused (FR-009)', () => {
+      expect(
+        refusalOf(() =>
+          controller.updateAssessment('a1', {} as never, mockReq()),
+        ),
+      ).toMatchObject(OUTCOME_REFUSED);
+      expect(mockTvetService.updateCompetencyAssessment).not.toHaveBeenCalled();
     });
 
     // ── deleteAssessment: tenant present ──
-    it('deleteAssessment with tenant present', () => {
-      controller.deleteAssessment('a1', mockReq());
-      expect(mockTvetService.deleteCompetencyAssessment).toHaveBeenCalledWith(
-        'a1',
-        'tenant-1',
-        {
-          userId: 'user-1',
-          actorUserId: 'user-1',
-          roles: undefined,
-        },
-      );
+    it('deleteAssessment with tenant present is refused (FR-009)', () => {
+      expect(
+        refusalOf(() => controller.deleteAssessment('a1', mockReq())),
+      ).toMatchObject(OUTCOME_REFUSED);
+      expect(mockTvetService.deleteCompetencyAssessment).not.toHaveBeenCalled();
     });
 
     // ── stats endpoints: tenant present ──
@@ -1744,24 +1743,21 @@ describe('TvetController', () => {
     });
 
     // ── updateCompetencyUnit: tenant present ──
-    it('updateCompetencyUnit with tenant present', () => {
-      controller.updateCompetencyUnit('cu1', {} as any, mockReq());
-      expect(mockTvetService.updateCompetencyUnit).toHaveBeenCalledWith(
-        'cu1',
-        'tenant-1',
-        expect.anything(),
-        { actorUserId: 'user-1', roles: undefined },
-      );
+    it('updateCompetencyUnit with tenant present is refused (FR-014)', () => {
+      expect(
+        refusalOf(() =>
+          controller.updateCompetencyUnit('cu1', {} as never, mockReq()),
+        ),
+      ).toMatchObject(UNIT_REFUSED);
+      expect(mockTvetService.updateCompetencyUnit).not.toHaveBeenCalled();
     });
 
     // ── deleteCompetencyUnit: tenant present ──
-    it('deleteCompetencyUnit with tenant present', () => {
-      controller.deleteCompetencyUnit('cu1', mockReq());
-      expect(mockTvetService.deleteCompetencyUnit).toHaveBeenCalledWith(
-        'cu1',
-        'tenant-1',
-        { actorUserId: 'user-1', roles: undefined },
-      );
+    it('deleteCompetencyUnit with tenant present is refused (FR-014)', () => {
+      expect(
+        refusalOf(() => controller.deleteCompetencyUnit('cu1', mockReq())),
+      ).toMatchObject(UNIT_REFUSED);
+      expect(mockTvetService.deleteCompetencyUnit).not.toHaveBeenCalled();
     });
 
     // ── findAttachment: tenant present ──

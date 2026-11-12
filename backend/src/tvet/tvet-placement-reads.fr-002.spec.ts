@@ -81,14 +81,25 @@ type Where = {
 };
 
 /** In-memory evidence store honouring the subject predicates, latest version first. */
-function harness(records: Rec[], opts: { required?: boolean; site?: string | null } = {}) {
+function harness(
+  records: Rec[],
+  opts: { required?: boolean; site?: string | null } = {},
+) {
   const findMany = jest.fn(async ({ where }: { where: Where }) => {
     const subjects = where.OR ?? [
-      { subject_kind: where.subject_kind as string, subject_id: where.subject_id as string },
+      {
+        subject_kind: where.subject_kind as string,
+        subject_id: where.subject_id as string,
+      },
     ];
     const matched = records
       .filter(() => where.tenant_id === TENANT)
-      .filter((r) => subjects.some((s) => s.subject_kind === r.subject_kind && s.subject_id === r.subject_id))
+      .filter((r) =>
+        subjects.some(
+          (s) =>
+            s.subject_kind === r.subject_kind && s.subject_id === r.subject_id,
+        ),
+      )
       .sort((a, b) => b.version - a.version);
     const seen = new Set<string>();
     return matched.filter((r) => {
@@ -107,10 +118,18 @@ function harness(records: Rec[], opts: { required?: boolean; site?: string | nul
     students: { organization_id: SCHOOL },
   };
   const prisma = {
-    industry_attachments: { findFirst: jest.fn().mockResolvedValue(placementRow) },
-    student_program_enrollments: { findFirst: jest.fn().mockResolvedValue({ program_id: 'prog-1' }) },
+    industry_attachments: {
+      findFirst: jest.fn().mockResolvedValue(placementRow),
+    },
+    student_program_enrollments: {
+      findFirst: jest.fn().mockResolvedValue({ program_id: 'prog-1' }),
+    },
     placement_requirements: {
-      findFirst: jest.fn().mockResolvedValue(opts.required === false ? null : { placement_required: true }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.required === false ? null : { placement_required: true },
+        ),
     },
     placement_evidence_records: { findMany },
   };
@@ -121,15 +140,26 @@ const read = (
   db: PrismaService,
   grants: PlacementGrantSource = readGrant,
   organizationScope: typeof SCOPE | undefined = SCOPE,
-) => readPlacementEvidenceGaps(db, grants, PLACEMENT, { tenantId: TENANT, actorId: ACTOR, organizationScope, now: NOW });
+) =>
+  readPlacementEvidenceGaps(db, grants, PLACEMENT, {
+    tenantId: TENANT,
+    actorId: ACTOR,
+    organizationScope,
+    now: NOW,
+  });
 
-const item = (res: Awaited<ReturnType<typeof read>>, kind: string, cls: string) =>
-  res.items.find((i) => i.subject_kind === kind && i.evidence_class === cls);
+const item = (
+  res: Awaited<ReturnType<typeof read>>,
+  kind: string,
+  cls: string,
+) => res.items.find((i) => i.subject_kind === kind && i.evidence_class === cls);
 
 describe('FR-002 placement evidence-gap read', () => {
   it('deny by default: no grant refuses with PLACEMENT.CAPABILITY.UNGRANTED and reads no evidence', async () => {
     const h = harness(allCurrent());
-    await expect(read(h.db, new DenyAllPlacementGrantSource())).rejects.toMatchObject({
+    await expect(
+      read(h.db, new DenyAllPlacementGrantSource()),
+    ).rejects.toMatchObject({
       code: ErrorCode.PLACEMENT_CAPABILITY_UNGRANTED,
     });
     expect(h.prisma.placement_evidence_records.findMany).not.toHaveBeenCalled();
@@ -138,7 +168,8 @@ describe('FR-002 placement evidence-gap read', () => {
   it('loads the placement under explicit tenant and leaf-school predicates', async () => {
     const h = harness(allCurrent());
     await read(h.db);
-    const where = h.prisma.industry_attachments.findFirst.mock.calls[0][0].where;
+    const where =
+      h.prisma.industry_attachments.findFirst.mock.calls[0][0].where;
     expect(where).toMatchObject({
       id: PLACEMENT,
       tenant_id: TENANT,
@@ -149,8 +180,17 @@ describe('FR-002 placement evidence-gap read', () => {
   it('a missing actor scope fails closed (matches no school) and an unseen placement is not found', async () => {
     const h = harness(allCurrent());
     h.prisma.industry_attachments.findFirst.mockResolvedValue(null);
-    await expect(read(h.db, readGrant, undefined)).rejects.toBeInstanceOf(NotFoundException);
-    const where = h.prisma.industry_attachments.findFirst.mock.calls[0][0].where;
+    // Called directly: `read(..., undefined)` would fall back to the SCOPE default.
+    await expect(
+      readPlacementEvidenceGaps(h.db, readGrant, PLACEMENT, {
+        tenantId: TENANT,
+        actorId: ACTOR,
+        organizationScope: undefined,
+        now: NOW,
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const where =
+      h.prisma.industry_attachments.findFirst.mock.calls[0][0].where;
     expect(where.students).toEqual({ organization_id: { in: [] } });
   });
 
@@ -160,16 +200,30 @@ describe('FR-002 placement evidence-gap read', () => {
     expect(res.required).toBe(true);
     expect(res.blocking_count).toBe(0);
     expect(res.items).toHaveLength(PLACEMENT_EVIDENCE_CLASSES.length * 2);
-    expect(res.items.every((i) => i.status === 'current' && i.gap_reason === null)).toBe(true);
-    expect(item(res, 'site', 'insurance')).toMatchObject({ owner_user_id: OWNER, valid_until: FUTURE, version: 1 });
+    expect(
+      res.items.every((i) => i.status === 'current' && i.gap_reason === null),
+    ).toBe(true);
+    expect(item(res, 'site', 'insurance')).toMatchObject({
+      owner_user_id: OWNER,
+      valid_until: FUTURE,
+      version: 1,
+    });
     expect(res.versions['plan.safeguarding']).toBe(1);
   });
 
   it('US-92.1: expired site insurance and absent plan emergency contacts are listed with their owners', async () => {
     const records = allCurrent()
-      .filter((r) => !(r.subject_kind === 'plan' && r.evidence_class === 'complaints_and_emergency_contacts'))
+      .filter(
+        (r) =>
+          !(
+            r.subject_kind === 'plan' &&
+            r.evidence_class === 'complaints_and_emergency_contacts'
+          ),
+      )
       .map((r) =>
-        r.subject_kind === 'site' && r.evidence_class === 'insurance' ? { ...r, valid_until: PAST } : r,
+        r.subject_kind === 'site' && r.evidence_class === 'insurance'
+          ? { ...r, valid_until: PAST }
+          : r,
       );
     const h = harness(records);
     const res = await read(h.db);
@@ -180,7 +234,9 @@ describe('FR-002 placement evidence-gap read', () => {
       owner_user_id: OWNER,
       valid_until: PAST,
     });
-    expect(item(res, 'plan', 'complaints_and_emergency_contacts')).toMatchObject({
+    expect(
+      item(res, 'plan', 'complaints_and_emergency_contacts'),
+    ).toMatchObject({
       status: 'missing',
       gap_reason: 'missing',
       owner_user_id: null,
@@ -188,35 +244,62 @@ describe('FR-002 placement evidence-gap read', () => {
     expect(res.versions['site.insurance']).toBeUndefined();
   });
 
-  it.each([...PLACEMENT_EVIDENCE_CLASSES])('each omitted plan class (%s) independently blocks', async (cls) => {
-    const h = harness(allCurrent().filter((r) => !(r.subject_kind === 'plan' && r.evidence_class === cls)));
-    const res = await read(h.db);
-    expect(res.blocking_count).toBe(1);
-    expect(item(res, 'plan', cls)?.status).toBe('missing');
-  });
+  it.each([...PLACEMENT_EVIDENCE_CLASSES])(
+    'each omitted plan class (%s) independently blocks',
+    async (cls) => {
+      const h = harness(
+        allCurrent().filter(
+          (r) => !(r.subject_kind === 'plan' && r.evidence_class === cls),
+        ),
+      );
+      const res = await read(h.db);
+      expect(res.blocking_count).toBe(1);
+      expect(item(res, 'plan', cls)?.status).toBe('missing');
+    },
+  );
 
   it('evidence not yet valid blocks as missing and keeps the evaluator reason', async () => {
     const records = allCurrent().map((r) =>
-      r.subject_kind === 'site' && r.evidence_class === 'safeguarding' ? { ...r, valid_from: FUTURE } : r,
+      r.subject_kind === 'site' && r.evidence_class === 'safeguarding'
+        ? { ...r, valid_from: FUTURE }
+        : r,
     );
     const res = await read(harness(records).db);
-    expect(item(res, 'site', 'safeguarding')).toMatchObject({ status: 'missing', gap_reason: 'not_yet_valid' });
+    expect(item(res, 'site', 'safeguarding')).toMatchObject({
+      status: 'missing',
+      gap_reason: 'not_yet_valid',
+    });
   });
 
   it('no site linked: every site class is missing (no site flag substitutes for evidence)', async () => {
     const res = await read(harness(allCurrent(), { site: null }).db);
     const site = res.items.filter((i) => i.subject_kind === 'site');
-    expect(site.every((i) => i.status === 'missing' && i.gap_reason === 'no_site_linked')).toBe(true);
-    expect(res.items.filter((i) => i.subject_kind === 'plan').every((i) => i.status === 'current')).toBe(true);
+    expect(
+      site.every(
+        (i) => i.status === 'missing' && i.gap_reason === 'no_site_linked',
+      ),
+    ).toBe(true);
+    expect(
+      res.items
+        .filter((i) => i.subject_kind === 'plan')
+        .every((i) => i.status === 'current'),
+    ).toBe(true);
   });
 
   it('a programme version with no published requirement creates no requirement', async () => {
     const res = await read(harness([], { required: false }).db);
-    expect(res).toMatchObject({ required: false, blocking_count: 0, items: [], versions: {} });
+    expect(res).toMatchObject({
+      required: false,
+      blocking_count: 0,
+      items: [],
+      versions: {},
+    });
   });
 
   it('agrees with the approval gate: the same gaps refuse approval', async () => {
-    const records = allCurrent().filter((r) => r.evidence_class !== 'insurance');
+    const records = allCurrent().filter(
+      (r) => r.evidence_class !== 'insurance',
+    );
     const h = harness(records);
     const res = await read(h.db);
     const blocking = res.items
@@ -227,9 +310,18 @@ describe('FR-002 placement evidence-gap read', () => {
     try {
       await gateApprovalEvidence(h.db, h.placementRow, undefined, NOW);
     } catch (err) {
-      const details = (err as { getResponse(): { details?: { gaps: { subject_kind: string; evidence_class: string }[] } } })
-        .getResponse().details;
-      gateGaps = (details?.gaps ?? []).map((g) => `${g.subject_kind}.${g.evidence_class}`).sort();
+      const details = (
+        err as {
+          getResponse(): {
+            details?: {
+              gaps: { subject_kind: string; evidence_class: string }[];
+            };
+          };
+        }
+      ).getResponse().details;
+      gateGaps = (details?.gaps ?? [])
+        .map((g) => `${g.subject_kind}.${g.evidence_class}`)
+        .sort();
     }
     expect(blocking).toEqual(['plan.insurance', 'site.insurance']);
     expect(gateGaps).toEqual(blocking);

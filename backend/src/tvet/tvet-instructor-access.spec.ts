@@ -50,6 +50,39 @@ describe('TVET instructor-only HTTP workflow', () => {
     staff: {
       findFirst: jest.fn().mockResolvedValue({ id: STAFF_ID }),
     },
+    // FR-014 (feature 05): RolesGuard decides on ONE request authorization
+    // snapshot built from these live reads (active profile, tenant, user; no
+    // revoked session; no MFA elevation). user_roles above stays the only
+    // source of role authority.
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({
+        tenant_id: TENANT_ID,
+        organization_id: null,
+        status: 'active',
+        updated_at: null,
+        must_change_password: false,
+      }),
+    },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({
+        status: 'active',
+        is_active: true,
+        subscription_status: 'active',
+      }),
+    },
+    public_users: {
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'active',
+        deleted_at: null,
+        tenant_id: TENANT_ID,
+      }),
+    },
+    organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+    tenant_security_settings: {
+      findUnique: jest.fn().mockResolvedValue({ require_mfa: false }),
+    },
+    user_sessions: { findMany: jest.fn().mockResolvedValue([]) },
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
 
   const industry = {
@@ -185,26 +218,19 @@ describe('TVET instructor-only HTTP workflow', () => {
       },
     );
 
+    // FR-009 (feature-91): the instructor passes the role gate, but an
+    // attempt is never overwritten in place; the legacy PATCH refuses (409)
+    // before any read and points at the attempt-component route.
+    tvet.updateCompetencyAssessment.mockClear();
     const updated = await request(app.getHttpServer())
       .patch(`/tvet/assessments/${ASSESSMENT_ID}`)
       .set('x-test-role', 'instructor')
       .send({ feedback: 'tagged-instructor-review' })
-      .expect(200);
-    expect(updated.body).toEqual({
-      id: ASSESSMENT_ID,
-      feedback: 'tagged-instructor-review',
-      tag: 'updated-assessment-for-assigned-trainee',
-    });
-    expect(tvet.updateCompetencyAssessment).toHaveBeenLastCalledWith(
-      ASSESSMENT_ID,
-      { feedback: 'tagged-instructor-review' },
-      TENANT_ID,
-      {
-        userId: STAFF_ID,
-        actorUserId: 'instructor-only-user',
-        roles: ['instructor'],
-      },
+      .expect(409);
+    expect(updated.body).toEqual(
+      expect.objectContaining({ code: 'COMPETENCY.OUTCOME_IMMUTABLE' }),
     );
+    expect(tvet.updateCompetencyAssessment).not.toHaveBeenCalled();
   });
 
   it.each(['chief_instructor', 'tvet_deputy', 'hod_tvet', 'tvet_principal'])(
@@ -337,16 +363,16 @@ describe('TVET instructor-only HTTP workflow', () => {
       }),
     );
 
+    // FR-009: teachers keep the role gate but not in-place overwrite.
+    tvet.updateCompetencyAssessment.mockClear();
     const updated = await request(app.getHttpServer())
       .patch(`/tvet/assessments/${ASSESSMENT_ID}`)
       .set('x-test-role', 'teacher')
       .send({ feedback: 'tagged-existing-teacher-update' })
-      .expect(200);
+      .expect(409);
     expect(updated.body).toEqual(
-      expect.objectContaining({
-        tag: 'updated-assessment-for-assigned-trainee',
-        feedback: 'tagged-existing-teacher-update',
-      }),
+      expect.objectContaining({ code: 'COMPETENCY.OUTCOME_IMMUTABLE' }),
     );
+    expect(tvet.updateCompetencyAssessment).not.toHaveBeenCalled();
   });
 });

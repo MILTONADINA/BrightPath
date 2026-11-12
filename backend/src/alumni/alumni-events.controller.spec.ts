@@ -152,13 +152,17 @@ describe('AlumniEventsController', () => {
   });
 
   describe('markAttendance', () => {
-    it('should mark attendance', async () => {
-      mockAlumniService.markAttendance.mockResolvedValue({ success: true });
-      await controller.markAttendance('reg1', mockReq());
-      expect(mockAlumniService.markAttendance).toHaveBeenCalledWith(
-        'reg1',
-        'tenant-1',
+    it('FR-011 answers RELEASE.OPERATION.DISABLED: registration never marks attendance', () => {
+      let thrown: unknown;
+      try {
+        controller.markAttendance('reg1');
+      } catch (error) {
+        thrown = error;
+      }
+      expect((thrown as { getResponse(): { code: string } }).getResponse().code).toBe(
+        'RELEASE.OPERATION.DISABLED',
       );
+      expect(mockAlumniService.markAttendance).not.toHaveBeenCalled();
     });
   });
 
@@ -232,15 +236,6 @@ describe('AlumniEventsController', () => {
       expect(fn).not.toHaveBeenCalled(),
     );
   });
-  it('markAttendance with no tenant_id', async () => {
-    mockAlumniService.markAttendance.mockResolvedValue({});
-    await expect(
-      (async () => controller.markAttendance('r1', noTenantReq()))(),
-    ).rejects.toThrow(ForbiddenException);
-    Object.values(mockAlumniService).forEach((fn) =>
-      expect(fn).not.toHaveBeenCalled(),
-    );
-  });
 
   it('createEvent null user', async () => {
     try {
@@ -275,11 +270,6 @@ describe('AlumniEventsController', () => {
   it('cancelRegistration null user', async () => {
     try {
       await controller.cancelRegistration('id1', {} as any);
-    } catch {}
-  });
-  it('markAttendance null user', async () => {
-    try {
-      await controller.markAttendance('id1', {} as any);
     } catch {}
   });
 });

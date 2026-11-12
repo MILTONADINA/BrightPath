@@ -25,6 +25,7 @@ import {
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { legacyRouteDisabled } from './alumni-onboarding-events-contribution.helper';
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -134,16 +135,10 @@ export class AlumniEventsController {
 
   @Post('registrations/:id/attend')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Mark attendance for event registration' })
-  markAttendance(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: RoleScopedRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.markAttendance(
-      id,
-      tenantId,
-      ...alumniRouteScopeArgs(req),
-    );
+  @ApiOperation({
+    summary: 'Disabled (FR-011): use check-ins and attendance-decisions',
+  })
+  markAttendance(@Param('id', ParseUUIDPipe) _id: string): never {
+    throw legacyRouteDisabled();
   }
 }

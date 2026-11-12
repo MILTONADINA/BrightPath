@@ -158,6 +158,24 @@ function authClassFor(guards) {
   return guards.length > 0 ? 'other-guards' : 'none-declared';
 }
 
+// Effect cardinality declared on a route with @EffectCardinality('NONE' |
+// 'ZERO_OR_ONE'). Absent declaration yields null (the key is then omitted). A
+// second declaration or any non-literal/unknown value fails closed.
+const EFFECT_CARDINALITY_VALUES = ['NONE', 'ZERO_OR_ONE'];
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+function effectCardinalityFor(ts, exprs, file, node) {
+  const declared = exprs.filter(
+    (e) => ts.isCallExpression(e) && decoratorName(ts, e) === 'EffectCardinality',
+  );
+  if (declared.length === 0) return null;
+  if (declared.length > 1) fail(file, ts, node, 'EffectCardinality declared more than once');
+  const arg = declared[0].arguments[0];
+  if (!arg || !ts.isStringLiteral(arg) || !EFFECT_CARDINALITY_VALUES.includes(arg.text)) {
+    fail(file, ts, node, 'EffectCardinality must be a NONE or ZERO_OR_ONE string literal');
+  }
+  return arg.text;
+}
+
 function joinRoutePath(...segments) {
   const parts = segments
     .flatMap((s) => s.split('/'))
@@ -259,6 +277,9 @@ function scanBackendRoutes(root, ts) {
           const prefix = stringArg(ts, controller, relFile, node);
           const classGuards = guardNames(ts, classExprs);
           const classPublic = classExprs.some((e) => decoratorName(ts, e) === 'Public');
+          // A class-level declaration covers every mutating route of the class;
+          // a member-level declaration on a route overrides it.
+          const classEffect = effectCardinalityFor(ts, classExprs, relFile, node);
           for (const member of node.members) {
             if (!ts.isMethodDeclaration(member)) continue;
             const memberExprs = decoratorExpressions(ts, member);
@@ -269,6 +290,9 @@ function scanBackendRoutes(root, ts) {
               const guards = [...new Set([...classGuards, ...guardNames(ts, memberExprs)])].sort();
               const isPublic =
                 classPublic || memberExprs.some((e) => decoratorName(ts, e) === 'Public');
+              const effect =
+                effectCardinalityFor(ts, memberExprs, relFile, member) ??
+                (MUTATING_METHODS.has(method) ? classEffect : null);
               ops.push({
                 id: `backend:${method} ${joinRoutePath(API_PREFIX, path)}`,
                 surface: 'backend-http',
@@ -278,6 +302,7 @@ function scanBackendRoutes(root, ts) {
                 auth_class: authClassFor(guards),
                 guards,
                 public_marker: isPublic,
+                ...(effect ? { effect_cardinality: effect } : {}),
                 source: relFile,
               });
             }

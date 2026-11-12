@@ -2347,6 +2347,7 @@ model extra_curricular_activities {
   @@index([organization_id], map: "idx_extra_curricular_activities_org")
   @@index([tenant_id], map: "idx_extra_curricular_activities_tenant")
   @@index([activity_type], map: "idx_extra_curricular_activities_type")
+  @@unique([tenant_id, organization_id, id], map: "idx_extra_curricular_activities_tenant_org_id")
   @@schema("public")
 }
 
@@ -9026,5 +9027,147 @@ model grade_appeals {
   decided_at                 DateTime? @db.Timestamptz(6)
 
   @@index([tenant_id, organization_id, published_version_id], map: "grade_appeals_version_idx")
+  @@schema("public")
+}
+
+/// BP-ACTIVITY-* versioned records (migration 20261110142835_activity_versioned_records.sql).
+/// Scalar-only mirrors: the database holds the composite same-scope foreign keys.
+model activity_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  activity_id     String   @db.Uuid
+  current_version Int      @default(1)
+  status          String   @default("scheduled") @db.VarChar(20)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "activity_events_scope_id")
+  @@index([tenant_id, organization_id], map: "idx_activity_events_scope")
+  @@schema("public")
+}
+
+model activity_event_versions {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  event_id           String   @db.Uuid
+  version            Int
+  supersedes_version Int?
+  starts_at          DateTime @db.Timestamptz(6)
+  ends_at            DateTime @db.Timestamptz(6)
+  location           String?  @db.VarChar(255)
+  created_by         String   @db.Uuid
+  intent_id          String   @db.VarChar(128)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([event_id, version], map: "activity_event_versions_version")
+  @@unique([tenant_id, intent_id], map: "activity_event_versions_intent")
+  @@schema("public")
+}
+
+model activity_participation_records {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  activity_id            String    @db.Uuid
+  learner_id             String    @db.Uuid
+  period_id              String    @db.VarChar(64)
+  status                 String    @default("enrolled") @db.VarChar(20)
+  consent_ref            String    @db.Uuid
+  custody_ref            String    @db.Uuid
+  consent_checked_at     DateTime  @db.Timestamptz(6)
+  custody_checked_at     DateTime  @db.Timestamptz(6)
+  eligibility_checked_at DateTime  @db.Timestamptz(6)
+  intent_id              String    @db.VarChar(128)
+  effective_from         DateTime  @default(now()) @db.Timestamptz(6)
+  effective_to           DateTime? @db.Timestamptz(6)
+  withdraw_intent_id     String?  @db.VarChar(128)
+  created_by             String    @db.Uuid
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "activity_participation_records_scope_id")
+  @@unique([tenant_id, organization_id, activity_id, learner_id, period_id], map: "activity_participation_records_period")
+  @@unique([tenant_id, intent_id], map: "activity_participation_records_intent")
+  @@unique([tenant_id, withdraw_intent_id], map: "activity_participation_records_withdraw_intent")
+  @@schema("public")
+}
+
+model activity_results {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  participation_id String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "activity_results_scope_id")
+  @@schema("public")
+}
+
+model activity_result_versions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  result_id        String   @db.Uuid
+  version          Int
+  corrects_version Int?
+  value            String   @db.VarChar(500)
+  source_ref       String   @db.VarChar(255)
+  reason           String?  @db.VarChar(500)
+  recorded_by      String   @db.Uuid
+  intent_id        String   @db.VarChar(128)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([result_id, version], map: "activity_result_versions_version")
+  @@unique([tenant_id, intent_id], map: "activity_result_versions_intent")
+  @@schema("public")
+}
+
+model activity_recognitions {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  result_id          String   @db.Uuid
+  state              String   @db.VarChar(20)
+  audience           String   @db.VarChar(64)
+  minimization       String   @default("label_only") @db.VarChar(32)
+  consent_ref        String   @db.Uuid
+  consent_checked_at DateTime @db.Timestamptz(6)
+  published_by       String   @db.Uuid
+  intent_id          String   @db.VarChar(128)
+  withdrawn_by       String?  @db.Uuid
+  withdraw_reason    String?  @db.VarChar(500)
+  withdraw_intent_id String?  @db.VarChar(128)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "activity_recognitions_scope_id")
+  @@unique([tenant_id, intent_id], map: "activity_recognitions_intent")
+  @@unique([tenant_id, withdraw_intent_id], map: "activity_recognitions_withdraw_intent")
+  @@schema("public")
+}
+
+model activity_media_publications {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  media_object_id       String   @db.Uuid
+  learner_id            String   @db.Uuid
+  consent_ref           String   @db.Uuid
+  consent_checked_at    DateTime @db.Timestamptz(6)
+  audience              String   @db.VarChar(64)
+  scan_state_at_publish String   @db.VarChar(20)
+  state                 String   @db.VarChar(20)
+  published_by          String   @db.Uuid
+  intent_id             String   @db.VarChar(128)
+  withdrawn_by          String?  @db.Uuid
+  withdraw_reason       String?  @db.VarChar(500)
+  withdraw_intent_id    String?  @db.VarChar(128)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "activity_media_publications_scope_id")
+  @@unique([tenant_id, intent_id], map: "activity_media_publications_intent")
+  @@unique([tenant_id, withdraw_intent_id], map: "activity_media_publications_withdraw_intent")
   @@schema("public")
 }

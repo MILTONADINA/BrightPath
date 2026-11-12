@@ -36,12 +36,14 @@ import {
 } from './dto/activities.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { EffectCardinality } from './activities-operations';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('activities')
+@EffectCardinality('ZERO_OR_ONE')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesController {
   constructor(private readonly activitiesService: ActivitiesService) {}

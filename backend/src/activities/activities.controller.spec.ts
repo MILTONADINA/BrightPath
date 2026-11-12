@@ -6,6 +6,8 @@ import { ActivitiesSessionsController } from './activities-sessions.controller';
 import { ActivitiesHousesController } from './activities-houses.controller';
 import { ActivitiesHousePointsController } from './activities-house-points.controller';
 import { ActivitiesSportsController } from './activities-sports.controller';
+import { ActivitiesSportsWritesController } from './activities-sports-writes.controller';
+import { ActivitiesSessionActionsController } from './activities-session-actions.controller';
 import { ActivitiesService } from './activities.service';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -73,6 +75,8 @@ describe('ActivitiesController', () => {
         ActivitiesHousesController,
         ActivitiesHousePointsController,
         ActivitiesSportsController,
+        ActivitiesSportsWritesController,
+        ActivitiesSessionActionsController,
       ],
       providers: [
         { provide: ActivitiesService, useValue: mockActivitiesService },
@@ -106,6 +110,12 @@ describe('ActivitiesController', () => {
     const sports = module.get<ActivitiesSportsController>(
       ActivitiesSportsController,
     );
+    const sportsWrites = module.get<ActivitiesSportsWritesController>(
+      ActivitiesSportsWritesController,
+    );
+    const sessionActions = module.get<ActivitiesSessionActionsController>(
+      ActivitiesSessionActionsController,
+    );
     // Merge all sub-controllers into a single proxy so existing tests pass unchanged
     controller = Object.assign(
       Object.create(null),
@@ -115,6 +125,8 @@ describe('ActivitiesController', () => {
       houses,
       housePoints,
       sports,
+      sportsWrites,
+      sessionActions,
     ) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
     for (const ctrl of [
@@ -124,6 +136,8 @@ describe('ActivitiesController', () => {
       houses,
       housePoints,
       sports,
+      sportsWrites,
+      sessionActions,
     ]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),

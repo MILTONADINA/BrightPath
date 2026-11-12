@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:a490c43e58bc11639db3856a7ee5cbb4ffa6cc8417d7bdcfcb9b4a833d363f66",
-  "count": 1847,
+  "digest": "sha256:f6f44364cea5b760f274e5d01bd3440f592874fdabefc4200a1674a1c7da26a0",
+  "count": 1863,
   "unclassified_count": 67,
   "operations": [
     {
@@ -128,6 +128,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities.controller.ts"
     },
     {
@@ -142,6 +143,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-participation.controller.ts"
     },
     {
@@ -2192,6 +2194,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/alumni/alumni.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/alumni/:alumniId/contribution-families",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/alumni/:alumniId/contribution-families",
+      "owning_module": "alumni",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni/alumni-contribution-index.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/alumni/:id",
@@ -14803,6 +14819,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities.controller.ts"
     },
     {
@@ -14817,6 +14834,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-houses.controller.ts"
     },
     {
@@ -14831,6 +14849,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-participation.controller.ts"
     },
     {
@@ -14845,6 +14864,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-sessions.controller.ts"
     },
     {
@@ -14859,7 +14879,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-sports.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-sports-writes.controller.ts"
     },
     {
       "id": "backend:PATCH /api/v1/admin/contract-overrides/:id",
@@ -17023,6 +17044,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities.controller.ts"
     },
     {
@@ -17037,7 +17059,38 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-participation.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/activities/:activityId/events",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/activities/:activityId/events",
+      "owning_module": "activities",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActivityOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-event-schedule.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/activities/:activityId/participations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/activities/:activityId/participations",
+      "owning_module": "activities",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActivityOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-records.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities/:activityId/sessions",
@@ -17051,7 +17104,23 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-sessions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/activities/events/:eventId/results",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/activities/events/:eventId/results",
+      "owning_module": "activities",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActivityOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-results.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities/houses",
@@ -17065,6 +17134,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-houses.controller.ts"
     },
     {
@@ -17079,6 +17149,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-house-points.controller.ts"
     },
     {
@@ -17093,6 +17164,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-house-points.controller.ts"
     },
     {
@@ -17107,7 +17179,98 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-houses.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/activities/media-publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/activities/media-publications",
+      "owning_module": "activities",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActivityOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-publications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/activities/media-publications/:id/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/activities/media-publications/:id/withdraw",
+      "owning_module": "activities",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActivityOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-publications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/activities/participations/:id/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/activities/participations/:id/withdraw",
+      "owning_module": "activities",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActivityOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-records.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/activities/recognitions/:id/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/activities/recognitions/:id/withdraw",
+      "owning_module": "activities",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActivityOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-publications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/activities/results/:resultId/corrections",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/activities/results/:resultId/corrections",
+      "owning_module": "activities",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActivityOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-results.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/activities/results/:resultId/recognitions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/activities/results/:resultId/recognitions",
+      "owning_module": "activities",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActivityOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-publications.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities/sessions/:id/attendance",
@@ -17121,7 +17284,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-sessions.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-session-actions.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities/sessions/:id/cancel",
@@ -17135,7 +17299,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-sessions.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-session-actions.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities/sports/events",
@@ -17149,7 +17314,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-sports.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-sports-writes.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities/sports/teams",
@@ -17163,7 +17329,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-sports.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-sports-writes.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/admin/contract-overrides",
@@ -17253,6 +17420,20 @@
       "source": "backend/src/alumni/alumni.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/alumni/:alumniId/contribution-offers",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/:alumniId/contribution-offers",
+      "owning_module": "alumni",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni/alumni-contribution-model.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/alumni/:alumniId/contributions",
       "surface": "backend-http",
       "method": "POST",
@@ -17279,6 +17460,62 @@
       ],
       "public_marker": false,
       "source": "backend/src/alumni/alumni-employment.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/contributions/:id/accept",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/contributions/:id/accept",
+      "owning_module": "alumni",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni/alumni-contribution-model.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/contributions/:id/complete",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/contributions/:id/complete",
+      "owning_module": "alumni",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni/alumni-contribution-custody.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/contributions/:id/corrections",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/contributions/:id/corrections",
+      "owning_module": "alumni",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni/alumni-contribution-custody.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/alumni/contributions/finance-links",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/alumni/contributions/finance-links",
+      "owning_module": "alumni",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/alumni/alumni-contribution-model.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/alumni/convert/:studentId",
@@ -24784,6 +25021,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic/academic-structure.controller.ts"
+    },
+    {
+      "id": "backend:PUT /api/v1/activities/events/:eventId",
+      "surface": "backend-http",
+      "method": "PUT",
+      "path": "/api/v1/activities/events/:eventId",
+      "owning_module": "activities",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ActivityOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-event-schedule.controller.ts"
     },
     {
       "id": "backend:PUT /api/v1/analytics/validation-rules",

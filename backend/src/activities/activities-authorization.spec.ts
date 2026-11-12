@@ -3,6 +3,8 @@ import { ActivitiesController } from './activities.controller';
 import { ActivitiesParticipationController } from './activities-participation.controller';
 import { ActivitiesSessionsController } from './activities-sessions.controller';
 import { ActivitiesSportsController } from './activities-sports.controller';
+import { ActivitiesSportsWritesController } from './activities-sports-writes.controller';
+import { ActivitiesSessionActionsController } from './activities-session-actions.controller';
 
 const rolesFor = (handler: (...args: never[]) => unknown): string[] =>
   Reflect.getMetadata(ROLES_KEY, handler) ?? [];
@@ -15,13 +17,13 @@ describe('canonical activities authorization profile', () => {
     ActivitiesParticipationController.prototype.enrollStudent,
     ActivitiesParticipationController.prototype.updateParticipation,
     ActivitiesSessionsController.prototype.createSession,
-    ActivitiesSessionsController.prototype.recordSessionAttendance,
+    ActivitiesSessionActionsController.prototype.recordSessionAttendance,
     ActivitiesSportsController.prototype.getSportsStats,
     ActivitiesSportsController.prototype.getSportsTeams,
-    ActivitiesSportsController.prototype.createSportsTeam,
+    ActivitiesSportsWritesController.prototype.createSportsTeam,
     ActivitiesSportsController.prototype.getSportsEvents,
-    ActivitiesSportsController.prototype.createSportsEvent,
-    ActivitiesSportsController.prototype.updateSportsEvent,
+    ActivitiesSportsWritesController.prototype.createSportsEvent,
+    ActivitiesSportsWritesController.prototype.updateSportsEvent,
   ];
 
   it.each([UserRole.GAMES_MASTER, UserRole.SENIOR_MASTER, UserRole.PATRON])(

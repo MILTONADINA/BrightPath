@@ -9068,6 +9068,21 @@ model alumni_newsletter_dispatches {
   @@unique([tenant_id, job_key])
   @@index([tenant_id, organization_id, status, enqueued_at])
   @@index([tenant_id, organization_id, alumni_id, purpose, channel, status])
+  @@index([status, enqueued_at], map: "a_nl_dsp_i2_queued")
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47) durable dispatch scope lease; one holder per (tenant, leaf).
+/// RLS deny-direct, backend predicates tenant + school. Written only by AlumniDispatchWorker.
+model alumni_dispatch_scope_leases {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  holder_id       String   @db.Uuid
+  leased_until    DateTime @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id])
   @@schema("public")
 }
 

@@ -20,6 +20,7 @@ import { AlumniEventsService } from './alumni-events.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AlumniCollectionPagesController } from './alumni-collection-pages.controller';
 import { AlumniCollectionPagesService } from './alumni-collection-pages.service';
+import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
 
 @Module({
   imports: [PrismaModule],
@@ -46,12 +47,15 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
     AlumniRecordsService,
     AlumniEventsService,
     AlumniCollectionPagesService,
+    // Feature 47 durable dispatch (no route). Registered for a non-HTTP runner;
+    // nothing starts it yet, so it is disabled until one is approved.
+    AlumniDispatchWorker,
     // Deny-by-default adapters until the owning features bind real sources.
     {
       provide: ALUMNI_JOBS_COMMUNITY_PORTS,
       useValue: UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
     },
   ],
-  exports: [AlumniService],
+  exports: [AlumniService, AlumniDispatchWorker],
 })
 export class AlumniModule {}

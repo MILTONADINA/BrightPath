@@ -43,6 +43,89 @@ import {
   verifyWebhookSignature,
 } from '../common/graph-provider-webhook-delivery-policy-helper';
 import { PROVIDER_SANDBOX_CASES } from '../queues/provider-sandbox-case.helper';
+import { ProviderDecisionsService } from './provider-decisions.service';
+import { bestStatus } from './provider-decisions.helper';
+import {
+  decideProviderOperation,
+  type ProviderEvidenceKind,
+  type ProviderOperationDecision,
+} from '../common/graph-provider-custody-policy-helper';
+
+/*
+ * Feature 73 FR-016..FR-018, FR-021: every payment/SMS connection test and
+ * credential save is admitted by the exact provider decision. The fixtures
+ * below are the tenant's current sandbox decisions (M-Pesa collection in KE,
+ * Africa's Talking connection test), evaluated by the real D2 policy helper.
+ */
+const DECISION_NOW = new Date('2026-11-10T12:00:00Z');
+const evidenceOf = (kinds: ProviderEvidenceKind[]) =>
+  kinds.map((kind) => ({
+    kind,
+    digest: `sha256:${kind}`,
+    environment: 'sandbox' as const,
+    valid_to: null,
+    revoked: false,
+  }));
+const COLLECTION_EVIDENCE: ProviderEvidenceKind[] = [
+  'account_contract',
+  'callback_contract',
+  'reconciliation_runbook',
+];
+const SMS_EVIDENCE: ProviderEvidenceKind[] = [
+  'account_contract',
+  'pricing',
+  'purpose_approval',
+];
+const MPESA_SANDBOX_DECISION: ProviderOperationDecision = {
+  id: 'd-mpesa-collect',
+  catalogue_operation_id: 'finance.collection.mobile_money',
+  provider: 'mpesa',
+  product_version: 'daraja-v1',
+  country: 'KE',
+  currency: 'KES',
+  account_ref: '174379',
+  signing_key_ref: null,
+  environment: 'sandbox',
+  status: 'SANDBOX_VERIFIED',
+  valid_from: new Date('2026-01-01T00:00:00Z'),
+  valid_to: null,
+  evidence: evidenceOf(COLLECTION_EVIDENCE),
+  required_evidence: COLLECTION_EVIDENCE,
+};
+const SMS_SANDBOX_DECISION: ProviderOperationDecision = {
+  id: 'd-sms-dispatch',
+  catalogue_operation_id: 'communication.sms.dispatch',
+  provider: 'africastalking',
+  product_version: 'messaging-version1',
+  country: 'KE',
+  currency: null,
+  account_ref: 'sandbox',
+  signing_key_ref: null,
+  environment: 'sandbox',
+  status: 'SANDBOX_VERIFIED',
+  valid_from: new Date('2026-01-01T00:00:00Z'),
+  valid_to: null,
+  evidence: evidenceOf(SMS_EVIDENCE),
+  required_evidence: SMS_EVIDENCE,
+  admitted_purposes: ['connection_test.admin'],
+};
+/** In-memory ProviderDecisionsService over the real D2 policy helper. */
+function fakeDecisions(rows: ProviderOperationDecision[]) {
+  const of = (provider: string) => rows.filter((d) => d.provider === provider);
+  return {
+    evaluate: jest.fn(
+      async (_tenant: string, req: Parameters<typeof decideProviderOperation>[0]) =>
+        decideProviderOperation(req, of(req.provider), DECISION_NOW),
+    ),
+    status: jest.fn(async (_tenant: string, provider: string) =>
+      bestStatus(of(provider), DECISION_NOW),
+    ),
+    invalidateOnChange: jest.fn(async () => 0),
+    invalidateAllForProvider: jest.fn(async () => 0),
+  };
+}
+/** The sandbox M-Pesa binding the decision admits (shortcode + currency). */
+const MPESA_BINDING = { business_shortcode: '174379', currency: 'KES' };
 
 // Deterministic SMTP: the custom_smtp testConnection path calls
 // nodemailer.createTransport(...).verify() against the real host:port. On a
@@ -56,6 +139,8 @@ const createTransportMock = nodemailer.createTransport as unknown as jest.Mock;
 
 describe('IntegrationsService', () => {
   let service: IntegrationsService;
+  let testService: IntegrationsTestService;
+  let messagingTest: IntegrationsMessagingTestService;
   let canonicalGatewayRow: Record<string, unknown> | null;
 
   const mockPrismaService = {
@@ -69,6 +154,9 @@ describe('IntegrationsService', () => {
     integration_logs: {
       create: jest.fn(),
       findMany: jest.fn(),
+    },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
     },
   };
 
@@ -119,11 +207,29 @@ describe('IntegrationsService', () => {
         { provide: ConfigService, useValue: mockConfigService },
         { provide: EncryptionService, useValue: mockEncryption },
         { provide: HttpService, useValue: mockHttpService },
+        {
+          provide: ProviderDecisionsService,
+          useValue: fakeDecisions([
+            MPESA_SANDBOX_DECISION,
+            SMS_SANDBOX_DECISION,
+          ]),
+        },
       ],
     }).compile();
 
     service = module.get<IntegrationsService>(IntegrationsService);
+    testService = module.get(IntegrationsTestService);
+    messagingTest = module.get(IntegrationsMessagingTestService);
   });
+
+  /** FR-016/FR-018: refused as PROVIDER.OPERATION.NOT_ADMITTED before any HTTP call. */
+  const expectRefusedBeforeHttp = async (run: Promise<unknown>) => {
+    await expect(run).rejects.toMatchObject({
+      code: ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED,
+    });
+    expect(mockHttpService.get).not.toHaveBeenCalled();
+    expect(mockHttpService.post).not.toHaveBeenCalled();
+  };
 
   afterEach(() => {
     jest.clearAllMocks();
@@ -388,11 +494,14 @@ describe('IntegrationsService', () => {
             consumerKey: 'ck',
             consumerSecret: 'cs',
             isSandbox: true,
+            ...MPESA_BINDING,
           },
         );
 
         expect(result.success).toBe(true);
         expect(result.message).toBe('Connection successful');
+        // FR-021: a PASS reports the sandbox projection, never ENABLED.
+        expect(result.provider_status).toBe('SANDBOX');
       });
 
       it('should return failure when no access token received', async () => {
@@ -406,6 +515,7 @@ describe('IntegrationsService', () => {
           {
             consumerKey: 'ck',
             consumerSecret: 'cs',
+            ...MPESA_BINDING,
           },
         );
 
@@ -429,6 +539,7 @@ describe('IntegrationsService', () => {
           {
             consumerKey: 'bad',
             consumerSecret: 'bad',
+            ...MPESA_BINDING,
           },
         );
 
@@ -441,12 +552,20 @@ describe('IntegrationsService', () => {
         mockHttpService.get.mockReturnValue(
           of({ data: { access_token: 'tok' } }),
         );
-
-        await service.testConnection('t1', 'mpesa', 'safaricom', {
+        const live = {
           consumerKey: 'ck',
           consumerSecret: 'cs',
           isSandbox: false,
-        });
+          ...MPESA_BINDING,
+        };
+
+        // FR-021: a live probe has no decision while ADR-007 is Proposed, so
+        // testConnection refuses it before any HTTP call...
+        await expectRefusedBeforeHttp(
+          service.testConnection('t1', 'mpesa', 'safaricom', live),
+        );
+        // ...and the probe itself targets the production base URL.
+        await testService['testMpesa'](live);
 
         expect(mockHttpService.get).toHaveBeenCalledWith(
           expect.stringContaining('api.safaricom.co.ke'),
@@ -462,21 +581,25 @@ describe('IntegrationsService', () => {
           of({ data: { available: [{ amount: 1000 }] } }),
         );
 
-        const result = await service.testConnection('t1', 'stripe', 'stripe', {
-          secret_key: 'sk_test_123',
-        });
+        const creds = { secret_key: 'sk_test_123' };
+
+        // FR-018 OPEN QUESTION: Stripe has no merchant/account binding, so
+        // testConnection refuses it before any HTTP call (deny by default)...
+        await expectRefusedBeforeHttp(
+          service.testConnection('t1', 'stripe', 'stripe', creds),
+        );
+        // ...while the probe itself still reads a retrieved balance as success.
+        const result = await testService['testStripe'](creds);
 
         expect(result.success).toBe(true);
         expect(result.message).toBe('Stripe Connection Successful');
       });
 
       it('should return failure when secret_key is missing', async () => {
-        const result = await service.testConnection(
-          't1',
-          'stripe',
-          'stripe',
-          {},
+        await expectRefusedBeforeHttp(
+          service.testConnection('t1', 'stripe', 'stripe', {}),
         );
+        const result = await testService['testStripe']({});
 
         expect(result.success).toBe(false);
         expect(result.error).toBe('Missing secret key');
@@ -491,7 +614,12 @@ describe('IntegrationsService', () => {
           })),
         );
 
-        const result = await service.testConnection('t1', 'stripe', 'stripe', {
+        await expectRefusedBeforeHttp(
+          service.testConnection('t1', 'stripe', 'stripe', {
+            secret_key: 'sk_invalid',
+          }),
+        );
+        const result = await testService['testStripe']({
           secret_key: 'sk_invalid',
         });
 
@@ -520,6 +648,7 @@ describe('IntegrationsService', () => {
 
         expect(result.success).toBe(true);
         expect(result.message).toContain("Africa's Talking");
+        expect(result.provider_status).toBe('SANDBOX');
       });
 
       it('should return failure when apiKey or username missing', async () => {
@@ -547,7 +676,8 @@ describe('IntegrationsService', () => {
           'africas_talking',
           {
             apiKey: 'key',
-            username: 'user',
+            // The sandbox account the tenant's decision admits (FR-017).
+            username: 'sandbox',
           },
         );
 
@@ -567,7 +697,8 @@ describe('IntegrationsService', () => {
           'africas_talking',
           {
             apiKey: 'key',
-            username: 'user',
+            // The sandbox account the tenant's decision admits (FR-017).
+            username: 'sandbox',
           },
         );
 
@@ -578,13 +709,14 @@ describe('IntegrationsService', () => {
       });
 
       it('should skip test for unknown SMS provider', async () => {
-        const result = await service.testConnection('t1', 'sms', 'twilio', {
-          sid: 'x',
-          token: 'y',
-        });
-
-        expect(result.success).toBe(true);
-        expect(result.message).toContain('Not Implemented');
+        // FR-017: only the official Africa's Talking path is admitted; an
+        // unknown provider is refused, never reported as a passing test.
+        await expectRefusedBeforeHttp(
+          service.testConnection('t1', 'sms', 'twilio', {
+            sid: 'x',
+            token: 'y',
+          }),
+        );
       });
     });
 
@@ -644,8 +776,17 @@ describe('IntegrationsService', () => {
     });
 
     describe('whatsapp', () => {
+      // FR-015/FR-017 OPEN QUESTION: no WhatsApp catalogue operation exists,
+      // so testConnection refuses every WhatsApp probe before any HTTP call;
+      // the probe's own outcomes are asserted on the messaging service.
       it('should return failure when accessToken or phoneNumberId missing', async () => {
-        const result = await service.testConnection('t1', 'whatsapp', 'meta', {
+        await expectRefusedBeforeHttp(
+          service.testConnection('t1', 'whatsapp', 'meta', {
+            accessToken: '',
+            phoneNumberId: '',
+          }),
+        );
+        const result = await messagingTest.testWhatsapp({
           accessToken: '',
           phoneNumberId: '',
         });
@@ -658,7 +799,13 @@ describe('IntegrationsService', () => {
         const { of } = require('rxjs');
         mockHttpService.get.mockReturnValue(of({ data: { id: 'phone-123' } }));
 
-        const result = await service.testConnection('t1', 'whatsapp', 'meta', {
+        await expectRefusedBeforeHttp(
+          service.testConnection('t1', 'whatsapp', 'meta', {
+            accessToken: 'tok',
+            phoneNumberId: 'phone-123',
+          }),
+        );
+        const result = await messagingTest.testWhatsapp({
           accessToken: 'tok',
           phoneNumberId: 'phone-123',
         });
@@ -673,7 +820,13 @@ describe('IntegrationsService', () => {
           of({ data: { id: 'different-id' } }),
         );
 
-        const result = await service.testConnection('t1', 'whatsapp', 'meta', {
+        await expectRefusedBeforeHttp(
+          service.testConnection('t1', 'whatsapp', 'meta', {
+            accessToken: 'tok',
+            phoneNumberId: 'phone-123',
+          }),
+        );
+        const result = await messagingTest.testWhatsapp({
           accessToken: 'tok',
           phoneNumberId: 'phone-123',
         });
@@ -688,7 +841,13 @@ describe('IntegrationsService', () => {
           throwError(() => ({ message: 'Forbidden' })),
         );
 
-        const result = await service.testConnection('t1', 'whatsapp', 'meta', {
+        await expectRefusedBeforeHttp(
+          service.testConnection('t1', 'whatsapp', 'meta', {
+            accessToken: 'bad',
+            phoneNumberId: 'phone-123',
+          }),
+        );
+        const result = await messagingTest.testWhatsapp({
           accessToken: 'bad',
           phoneNumberId: 'phone-123',
         });
@@ -715,6 +874,7 @@ describe('IntegrationsService', () => {
         consumerKey: 'ck',
         consumerSecret: 'cs',
         isSandbox: true,
+        ...MPESA_BINDING,
       });
 
       (
@@ -748,13 +908,16 @@ describe('IntegrationsService', () => {
       const { of } = require('rxjs');
       mockHttpService.get.mockReturnValue(of({ data: null }));
 
-      // type='stripe' routes to testStripe
-      const result = await service.testConnection(
-        'tenant-1',
-        'stripe',
-        'stripe',
-        { secret_key: 'sk_test_xxx' },
+      // type='stripe' is refused at the gate (FR-018: no account binding);
+      // the testStripe probe's own fallback is asserted directly.
+      await expectRefusedBeforeHttp(
+        service.testConnection('tenant-1', 'stripe', 'stripe', {
+          secret_key: 'sk_test_xxx',
+        }),
       );
+      const result = await testService['testStripe']({
+        secret_key: 'sk_test_xxx',
+      });
       expect(result.success).toBe(false);
       expect(result.error).toBe('Connection failed');
     });
@@ -872,12 +1035,22 @@ describe('IntegrationsService', () => {
   describe('testStripe — explicit error chain coverage', () => {
     const { of, throwError } = require('rxjs');
 
+    // testConnection refuses Stripe at the gate (FR-018), so the probe's
+    // error chain is exercised on IntegrationsTestService directly.
+    it('refuses a Stripe connection test before any HTTP call', async () => {
+      await expectRefusedBeforeHttp(
+        service.testConnection('t1', 'stripe', 'stripe', {
+          secret_key: 'sk_test_x',
+        }),
+      );
+    });
+
     it('uses e.message when response.data.error.message is missing', async () => {
       // Throw an Error so e.response is undefined → first arm null → second arm taken
       mockHttpService.get.mockReturnValueOnce(
         throwError(() => new Error('plain network failure')),
       );
-      const result = await service.testConnection('t1', 'stripe', 'stripe', {
+      const result = await testService['testStripe']({
         secret_key: 'sk_test_x',
       });
       expect(result.success).toBe(false);
@@ -890,7 +1063,7 @@ describe('IntegrationsService', () => {
       mockHttpService.get.mockReturnValueOnce(
         throwError(() => ({}) as unknown),
       );
-      const result = await service.testConnection('t1', 'stripe', 'stripe', {
+      const result = await testService['testStripe']({
         secret_key: 'sk_test_x',
       });
       expect(result.success).toBe(false);
@@ -899,7 +1072,7 @@ describe('IntegrationsService', () => {
 
     it('returns generic failure when response is empty (line 78 fallthrough)', async () => {
       mockHttpService.get.mockReturnValueOnce(of({ data: null }));
-      const result = await service.testConnection('t1', 'stripe', 'stripe', {
+      const result = await testService['testStripe']({
         secret_key: 'sk_test_x',
       });
       expect(result.success).toBe(false);

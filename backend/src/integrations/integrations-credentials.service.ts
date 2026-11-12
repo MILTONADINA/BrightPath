@@ -87,6 +87,7 @@ export class IntegrationsCredentialsService {
           shortcode: optionalString(
             credentials.business_shortcode ?? credentials.shortcode,
           ),
+          currency: optionalString(credentials.currency),
           environment:
             optionalString(credentials.environment) ??
             (credentials.isSandbox === false ? 'production' : 'sandbox'),

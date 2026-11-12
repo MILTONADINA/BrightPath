@@ -18,6 +18,9 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiProduces,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -27,22 +30,29 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
-function asString(value: unknown, fallback = ''): string {
-  if (value === null || value === undefined) return fallback;
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean')
-    return String(value);
-  return fallback;
-}
+import {
+  ExportLifecycleDataset,
+  ExportLifecycleGuard,
+} from './export-lifecycle-guard';
+import {
+  ExportLifecycleCarrier,
+  applyCompletenessHeaders,
+  requireExportLifecycle,
+} from './export-lifecycle.helper';
+import { loadGradeExportRows } from './export-grades-query.helper';
+
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
 // Exports are heavy (full-table reads + file generation) — tighter than the
 // global tier so a single client cannot monopolize the worker (audit BDB).
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiForbiddenResponse({
+  description:
+    'EXPORT_CAPABILITY_REQUIRED, EXPORT_PURPOSE_NOT_AUTHORIZED or RECIPIENT_NOT_VERIFIED (BP-EXPORT-001, disabled in release 1; denial audited)',
+})
 @Controller('export')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, ExportLifecycleGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class ExportGradesController {
   private readonly logger = new Logger(ExportGradesController.name);
@@ -50,97 +60,65 @@ export class ExportGradesController {
     private readonly exportService: DataExportService,
     private readonly supabase: SupabaseService,
   ) {}
+
   @Get('grades/:format')
-  @ApiOperation({ summary: 'Export grades in CSV, Excel, or PDF format' })
+  @ExportLifecycleDataset('grades')
+  @ApiOperation({
+    summary: 'Export grades in CSV, Excel, or PDF format',
+    description:
+      'Needs export.generate plus ?purpose and a verified ?recipient_id. A result stopped at the ceiling carries X-Export-Completeness: PARTIAL.',
+  })
+  @ApiQuery({ name: 'purpose', required: true })
+  @ApiQuery({ name: 'recipient_id', required: true, format: 'uuid' })
+  @ApiQuery({ name: 'studentId', required: false, format: 'uuid' })
+  @ApiQuery({ name: 'termId', required: false, format: 'uuid' })
+  @ApiProduces('text/csv', 'application/pdf')
+  @ApiOkResponse({ description: 'File of allowlisted grade columns from one school' })
   async exportGrades(
     @Param('format') format: 'csv' | 'excel' | 'pdf',
     @Query('studentId') studentId: string,
     @Query('termId') termId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,
     @Res() res: Response,
   ) {
-    // Fail closed: never run an unscoped query. The backend uses the
-    // service-role key (RLS is bypassed), so tenant isolation MUST be
-    // enforced in the query itself — see export-students.controller.ts.
+    // Fail closed: the service-role key bypasses RLS, so tenant and school
+    // isolation are enforced in the query itself.
     const tenantId = requireTenantId(req.user.tenant_id);
-    // grades.student_id / term_id are uuid columns; a malformed token 22P02s
-    // deep in the PostgREST filter and surfaces as an opaque 500. Reject up
-    // front with a 400 (matches grades-assessment-reads.controller.ts).
+    const grant = requireExportLifecycle(req, 'grades');
+    // uuid columns: reject a malformed token with a 400 instead of a 22P02 500.
     if (studentId && !isUUID(studentId)) {
       throw new BadRequestException('Invalid studentId');
     }
     if (termId && !isUUID(termId)) {
       throw new BadRequestException('Invalid termId');
     }
-    let query = this.supabase
-      .getClient()
-      .from('grades')
-      .select(
-        `
-        *,
-        assessments:assessments!grades_assessment_id_fkey(name, tenant_id),
-        subjects:subjects!grades_subject_id_fkey(name, tenant_id)
-      `,
-      )
-      .eq('tenant_id', tenantId)
-      // Honor the soft-delete invariant: tombstoned (corrected/removed) grades
-      // must never appear in an official export. The service-role key bypasses
-      // RLS, so this filter is the only correctness guard — without it the
-      // teacher revise-and-reinsert flow leaks BOTH the stale tombstoned row
-      // and its live replacement into the CSV/Excel/PDF (mirrors
-      // export-students.controller.ts).
-      .is('deleted_at', null);
-
-    if (studentId) {
-      query = query.eq('student_id', studentId);
-    }
-    if (termId) {
-      query = query.eq('term_id', termId);
-    }
-
-    const { data: grades, error } = await query;
-
-    if (error) {
-      // Log the full Supabase error server-side; never leak it to the client
-      // (raw messages bypass the production error scrubber).
+    const { data, error, completeness } = await loadGradeExportRows(
+      this.supabase.getClient(),
+      tenantId,
+      grant.organizationId,
+      { studentId, termId },
+    );
+    if (error || !data) {
+      // Log server-side only; raw messages bypass the production error scrubber.
       this.logger.error(
-        `Failed to export grades for tenant ${tenantId}: ${error.message}`,
+        `Failed to export grades for tenant ${tenantId}: ${error?.message ?? 'no data'}`,
       );
       throw new InternalServerErrorException('Failed to export grades');
     }
 
-    const tenantGrades = (grades || []).filter((g: Record<string, unknown>) => {
-      const assessment = g.assessments as Record<string, unknown> | undefined;
-      const subject = g.subjects as Record<string, unknown> | undefined;
-      return (
-        (!assessment?.tenant_id || assessment.tenant_id === tenantId) &&
-        (!subject?.tenant_id || subject.tenant_id === tenantId)
-      );
-    });
-    const flattenedGrades = tenantGrades.map((g: Record<string, unknown>) => {
-      const subjects = g.subjects as Record<string, unknown> | undefined;
-      return {
-        subject_name: asString(subjects?.name, 'N/A'),
-        score: Number(g.marks_obtained) || 0,
-        // Real column is letter_grade; `grade`/`teacher_name` don't exist on the
-        // grades row, so both were permanently 'N/A'. Teacher column dropped
-        // (below + export.service) rather than emit a dead column.
-        grade: (g.letter_grade as string) || 'N/A',
-        comments: (g.remarks as string) || '',
-      };
-    });
-
-    const { data, mimeType, extension } = await this.exportService.exportGrades(
-      flattenedGrades,
+    const file = await this.exportService.exportGrades(
+      data,
       format,
+      undefined,
+      grant.columns,
     );
 
-    res.setHeader('Content-Type', mimeType);
+    applyCompletenessHeaders(res, completeness);
+    res.setHeader('Content-Type', file.mimeType);
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename=grades-${Date.now()}.${extension}`,
+      `attachment; filename=grades-${Date.now()}.${file.extension}`,
     );
-
-    res.send(data);
+    res.send(file.data);
   }
 }

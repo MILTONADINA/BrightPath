@@ -1,15 +1,15 @@
-import { ForbiddenException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { ActorRoleRow } from '../common/organization-scope.helper';
-import { scopeFromRoleRows } from '../common/organization-scope.helper';
+import type { ExportCompleteness } from '../common/graph-provider-data-exchange-policy-helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { fetchPagesWithCompleteness } from './export-lifecycle.helper';
 
-function exportScope(rows: readonly ActorRoleRow[] | undefined) {
-  if (!rows?.length) {
-    throw new ForbiddenException('Export organization scope is required');
-  }
-  return scopeFromRoleRows(rows);
+/** Rows plus the FR-006 completeness declaration the controller turns into metadata. */
+export interface ExportJsonResult {
+  rows: Record<string, unknown>[];
+  completeness: ExportCompleteness;
 }
+
+const ROLE_LOOKUP_CHUNK = 500;
 
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
@@ -19,14 +19,18 @@ function asString(value: unknown, fallback = ''): string {
   return fallback;
 }
 
-/** Load student PII only from schools authorized by this route's role rows. */
+/**
+ * Load student rows only from the ONE school the export lifecycle resolved
+ * (explicit tenant + school predicates; the service role bypasses RLS), paged
+ * to completeness with a partial declaration at the ceiling.
+ */
 export async function loadStudentExportJson(
   client: SupabaseClient,
   tenantId: string,
-  authorizedRoleRows: readonly ActorRoleRow[] | undefined,
-) {
-  const scope = exportScope(authorizedRoleRows);
-  let query = client
+  organizationId: string,
+): Promise<ExportJsonResult> {
+  const result = await fetchPagesWithCompleteness<Record<string, unknown>>(
+    (from, to) => client
     .from('students')
     .select(
       `
@@ -44,14 +48,15 @@ export async function loadStudentExportJson(
         )
       `,
     )
-    .eq('tenant_id', tenantId);
-  if (!scope.tenantWide) {
-    query = query.in('organization_id', scope.organizationIds);
-  }
-  const { data: students, error } = await query.is('deleted_at', null);
-  if (error) throw error;
+    .eq('tenant_id', tenantId)
+    .eq('organization_id', organizationId)
+    .is('deleted_at', null)
+    .order('id', { ascending: true })
+    .range(from, to),
+  );
+  if (result.error) throw result.error;
 
-  return (students || []).map((s: Record<string, unknown>) => {
+  const rows = (result.data || []).map((s: Record<string, unknown>) => {
     const profiles = s.profiles as Record<string, unknown> | undefined;
     const enrollments = s.student_enrollments as
       Array<Record<string, unknown>> | undefined;
@@ -74,16 +79,17 @@ export async function loadStudentExportJson(
       enrollment_date: enrollment?.enrollment_date || null,
     };
   });
+  return { rows, completeness: result.completeness };
 }
 
-/** Load staff PII and project only roles effective in each staff school. */
+/** Load staff of the lifecycle-resolved school and project only roles effective there. */
 export async function loadStaffExportJson(
   client: SupabaseClient,
   tenantId: string,
-  authorizedRoleRows: readonly ActorRoleRow[] | undefined,
-) {
-  const scope = exportScope(authorizedRoleRows);
-  let query = client
+  organizationId: string,
+): Promise<ExportJsonResult> {
+  const result = await fetchPagesWithCompleteness<Record<string, unknown>>(
+    (from, to) => client
     .from('staff')
     .select(
       `
@@ -94,35 +100,37 @@ export async function loadStaffExportJson(
         profiles:profiles!staff_profile_id_fkey(full_name, email, phone)
       `,
     )
-    .eq('tenant_id', tenantId);
-  if (!scope.tenantWide) {
-    query = query.in('organization_id', scope.organizationIds);
-  }
-  const { data: staff, error } = await query.is('deleted_at', null);
-  if (error) throw error;
+    .eq('tenant_id', tenantId)
+    .eq('organization_id', organizationId)
+    .is('deleted_at', null)
+    .order('id', { ascending: true })
+    .range(from, to),
+  );
+  if (result.error) throw result.error;
 
-  const staffRows = (staff || []) as Record<string, unknown>[];
+  const staffRows = result.data || [];
   const userIds = staffRows
     .map((row) => row.user_id as string | null)
     .filter((id): id is string => !!id);
   const roleRows: Record<string, unknown>[] = [];
-  if (userIds.length) {
-    const result = await client
+  for (let i = 0; i < userIds.length; i += ROLE_LOOKUP_CHUNK) {
+    const roles = await client
       .from('user_roles')
       .select('user_id, role, organization_id')
       .eq('tenant_id', tenantId)
-      .in('user_id', userIds);
-    if (result.error) throw result.error;
-    roleRows.push(...((result.data || []) as Record<string, unknown>[]));
+      .in('user_id', userIds.slice(i, i + ROLE_LOOKUP_CHUNK));
+    if (roles.error) throw roles.error;
+    roleRows.push(...((roles.data || []) as Record<string, unknown>[]));
   }
 
-  return staffRows.map((staffRow) => {
+  const rows = staffRows.map((staffRow) => {
     const profiles = staffRow.profiles as Record<string, unknown> | undefined;
-    const organizationId = staffRow.organization_id as string | undefined;
+    const staffOrganizationId = staffRow.organization_id as string | undefined;
     const role = roleRows.find(
       (row) =>
         row.user_id === staffRow.user_id &&
-        (row.organization_id == null || row.organization_id === organizationId),
+        (row.organization_id == null ||
+          row.organization_id === staffOrganizationId),
     );
     return {
       full_name: profiles?.full_name || null,
@@ -133,4 +141,5 @@ export async function loadStaffExportJson(
       role: (role?.role as string | undefined) || 'N/A',
     };
   });
+  return { rows, completeness: result.completeness };
 }

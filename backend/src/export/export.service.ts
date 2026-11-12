@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ExportFormatsService } from './export-formats.service';
+import { toLifecycleCsv } from './export-lifecycle.helper';
 
 /**
  * DataExportService — domain-specific export methods. Low-level format
@@ -42,8 +43,9 @@ export class DataExportService {
   async exportStudents(
     students: Record<string, unknown>[],
     format: 'csv' | 'excel' | 'pdf',
+    allowed?: readonly string[],
   ): Promise<{ data: string | Buffer; mimeType: string; extension: string }> {
-    const columns = [
+    const allColumns = [
       {
         header: 'Admission Number',
         key: 'admission_number',
@@ -81,11 +83,16 @@ export class DataExportService {
         width: 20,
       },
     ];
+    // FR-006: only the purpose allowlist the lifecycle guard derived survives.
+    const columns = allowed
+      ? allColumns.filter((c) => allowed.includes(c.key))
+      : allColumns;
 
     switch (format) {
       case 'csv':
         return {
-          data: this.formats.exportToCSV(
+          // Every surviving cell passes neutralizeExportCell().
+          data: toLifecycleCsv(
             students,
             columns.map((c) => c.key),
           ),
@@ -119,8 +126,9 @@ export class DataExportService {
     grades: Record<string, unknown>[],
     format: 'csv' | 'excel' | 'pdf',
     options?: { studentName?: string; term?: string },
+    allowed?: readonly string[],
   ): Promise<{ data: string | Buffer; mimeType: string; extension: string }> {
-    const columns = [
+    const allColumns = [
       {
         header: 'Subject',
         key: 'subject_name',
@@ -131,13 +139,16 @@ export class DataExportService {
       { header: 'Grade', key: 'grade', dataKey: 'grade', width: 10 },
       { header: 'Comments', key: 'comments', dataKey: 'comments', width: 40 },
     ];
+    const columns = allowed
+      ? allColumns.filter((c) => allowed.includes(c.key))
+      : allColumns;
 
     const title = `Grade Report${options?.studentName ? ` - ${options.studentName}` : ''}${options?.term ? ` - ${options.term}` : ''}`;
 
     switch (format) {
       case 'csv':
         return {
-          data: this.formats.exportToCSV(
+          data: toLifecycleCsv(
             grades,
             columns.map((c) => c.key),
           ),

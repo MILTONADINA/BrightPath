@@ -102,8 +102,11 @@ export function employmentVersionConflict(): DomainException {
 }
 
 /**
- * Append version n+1 and move the head pointer with compare-and-set on the
- * version the actor read. A lost race leaves the earlier version intact.
+ * Append version n+1. The head pointer moves FIRST with compare-and-set on the
+ * version the actor read, so a lost race is refused before any row is written
+ * (SC-005: the earlier version stays byte-identical, independent of rollback).
+ * Prior version rows are never updated; only the new row is inserted and the
+ * head is pointed at it.
  */
 export async function appendEmploymentVersion(
   tx: EmploymentTx,
@@ -122,6 +125,21 @@ export async function appendEmploymentVersion(
 ) {
   const { employment, dto } = input;
   const next = employment.current_version + 1;
+  const head = {
+    id: employment.id,
+    tenant_id: input.tenantId,
+    organization_id: employment.organization_id,
+  };
+  const claimed = await tx.hr_employments.updateMany({
+    where: { ...head, current_version: dto.expected_version },
+    data: {
+      current_version: next,
+      effective_from: input.period.from,
+      effective_to: input.period.to,
+      updated_at: new Date(),
+    },
+  });
+  if (claimed.count !== 1) throw employmentVersionConflict();
   const version = await tx.hr_employment_versions.create({
     data: employmentVersionData({
       tenantId: input.tenantId,
@@ -135,21 +153,9 @@ export async function appendEmploymentVersion(
       reason: dto.reason,
     }),
   });
-  const moved = await tx.hr_employments.updateMany({
-    where: {
-      id: employment.id,
-      tenant_id: input.tenantId,
-      organization_id: employment.organization_id,
-      current_version: dto.expected_version,
-    },
-    data: {
-      current_version: next,
-      current_version_id: version.id,
-      effective_from: input.period.from,
-      effective_to: input.period.to,
-      updated_at: new Date(),
-    },
+  await tx.hr_employments.updateMany({
+    where: { ...head, current_version: next },
+    data: { current_version_id: version.id },
   });
-  if (moved.count !== 1) throw employmentVersionConflict();
   return version;
 }

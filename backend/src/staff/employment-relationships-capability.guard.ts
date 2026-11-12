@@ -17,6 +17,7 @@ import {
   STAFF_DATA_PARTITIONS,
   type StaffDataPartition,
 } from '../common/capabilities/employment-relationships.capabilities';
+import { activationBlocked } from '../common/capabilities/employment-relationships-applicability';
 import { ErrorCode } from '../common/errors/error-codes';
 
 export const EMPLOYMENT_OPERATION_KEY = 'employmentRelationshipsOperation';
@@ -53,17 +54,29 @@ function metaFor(
  * registered `404 RELEASE.OPERATION.DISABLED` (O-53-4) before any auth, pipe
  * or domain read, so no success path is reachable (FR-005). A handler with no
  * operation marker is treated as unadmitted (fail closed).
+ *
+ * FR-008 (BP-GLOBAL-AC-013): even an operation a profile admits stays on the
+ * same 404 while its requirement rows carry any PENDING (or missing) global
+ * acceptance cell, or while the operation has no requirement mapping.
  */
 @Injectable()
 export class EmploymentAdmissionGuard implements CanActivate {
   /** The release profile's admitted set; replaceable only in tests. */
   admitted: ReadonlySet<string> = EMPLOYMENT_ADMITTED_OPERATIONS;
+  /** FR-008 applicability gate; replaceable only in tests. */
+  blocked: (operationId: string) => boolean = activationBlocked;
 
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
     const meta = metaFor(this.reflector, context);
-    if (meta && this.admitted.has(meta.operation)) return true;
+    if (
+      meta &&
+      this.admitted.has(meta.operation) &&
+      !this.blocked(meta.operation)
+    ) {
+      return true;
+    }
     throw new NotFoundException({
       statusCode: 404,
       error: 'Not Found',

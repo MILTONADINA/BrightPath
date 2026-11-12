@@ -134,17 +134,23 @@ export async function runExitFence(
       | undefined;
     return typeof open === 'function' ? open.call(prisma, fn) : fn(prisma);
   };
+  let grantsDone = !pending.has('GRANTS');
   if (pending.has('GRANTS')) {
     try {
       await run(async (tx) => {
         const fenced = await fenceGrants(storeFor(tx), fence, now);
         await setItem(tx, fence, 'GRANTS', 'DONE', `FENCED_${fenced}`);
       });
+      grantsDone = true;
     } catch {
       await setItem(prisma, fence, 'GRANTS', 'FAILED', 'RETRY');
     }
   }
-  if (pending.has('SESSIONS')) {
+  if (pending.has('SESSIONS') && !grantsDone) {
+    // Counting remaining grants before this school's are fenced would keep the
+    // sessions alive for good; the item waits and resumes with the grants item.
+    await setItem(prisma, fence, 'SESSIONS', 'PENDING', 'WAITING_FOR_GRANTS');
+  } else if (pending.has('SESSIONS')) {
     try {
       await run(async (tx) => {
         const remaining = await tx.access_grants.count({

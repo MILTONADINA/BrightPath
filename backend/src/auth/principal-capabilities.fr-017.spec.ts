@@ -42,12 +42,17 @@ describe('FR-017 exit keeps payslip access and reports each work item separately
     });
   });
 
-  it('an interrupted grants item fails alone and the sessions item still completes', async () => {
+  it('an interrupted grants item fails alone; sessions wait for it and the rest keep their own states', async () => {
     const store = new MemoryGrantStore([grant({ principal_id: TEACHER })]);
     jest.spyOn(store, 'findLiveGrants').mockRejectedValueOnce(new Error('interrupted'));
     const prisma = exitPrisma(store);
-    const result = await runExitFence(prisma as never, fenceFor(prisma), now, () => store);
+    const fence = fenceFor(prisma);
+    const result = await runExitFence(prisma as never, fence, now, () => store);
     expect(result.items.GRANTS).toBe('FAILED');
-    expect(result.items.SESSIONS).toBe('DONE');
+    expect(result.items.SESSIONS).toBe('PENDING');
+    expect(result.items.PAYROLL_RECOVERY).toBe('PRESERVED');
+    const resumed = await runExitFence(prisma as never, fence, now, () => store);
+    expect(resumed.items.GRANTS).toBe('DONE');
+    expect(resumed.items.SESSIONS).toBe('DONE');
   });
 });

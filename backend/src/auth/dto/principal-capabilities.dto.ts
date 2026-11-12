@@ -274,3 +274,75 @@ export class PrincipalCapabilitiesOrganizationQueryDto {
   @IsUUID()
   organization_id!: string;
 }
+
+export class PrincipalCapabilitiesExitListQueryDto {
+  @ApiProperty({ format: 'uuid', description: 'The school whose exit checklists are listed' })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Only exits of this principal' })
+  @IsOptional()
+  @IsUUID()
+  principal_id?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Keyset cursor: last fence id of the previous page' })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+export class PrincipalCapabilitiesExitWorkItemDto {
+  @ApiProperty({ enum: ['GRANTS', 'SESSIONS', 'ASSETS', 'HANDOVER', 'RETENTION', 'PAYROLL_RECOVERY'] })
+  kind!: string;
+
+  @ApiProperty({ enum: ['PENDING', 'DONE', 'FAILED', 'PRESERVED', 'OPEN_ELSEWHERE'] })
+  state!: string;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Machine-readable outcome, e.g. FENCED_2 or RETRY' })
+  detail!: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  updated_at!: Date;
+}
+
+export class PrincipalCapabilitiesExitChecklistDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  organization_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  principal_id!: string;
+
+  @ApiProperty({ format: 'date-time', description: 'Effective exit boundary' })
+  effective_at!: Date;
+
+  @ApiProperty({ enum: ['SCHEDULED', 'FENCED', 'ATTENTION'] })
+  status!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  created_at!: Date;
+
+  @ApiProperty({ format: 'date-time' })
+  updated_at!: Date;
+
+  @ApiProperty({ type: [PrincipalCapabilitiesExitWorkItemDto], description: 'One entry per work item, each with its own state' })
+  items!: PrincipalCapabilitiesExitWorkItemDto[];
+}
+
+export class PrincipalCapabilitiesExitPageDto {
+  @ApiProperty({ type: [PrincipalCapabilitiesExitChecklistDto] })
+  items!: PrincipalCapabilitiesExitChecklistDto[];
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Pass as cursor for the next page; null at the end' })
+  next_cursor!: string | null;
+}

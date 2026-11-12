@@ -40,3 +40,6 @@ BP_LOG=/var/log/brightpath
 
 # Vercel: "15 * * * *" — event feed retention
 15 * * * * flock -n /var/lock/bp-event-feed-retention.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js event-feed-retention' >>"$BP_LOG/event-feed-retention.log" 2>&1
+
+# Vercel: "*/5 * * * *" — staff exit fences whose effective boundary has passed (FEATURE-30)
+*/5 * * * * flock -n /var/lock/bp-principal-exit-fence.lock sh -c 'cd "$BP_BACKEND" && set -a && . "$BP_ENV" && set +a && node dist/cli/run-cron.js principal-exit-fence' >>"$BP_LOG/principal-exit-fence.log" 2>&1

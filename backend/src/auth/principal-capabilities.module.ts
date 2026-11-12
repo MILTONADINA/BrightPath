@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { PrincipalCapabilitiesController } from './principal-capabilities.controller';
 import { PrincipalAccessController } from './principal-access.controller';
+import { PrincipalExitFenceCronController } from './principal-exit-fence-cron.controller';
+import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrincipalCapabilityGuard } from './principal-capabilities.guard';
 import { PrincipalCapabilitiesService } from './principal-capabilities.service';
 import { PrincipalGrantTransitionsService } from './principal-grant-transitions.service';
@@ -16,9 +18,10 @@ import {
  * no live provider is wired here (feature 09 owns delivery providers).
  */
 @Module({
-  controllers: [PrincipalCapabilitiesController, PrincipalAccessController],
+  controllers: [PrincipalCapabilitiesController, PrincipalAccessController, PrincipalExitFenceCronController],
   providers: [
     PrincipalCapabilityGuard,
+    CronSecretGuard,
     PrincipalCapabilitiesService,
     PrincipalGrantTransitionsService,
     PrincipalAccessAdminService,

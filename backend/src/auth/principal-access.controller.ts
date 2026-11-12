@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from './supabase.guard';
@@ -9,10 +9,15 @@ import {
   type PrincipalActorRequest,
   principalActorOf,
 } from './principal-capabilities.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import { PrincipalAccessAdminService } from './principal-access-admin.service';
+import { listExitFences, readExitFence } from './principal-exit-read.helper';
 import {
   PrincipalCapabilitiesComposeCustomRoleDto,
+  PrincipalCapabilitiesExitChecklistDto,
   PrincipalCapabilitiesExitFenceDto,
+  PrincipalCapabilitiesExitListQueryDto,
+  PrincipalCapabilitiesExitPageDto,
   PrincipalCapabilitiesOrganizationQueryDto,
   PrincipalCapabilitiesPermissionCheckDto,
 } from './dto/principal-capabilities.dto';
@@ -23,7 +28,10 @@ import {
 @Controller('access')
 @UseGuards(SupabaseGuard, PrincipalCapabilityGuard)
 export class PrincipalAccessController {
-  constructor(private readonly admin: PrincipalAccessAdminService) {}
+  constructor(
+    private readonly admin: PrincipalAccessAdminService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Post('permissions/check')
   @HttpCode(200)
@@ -66,5 +74,28 @@ export class PrincipalAccessController {
   @ApiResponse({ status: 201, description: 'Fence with one state per work item' })
   scheduleExit(@Req() req: PrincipalActorRequest, @Body() dto: PrincipalCapabilitiesExitFenceDto) {
     return this.admin.scheduleExit(principalActorOf(req), dto);
+  }
+
+  @Get('exits')
+  @PrincipalOperation('access.exit.read', 'query')
+  @ApiOperation({ summary: 'List exit checklists at one school (keyset, default 25, at most 100)' })
+  @ApiResponse({ status: 200, type: PrincipalCapabilitiesExitPageDto, description: 'One page; each exit carries every work item state' })
+  async listExits(@Req() req: PrincipalActorRequest, @Query() query: PrincipalCapabilitiesExitListQueryDto) {
+    const actor = principalActorOf(req);
+    return listExitFences(this.prisma, { tenantId: actor.tenantId, organizationId: query.organization_id }, query);
+  }
+
+  @Get('exits/:id')
+  @PrincipalOperation('access.exit.read', 'query')
+  @ApiOperation({ summary: 'One exit checklist: grants, sessions, assets, handover, retention, payroll recovery' })
+  @ApiResponse({ status: 200, type: PrincipalCapabilitiesExitChecklistDto, description: 'Each work item with its own state' })
+  @ApiResponse({ status: 404, description: 'Not found in the caller school (non-disclosing)' })
+  async readExit(
+    @Req() req: PrincipalActorRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query() query: PrincipalCapabilitiesOrganizationQueryDto,
+  ) {
+    const actor = principalActorOf(req);
+    return readExitFence(this.prisma, { tenantId: actor.tenantId, organizationId: query.organization_id }, id);
   }
 }

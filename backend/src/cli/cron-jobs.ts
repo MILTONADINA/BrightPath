@@ -4,6 +4,7 @@ import { PaymentCleanupCronController } from '../finance/payment-cleanup-cron.co
 import { SubscriptionCronController } from '../subscriptions/subscription-cron.controller';
 import { FilesCronController } from '../files/files-cron.controller';
 import { EventsCronController } from '../events/events-cron.controller';
+import { PrincipalExitFenceCronController } from '../auth/principal-exit-fence-cron.controller';
 
 /**
  * Host-cron registry: every Vercel cron in backend/vercel.json maps to one
@@ -46,6 +47,11 @@ export const CRON_JOBS: readonly CronJobDefinition[] = [
     name: 'event-feed-retention',
     vercelPath: '/api/v1/internal/cron/event-feed-retention',
     run: (context) => context.get(EventsCronController).run(),
+  },
+  {
+    name: 'principal-exit-fence',
+    vercelPath: '/api/v1/internal/cron/principal-exit-fence',
+    run: (context) => context.get(PrincipalExitFenceCronController).run(),
   },
 ];
 

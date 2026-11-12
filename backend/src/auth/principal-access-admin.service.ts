@@ -8,6 +8,7 @@ import { refuse, requestDigest } from './principal-capabilities.helper';
 import { composeCustomRole, delegableOperationIds } from './principal-custom-role.helper';
 import { listGrantDeliveries } from './principal-grant-delivery.helper';
 import { EXIT_ITEM_INITIAL_STATE, runExitFence } from './principal-exit-fence.helper';
+import { type ExitFenceRunReport } from './principal-exit-read.helper';
 import { type PrincipalActor } from './principal-capabilities.guard';
 import { PrincipalCapabilitiesService } from './principal-capabilities.service';
 import {
@@ -155,7 +156,7 @@ export class PrincipalAccessAdminService {
    * tenant and school predicates). The creator's fence authority is re-checked
    * at this boundary (FR-003); a revoked creator leaves the fence for attention.
    * Step-up was proved when the fence was scheduled; it is a ceremony, not a
-   * grant, so the job does not re-prove it.
+   * grant, so the job does not re-prove it. A failing fence stays SCHEDULED.
    */
   async runDueExitFences(now = new Date(), take = 50) {
     const due = await this.prisma.access_exit_fences.findMany({
@@ -163,8 +164,12 @@ export class PrincipalAccessAdminService {
       orderBy: { effective_at: 'asc' },
       take: Math.min(take, 100),
     });
-    for (const fence of due) await this.processFence(fence, now);
-    return { ran: due.length };
+    const report: ExitFenceRunReport = { ran: due.length, fences: [] };
+    for (const fence of due) {
+      const result = await this.processFence(fence, now).catch(() => ({ due: true, items: {}, failed: true }));
+      report.fences.push({ fence_id: fence.id, ...result });
+    }
+    return report;
   }
 
   private async processFence(

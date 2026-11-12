@@ -519,6 +519,9 @@ model alumni_contribution_families {
   legacy_contribution_id       String?                       @unique @db.Uuid
   created_at                   DateTime                      @default(now()) @db.Timestamptz(6)
   updated_at                   DateTime                      @default(now()) @db.Timestamptz(6)
+  engagement_kind              String?                       @db.Text
+  scheduled_at                 DateTime?                     @db.Timestamptz(6)
+  completion_evidence_ref      String?                       @db.Text
   alumni                       alumni                        @relation(fields: [alumni_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   alumni_contributions         alumni_contributions?         @relation(fields: [legacy_contribution_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   organizations                organizations?               @relation(fields: [leaf_organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -526,9 +529,31 @@ model alumni_contribution_families {
   alumni_contribution_instants alumni_contribution_instants[]
   in_kind_acceptance_versions  in_kind_acceptance_versions[]
   in_kind_custody_completions  in_kind_custody_completions[]
+  alumni_contribution_transitions alumni_contribution_transitions[]
 
   @@index([tenant_id], map: "idx_alumni_contribution_families_tenant")
   @@index([tenant_id, alumni_id], map: "idx_alumni_contribution_families_alumni")
+  @@schema("public")
+}
+
+model alumni_contribution_transitions {
+  id                           String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String                       @db.Uuid
+  organization_id              String                       @db.Uuid
+  contribution_family_id       String                       @db.Uuid
+  from_state                   String                       @db.Text
+  to_state                     String                       @db.Text
+  actor_id                     String                       @db.Uuid
+  intent_id                    String                       @db.Text
+  request_digest               String?                      @db.Text
+  reason                       String?                      @db.Text
+  version_no                   Int
+  occurred_at                  DateTime                     @default(now()) @db.Timestamptz(6)
+  alumni_contribution_families alumni_contribution_families @relation(fields: [contribution_family_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([contribution_family_id, intent_id], map: "alumni_contribution_transitions_intent")
+  @@unique([contribution_family_id, version_no], map: "alumni_contribution_transitions_version")
+  @@index([tenant_id, organization_id], map: "idx_alumni_contribution_transitions_scope")
   @@schema("public")
 }
 

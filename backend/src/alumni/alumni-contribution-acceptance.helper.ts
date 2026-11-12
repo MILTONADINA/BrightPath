@@ -197,6 +197,7 @@ export async function acceptInKindOffer(
     deps,
     {
       tenantId: ctx.tenantId,
+      organizationId,
       actorUserId: ctx.actorUserId,
       familyId,
       policyVersionId: policy.id,

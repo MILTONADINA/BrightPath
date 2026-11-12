@@ -2,6 +2,10 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { canTransition } from './alumni-contribution-model-rules.helper';
 import type { CorrectInKindDto } from './dto/alumni-contribution-custody.dto';
 import {
+  appendContributionTransition,
+  rethrowUniqueRace,
+} from './alumni-contribution-engagement-write.helper';
+import {
   auditRefusal,
   loadInKindFamily,
   type CustodyContext,
@@ -82,51 +86,68 @@ export async function correctInKindAcceptance(
   }
 
   const now = new Date();
-  const created = await deps.prisma.$transaction(async (tx) => {
-    const moved = await tx.alumni_contribution_families.updateMany({
-      where: {
-        id: familyId,
-        tenant_id: ctx.tenantId,
-        state: { in: ['ACCEPTED', 'CUSTODY_CONFIRMED', 'CORRECTED'] },
-      },
-      data: { state: 'CORRECTED' },
-    });
-    if (moved.count !== 1) {
-      throw new ConflictException({ code: 'contribution_state_conflict' });
-    }
-    const row = await tx.in_kind_acceptance_versions.create({
-      data: {
-        tenant_id: ctx.tenantId,
-        contribution_family_id: familyId,
-        version_no: latest.version_no + 1,
-        // Provenance: the correction cites the policy the original acceptance cited.
-        valuation_policy_version_id: latest.valuation_policy_version_id,
-        accepted_by_user_id: ctx.actorUserId,
-        custody_outcome: body.custody_outcome,
-        intent_id: body.intent_id,
-        accepted_at: now,
-        corrects_version_no: latest.version_no,
-        correction_reason: body.reason,
-      },
-      select: {
-        id: true,
-        version_no: true,
-        custody_outcome: true,
-        corrects_version_no: true,
-      },
-    });
-    await deps.audit.logAwait(
-      {
+  const actorUserId = ctx.actorUserId;
+  const created = await deps.prisma
+    .$transaction(async (tx) => {
+      // CAS on the exact state that was checked, so the transition's from_state
+      // is the state actually left (ACCEPTED, CUSTODY_CONFIRMED or CORRECTED).
+      const moved = await tx.alumni_contribution_families.updateMany({
+        where: {
+          id: familyId,
+          tenant_id: ctx.tenantId,
+          leaf_organization_id: family.leaf_organization_id,
+          state: family.state,
+        },
+        data: { state: 'CORRECTED' },
+      });
+      if (moved.count !== 1) {
+        throw new ConflictException({ code: 'contribution_state_conflict' });
+      }
+      await appendContributionTransition(tx, {
         tenantId: ctx.tenantId,
-        userId: ctx.actorUserId,
-        action: 'UPDATE',
-        resourceType: 'alumni_contribution_family',
-        resourceId: familyId,
-      },
-      { tx },
-    );
-    return row;
-  });
+        organizationId: family.leaf_organization_id,
+        familyId,
+        fromState: family.state,
+        toState: 'CORRECTED',
+        actorId: actorUserId,
+        intentId: body.intent_id,
+        requestDigest: null,
+        reason: body.reason,
+      });
+      const row = await tx.in_kind_acceptance_versions.create({
+        data: {
+          tenant_id: ctx.tenantId,
+          contribution_family_id: familyId,
+          version_no: latest.version_no + 1,
+          // Provenance: the correction cites the policy the original acceptance cited.
+          valuation_policy_version_id: latest.valuation_policy_version_id,
+          accepted_by_user_id: ctx.actorUserId,
+          custody_outcome: body.custody_outcome,
+          intent_id: body.intent_id,
+          accepted_at: now,
+          corrects_version_no: latest.version_no,
+          correction_reason: body.reason,
+        },
+        select: {
+          id: true,
+          version_no: true,
+          custody_outcome: true,
+          corrects_version_no: true,
+        },
+      });
+      await deps.audit.logAwait(
+        {
+          tenantId: ctx.tenantId,
+          userId: ctx.actorUserId,
+          action: 'UPDATE',
+          resourceType: 'alumni_contribution_family',
+          resourceId: familyId,
+        },
+        { tx },
+      );
+      return row;
+    })
+    .catch(rethrowUniqueRace);
   return correctionView(familyId, created);
 }
 

@@ -6,6 +6,7 @@ import { RolesPermissionsController } from './roles-permissions.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
+import { ROLE_CONTEXT_RESPONSE_SELECT } from './role-context-response.mapper';
 
 describe('RolesController', () => {
   let controller: RolesController;
@@ -102,7 +103,20 @@ describe('RolesController', () => {
 
   describe('getEffectiveRoles', () => {
     it('returns effective roles scoped to the caller tenant', async () => {
-      const roles = [{ id: 'r-1', role: 'principal', user_id: 'user-2' }];
+      // FR-006: the full ROLE_CONTEXT_RESPONSE_SELECT row, projected by name.
+      const roles = [
+        {
+          id: 'r-1',
+          user_id: 'user-2',
+          tenant_id: 'tenant-1',
+          organization_id: 'school-a',
+          role: 'principal',
+          department: null,
+          title: null,
+          created_at: null,
+          updated_at: null,
+        },
+      ];
       mockPrismaService.user_roles.findMany
         .mockResolvedValueOnce([
           { role: 'principal', organization_id: 'school-a' },
@@ -117,6 +131,7 @@ describe('RolesController', () => {
           organization_id: { in: ['school-a'] },
         },
         orderBy: { created_at: 'desc' },
+        select: ROLE_CONTEXT_RESPONSE_SELECT,
       });
     });
 
@@ -139,6 +154,7 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenLastCalledWith({
         where: { user_id: 'user-2', tenant_id: 'tenant-1' },
         orderBy: { created_at: 'desc' },
+        select: ROLE_CONTEXT_RESPONSE_SELECT,
       });
     });
 
@@ -170,6 +186,7 @@ describe('RolesController', () => {
         where: { tenant_id: 'tenant-1' },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: 51,
+        select: ROLE_CONTEXT_RESPONSE_SELECT,
       });
     });
 
@@ -192,6 +209,7 @@ describe('RolesController', () => {
         },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: 51,
+        select: ROLE_CONTEXT_RESPONSE_SELECT,
       });
     });
 
@@ -221,6 +239,7 @@ describe('RolesController', () => {
       expect(result.id).toBe('rc-1');
       expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        select: ROLE_CONTEXT_RESPONSE_SELECT,
       });
     });
 
@@ -249,6 +268,7 @@ describe('RolesController', () => {
       await contextsController.createRoleContext(mockReq, data as any);
       expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        select: ROLE_CONTEXT_RESPONSE_SELECT,
       });
     });
 
@@ -288,6 +308,7 @@ describe('RolesController', () => {
           role: 'teacher',
           tenant_id: 'tenant-1',
         }),
+        select: ROLE_CONTEXT_RESPONSE_SELECT,
       });
     });
 
@@ -338,6 +359,7 @@ describe('RolesController', () => {
       } as any);
       expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ role: 'platform_admin' }),
+        select: ROLE_CONTEXT_RESPONSE_SELECT,
       });
     });
 

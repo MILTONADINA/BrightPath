@@ -4,6 +4,7 @@ import {
   resolveRoleReplacement,
 } from './role-mutation-policy';
 import { updateRoleContextWithCeiling } from './role-context-update.helper';
+import { ROLE_CONTEXT_RESPONSE_SELECT } from './role-context-response.mapper';
 
 /**
  * INV-TENANCY-002 — PATCH /auth/roles/contexts/:id addresses a `user_roles` row
@@ -126,6 +127,7 @@ describe('role mutation policy — organization scope', () => {
     });
     expect(findFirst).toHaveBeenCalledWith({
       where: { id: 'ctx-1', tenant_id: 't1' },
+      select: ROLE_CONTEXT_RESPONSE_SELECT,
     });
   });
 

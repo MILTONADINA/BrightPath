@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
 import { ProgramsService } from './academic/programs.service';
 import { AcademicProgramsCoursesController } from './academic-programs-courses.controller';
@@ -68,7 +68,6 @@ describe('controllers refuse a request without an actor', () => {
     ],
     ['leave decide', () => leave.decide('id', any(), noActor)],
     ['leave cancel', () => leave.cancel('id', any(), noActor)],
-    ['offline install', () => offline.install(noActor, any())],
     ['offline download', () => offline.download(noActor, 'id', any())],
   ];
 
@@ -76,5 +75,17 @@ describe('controllers refuse a request without an actor', () => {
     await expect(Promise.resolve().then(call)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+  });
+
+  // The PWA install log is disabled in release 1 (feature 27 offline boundaries): it takes no
+  // actor and refuses EVERY caller with the release-disabled 404, so a request
+  // without an actor can never write an install record either.
+  it('offline install is disabled for every caller -> 404', async () => {
+    await expect(
+      Promise.resolve().then(() => offline.install(any())),
+    ).rejects.toMatchObject({
+      constructor: NotFoundException,
+      response: { code: 'RELEASE.OPERATION.DISABLED' },
+    });
   });
 });

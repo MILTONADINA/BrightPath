@@ -12,6 +12,7 @@ import { ClinicalMedicationOrderController } from '../clinical-medication/clinic
 import { ClinicalReferralController } from '../clinical-referrals/clinical-referral.controller';
 import { ClinicalScreeningController } from '../clinical-screening/clinical-screening.controller';
 import { ClinicVisitsController } from '../clinic-visits/clinic-visits.controller';
+import { ClinicalController } from '../clinic-visits/clinical.controller';
 
 const MUTATING = [
   RequestMethod.POST,
@@ -29,6 +30,7 @@ const CONTROLLERS: Array<new (...args: never[]) => object> = [
   ClinicalReferralController,
   ClinicalScreeningController,
   ClinicVisitsController,
+  ClinicalController,
 ];
 
 function mutatingHandlers(controller: { prototype: object }): Array<{

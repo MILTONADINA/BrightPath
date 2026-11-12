@@ -104,7 +104,8 @@ export async function applyPaymentToInvoiceRun(
   // Same-currency invariant (parity with the auto-match engine's
   // sameCurrencyWhere + exact-match currency check): crediting a KES payment
   // onto a USD invoice mis-values it (a 1000-USD invoice marked paid for ~7 USD
-  // of KES). Treat a null currency as the schema default (KES) on both sides.
+  // of KES). FR-009: a null currency on either side is refused (422), never
+  // folded into a default.
   if (
     canonicalReconciliationCurrency(payment.currency) !==
     canonicalReconciliationCurrency(invoiceRecord.currency)

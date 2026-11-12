@@ -8672,3 +8672,27 @@ model employment_safeguarding_escalations {
   @@unique([tenant_id, intent_id])
   @@schema("public")
 }
+
+/// Attributable employment transfer between schools; moves no terms or compensation (feature-16 FR-018). Append-only.
+model employment_transfers {
+  id                            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                     String   @db.Uuid
+  organization_id               String   @db.Uuid
+  destination_organization_id   String   @db.Uuid
+  staff_id                      String   @db.Uuid
+  intent_id                     String   @db.Uuid
+  effective_date                DateTime @db.Date
+  effective_terms_ref           String   @db.VarChar(200)
+  consent_ref                   String?  @db.VarChar(200)
+  consent_verified              Boolean  @default(false)
+  legal_requirement_ref         String?  @db.VarChar(200)
+  source_policy_version_id      String   @db.Uuid
+  destination_policy_version_id String   @db.Uuid
+  prior_transfer_id             String?  @db.Uuid
+  recorded_by                   String   @db.Uuid
+  created_at                    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, staff_id])
+  @@schema("public")
+}

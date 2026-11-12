@@ -24,12 +24,15 @@ export type EmploymentTransitionType =
  * selection and consultation policy; it is not a transition type and never ends
  * employment by itself (FR-012). `employment_decision` is the human decision
  * process policy (waiver step, required reviews) that gates a high-impact
- * decision (FR-006); it is not a transition type either.
+ * decision (FR-006); it is not a transition type either. `transfer` is the
+ * transfer policy both the source and the destination school must publish before
+ * an employment_transfers record may be written (FR-018); it is not an exit.
  */
 export const EMPLOYMENT_POLICY_KINDS = [
   ...EMPLOYMENT_TRANSITION_TYPES,
   'redundancy_selection',
   'employment_decision',
+  'transfer',
 ] as const;
 export type EmploymentPolicyKind = (typeof EMPLOYMENT_POLICY_KINDS)[number];
 

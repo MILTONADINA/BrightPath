@@ -65,19 +65,6 @@ export function ChildAttendanceDetailList({
                   {getStatusIcon(record.status)}
                   <div>
                     <Box component="p" sx={{ fontWeight: 500 }}>{formatDbDate(record.date, "EEEE, MMMM d, yyyy")}</Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {record.check_in_time && (
-                        <span>Check-in: {record.check_in_time}</span>
-                      )}
-                      {record.check_out_time && (
-                        <span>• Check-out: {record.check_out_time}</span>
-                      )}
-                    </Box>
-                    {record.notes && (
-                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, fontStyle: 'italic' }}>
-                        Note: {record.notes}
-                      </Box>
-                    )}
                   </div>
                 </Box>
                 <Badge variant={attendanceBadgeVariant(record.status)}>

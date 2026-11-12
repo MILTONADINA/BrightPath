@@ -1,5 +1,4 @@
-import { dayNameToNumber } from "@/lib/api/timetable";
-import type { TimetableEntryWithDetails } from "@/types/timetable";
+import { dayNameToNumber, type TimetableEntryWithDetails } from "@/lib/api/timetable";
 import type { TimetableSlot } from "./TimetableSlotCard";
 
 /**
@@ -16,6 +15,8 @@ export function toTimetableSlot(entry: TimetableEntryWithDetails): TimetableSlot
     courses: entry.subjects
       ? { id: entry.subjects.id, name: entry.subjects.name, code: entry.subjects.code }
       : null,
-    class_sections: entry.classes ? { id: entry.classes.id, name: entry.classes.name } : null,
+    class_sections: entry.class_sections
+      ? { id: entry.class_sections.id, name: entry.class_sections.name }
+      : null,
   };
 }

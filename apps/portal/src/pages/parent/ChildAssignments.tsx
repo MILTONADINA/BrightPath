@@ -21,14 +21,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { studentPortalService } from "@/lib/api/student-portal";
-import { useQuery } from "@tanstack/react-query";
+import { useChildrenForParent } from "@/hooks/useStudents";
 import Box from "@mui/material/Box";
 import { ChildAssignmentStatsCards } from "./ChildAssignmentStatsCards";
 import { ChildAssignmentCard } from "./ChildAssignmentCard";
 
 export default function ChildAssignments() {
-  const { user } = useAuth();
+  const { profile } = useAuth();
   const [selectedChildId, setSelectedChildId] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "pending" | "submitted" | "graded"
@@ -40,14 +39,7 @@ export default function ChildAssignments() {
     isLoading: loadingChildren,
     error: childrenError,
     refetch: refetchChildren,
-  } = useQuery({
-    queryKey: ["parent-children", user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      return studentPortalService.getParentChildren(user.id);
-    },
-    enabled: !!user?.id,
-  });
+  } = useChildrenForParent(profile?.id || "");
 
   // Set default selected child
   useMemo(() => {
@@ -161,7 +153,7 @@ export default function ChildAssignments() {
                 <SelectContent>
                   {children.map((child) => (
                     <SelectItem key={child.id} value={child.id}>
-                      {child.full_name}
+                      {child.profiles?.full_name}
                       {child.admission_number && ` (${child.admission_number})`}
                     </SelectItem>
                   ))}

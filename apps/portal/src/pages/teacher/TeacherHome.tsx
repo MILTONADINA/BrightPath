@@ -6,6 +6,8 @@
 
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
+import { dayNameToNumber } from "@/lib/api/timetable";
+import type { Assessment as GradeAssessment } from "@/lib/api/grades";
 import { useAssessments, useTeacherAssessmentStats, useClassPerformanceOverview } from "@/hooks/useGrades";
 import { useTeacherAttendanceStats } from "@/hooks/useAttendanceStats";
 import { useRecentTeacherActivity } from "@/hooks/useActivityFeed";
@@ -33,18 +35,18 @@ export default function TeacherHome() {
 
   // Student count from teacherClasses
   const studentCount = teacherClasses?.reduce((acc, cls) => acc + cls.studentCount, 0) || 0;
-  const studentCountError = null;
 
-  // Get pending assessments
-  const { data: assessments, error: assessmentsError } = useAssessments();
-  type Assessment = { workflow_status?: string;[key: string]: unknown };
-  const assessmentsArray = Array.isArray(assessments) ? assessments : [];
+  // Get pending assessments. The list rows carry the backend's
+  // `workflow_status` column alongside the typed Assessment fields.
+  const { data: assessments } = useAssessments();
+  const assessmentsArray: Array<GradeAssessment & { workflow_status?: string | null }> =
+    Array.isArray(assessments) ? assessments : [];
   const pendingAssessments = assessmentsArray.filter(
-    (a: Assessment) => a.workflow_status === "draft" || a.workflow_status === "submitted"
+    (a) => a.workflow_status === "draft" || a.workflow_status === "submitted"
   );
 
   // Use new hooks for teacher stats
-  const { data: teacherAttendanceStats, error: attendanceStatsError } = useTeacherAttendanceStats(user?.id || "");
+  const { data: teacherAttendanceStats } = useTeacherAttendanceStats(user?.id || "");
   const {
     data: teacherAssessmentStats,
     error: assessmentStatsError,
@@ -57,17 +59,12 @@ export default function TeacherHome() {
   const ungradedCount = teacherAssessmentStats?.ungradedSubmissions ?? null;
   const pendingAttendance = teacherAttendanceStats?.pendingSessions || 0;
 
-  // Collect all errors
-  const _errors = [
-    scheduleError, classesError, studentCountError, assessmentsError,
-    attendanceStatsError, assessmentStatsError, activityError, classPerformanceError,
-  ].filter(Boolean);
-
   const criticalError = (scheduleError || classesError) && !todaySchedule && !teacherClasses && !scheduleLoading;
 
+  // Backend stores the weekday as a name ("monday"); compare on the ISO number.
   const todaySlots: TimetableSlotWithTime[] = (todaySchedule || []).filter(
-    (slot: TimetableSlotWithTime) => slot.day_of_week === dayOfWeekNum
-  );
+    (slot) => dayNameToNumber(slot.day_of_week) === dayOfWeekNum
+  ).map((slot) => ({ ...slot, classes: slot.class_sections }));
   const currentPeriod = todaySlots.find((slot: TimetableSlotWithTime) => {
     const [startHour, startMin] = slot.start_time.split(":").map(Number);
     const [endHour, endMin] = slot.end_time.split(":").map(Number);

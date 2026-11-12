@@ -44,9 +44,8 @@ interface PendingAssessment {
   id: string;
   name?: string;
   title?: string;
-  classes?: { name?: string };
-  subjects?: { name?: string };
-  [key: string]: unknown;
+  classes?: { name?: string } | null;
+  subjects?: { name?: string } | null;
 }
 
 interface ClassesAndActivityProps {

@@ -256,8 +256,8 @@ const StaffManagement = () => {
                 },
               ]}
               dataCleaners={{
-                email: (value) => value.toLowerCase().trim(),
-                role: (value) => value.toLowerCase().trim(),
+                email: (value) => (typeof value === "string" ? value.toLowerCase().trim() : value),
+                role: (value) => (typeof value === "string" ? value.toLowerCase().trim() : value),
                 department_name: (value) =>
                   typeof value === "string" ? value.trim() : value,
               }}

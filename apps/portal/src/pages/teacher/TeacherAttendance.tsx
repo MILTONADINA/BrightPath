@@ -67,10 +67,10 @@ const TeacherAttendance = () => {
   const uniqueClasses = Array.from(
     new Map(
       daySlots.map((slot) => [
-        slot.class_id,
+        slot.class_section_id,
         {
-          id: slot.class_id,
-          name: slot.classes?.name,
+          id: slot.class_section_id,
+          name: slot.class_sections?.name,
           course: slot.subjects?.name,
           time: `${slot.start_time} - ${slot.end_time}`,
         },

@@ -65,7 +65,7 @@ function DetailRow({ label, value, status }: { label: string; value: ReactNode; 
 
 export default function CountryPresetPage() {
   const { profile } = useAuth();
-  const { preset, isLoading, error, reload } = useCountryPreset(profile?.tenant_id);
+  const { preset, isLoading, error, reload } = useCountryPreset(profile?.tenant_id ?? undefined);
   const evidence = useProfileEvidenceCells();
 
   let body: ReactNode;

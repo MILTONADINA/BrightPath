@@ -114,7 +114,7 @@ export default function TeacherAssignments() {
       <PageHeader
         title="Assignments"
         description="Create and manage homework assignments for your classes"
-        action={
+        actions={
           <Button onClick={() => { void navigate("/teacher/assignments/new"); }}>
             <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Create Assignment

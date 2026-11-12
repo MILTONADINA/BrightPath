@@ -57,16 +57,16 @@ const TeacherAssessments = () => {
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: staffRecord } = useStaffRecord(user?.id, profile?.tenant_id);
+  const { data: staffRecord } = useStaffRecord(user?.id, profile?.tenant_id ?? undefined);
   const { data: teacherCourses, isLoading: coursesLoading } = useTeacherClassSubjects(
     staffRecord?.id,
-    profile?.tenant_id
+    profile?.tenant_id ?? undefined
   );
   const { data: teacherClasses, isLoading: classesLoading } = useTeacherClassesFromTimetable(
     staffRecord?.id,
-    profile?.tenant_id
+    profile?.tenant_id ?? undefined
   );
-  const { data: currentTerm } = useCurrentTerm(profile?.tenant_id);
+  const { data: currentTerm } = useCurrentTerm(profile?.tenant_id ?? undefined);
   const { data: assessments, isLoading: assessmentsLoading } = useAssessmentsForManager();
 
   // Mutations using existing hooks
@@ -115,7 +115,7 @@ const TeacherAssessments = () => {
   const filteredAssessments = useMemo(() => {
     if (!assessments) return [];
 
-    return (assessments as Assessment[]).filter((assessment) => {
+    return assessments.filter((assessment: Assessment) => {
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
         const nameMatch = (assessment.name || assessment.title || "").toLowerCase().includes(query);
@@ -161,8 +161,8 @@ const TeacherAssessments = () => {
 
       <TeacherAssessmentsStatCards
         totalAssessments={assessments?.length || 0}
-        draftCount={(assessments as Assessment[] | undefined)?.filter((a) => !a.is_published).length || 0}
-        publishedCount={(assessments as Assessment[] | undefined)?.filter((a) => a.is_published).length || 0}
+        draftCount={assessments?.filter((a) => !a.is_published).length || 0}
+        publishedCount={assessments?.filter((a) => a.is_published).length || 0}
         coursesCount={(teacherCourses as Course[] | undefined)?.length || 0}
       />
 

@@ -10,7 +10,7 @@ import {
   type DocumentDto,
   type DocumentRow,
 } from './documents.mapper';
-import { signedDocumentUrl } from './document-download.helper';
+import { releaseDocumentDownload } from './document-download.helper';
 import {
   listDocumentAccess,
   recordDocumentAccess,
@@ -96,6 +96,8 @@ export class DocumentsManagerService {
    * object path and mint a SHORT-LIVED signed URL (mirrors files.service.ts).
    * NOTE (owner infra): the `uploads` bucket must be PRIVATE for signing to
    * actually restrict the bytes — while public, getPublicUrl paths still resolve.
+   * FR-011: the disclosure receipt is committed BEFORE the URL is minted; a receipt
+   * failure fails the retrieval with no URL (releaseDocumentDownload).
    */
   async downloadUrl(
     userId: string,
@@ -104,15 +106,13 @@ export class DocumentsManagerService {
   ): Promise<{ url: string }> {
     const row = await this.ownedDoc(userId, id, roles);
     if (!row) throw new NotFoundException('Document not found');
-    const signed = await signedDocumentUrl(this.supabase, row.file_url);
-    await recordDocumentAccess(
+    const url = await releaseDocumentDownload(
       this.prisma,
-      row.tenant_id,
-      row.id,
+      this.supabase,
+      row,
       userId,
-      'downloaded',
     );
-    return { url: signed };
+    return { url };
   }
 
   /**

@@ -269,7 +269,9 @@ describe('DocumentsManagerService', () => {
       await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
         BadGatewayException,
       );
-      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      // FR-011: the receipt is committed before signing, so a signing failure
+      // leaves an attempt receipt but releases no URL.
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     });
 
     it.each([

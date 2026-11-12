@@ -19,10 +19,20 @@ export function initiationOutcomeFactId(effectId: string): string {
   return `effect:${effectId}:initiation`;
 }
 
-/** True once the provider outcome (accepted or lost) is recorded. */
+function preAttemptFactId(effectId: string): string {
+  return `effect:${effectId}:pre-attempt`;
+}
+
+/**
+ * True once any initiation outcome is recorded: every INITIATION_* fact other
+ * than the pre-attempt fact ends the effect (never weaker than "any
+ * initiation-kind fact").
+ */
 export function hasInitiationOutcome(ledger: PaymentLedger): boolean {
-  const id = initiationOutcomeFactId(ledger.instruction.effectId);
-  return ledger.facts.some((f) => f.id === id);
+  const preAttempt = preAttemptFactId(ledger.instruction.effectId);
+  return ledger.facts.some(
+    (f) => f.kind.startsWith('INITIATION_') && f.id !== preAttempt,
+  );
 }
 
 /**
@@ -35,7 +45,7 @@ export function recordPreAttempt(
   expectedEnvironment: 'SANDBOX' | 'LIVE',
 ): PaymentLedger {
   const fact: PaymentFact = {
-    id: `effect:${ledger.instruction.effectId}:pre-attempt`,
+    id: preAttemptFactId(ledger.instruction.effectId),
     kind: 'INITIATION_ATTEMPT',
     instructionId: ledger.instruction.id,
     employeeId: ledger.instruction.employeeId,

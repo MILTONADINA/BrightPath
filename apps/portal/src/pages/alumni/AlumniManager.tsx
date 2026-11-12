@@ -20,12 +20,20 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import type { AlumniOverview } from "@/hooks/useAlumni";
+import { useState } from "react";
+import { AlumniJobsPanel } from "@/pages/alumni/jobs";
+import { AlumniCommunityTab, AlumniNewsletterTab } from "@/pages/alumni/community";
+import { CommunicationPreferencesPanel } from "@/pages/alumni/preferences";
+import AlumniOutcomeSection from "./AlumniOutcomeSection";
 
 interface Event { id: string; title: string; event_date: string; location?: string; }
 
 export default function AlumniManager() {
   const { data: events, isLoading: eventsLoading, error: eventsError, refetch: refetchEvents } = useAlumniEvents();
   const { data: stats, error: statsError, refetch: refetchStats } = useAlumniStats();
+  // Controlled tab: the Jobs, Newsletter and Community panels mount (and fetch)
+  // only when their tab is open, so the directory view costs no extra requests.
+  const [tab, setTab] = useState("alumni");
 
   const isLoading = eventsLoading;
 
@@ -111,8 +119,18 @@ export default function AlumniManager() {
         </Card>
       </Box>
 
-      <Tabs defaultValue="alumni" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <TabsList><TabsTrigger value="alumni">Alumni</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger></TabsList>
+      {/* Feature 48 FR-001 / US-48.1: capability-gated graduation outcome panel. */}
+      <AlumniOutcomeSection />
+
+      <Tabs value={tab} onValueChange={setTab} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <TabsList>
+          <TabsTrigger value="alumni">Alumni</TabsTrigger>
+          <TabsTrigger value="events">Events</TabsTrigger>
+          <TabsTrigger value="jobs">Jobs</TabsTrigger>
+          <TabsTrigger value="newsletter">Newsletter</TabsTrigger>
+          <TabsTrigger value="community">Community</TabsTrigger>
+          <TabsTrigger value="preferences">Preferences</TabsTrigger>
+        </TabsList>
 
         {/* Feature 45 (FR-001..FR-004): the grant-bound directory replaces the
             legacy GET /alumni table, which listed every alumnus with their
@@ -146,6 +164,11 @@ export default function AlumniManager() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="jobs">{tab === "jobs" && <AlumniJobsPanel />}</TabsContent>
+        <TabsContent value="newsletter">{tab === "newsletter" && <AlumniNewsletterTab />}</TabsContent>
+        <TabsContent value="community">{tab === "community" && <AlumniCommunityTab />}</TabsContent>
+        <TabsContent value="preferences">{tab === "preferences" && <CommunicationPreferencesPanel />}</TabsContent>
       </Tabs>
     </Box>
   );

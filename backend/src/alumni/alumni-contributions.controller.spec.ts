@@ -1,3 +1,7 @@
+import { AlumniWiresService as F49WiresService } from '../alumni-outcomes/alumni-wires.service';
+import { requestDigest as f49RequestDigest } from '../alumni-outcomes/alumni-outcomes-intent.helper';
+import { nextSettlementStep as f49NextSettlementStep } from '../alumni-outcomes/alumni-restriction.helper';
+import { CTX as F49_CTX } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 import {
   ForbiddenException,
   UnprocessableEntityException,
@@ -62,29 +66,19 @@ describe('AlumniContributionsController', () => {
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 
   describe('markThankYouSent (POST donations/:id/thank-you)', () => {
-    it('acknowledges the donation using the JWT tenant', () => {
-      controller.markThankYouSent(
-        '11111111-1111-1111-1111-111111111111',
-        mockReq(),
+    it('FR-014 answers RELEASE.OPERATION.DISABLED and acknowledges nothing', () => {
+      let thrown: unknown;
+      try {
+        controller.markThankYouSent('11111111-1111-1111-1111-111111111111');
+      } catch (error) {
+        thrown = error;
+      }
+      expect((thrown as { getResponse(): { code: string } }).getResponse().code).toBe(
+        'RELEASE.OPERATION.DISABLED',
       );
       expect(
         mockAlumniService.markContributionAcknowledged,
-      ).toHaveBeenCalledWith(
-        '11111111-1111-1111-1111-111111111111',
-        'tenant-1',
-      );
-    });
-
-    it('rejects a tenant-less caller', () => {
-      expect(() =>
-        controller.markThankYouSent(
-          '11111111-1111-1111-1111-111111111111',
-          noTenantReq(),
-        ),
-      ).toThrow(ForbiddenException);
-      [mockAlumniService, mockStatsService].forEach((m) =>
-        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
-      );
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -169,18 +163,6 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('markThankYouSent uses the JWT tenant even when only req.user.sub is set', () => {
-      controller.markThankYouSent(
-        '22222222-2222-2222-2222-222222222222',
-        mockReq(),
-      );
-      expect(
-        mockAlumniService.markContributionAcknowledged,
-      ).toHaveBeenCalledWith(
-        '22222222-2222-2222-2222-222222222222',
-        'tenant-1',
-      );
-    });
   });
 
   // =========================================================================
@@ -397,5 +379,52 @@ describe('graph-alumni-contribution-model D3 contract', () => {
     expect(kinds).toEqual(['offer']);
     expect(kinds).not.toContain('acceptance');
     expect(kinds).not.toContain('service_completion');
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
+  it('BP-BLUEPRINT-0733-AC-001 a lost provider response during contribution or refund retains one exact money operation with an indeterminate state and reconciles the original identity', async () => {
+    const body = { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1', amount_minor: '250000' };
+    const prisma = {
+      alumni_wire_attempts: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'w-0',
+          intent_id: 'i-0',
+          state: 'INDETERMINATE',
+          denial_reasons: [],
+          reconciliation_ref: 'REC-1',
+          request_digest: f49RequestDigest(body),
+          currency: 'GBP',
+          amount_minor: { toString: () => '250000' },
+        }),
+      },
+      alumni_wire_prerequisites: { findFirst: jest.fn() },
+      $transaction: jest.fn(),
+    };
+    const service = new F49WiresService(prisma as never);
+    // The retry after a lost response returns the original operation for reconciliation.
+    const first = await service.initiate(F49_CTX, { organization_id: 'o-1', intent_id: 'i-0', ...body });
+    const second = await service.initiate(F49_CTX, { organization_id: 'o-1', intent_id: 'i-0', ...body });
+    for (const answer of [first, second]) {
+      expect(answer).toEqual({
+        intent_id: 'i-0',
+        state: 'INDETERMINATE',
+        denial_reasons: [],
+        reconciliation_ref: 'REC-1',
+        reconciliation_open: true,
+        currency: 'GBP',
+        amount_minor: '250000',
+      });
+    }
+    // No second charge: no new attempt, no prerequisite re-evaluation.
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
+    // A different amount under the same intent is refused, never re-applied.
+    await expect(
+      service.initiate(F49_CTX, { organization_id: 'o-1', intent_id: 'i-0', ...body, amount_minor: '250001' }),
+    ).rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' } });
+    expect(
+      f49NextSettlementStep({ state: 'INDETERMINATE', operation_id: 'w-0', reconciliation_ref: 'REC-1' }),
+    ).toBe('RECONCILE_ORIGINAL');
   });
 });

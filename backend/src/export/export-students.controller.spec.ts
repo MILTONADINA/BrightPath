@@ -36,7 +36,10 @@ describe('ExportStudentsController', () => {
   };
 
   const req = (tenantId = 'tenant-1') =>
-    ({ user: { sub: 'u1', tenant_id: tenantId } }) as any;
+    ({
+      user: { sub: 'u1', tenant_id: tenantId },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    }) as any;
 
   it('is backend-gated by the bulk_operations entitlement', () => {
     const guards =
@@ -54,6 +57,7 @@ describe('ExportStudentsController', () => {
     chain = {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
+      in: jest.fn().mockReturnThis(),
       is: jest.fn().mockReturnThis(),
       order: jest.fn().mockReturnThis(),
       // The read is paged (PostgREST max_rows) — .range() is the terminal call.
@@ -385,5 +389,43 @@ describe('ExportStudentsController', () => {
     expect(runPage).toHaveBeenCalledTimes(2);
     expect(result.data).toBeNull();
     expect(result.error?.message).toContain('4-row ceiling');
+  });
+
+  it('FR-001: a school-scoped caller gets the leaf predicate in the query before paging', async () => {
+    chain.range.mockResolvedValue({ data: [], error: null });
+    const scoped = {
+      user: { sub: 'u1', tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: false, organizationIds: ['org-a'] },
+    } as any;
+    await controller.exportStudents('csv', scoped, res);
+    expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
+    expect(chain.in).toHaveBeenCalledWith('organization_id', ['org-a']);
+    expect(chain.in.mock.invocationCallOrder[0]).toBeLessThan(
+      chain.range.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('FR-001: a caller scoped to no school, or with no scope, reads nothing', async () => {
+    const none = {
+      user: { sub: 'u1', tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: false, organizationIds: [] },
+    } as any;
+    await expect(controller.exportStudents('csv', none, res)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(
+      controller.exportStudents(
+        'csv',
+        { user: { sub: 'u1', tenant_id: 'tenant-1' } } as any,
+        res,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(chain.range).not.toHaveBeenCalled();
+  });
+
+  it('FR-001: a tenant-wide caller adds no leaf filter', async () => {
+    chain.range.mockResolvedValue({ data: [], error: null });
+    await controller.exportStudents('csv', req(), res);
+    expect(chain.in).not.toHaveBeenCalled();
   });
 });

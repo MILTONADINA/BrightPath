@@ -76,6 +76,7 @@ import { UxJourneysModule } from './ux-journeys/ux-journeys.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { RecruitmentModule } from './recruitment/recruitment.module';
+import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
@@ -263,6 +264,9 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     TransportModule,
     UxJourneysModule,
     MaintenanceModule,
+    // Feature 49 before AlumniModule: its static /alumni/journeys and
+    // /alumni/chapters paths must not be shadowed by /alumni/:id.
+    AlumniOutcomesModule,
     AlumniModule,
     RecruitmentModule,
     BoardingModule,

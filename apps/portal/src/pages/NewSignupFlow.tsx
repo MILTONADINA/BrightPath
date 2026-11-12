@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { EmailVerificationStep } from "@/components/auth/EmailVerificationStep";
 import { supabase } from "@/lib/auth/supabase-client";
 import { assertLegacyProviderAuth } from "@/lib/web-session/provider-auth-gate"; // FR-002
+import { assertBrowserAuthCeremonyAllowed } from "@/lib/bff/bff-ceremony-guard";
 import { useToast } from "@/hooks/useToast";
 import {
     Card,
@@ -85,6 +86,7 @@ export default function NewSignupFlow() {
             const fullName = `${formData.firstName} ${formData.lastName}`.trim();
             const normalizedEmail = formData.email.trim().toLowerCase();
             assertLegacyProviderAuth();
+            assertBrowserAuthCeremonyAllowed("sign-up"); // FR-004: no BFF sign-up yet
             const { data: authData, error: signUpError } = await supabase.auth.signUp({
                 email: normalizedEmail,
                 password: crypto.randomUUID(), // Temporary random password
@@ -142,9 +144,7 @@ export default function NewSignupFlow() {
         try {
             if (!userId) throw new Error("No user ID found");
 
-            // Update user password via Supabase Auth Admin API
-            // Note: This requires a backend endpoint or edge function
-            // For now, we'll update via auth.updateUser()
+            assertBrowserAuthCeremonyAllowed("password-update"); // FR-004
             const { error: updateError } = await supabase.auth.updateUser({
                 password: password,
             });

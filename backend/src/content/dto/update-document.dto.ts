@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ArrayMaxSize,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { DOCUMENT_ACCESS_LEVELS } from '../documents-access';
@@ -49,6 +50,7 @@ export class UpdateDocumentDto {
     description: 'Accepted for contract parity; not persisted (no column).',
   })
   @IsOptional()
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   tags?: string[];

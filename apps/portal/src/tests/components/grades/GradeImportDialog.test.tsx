@@ -26,7 +26,7 @@ vi.mock('@/hooks/useToast', () => ({
 
 vi.mock('@/lib/excel-utils', () => ({
   readExcelFile: vi.fn().mockResolvedValue({ data: [] }),
-  exportToExcel: vi.fn().mockResolvedValue(undefined),
+  exportTemplateToExcel: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({

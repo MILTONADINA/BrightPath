@@ -26,6 +26,9 @@ import {
 } from '../ux/ux-error-recovery.helper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 
+const MALFORMED_JSON_MESSAGE =
+  /is not valid JSON|JSON at position|Unexpected (token|end of JSON)/;
+
 /**
  * Global exception filter — formats all errors in standard API response format.
  * Handles both generic HttpExceptions and domain-specific DomainExceptions (Batch 1.3).
@@ -72,6 +75,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
       } else if (typeof exceptionResponse === 'object') {
         const responseObj = exceptionResponse as Record<string, unknown>;
         message = (responseObj.message as string) || message;
+        // A JSON parse failure from the body parser quotes a fragment of the
+        // rejected body; never echo it (feature 53 FR-007).
+        if (
+          status === HttpStatus.BAD_REQUEST &&
+          MALFORMED_JSON_MESSAGE.test(message)
+        ) {
+          message = 'Request body is not valid JSON';
+        }
 
         // Handle validation errors (from class-validator via ValidationPipe)
         if (Array.isArray(responseObj.message)) {
@@ -242,6 +253,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
         retryability: contract.retryability,
         reconciliation: contract.reconciliation,
         client_transition: contract.client_transition,
+        // Feature 53 FR-007: the same correlation id under its request_id name.
+        request_id: contract.correlation_id,
         ...(details && { details }),
         ...(validationErrors && { errors: validationErrors }),
         ...(hints && hints),

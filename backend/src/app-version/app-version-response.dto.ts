@@ -31,7 +31,8 @@ export class VersionCheckResponseDto {
 export class VersionCheckErrorDetailDto {
   @ApiProperty({
     description:
-      'Machine-readable failure code: VALIDATION.FAILED (400), ' +
+      'Machine-readable failure code: a VALIDATION.* code (400; for example ' +
+      'VALIDATION.FIELD_INVALID or VALIDATION.FIELD.UNKNOWN), ' +
       'TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or ' +
       'SERVICE_UNAVAILABLE (503)',
   })
@@ -42,21 +43,36 @@ export class VersionCheckErrorDetailDto {
   })
   message!: string;
 
+  @ApiProperty({
+    description:
+      'Correlation id of the request (also the X-Request-Id response header); quote it when reporting a failure',
+  })
+  request_id!: string;
+
   @ApiPropertyOptional({
     type: Object,
     description:
-      'Present on a 400 only: per-field validation failures, e.g. ' +
-      '{ fields: [{ field, constraints }] }. Absent on 429, 500 and 503.',
+      'Present on a 400 only: per-field validation failures with safe field ' +
+      'paths, constraint names and value-free messages, never the rejected values. Absent on 429, ' +
+      '500 and 503.',
     example: {
       fields: [
         {
-          field: 'platform',
-          constraints: {
-            isIn: `platform must be one of the following values: ${APP_VERSION_PLATFORMS.join(', ')}`,
-          },
+          path: 'platform',
+          code: 'VALIDATION.FIELD_INVALID',
+          constraint: 'isIn',
+          message: `platform must be one of the following values: ${APP_VERSION_PLATFORMS.join(', ')}`,
         },
       ],
     },
+  })
+  details?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    type: Object,
+    description:
+      'Legacy structured validation failures emitted by handlers that throw a ' +
+      'BadRequestException with an errors array. Absent for DTO validation.',
   })
   errors?: Record<string, unknown>;
 

@@ -20,18 +20,51 @@ import type { ContributionIndexQueryDto } from './dto/alumni-contribution-index.
  * when it was evidenced (US-44.1).
  */
 
-/** Instant kind written by the offer, finance-link and acceptance operations. */
-const FIELD_TO_KIND: Record<InstantField, string> = {
+/**
+ * Instant kind as stored in `alumni_contribution_instants.kind` (the database
+ * CHECK admits exactly these five values; the service-completion kind is
+ * `service_completion`, so the earlier `service_completed` label could never
+ * match a stored row).
+ */
+export const FIELD_TO_KIND: Record<InstantField, string> = {
   offer_at: 'offer',
   receipt_at: 'receipt',
   acceptance_at: 'acceptance',
   allocation_at: 'allocation',
-  service_completed_at: 'service_completed',
+  service_completed_at: 'service_completion',
 };
 
-const KIND_TO_FIELD: Record<string, InstantField> = Object.fromEntries(
+export const KIND_TO_FIELD: Record<string, InstantField> = Object.fromEntries(
   INSTANT_FIELDS.map((field) => [FIELD_TO_KIND[field], field]),
 );
+
+export interface StoredInstant {
+  kind: string;
+  local_value: string;
+  timezone_calendar_version: string;
+  source: string;
+}
+
+/**
+ * Maps stored instant rows to the five separate projection fields (FR-007).
+ * Each field is filled only from the row of its own kind; an unknown kind is
+ * ignored and a missing kind stays null (never the offer instant).
+ */
+export function projectStoredInstants(
+  instants: readonly StoredInstant[],
+): ReturnType<typeof projectInstants> {
+  const instantRow: InstantRow = {};
+  for (const instant of instants) {
+    const field = KIND_TO_FIELD[instant.kind];
+    if (!field) continue;
+    instantRow[field] = {
+      local: instant.local_value,
+      timezone_calendar_version: instant.timezone_calendar_version,
+      source: instant.source,
+    };
+  }
+  return projectInstants(instantRow);
+}
 
 export interface ContributionIndexDeps {
   prisma: PrismaService;
@@ -89,26 +122,14 @@ export async function listContributionFamilies(
 
   const hasMore = rows.length > query.limit;
   const page = rows.slice(0, query.limit);
-  const items: ContributionIndexItem[] = page.map((row) => {
-    const instantRow: InstantRow = {};
-    for (const instant of row.alumni_contribution_instants) {
-      const field = KIND_TO_FIELD[instant.kind];
-      if (!field) continue;
-      instantRow[field] = {
-        local: instant.local_value,
-        timezone_calendar_version: instant.timezone_calendar_version,
-        source: instant.source,
-      };
-    }
-    return {
-      id: row.id,
-      family: row.family,
-      state: row.state,
-      relationship_version_id: row.relationship_version_id,
-      finance_settlement_id: row.finance_settlement_id,
-      instants: projectInstants(instantRow),
-    };
-  });
+  const items: ContributionIndexItem[] = page.map((row) => ({
+    id: row.id,
+    family: row.family,
+    state: row.state,
+    relationship_version_id: row.relationship_version_id,
+    finance_settlement_id: row.finance_settlement_id,
+    instants: projectStoredInstants(row.alumni_contribution_instants),
+  }));
 
   return {
     items,

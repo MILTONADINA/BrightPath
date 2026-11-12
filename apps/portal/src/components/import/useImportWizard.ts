@@ -3,7 +3,7 @@
  */
 
 import { useState } from "react";
-import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
+import { readExcelFile, exportTemplateToExcel } from "@/lib/excel-utils";
 import { useToast } from "@/hooks/useToast";
 import type {
   Step,
@@ -88,7 +88,7 @@ export function useImportWizard(
           ];
 
     try {
-      await exportToExcel(
+      await exportTemplateToExcel(
         templateRows,
         `${title.replace(/\s+/g, "_")}_Template`,
         "Template"
@@ -248,7 +248,7 @@ export function useImportWizard(
     }));
 
     try {
-      await exportToExcel(
+      await exportTemplateToExcel(
         errorData,
         `${title.replace(/\s+/g, "_")}_Import_Errors`,
         "Errors"

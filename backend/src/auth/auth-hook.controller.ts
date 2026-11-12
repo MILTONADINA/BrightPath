@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiNoContentResponse } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsOptional,
@@ -58,6 +58,7 @@ export class AuthHookController {
   @Public()
   @AllowWithoutMfa()
   @HttpCode(204)
+  @ApiNoContentResponse({ description: 'Attempt recorded; no body' })
   async recordLoginAttempt(@Body() dto: LoginAttemptHookDto): Promise<void> {
     const ip = dto.ip_address ?? 'unknown';
     // Recording only. No lockout, no session termination (O-05-3).

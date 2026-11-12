@@ -6,6 +6,10 @@ import { AppModule } from './app.module';
 import { configureApp } from './app-setup';
 import { SentryService } from './common/monitoring/sentry.service';
 import { isExplicitDevelopmentOrTest } from './common/runtime-environment';
+import {
+  ApiAuthorityCorsPolicy,
+  apiAuthorityBffCorsBinding,
+} from './common/api-authority-cors-policy.helper';
 
 // Vercel Fluid Compute serverless entry for the NestJS API.
 // The Nest app is bootstrapped once per warm instance (Fluid Compute reuses
@@ -50,23 +54,18 @@ const PREVIEW_ORIGIN_RE = new RegExp(
   `^https://(bright-path-ten|marketing-plum-sigma)-[a-z0-9-]+-${VERCEL_PREVIEW_SCOPE}\\.vercel\\.app$`,
 );
 
-/** Returns the value to echo into Access-Control-Allow-Origin, or null. */
-function resolveCorsOrigin(origin?: string): string | null {
-  if (!origin) return null;
-  const normalized = origin.replace(/\/+$/, '');
-  if (ALLOWED_ORIGINS.includes(normalized)) return origin;
-  // Vercel preview deployments of the portal / marketing projects (scoped).
-  if (PREVIEW_ORIGIN_RE.test(normalized)) return origin;
+// Feature 51 FR-009: credentialed CORS is bound to BFF_PORTAL_ORIGIN (the exact
+// origin the BFF cookie/CSRF policy uses) while the BFF is enabled; the lists
+// above only ever grant non-credentialed reads then.
+const corsPolicy = new ApiAuthorityCorsPolicy({
+  staticOrigins: ALLOWED_ORIGINS,
+  previewPattern: PREVIEW_ORIGIN_RE,
   // Local development servers — never honored in production (SEC-3): a
   // hostile page on a victim's machine is still a localhost origin, and CORS
   // here is credentialed.
-  if (
-    isExplicitDevelopmentOrTest() &&
-    /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalized)
-  )
-    return origin;
-  return null;
-}
+  allowLoopback: isExplicitDevelopmentOrTest(),
+  bff: apiAuthorityBffCorsBinding(process.env),
+});
 
 async function bootstrap(): Promise<void> {
   await new SentryService().init();
@@ -84,25 +83,31 @@ export default async function handler(
   req: express.Request,
   res: express.Response,
 ): Promise<void> {
-  const allowOrigin = resolveCorsOrigin(req.headers.origin);
-  if (allowOrigin) {
-    res.setHeader('Access-Control-Allow-Origin', allowOrigin);
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  const decision = corsPolicy.decide(req.headers.origin);
+  if (decision) {
+    res.setHeader('Access-Control-Allow-Origin', decision.allowOrigin);
+    if (decision.credentials) {
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+    }
     res.setHeader('Vary', 'Origin');
   }
 
   // Answer the preflight directly — fast, and guarantees the headers browsers
-  // require before sending an Authorization-bearing request.
+  // require before sending an Authorization-bearing request. A preflight from
+  // an origin that is not configured gets no Access-Control-* header at all.
   if (req.method === 'OPTIONS') {
-    res.setHeader(
-      'Access-Control-Allow-Methods',
-      'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS',
-    );
-    res.setHeader(
-      'Access-Control-Allow-Headers',
-      'Content-Type,Authorization,Accept,X-Requested-With,X-BrightPath-Surface,X-Request-Id,Idempotency-Key,X-Idempotency-Key',
-    );
-    res.setHeader('Access-Control-Max-Age', '86400');
+    if (decision || !req.headers.origin) {
+      res.setHeader(
+        'Access-Control-Allow-Methods',
+        'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS',
+      );
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type,Authorization,Accept,X-Requested-With,X-BrightPath-Surface,X-Request-Id,Idempotency-Key,X-Idempotency-Key' +
+          (decision?.credentials ? ',X-BP-CSRF' : ''),
+      );
+      res.setHeader('Access-Control-Max-Age', '86400');
+    }
     res.statusCode = 204;
     res.end();
     return;

@@ -28,6 +28,7 @@ import { CreateContributionDto } from './dto/alumni.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { legacyRouteDisabled } from './alumni-onboarding-events-contribution.helper';
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -85,19 +86,11 @@ export class AlumniContributionsController {
   @Post('donations/:donationId/thank-you')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({
-    summary: "Mark a donation's thank-you (acknowledgment) sent",
-  })
+  @ApiOperation({ summary: 'Disabled (FR-014): RELEASE.OPERATION.DISABLED' })
   markThankYouSent(
-    @Param('donationId', ParseUUIDPipe) donationId: string,
-    @Req() req: RoleScopedRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.markContributionAcknowledged(
-      donationId,
-      tenantId,
-      ...alumniRouteScopeArgs(req),
-    );
+    @Param('donationId', ParseUUIDPipe) _donationId: string,
+  ): never {
+    throw legacyRouteDisabled();
   }
 
   @Post(':alumniId/contributions')

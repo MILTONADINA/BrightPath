@@ -11,6 +11,9 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { ApiDtoErrorsRolePermissionCheckResponseDto } from './dto/auth-common-response.dto';
+import { ApiDtoErrorsTenantProfileIdentityResponseDto as ProfileIdentityDto } from './dto/auth-identity-response.dto';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
@@ -39,6 +42,7 @@ export class RolesPermissionsController {
    */
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check if a user has a specific permission' })
+  @ProjectedResponse(ApiDtoErrorsRolePermissionCheckResponseDto)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async checkPermission(
     @Request() req: RoleScopedRequest,
@@ -83,6 +87,7 @@ export class RolesPermissionsController {
    */
   @Get('identity/by-username')
   @ApiOperation({ summary: 'Look up user identity by username (own tenant)' })
+  @ProjectedResponse(ProfileIdentityDto, { description: 'Identity or null' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getIdentityByUsername(
     @Request() req: RoleScopedRequest,
@@ -112,6 +117,7 @@ export class RolesPermissionsController {
    */
   @Get('identity/:userId')
   @ApiOperation({ summary: 'Get user identity by user ID (own tenant)' })
+  @ProjectedResponse(ProfileIdentityDto, { description: 'Identity or null' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getIdentity(
     @Request() req: RoleScopedRequest,

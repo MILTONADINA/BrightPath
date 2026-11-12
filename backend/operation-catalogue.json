@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
   "digest": "sha256:f6f44364cea5b760f274e5d01bd3440f592874fdabefc4200a1674a1c7da26a0",
-  "count": 1863,
+  "count": 1878,
   "unclassified_count": 67,
   "operations": [
     {
@@ -7717,6 +7717,20 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/common/health.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/health/api-contract",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/health/api-contract",
+      "owning_module": "common",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/common/validation/api-dto-errors-contract.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/health/data-integrity",

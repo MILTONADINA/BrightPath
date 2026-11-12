@@ -4,6 +4,36 @@ import { AlumniRecordsService } from './alumni-records.service';
 import { AlumniEventsService } from './alumni-events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ALUMNI_EVENT_REGISTRATION_LIVE_SELECT } from './alumni-registration.helper';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { ConvertToAlumniDto } from './dto/alumni.dto';
+import {
+  ALUMNUS as BPB_ALUMNUS,
+  buildConsentWorld,
+  CONSENT_TABLES,
+  type FakePrisma,
+  makeFakePrisma,
+  OTHER_SCHOOL as BPB_OTHER_SCHOOL,
+  ROW_NOW,
+  ROW_WINDOW,
+  SCHOOL as BPB_SCHOOL,
+  STUDENT as BPB_STUDENT,
+  TENANT as BPB_TENANT,
+} from './alumni-consent-fake.spec-helper';
+import { linkAward } from './alumni-award-links.helper';
+import {
+  readDirectoryStatus,
+  transitionDirectory,
+} from './alumni-directory-state.helper';
+import { resolveStaffCtx } from './alumni-consent-context.helper';
+import {
+  isPurposeAuthorized,
+  readPurposeGrantStates,
+} from './alumni-purpose-grants.helper';
+import { putFieldVisibility } from './alumni-field-visibility.helper';
+import { putContactPoint } from './alumni-contact-points.helper';
+import { readProfileHistory } from './alumni-profile-history.helper';
+import { ALUMNI_GRANT_PURPOSES } from '../common/graph-alumni-profile-consent-policy-helper';
 
 const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 const PRE_SCOPE_ARITY: Record<string, number> = {
@@ -26,7 +56,6 @@ const PRE_SCOPE_ARITY: Record<string, number> = {
   deleteEvent: 2,
   registerForEvent: 3,
   cancelEventRegistration: 2,
-  markAttendance: 2,
   getAlumniStats: 1,
 };
 
@@ -82,6 +111,13 @@ describe('AlumniService', () => {
     public_users: {
       findFirst: jest.fn(),
     },
+    // BPB-ALUMNI-PROFILE-CONSENT: staff reads load field grants, free text and
+    // external links for the disclosure filter (FR-012); none exist here.
+    alumni_field_visibility_grants: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    alumni_free_text: { findMany: jest.fn().mockResolvedValue([]) },
+    alumni_external_profiles: { findMany: jest.fn().mockResolvedValue([]) },
     students: {
       findFirst: jest.fn(),
     },
@@ -154,7 +190,9 @@ describe('AlumniService', () => {
       });
 
       expect(result.data).not.toHaveLength(0);
-      expect(result.data[0].graduation_year).toBe(2024);
+      expect(result.data[0].id).toBe('1');
+      // FR-006: graduation_year is a mutable copy, never emitted as a label.
+      expect(result.data[0]).not.toHaveProperty('graduation_year');
     });
 
     it('prefers a current employer and pushes unknown start dates last', async () => {
@@ -199,7 +237,10 @@ describe('AlumniService', () => {
         tenant_id: 'tenant-1',
       };
       const mockAlumni = { id: 'alumni-1', ...data };
-      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'stu-1',
+        organization_id: 'org-1',
+      });
       mockPrismaService.alumni.create.mockResolvedValue(mockAlumni);
 
       const result = await service.createAlumni(data as any);
@@ -210,7 +251,15 @@ describe('AlumniService', () => {
         where: { id: 'stu-1', tenant_id: 'tenant-1', deleted_at: null },
         select: { id: true },
       });
-      expect(mockPrismaService.alumni.create).toHaveBeenCalledWith({ data });
+      // FR-002/FR-004: own leaf scope, identity version, Boolean pinned false.
+      expect(mockPrismaService.alumni.create).toHaveBeenCalledWith({
+        data: {
+          ...data,
+          organization_id: 'org-1',
+          identity_version: 1,
+          is_contactable: false,
+        },
+      });
     });
 
     // R9-03 regression: a cross-tenant student_id must 404 before the write —
@@ -242,7 +291,13 @@ describe('AlumniService', () => {
 
       const result = await service.findAlumniById('alumni-1', 'tenant-1');
 
-      expect(result).toEqual(mockAlumni);
+      // FR-012: with no field grant only identity and registrations leave.
+      expect(result).toMatchObject({
+        id: 'alumni-1',
+        tenant_id: 'tenant-1',
+        alumni_employment: [],
+        alumni_event_registrations: [],
+      });
       const registrationSelect =
         mockPrismaService.alumni.findFirst.mock.calls[0][0].include
           .alumni_event_registrations.select;
@@ -287,21 +342,41 @@ describe('AlumniService', () => {
       mockPrismaService.alumni.findFirst.mockResolvedValue(mockAlumni);
       mockPrismaService.alumni.update.mockResolvedValue({
         ...mockAlumni,
-        current_email: 'new@email.com',
+        full_name: 'Ama Mensah',
       });
 
       const result = await service.updateAlumni('alumni-1', 'tenant-1', {
-        current_email: 'new@email.com',
+        full_name: 'Ama Mensah',
       });
 
-      expect(result.current_email).toBe('new@email.com');
+      expect(result.full_name).toBe('Ama Mensah');
       expect(mockPrismaService.alumni.update).toHaveBeenCalledWith({
         where: { id: 'alumni-1' },
         data: expect.objectContaining({
-          current_email: 'new@email.com',
+          full_name: 'Ama Mensah',
           updated_at: expect.any(Date),
         }),
       });
+    });
+
+    it('FR-008 refuses a staff write of a contact copy (contact partition only)', async () => {
+      await expect(
+        service.updateAlumni('alumni-1', 'tenant-1', {
+          current_email: 'new@email.com',
+        }),
+      ).rejects.toMatchObject({
+        response: { code: 'ALUMNI.CONSENT.REQUIRED' },
+      });
+      expect(mockPrismaService.alumni.update).not.toHaveBeenCalled();
+    });
+
+    it('FR-005 refuses a graduation year edit with ALUMNI.AWARD.AUTHORITY_ONLY', async () => {
+      await expect(
+        service.updateAlumni('alumni-1', 'tenant-1', { graduation_year: 2001 }),
+      ).rejects.toMatchObject({
+        response: { code: 'ALUMNI.AWARD.AUTHORITY_ONLY' },
+      });
+      expect(mockPrismaService.alumni.update).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when alumni to update not found', async () => {
@@ -793,6 +868,7 @@ describe('AlumniService', () => {
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 'stu-1',
         tenant_id: 'tenant-1',
+        organization_id: 'org-1',
       });
       mockPrismaService.alumni.findFirst.mockResolvedValue(null);
       mockPrismaService.alumni.create.mockResolvedValue({
@@ -839,15 +915,48 @@ describe('AlumniService', () => {
       expect(mockPrismaService.alumni.create).not.toHaveBeenCalled();
     });
 
-    it('should throw BadRequestException when already converted', async () => {
-      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+    it('US-50.1 a replayed conversion returns the first identity and creates nothing', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'stu-1',
+        organization_id: 'org-1',
+      });
       mockPrismaService.alumni.findFirst.mockResolvedValue({
         id: 'alumni-exists',
       });
 
-      await expect(
-        service.convertToAlumni('stu-1', 'tenant-1', 2025),
-      ).rejects.toThrow('already converted');
+      const result = await service.convertToAlumni('stu-1', 'tenant-1', 2025);
+
+      expect(result).toMatchObject({ id: 'alumni-exists', replayed: true });
+      expect(mockPrismaService.alumni.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-001 conversion writes no consent and reports every purpose as NONE', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'stu-1',
+        organization_id: 'org-1',
+      });
+      mockPrismaService.alumni.findFirst.mockResolvedValue(null);
+      mockPrismaService.alumni.create.mockImplementation(async (args: any) => ({
+        id: 'alumni-new',
+        ...args.data,
+      }));
+
+      const result = await service.convertToAlumni('stu-1', 'tenant-1', 2025);
+
+      expect(
+        mockPrismaService.alumni.create.mock.calls[0][0].data,
+      ).toMatchObject({
+        is_contactable: false,
+        organization_id: 'org-1',
+        identity_version: 1,
+      });
+      expect(Object.values(result.grant_states)).toEqual([
+        'NONE',
+        'NONE',
+        'NONE',
+        'NONE',
+        'NONE',
+      ]);
     });
   });
 
@@ -1158,45 +1267,6 @@ describe('AlumniService', () => {
   });
 
   // =========================================================================
-  // markAttendance
-  // =========================================================================
-  describe('markAttendance', () => {
-    it('should mark attendance as attended', async () => {
-      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue({
-        id: 'reg-1',
-      });
-      mockPrismaService.alumni_event_registrations.update.mockResolvedValue({
-        id: 'reg-1',
-        attendance_status: 'attended',
-      });
-
-      const result = await service.markAttendance('reg-1', 'tenant-1');
-
-      expect(result.attendance_status).toBe('attended');
-      expect(
-        mockPrismaService.alumni_event_registrations.findFirst,
-      ).toHaveBeenCalledWith(expect.objectContaining({ select: { id: true } }));
-      expect(
-        mockPrismaService.alumni_event_registrations.update,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
-        }),
-      );
-    });
-
-    it('should throw NotFoundException when registration not found', async () => {
-      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue(
-        null,
-      );
-
-      await expect(service.markAttendance('bad', 'tenant-1')).rejects.toThrow(
-        'Registration not found',
-      );
-    });
-  });
-
-  // =========================================================================
   // findAllAlumni — search filter
   // =========================================================================
   describe('findAllAlumni — search', () => {
@@ -1363,5 +1433,488 @@ describe('AlumniService', () => {
       });
       expect(result).toEqual([]);
     });
+  });
+});
+
+// ===========================================================================
+// BPB-ALUMNI-PROFILE-CONSENT D3 primitive and D4 journey anchors (FR-001,
+// FR-002, FR-005, FR-006, FR-007, FR-011, FR-012, FR-014, US-50.1, US-50.5).
+// Each case runs the real service and helpers over the in-memory Prisma double
+// in alumni-consent-fake.spec-helper.ts; nothing below mocks a consent answer.
+// ===========================================================================
+
+const BPB_SCOPE = { tenantWide: true, organizationIds: [] as string[] };
+
+/** AlumniService wired to the real AlumniRecordsService over the fake. */
+function bpbService(db: FakePrisma) {
+  return new AlumniService(
+    new AlumniRecordsService(db as never),
+    {} as AlumniEventsService,
+  );
+}
+
+/** Academic authority double: every award is an immutable issuance. */
+function authorityAwards(
+  deps: { ports: { awardFacts: jest.Mock } },
+  organizationId: string = BPB_SCHOOL,
+) {
+  deps.ports.awardFacts.mockImplementation(
+    async (_tenant: string, ref: string, version: number) => ({
+      award_ref: ref,
+      tenant_id: BPB_TENANT,
+      organization_id: organizationId,
+      student_id: BPB_STUDENT,
+      label: `Authority ${ref} v${version}`,
+      issued_period: '2024',
+      immutable: true,
+    }),
+  );
+}
+
+const EMPLOYMENT_ROW = {
+  company_name: 'Acme',
+  job_title: 'Engineer',
+  industry: 'Technology',
+  is_current: true,
+};
+
+describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('primitive BP-BLUEPRINT-0687-AC-001 links multiple programme awards to one alumnus as separate scoped immutable associations', async () => {
+    const { db, deps, staff } = await buildConsentWorld();
+    authorityAwards(deps);
+    const bsc = await linkAward(deps, staff, {
+      award_ref: 'award-bsc',
+      award_version: 1,
+      programme_enrolment_ref: 'enrol-bsc',
+      intent_id: 'link-bsc',
+    });
+    const msc = await linkAward(deps, staff, {
+      award_ref: 'award-msc',
+      award_version: 2,
+      intent_id: 'link-msc',
+    });
+
+    // Two awards are two associations, each scoped to tenant, leaf school and
+    // alumnus and carrying only the exact award reference and version.
+    expect(bsc.id).not.toBe(msc.id);
+    expect(db.alumni_award_links.rows).toHaveLength(2);
+    for (const row of db.alumni_award_links.rows) {
+      expect(row).toMatchObject({
+        tenant_id: BPB_TENANT,
+        organization_id: BPB_SCHOOL,
+        alumni_id: BPB_ALUMNUS,
+      });
+      expect(row).not.toHaveProperty('label');
+      expect(row).not.toHaveProperty('degree_obtained');
+      expect(row).not.toHaveProperty('graduation_year');
+    }
+    expect(
+      db.alumni_award_links.rows.map((r) => [r.award_ref, r.award_version]),
+    ).toEqual([
+      ['award-bsc', 1],
+      ['award-msc', 2],
+    ]);
+
+    // Immutable: a replay returns the first association, and reusing the
+    // intent for a different award is refused instead of rewriting it.
+    const replay = await linkAward(deps, staff, {
+      award_ref: 'award-bsc',
+      award_version: 1,
+      intent_id: 'link-bsc',
+    });
+    expect(replay.id).toBe(bsc.id);
+    await expect(
+      linkAward(deps, staff, {
+        award_ref: 'award-phd',
+        award_version: 1,
+        intent_id: 'link-bsc',
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+    });
+    expect(db.alumni_award_links.rows).toHaveLength(2);
+    expect(
+      db.alumni_award_links.rows.map((r) => [r.award_ref, r.award_version]),
+    ).toEqual([
+      ['award-bsc', 1],
+      ['award-msc', 2],
+    ]);
+
+    // Scoped: an issuance from another school or for another student is not
+    // linkable, and nothing is written for the refusal.
+    authorityAwards(deps, BPB_OTHER_SCHOOL);
+    await expect(
+      linkAward(deps, staff, {
+        award_ref: 'award-dip',
+        award_version: 1,
+        intent_id: 'link-other-school',
+      }),
+    ).rejects.toMatchObject({ code: 'ALUMNI.AWARD.AUTHORITY_ONLY' });
+    deps.ports.awardFacts.mockResolvedValue({
+      award_ref: 'award-cert',
+      tenant_id: BPB_TENANT,
+      organization_id: BPB_SCHOOL,
+      student_id: 'another-student',
+      label: 'Certificate',
+      issued_period: '2024',
+      immutable: true,
+    });
+    await expect(
+      linkAward(deps, staff, {
+        award_ref: 'award-cert',
+        award_version: 1,
+        intent_id: 'link-other-student',
+      }),
+    ).rejects.toMatchObject({ code: 'ALUMNI.AWARD.AUTHORITY_ONLY' });
+    expect(db.alumni_award_links.rows).toHaveLength(2);
+    expect(db.alumni.rows[0]).toMatchObject({
+      graduation_year: 2024,
+      degree_obtained: 'Legacy copy',
+    });
+  });
+
+  it('primitive BP-BLUEPRINT-0691-AC-001 keeps a new profile private and versions eligible published suspended withdrawn and corrected transitions', async () => {
+    const { db, deps, subject, staff } = await buildConsentWorld();
+    expect(db.alumni_directory_states.rows).toHaveLength(0);
+    expect(await readDirectoryStatus(deps, subject)).toEqual({
+      state: 'PRIVATE',
+      version: 0,
+      discoverable: false,
+    });
+
+    const steps: Array<{
+      ctx: typeof subject;
+      to: 'ELIGIBLE' | 'PUBLISHED' | 'SUSPENDED' | 'CORRECTED' | 'WITHDRAWN';
+      discoverable: boolean;
+    }> = [
+      { ctx: staff, to: 'ELIGIBLE', discoverable: false },
+      { ctx: subject, to: 'PUBLISHED', discoverable: true },
+      { ctx: staff, to: 'SUSPENDED', discoverable: false },
+      { ctx: staff, to: 'CORRECTED', discoverable: false },
+      { ctx: subject, to: 'WITHDRAWN', discoverable: false },
+    ];
+    for (const [i, step] of steps.entries()) {
+      await transitionDirectory(deps, step.ctx, step.to, {
+        intent_id: `dir-${i}`,
+        expected_version: i,
+        ...(step.to === 'PUBLISHED'
+          ? {
+              expected_grant_version: 0,
+              grant: {
+                audience: 'SAME_SCHOOL_ALUMNI' as const,
+                ...ROW_WINDOW,
+              },
+            }
+          : {}),
+      });
+      expect(await readDirectoryStatus(deps, subject)).toEqual({
+        state: step.to,
+        version: i + 1,
+        discoverable: step.discoverable,
+      });
+    }
+
+    // Every transition is its own append-only version with actor, authority
+    // and the server instant; none overwrote an earlier version.
+    expect(
+      db.alumni_directory_states.rows.map((r) => [
+        r.version,
+        r.state,
+        r.actor_kind,
+        r.authority,
+      ]),
+    ).toEqual([
+      [1, 'ELIGIBLE', 'STAFF', 'staff_capability'],
+      [2, 'PUBLISHED', 'SUBJECT', 'subject_grant'],
+      [3, 'SUSPENDED', 'STAFF', 'staff_capability'],
+      [4, 'CORRECTED', 'STAFF', 'staff_capability'],
+      [5, 'WITHDRAWN', 'SUBJECT', 'subject_grant'],
+    ]);
+    for (const row of db.alumni_directory_states.rows) {
+      expect(row.effective_at).toEqual(ROW_NOW);
+      expect(row).toMatchObject({
+        tenant_id: BPB_TENANT,
+        organization_id: BPB_SCHOOL,
+        alumni_id: BPB_ALUMNUS,
+      });
+    }
+    expect(db.alumni_directory_states.rows[1].grant_version).toBe(1);
+
+    // A stale expected version is refused rather than silently applied.
+    await expect(
+      transitionDirectory(deps, subject, 'PUBLISHED', {
+        intent_id: 'dir-stale',
+        expected_version: 2,
+      }),
+    ).rejects.toMatchObject({ code: 'ALUMNI.GRANT.VERSION_CONFLICT' });
+    expect(db.alumni_directory_states.rows).toHaveLength(5);
+  });
+
+  it('journey BP-BLUEPRINT-0684-AC-001 converting a student to an alumnus creates no directory, fundraising or mentorship membership and every purpose reads as opt-out', async () => {
+    const db = makeFakePrisma();
+    db.students.rows.push({
+      id: BPB_STUDENT,
+      tenant_id: BPB_TENANT,
+      organization_id: BPB_SCHOOL,
+      deleted_at: null,
+    });
+    const service = bpbService(db);
+    // The request names directory, fundraising and mentorship membership in
+    // the same operation; the conversion contract carries none of them.
+    const requested = {
+      graduationYear: 2025,
+      directory: true,
+      fundraising: true,
+      mentorship: true,
+    };
+    const errors = await validate(
+      plainToInstance(ConvertToAlumniDto, requested),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    expect(errors.map((e) => e.property).sort()).toEqual([
+      'directory',
+      'fundraising',
+      'mentorship',
+    ]);
+    const out = await service.convertToAlumni(
+      BPB_STUDENT,
+      BPB_TENANT,
+      requested.graduationYear,
+      BPB_SCOPE,
+    );
+
+    // One private identity and no membership of any kind.
+    expect(db.alumni.rows).toHaveLength(1);
+    expect(db.alumni.rows[0]).toMatchObject({
+      organization_id: BPB_SCHOOL,
+      identity_version: 1,
+      is_contactable: false,
+      current_email: null,
+      current_phone: null,
+    });
+    for (const table of CONSENT_TABLES.filter((t) => t.startsWith('alumni_'))) {
+      expect(db[table].rows).toHaveLength(0);
+    }
+    expect(out.directory_state).toBe('PRIVATE');
+    expect(out.grant_states).toEqual({
+      DIRECTORY: 'NONE',
+      MENTORSHIP: 'NONE',
+      RECRUITMENT: 'NONE',
+      RESEARCH: 'NONE',
+      FUNDRAISING: 'NONE',
+    });
+
+    // Every consent read answers opt-out until the adult grants separately.
+    const ctx = await resolveStaffCtx(
+      { prisma: db as never },
+      BPB_TENANT,
+      out.id,
+      null,
+      BPB_SCOPE,
+    );
+    const deps = { prisma: db as never, now: () => ROW_NOW };
+    const states = await readPurposeGrantStates(deps, ctx);
+    expect(states.map((s) => s.purpose)).toEqual([...ALUMNI_GRANT_PURPOSES]);
+    expect(states.every((s) => s.state === 'NONE' && s.version === 0)).toBe(
+      true,
+    );
+    for (const purpose of ['DIRECTORY', 'FUNDRAISING', 'MENTORSHIP'] as const) {
+      for (const audience of ['STAFF', 'SAME_SCHOOL_ALUMNI'] as const) {
+        expect(
+          await isPurposeAuthorized(deps, ctx, purpose, audience, ROW_NOW),
+        ).toBe(false);
+      }
+    }
+    expect(await readDirectoryStatus(deps, ctx)).toEqual({
+      state: 'PRIVATE',
+      version: 0,
+      discoverable: false,
+    });
+
+    // A replayed conversion still creates nothing, and the staff read of the
+    // new identity carries no consent Boolean or contact copy.
+    const again = await service.convertToAlumni(
+      BPB_STUDENT,
+      BPB_TENANT,
+      2025,
+      BPB_SCOPE,
+    );
+    expect(again.id).toBe(out.id);
+    expect(db.alumni_purpose_grants.rows).toHaveLength(0);
+    const read = (await service.findAlumniById(
+      out.id,
+      BPB_TENANT,
+      BPB_SCOPE,
+    )) as Record<string, unknown>;
+    expect(read).not.toHaveProperty('is_contactable');
+    expect(read).not.toHaveProperty('current_email');
+    expect(read).not.toHaveProperty('current_phone');
+    expect(
+      (read.disclosure as { granted_fields: string[] }).granted_fields,
+    ).toEqual([]);
+  });
+
+  it('journey BP-BLUEPRINT-0688-AC-001 a discoverable basic profile does not release ungranted employment or location fields', async () => {
+    const { db, deps, subject, read, grantField } = await buildConsentWorld();
+    db.alumni.rows[0].alumni_employment = [EMPLOYMENT_ROW];
+    await transitionDirectory(deps, subject, 'PUBLISHED', {
+      intent_id: 'publish',
+      expected_version: 0,
+      expected_grant_version: 0,
+      grant: { audience: 'SAME_SCHOOL_ALUMNI', ...ROW_WINDOW },
+    });
+    expect((await readDirectoryStatus(deps, subject)).discoverable).toBe(true);
+    // A grant for another audience is not a grant for staff.
+    await grantField('EMPLOYER', 'SAME_SCHOOL_ALUMNI');
+
+    jest.useFakeTimers({
+      now: ROW_NOW,
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
+    const staffRead = (await bpbService(db).findAlumniById(
+      BPB_ALUMNUS,
+      BPB_TENANT,
+      BPB_SCOPE,
+    )) as Record<string, unknown>;
+    for (const view of [staffRead, await read('STAFF')]) {
+      expect(view.full_name).toBe('Ama Mensah');
+      expect(view.alumni_employment).toEqual([]);
+      expect(view).not.toHaveProperty('current_city');
+      expect(view).not.toHaveProperty('current_country');
+      expect(view).not.toHaveProperty('linkedin_url');
+      expect(
+        (view.disclosure as { granted_fields: string[] }).granted_fields,
+      ).toEqual([]);
+    }
+    // The directory audience sees the employer it was granted and nothing
+    // else: occupation, industry, city and country stay denied.
+    const directory = await read('SAME_SCHOOL_ALUMNI');
+    expect(directory.alumni_employment).toEqual([
+      { company_name: 'Acme', is_current: true },
+    ]);
+    expect(directory).not.toHaveProperty('current_city');
+    expect(directory).not.toHaveProperty('current_country');
+  });
+
+  it('journey BP-BLUEPRINT-0692-AC-001 each ungranted field stays denied until its own field audience and purpose grant exists', async () => {
+    const { db, deps, subject, grantField } = await buildConsentWorld();
+    db.alumni.rows[0].alumni_employment = [EMPLOYMENT_ROW];
+    jest.useFakeTimers({
+      now: ROW_NOW,
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
+    const service = bpbService(db);
+    const staffRead = async () =>
+      (await service.findAlumniById(
+        BPB_ALUMNUS,
+        BPB_TENANT,
+        BPB_SCOPE,
+      )) as Record<string, unknown>;
+
+    await grantField('INDUSTRY', 'STAFF');
+    let view = await staffRead();
+    expect(view.alumni_employment).toEqual([
+      { industry: 'Technology', is_current: true },
+    ]);
+    expect(view).not.toHaveProperty('current_city');
+    expect(view).not.toHaveProperty('current_country');
+    expect(view).not.toHaveProperty('biography');
+    expect(view).not.toHaveProperty('current_email');
+    expect(
+      (view.disclosure as { granted_fields: string[] }).granted_fields,
+    ).toEqual(['INDUSTRY']);
+
+    // CITY granted to the wrong audience, then under the wrong purpose:
+    // still denied to the staff directory read.
+    await grantField('CITY', 'SAME_SCHOOL_ALUMNI');
+    await putFieldVisibility(deps, subject, 'CITY', {
+      ...ROW_WINDOW,
+      purpose: 'MENTORSHIP',
+      audience: 'STAFF',
+      expected_version: 0,
+      intent_id: 'city-mentorship',
+    });
+    view = await staffRead();
+    expect(view).not.toHaveProperty('current_city');
+
+    // Its own field, audience and purpose grant releases exactly that field.
+    await grantField('CITY', 'STAFF');
+    view = await staffRead();
+    expect(view.current_city).toBe('Kumasi');
+    expect(view).not.toHaveProperty('current_country');
+    expect(view.alumni_employment).toEqual([
+      { industry: 'Technology', is_current: true },
+    ]);
+    expect(
+      (view.disclosure as { granted_fields: string[] }).granted_fields,
+    ).toEqual(['CITY', 'INDUSTRY']);
+
+    // Contact is never a directory field, whoever asks.
+    await expect(grantField('CONTACT', 'STAFF')).rejects.toMatchObject({
+      code: 'ALUMNI.FIELD.NOT_GRANTED',
+    });
+  });
+
+  it('journey BP-BLUEPRINT-0694-AC-001 revising contacts leaves the immutable graduation history unchanged', async () => {
+    const { db, deps, subject, staff } = await buildConsentWorld();
+    authorityAwards(deps);
+    await linkAward(deps, staff, {
+      award_ref: 'award-bsc',
+      award_version: 1,
+      intent_id: 'a1',
+    });
+    await linkAward(deps, staff, {
+      award_ref: 'award-msc',
+      award_version: 1,
+      intent_id: 'a2',
+    });
+    const identityBefore = { ...db.alumni.rows[0] };
+    const awardsBefore = db.alumni_award_links.rows.map((r) => ({ ...r }));
+    const historyBefore = await readProfileHistory(deps, staff);
+
+    await putContactPoint(deps, subject, 'EMAIL', {
+      value: 'ama@example.org',
+      purpose: 'MENTORSHIP',
+      intent_id: 'c1',
+      expected_version: 0,
+    });
+    await putContactPoint(deps, subject, 'EMAIL', {
+      value: 'ama.mensah@example.org',
+      purpose: 'MENTORSHIP',
+      intent_id: 'c2',
+      expected_version: 1,
+    });
+
+    // Contacts are their own stream: two versions, the first superseded.
+    const history = await readProfileHistory(deps, staff);
+    expect(history.contacts.map((c) => c.version)).toEqual([2, 1]);
+    expect(history.contacts[0].superseded_at).toBeNull();
+    expect(history.contacts[1].superseded_at).toEqual(ROW_NOW);
+    expect(JSON.stringify(history)).not.toContain('example.org');
+
+    // Graduation history, awards and identity are untouched by the revision.
+    expect(history.awards).toEqual(historyBefore.awards);
+    expect(history.identity).toEqual({ alumni_id: BPB_ALUMNUS, version: 1 });
+    expect(db.alumni_award_links.rows).toEqual(awardsBefore);
+    expect(db.alumni.rows[0]).toEqual(identityBefore);
+    expect(db.alumni.rows[0]).toMatchObject({
+      graduation_year: 2024,
+      identity_version: 1,
+    });
+
+    // And a staff edit cannot rewrite the graduation record either.
+    await expect(
+      bpbService(db).updateAlumni(
+        BPB_ALUMNUS,
+        BPB_TENANT,
+        { graduation_year: 2030 },
+        BPB_SCOPE,
+      ),
+    ).rejects.toMatchObject({ code: 'ALUMNI.AWARD.AUTHORITY_ONLY' });
+    expect(db.alumni.rows[0].graduation_year).toBe(2024);
   });
 });

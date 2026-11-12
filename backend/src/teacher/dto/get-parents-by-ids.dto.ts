@@ -1,4 +1,4 @@
-import { IsArray, IsString } from 'class-validator';
+import { IsArray, IsString, ArrayMaxSize } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class GetParentsByIdsDto {
@@ -6,6 +6,7 @@ export class GetParentsByIdsDto {
     description: 'List of parent user IDs to retrieve',
     type: [String],
   })
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   ids!: string[];

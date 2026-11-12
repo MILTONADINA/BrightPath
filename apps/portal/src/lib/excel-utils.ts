@@ -5,6 +5,12 @@
 
 import type { Workbook, Worksheet } from "exceljs";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { cohortExportsBuildEnabled } from "@/lib/cohort-exports/flag";
+import {
+  clientExportSourceFor,
+  routeClientExportToServerJob,
+  type ClientExportSource,
+} from "@/lib/cohort-exports/client-export-gate";
 
 /**
  * Helper function to download a workbook as an Excel file
@@ -28,13 +34,46 @@ export async function downloadWorkbook(
 }
 
 /**
- * Create a workbook from JSON data and download it
+ * Create a workbook from loaded rows and download it.
+ *
+ * FR-008/FR-010 choke point: with the cohort-export flag ON the browser never builds
+ * this file; the gate opens the server request or refuses. Resolves true only when a
+ * file was built, so callers show a success message only then. Flag OFF: unchanged.
  */
 export async function exportToExcel(
   data: Record<string, unknown>[],
   filename: string,
+  sheetName: string = "Sheet1",
+  source?: ClientExportSource
+): Promise<boolean> {
+  if (
+    cohortExportsBuildEnabled() &&
+    (await routeClientExportToServerJob(source ?? clientExportSourceFor(sheetName)))
+  ) {
+    return false;
+  }
+  await buildRowsWorkbook(data, filename, sheetName);
+  return true;
+}
+
+/**
+ * Import tooling only: an import template or an import error report. These are not
+ * exports of loaded records, so they are outside the FR-008 gate. Never use this for
+ * an export of loaded rows.
+ */
+export async function exportTemplateToExcel(
+  data: Record<string, unknown>[],
+  filename: string,
   sheetName: string = "Sheet1"
-) {
+): Promise<void> {
+  await buildRowsWorkbook(data, filename, sheetName);
+}
+
+async function buildRowsWorkbook(
+  data: Record<string, unknown>[],
+  filename: string,
+  sheetName: string
+): Promise<void> {
   if (!data || data.length === 0) {
     throw new Error("No data to export");
   }

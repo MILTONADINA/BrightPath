@@ -196,7 +196,7 @@ export function useCreateAlumniEvent() {
         action: 'alumni_event.created',
         entityType: 'alumni_event',
         entityId: result?.id,
-        details: { eventName: input.event_name },
+        details: { eventName: input.title },
       });
       return result;
     },

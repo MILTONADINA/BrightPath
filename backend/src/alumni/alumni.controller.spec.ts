@@ -1,3 +1,9 @@
+import { AlumniChaptersService as F49ChaptersService } from '../alumni-outcomes/alumni-chapters.service';
+import {
+  chapterImplementationClaim as f49ChapterImplementationClaim,
+  projectGeography as f49ProjectGeography,
+} from '../alumni-outcomes/alumni-geography.helper';
+import { CTX as F49_CTX } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 import {
   ForbiddenException,
   UnprocessableEntityException,
@@ -9,6 +15,29 @@ import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { AlumniRecordsService } from './alumni-records.service';
+import type { AlumniEventsService } from './alumni-events.service';
+import { UpdateAlumniDto } from './dto/alumni.dto';
+import {
+  ALUMNUS as BPB_ALUMNUS,
+  buildConsentWorld,
+  type FakePrisma,
+  ROW_NOW,
+  ROW_WINDOW,
+  SCHOOL as BPB_SCHOOL,
+  STUDENT as BPB_STUDENT,
+  TENANT as BPB_TENANT,
+} from './alumni-consent-fake.spec-helper';
+import { linkAward, listAwardProjections } from './alumni-award-links.helper';
+import { isPurposeAuthorized } from './alumni-purpose-grants.helper';
+import { putContactPoint } from './alumni-contact-points.helper';
+import { putFieldVisibility } from './alumni-field-visibility.helper';
+import {
+  ALUMNI_GRANT_PURPOSES,
+  isConsentSource,
+} from '../common/graph-alumni-profile-consent-policy-helper';
 
 describe('AlumniController', () => {
   let controller: AlumniController;
@@ -92,31 +121,17 @@ describe('AlumniController', () => {
   // ALUMNI CRUD
   // =========================================================================
   describe('createAlumni', () => {
-    it('should create alumni with tenant_id from request', async () => {
-      const dto = {
-        first_name: 'John',
-        last_name: 'Doe',
-        graduation_year: 2020,
-      };
-      mockAlumniService.createAlumni.mockResolvedValue({
-        id: 'a1',
-        ...dto,
-        tenant_id: 'tenant-1',
-      });
-      const result = await controller.createAlumni(dto as any, mockReq());
-      expect(result.id).toBe('a1');
-      expect(mockAlumniService.createAlumni).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 'tenant-1' }),
+    it('FR-002 answers RELEASE.OPERATION.DISABLED and never reaches the service', () => {
+      let thrown: unknown;
+      try {
+        controller.createAlumni({} as never);
+      } catch (error) {
+        thrown = error;
+      }
+      expect((thrown as { getResponse(): { code: string } }).getResponse().code).toBe(
+        'RELEASE.OPERATION.DISABLED',
       );
-    });
-
-    it('should throw BadRequestException when tenant is missing', () => {
-      expect(() =>
-        controller.createAlumni({} as any, mockReq({ tenant_id: '' })),
-      ).toThrow(ForbiddenException);
-      Object.values(mockAlumniService).forEach((fn) =>
-        expect(fn).not.toHaveBeenCalled(),
-      );
+      Object.values(mockAlumniService).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
   });
 
@@ -295,14 +310,6 @@ describe('AlumniController', () => {
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
   const reqNoUser = () => ({}) as any;
 
-  it('createAlumni with no tenant_id should throw', () => {
-    expect(() => controller.createAlumni({} as any, noTenantReq())).toThrow(
-      ForbiddenException,
-    );
-    Object.values(mockAlumniService).forEach((fn) =>
-      expect(fn).not.toHaveBeenCalled(),
-    );
-  });
   it('findAllAlumni refuses with 403 when the JWT has no tenant_id', async () => {
     mockAlumniService.findAllAlumni.mockResolvedValue([]);
     await expect(
@@ -364,16 +371,6 @@ describe('AlumniController', () => {
     );
   });
 
-  it('createAlumni null', async () => {
-    try {
-      await controller.createAlumni({} as any, {} as any);
-    } catch {}
-  });
-  it('createAlumni user-empty', async () => {
-    try {
-      await controller.createAlumni({} as any, { user: {} } as any);
-    } catch {}
-  });
   it('findAllAlumni null', async () => {
     try {
       await controller.findAllAlumni({} as any);
@@ -413,5 +410,245 @@ describe('AlumniController', () => {
     try {
       await controller.getStats({} as any);
     } catch {}
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
+  it('BP-BLUEPRINT-0728-AC-001 a suppressed geography projection cannot create chapter membership or claim chapter implementation', async () => {
+    const projection = f49ProjectGeography('REGION', null, [{ region_code: 'KE-30', count: 6 }]);
+    expect(projection.total).toBeNull();
+    expect(projection.person_markers).toEqual([]);
+
+    const tx = {
+      alumni_chapters: {
+        create: jest.fn().mockImplementation(({ data }) => ({ id: 'ch-1', approval_ref: null, ...data })),
+      },
+      audit_logs: { create: jest.fn() },
+    };
+    const prisma = {
+      alumni_chapters: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    const chapter = await new F49ChaptersService(prisma as never).create(F49_CTX, {
+      organization_id: 'o-1',
+      intent_id: 'i-ch',
+      name: 'Nairobi chapter',
+      region_level: 'REGION',
+      region_code: 'KE-30',
+      international: false,
+      purpose_grant_ref: 'PG-1',
+      cohort_grant_ref: 'CG-1',
+    });
+    expect(chapter).toMatchObject({ implementation: 'NOT_ACTIVE', inferred_members: 0, wire_authority: false });
+    // The chapter write carries no member list derived from the projection.
+    const data = tx.alumni_chapters.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({ tenant_id: 't-1', organization_id: 'o-1', state: 'PENDING_APPROVAL' });
+    expect(Object.keys(data).some((k) => /member/i.test(k))).toBe(false);
+    // Even an approved chapter makes no implementation claim.
+    expect(f49ChapterImplementationClaim({ state: 'APPROVED', approval_ref: 'A-1' })).toBe('APPROVED_NO_IMPLEMENTATION_CLAIM');
+    expect(f49ChapterImplementationClaim({ state: 'APPROVED', approval_ref: null })).toBe('NOT_ACTIVE');
+  });
+});
+
+// ===========================================================================
+// BPB-ALUMNI-PROFILE-CONSENT D4 journey anchors (FR-002, FR-005, FR-006,
+// FR-012, US-50.5). The controller runs over the real AlumniService and
+// AlumniRecordsService on the in-memory Prisma double; only guards are absent
+// because the handlers are called directly.
+// ===========================================================================
+
+function bpbController(db: FakePrisma) {
+  return new AlumniController(
+    new AlumniService(
+      new AlumniRecordsService(db as never),
+      {} as AlumniEventsService,
+    ),
+  );
+}
+
+const bpbReq = () =>
+  ({
+    user: { tenant_id: BPB_TENANT },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  }) as any;
+
+const CONTACT_AND_LOCATION_KEYS = [
+  'current_email',
+  'current_phone',
+  'is_contactable',
+  'linkedin_url',
+  'current_city',
+  'current_country',
+  'external_profile',
+];
+
+describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
+  it('journey BP-BLUEPRINT-0685-AC-001 an institution objective alone publishes no contact or location', async () => {
+    const { db, deps, staff, read } = await buildConsentWorld();
+    const controller = bpbController(db);
+    // The institution's alumni objectives: networking, giving, mentoring and
+    // events. None of them is a consent source.
+    for (const objective of ['networking', 'giving', 'mentoring', 'events']) {
+      expect(
+        isConsentSource({ kind: 'INSTITUTION_OBJECTIVE', objective }),
+      ).toBe(false);
+    }
+
+    // The staff read carries no contact or location value, even though the
+    // legacy row still holds copies and a true `is_contactable` Boolean.
+    expect(db.alumni.rows[0]).toMatchObject({
+      is_contactable: true,
+      current_email: 'legacy@example.com',
+      current_city: 'Kumasi',
+    });
+    const one = (await controller.findAlumni(BPB_ALUMNUS, bpbReq())) as Record<
+      string,
+      unknown
+    >;
+    for (const view of [
+      one,
+      await read('STAFF'),
+      await read('SAME_SCHOOL_ALUMNI'),
+    ]) {
+      for (const key of CONTACT_AND_LOCATION_KEYS) {
+        expect(view).not.toHaveProperty(key);
+      }
+      expect(
+        (view.disclosure as { granted_fields: string[] }).granted_fields,
+      ).toEqual([]);
+    }
+    expect(JSON.stringify(one)).not.toContain('legacy@example.com');
+    expect(JSON.stringify(one)).not.toContain('Kumasi');
+
+    // No purpose reads as granted to anyone on the strength of the objective.
+    for (const purpose of ALUMNI_GRANT_PURPOSES) {
+      for (const audience of ['STAFF', 'SAME_SCHOOL_ALUMNI'] as const) {
+        expect(
+          await isPurposeAuthorized(deps, staff, purpose, audience, ROW_NOW),
+        ).toBe(false);
+      }
+    }
+
+    // Acting for the objective, staff can neither collect a contact value nor
+    // publish location, through the record or through the consent helpers.
+    await expect(
+      controller.updateAlumni(
+        BPB_ALUMNUS,
+        { current_email: 'events@example.com', is_contactable: true } as any,
+        bpbReq(),
+      ),
+    ).rejects.toMatchObject({ code: 'ALUMNI.CONSENT.REQUIRED' });
+    await expect(
+      putContactPoint(deps, staff, 'EMAIL', {
+        value: 'events@example.com',
+        purpose: 'FUNDRAISING',
+        intent_id: 'objective-contact',
+        expected_version: 0,
+      }),
+    ).rejects.toMatchObject({ code: 'ALUMNI.CONSENT.REQUIRED' });
+    await expect(
+      putFieldVisibility(deps, staff, 'CITY', {
+        ...ROW_WINDOW,
+        purpose: 'DIRECTORY',
+        audience: 'SAME_SCHOOL_ALUMNI',
+        expected_version: 0,
+        intent_id: 'objective-city',
+      }),
+    ).rejects.toMatchObject({ code: 'ALUMNI.CONSENT.REQUIRED' });
+    expect(db.alumni_contact_points.rows).toHaveLength(0);
+    expect(db.alumni_field_visibility_grants.rows).toHaveLength(0);
+    expect(db.alumni_purpose_grants.rows).toHaveLength(0);
+    expect(db.alumni.rows[0].current_email).toBe('legacy@example.com');
+  });
+
+  it('journey BP-BLUEPRINT-0687-AC-001 each association keeps its exact award and no single graduation field replaces them', async () => {
+    const { db, deps, staff } = await buildConsentWorld();
+    const controller = bpbController(db);
+    deps.ports.awardFacts.mockImplementation(
+      async (_tenant: string, ref: string, version: number) => ({
+        award_ref: ref,
+        tenant_id: BPB_TENANT,
+        organization_id: BPB_SCHOOL,
+        student_id: BPB_STUDENT,
+        label: `Authority ${ref} v${version}`,
+        issued_period: ref === 'award-bsc' ? '2020' : '2024',
+        immutable: true,
+      }),
+    );
+    await linkAward(deps, staff, {
+      award_ref: 'award-bsc',
+      award_version: 1,
+      intent_id: 'link-bsc',
+    });
+    await linkAward(deps, staff, {
+      award_ref: 'award-msc',
+      award_version: 3,
+      intent_id: 'link-msc',
+    });
+
+    // Each association projects its own exact award and version.
+    const projections = await listAwardProjections(deps, staff);
+    expect(
+      projections.map((p) => [p.award_ref, p.award_version, p.projection]),
+    ).toEqual([
+      [
+        'award-bsc',
+        1,
+        {
+          award_ref: 'award-bsc',
+          label: 'Authority award-bsc v1',
+          issued_period: '2020',
+        },
+      ],
+      [
+        'award-msc',
+        3,
+        {
+          award_ref: 'award-msc',
+          label: 'Authority award-msc v3',
+          issued_period: '2024',
+        },
+      ],
+    ]);
+
+    // The record read never offers a single graduation field in their place.
+    const one = (await controller.findAlumni(BPB_ALUMNUS, bpbReq())) as Record<
+      string,
+      unknown
+    >;
+    expect(one).not.toHaveProperty('graduation_year');
+    expect(one).not.toHaveProperty('degree_obtained');
+    expect(JSON.stringify(one)).not.toContain('Legacy copy');
+
+    // Nor can a staff edit write one: the DTO admits the keys only so the
+    // service answers the typed authority refusal.
+    for (const body of [
+      { degree_obtained: 'Master of Science' },
+      { graduation_year: 2024 },
+    ]) {
+      const dto = plainToInstance(UpdateAlumniDto, body);
+      expect(
+        await validate(dto, { whitelist: true, forbidNonWhitelisted: true }),
+      ).toEqual([]);
+      await expect(
+        controller.updateAlumni(BPB_ALUMNUS, dto, bpbReq()),
+      ).rejects.toMatchObject({ code: 'ALUMNI.AWARD.AUTHORITY_ONLY' });
+    }
+    expect(db.alumni.rows[0]).toMatchObject({
+      graduation_year: 2024,
+      degree_obtained: 'Legacy copy',
+    });
+    expect(db.alumni_award_links.rows).toHaveLength(2);
+
+    // Without an authority answer an association shows no label at all; the
+    // mutable alumni copy is never used as a fallback.
+    deps.ports.awardFacts.mockResolvedValue(null);
+    const blind = await listAwardProjections(deps, staff);
+    expect(
+      blind.map((p) => [p.award_ref, p.award_version, p.projection]),
+    ).toEqual([
+      ['award-bsc', 1, null],
+      ['award-msc', 3, null],
+    ]);
   });
 });

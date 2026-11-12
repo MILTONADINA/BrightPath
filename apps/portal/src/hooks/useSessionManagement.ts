@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { failureSummaryText, parseTypedFailure } from "@/lib/api/validationFailure";
 import {
   DEFAULT_SESSION_SETTINGS,
   parseUserAgent,
@@ -134,7 +135,8 @@ export function useUpdateSessionSettings() {
       toast.success("Session settings updated");
     },
     onError: (error: Error) => {
-      toast.error(`Failed to update settings: ${error.message}`);
+      // US-53.2: text comes from the typed failure code, never the server message.
+      toast.error(failureSummaryText(parseTypedFailure(error)));
     },
   });
 }

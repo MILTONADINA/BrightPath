@@ -25,6 +25,8 @@ import { useExport } from "@/hooks/useExport";
 import { toast } from "sonner";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { cohortExportsBuildEnabled } from "@/lib/cohort-exports/flag";
+import { routeClientExportToServerJob } from "@/lib/cohort-exports/client-export-gate";
 
 interface AnalyticsExportDialogProps {
   open: boolean;
@@ -104,6 +106,16 @@ export function AnalyticsExportDialog({
       return;
     }
 
+    // FR-008: loaded analytics rows are never built into a browser file (any format)
+    // when the cohort-export flag is ON; no server purpose exists, so it is refused.
+    if (
+      cohortExportsBuildEnabled() &&
+      (await routeClientExportToServerJob({ label: "Analytics report", server: null }))
+    ) {
+      onOpenChange(false);
+      return;
+    }
+
     setIsExporting(true);
 
     try {
@@ -155,7 +167,7 @@ export function AnalyticsExportDialog({
           ([section, rows]) => rows.map((r) => ({ section, ...r }))
         );
         if (combinedData.length > 0) {
-          exportToJSON(combinedData, filename);
+          await exportToJSON(combinedData, filename);
         } else {
           toast.error("No data to export");
         }

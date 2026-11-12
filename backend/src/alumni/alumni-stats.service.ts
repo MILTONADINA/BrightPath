@@ -10,10 +10,12 @@ import {
 /**
  * Alumni statistics + donation (contribution) aggregates in the shapes the
  * portal consumes. Computed with count/groupBy (bounded), never row scans.
+ * These are administrative record counts ("Records"), not outcome claims.
  * `mentors` / `publicProfiles` are mentorship and directory measures: they are
  * collected only under an approved event inventory and feature-50 publication
  * grants (feature 45 FR-007), so they are reported as `null` and listed in
- * `notCollected` — never as an inferred 0 (US-45.5).
+ * `notCollected` / `notMeasured` — never as an inferred 0 (US-45.5; feature 49
+ * FR-002: a zero placeholder is never presented as a measurement).
  */
 @Injectable()
 export class AlumniStatsService {
@@ -42,12 +44,14 @@ export class AlumniStatsService {
       byDecade[decade] = (byDecade[decade] ?? 0) + g._count._all;
     }
     return {
+      label: 'RECORDS' as const,
       total,
       recentGraduates,
       mentors: null,
       publicProfiles: null,
       notCollected: ['mentors', 'publicProfiles'],
       byDecade,
+      notMeasured: ['mentors', 'publicProfiles'] as const,
     };
   }
 

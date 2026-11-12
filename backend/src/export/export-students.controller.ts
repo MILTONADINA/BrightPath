@@ -8,6 +8,7 @@ import {
   Req,
   Logger,
   InternalServerErrorException,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -30,6 +31,8 @@ import {
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
 import { requireTenantId } from '../common/require-tenant-id';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { supabaseLeafFilter } from './cohort-totals.helper';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -54,17 +57,24 @@ export class ExportStudentsController {
   @ApiOperation({ summary: 'Export students in CSV, Excel, or PDF format' })
   async exportStudents(
     @Param('format') format: 'csv' | 'excel' | 'pdf',
-    @Req() req: AuthenticatedRequest,
+    @Req()
+    req: AuthenticatedRequest & { organizationScope?: ActorOrganizationScope },
     @Res() res: Response,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
+    // Feature 52 FR-001: the school/leaf predicate is part of the query, before paging.
+    // A caller scoped to no school reads nothing; a missing scope fails closed.
+    const leaf = supabaseLeafFilter(req.organizationScope);
+    if (leaf.kind === 'NONE') {
+      throw new ForbiddenException('Your role is not scoped to any school');
+    }
     // Paged: a single unbounded select is capped at PostgREST max_rows (1000)
     // and comes back with error === null, so a 1,400-student register would
     // download as an official-looking file missing 400 students.
     const { data: students, error } = await fetchAllPages<
       Record<string, unknown>
-    >((from, to) =>
-      this.supabase
+    >((from, to) => {
+      const tenantQuery = this.supabase
         .getClient()
         .from('students')
         .select(
@@ -88,12 +98,19 @@ export class ExportStudentsController {
         )
       `,
         )
-        .eq('tenant_id', tenantId)
-        .is('deleted_at', null)
-        // Deterministic order is required for range paging to be stable.
-        .order('id', { ascending: true })
-        .range(from, to),
-    );
+        .eq('tenant_id', tenantId);
+      const scopedQuery =
+        leaf.kind === 'IN'
+          ? tenantQuery.in('organization_id', leaf.ids)
+          : tenantQuery;
+      return (
+        scopedQuery
+          .is('deleted_at', null)
+          // Deterministic order is required for range paging to be stable.
+          .order('id', { ascending: true })
+          .range(from, to)
+      );
+    });
 
     if (error) {
       // Log the full Supabase error server-side; never leak it to the client

@@ -16,31 +16,13 @@ import { CacheService } from '../cache/cache.service';
 import { buildDatabaseHealthReport } from './health-database.helper';
 import { ReleaseAuthorityProbe } from './decorators/release-authority-probe.decorator';
 import { isReleaseRestrictedRuntime } from './guards/release-admission.guard';
+import { deploymentIdentity } from './health-deployment.helper';
+import {
+  ProjectResponseOnto,
+  ProjectedResponse,
+} from './validation/response-projection';
+import * as R from './dto/health-status-response.dto';
 
-const GIT_SHA_PATTERN = /^[0-9a-f]{40}$/i;
-
-function deploymentIdentity(): {
-  version: string;
-  provider: 'vercel' | 'local';
-  valid: boolean;
-} {
-  const candidate = process.env.VERCEL_GIT_COMMIT_SHA?.trim();
-  const onVercel =
-    process.env.VERCEL === '1' ||
-    process.env.VERCEL_ENV !== undefined ||
-    candidate !== undefined;
-  const commitSha =
-    candidate && GIT_SHA_PATTERN.test(candidate)
-      ? candidate.toLowerCase()
-      : undefined;
-  return {
-    version: commitSha ?? process.env.npm_package_version?.trim() ?? 'unknown',
-    provider: onVercel ? 'vercel' : 'local',
-    valid: !onVercel || commitSha !== undefined,
-  };
-}
-
-/** Health and production-validation endpoints. */
 @ApiTags('Health')
 @SkipThrottle()
 @SkipSubscription()
@@ -56,6 +38,7 @@ export class HealthController {
   /** Basic health check. */
   @Get()
   @ReleaseAuthorityProbe()
+  @ProjectedResponse(R.ApiDtoErrorsHealthStatusResponseDto)
   getHealth() {
     return { status: 'ok', timestamp: new Date().toISOString() };
   }
@@ -68,6 +51,7 @@ export class HealthController {
   @ApiOperation({ summary: 'Detailed health check for monitoring' })
   @ApiResponse({ status: 200, description: 'All services healthy' })
   @ApiResponse({ status: 503, description: 'One or more services degraded' })
+  @ProjectResponseOnto(R.ApiDtoErrorsDetailedHealthResponseDto)
   async getDetailedHealth(@Res({ passthrough: true }) res: Response) {
     const checks: Record<string, { status: 'up' | 'down' }> = {};
     const deployment = deploymentIdentity();
@@ -119,6 +103,7 @@ export class HealthController {
   @Get('database/connectivity')
   @ApiBearerAuth('supabase-jwt')
   @ApiOperation({ summary: 'Database connectivity check' })
+  @ProjectedResponse(R.ApiDtoErrorsDatabaseConnectivityResponseDto)
   @UseGuards(SupabaseGuard)
   async getDatabaseConnectivity() {
     try {
@@ -136,6 +121,7 @@ export class HealthController {
   @Get('database')
   @ApiBearerAuth('supabase-jwt')
   @ApiOperation({ summary: 'Full database health check' })
+  @ProjectedResponse(R.ApiDtoErrorsDatabaseHealthResponseDto)
   @UseGuards(SupabaseGuard)
   @UseGuards(RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN)

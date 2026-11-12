@@ -2,6 +2,11 @@ import { format } from "date-fns";
 import { exportToExcel } from "./excelCore";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { cohortExportsBuildEnabled } from "@/lib/cohort-exports/flag";
+import {
+  officialReportExportSource,
+  routeClientExportToServerJob,
+} from "@/lib/cohort-exports/client-export-gate";
 import type { Assessment, GradeStatistics } from "@/lib/api/grades";
 import {
   mapAssessmentGradeExportRows,
@@ -18,7 +23,7 @@ export async function exportGrades(grades: unknown[], assessmentName?: string) {
   const fileName = assessmentName
     ? `grades_${assessmentName.replace(/\s+/g, "_").toLowerCase()}`
     : "grades";
-  await exportToExcel(data, fileName, "Grades");
+  return exportToExcel(data, fileName, "Grades");
 }
 
 /**
@@ -28,7 +33,14 @@ export async function exportAssessmentGrades(
   grades: unknown[],
   assessment: Assessment,
   stats?: GradeStatistics
-) {
+): Promise<boolean> {
+  // FR-008: this workbook bypasses excelCore, so it carries its own gate.
+  if (
+    cohortExportsBuildEnabled() &&
+    (await routeClientExportToServerJob(officialReportExportSource("Assessment grades")))
+  ) {
+    return false;
+  }
   const { Workbook } = await import("exceljs");
   const workbook = new Workbook();
 
@@ -90,6 +102,7 @@ export async function exportAssessmentGrades(
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+  return true;
 }
 
 /**
@@ -103,5 +116,5 @@ export async function exportStudentReport(
   const data = mapStudentGradeExportRows(grades);
 
   const fileName = `report_${studentName.replace(/\s+/g, "_").toLowerCase()}`;
-  await exportToExcel(data, fileName, "Report Card");
+  return exportToExcel(data, fileName, "Report Card");
 }

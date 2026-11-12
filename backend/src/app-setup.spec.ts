@@ -8,6 +8,7 @@
  */
 import type { INestApplication } from '@nestjs/common';
 import { ValidationPipe } from '@nestjs/common';
+import { BrightPathValidationPipe } from './common/validation/brightpath-validation.pipe';
 import { configureApp } from './app-setup';
 
 interface FakeApp {
@@ -78,6 +79,22 @@ describe('configureApp — shared bootstrap across both entries', () => {
     expect(server.use.mock.calls.length).toBe(serverless.use.mock.calls.length);
   });
 
+  it('FR-002 registers the global pipe with whitelist, forbidNonWhitelisted and transform on both entries', () => {
+    for (const options of [{ allowSwaggerExport: true }, { skipCors: true }]) {
+      const fake = fakeApp();
+      configureApp(fake.app, options);
+      const pipe = fake.useGlobalPipes.mock.calls[0][0];
+      expect(pipe).toBeInstanceOf(BrightPathValidationPipe);
+      expect(
+        (pipe as BrightPathValidationPipe).brightPathOptions,
+      ).toMatchObject({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+    }
+  });
+
   it('keeps Nest-managed CORS on the server path only (serverless owns CORS itself)', () => {
     const server = fakeApp();
     configureApp(server.app, { allowSwaggerExport: true });
@@ -86,6 +103,59 @@ describe('configureApp — shared bootstrap across both entries', () => {
     const serverless = fakeApp();
     configureApp(serverless.app, { skipCors: true });
     expect(serverless.enableCors).not.toHaveBeenCalled();
+  });
+});
+
+describe('configureApp — FR-009 CORS bound to the BFF origin', () => {
+  const PORTAL = 'https://portal.example.com';
+
+  function corsOriginDecision(origin: string | undefined): unknown[] {
+    const fake = fakeApp();
+    configureApp(fake.app, { allowSwaggerExport: true });
+    const cors = fake.enableCors.mock.calls[0][0] as {
+      origin: (o: string | undefined, cb: jest.Mock) => void;
+    };
+    const cb = jest.fn();
+    cors.origin(origin, cb);
+    return cb.mock.calls[0];
+  }
+
+  function enableBff(origin: string): void {
+    process.env.BFF_WEB_SESSION_ENABLED = 'true';
+    process.env.BFF_SESSION_ACTIVE_KEY_ID = 'v1';
+    process.env.BFF_SESSION_KEYS = 'v1';
+    process.env.BFF_IDLE_TIMEOUT_SECONDS = '1800';
+    process.env.BFF_ABSOLUTE_TIMEOUT_SECONDS = '43200';
+    process.env.BFF_PORTAL_ORIGIN = origin;
+    process.env['BFF_HANDLE_KEY_V1'] = Buffer.alloc(32, 1).toString(
+      'base64url',
+    );
+    process.env['BFF_ENCRYPTION_KEY_V1'] = Buffer.alloc(32, 2).toString(
+      'base64url',
+    );
+  }
+
+  it('FR-009 admits only the exact BFF origin for credentialed CORS while the BFF is enabled', () => {
+    enableBff(PORTAL);
+    process.env.FRONTEND_URL = 'https://other.example.com';
+    process.env.MARKETING_URL = 'https://www.example.com';
+    expect(corsOriginDecision(PORTAL)).toEqual([null, true]);
+    // FRONTEND_URL and MARKETING_URL are no longer credentialed origins.
+    expect(corsOriginDecision('https://other.example.com')).toEqual([
+      null,
+      false,
+    ]);
+    expect(corsOriginDecision('https://www.example.com')).toEqual([
+      null,
+      false,
+    ]);
+  });
+
+  it('FR-009 credentials the BFF origin when it is also a configured origin', () => {
+    enableBff(PORTAL);
+    process.env.FRONTEND_URL = `${PORTAL}/`;
+    expect(corsOriginDecision(PORTAL)).toEqual([null, true]);
+    expect(corsOriginDecision('https://evil.example')).toEqual([null, false]);
   });
 });
 

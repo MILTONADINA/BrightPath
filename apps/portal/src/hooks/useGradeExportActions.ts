@@ -9,7 +9,7 @@ interface ExportMessages {
   failure: string;
 }
 
-function useExclusiveExport(action: () => Promise<void>, messages: ExportMessages) {
+function useExclusiveExport(action: () => Promise<boolean | void>, messages: ExportMessages) {
   const running = useRef(false);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -18,8 +18,8 @@ function useExclusiveExport(action: () => Promise<void>, messages: ExportMessage
     running.current = true;
     setIsExporting(true);
     try {
-      await action();
-      toast.success(messages.success);
+      // FR-008: false = the browser built no file (server request or refusal shown).
+      if ((await action()) !== false) toast.success(messages.success);
     } catch (error) {
       if (error instanceof Error && error.message === messages.empty) {
         toast.error(messages.empty);
@@ -43,7 +43,7 @@ export function useAssessmentGradeExport(
   const action = useCallback(async () => {
     if (!grades?.length) throw new Error('No grades to export');
     if (!assessment) throw new Error('Assessment unavailable');
-    await exportAssessmentGrades(grades, assessment, stats);
+    return exportAssessmentGrades(grades, assessment, stats);
   }, [assessment, grades, stats]);
 
   return useExclusiveExport(action, {
@@ -56,7 +56,7 @@ export function useAssessmentGradeExport(
 export function useStudentGradeExport(studentName: string, grades: unknown[]) {
   const action = useCallback(async () => {
     if (!grades.length) throw new Error('No grades to export');
-    await exportStudentReport(studentName, grades);
+    return exportStudentReport(studentName, grades);
   }, [grades, studentName]);
 
   return useExclusiveExport(action, {

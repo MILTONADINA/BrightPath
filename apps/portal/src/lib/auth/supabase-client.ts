@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 
 import type { Database } from '@/integrations/supabase/types';
 import { createDurableAuthStorage } from '@/lib/auth/durable-auth-storage';
+import { isBffWebSessionMode } from '@/lib/bff/bff-mode';
+import { createMemoryAuthStorage } from '@/lib/bff/memory-auth-storage';
 import { handleSupabaseError } from '@/lib/offlineMode';
 import { prodConsole } from '@/lib/production-logger';
 import { isProviderAuthForbidden } from '@/lib/web-session/session-mode';
@@ -29,9 +31,10 @@ const nonPersistingStorage = {
 };
 
 function authOptions() {
-  if (isProviderAuthForbidden()) {
+  // Feature 51 FR-004: BFF mode likewise keeps no provider session (in-memory store).
+  if (isProviderAuthForbidden() || isBffWebSessionMode()) {
     return {
-      storage: nonPersistingStorage,
+      storage: isProviderAuthForbidden() ? nonPersistingStorage : createMemoryAuthStorage(),
       persistSession: false,
       autoRefreshToken: false,
       detectSessionInUrl: false,

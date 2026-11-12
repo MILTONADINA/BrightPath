@@ -145,9 +145,9 @@ export function mapAlumnusRow(row: AlumniRow): Alumni {
     current_occupation: employment?.job_title ?? null,
     current_company: employment?.company_name ?? null,
     current_location: deriveLocation(row),
-    // Real column, NOT NULL DEFAULT true. Normalised so a missing value reads
-    // as "contactable" rather than as an opt-out we cannot prove.
-    is_contactable: row.is_contactable !== false,
+    // BPB-ALUMNI-PROFILE-CONSENT FR-002: a Boolean default is never consent.
+    // The backend no longer emits this legacy flag; absence reads as opt-out.
+    is_contactable: row.is_contactable === true,
   } as unknown as Alumni;
 }
 

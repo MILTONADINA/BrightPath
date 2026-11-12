@@ -5,6 +5,7 @@ import {
   IsDateString,
   IsArray,
   MaxLength,
+  ArrayMaxSize,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -79,6 +80,7 @@ export class CreateResearchProjectDto {
     type: [String],
   })
   @Transform(({ value }) => toKeywordArray(value))
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @MaxLength(100, { each: true })
@@ -149,6 +151,7 @@ export class UpdateResearchProjectDto {
     type: [String],
   })
   @Transform(({ value }) => toKeywordArray(value))
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @MaxLength(100, { each: true })

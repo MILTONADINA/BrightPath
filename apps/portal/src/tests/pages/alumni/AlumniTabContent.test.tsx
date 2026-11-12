@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -8,8 +8,14 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return { ...actual, useNavigate: () => vi.fn() };
 });
 
+// BPB-ALUMNI-PROFILE-CONSENT journey anchors: the consent dialog reads only
+// through backendApi, scoped by the signed-in tenant, and only while online.
+const consentMocks = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: consentMocks.get } }));
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
+
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'u1' }, hasRole: () => false }),
+  useAuth: () => ({ user: { id: 'u1' }, profile: { tenant_id: 'tenant-1' }, hasRole: () => false }),
   AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
@@ -39,6 +45,10 @@ vi.mock('@mui/material/Box', () => ({
 
 vi.mock('@mui/icons-material/CalendarToday', () => ({ default: () => <span /> }));
 
+// Feature 46 entry point: only the transport is mocked.
+const alumniTransport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: alumniTransport }));
+
 import {
   AlumniDirectory,
   DonationsTable,
@@ -46,6 +56,7 @@ import {
   CareerNetworkList,
 } from '@/pages/alumni/AlumniTabContent';
 import type { AlumnusRecord, DonationRecord, EventRecord } from '@/pages/alumni/AlumniTabContent';
+import { ALUMNI_ID, routeGets, staffRecord } from './consent/alumni-consent-test-utils';
 
 const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -168,6 +179,37 @@ describe('AlumniEvents', () => {
     expect(screen.queryByText('reunion')).toBeNull();
     expect(screen.getByText('Nairobi')).toBeTruthy();
   });
+
+  it('offers an event operations entry point that opens the alumni operations view for that event', async () => {
+    alumniTransport.get.mockImplementation(async (url: string) => {
+      if (url === '/alumni/events/e1') {
+        return { data: { event_id: 'e1', organization_id: 'o1', state: 'published', current_version: 1, published_version: 1, version: null } };
+      }
+      return { data: { items: [], next_cursor: null, capacity: null, consumed_units: 0, over_capacity: false } };
+    });
+    render(<AlumniEvents events={[sampleEvent]} />, { wrapper: Wrapper });
+    const open = screen.getByRole('button', { name: 'Event operations' });
+    expect(open.getAttribute('aria-expanded')).toBe('false');
+    expect(alumniTransport.get).not.toHaveBeenCalled(); // nothing is read until an operator opens it
+    fireEvent.click(open);
+    expect(await screen.findByText('Event operations: Reunion 2026')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Close event operations' }).getAttribute('aria-expanded')).toBe('true');
+    expect(alumniTransport.get.mock.calls.every(([url]) => String(url).startsWith('/alumni/'))).toBe(true);
+  });
+
+  it('renders the denied state when the server does not admit alumni event operations', async () => {
+    const { AxiosError, AxiosHeaders } = await import('axios');
+    alumniTransport.get.mockRejectedValue(
+      new AxiosError('disabled', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 404, statusText: '404', headers: {}, config: { headers: new AxiosHeaders() },
+        data: { success: false, data: null, error: { code: 'RELEASE.OPERATION.DISABLED', message: 'disabled' } },
+      }),
+    );
+    render(<AlumniEvents events={[sampleEvent]} />, { wrapper: Wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Event operations' }));
+    expect(await screen.findByText('Not available')).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
+  });
 });
 
 describe('CareerNetworkList', () => {
@@ -189,5 +231,135 @@ describe('CareerNetworkList', () => {
       { wrapper: Wrapper },
     );
     expect(screen.queryByText('LinkedIn Profile')).toBeNull();
+  });
+});
+
+// ---- BPB-ALUMNI-PROFILE-CONSENT D4 journey anchors (FR-013, US-50.2) ----
+
+const CONTACT_EMAIL = 'amina.private@example.com';
+const CONTACT_PHONE = '+254700123456';
+
+/**
+ * Opens the read-only consent record from the directory card, with the staff
+ * record GET answering `record`. The server body carries verified contact
+ * values on purpose: nothing the server sends may surface them.
+ */
+async function openConsentFromDirectory(record: Record<string, unknown>) {
+  consentMocks.get.mockReset();
+  consentMocks.get.mockImplementation(routeGets({ record: { data: staffRecord(record) } }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const alumnus = {
+    ...sampleAlumnus,
+    id: ALUMNI_ID,
+    full_name: 'Amina Okafor',
+    linkedin_url: null,
+    email: CONTACT_EMAIL,
+    phone: CONTACT_PHONE,
+  } as AlumnusRecord;
+  const view = render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <AlumniDirectory alumni={[alumnus]} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  // The card itself never prints a contact value.
+  expect(view.container.textContent).not.toContain(CONTACT_EMAIL);
+  expect(view.container.textContent).not.toContain(CONTACT_PHONE);
+  fireEvent.click(screen.getByRole('button', { name: 'Consent and visibility for Amina Okafor' }));
+  const dialog = await screen.findByRole('dialog');
+  await within(dialog).findByTestId('field-CONTACT');
+  return { dialog, view };
+}
+
+const contactValues = {
+  email: CONTACT_EMAIL,
+  phone: CONTACT_PHONE,
+  contacts: [
+    { kind: 'EMAIL', value: CONTACT_EMAIL, verified: true },
+    { kind: 'PHONE', value: CONTACT_PHONE, verified: true },
+  ],
+};
+
+function expectNoContactValues(root: HTMLElement) {
+  expect(root.textContent).not.toContain(CONTACT_EMAIL);
+  expect(root.textContent).not.toContain(CONTACT_PHONE);
+  expect(root.querySelector('a[href^="mailto:"]')).toBeNull();
+  expect(root.querySelector('a[href^="tel:"]')).toBeNull();
+}
+
+describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
+  beforeEach(() => consentMocks.get.mockReset());
+
+  it('journey BP-BLUEPRINT-0689-AC-001 the directory shows no verified contact values and renders an external profile link only when it is validated and granted to the audience', async () => {
+    // 1. Validated LinkedIn link released to this staff read: clickable.
+    const approved = await openConsentFromDirectory({
+      ...contactValues,
+      disclosure: { audience: 'STAFF', purpose: 'DIRECTORY', granted_fields: ['CONTACT', 'EXTERNAL_LINK'] },
+      external_profile: { destination_class: 'LINKEDIN', url: 'https://www.linkedin.com/in/amina' },
+    });
+    expectNoContactValues(approved.dialog);
+    // CONTACT is never staff-visible, even when the server lists it.
+    expect(within(within(approved.dialog).getByTestId('field-CONTACT')).getByText('Not visible')).toBeTruthy();
+    const link = await within(approved.dialog).findByRole('link', { name: 'LinkedIn profile (opens in a new tab)' });
+    expect(link.getAttribute('href')).toBe('https://www.linkedin.com/in/amina');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    approved.view.unmount();
+
+    // 2. Unvalidated destination class or scheme: shown as not approved, no href.
+    for (const external_profile of [
+      { destination_class: 'PERSONAL_SITE', url: 'https://amina.example' },
+      { destination_class: 'LINKEDIN', url: 'javascript:alert(1)' },
+      { destination_class: 'LINKEDIN', url: 'https://linkedin.com.evil.example/in/amina' },
+    ]) {
+      const denied = await openConsentFromDirectory({ ...contactValues, external_profile });
+      expectNoContactValues(denied.dialog);
+      expect(await within(denied.dialog).findByText('Link not approved; not shown')).toBeTruthy();
+      expect(within(denied.dialog).queryAllByRole('link')).toHaveLength(0);
+      expect(denied.dialog.querySelector('a[href]')).toBeNull();
+      expect(denied.dialog.textContent).not.toContain(external_profile.url);
+      denied.view.unmount();
+    }
+
+    // 3. Link not granted to this audience: the server omits it; nothing renders.
+    const ungranted = await openConsentFromDirectory({ ...contactValues, external_profile: null });
+    expectNoContactValues(ungranted.dialog);
+    expect(within(ungranted.dialog).queryAllByRole('link')).toHaveLength(0);
+    expect(within(ungranted.dialog).queryByText('Link not approved; not shown')).toBeNull();
+    ungranted.view.unmount();
+  });
+
+  it('journey BP-BLUEPRINT-0693-AC-001 hostile biography text renders inert and unverified achievements are labelled with separate provenance', async () => {
+    const hostile =
+      '&lt;script&gt;window.__alumniPwned=1&lt;/script&gt;&lt;img src=x onerror=&quot;window.__alumniPwned=2&quot;&gt; see javascript:alert(1)';
+    const { dialog } = await openConsentFromDirectory({
+      biography: { text: hostile, verification_label: 'UNVERIFIED' },
+      achievements: [
+        { text: 'Founded a robotics club', verification_label: 'UNVERIFIED' },
+        { text: 'National science prize', verification_label: 'VERIFIED' },
+        { text: '&lt;b&gt;Board chair&lt;/b&gt;', verification_label: 'SELF_DECLARED' },
+      ],
+    });
+
+    const bio = within(dialog).getByTestId('biography-text');
+    expect(bio.textContent).toBe(
+      '<script>window.__alumniPwned=1</script><img src=x onerror="window.__alumniPwned=2"> see javascript:alert(1)',
+    );
+    expect(dialog.querySelector('script')).toBeNull();
+    expect(dialog.querySelector('img')).toBeNull();
+    expect(dialog.querySelector('b')).toBeNull();
+    expect(within(bio).queryByRole('link')).toBeNull();
+    expect((window as unknown as { __alumniPwned?: number }).__alumniPwned).toBeUndefined();
+
+    // Each achievement carries its own provenance label; only VERIFIED is verified.
+    const items = within(dialog).getAllByTestId('achievement');
+    expect(items).toHaveLength(3);
+    expect(within(items[0]).getByText('Founded a robotics club')).toBeTruthy();
+    expect(within(items[0]).getByText('Not verified')).toBeTruthy();
+    expect(within(items[0]).queryByText('Verified')).toBeNull();
+    expect(within(items[1]).getByText('Verified')).toBeTruthy();
+    expect(within(items[1]).queryByText('Not verified')).toBeNull();
+    expect(within(items[2]).getByText('<b>Board chair</b>')).toBeTruthy();
+    expect(within(items[2]).getByText('Not verified')).toBeTruthy();
   });
 });

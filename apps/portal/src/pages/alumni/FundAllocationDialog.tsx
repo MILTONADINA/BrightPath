@@ -1,0 +1,113 @@
+/**
+ * Feature 48 US-48.3 / FR-005 / FR-006: Fund allocation dialog.
+ *
+ * Staff-only (finance approver). Shows the settled amount and currency, a
+ * restricted fund and purpose picker, an exact-money input, and a correction
+ * action with a required reason. Connected-only: nothing is stored locally.
+ *
+ * TODO(feature-48 open question): the backend exposes no read for settlements,
+ * restricted funds, remaining headroom or allocation history, and the spec
+ * defines none. The caller passes what it already holds; with nothing to pass
+ * the dialog says so truthfully rather than inventing values.
+ *
+ * MUI Dialog returns focus to the element that opened it on close.
+ */
+
+import { useId, useState } from 'react';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import Button from '@mui/material/Button';
+import Alert from '@mui/material/Alert';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import CloudOffIcon from '@mui/icons-material/CloudOff';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import type { RestrictedFundAllocation } from '@/lib/api/fund-allocations';
+import { AllocateFundPanel } from './fund-allocation/AllocateFundPanel';
+import { CorrectAllocationPanel } from './fund-allocation/CorrectAllocationPanel';
+import { TOUCH_TARGET_SX } from './fund-allocation/AlumniOutcomeAlert';
+import type {
+  FundAllocationFundOption,
+  FundAllocationSettlement,
+  FundAllocationTarget,
+} from './fund-allocation/types';
+
+export interface FundAllocationDialogProps {
+  open: boolean;
+  onClose: () => void;
+  /** Leaf school (ADR-006) of the settlement; null when unknown. */
+  organizationId: string | null;
+  settlement?: FundAllocationSettlement | null;
+  funds?: FundAllocationFundOption[] | null;
+  /** Open straight into correction of an existing allocation. */
+  correctAllocation?: FundAllocationTarget | null;
+  onAllocated?: (allocation: RestrictedFundAllocation) => void;
+  onCorrected?: (correction: RestrictedFundAllocation) => void;
+}
+
+function toTarget(allocation: RestrictedFundAllocation): FundAllocationTarget {
+  return {
+    id: allocation.id,
+    fundId: allocation.fund_id,
+    amountMinor: allocation.amount_minor,
+    currency: allocation.currency,
+  };
+}
+
+export default function FundAllocationDialog({
+  open,
+  onClose,
+  organizationId,
+  settlement = null,
+  funds = null,
+  correctAllocation = null,
+  onAllocated,
+  onCorrected,
+}: FundAllocationDialogProps) {
+  const titleId = useId();
+  const online = useOnlineStatus();
+  const [correcting, setCorrecting] = useState<FundAllocationTarget | null>(correctAllocation);
+  const target = correcting ?? correctAllocation;
+
+  const unavailable = !organizationId
+    ? 'Your school could not be determined, so no allocation can be made.'
+    : !target && !settlement
+      ? 'No settled contribution is selected. Settlement and headroom reads are not available in this release.'
+      : !target && (!funds || funds.length === 0)
+        ? 'No approved restricted fund is available to choose from in this release.'
+        : null;
+
+  return (
+    <Dialog open={open} onClose={onClose} aria-labelledby={titleId} fullWidth maxWidth="sm">
+      <DialogTitle id={titleId}>{target ? 'Correct fund allocation' : 'Allocate to a restricted fund'}</DialogTitle>
+      <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+        {!online ? (
+          <Alert severity="warning" icon={<CloudOffIcon />} role="status">
+            You are offline. Allocation needs a connection; nothing is saved on this device.
+          </Alert>
+        ) : null}
+        {unavailable ? (
+          <Alert severity="info" icon={<InfoOutlinedIcon />} role="status">
+            {unavailable}
+          </Alert>
+        ) : target && organizationId ? (
+          <CorrectAllocationPanel organizationId={organizationId} allocation={target} onCorrected={onCorrected} />
+        ) : settlement && funds && organizationId ? (
+          <AllocateFundPanel
+            organizationId={organizationId}
+            settlement={settlement}
+            funds={funds}
+            onAllocated={onAllocated}
+            onCorrect={(allocation) => setCorrecting(toTarget(allocation))}
+          />
+        ) : null}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} sx={TOUCH_TARGET_SX}>
+          Close
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

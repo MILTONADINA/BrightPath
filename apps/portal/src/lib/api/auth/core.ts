@@ -7,6 +7,8 @@ import { backendApi } from '../backendApi';
 import { GENERIC_LOGIN_FAILURE } from '../../auth/primary-auth-errors';
 // Feature 42 FR-002: every provider-Auth helper here refuses outside legacy mode.
 import { assertLegacyProviderAuth, isLegacyProviderAuthAllowed } from '@/lib/web-session/provider-auth-gate';
+// FR-004: every provider ceremony below is denied in BFF mode before supabase.auth.
+import { assertBrowserAuthCeremonyAllowed } from '@/lib/bff/bff-ceremony-guard';
 
 // ============================================================================
 // TYPES
@@ -21,6 +23,7 @@ export interface SignupResult { user: { id: string } | null; id: string; needsEm
 
 export async function getCurrentUser() {
     assertLegacyProviderAuth();
+    assertBrowserAuthCeremonyAllowed('user-read');
     const { data: { user }, error } = await supabase.auth.getUser();
     if (error) throw error; return user;
 }
@@ -38,6 +41,7 @@ export async function fetchUserProfile(_userId: string) {
 
 export async function signInWithOAuth(provider: 'google' | 'azure' | 'facebook' | 'twitter'): Promise<void> {
     assertLegacyProviderAuth();
+    assertBrowserAuthCeremonyAllowed('social-oauth');
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback` } });
     if (error) throw error;
 }
@@ -58,6 +62,7 @@ export async function getUserRolesForOAuthCallback(_userId: string, _tenantId: s
 
 export async function signUpWithEmail(email: string, password: string, fullName: string, firstName: string, lastName: string, setupType: 'standalone' | 'group' | null, schoolName?: string, schoolType?: string, country?: string): Promise<SignupResult> {
     assertLegacyProviderAuth();
+    assertBrowserAuthCeremonyAllowed('sign-up');
     const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName, first_name: firstName, last_name: lastName, setup_type: setupType, school_name: schoolName, school_type: schoolType, country: country } } });
     if (error) throw error;
     return { user: data.user, id: data.user?.id || '', needsEmailConfirmation: !data.session };
@@ -65,12 +70,14 @@ export async function signUpWithEmail(email: string, password: string, fullName:
 
 export async function getOrCreateSession(email: string, password: string): Promise<{ session: unknown; needsEmailConfirmation: boolean }> {
     assertLegacyProviderAuth();
+    assertBrowserAuthCeremonyAllowed('password-sign-in');
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) { if (error.message.includes('Email not confirmed')) return { session: null, needsEmailConfirmation: true }; throw error; }
     return { session: data.session, needsEmailConfirmation: false };
 }
 
 export async function signInWithPassword(email: string, password: string): Promise<{ user: { id: string } | null }> {
+    assertBrowserAuthCeremonyAllowed('password-sign-in');
     try {
         assertLegacyProviderAuth();
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -116,10 +123,12 @@ export async function verifyFinalProfileSetup(userId: string): Promise<boolean> 
 
 export async function trySignInSilent(email: string, password: string): Promise<boolean> {
     if (!isLegacyProviderAuthAllowed()) return false;
+    assertBrowserAuthCeremonyAllowed('password-sign-in');
     try { const { error } = await supabase.auth.signInWithPassword({ email, password }); return !error; } catch { return false; }
 }
 
 export async function trySignInForExistingUser(email: string, password: string): Promise<{ success: boolean; userId: string | null }> {
     if (!isLegacyProviderAuthAllowed()) return { success: false, userId: null };
+    assertBrowserAuthCeremonyAllowed('password-sign-in');
     try { const { data, error } = await supabase.auth.signInWithPassword({ email, password }); if (error) return { success: false, userId: null }; return { success: true, userId: data.user?.id || null }; } catch { return { success: false, userId: null }; }
 }

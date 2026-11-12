@@ -26,7 +26,6 @@ import {
   addAlumniEmployment,
   updateAlumniEmployment,
   recordAlumniDonation,
-  markThankYouSent,
   fetchAlumniDonations,
   getAlumniDonationStats,
   createAlumniEvent,
@@ -327,12 +326,6 @@ describe('api/alumni', () => {
     expect(mockPost).not.toHaveBeenCalled();
   });
 
-  it('markThankYouSent calls POST /alumni/donations/:id/thank-you', async () => {
-    mockPost.mockResolvedValue({});
-    await markThankYouSent('don1');
-    expect(mockPost).toHaveBeenCalledWith('/alumni/donations/don1/thank-you');
-  });
-
   it('fetchAlumniDonations pages the canonical collection and maps contribution columns', async () => {
     // R54-01: backend columns are contribution_type/contribution_date/anonymous.
     mockGet.mockResolvedValue({
@@ -413,16 +406,17 @@ describe('api/alumni', () => {
   it('getAlumniStatistics calls GET /alumni/statistics', async () => {
     mockGet.mockResolvedValue({
       data: {
+        label: 'RECORDS',
         total: 500,
         recentGraduates: 50,
-        mentors: 30,
-        publicProfiles: 200,
         byDecade: { '2010s': 100 },
+        notMeasured: ['mentors', 'publicProfiles'],
       },
     });
     const result = await getAlumniStatistics();
     expect(mockGet).toHaveBeenCalledWith('/alumni/statistics');
     expect(result.total).toBe(500);
-    expect(result.mentors).toBe(30);
+    expect(result.notMeasured).toEqual(['mentors', 'publicProfiles']);
+    expect(result).not.toHaveProperty('mentors');
   });
 });

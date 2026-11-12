@@ -16,6 +16,7 @@ import {
   MaxLength,
   Min,
   Max,
+  ArrayMaxSize,
 } from 'class-validator';
 
 // Milestone progression statuses persisted to child_milestone_progress.status
@@ -88,6 +89,7 @@ export class CreateActivityAssessmentDto {
     description: 'Skills the child demonstrated during the activity',
     type: [String],
   })
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @IsOptional()
@@ -465,6 +467,7 @@ export class CreatePracticalAssessmentDto {
   due_date?: string;
 
   @ApiPropertyOptional({ description: 'Skills assessed', type: [String] })
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @IsOptional()
@@ -707,6 +710,7 @@ export class AppointPrefectDto {
     description: 'Duties/responsibilities',
     type: [String],
   })
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @IsOptional()
@@ -830,6 +834,7 @@ export class CreateCareerAssessmentDto {
     description: 'Recommended career paths for the student',
     type: [String],
   })
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @IsOptional()

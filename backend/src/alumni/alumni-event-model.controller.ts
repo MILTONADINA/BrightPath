@@ -1,0 +1,111 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import {
+  AlumniEventCapabilityGuard,
+  RequiresAlumniEventCapability,
+} from './alumni-event-capability.guard';
+import { alumniEventContext } from './alumni-event-model.helper';
+import { AlumniEventModelService } from './alumni-event-model.service';
+import {
+  createAlumniEvent,
+  getAlumniEvent,
+  listAlumniEvents,
+  publishAlumniEventVersion,
+  updateAlumniEvent,
+} from './alumni-event-version.helper';
+import {
+  AlumniEventCreateDto,
+  AlumniEventIntentDto,
+  AlumniEventListQueryDto,
+  AlumniEventUpdateDto,
+} from './dto/alumni-event-model.dto';
+
+/** BPB-ALUMNI-EVENT-MODEL FR-001..FR-006: versioned events (capability-gated, deny by default). */
+@ApiTags('Alumni Events')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Capability not granted' })
+@ApiNotFoundResponse({ description: 'Not found or outside the caller scope' })
+@Controller('alumni')
+@UseGuards(SupabaseGuard, AlumniEventCapabilityGuard)
+export class AlumniEventModelController {
+  constructor(private readonly model: AlumniEventModelService) {}
+
+  @Post('events')
+  @HttpCode(HttpStatus.CREATED)
+  @RequiresAlumniEventCapability('alumni.event.create')
+  @ApiOperation({ summary: 'Create a draft event version (local interval, location and policy references)' })
+  @ApiUnprocessableEntityResponse({ description: 'Unresolved reference or disabled provider session' })
+  create(@Body() body: AlumniEventCreateDto, @Req() req: RoleScopedRequest) {
+    return createAlumniEvent(this.model.deps, alumniEventContext(req), body);
+  }
+
+  @Patch('events/:id')
+  @RequiresAlumniEventCapability('alumni.event.update')
+  @ApiOperation({ summary: 'Append a new event version (CAS on expected_version)' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AlumniEventUpdateDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return updateAlumniEvent(this.model.deps, alumniEventContext(req), id, body);
+  }
+
+  @Post('events/:id/versions/:version/publish')
+  @HttpCode(HttpStatus.OK)
+  @RequiresAlumniEventCapability('alumni.event.publish')
+  @ApiOperation({ summary: 'Publish the exact version; refusals name every missing contract' })
+  @ApiUnprocessableEntityResponse({ description: 'Ambiguous local time, unvalidated location or missing policy' })
+  publish(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('version', ParseIntPipe) version: number,
+    @Body() body: AlumniEventIntentDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return publishAlumniEventVersion(
+      this.model.deps,
+      alumniEventContext(req),
+      id,
+      version,
+      body.intent_id,
+    );
+  }
+
+  @Get('events')
+  @RequiresAlumniEventCapability('alumni.event.read')
+  @ApiOperation({ summary: 'Keyset page of leaf-scoped events (limit <= 100)' })
+  list(@Query() query: AlumniEventListQueryDto, @Req() req: RoleScopedRequest) {
+    return listAlumniEvents(this.model.deps, alumniEventContext(req), query);
+  }
+
+  @Get('events/:id')
+  @RequiresAlumniEventCapability('alumni.event.read')
+  @ApiOperation({ summary: 'One event with its current version' })
+  get(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
+    return getAlumniEvent(this.model.deps, alumniEventContext(req), id);
+  }
+}

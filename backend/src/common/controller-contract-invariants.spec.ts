@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
 import ts = require('typescript');
+import { buildApiAuthorityInventory } from './api-inventory/api-authority-inventory.builder';
+import { detectApiAuthorityHandlerContractViolations } from './api-inventory/api-authority-handler-conformance.helper';
 
 const SRC_ROOT = resolve(__dirname, '..');
 const BACKEND_ROOT = dirname(SRC_ROOT);
@@ -738,5 +740,83 @@ describe('controller query and route-registration invariants', () => {
 
   it('registers matching literal routes before dynamic catch-all routes', () => {
     expect(scan.routeOrderCollisions).toEqual([]);
+  });
+});
+
+// Feature 51 D3 anchor (US-51.1): the primitive that turns an observed handler
+// response into a contract finding keeps behavior and release evidence closed.
+describe('BPB-API-AUTHORITY primitive', () => {
+  it('BP-BLUEPRINT-0380-AC-001 reports a swagger-declared route with a violating handler without making behavior or release evidence current', () => {
+    const artifact = 'sha256:primitive-fixture';
+    const document = {
+      paths: {
+        '/v1/primitive/widget': {
+          get: {
+            operationId: 'PrimitiveWidget_get',
+            responses: {
+              '200': {
+                description: 'ok',
+                content: {
+                  'application/json': {
+                    schema: { $ref: '#/components/schemas/PrimitiveWidgetDto' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          PrimitiveWidgetDto: {
+            type: 'object',
+            required: ['id', 'count'],
+            properties: {
+              id: { type: 'string' },
+              count: { type: 'integer' },
+            },
+          },
+        },
+      },
+    };
+    const key = 'GET /v1/primitive/widget';
+
+    // The handler drops a required property and returns a wrong type.
+    const violations = detectApiAuthorityHandlerContractViolations(document, [
+      { method: 'GET', path: '/v1/primitive/widget', status: 200, body: { count: 'three' } },
+    ]);
+    expect(violations).toEqual([key]);
+    // A conforming body for the same route produces no finding.
+    expect(
+      detectApiAuthorityHandlerContractViolations(document, [
+        { method: 'GET', path: '/v1/primitive/widget', status: 200, body: { id: 'w1', count: 3 } },
+      ]),
+    ).toEqual([]);
+
+    // Even with passing, artifact-bound behaviour and a complete release chain
+    // recorded, the violation keeps both evidence facts non-current.
+    const [entry] = buildApiAuthorityInventory(document, {
+      artifact_digest: artifact,
+      behavior: [{ operation_key: key, passed: true, artifact_digest: artifact }],
+      release: [{ operation_key: key, chain_complete: true, artifact_digest: artifact }],
+      handler_contract_violations: violations,
+    });
+    expect(entry.operation_key).toBe(key);
+    expect(entry.schema_present).toEqual({
+      current: true,
+      reason: 'CURRENT',
+      artifact_binding: artifact,
+    });
+    expect(entry.dto_names).toEqual(['PrimitiveWidgetDto']);
+    expect(entry.behavior_evidence_current).toEqual({
+      current: false,
+      reason: 'HANDLER_CONTRACT_VIOLATION',
+      artifact_binding: null,
+    });
+    expect(entry.release_evidence_current).toEqual({
+      current: false,
+      reason: 'HANDLER_CONTRACT_VIOLATION',
+      artifact_binding: null,
+    });
   });
 });

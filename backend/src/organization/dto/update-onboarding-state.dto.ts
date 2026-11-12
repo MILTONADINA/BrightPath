@@ -7,6 +7,7 @@ import {
   Min,
   Max,
   MaxLength,
+  ArrayMaxSize,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -40,6 +41,7 @@ export class UpdateOnboardingStateDto {
     type: [String],
   })
   @IsOptional()
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   completed_steps?: string[];
@@ -49,6 +51,7 @@ export class UpdateOnboardingStateDto {
     type: [String],
   })
   @IsOptional()
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   skipped_steps?: string[];

@@ -1,4 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import request from 'supertest';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import type { ExecutionContext, INestApplication } from '@nestjs/common';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import {
   ForbiddenException,
   BadRequestException,
@@ -1713,5 +1719,110 @@ describe('adjudication: tenantless permission check answers for the requested us
       .catch((e: unknown) => e);
     expect(out).not.toEqual(expect.objectContaining({ roles: ['admin'] }));
     expect(out).toBeInstanceOf(ForbiddenException);
+  });
+});
+
+describe('BPB-API-DTO-ERRORS journey', () => {
+  let app: INestApplication;
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    tenant_settings: { upsert: jest.fn() },
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(),
+  };
+  const security = {
+    recordLoginAttempt: jest.fn(),
+    logSecurityEvent: jest.fn(),
+  };
+  const route = '/auth/session-settings';
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [AuthSessionController],
+      providers: [
+        { provide: PrismaService, useValue: prisma },
+        { provide: SecurityService, useValue: security },
+        { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+        { provide: APP_FILTER, useClass: HttpExceptionFilter },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest();
+          req.user = { sub: 'user-1', tenant_id: 'tenant-1' };
+          req.organizationScope = { tenantWide: true, organizationIds: [] };
+          return true;
+        },
+      })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new BrightPathValidationPipe());
+    await app.init();
+  });
+
+  afterAll(async () => app.close());
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    prisma.$executeRaw.mockResolvedValue(1);
+    prisma.tenant_settings.upsert.mockResolvedValue({ id: 'row-1' });
+  });
+
+  const totalWrites = () =>
+    prisma.profiles.findUnique.mock.calls.length +
+    prisma.tenant_settings.upsert.mock.calls.length +
+    prisma.$executeRaw.mock.calls.length +
+    security.logSecurityEvent.mock.calls.length;
+
+  it('BP-BLUEPRINT-0387-AC-001 rejects a hostile payload over HTTP with a typed failure, writes nothing and returns only the response DTO', async () => {
+    // Caller-supplied authority (equal to its own tenant is no exemption).
+    const authority = await request(app.getHttpServer())
+      .patch(route)
+      .set('X-Request-Id', 'corr-id-hostile-01')
+      .send({ idle_timeout_minutes: 30, tenant_id: 'tenant-1', role: 'owner' })
+      .expect(400);
+    expect(authority.body.error.code).toBe(
+      'VALIDATION.FIELD.AUTHORITY_REJECTED',
+    );
+    expect(authority.body.error.request_id).toBe('corr-id-hostile-01');
+    expect(authority.body.error.details.fields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: 'tenant_id' }),
+        expect.objectContaining({ path: 'role' }),
+      ]),
+    );
+    // Unknown field and an out-of-bound integer.
+    const unknown = await request(app.getHttpServer())
+      .patch(route)
+      .send({ idle_timeout_minutes: 30, mystery: 'SECRET-VALUE-123' })
+      .expect(400);
+    expect(unknown.body.error.code).toBe('VALIDATION.FIELD.UNKNOWN');
+    await request(app.getHttpServer())
+      .patch(route)
+      .send({ idle_timeout_minutes: 9999 })
+      .expect(400);
+    // Nothing reached persistence, audit or the tenant lookup.
+    expect(totalWrites()).toBe(0);
+    // No rejected value, stack or Prisma text in any failure body.
+    const failureText = JSON.stringify([authority.body, unknown.body]);
+    expect(failureText).not.toContain('SECRET-VALUE-123');
+    expect(failureText).not.toContain('"owner"');
+    expect(failureText).not.toMatch(/\sat\s.+\.ts:\d+/);
+
+    // A valid request persists once and returns exactly the response DTO.
+    const ok = await request(app.getHttpServer())
+      .patch(route)
+      .send({ idle_timeout_minutes: 30 })
+      .expect(200);
+    expect(Object.keys(ok.body).sort()).toEqual(['settings', 'success']);
+    expect(ok.body.settings).toEqual({ idle_timeout_minutes: 30 });
+    expect(
+      prisma.$executeRaw.mock.calls.length +
+        prisma.tenant_settings.upsert.mock.calls.length,
+    ).toBeGreaterThan(0);
   });
 });

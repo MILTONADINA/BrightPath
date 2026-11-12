@@ -32,6 +32,10 @@
     {
       "path": "/api/v1/internal/cron/principal-exit-fence",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/cohort-export-generate",
+      "schedule": "* * * * *"
     }
   ],
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]

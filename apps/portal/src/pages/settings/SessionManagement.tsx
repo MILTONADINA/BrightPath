@@ -43,6 +43,7 @@ import AlertTitle from "@mui/material/AlertTitle";
 import { SecuritySettingsTab } from "./SecuritySettingsTab";
 import { isBffSessionMode } from "@/lib/web-session/session-mode";
 import { BffSessionsPanel } from "@/components/web-session/sessions/BffSessionsPanel";
+import { parseTypedFailure } from "@/lib/api/validationFailure";
 
 const deviceIcons: Record<string, React.ElementType> = {
   desktop: MonitorIcon,
@@ -86,12 +87,17 @@ export default function SessionManagementPage() {
 
   const mergedSettings = { ...DEFAULT_SESSION_SETTINGS, ...settingsQuery.data, ...localSettings };
 
+  // US-53.2: inline field errors from the typed failure's field paths.
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
   const handleSaveSettings = () => {
+    setFieldErrors({});
     updateSettings.mutate(localSettings, {
       onSuccess: () => {
         setLocalSettings({});
         toast.success("Settings saved");
       },
+      onError: (error) => setFieldErrors(parseTypedFailure(error).fieldErrors),
     });
   };
 
@@ -128,6 +134,7 @@ export default function SessionManagementPage() {
               setLocalSettings={setLocalSettings}
               handleSaveSettings={handleSaveSettings}
               isSaving={updateSettings.isPending}
+              fieldErrors={fieldErrors}
               sessionPolicyEnforced={settingsQuery.data?.enforcement?.session_policy === true}
             />
           )}

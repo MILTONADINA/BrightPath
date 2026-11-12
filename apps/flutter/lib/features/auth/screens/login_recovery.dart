@@ -1,20 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/auth/auth_service.dart';
 
-/// Maps a raw password-recovery error to localized, user-safe copy.
-/// Primary sign-in deliberately uses one identity-opaque message instead.
-String passwordRecoveryErrorMessage(dynamic error) {
-  final msg = error.toString().toLowerCase();
-  if (msg.contains('invalid login')) return 'Invalid email or password';
-  if (msg.contains('network')) {
-    return 'No internet connection. Please check your network.';
-  }
-  if (msg.contains('too many')) {
-    return 'Too many attempts. Please wait and try again.';
-  }
-  return 'Login failed. Please try again.';
-}
+import '../../../core/auth/auth_service.dart';
+import '../typed_failure_messages.dart';
+
+/// Maps a password-recovery failure to user-safe copy by its failure CODE
+/// (feature 53 US-53.2), never by message text, and never reveals whether the
+/// account exists. Primary sign-in uses one identity-opaque message instead.
+String passwordRecoveryErrorMessage(Object error) =>
+    authFailureMessage(error, AuthFailureContext.passwordRecovery);
 
 /// Password-recovery handler extracted from [LoginScreen] to keep the screen
 /// under the Flutter 200-line limit. Validates the email, fires the Supabase

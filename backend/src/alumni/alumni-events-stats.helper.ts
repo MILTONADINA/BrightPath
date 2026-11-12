@@ -30,7 +30,9 @@ export async function getAlumniStats(
     await Promise.all([
       prisma.alumni.count({ where: alumniWhere }),
       prisma.alumni.count({
-        where: { ...alumniWhere, is_contactable: true },
+        // FR-002: the legacy is_contactable Boolean is not consent and not a
+        // signal; "active" is the record status only.
+        where: { ...alumniWhere, status: 'active' },
       }),
       prisma.alumni_contributions.groupBy({
         by: ['currency'],

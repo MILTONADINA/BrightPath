@@ -56,6 +56,8 @@ export function useStudentBatchActions(
         class: s.student_enrollments?.[0]?.class_sections?.classes?.name ?? "",
         status: s.current_status ?? "active",
       }));
+    // FR-008: useExport().exportToCSV gates every filename; with the cohort-export flag
+    // ON "students" opens the server roster request and no browser file is built.
     void exportToCSV(rows, "students");
   };
 

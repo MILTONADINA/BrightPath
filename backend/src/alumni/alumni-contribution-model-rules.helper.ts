@@ -23,6 +23,15 @@ const LIFECYCLE_STATES: Record<ContributionFamily, readonly string[]> = {
 };
 
 /**
+ * Every state some family declares, for read filters only. A state named here
+ * still belongs to its own family's lifecycle; this list creates no shared
+ * status and is never used to write a state.
+ */
+export const DECLARED_LIFECYCLE_STATES: readonly string[] = [
+  ...new Set(Object.values(LIFECYCLE_STATES).flat()),
+];
+
+/**
  * Allowed transitions per family (FR-001). A transition never crosses
  * families, and no family can reach a state that belongs to another family's
  * lifecycle. LEGACY_UNVERIFIED is terminal: it is never promoted to money.

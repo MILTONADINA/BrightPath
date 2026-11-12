@@ -6,6 +6,7 @@ import { FilesCronController } from '../files/files-cron.controller';
 import { EventsCronController } from '../events/events-cron.controller';
 import { CommOutboxDrainController } from '../communication/outbox/comm-outbox-drain.controller';
 import { PrincipalExitFenceCronController } from '../auth/principal-exit-fence-cron.controller';
+import { CohortExportCronController } from '../export/cohort-export-cron.controller';
 
 /**
  * Host-cron registry: every Vercel cron in backend/vercel.json maps to one
@@ -58,6 +59,11 @@ export const CRON_JOBS: readonly CronJobDefinition[] = [
     name: 'principal-exit-fence',
     vercelPath: '/api/v1/internal/cron/principal-exit-fence',
     run: (context) => context.get(PrincipalExitFenceCronController).run(),
+  },
+  {
+    name: 'cohort-export-generate',
+    vercelPath: '/api/v1/internal/cron/cohort-export-generate',
+    run: (context) => context.get(CohortExportCronController).run(),
   },
 ];
 

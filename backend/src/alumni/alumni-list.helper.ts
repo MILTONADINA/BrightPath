@@ -46,7 +46,8 @@ export async function listAlumniPage(
   scope: ActorOrganizationScope | undefined,
   query: AlumniListQuery = {},
 ) {
-  const limit = query.limit ?? 50;
+  // Keyset page: default 25, never more than 100 (API Requirements).
+  const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
   const where: Prisma.alumniWhereInput = {
     tenant_id: tenantId,
     ...alumniStudentScopeWhere(scope),
@@ -56,9 +57,9 @@ export async function listAlumniPage(
   const searchTerms = query.search?.trim().split(/\s+/).filter(Boolean) ?? [];
   for (const term of searchTerms) {
     and.push({
-      // FR-002 (feature 45): contact points are never searchable. The former
-      // current_email match let a search term confirm a private address; it
-      // lives in a purpose-bound partition and is matched by no list/search.
+      // FR-002 (feature 45) / FR-008 (feature 50): contact points are never
+      // searchable. They live in the contact partition and are matched by no
+      // list/search; only the displayed student identity is searchable.
       OR: [
         {
           students: {

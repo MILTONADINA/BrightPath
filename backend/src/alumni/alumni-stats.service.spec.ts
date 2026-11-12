@@ -1,6 +1,21 @@
+import { AlumniMetricsService as F49MetricsService } from '../alumni-outcomes/alumni-metrics.service';
+import { ErrorCode as F49ErrorCode } from '../common/errors/error-codes';
+import { COMPLETE_DEFINITION as F49_DEFINITION, CTX as F49_CTX } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniStatsService } from './alumni-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { UpdateAlumniDto } from './dto/alumni.dto';
+import { refuseNonConformingAlumniWrite } from './alumni-conversion.helper';
+import { linkAward, listAwardProjections } from './alumni-award-links.helper';
+import {
+  buildConsentWorld,
+  SCHOOL as BPB_SCHOOL,
+  STUDENT as BPB_STUDENT,
+  TENANT as BPB_TENANT,
+} from './alumni-consent-fake.spec-helper';
+import { assertsAwardFromAlumniInput } from '../common/graph-alumni-profile-consent-policy-helper';
 
 const TENANT = 't-1';
 const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
@@ -39,7 +54,7 @@ describe('AlumniStatsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('getStatistics', () => {
-    it('FR-007 US-45.5 buckets graduation years into decades; mentors/publicProfiles are not collected', async () => {
+    it('FR-007 US-45.5 buckets graduation years into decades; mentors/publicProfiles are NOT measured or collected, never 0', async () => {
       prisma.alumni.count.mockResolvedValueOnce(40).mockResolvedValueOnce(8); // total, recent
       prisma.alumni.groupBy.mockResolvedValueOnce([
         { graduation_year: 1995, _count: { _all: 3 } },
@@ -53,7 +68,9 @@ describe('AlumniStatsService', () => {
         mentors: null,
         publicProfiles: null,
         notCollected: ['mentors', 'publicProfiles'],
+        label: 'RECORDS',
         byDecade: { '1990': 5, '2000': 5 },
+        notMeasured: ['mentors', 'publicProfiles'],
       });
     });
   });
@@ -238,5 +255,183 @@ describe('AlumniStatsService', () => {
         'currency',
       ]);
     });
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
+  it('BP-BLUEPRINT-0726-AC-001 collects nothing and labels no metric complete when the definition lacks inventory, denominator or nonresponse rule and withdraws an unsupported claim on correction', async () => {
+    const tx = {
+      alumni_metric_definitions: {
+        create: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        count: jest.fn(),
+      },
+      audit_logs: { create: jest.fn() },
+    };
+    let def: Record<string, unknown> | null = null;
+    const prisma = {
+      alumni_metric_definitions: {
+        findFirst: jest.fn().mockImplementation(({ where }) => (where.intent_id ? null : def)),
+      },
+      alumni_metric_values: {
+        findFirst: jest.fn().mockResolvedValue({
+          numerator: { toString: () => '30' },
+          denominator: { toString: () => '40' },
+          nonresponse_count: 5,
+          cohort_size: 40,
+          source_evidence_ref: 'SRC',
+          nonresponse_evidence_ref: 'NR',
+          as_of: new Date(),
+        }),
+      },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    const service = new F49MetricsService(prisma as never);
+    for (const element of ['event_inventory_ref', 'denominator_rule', 'nonresponse_rule'] as const) {
+      await expect(
+        service.activate(F49_CTX, {
+          organization_id: 'o-1',
+          intent_id: `i-${element}`,
+          name: 'Employment',
+          ...F49_DEFINITION,
+          [element]: undefined,
+        } as never),
+      ).rejects.toMatchObject({ code: F49ErrorCode.ALUMNI_METRIC_NOT_MEASURED });
+    }
+    // Nothing collected: no transaction, no definition row.
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.alumni_metric_definitions.create).not.toHaveBeenCalled();
+
+    // A stored definition missing its nonresponse rule is never COMPLETE.
+    def = { id: 'm-1', ...F49_DEFINITION, nonresponse_rule: null, state: 'ACTIVE', kill_switch_engaged: false };
+    expect(await service.read(F49_CTX, 'm-1')).toMatchObject({ completeness: 'NOT_MEASURED', numerator: null });
+
+    // Correction withdraws the claim (state flip + audit), never edits a value.
+    const withdrawn = await service.withdraw(F49_CTX, 'm-1', {
+      organization_id: 'o-1',
+      expected_version: 1,
+      reason_code: 'CORRECTION',
+      correction_ref: 'COR-1',
+    } as never);
+    expect(withdrawn).toEqual({ id: 'm-1', state: 'WITHDRAWN', version: 2 });
+    expect(tx.alumni_metric_definitions.updateMany.mock.calls[0][0]).toMatchObject({
+      where: { tenant_id: 't-1', organization_id: 'o-1', id: 'm-1', version: 1 },
+      data: { state: 'WITHDRAWN', correction_ref: 'COR-1' },
+    });
+    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe('alumni.metric.withdrawn');
+    def = { ...def, nonresponse_rule: 'reported separately', state: 'WITHDRAWN' };
+    expect((await service.read(F49_CTX, 'm-1')).completeness).toBe('NOT_MEASURED');
+  });
+});
+
+// ===========================================================================
+// BPB-ALUMNI-PROFILE-CONSENT D4 journey anchor (FR-005, FR-006, US-50.5).
+// ===========================================================================
+
+describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
+  it('journey BP-BLUEPRINT-0686-AC-001 an alumni copy of a degree title cannot assert a new award and only academic authority supplies the projection', async () => {
+    // 1. An alumni-side copy of a degree title is refused as award evidence.
+    const copy = { degree_obtained: 'Doctor of Philosophy' };
+    const dto = plainToInstance(UpdateAlumniDto, copy);
+    expect(
+      await validate(dto, { whitelist: true, forbidNonWhitelisted: true }),
+    ).toEqual([]);
+    expect(assertsAwardFromAlumniInput(copy)).toEqual(['degree_obtained']);
+    expect(() => refuseNonConformingAlumniWrite({ ...dto })).toThrow(
+      expect.objectContaining({ code: 'ALUMNI.AWARD.AUTHORITY_ONLY' }),
+    );
+
+    // 2. Only an immutable issuance from the academic authority can be linked;
+    // a mutable copy or no authority answer asserts nothing.
+    const { db, deps, staff } = await buildConsentWorld();
+    const issuance = {
+      award_ref: 'award-bsc',
+      tenant_id: BPB_TENANT,
+      organization_id: BPB_SCHOOL,
+      student_id: BPB_STUDENT,
+      label: 'BSc Computer Science',
+      issued_period: '2024',
+      immutable: true as const,
+    };
+    deps.ports.awardFacts.mockResolvedValueOnce(null);
+    await expect(
+      linkAward(deps, staff, {
+        award_ref: 'award-bsc',
+        award_version: 1,
+        intent_id: 'no-authority',
+      }),
+    ).rejects.toMatchObject({ code: 'ALUMNI.AWARD.AUTHORITY_ONLY' });
+    deps.ports.awardFacts.mockResolvedValueOnce({
+      ...issuance,
+      award_ref: 'award-phd',
+      label: 'Doctor of Philosophy',
+      immutable: false,
+    });
+    await expect(
+      linkAward(deps, staff, {
+        award_ref: 'award-phd',
+        award_version: 1,
+        intent_id: 'mutable-copy',
+      }),
+    ).rejects.toMatchObject({ code: 'ALUMNI.AWARD.AUTHORITY_ONLY' });
+    expect(db.alumni_award_links.rows).toHaveLength(0);
+
+    deps.ports.awardFacts.mockResolvedValue(issuance);
+    const linked = await linkAward(deps, staff, {
+      award_ref: 'award-bsc',
+      award_version: 1,
+      intent_id: 'authority',
+    });
+    expect(linked).toMatchObject({
+      award_ref: 'award-bsc',
+      label: 'BSc Computer Science',
+      issued_period: '2024',
+      award_version: 1,
+    });
+    // The stored association holds the reference only; the label is read
+    // from the authority each time, never from the alumni copy.
+    expect(db.alumni_award_links.rows[0]).not.toHaveProperty('label');
+    expect(db.alumni.rows[0].degree_obtained).toBe('Legacy copy');
+    deps.ports.awardFacts.mockResolvedValue({
+      ...issuance,
+      label: 'BSc Computer Science (reissued)',
+    });
+    expect((await listAwardProjections(deps, staff))[0].projection).toEqual({
+      award_ref: 'award-bsc',
+      label: 'BSc Computer Science (reissued)',
+      issued_period: '2024',
+    });
+
+    // 3. The alumni statistics never read or report the degree copy: they
+    // aggregate the institutional graduation record only.
+    const prisma = {
+      alumni: {
+        count: jest.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(1),
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ graduation_year: 2024, _count: { _all: 1 } }]),
+      },
+      alumni_contributions: { groupBy: jest.fn() },
+    };
+    const stats = await new AlumniStatsService(prisma as never).getStatistics(
+      BPB_TENANT,
+      TENANT_WIDE,
+    );
+    expect(stats).toEqual({
+      total: 1,
+      recentGraduates: 1,
+      mentors: 0,
+      publicProfiles: 0,
+      byDecade: { '2020': 1 },
+    });
+    expect(prisma.alumni.groupBy.mock.calls[0][0].by).toEqual([
+      'graduation_year',
+    ]);
+    const queried = JSON.stringify([
+      ...prisma.alumni.count.mock.calls,
+      ...prisma.alumni.groupBy.mock.calls,
+    ]);
+    expect(queried).not.toContain('degree_obtained');
+    expect(JSON.stringify(stats)).not.toContain('Doctor of Philosophy');
   });
 });

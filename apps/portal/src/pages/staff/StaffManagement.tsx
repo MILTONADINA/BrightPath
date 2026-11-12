@@ -24,7 +24,7 @@ import {
 import { bulkImportStaff } from "@/lib/csvParser";
 import { useToast } from "@/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
-import { exportToExcel } from "@/lib/excel-utils";
+import { exportTemplateToExcel } from "@/lib/excel-utils";
 import { prodConsole } from "@/lib/production-logger";
 import { STAFF_ROLE_OPTIONS } from "@/lib/constants/roles";
 import Box from "@mui/material/Box";
@@ -70,7 +70,7 @@ const StaffManagement = () => {
           hire_date: "2020-06-01",
         },
       ];
-      await exportToExcel(
+      await exportTemplateToExcel(
         templateData,
         "Staff_Import_Template",
         "Staff Template"

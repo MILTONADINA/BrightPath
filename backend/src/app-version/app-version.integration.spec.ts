@@ -477,10 +477,11 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
 
       expect(res.body.success).toBe(false);
       expect(res.body.data).toBeNull();
-      expect(res.body.error.code).toBe('VALIDATION.FAILED');
+      expect(res.body.error.code).toBe('VALIDATION.FIELD_INVALID');
       expect(res.body.error.message).toBe('Validation failed');
-      expect(res.body.error.errors.fields).toEqual([
-        expect.objectContaining({ field: 'platform' }),
+      expect(res.body.error.request_id).toEqual(expect.any(String));
+      expect(res.body.error.details.fields).toEqual([
+        expect.objectContaining({ path: 'platform', constraint: 'isIn' }),
       ]);
       expect(res.body.meta).toEqual({
         timestamp: expect.any(String),
@@ -499,8 +500,11 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
       expect(documented(VersionCheckErrorResponseDto.prototype).sort()).toEqual(
         Object.keys(res.body).sort(),
       );
+      // `errors` is the documented legacy member and is absent for DTO validation.
       expect(Object.keys(res.body.error).sort()).toEqual(
-        documented(VersionCheckErrorDetailDto.prototype).sort(),
+        documented(VersionCheckErrorDetailDto.prototype)
+          .filter((key) => key !== 'errors')
+          .sort(),
       );
       expect(Object.keys(res.body.meta).sort()).toEqual(
         documented(VersionCheckErrorMetaDto.prototype).sort(),

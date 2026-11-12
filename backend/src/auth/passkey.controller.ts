@@ -1,10 +1,6 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -46,7 +42,7 @@ export class PasskeyController {
   @AllowWithoutMfa()
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Start a passkey registration ceremony' })
-  @ApiOkResponse({ type: PasskeyRegistrationOptionsResultDto })
+  @ProjectedResponse(PasskeyRegistrationOptionsResultDto)
   registrationOptions(
     @Req() req: Request & AuthenticatedRequest,
     @Body() input: PasskeyRegistrationOptionsDto,
@@ -66,7 +62,7 @@ export class PasskeyController {
   @AllowWithoutMfa()
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Verify and store a passkey registration' })
-  @ApiOkResponse({ type: PasskeyRegistrationResultDto })
+  @ProjectedResponse(PasskeyRegistrationResultDto)
   verifyRegistration(
     @Req() req: Request & AuthenticatedRequest,
     @Body() input: VerifyPasskeyRegistrationDto,
@@ -85,7 +81,7 @@ export class PasskeyController {
   @Post('authentication/options')
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Start an opaque passkey login ceremony' })
-  @ApiOkResponse({ type: PasskeyAuthenticationOptionsResultDto })
+  @ProjectedResponse(PasskeyAuthenticationOptionsResultDto)
   authenticationOptions(
     @Req() req: Request,
     @Body() input: PasskeyAuthenticationOptionsDto,
@@ -99,7 +95,7 @@ export class PasskeyController {
   @ApiOperation({
     summary: 'Verify a passkey and issue a one-use auth exchange',
   })
-  @ApiOkResponse({ type: PasskeyAuthenticationResultDto })
+  @ProjectedResponse(PasskeyAuthenticationResultDto)
   verifyAuthentication(@Body() input: VerifyPasskeyAuthenticationDto) {
     return this.passkeys.verifyAuthentication(input);
   }

@@ -41,7 +41,7 @@ export async function exportInvoices(invoices: unknown[]) {
     Notes: invoice.notes || "",
   }));
 
-  await exportToExcel(data, "invoices", "Invoices");
+  return exportToExcel(data, "invoices", "Invoices");
 }
 
 /**
@@ -84,7 +84,7 @@ export async function exportPayments(payments: unknown[]) {
     Notes: payment.notes || "",
   }));
 
-  await exportToExcel(data, "payments", "Payments");
+  return exportToExcel(data, "payments", "Payments");
 }
 
 /**
@@ -112,5 +112,5 @@ export async function exportFeeProfiles(profiles: unknown[]) {
     "Created Date": format(new Date(profile.created_at), "yyyy-MM-dd"),
   }));
 
-  await exportToExcel(data, "fee_profiles", "Fee Profiles");
+  return exportToExcel(data, "fee_profiles", "Fee Profiles");
 }

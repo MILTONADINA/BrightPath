@@ -1,3 +1,7 @@
+import {
+  ALUMNI_RELEASE_CLAIMS as F49_RELEASE_CLAIMS,
+  evaluateReleaseClaim as f49EvaluateReleaseClaim,
+} from '../alumni-outcomes/alumni-journey-claims.helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { HttpService } from '@nestjs/axios';
 import { of, throwError } from 'rxjs';
@@ -356,5 +360,42 @@ describe('IntegrationsMessagingTestService', () => {
       expect(JSON.stringify(result)).not.toContain('secret');
       expect(logError).toHaveBeenCalledWith('WhatsApp connection failed');
     });
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
+  it('BP-BLUEPRINT-0729-AC-001 refuses a mobile ready or provider claim without the exact admitted journey and provider evidence', () => {
+    const portal = {
+      journey: 'EVENT_REGISTRATION',
+      surface: 'PORTAL',
+      mode: 'CONNECTED_ONLY' as const,
+      admitted_in_profile: 'P-1',
+      provider_evidence_refs: [] as string[],
+      merchant_evidence_ref: null,
+      consent_evidence_ref: 'C',
+      privacy_evidence_ref: 'P',
+      recovery_evidence_ref: 'R',
+      cache_max_age_seconds: null,
+      cache_signature_ref: null,
+    };
+    for (const claim of F49_RELEASE_CLAIMS) {
+      expect(f49EvaluateReleaseClaim(claim, []).reasons).toContain('NO_ADMITTED_JOURNEY');
+      expect(f49EvaluateReleaseClaim(claim, [portal]).supported).toBe(false);
+    }
+    // A portal journey is not the native surface a mobile-ready claim needs.
+    expect(f49EvaluateReleaseClaim('MOBILE_READY', [portal]).reasons).toEqual(
+      expect.arrayContaining(['O_49_3_NO_NATIVE_OR_PWA_JOURNEY', 'NO_ADMITTED_JOURNEY']),
+    );
+    // A provider claim needs provider evidence AND an approved provider (none in release 1).
+    for (const claim of ['SMS_REMINDER', 'WHATSAPP_LINK', 'MPESA_DONATION'] as const) {
+      const decision = f49EvaluateReleaseClaim(claim, [portal]);
+      expect(decision.reasons).toEqual(
+        expect.arrayContaining(['OWNER_PROVIDER_001_NO_PROVIDER', 'PROVIDER_EVIDENCE_MISSING:EVENT_REGISTRATION']),
+      );
+    }
+    // A successful messaging test is not provider evidence for a journey.
+    expect(
+      f49EvaluateReleaseClaim('SMS_REMINDER', [{ ...portal, provider_evidence_refs: ['sandbox-test-ok'] }]).supported,
+    ).toBe(false);
   });
 });

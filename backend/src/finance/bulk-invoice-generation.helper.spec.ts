@@ -1,5 +1,6 @@
 import { bulkGenerateInvoices } from './bulk-invoice-generation.helper';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import { publishedFeeVersions } from './fee-policy-version.spec-helper';
 
 jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertInvoiceRelations: jest.fn(),
@@ -94,6 +95,10 @@ function prismaWith(overrides: Record<string, unknown> = {}) {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
     },
+    // US-19.2: the run issues from the published version's frozen line.
+    ...publishedFeeVersions({
+      lines: [{ feeStructureId: 'fee-1', name: 'Tuition', amount: '300.00' }],
+    }),
     ...overrides,
   } as never;
 }
@@ -103,39 +108,18 @@ describe('bulkGenerateInvoices R122 contract', () => {
     cohortSnapshot.mockImplementation((client, _args, read) => read(client));
   });
 
-  it('preserves unaddressed manual lines while replacing selected fee lines', async () => {
-    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+  // FR-014 (BP-FEE-ITEM-AC-001) / US-19.2: an issued obligation is never
+  // re-priced in place. A matching invoice already at the frozen price is a
+  // replay; an at-price draft is issued against the version, untouched.
+  function existingInvoiceRun(live: Record<string, unknown>, claimCount = 1) {
+    const updateMany = jest.fn().mockResolvedValue({ count: claimCount });
     const deleteMany = jest.fn().mockResolvedValue({ count: 1 });
     const createMany = jest.fn().mockResolvedValue({ count: 1 });
+    const auditCreate = jest.fn().mockResolvedValue({});
     const prisma = prismaWith({
       invoices: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: 'invoice-1',
-            subtotal: '250.00',
-            discount_amount: '0.00',
-            total_amount: '250.00',
-            amount_paid: '0.00',
-            status: 'pending',
-            invoiceItems: [
-              { fee_structure_id: 'fee-1', amount: '200.00' },
-              { fee_structure_id: null, amount: '50.00' },
-            ],
-          },
-        ]),
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'invoice-1',
-          subtotal: '250.00',
-          discount_amount: '0.00',
-          total_amount: '250.00',
-          amount_paid: '0.00',
-          status: 'pending',
-          currency: 'KES',
-          invoiceItems: [
-            { fee_structure_id: 'fee-1', amount: '200.00' },
-            { fee_structure_id: null, amount: '50.00' },
-          ],
-        }),
+        findMany: jest.fn().mockResolvedValue([live]),
+        findFirst: jest.fn().mockResolvedValue(live),
       },
       $transaction: jest.fn(async (work) =>
         work({
@@ -147,11 +131,11 @@ describe('bulkGenerateInvoices R122 contract', () => {
             updateMany,
           },
           invoice_items: { deleteMany, createMany },
+          audit_logs: { create: auditCreate },
         }),
       ),
     });
-
-    const result = await bulkGenerateInvoices({
+    const run = bulkGenerateInvoices({
       prisma,
       invoices: { create: jest.fn() } as never,
       userId: 'user-1',
@@ -161,24 +145,76 @@ describe('bulkGenerateInvoices R122 contract', () => {
       authorizedRoleRows: [{ role: 'admin', organization_id: null }],
       warn: jest.fn(),
     });
+    return { run, updateMany, deleteMany, createMany, auditCreate };
+  }
 
-    expect(result).toEqual({ created: 1, failed: 0, errors: [] });
-    expect(updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          subtotal: '350.00',
-          total_amount: '350.00',
-          balance: '350.00',
-        }),
-      }),
-    );
-    expect(deleteMany).toHaveBeenCalledWith({
-      where: {
-        invoice_id: 'invoice-1',
-        tenant_id: 'tenant-1',
-        fee_structure_id: { in: ['fee-1'] },
-      },
+  it('refuses to re-price an issued invoice in place, leaving its manual lines untouched', async () => {
+    const { run, updateMany, deleteMany, createMany } = existingInvoiceRun({
+      id: 'invoice-1',
+      subtotal: '250.00',
+      discount_amount: '0.00',
+      total_amount: '250.00',
+      amount_paid: '0.00',
+      status: 'pending',
+      currency: 'KES',
+      invoiceItems: [
+        { fee_structure_id: 'fee-1', amount: '200.00' },
+        { fee_structure_id: null, amount: '50.00' },
+      ],
     });
+
+    const result = await run;
+    expect(result).toEqual({
+      created: 0,
+      failed: 1,
+      errors: [
+        {
+          studentId: 'student-1',
+          error:
+            'An existing invoice is never re-priced in place; correct it with a credit or a new fee-policy version',
+        },
+      ],
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(deleteMany).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  it('issues an at-price draft against the frozen version, preserving its manual lines', async () => {
+    const { run, updateMany, deleteMany, createMany, auditCreate } =
+      existingInvoiceRun({
+        id: 'invoice-1',
+        organization_id: 'school-1',
+        subtotal: '350.00',
+        discount_amount: '0.00',
+        total_amount: '350.00',
+        amount_paid: '0.00',
+        status: 'draft',
+        currency: 'KES',
+        invoiceItems: [
+          { fee_structure_id: 'fee-1', amount: '300.00' },
+          { fee_structure_id: null, amount: '50.00' },
+        ],
+      });
+
+    expect(await run).toEqual({ created: 1, failed: 0, errors: [] });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        id: 'invoice-1',
+        tenant_id: 'tenant-1',
+        amount_paid: 0,
+        total_amount: '350.00',
+        status: 'draft',
+      }),
+      data: expect.objectContaining({
+        status: 'pending',
+        fee_policy_version_id: 'fpv-1',
+      }),
+    });
+    expect(updateMany.mock.calls[0][0].data).not.toHaveProperty('subtotal');
+    expect(deleteMany).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
+    expect(auditCreate).toHaveBeenCalledTimes(1);
   });
 
   it('stamps a new invoice with the tenant-local calendar day', async () => {
@@ -348,80 +384,45 @@ describe('bulkGenerateInvoices R122 contract', () => {
     );
   });
 
-  it('retains an existing discount when selected fee prices are regenerated', async () => {
-    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
-    const prisma = prismaWith({
-      invoices: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: 'invoice-discounted',
-            subtotal: '100.00',
-            discount_amount: '10.00',
-            total_amount: '90.00',
-            amount_paid: '0.00',
-            status: 'pending',
-            currency: 'KES',
-            invoiceItems: [{ fee_structure_id: 'fee-1', amount: '100.00' }],
-          },
-        ]),
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'invoice-discounted',
-          subtotal: '100.00',
-          discount_amount: '10.00',
-          total_amount: '90.00',
-          amount_paid: '0.00',
-          status: 'pending',
-          currency: 'KES',
-          invoiceItems: [{ fee_structure_id: 'fee-1', amount: '100.00' }],
-        }),
-      },
-      fee_structures: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: 'fee-1',
-            name: 'Tuition',
-            amount: '120.00',
-            academic_year_id: 'year-1',
-            organization_id: null,
-          },
-        ]),
-      },
-      $transaction: jest.fn(async (work) =>
-        work({
-          $queryRaw: applicabilityLockQuery('120.00'),
-          invoices: {
-            findFirst: (
-              prisma as never as { invoices: { findFirst: jest.Mock } }
-            ).invoices.findFirst,
-            updateMany,
-          },
-          invoice_items: {
-            deleteMany: jest.fn(),
-            createMany: jest.fn(),
-          },
-        }),
-      ),
+  it('keeps an existing discount: a discounted invoice is never regenerated to a new price', async () => {
+    const { run, updateMany, deleteMany } = existingInvoiceRun({
+      id: 'invoice-discounted',
+      subtotal: '100.00',
+      discount_amount: '10.00',
+      total_amount: '90.00',
+      amount_paid: '0.00',
+      status: 'pending',
+      currency: 'KES',
+      invoiceItems: [{ fee_structure_id: 'fee-1', amount: '100.00' }],
     });
 
-    await bulkGenerateInvoices({
-      prisma,
-      invoices: { create: jest.fn() } as never,
-      userId: 'user-1',
-      tenantId: 'tenant-1',
-      dto,
-      stamp: Date.parse('2026-08-21T22:30:00.000Z'),
-      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
-      warn: jest.fn(),
+    const result = await run;
+    expect(result).toMatchObject({ created: 0, failed: 1 });
+    expect(result.errors[0].error).toMatch(/never re-priced in place/);
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('issues a discounted at-price draft with its discount pinned in the compare-and-swap', async () => {
+    const { run, updateMany } = existingInvoiceRun({
+      id: 'invoice-discounted',
+      subtotal: '300.00',
+      discount_amount: '10.00',
+      total_amount: '290.00',
+      amount_paid: '0.00',
+      status: 'draft',
+      currency: 'KES',
+      invoiceItems: [{ fee_structure_id: 'fee-1', amount: '300.00' }],
     });
 
+    expect(await run).toEqual({ created: 1, failed: 0, errors: [] });
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ discount_amount: '10.00' }),
-        data: expect.objectContaining({
-          subtotal: '120.00',
-          total_amount: '110.00',
-          balance: '110.00',
+        where: expect.objectContaining({
+          discount_amount: '10.00',
+          total_amount: '290.00',
         }),
+        data: expect.objectContaining({ status: 'pending' }),
       }),
     );
   });
@@ -547,7 +548,7 @@ describe('bulkGenerateInvoices R122 contract', () => {
       /changed concurrently/,
     ],
     [
-      'its retained discount exceeds the revised subtotal',
+      'its retained discount exceeds the frozen subtotal (never re-priced to fit)',
       {
         id: 'invoice-1',
         subtotal: '300.00',
@@ -559,19 +560,19 @@ describe('bulkGenerateInvoices R122 contract', () => {
         invoiceItems: [{ fee_structure_id: 'fee-1', amount: '300.00' }],
       },
       { count: 1 },
-      /discount exceeds the revised subtotal/,
+      /never re-priced in place/,
     ],
     [
-      'the amendment compare-and-swap loses',
+      'the draft-issue compare-and-swap loses',
       {
         id: 'invoice-1',
-        subtotal: '100.00',
+        subtotal: '300.00',
         discount_amount: '0.00',
-        total_amount: '100.00',
+        total_amount: '300.00',
         amount_paid: '0.00',
-        status: 'pending',
+        status: 'draft',
         currency: 'KES',
-        invoiceItems: [{ fee_structure_id: 'fee-1', amount: '100.00' }],
+        invoiceItems: [{ fee_structure_id: 'fee-1', amount: '300.00' }],
       },
       { count: 0 },
       /changed concurrently/,

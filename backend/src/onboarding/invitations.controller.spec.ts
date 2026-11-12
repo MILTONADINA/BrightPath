@@ -11,7 +11,6 @@ describe('InvitationsController', () => {
   beforeEach(async () => {
     service = {
       list: jest.fn(),
-      cancelInvitation: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [InvitationsController],
@@ -65,25 +64,9 @@ describe('InvitationsController', () => {
     ).toBeUndefined();
   });
 
-  it('cancel forwards the invitation id, tenant, and authenticated actor', () => {
-    service.cancelInvitation.mockReturnValue({ success: true });
-    const req = { user: { tenant_id: 't-4', sub: 'u-4' } } as never;
-    controller.cancel(req, 'inv-4');
-    expect(service.cancelInvitation).toHaveBeenCalledWith(
-      'inv-4',
-      't-4',
-      'u-4',
-    );
-  });
-
-  it('cancel falls back to the authenticated userId claim', () => {
-    service.cancelInvitation.mockReturnValue({ success: true });
-    const req = { user: { tenant_id: 't-5', userId: 'u-5' } } as never;
-    controller.cancel(req, 'inv-5');
-    expect(service.cancelInvitation).toHaveBeenCalledWith(
-      'inv-5',
-      't-5',
-      'u-5',
-    );
+  it('FR-012: has no legacy soft-cancel route (revoke is the only path)', () => {
+    expect(
+      (controller as unknown as Record<string, unknown>).cancel,
+    ).toBeUndefined();
   });
 });

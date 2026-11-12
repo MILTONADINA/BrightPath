@@ -1,6 +1,7 @@
 import { InvitationReissueService } from './invitation-reissue.service';
 import { InvitationsManagementService } from './invitations-management.service';
-import * as resendGuard from './invitation-resend.guard';
+import { existsSync } from 'fs';
+import { join } from 'path';
 import { INVITATION_EXPIRY_MS } from './invitation-token.helper';
 import {
   ACTOR,
@@ -260,8 +261,7 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
     expect(
       (InvitationsManagementService.prototype as unknown as Record<string, unknown>).resend,
     ).toBeUndefined();
-    expect(
-      (resendGuard as unknown as Record<string, unknown>).rotatePendingInvitationForResend,
-    ).toBeUndefined();
+    // FR-012 retired the legacy cancel; the whole resend/cancel guard module is gone.
+    expect(existsSync(join(__dirname, 'invitation-resend.guard.ts'))).toBe(false);
   });
 });

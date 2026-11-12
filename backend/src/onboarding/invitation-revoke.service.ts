@@ -24,8 +24,8 @@ import {
  *
  * Revocation targets only the invitation row: no principal, grant, role row
  * or session is read for change or altered (FR-007). The legacy
- * `POST /invitations/:id/cancel` stays for the portal until cutover; this is
- * the target route. Revocation sends no message to the invitee (O-96-1).
+ * `POST /invitations/:id/cancel` is retired (FR-012); this is the only route
+ * that revokes. Revocation sends no message to the invitee (O-96-1).
  */
 @Injectable()
 export class InvitationRevokeService {

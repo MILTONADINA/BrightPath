@@ -132,7 +132,7 @@ export async function createIctTicket(
       }
       return { row } as const;
     });
-    if ('replayId' in outcome) return replay(outcome.replayId);
+    if (outcome.replayId !== undefined) return replay(outcome.replayId);
     return { ticket: toIctTicketDto(outcome.row), notices, replayed: false };
   } catch (error) {
     // Lost the (tenant_id, intent_id) race: the winner's outcome is the answer.

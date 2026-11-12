@@ -1,39 +1,41 @@
 /**
- * Competency Assessments
- * Record and manage student competency assessments
+ * Competency Assessments (feature 91).
+ *
+ * New assessments are recorded through the attempt and component-outcome
+ * flow (CompetencyAssessmentDialog). The legacy assessment list stays visible
+ * READ-ONLY as history: its stored overall results came from a hard-coded
+ * both-competent rule and a failure default, so they are shown as unverified
+ * legacy values and are never counted as competent or not-yet-competent here
+ * (FR-001, FR-002, FR-008). A missing legacy value is "Not recorded", never a
+ * failure. Nothing on this page derives or sends an overall result.
  */
-
-import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
-import { EmptyState } from "@/components/shared/EmptyState";
-import AddIcon from "@mui/icons-material/Add";
-import SearchIcon from "@mui/icons-material/Search";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CancelIcon from "@mui/icons-material/Cancel";
-import CircularProgress from "@mui/material/CircularProgress";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  useCompetencyAssessments,
-  useCompetencyUnits,
-  useCreateCompetencyAssessment,
-} from "@/hooks/useTvet";
-import type { CompetencyAssessment } from "@/hooks/useTvet/types";
-import { formatDbDate } from "@/lib/db-calendar-date";
-import { CompetencyAssessmentDialog } from "./CompetencyAssessmentDialog";
-
-import Box from "@mui/material/Box";
+import { useState } from 'react';
+import AddIcon from '@mui/icons-material/Add';
+import SearchIcon from '@mui/icons-material/Search';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Chip from '@mui/material/Chip';
+import InputAdornment from '@mui/material/InputAdornment';
+import Skeleton from '@mui/material/Skeleton';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { useCompetencyAssessments } from '@/hooks/useTvet';
+import type { CompetencyAssessment } from '@/hooks/useTvet/types';
+import { formatDbDate } from '@/lib/db-calendar-date';
+import { CompetencyAssessmentDialog } from './CompetencyAssessmentDialog';
+import { describeCompetencyRefusal } from './competency-attempts/competency-copy';
 
 /**
  * GET /tvet/assessments returns each row with the RAW competency_units relation,
@@ -44,202 +46,155 @@ import Box from "@mui/material/Box";
 const unitTitle = (a: CompetencyAssessment): string =>
   (a.competency_units as { unit_title?: string; title?: string } | undefined)?.unit_title ??
   a.competency_units?.title ??
-  "";
+  '';
+
+/** A legacy stored value shown verbatim; an absent value is never a failure. */
+function LegacyValue({ value }: { value: string | null | undefined }) {
+  if (value === null || value === undefined || value === '') {
+    return <Typography variant="body2" color="text.secondary">Not recorded</Typography>;
+  }
+  return <Typography variant="body2">{value}</Typography>;
+}
 
 export default function CompetencyAssessments() {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    student_id: "",
-    enrollment_id: "",
-    competency_unit_id: "",
-    theory_result: "",
-    practical_result: "",
-    remarks: "",
-  });
+  const { data: assessments, isLoading, error, refetch } = useCompetencyAssessments();
 
-  const { data: assessments, isLoading, error } = useCompetencyAssessments();
-  const { data: units, error: unitsError } = useCompetencyUnits();
-  const createMutation = useCreateCompetencyAssessment();
-
-  const filteredAssessments = assessments?.filter(
+  const query = searchQuery.toLowerCase();
+  const filteredAssessments = (assessments ?? []).filter(
     (assessment) =>
-      assessment.students?.first_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      assessment.students?.last_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      unitTitle(assessment).toLowerCase().includes(searchQuery.toLowerCase())
+      assessment.students?.first_name?.toLowerCase().includes(query) ||
+      assessment.students?.last_name?.toLowerCase().includes(query) ||
+      unitTitle(assessment).toLowerCase().includes(query),
   );
 
-  const handleCreate = () => {
-    // enrollment_id is a required FK on CreateCompetencyAssessmentDto.
-    if (!formData.student_id || !formData.enrollment_id || !formData.competency_unit_id) {
-      return;
-    }
-
-    // Map to the CreateCompetencyAssessmentDto column names: the form's
-    // competency_unit_id -> unit_id and remarks -> feedback. enrollment_id is
-    // sent through; competency_unit_id/remarks are dropped (not DTO fields,
-    // would 400 under forbidNonWhitelisted).
-    createMutation.mutate({
-      student_id: formData.student_id,
-      enrollment_id: formData.enrollment_id,
-      unit_id: formData.competency_unit_id,
-      theory_result: (formData.theory_result || undefined) as CompetencyAssessment["theory_result"] | undefined,
-      practical_result: (formData.practical_result || undefined) as CompetencyAssessment["practical_result"] | undefined,
-      feedback: formData.remarks || undefined,
-    });
-
-    setIsCreateDialogOpen(false);
-    resetForm();
-  };
-
-  const resetForm = () => {
-    setFormData({
-      student_id: "",
-      enrollment_id: "",
-      competency_unit_id: "",
-      theory_result: "",
-      practical_result: "",
-      remarks: "",
-    });
-  };
-
-  if (isLoading) {
-    return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
-      </Box>
-    );
-  }
-
-
-  // Error state
-  if (error || unitsError) {
-    return (
-      <ErrorState
-        error={error || unitsError}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
-    );
-  }
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+  const header = (
+    <>
       <PageHeader
         title="Competency Assessments"
-        description="Record and track student competency assessments"
+        description="Open attempts and record component outcomes under each unit's rule"
       />
-
-      {/* Actions Bar */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-        <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
-          <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
-          <Input
-            placeholder="Search by student or unit..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            sx={{ pl: 4.5 }}
-          />
-        </Box>
-        <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+        <TextField
+          size="small"
+          placeholder="Search by learner or unit..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          sx={{ flex: 1, maxWidth: '24rem' }}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+            htmlInput: { 'aria-label': 'Search legacy assessments' },
+          }}
+        />
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setIsCreateDialogOpen(true)}>
           Record Assessment
         </Button>
       </Box>
+    </>
+  );
 
-      {/* Summary Cards */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Assessments</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{assessments?.length || 0}</Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Competent</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {assessments?.filter((a) => a.overall_result === "competent").length || 0}
-            </Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Not Yet Competent</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
-              {assessments?.filter((a) => a.overall_result === "not_yet_competent").length || 0}
-            </Box>
-          </CardContent>
-        </Card>
+  const dialog = (
+    <CompetencyAssessmentDialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen} />
+  );
+
+  if (isLoading) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {header}
+        <Skeleton variant="rounded" height={240} aria-label="Loading assessments" />
+        {dialog}
       </Box>
+    );
+  }
 
-      {/* Assessments Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Assessment Records</CardTitle>
-        </CardHeader>
+  if (error) {
+    const refusal = describeCompetencyRefusal(error);
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {header}
+        {refusal.kind === 'denied' ? (
+          <Alert severity="error">{refusal.message}</Alert>
+        ) : (
+          <ErrorState
+            error={error}
+            title="Failed to load"
+            message="The legacy assessment records could not be loaded."
+            retry={() => void refetch()}
+          />
+        )}
+        {dialog}
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {header}
+
+      <Alert severity="info">
+        Records below were created by the earlier assessment form. Their results are legacy and unverified: they are
+        not counted as competent or not yet competent, and they do not count towards progress or awards.
+      </Alert>
+
+      <Card variant="outlined">
         <CardContent>
-          {filteredAssessments && filteredAssessments.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Competency Unit</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Theory</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Practical</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Overall</TableHead>
-                  <TableHead>Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredAssessments.map((assessment) => (
-                  <TableRow key={assessment.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>
-                      {assessment.students?.first_name} {assessment.students?.last_name}
-                    </TableCell>
-                    <TableCell>{unitTitle(assessment) || "Unknown"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>
-                      {assessment.theory_result === "competent" ? (
-                        <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', mx: 'auto' }} />
-                      ) : (
-                        <CancelIcon sx={{ height: 20, width: 20, color: 'warning.main', mx: 'auto' }} />
-                      )}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>
-                      {assessment.practical_result === "competent" ? (
-                        <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', mx: 'auto' }} />
-                      ) : (
-                        <CancelIcon sx={{ height: 20, width: 20, color: 'warning.main', mx: 'auto' }} />
-                      )}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge
-                        variant={
-                          assessment.overall_result === "competent" ? "default" : "secondary"
-                        }
-                      >
-                        {assessment.overall_result === "competent" ? "C" : "NYC"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {assessment.assessment_date
-                        ? formatDbDate(assessment.assessment_date, "MMM d, yyyy")
-                        : "N/A"}
-                    </TableCell>
+          <Typography variant="body2" color="text.secondary">Legacy records (unverified)</Typography>
+          <Typography variant="h5" component="p" sx={{ fontWeight: 700 }}>{assessments?.length ?? 0}</Typography>
+        </CardContent>
+      </Card>
+
+      <Card variant="outlined">
+        <CardContent>
+          <Typography variant="h6" component="h2" sx={{ mb: 2 }}>Legacy assessment records (read-only)</Typography>
+          {filteredAssessments.length > 0 ? (
+            <TableContainer>
+              <Table size="small" aria-label="Legacy assessment records">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Learner</TableCell>
+                    <TableCell>Competency unit</TableCell>
+                    <TableCell>Theory (legacy)</TableCell>
+                    <TableCell>Practical (legacy)</TableCell>
+                    <TableCell>Stored result</TableCell>
+                    <TableCell>Date</TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHead>
+                <TableBody>
+                  {filteredAssessments.map((assessment) => (
+                    <TableRow key={assessment.id}>
+                      <TableCell sx={{ fontWeight: 500 }}>
+                        {assessment.students?.first_name} {assessment.students?.last_name}
+                      </TableCell>
+                      <TableCell>{unitTitle(assessment) || 'Unknown'}</TableCell>
+                      <TableCell><LegacyValue value={assessment.theory_result} /></TableCell>
+                      <TableCell><LegacyValue value={assessment.practical_result} /></TableCell>
+                      <TableCell>
+                        {assessment.overall_result ? (
+                          <Chip size="small" variant="outlined" label={`${assessment.overall_result} (unverified)`} />
+                        ) : (
+                          <LegacyValue value={null} />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {assessment.assessment_date ? formatDbDate(assessment.assessment_date, 'MMM d, yyyy') : 'N/A'}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           ) : (
             <EmptyState
               icon={SearchIcon}
-              title="No assessments recorded yet"
-              description="Record your first competency assessment to get started."
+              title={searchQuery ? 'No matching legacy records' : 'No legacy assessment records'}
+              description="New assessments are recorded as attempts with component outcomes."
               actionLabel="Record Assessment"
               onAction={() => setIsCreateDialogOpen(true)}
             />
@@ -247,16 +202,7 @@ export default function CompetencyAssessments() {
         </CardContent>
       </Card>
 
-      {/* Create Dialog */}
-      <CompetencyAssessmentDialog
-        open={isCreateDialogOpen}
-        onOpenChange={setIsCreateDialogOpen}
-        formData={formData}
-        onFormDataChange={setFormData}
-        units={units}
-        onSubmit={handleCreate}
-        isPending={createMutation.isPending}
-      />
+      {dialog}
     </Box>
   );
 }

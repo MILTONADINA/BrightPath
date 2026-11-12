@@ -25,7 +25,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { UpdateIntegrationDto } from './dto/update-integration.dto';
+import {
+  ProviderCustodyIntegrationUpdateDto,
+  ProviderCustodyIntegrationViewDto,
+} from './integrations-capability-status.helper';
 import { SyncClassroomDto } from './dto/sync-classroom.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import {
@@ -48,8 +51,10 @@ export class IntegrationsManagementController {
   constructor(private readonly management: IntegrationsManagementService) {}
 
   @Get()
-  @ApiOperation({ summary: "List the tenant's connected integrations" })
-  @ApiResponse({ status: 200, description: 'Integrations returned' })
+  @ApiOperation({
+    summary: "List the tenant's integrations with candidate/enabled status",
+  })
+  @ApiResponse({ status: 200, type: [ProviderCustodyIntegrationViewDto] })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async list(@Req() req: AuthenticatedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
@@ -62,7 +67,11 @@ export class IntegrationsManagementController {
     name: 'provider',
     description: 'Provider key, e.g. microsoft_teams',
   })
-  @ApiResponse({ status: 200, description: 'Integration returned (or null)' })
+  @ApiResponse({
+    status: 200,
+    type: ProviderCustodyIntegrationViewDto,
+    description: 'Integration returned, or null when not configured',
+  })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async getByProvider(
     @Param('provider') provider: string,
@@ -73,19 +82,25 @@ export class IntegrationsManagementController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Enable/disable an integration' })
+  @ApiOperation({
+    summary: 'Enable/disable an integration or declare a binding change',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Integration updated' })
+  @ApiResponse({ status: 200, type: ProviderCustodyIntegrationViewDto })
+  @ApiResponse({ status: 403, description: 'PROVIDER.OPERATION.NOT_ADMITTED' })
   @ApiResponse({ status: 404, description: 'Integration not found' })
+  @ApiResponse({ status: 409, description: 'PROVIDER.EVIDENCE.STALE' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async update(
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() dto: UpdateIntegrationDto,
+    @Body() dto: ProviderCustodyIntegrationUpdateDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.management.updateById(tenantId, id, {
       is_active: dto.is_active,
+      purpose: dto.purpose,
+      binding_change: dto.binding_change,
     });
   }
 

@@ -1021,3 +1021,199 @@ describe('IntegrationsService', () => {
     });
   });
 });
+
+// ===========================================================================
+// Feature 73 (FR-014, FR-019, US-73.5, US-73.6): candidate-versus-enabled
+// projection and per-capability degradation. Real policy, mocked rows only.
+// ===========================================================================
+describe('IntegrationsService', () => {
+  const NOW = new Date('2026-11-12T00:00:00Z');
+  const FUTURE = '2027-11-12T00:00:00.000Z';
+
+  const evidence = (kinds: string[], extra: Record<string, unknown> = {}) =>
+    kinds.map((kind) => ({
+      kind,
+      digest: `sha256:${kind}`,
+      environment: 'sandbox',
+      valid_to: FUTURE,
+      revoked: false,
+      ...((extra[kind] as object) ?? {}),
+    }));
+
+  const decisionRow = (o: Record<string, unknown>) => ({
+    id: 'd-x',
+    tenant_id: 't1',
+    catalogue_operation_id: 'payments.collection',
+    provider: 'mpesa',
+    product_version: 'v1',
+    country: 'KE',
+    currency: 'KES',
+    account_ref: 'acct-1',
+    signing_key_ref: null,
+    environment: 'sandbox',
+    status: 'SANDBOX_VERIFIED',
+    evidence_digest: 'sha256:decision',
+    evidence: evidence(['account_contract', 'callback_contract']),
+    required_evidence: ['account_contract', 'callback_contract'],
+    admitted_purposes: [],
+    valid_from: new Date('2026-01-01T00:00:00Z'),
+    valid_to: null,
+    created_at: new Date('2026-01-01T00:00:00Z'),
+    ...o,
+  });
+
+  const serviceWith = (rows: Array<Record<string, unknown>>) => {
+    const prisma = {
+      integration_provider_decisions: {
+        findMany: jest.fn(async ({ where }: any) => {
+          const providers: string[] = where.AND[1].provider.in;
+          return rows.filter((r) => providers.includes(r.provider as string));
+        }),
+      },
+    };
+    const service = new IntegrationsService(
+      {} as never,
+      {} as never,
+      prisma as never,
+    );
+    return { service, prisma };
+  };
+
+  const mpesaCollection = {
+    catalogue_operation_id: 'payments.collection',
+    provider: 'mpesa',
+    product_version: 'v1',
+    country: 'KE',
+    currency: 'KES',
+    account_ref: 'acct-1',
+    signing_key_ref: null,
+    environment: 'sandbox' as const,
+  };
+  const emailSend = {
+    catalogue_operation_id: 'messaging.email.send',
+    provider: 'resend',
+    product_version: 'v1',
+    country: 'KE',
+    currency: null,
+    account_ref: 'acct-mail',
+    signing_key_ref: null,
+    environment: 'sandbox' as const,
+  };
+
+  it('refuses new effects for the dependent capability on missing evidence and leaves unrelated capabilities usable', async () => {
+    const { service, prisma } = serviceWith([
+      // M-Pesa collection: the callback contract evidence is MISSING.
+      decisionRow({
+        id: 'd-mpesa',
+        evidence: evidence(['account_contract']),
+      }),
+      // An unrelated, separately evidenced email capability.
+      decisionRow({
+        id: 'd-email',
+        catalogue_operation_id: 'messaging.email.send',
+        provider: 'resend',
+        currency: null,
+        account_ref: 'acct-mail',
+        evidence: evidence(['account_contract']),
+        required_evidence: ['account_contract'],
+      }),
+    ]);
+
+    await expect(
+      service.assertNewEffectAdmitted('t1', mpesaCollection, NOW),
+    ).rejects.toMatchObject({
+      code: 'PROVIDER.EVIDENCE.STALE',
+      details: { reason: 'evidence_missing' },
+    });
+    // The unrelated capability keeps working.
+    await expect(
+      service.assertNewEffectAdmitted('t1', emailSend, NOW),
+    ).resolves.toBe('d-email');
+    // The least-privileged reconciliation path for a started effect stays.
+    await expect(
+      service.assertReconciliationAdmitted('t1', mpesaCollection, NOW),
+    ).resolves.toBe('d-mpesa');
+
+    // Revoked and sandbox-only evidence degrade only the dependent capability.
+    const revoked = serviceWith([
+      decisionRow({
+        id: 'd-mpesa',
+        evidence: evidence(['account_contract', 'callback_contract'], {
+          callback_contract: { revoked: true },
+        }),
+      }),
+    ]);
+    await expect(
+      revoked.service.assertNewEffectAdmitted('t1', mpesaCollection, NOW),
+    ).rejects.toMatchObject({ details: { reason: 'evidence_revoked' } });
+
+    const status = await service.providerStatus('t1', 'mpesa', NOW);
+    expect(status.capabilities).toEqual([
+      expect.objectContaining({
+        catalogue_operation_id: 'payments.collection',
+        new_effects_admitted: false,
+        denial_reason: 'evidence_missing',
+        reconciliation_admitted: true,
+        status: 'NEEDS_REVALIDATION',
+      }),
+    ]);
+    // Every decision read is tenant-or-catalogue scoped.
+    expect(prisma.integration_provider_decisions.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            { OR: [{ tenant_id: 't1' }, { tenant_id: null }] },
+            expect.anything(),
+          ],
+        },
+      }),
+    );
+  });
+
+  it('reports a provider without a current account contract as a candidate with no advertised operation', async () => {
+    const { service } = serviceWith([
+      // Named in settings with a CANDIDATE row and no evidence at all.
+      decisionRow({
+        id: 'd-airtel',
+        provider: 'airtel_money',
+        status: 'CANDIDATE',
+        evidence: [],
+      }),
+      // Sandbox-verified but with no target account contract evidence.
+      decisionRow({
+        id: 'd-mtn',
+        provider: 'mtn_momo',
+        evidence: evidence(['callback_contract']),
+        required_evidence: ['callback_contract'],
+      }),
+    ]);
+    const candidate = {
+      custody_status: 'CANDIDATE',
+      candidate: true,
+      advertised_operations: [],
+      capabilities: [],
+    };
+
+    await expect(
+      service.providerStatus('t1', 'airtel_money', NOW),
+    ).resolves.toEqual({ provider: 'airtel_money', ...candidate });
+    await expect(
+      service.providerStatus('t1', 'mtn_momo', NOW),
+    ).resolves.toEqual({ provider: 'mtn_momo', ...candidate });
+    // Not named in any decision at all: still only a candidate.
+    await expect(
+      service.providerStatus('t1', 'stripe', NOW),
+    ).resolves.toEqual({ provider: 'stripe', ...candidate });
+
+    await expect(
+      service.assertNewEffectAdmitted(
+        't1',
+        { ...mpesaCollection, provider: 'mtn_momo' },
+        NOW,
+      ),
+    ).rejects.toMatchObject({
+      code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+      details: { reason: 'candidate_only' },
+    });
+  });
+});

@@ -1,8 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { OFFLINE_RECOVERY_OPERATIONS } from '../common/graph-offline-recovery-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
+import type { OfflinePreloadBundle } from './offline-preload-bundle.helper';
+import {
+  OFFLINE_RECOVERY_ISSUANCE,
+  OfflineRecoveryIssuance,
+  OfflineRecoveryIssuancePolicy,
+} from './offline-recovery-issuance.helper';
 import { loadPreloadAttendance } from './offline-preload-attendance.util';
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
-import { resolveOfflinePreloadScope } from './offline-preload-scope.helper';
+import {
+  narrowPreloadScopeToAdmitted,
+  resolveOfflinePreloadOrganizationScope,
+  resolveOfflinePreloadTenant,
+} from './offline-preload-scope.helper';
 
 /**
  * Offline preload bundle consumed by the portal/PWA sync service
@@ -14,7 +25,22 @@ import { resolveOfflinePreloadScope } from './offline-preload-scope.helper';
  * soft-deleted rows are excluded where the table supports it, and each
  * collection is capped so the bundle stays small on low-end 2GB / 3G
  * devices. Transactional collections (attendance) are date-windowed.
+ *
+ * Feature 28 FR-001 / FR-003: the profile admission for `offline.preload` is
+ * asserted before any domain read (RELEASE.OPERATION.DISABLED otherwise), and
+ * the bundle is stamped with the profile in force plus only the operations it
+ * admits for the caller's schools.
  */
+
+export type {
+  OfflinePreloadBundle,
+  OfflinePreloadProfileStamp,
+  PreloadAttendance,
+  PreloadClass,
+  PreloadMessage,
+  PreloadStudent,
+  PreloadSubject,
+} from './offline-preload-bundle.helper';
 
 const CAP_STUDENTS = 1000;
 const CAP_CLASSES = 500;
@@ -23,79 +49,45 @@ const CAP_ATTENDANCE = 1000;
 const CAP_MESSAGES = 200;
 const ATTENDANCE_WINDOW_DAYS = 30;
 
-export interface PreloadStudent {
-  id: string;
-  organization_id: string;
-  admission_number: string;
-  first_name: string;
-  last_name: string;
-  current_status: string;
-  photo_url: string | null;
-  updated_at: Date;
-}
-
-export interface PreloadClass {
-  id: string;
-  name: string;
-  code: string | null;
-  grade_level_id: string;
-  academic_year_id: string;
-  class_teacher_id: string | null;
-  is_active: boolean;
-  updated_at: Date;
-}
-
-export interface PreloadSubject {
-  id: string;
-  name: string;
-  code: string;
-  category: string | null;
-  is_active: boolean;
-  updated_at: Date;
-}
-
-export interface PreloadAttendance {
-  id: string;
-  student_id: string;
-  class_id: string | null;
-  date: Date;
-  status: string;
-  updated_at: Date | null;
-}
-
-export interface PreloadMessage {
-  id: string;
-  sender_id: string;
-  subject: string;
-  body: string;
-  sent_at: Date;
-  created_at: Date;
-}
-
-export interface OfflinePreloadBundle {
-  students: PreloadStudent[];
-  classes: PreloadClass[];
-  subjects: PreloadSubject[];
-  attendance: PreloadAttendance[];
-  messages: PreloadMessage[];
-}
-
 @Injectable()
 export class OfflinePreloadService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly issuance: OfflineRecoveryIssuance;
 
-  /** Tenant-scoped offline bundle; empty bundle when the caller has no tenant. */
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(OFFLINE_RECOVERY_ISSUANCE)
+    issuance?: OfflineRecoveryIssuance,
+  ) {
+    // No provider means the default policy in force, which denies (fail closed).
+    this.issuance = issuance ?? new OfflineRecoveryIssuancePolicy(prisma);
+  }
+
+  /** Admitted, tenant- and school-scoped offline bundle (feature 28 stamp). */
   async preload(userId: string): Promise<OfflinePreloadBundle> {
+    // Identity read only, then admission, before any role or domain read.
+    const tenantId = await resolveOfflinePreloadTenant(this.prisma, userId);
+    const ctx = await this.issuance.admit(tenantId, userId, 'offline.preload');
+    const offline_profile = {
+      ...ctx.stamp,
+      operations: this.issuance.filterOperations(
+        OFFLINE_RECOVERY_OPERATIONS,
+        ctx,
+      ),
+    };
     const empty: OfflinePreloadBundle = {
       students: [],
       classes: [],
       subjects: [],
       attendance: [],
       messages: [],
+      offline_profile,
     };
-    const callerScope = await resolveOfflinePreloadScope(this.prisma, userId);
-    if (!callerScope) return empty;
-    const { tenantId, organizationScope } = callerScope;
+    if (!tenantId) return empty;
+    const organizationScope = narrowPreloadScopeToAdmitted(
+      await resolveOfflinePreloadOrganizationScope(this.prisma, tenantId, userId),
+      ctx.organizationIds,
+    );
 
     const attendanceSince = new Date();
     attendanceSince.setUTCDate(
@@ -189,6 +181,13 @@ export class OfflinePreloadService {
         }),
       ]);
 
-    return { students, classes, subjects, attendance, messages };
+    return {
+      students,
+      classes,
+      subjects,
+      attendance,
+      messages,
+      offline_profile,
+    };
   }
 }

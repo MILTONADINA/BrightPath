@@ -40,6 +40,8 @@ import {
 import { activePartitionBytes } from '../lms/lms-offline-preload.helper';
 import { LMS_OFFLINE_PROFILE } from '../lms/lms-offline-profile';
 import { LMS_OFFLINE_OPERATION_KEY } from '../lms/lms-offline-profile.guard';
+import { LmsOfflineTransferService } from '../lms/lms-offline-transfer.service';
+import { LmsOfflineTransferAckDto } from '../lms/dto/lms-offline-manifest.dto';
 
 // ------------------------------------------------------------ vocabulary
 
@@ -68,6 +70,14 @@ export const LmsOfflineLegacyOperationId = (
 
 /** Authorization resource kind a pack download lease is bound to. */
 export const OFFLINE_PACK_RESOURCE_KIND = 'offline_pack';
+
+/**
+ * FR-005 transfer category of a pack download. The spec names no category
+ * vocabulary and no lms_transfer_limits row is seeded for it, so the verdict
+ * is `category_undeclared` and every download is refused before any costly
+ * transfer until an evidence-backed limit row exists (open question).
+ */
+export const OFFLINE_PACK_TRANSFER_CATEGORY = 'offline_pack';
 
 /**
  * OWNER-GRANT-001 is OPEN and the closed capability vocabulary names no pack
@@ -119,8 +129,12 @@ export class LmsOfflinePackListQueryDto {
   offset?: number;
 }
 
-/** Body for POST /lms/offline/packs/:id/download under a live lease. */
-export class LmsOfflinePackDownloadDto {
+/**
+ * Body for POST /lms/offline/packs/:id/download under a live lease. The
+ * FR-005 data-cost acknowledgement comes from LmsOfflineTransferAckDto; it is
+ * not part of the intent digest, because a warning answer writes nothing.
+ */
+export class LmsOfflinePackDownloadDto extends LmsOfflineTransferAckDto {
   @ApiProperty({ format: 'uuid', description: 'Logical-effect key' })
   @IsUUID()
   intent_id!: string;
@@ -139,10 +153,24 @@ export class LmsOfflinePackDownloadDto {
   device_info?: Record<string, unknown> | null;
 }
 
+/**
+ * `downloaded`: the pack download was recorded under the lease.
+ * `warning_required` (FR-005): nothing was transferred or recorded; show the
+ * approved data-cost warning named by `warning_key`, then retry with
+ * `data_cost_warning_acknowledged: true` and a new Idempotency-Key.
+ */
 export class LmsOfflinePackDownloadResultDto {
-  @ApiProperty({ enum: [true] }) success!: true;
-  @ApiProperty({ format: 'uuid' }) lease_id!: string;
-  @ApiProperty({ format: 'date-time' }) expires_at!: string;
+  @ApiProperty() success!: boolean;
+  @ApiProperty({ enum: ['downloaded', 'warning_required'] })
+  status!: 'downloaded' | 'warning_required';
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  lease_id!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  expires_at!: string | null;
+  @ApiProperty({ type: String, nullable: true }) warning_key!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) size_bytes!: number | null;
+  @ApiProperty({ description: 'True only when resumability is approved' })
+  resumable!: boolean;
 }
 
 /** Swagger projection of OfflinePackView (offline-packs.service.ts). */
@@ -207,6 +235,7 @@ export class OfflineLmsPackGate {
     private readonly audit: AuditService,
     private readonly capability: LmsOfflineCapabilityService,
     @Inject(LMS_OFFLINE_PROFILE) private readonly profile: LmsOfflineProfile,
+    private readonly transfer: LmsOfflineTransferService,
   ) {}
 
   /** Explicit per-school grant for list/create; deny by default. */
@@ -370,6 +399,23 @@ export class OfflineLmsPackGate {
         this.logger.warn(`preload_refused reason=${overBound}`);
         throw preloadRefused(overBound);
       }
+      // FR-005 before any costly transfer: refuses above the per-category
+      // limit, on storage-policy mismatch or beyond the single-request
+      // envelope (typed 422, rolls back), and answers the data-cost warning
+      // key, writing nothing, until the client acknowledges it.
+      const verdict = await this.transfer.evaluate(
+        actor,
+        {
+          organizationId: org,
+          category: OFFLINE_PACK_TRANSFER_CATEGORY,
+          sizeBytes: bytes,
+          warningAcknowledged: dto.data_cost_warning_acknowledged === true,
+        },
+        tx,
+      );
+      if (verdict.status === 'warning_required') {
+        return warningResult(verdict.warningKey, verdict.sizeBytes);
+      }
       await tx.$executeRaw(Prisma.sql`
         INSERT INTO offline_pack_downloads
           (tenant_id, organization_id, pack_id, user_id, device_id,
@@ -389,19 +435,38 @@ export class OfflineLmsPackGate {
         },
         { tx },
       );
-      return downloadResult(lease);
+      return downloadResult(lease, verdict);
     });
   }
 }
 
-function downloadResult(lease: {
-  id: string;
-  expires_at: Date;
-}): LmsOfflinePackDownloadResultDto {
+function downloadResult(
+  lease: { id: string; expires_at: Date },
+  verdict?: { warningKey: string; resumable: boolean },
+): LmsOfflinePackDownloadResultDto {
   return {
     success: true,
+    status: 'downloaded',
     lease_id: lease.id,
     expires_at: lease.expires_at.toISOString(),
+    warning_key: verdict?.warningKey ?? null,
+    size_bytes: null,
+    resumable: verdict?.resumable ?? false,
+  };
+}
+
+function warningResult(
+  warningKey: string,
+  sizeBytes: number,
+): LmsOfflinePackDownloadResultDto {
+  return {
+    success: false,
+    status: 'warning_required',
+    lease_id: null,
+    expires_at: null,
+    warning_key: warningKey,
+    size_bytes: sizeBytes,
+    resumable: false,
   };
 }
 

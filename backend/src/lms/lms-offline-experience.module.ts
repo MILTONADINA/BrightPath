@@ -12,6 +12,8 @@ import { LmsOfflineClaimsController } from './lms-offline-claims.controller';
 import { LmsOfflineContentController } from './lms-offline-content.controller';
 import { LmsOfflineExperienceController } from './lms-offline-experience.controller';
 import { LmsOfflineLeaseService } from './lms-offline-lease.service';
+import { LmsOfflineManifestController } from './lms-offline-manifest.controller';
+import { LmsOfflineManifestService } from './lms-offline-manifest.service';
 import { LmsOfflineMediaService } from './lms-offline-media.service';
 import { LmsOfflinePreloadService } from './lms-offline-preload.service';
 import {
@@ -40,6 +42,9 @@ import {
     LmsOfflineExperienceController,
     LmsOfflineContentController,
     LmsOfflineClaimsController,
+    // GET /offline/preload (FR-001). The legacy OfflinePreloadController is
+    // no longer registered in OfflineModule, so this is the only handler.
+    LmsOfflineManifestController,
   ],
   providers: [
     lmsOfflineProfileProvider,
@@ -47,6 +52,7 @@ import {
     LmsOfflineCapabilityService,
     LmsOfflinePreloadService,
     LmsOfflineLeaseService,
+    LmsOfflineManifestService,
     LmsOfflineQuizService,
     LmsOfflineMediaService,
     LmsOfflineTransferService,

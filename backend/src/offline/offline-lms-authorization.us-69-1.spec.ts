@@ -181,6 +181,15 @@ describe('US-69.1 / FR-001 / FR-012: lease-bound pack download', () => {
       audit as unknown as AuditService,
       capability as never,
       profile,
+      // FR-005 transfer gate stub: these US-69.1 cases exercise the
+      // authorization path, so the transfer verdict is always reservable.
+      {
+        evaluate: jest.fn().mockResolvedValue({
+          status: 'reservable',
+          resumable: false,
+          warningKey: '',
+        }),
+      } as never,
     );
   }
 

@@ -3,7 +3,6 @@ import { LmsOfflineExperienceModule } from '../lms/lms-offline-experience.module
 import { OfflineController } from './offline.controller';
 import { OfflineLmsPackGate } from './offline-lms-gate.helper';
 import { OfflinePacksService } from './offline-packs.service';
-import { OfflinePreloadController } from './offline-preload.controller';
 import { OfflinePreloadService } from './offline-preload.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -13,7 +12,10 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 @Module({
   imports: [LmsOfflineExperienceModule],
-  controllers: [OfflineController, OfflinePreloadController],
+  // GET /offline/preload migrated onto the feature-69 preload authorization
+  // (LmsOfflineManifestController, FR-001); the legacy unscoped staff bundle
+  // handler (OfflinePreloadController) is no longer registered.
+  controllers: [OfflineController],
   providers: [
     OfflinePacksService,
     OfflinePreloadService,

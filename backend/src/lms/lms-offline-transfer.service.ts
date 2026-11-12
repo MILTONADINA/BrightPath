@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { LmsOfflineProfile } from '../common/graph-lms-offline-experience-policy-helper';
 import {
   transferVerdict,
@@ -27,8 +28,9 @@ export const noStoragePolicySource: LmsStoragePolicySource = {
 };
 
 /**
- * The FR-005 transfer gate the reservation route (owned by feature 54,
- * POST /files/reservations) calls before issuing any capability. The limit
+ * The FR-005 transfer gate called before any costly transfer: today by the
+ * pack-download path (OfflineLmsPackGate) and, once feature 54 publishes it,
+ * by the reservation route (POST /files/reservations). The limit
  * row is a projection of the signed profile, read with tenant AND school
  * predicates; no row means the category is undeclared and refused.
  */
@@ -52,6 +54,9 @@ export class LmsOfflineTransferService {
       sizeBytes: number;
       warningAcknowledged: boolean;
     },
+    // The caller's open transaction, so the limit row is read on the same
+    // connection as the effect it gates (pack download); defaults to the pool.
+    tx?: Prisma.TransactionClient,
   ): Promise<Exclude<TransferVerdict, { status: 'refused' }>> {
     const granted = await this.capability.has(
       actor.tenantId,
@@ -60,7 +65,7 @@ export class LmsOfflineTransferService {
       'lms.offline.transfer.reserve',
     );
     if (!granted) throw resourceNotFound();
-    const row = await this.prisma.lms_transfer_limits.findFirst({
+    const row = await (tx ?? this.prisma).lms_transfer_limits.findFirst({
       where: {
         tenant_id: actor.tenantId,
         organization_id: input.organizationId,

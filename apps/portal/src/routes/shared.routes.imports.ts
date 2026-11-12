@@ -125,6 +125,7 @@ export const CalendarEventsManager = lazyWithRetry(() => import("@/pages/calenda
 export const TransportDashboard = lazyWithRetry(() => import("@/pages/transport/TransportDashboard"), "TransportDashboard");
 export const TransportFleet = lazyWithRetry(() => import("@/pages/transport/TransportFleet"), "TransportFleet");
 export const TransportRouteManagement = lazyWithRetry(() => import("@/pages/transport/TransportRouteManagement"), "TransportRouteManagement");
+export const TransportCustodyOversight = lazyWithRetry(() => import("@/pages/transport/TransportCustodyOversight"), "TransportCustodyOversight");
 
 // Health
 export const MedicalRecordsPage = lazyWithRetry(() => import("@/pages/health/MedicalRecordsPage"), "MedicalRecordsPage");

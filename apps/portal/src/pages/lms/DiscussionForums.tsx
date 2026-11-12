@@ -1,24 +1,25 @@
 /**
  * Discussion Forums
  * LMS discussion forums for course discussions
+ *
+ * Feature 67: each forum card carries the topic draft/publish entry
+ * (ForumTopicCard). The module unlock-state view (UnlockStateList) is not
+ * mounted here because this page has no course context; it needs a declared
+ * course surface first.
  */
 
 import { useState } from "react";
-import { onActivate } from "@/lib/a11y/activate";
 import { ErrorState } from "@/components/shared/ErrorState";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
 import ForumIcon from "@mui/icons-material/Forum";
-import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
-import PersonIcon from "@mui/icons-material/Person";
 import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -37,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDiscussionForums, useCreateForum } from "@/hooks/queries/useLMS";
-import { format } from "date-fns";
+import { ForumTopicCard } from "@/components/lms/topics/ForumTopicCard";
 import { useNavigate } from "react-router-dom";
 
 import Box from "@mui/material/Box";
@@ -179,42 +180,11 @@ export default function DiscussionForums() {
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
         {filteredForums && filteredForums.length > 0 ? (
           filteredForums.map((forum) => (
-            <Card
+            <ForumTopicCard
               key={forum.id}
-              sx={{ cursor: 'pointer', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}
-              onClick={() => { void navigate(`/lms/forums/${forum.id}`); /* navigate result is handled by the router */ }} role="button" tabIndex={0} onKeyDown={onActivate(() => { void navigate(`/lms/forums/${forum.id}`); /* navigate result is handled by the router */ })}>
-              <CardHeader sx={{ pb: 1 }}>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <ForumIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
-                    <CardTitle sx={{ fontSize: '1rem' }}>{forum.title}</CardTitle>
-                  </Box>
-                  {forum.is_locked && (
-                    <Badge variant="secondary">Locked</Badge>
-                  )}
-                </Box>
-                <CardDescription sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                  {forum.description || "No description"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem', color: 'text.secondary' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <ChatBubbleIcon sx={{ height: 16, width: 16 }} />
-                    <span>{forum.post_count || 0} posts</span>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <PersonIcon sx={{ height: 16, width: 16 }} />
-                    <span>{forum.participant_count || 0}</span>
-                  </Box>
-                </Box>
-                {forum.last_post_at && (
-                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
-                    Last activity: {format(new Date(forum.last_post_at), "MMM d, yyyy")}
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
+              forum={forum}
+              onOpen={(forumId) => { void navigate(`/lms/forums/${forumId}`); /* navigate result is handled by the router */ }}
+            />
           ))
         ) : (
           <Box sx={{ gridColumn: '1 / -1', textAlign: 'center', py: 6, color: 'text.secondary' }}>

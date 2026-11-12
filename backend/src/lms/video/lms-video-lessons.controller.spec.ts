@@ -139,8 +139,9 @@ function setup() {
   const prisma = prismaDouble();
   const adapter = new SandboxVideoProviderAdapter();
   const audit = { log: jest.fn(), logAwait: jest.fn().mockResolvedValue(undefined) };
-  const service = new LmsVideoLessonsService(prisma as never, audit as never, adapter);
-  return { prisma, adapter, audit, service };
+  const callbacks = { releaseHeld: jest.fn().mockResolvedValue(0) };
+  const service = new LmsVideoLessonsService(prisma as never, audit as never, adapter, callbacks as never);
+  return { prisma, adapter, audit, service, callbacks };
 }
 
 function contextFor(operation: string | undefined, headers: Row = {}): ExecutionContext {

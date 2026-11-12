@@ -25,11 +25,13 @@ import {
   VIDEO_PROVIDER_ADAPTER,
   type VideoProviderAdapter,
 } from '../../integrations/video-adapters/video-provider.adapter';
+import { LmsVideoWebhookService } from '../../integrations/lms-video-webhook.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { loadEffectiveTeachingAssignments } from '../../teacher/teacher-effective-assignment.helper';
 import type * as D from './dto/lms-video-lessons.dto';
 import * as J from './lms-video-join.helper';
 import * as L from './lms-video-lessons.helper';
+import { releaseHeldAfterReconcile } from './lms-video-release-held.helper';
 
 /** FR-002 / US-72.2: one provider room per lesson version; personal joins only. */
 @Injectable()
@@ -40,6 +42,7 @@ export class LmsVideoLessonsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     @Inject(VIDEO_PROVIDER_ADAPTER) private readonly adapter: VideoProviderAdapter,
+    private readonly callbacks: LmsVideoWebhookService,
   ) {}
 
   async schedule(
@@ -95,13 +98,14 @@ export class LmsVideoLessonsService {
     return L.toLessonView(lesson, state, await J.countAudience(this.prisma, scope));
   }
 
-  /** Create-or-reconcile through the durable effect; a timeout stays indeterminate. */
+  /** Create-or-reconcile through the durable effect; a timeout stays indeterminate; reconciled releases held callbacks. */
   private async reconcile(lesson: L.ExistingLesson, tenantId: string): Promise<ProviderSessionState | null> {
     const session = await L.loadLessonSession(this.prisma, lesson, tenantId);
     if (!session) return null;
     const interval = { startsAt: lesson.starts_at, endsAt: lesson.ends_at };
     const state = await L.driveProviderEffect(this.prisma, this.adapter, session, interval);
     if (state === 'indeterminate') this.logger.warn(`${VIDEO_SIGNALS.sessionIndeterminateAge} session=${session.id}`);
+    if (state === 'reconciled') await releaseHeldAfterReconcile(this.prisma, this.audit, this.callbacks, this.logger, session);
     return state;
   }
 

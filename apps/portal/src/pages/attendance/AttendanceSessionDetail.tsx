@@ -4,7 +4,8 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import Box from '@mui/material/Box';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { StatusChip } from '@/components/ux';
+import { AttendanceCountTiles } from './attendance-status-ux';
 import { fetchAttendanceSession, type AttendanceSession } from '@/lib/api/attendance';
 import { ViewStateBoundary, listQueryViewState } from '@/components/states/view-state';
 import { AttendanceCommittedMarks } from './correction/AttendanceCommittedMarks';
@@ -53,8 +54,8 @@ export default function AttendanceSessionDetail() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Button variant="ghost" size="icon" onClick={() => { void navigate(-1); }} aria-label="Back">
-          <ArrowBackIcon sx={{ height: 16, width: 16 }} />
+        <Button variant="ghost" size="icon" onClick={() => { void navigate(-1); }} aria-label="Back" sx={{ minHeight: '48px', minWidth: '48px' }}>
+          <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
         </Button>
         <Box>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
@@ -87,55 +88,18 @@ export default function AttendanceSessionDetail() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Box
-              sx={{
-                display: 'grid',
-                gap: 2,
-                gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
-              }}
-            >
-              <Box>
-                <Box
-                  sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'uppercase' }}
-                >
-                  Total
-                </Box>
-                <Box sx={{ fontWeight: 700, fontSize: '1.5rem' }}>{total}</Box>
-              </Box>
-              <Box>
-                <Box
-                  sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'uppercase' }}
-                >
-                  Present
-                </Box>
-                <Box sx={{ fontWeight: 700, fontSize: '1.5rem', color: 'success.main' }}>
-                  {present}
-                </Box>
-              </Box>
-              <Box>
-                <Box
-                  sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'uppercase' }}
-                >
-                  Absent
-                </Box>
-                <Box sx={{ fontWeight: 700, fontSize: '1.5rem', color: 'error.main' }}>
-                  {absent}
-                </Box>
-              </Box>
-              <Box>
-                <Box
-                  sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'uppercase' }}
-                >
-                  Late
-                </Box>
-                <Box sx={{ fontWeight: 700, fontSize: '1.5rem', color: 'warning.main' }}>
-                  {late}
-                </Box>
-              </Box>
-            </Box>
+            <AttendanceCountTiles
+              label="Session totals"
+              tiles={[
+                { key: 'total', label: 'Total', value: total },
+                { key: 'present', label: 'Present', value: present, status: 'present' },
+                { key: 'absent', label: 'Absent', value: absent, status: 'absent' },
+                { key: 'late', label: 'Late', value: late, status: 'late' },
+              ]}
+            />
             {total > 0 && (
               <Box sx={{ mt: 2 }}>
-                <Badge variant="outline">{Math.round((present / total) * 100)}% attendance</Badge>
+                <StatusChip tone="info" label={`${Math.round((present / total) * 100)}% attendance`} size="small" />
               </Box>
             )}
           </CardContent>

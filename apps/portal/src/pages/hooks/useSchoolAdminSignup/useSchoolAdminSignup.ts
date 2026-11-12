@@ -4,6 +4,10 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInitializeTenant, useInitializeGroupTenant } from "@/hooks/useSetup";
 import { supabase } from "@/lib/auth/supabase-client";
+import {
+  isLegacyProviderAuthAllowed,
+  PROVIDER_AUTH_DISABLED_MESSAGE,
+} from "@/lib/web-session/provider-auth-gate";
 import { getCurrencyForCountry } from "@/lib/constants/countryMappings";
 import { recordConsents } from "@/lib/api/userConsents";
 import { CONSENT_DEFINITIONS } from "@/lib/constants/consents";
@@ -54,6 +58,11 @@ export function useSchoolAdminSignup() {
   const handleSocialSignup = async (
     provider: "google" | "azure" | "facebook" | "twitter"
   ) => {
+    // Feature 42 FR-002: browser OAuth is provider Auth; off outside legacy.
+    if (!isLegacyProviderAuthAllowed()) {
+      toast({ title: "Social Signup Unavailable", description: PROVIDER_AUTH_DISABLED_MESSAGE, variant: "destructive" });
+      return;
+    }
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider,
@@ -75,6 +84,14 @@ export function useSchoolAdminSignup() {
     e.preventDefault();
     setIsLoading(true);
     setErrors({});
+
+    // Feature 42 FR-002: browser signup is provider Auth. No NestJS signup
+    // ceremony is specified, so it is disabled outside legacy mode.
+    if (!isLegacyProviderAuthAllowed()) {
+      setIsLoading(false);
+      toast({ title: "Sign-up Unavailable", description: PROVIDER_AUTH_DISABLED_MESSAGE, variant: "destructive" });
+      return;
+    }
 
     try {
       if (!validateForm()) {

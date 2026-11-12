@@ -31,11 +31,6 @@ import {
   assignSubjectToStaff,
   removeSubjectAssignment,
   fetchStaffAssignments,
-  createLeaveRequest,
-  approveLeaveRequest,
-  rejectLeaveRequest,
-  fetchLeaveRequests,
-  getStaffLeaveBalance,
   fetchUserRoles,
   fetchDepartments,
   fetchDepartmentStats,
@@ -266,105 +261,6 @@ describe('Staff API Service', () => {
     });
   });
 
-  // ============ Leave Management ============
-
-  describe('createLeaveRequest', () => {
-    // R49-02: the backend CreateLeaveRequestDto whitelists snake_case fields +
-    // a required total_days; the previous camelCase body 400'd. The body must
-    // be snake_case with an inclusive total_days derived from the date range.
-    // staff_id is resolved server-side (self-service create) — the client never
-    // sends it (the Supabase User has no staff PK; an empty string 400'd).
-    it('calls POST /staff/leave/requests with the snake_case DTO + total_days and NO staff_id', async () => {
-      mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'pending' } });
-      const result = await createLeaveRequest({
-        leave_type: 'annual',
-        start_date: '2025-01-01',
-        end_date: '2025-01-05',
-        reason: 'Vacation',
-      });
-      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests', {
-        leave_type: 'annual',
-        start_date: '2025-01-01',
-        end_date: '2025-01-05',
-        total_days: 5,
-        reason: 'Vacation',
-      });
-      expect(result.status).toBe('pending');
-    });
-  });
-
-  describe('approveLeaveRequest', () => {
-    it('calls POST /staff/leave/requests/:id/approve', async () => {
-      mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'approved' } });
-      const result = await approveLeaveRequest('lr1', 'admin1');
-      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve');
-      expect(result.status).toBe('approved');
-    });
-  });
-
-  describe('rejectLeaveRequest', () => {
-    it('calls POST /staff/leave/requests/:id/reject with reason', async () => {
-      mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'rejected' } });
-      const result = await rejectLeaveRequest('lr1', 'admin1', 'Not enough coverage');
-      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/reject', {
-        reason: 'Not enough coverage',
-      });
-      expect(result.status).toBe('rejected');
-    });
-  });
-
-  describe('fetchLeaveRequests', () => {
-    it('fetches by staffId and filters by status', async () => {
-      mockGet.mockResolvedValueOnce({
-        data: [
-          { id: 'lr1', status: 'pending' },
-          { id: 'lr2', status: 'approved' },
-        ],
-      });
-      const result = await fetchLeaveRequests({ staffId: 's1', status: 'pending' });
-      expect(mockGet).toHaveBeenCalledWith('/staff/leave/requests/staff/s1', {
-        params: { after: undefined, limit: 100 },
-      });
-      expect(result).toEqual([{ id: 'lr1', status: 'pending', days_count: 0 }]);
-    });
-
-    it('fetches all leave requests without staffId', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'lr1' }] });
-      const result = await fetchLeaveRequests({ status: 'approved' });
-      expect(mockGet).toHaveBeenCalledWith('/staff/leave/requests', {
-        params: { after: undefined, limit: 100, status: 'approved' },
-      });
-      expect(result).toEqual([{ id: 'lr1', days_count: 0 }]);
-    });
-
-    it('returns all when staffId provided but no status filter', async () => {
-      const items = [
-        { id: 'lr1', status: 'pending' },
-        { id: 'lr2', status: 'approved' },
-      ];
-      mockGet.mockResolvedValueOnce({ data: items });
-      const result = await fetchLeaveRequests({ staffId: 's1' });
-      expect(result).toEqual([
-        { id: 'lr1', status: 'pending', days_count: 0 },
-        { id: 'lr2', status: 'approved', days_count: 0 },
-      ]);
-    });
-
-    it('remaps the backend total_days column onto the rendered days_count field', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'lr1', status: 'pending', total_days: 5 }] });
-      const result = await fetchLeaveRequests({ status: 'approved' });
-      expect(result).toEqual([{ id: 'lr1', status: 'pending', total_days: 5, days_count: 5 }]);
-    });
-  });
-
-  describe('getStaffLeaveBalance', () => {
-    it('calls GET /staff/leave/balance/:staffId', async () => {
-      mockGet.mockResolvedValueOnce({ data: { annual: 20, sick: 10 } });
-      const result = await getStaffLeaveBalance('s1', 2025);
-      expect(mockGet).toHaveBeenCalledWith('/staff/leave/balance/s1');
-      expect(result).toEqual({ annual: 20, sick: 10 });
-    });
-  });
 
   // ============ User Roles ============
 

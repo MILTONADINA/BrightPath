@@ -44,6 +44,57 @@ import { EmploymentRelationshipsLinkageService } from './employment-relationship
 import { EmploymentRelationshipsDuplicatesService } from './employment-relationships-duplicates.service';
 import { EmploymentRelationshipsLinkageController } from './employment-relationships-linkage.controller';
 import { StaffV1DataClassProfileBinder } from './staff-v1-data-class.helper';
+import { PayrollController } from './payroll.controller';
+import { PayrollPayslipController } from './payroll.payslip.controller';
+import { PayrollRecoveryController } from './payroll.recovery.controller';
+import { PayrollReturnController } from './payroll.return.controller';
+import { PayrollAggregateController } from './payroll.aggregate.controller';
+import { PayrollCorrectionController } from './payroll.correction.controller';
+import { PayrollRunsReadController } from './payroll.runs-read.controller';
+import { PayrollDocumentsController } from './payroll.documents.controller';
+import { PayrollExportController } from './payroll.export.controller';
+import { PayrollRunReadService } from './payroll/payroll-run-read.service';
+import { PayrollPayslipIssueService } from './payroll/payroll-payslip-issue.service';
+import { PayrollIdempotencyKeyGuard } from './payroll/payroll-idempotency-key.guard';
+import { PayrollCorrectionService } from './payroll/payroll-correction.service';
+import { PayrollAggregateService } from './payroll/payroll-aggregate.service';
+import {
+  PAYROLL_STEP_UP_READER,
+  PayrollStepUpGuard,
+  PrismaPayrollStepUpReader,
+} from './payroll/payroll-step-up';
+import { PayrollReconciliationService } from './payroll/payroll-reconciliation.service';
+import { PayrollProviderEvidenceService } from './payroll/payroll-provider-evidence.service';
+import { PayrollProviderEvidenceRepository } from './payroll/payroll-provider-evidence.repository';
+import { PayrollReconciliationController } from './payroll.reconciliation.controller';
+import {
+  DenyAllPayrollGrantSource,
+  PAYROLL_GRANT_SOURCE,
+  PayrollCapabilityGuard,
+} from './payroll/payroll-capability.guard';
+import { PayrollRecoveryService } from './payroll/payroll-recovery.service';
+import { PayrollProfileService } from './payroll/payroll-profile';
+import { PayrollPayeeVault } from './payroll/payroll-payee-vault';
+import { PayrollSandboxStore } from './payroll/payroll-run-context';
+import { PayrollRunService } from './payroll/payroll-run.service';
+import { PayrollApprovalService } from './payroll/payroll-approval.service';
+import { PayrollExportService } from './payroll/payroll-export.service';
+import {
+  PayrollBankFileAdapter,
+  SandboxBankFileAdapter,
+} from './payroll/payroll-bank-file.adapter';
+import {
+  PayrollInitiationAdapter,
+  SandboxInitiationAdapter,
+} from './payroll/payroll-initiation.adapter';
+import { PayrollPaymentService } from './payroll/payroll-payment.service';
+import { PayrollPayslipService } from './payroll/payroll-payslip.service';
+import {
+  PAYROLL_PRINCIPAL_COUNTER,
+  PayrollPrincipalLimitGuard,
+} from './payroll/payroll-principal-limit';
+import { PostgresThrottlerStorage } from '../cache/postgres-throttler.storage';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
   providers: [
@@ -76,6 +127,39 @@ import { StaffV1DataClassProfileBinder } from './staff-v1-data-class.helper';
     // No provider for STAFF_DATA_CLASS_PROFILE is registered, so the
     // allowlist stays at the fail-closed core floor.
     StaffV1DataClassProfileBinder,
+    PayrollProfileService,
+    PayrollPayeeVault,
+    PayrollSandboxStore,
+    PayrollRunService,
+    PayrollApprovalService,
+    PayrollExportService,
+    { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
+    {
+      provide: PayrollInitiationAdapter,
+      useClass: SandboxInitiationAdapter,
+    },
+    PayrollPaymentService,
+    PayrollReconciliationService,
+    PayrollProviderEvidenceService,
+    PayrollProviderEvidenceRepository,
+    PayrollAggregateService,
+    PayrollStepUpGuard,
+    { provide: PAYROLL_STEP_UP_READER, useClass: PrismaPayrollStepUpReader },
+    PayrollPrincipalLimitGuard,
+    PayrollCapabilityGuard,
+    { provide: PAYROLL_GRANT_SOURCE, useClass: DenyAllPayrollGrantSource },
+    {
+      provide: PAYROLL_PRINCIPAL_COUNTER,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) =>
+        new PostgresThrottlerStorage(prisma),
+    },
+    PayrollPayslipService,
+    PayrollRecoveryService,
+    PayrollCorrectionService,
+    PayrollRunReadService,
+    PayrollPayslipIssueService,
+    PayrollIdempotencyKeyGuard,
   ],
   controllers: [
     // EmploymentComplaintController's static GET /staff/employment-complaints must
@@ -104,6 +188,16 @@ import { StaffV1DataClassProfileBinder } from './staff-v1-data-class.helper';
     EmploymentRelationshipsController,
     EmploymentRelationshipsBoundaryController,
     EmploymentRelationshipsLinkageController,
+    PayrollController,
+    PayrollPayslipController,
+    PayrollRecoveryController,
+    PayrollReturnController,
+    PayrollReconciliationController,
+    PayrollAggregateController,
+    PayrollCorrectionController,
+    PayrollRunsReadController,
+    PayrollDocumentsController,
+    PayrollExportController,
   ],
   exports: [StaffService],
 })

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/performance/image_optimizer.dart';
 import '../domain/message_time.dart';
 import '../models/message_models.dart';
@@ -24,7 +25,11 @@ class MessageBubble extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Align(
-      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+      // Feature 40 FR-002: own messages sit at the reading end, so the
+      // thread mirrors in right-to-left.
+      alignment: isMe
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: Container(
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.75,
@@ -35,11 +40,11 @@ class MessageBubble extends StatelessWidget {
           color: isMe
               ? theme.colorScheme.primary
               : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isMe ? 16 : 4),
-            bottomRight: Radius.circular(isMe ? 4 : 16),
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: const Radius.circular(16),
+            topEnd: const Radius.circular(16),
+            bottomStart: Radius.circular(isMe ? 16 : 4),
+            bottomEnd: Radius.circular(isMe ? 4 : 16),
           ),
         ),
         child: Column(
@@ -73,8 +78,9 @@ class MessageBubble extends StatelessWidget {
       return Text(
         message.content,
         style: theme.textTheme.bodyMedium?.copyWith(
-          color:
-              isMe ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface,
+          color: isMe
+              ? theme.colorScheme.onPrimary
+              : theme.colorScheme.onSurface,
         ),
       );
     }

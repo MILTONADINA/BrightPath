@@ -31,6 +31,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
+import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 import { requireActorId } from '../common/require-actor-id';
 
 /**
@@ -48,6 +49,7 @@ export class AssignmentFileUploadsController {
   constructor(private readonly service: AssignmentFileUploadsService) {}
 
   @Post(':assignmentId/files')
+  @UseGuards(UploadAdmissionGuard)
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
@@ -75,6 +77,7 @@ export class AssignmentFileUploadsController {
   }
 
   @Post('submissions/:submissionId/files')
+  @UseGuards(UploadAdmissionGuard)
   @HttpCode(HttpStatus.CREATED)
   @Roles(
     UserRole.ADMIN,

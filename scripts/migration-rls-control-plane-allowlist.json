@@ -166,6 +166,36 @@
       "reason": "Service-role abuse-throttle counters keyed by opaque identifier and window; no tenant data."
     },
     {
+      "table": "report_projection_versions",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 37 FR-011: versioned rule/source catalogue of report projection definitions (projection, version, rule_version, effective_from); definitions only, never tenant data; written only through service_role migrations/backend."
+    },
+    {
+      "table": "release_admission_receipts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 39 release-control receipts (admission/activation/rollback/disable audit); platform-operator only, no tenant data, minimised ids and typed reasons."
+    },
+    {
+      "table": "release_control_state",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 39 singleton monotonic release state (active generation, emergency disable); platform-operator only."
+    },
+    {
+      "table": "release_operation_catalogue",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 39 closed operation catalogue; one row per catalogue_operation_id of the release artifact, platform-wide."
+    },
+    {
+      "table": "release_profile_manifests",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 39 admitted release/profile manifests (minimised metadata, no body); platform-operator only."
+    },
+    {
+      "table": "release_tcb_components",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 39 content-addressed trusted-computing-base components admitted by the boot policy; platform-wide."
+    },
+    {
       "table": "role_permissions",
       "class": "GLOBAL_REFERENCE",
       "reason": "Shared role-to-permission mapping catalogue; not tenant data."
@@ -191,9 +221,19 @@
       "reason": "Subscription plan catalogue (tier, price, limits) shared by all tenants."
     },
     {
+      "table": "support_elevations",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 37 FR-013/FR-014: exceptional support elevation (operator, purpose, server-derived target tenant/school scope, expiry); closed control-plane class with no owning tenant; disabled in FIRST_SCHOOL_PORTAL_V1 (LB-06-F09); deny-all to client roles."
+    },
+    {
       "table": "supported_locales",
       "class": "GLOBAL_REFERENCE",
       "reason": "Shared locale catalogue (code, name, rtl) for every tenant."
+    },
+    {
+      "table": "surface_offline_boundary",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 27 offline-boundary projection of the release profile per surface (profile_id, surface, journey, operation, custody, retention, purge); no tenant or school data, service-role only, bounded by the compiled profile (INV-AUTHZ-028)."
     },
     {
       "table": "system_health_metrics",

@@ -11,6 +11,7 @@ import { BffSessionStore } from './bff-session.store';
 import { BffProviderExchange } from './bff-provider-exchange.helper';
 import { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
+import { compareBffSessionPolicy } from './web-credentials/bff-session-policy';
 
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
 export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
@@ -45,6 +46,24 @@ export function createBffWebSessionRuntime(
     throw new BffConfigError(['BFF_WEB_SESSION_ENABLED']);
   }
   const lifetime = config.lifetime;
+  // Feature 42 FR-013: refuse boot when any limit is longer than the
+  // approved OPS-KEYS-001 policy (shortening is always allowed).
+  const drift = compareBffSessionPolicy({
+    idleMs: lifetime.idleSeconds * 1000,
+    absoluteMs: lifetime.absoluteSeconds * 1000,
+    loginAttemptMs: LOGIN_ATTEMPT_MS,
+    refreshAttemptMs: REFRESH_ATTEMPT_MS,
+    providerTimeoutMs: PROVIDER_TIMEOUT_MS,
+  });
+  if (drift.length > 0) {
+    const names: Record<string, string> = {
+      idleMs: 'BFF_IDLE_TIMEOUT_SECONDS',
+      absoluteMs: 'BFF_ABSOLUTE_TIMEOUT_SECONDS',
+    };
+    throw new BffConfigError(
+      drift.map((d) => names[d.field] ?? 'BFF_WEB_SESSION_ENABLED'),
+    );
+  }
   const crypto = new BffSessionCrypto(
     config.keys.activeKeyId,
     resolveBffKeyVersions(config, env),

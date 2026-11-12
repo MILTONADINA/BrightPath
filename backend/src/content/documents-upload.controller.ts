@@ -38,6 +38,7 @@ import {
   DocumentResponseDto,
 } from './dto/document-response.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 
 const WRITE_ROLES = [
   UserRole.ADMIN,
@@ -62,6 +63,7 @@ export class DocumentsUploadController {
   constructor(private readonly service: DocumentsUploadService) {}
 
   @Post('upload-file')
+  @UseGuards(UploadAdmissionGuard)
   @HttpCode(HttpStatus.OK)
   @Roles(...WRITE_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))

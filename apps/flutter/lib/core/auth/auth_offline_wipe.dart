@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database/database_provider.dart';
 import '../../features/tvet_placement/data/placement_log_tables.dart';
+import '../offline/sync_queue.dart';
+import '../offline/sync_service.dart' show syncQueueProvider;
+import 'auth_service.dart';
 
 /// R7-20: wipe persisted CACHED READ data (drift DB) on logout so a shared
 /// device never leaves the previous user's cached records behind for the next
@@ -23,7 +26,13 @@ import '../../features/tvet_placement/data/placement_log_tables.dart';
 /// Extracted from [AuthNotifier] to keep auth_service.dart under the Flutter
 /// 200-line god-file limit (typedef-DI helper pattern). Best-effort: a failure
 /// here must never block the rest of sign-out.
-Future<void> wipeOfflineData(Ref ref) async {
+///
+/// Feature 27 FR-005: [purgeOwnerQueue] is set only by an explicit user
+/// sign-out. It purges the signed-out owner's offline operation records (the
+/// spec purges queues on sign-out); an involuntary session loss keeps them
+/// fenced to their owner as above.
+Future<void> wipeOfflineData(Ref ref, {bool purgeOwnerQueue = false}) async {
+  if (purgeOwnerQueue) await _purgeOwnerQueue(ref);
   try {
     final db = ref.read(appDatabaseProvider);
     await db.transaction(() async {
@@ -41,6 +50,8 @@ Future<void> wipeOfflineData(Ref ref) async {
         }
         // FR-007: file_upload_checkpoints is deliberately NOT exempt — a
         // sign-out or principal switch must purge every reservation ref.
+        // Offline operation records follow the same rule (owner purge only).
+        if (table.actualTableName == 'offline_operation_records') continue;
         await db.delete(table).go();
       }
       // FR-007: explicit, so a future exemption edit above cannot keep refs.
@@ -50,4 +61,18 @@ Future<void> wipeOfflineData(Ref ref) async {
     debugPrint('[Auth] Offline DB wipe failed (non-fatal): $e');
   }
   // Intentionally does NOT touch the sync queue — see the doc comment above.
+}
+
+Future<void> _purgeOwnerQueue(Ref ref) async {
+  try {
+    final auth = ref.read(authProvider);
+    final userId = auth.user?.id;
+    final tenantId = auth.tenantId;
+    if (userId == null || tenantId == null) return;
+    await ref
+        .read(syncQueueProvider)
+        .purgeOwner(userId: userId, tenantId: tenantId);
+  } catch (e) {
+    debugPrint('[Auth] Offline record purge failed (non-fatal): $e');
+  }
 }

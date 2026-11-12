@@ -65,7 +65,6 @@ export class AuditController {
     UserRole.PRINCIPAL,
     UserRole.OWNER,
     UserRole.ORG_ADMIN,
-    UserRole.PLATFORM_ADMIN,
   )
   @ApiOperation({ summary: 'Record an audit-log entry for the current tenant' })
   @ApiCreatedResponse({

@@ -9,6 +9,59 @@ export type RefundResult = {
   failure_reason?: string;
 };
 
+/**
+ * FR-020 (BP-DEBT-WRITEOFF-001, BP-BLUEPRINT-0269-R05-AC-001): the explicit
+ * outcome of one provider refund attempt.
+ *  - succeeded: the provider confirmed the refund;
+ *  - pending: the provider accepted it under a known refund id;
+ *  - failed: the provider definitively refused it (headroom is released);
+ *  - indeterminate: a timeout, transport error or unreadable response — the
+ *    refund may or may not exist. It is neither failed nor succeeded: its
+ *    reservation keeps holding headroom exactly once, it is never re-POSTed and
+ *    it resolves only through reconciliation of the stable idempotency key or
+ *    the signed provider webhook.
+ */
+export type RefundOutcome = 'succeeded' | 'pending' | 'failed' | 'indeterminate';
+
+/** The provider status recorded on a payment for an indeterminate attempt. */
+export const INDETERMINATE_PROVIDER_STATUS = 'indeterminate';
+
+export function classifyRefundOutcome(result: RefundResult): RefundOutcome {
+  if (result.status === 'completed' && result.success) return 'succeeded';
+  if (result.status === 'failed' && !result.success) return 'failed';
+  if (result.status === 'pending' && result.success && result.refund_id) {
+    return 'pending';
+  }
+  // Every other shape — including an unknown provider status, a missing refund
+  // id and a lost response — is indeterminate, never failed.
+  return 'indeterminate';
+}
+
+/** True when the outcome still holds refund headroom (everything but failed). */
+export function refundOutcomeHoldsHeadroom(outcome: RefundOutcome): boolean {
+  return outcome !== 'failed';
+}
+
+/**
+ * The provider boundary of a refund. Production uses the Stripe adapter; tests
+ * and sandboxes inject their own. The orchestration never retries a call that
+ * threw: a throw is an indeterminate outcome, not a failure.
+ */
+export interface RefundProviderAdapter {
+  issue(request: { body: string; idempotencyKey: string }): Promise<RefundResult>;
+}
+
+export function stripeRefundAdapter(secretKey: string): RefundProviderAdapter {
+  return {
+    issue: (request) =>
+      issueStripeRefund({
+        secretKey,
+        body: request.body,
+        idempotencyKey: request.idempotencyKey,
+      }),
+  };
+}
+
 export const FAILED_REFUND_RESULT: RefundResult = {
   success: false,
   refund_id: '',
@@ -67,7 +120,8 @@ export async function recordStripeRefund(
     tenantId: string;
     paymentId: string;
     idempotencyKey: string;
-    providerRefundId: string;
+    /** null when no provider refund id is known (indeterminate attempt). */
+    providerRefundId: string | null;
     providerStatus: string;
     failureReason?: string;
     requestedAmount?: string;

@@ -10,7 +10,8 @@ typedef CurrentUserIdProvider = String? Function();
 typedef CurrentTenantIdProvider = String? Function();
 
 /// [syncQueueProvider] is overridden in [ProviderScope] at startup (main.dart)
-/// with an initialized [SyncQueueManager]; this default must never be used.
+/// with the initialized `driftSyncQueue(db)` (feature 27 FR-005: allowlisted
+/// Drift operation records); this default must never be used.
 final syncQueueProvider = Provider<SyncQueueManager>((ref) {
   throw UnimplementedError(
     'syncQueueProvider must be overridden with an initialized SyncQueueManager. '

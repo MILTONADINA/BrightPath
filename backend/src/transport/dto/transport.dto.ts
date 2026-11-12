@@ -1,5 +1,6 @@
 import { publishEnforcedBounds } from './transport-published-bounds';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { HasSinglePartName } from '../../common/ux/single-part-name.decorator';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -270,17 +271,30 @@ export class UpdateVehicleDto {
 // ============ DRIVERS ============
 
 export class CreateDriverDto {
-  @ApiProperty({ description: 'Driver first name', example: 'John' })
+  // FR-016: at least one name part (given OR family); a single name is valid.
+  @ApiProperty({
+    description:
+      'Driver given name. May be empty only when last_name is given; at least one name part is required.',
+    example: 'John',
+  })
   @IsString()
-  @IsNotEmpty()
   @MaxLength(100)
+  @HasSinglePartName({ mode: 'create', given: 'first_name', family: 'last_name' })
   first_name!: string;
 
-  @ApiProperty({ description: 'Driver last name', example: 'Doe' })
+  // FR-016: optional. transport_drivers.last_name is NOT NULL VarChar(100), so
+  // an absent family name defaults to '' here (the request instance is built
+  // by the transforming ValidationPipe) and is persisted as ''. null is
+  // rejected by @IsString.
+  @ApiPropertyOptional({
+    description: 'Driver family name (optional; single-part names are valid)',
+    example: 'Doe',
+    maxLength: 100,
+    default: '',
+  })
   @IsString()
-  @IsNotEmpty()
   @MaxLength(100)
-  last_name!: string;
+  last_name: string = '';
 
   @ApiProperty({ description: 'Phone number', example: '+254712345678' })
   @IsString()
@@ -337,12 +351,15 @@ export class UpdateDriverDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  @HasSinglePartName({ mode: 'update', given: 'first_name', family: 'last_name' })
   first_name?: string;
 
-  @ApiPropertyOptional({ description: 'Driver last name' })
+  // FR-016: '' clears the family name (single-part name).
+  @ApiPropertyOptional({ description: 'Driver last name (may be empty)' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  @HasSinglePartName({ mode: 'update', given: 'first_name', family: 'last_name' })
   last_name?: string;
 
   @ApiPropertyOptional({ description: 'Phone number' })

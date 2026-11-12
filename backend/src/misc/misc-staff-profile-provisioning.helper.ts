@@ -131,14 +131,9 @@ export async function provisionImportedStaffProfile(
         },
         select: { id: true },
       });
-      await tx.user_roles.create({
-        data: {
-          user_id: newId,
-          tenant_id: tenantId,
-          organization_id: organization.id,
-          role,
-        },
-      });
+      // FR-013 (BP-GRANT-ISSUE-001): hiring writes only the employment record.
+      // No user_roles, access_grants or session row is created here; access
+      // comes only from the separate grant-issue path, deny-by-default.
       return { profile, staff };
     });
     return {
@@ -147,7 +142,8 @@ export async function provisionImportedStaffProfile(
       tenant_id: profile.tenant_id ?? tenantId,
       full_name: profile.full_name ?? dto.full_name,
       email: profile.email ?? dto.email,
-      role,
+      requested_role: role,
+      access_granted: false,
       created_at: new Date().toISOString(),
     };
   } catch {

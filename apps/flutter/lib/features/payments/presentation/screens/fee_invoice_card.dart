@@ -2,9 +2,11 @@ part of 'fee_balance_screen.dart';
 
 class _InvoiceCard extends StatelessWidget {
   final Invoice invoice;
-  final VoidCallback onPayPressed;
+  /// Null when payment settlement is not admitted: the entry is absent
+  /// (feature 27 FR-004), not merely disabled.
+  final VoidCallback? onPayPressed;
 
-  const _InvoiceCard({required this.invoice, required this.onPayPressed});
+  const _InvoiceCard({required this.invoice, this.onPayPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -82,13 +84,14 @@ class _InvoiceCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                FilledButton.icon(
-                  onPressed: mpesaInvoiceBlockReason(invoice) == null
-                      ? onPayPressed
-                      : null,
-                  icon: const Icon(Icons.phone_android, size: 18),
-                  label: Text(context.l10n.payViaMpesa),
-                ),
+                if (onPayPressed != null)
+                  FilledButton.icon(
+                    onPressed: mpesaInvoiceBlockReason(invoice) == null
+                        ? onPayPressed
+                        : null,
+                    icon: const Icon(Icons.phone_android, size: 18),
+                    label: Text(context.l10n.payViaMpesa),
+                  ),
               ],
             ),
           ],

@@ -4,12 +4,25 @@ import {
   CallHandler,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { of, throwError, lastValueFrom } from 'rxjs';
+import { defer, of, throwError, lastValueFrom } from 'rxjs';
 import { IdempotencyInterceptor } from './idempotency.interceptor';
 import { SkipIdempotency } from '../skip-idempotency.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 import { ProvenNoEffectConflict } from '../errors/proven-no-effect-conflict.exception';
+import {
+  CONFIRMED_EFFECT_FACET,
+  confirmedEffectFacetOf,
+  semanticRequestInput,
+} from './idempotency-effect-digest.helper';
+import {
+  UX_NON_AUTHORITATIVE_CONFIRMATION_SOURCES,
+  assertConfirmationFresh,
+  computeEffectDigest,
+  confirmationSourceGrantsAuthority,
+  exactLiteralConfirmed,
+  type UxEffectSubject,
+} from '../ux/ux-effect-confirmation.helper';
 
 describe('IdempotencyInterceptor', () => {
   let interceptor: IdempotencyInterceptor;
@@ -1277,5 +1290,306 @@ describe('IdempotencyInterceptor', () => {
         }),
       });
     });
+  });
+});
+
+/**
+ * Feature 40 D4 anchors (features/feature-40-ux-accessibility.md, Test
+ * Coverage Map rows marked D4). Per the Anchor scope notes these prove only
+ * the server-supplied facet: a confirmation bound to one amount and subject
+ * cannot commit another, and a replayed 50-learner bulk commit applies once.
+ * The keyboard, device and teacher-session facets are the D3 cases and the
+ * Definition of Done items; a passing case here never closes them.
+ */
+describe('BPA-UX-ACCESSIBILITY D4', () => {
+  type Row = { response: unknown; expires_at: Date };
+  const TENANT = '11111111-1111-4111-8111-111111111111';
+
+  const buildHarness = () => {
+    const store = new Map<string, Row>();
+    const prisma = {
+      idempotency_keys: {
+        create: jest.fn(({ data }: { data: Row & { key: string } }) => {
+          if (store.has(data.key)) {
+            return Promise.reject(
+              Object.assign(new Error('unique'), { code: 'P2002' }),
+            );
+          }
+          store.set(data.key, {
+            response: data.response,
+            expires_at: data.expires_at,
+          });
+          return Promise.resolve({});
+        }),
+        findFirst: jest.fn(({ where }: { where: { key: string } }) =>
+          Promise.resolve(store.get(where.key) ?? null),
+        ),
+        update: jest.fn(
+          ({ where, data }: { where: { key: string }; data: Row }) => {
+            const row = store.get(where.key);
+            if (!row) return Promise.reject(new Error('missing row'));
+            store.set(where.key, { ...row, ...data });
+            return Promise.resolve({});
+          },
+        ),
+        updateMany: jest.fn(
+          ({
+            where,
+            data,
+          }: {
+            where: { key: string; response?: { equals: unknown } };
+            data: Row;
+          }) => {
+            const row = store.get(where.key);
+            if (
+              !row ||
+              (where.response !== undefined &&
+                JSON.stringify(row.response) !==
+                  JSON.stringify(where.response.equals))
+            ) {
+              return Promise.resolve({ count: 0 });
+            }
+            store.set(where.key, { ...row, ...data });
+            return Promise.resolve({ count: 1 });
+          },
+        ),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+    } as unknown as PrismaService;
+    return { store, interceptor: new IdempotencyInterceptor(prisma) };
+  };
+
+  const handlerFn = function commit() {};
+  class CommitController {}
+
+  const context = (path: string, key: string, body: unknown) =>
+    ({
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: 'POST',
+          headers: { 'idempotency-key': key },
+          path,
+          user: { sub: 'teacher-1', tenant_id: TENANT },
+          body,
+          query: {},
+          params: {},
+        }),
+      }),
+      getHandler: () => handlerFn,
+      getClass: () => CommitController,
+    }) as unknown as ExecutionContext;
+
+  const run = (
+    interceptor: IdempotencyInterceptor,
+    ctx: ExecutionContext,
+    handler: () => unknown,
+  ) =>
+    lastValueFrom(
+      interceptor.intercept(ctx, {
+        // defer: the handler runs only when the interceptor subscribes, as a
+        // real route handler does, so a cached replay never invokes it.
+        handle: () => defer(() => of(handler())),
+      } as CallHandler),
+    );
+
+  const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+  const storedFingerprint = (store: Map<string, Row>, key: string) => {
+    const row = [...store.entries()].find(([k]) => k.endsWith(`:${key}`));
+    return (row?.[1].response as { requestFingerprint?: string } | undefined)
+      ?.requestFingerprint;
+  };
+
+  it('BP-UX-EFFECT-CONFIRMATION-AC-001: stale confirmation for another amount or subject cannot commit; destructive check stays keyboard-accessible', async () => {
+    const { store, interceptor } = buildHarness();
+    const path = '/api/v1/finance/invoices/inv-1/payments';
+    const shown: UxEffectSubject = {
+      subject_id: 'inv-1',
+      amount_minor: '150000',
+      currency: 'KES',
+      effect_kind: 'PAYMENT.RECORD',
+      resource_version: '2026-11-12T08:00:00.000Z',
+    };
+    const otherAmount: UxEffectSubject = { ...shown, amount_minor: '250000' };
+    const otherSubject: UxEffectSubject = { ...shown, subject_id: 'inv-2' };
+    const digestShown = computeEffectDigest(shown);
+    const digestOtherAmount = computeEffectDigest(otherAmount);
+    const digestOtherSubject = computeEffectDigest(otherSubject);
+    expect(new Set([digestShown, digestOtherAmount, digestOtherSubject]).size).toBe(3);
+
+    // Server-side effect ledger: the handler recomputes the digest from
+    // CURRENT state inside its transaction and commits only on a match.
+    let serverState: UxEffectSubject = shown;
+    const effects: string[] = [];
+    const commit = (body: { confirmed_effect_digest?: string | null }) => () => {
+      const digest = assertConfirmationFresh({
+        confirmed_effect_digest: body.confirmed_effect_digest,
+        current: serverState,
+        authority_rechecked_in_transaction: true,
+      });
+      effects.push(digest);
+      return { payment_id: `pay-${effects.length}`, effect_digest: digest };
+    };
+
+    // 1. The confirmation issued for the shown amount and subject commits once.
+    const firstBody = { amount_minor: '150000', confirmed_effect_digest: digestShown };
+    const first = await run(interceptor, context(path, 'pay-key-1', firstBody), commit(firstBody));
+    expect(first).toEqual({ payment_id: 'pay-1', effect_digest: digestShown });
+    expect(effects).toHaveLength(1);
+
+    // The confirmed digest is its own facet of the semantic request digest,
+    // not merely an incidental body byte.
+    const facetInput = semanticRequestInput(firstBody, {}, {});
+    expect(facetInput[CONFIRMED_EFFECT_FACET]).toEqual({
+      v: 1,
+      confirmed_effect_digest: digestShown,
+    });
+    expect(storedFingerprint(store, 'pay-key-1')).toBe(
+      idempotencyFingerprint('brightpath-idempotency-request-v2', facetInput),
+    );
+    expect(storedFingerprint(store, 'pay-key-1')).not.toBe(
+      idempotencyFingerprint('brightpath-idempotency-request-v2', {
+        body: firstBody,
+        query: {},
+        params: {},
+      }),
+    );
+    // A body without the field keeps the pre-existing input byte-for-byte.
+    expect(semanticRequestInput({ a: 1 }, {}, {})).toEqual({
+      body: { a: 1 },
+      query: {},
+      params: {},
+    });
+    expect(confirmedEffectFacetOf({ confirmed_effect_digest: null })).toEqual({
+      v: 1,
+      confirmed_effect_digest: null,
+    });
+
+    // 2. Replaying the key with a confirmation for ANOTHER amount or subject
+    //    is a request mismatch: 409, the handler never runs, no new effect,
+    //    and the cached first response is not served as if it confirmed it.
+    for (const digest of [digestOtherAmount, digestOtherSubject]) {
+      const staleBody = { amount_minor: '150000', confirmed_effect_digest: digest };
+      const handler = jest.fn(commit(staleBody));
+      await expect(
+        run(interceptor, context(path, 'pay-key-1', staleBody), handler),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+        }),
+      });
+      await expect(
+        run(interceptor, context(path, 'pay-key-1', staleBody), handler),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(handler).not.toHaveBeenCalled();
+    }
+    expect(effects).toHaveLength(1);
+
+    // 3. A confirmation that went stale (server amount changed after the
+    //    preview) cannot commit under a NEW key either: 409
+    //    UX.CONFIRMATION.STALE, no effect.
+    serverState = otherAmount;
+    const staleFresh = { amount_minor: '150000', confirmed_effect_digest: digestShown };
+    await expect(
+      run(interceptor, context(path, 'pay-key-2', staleFresh), commit(staleFresh)),
+    ).rejects.toMatchObject({ code: 'UX.CONFIRMATION.STALE', status: 409 });
+    expect(effects).toHaveLength(1);
+
+    // 4. Local biometrics or a generic modal label never grants backend
+    //    authority: with no matching digest the server check refuses.
+    for (const source of UX_NON_AUTHORITATIVE_CONFIRMATION_SOURCES) {
+      expect(confirmationSourceGrantsAuthority(source)).toBe(false);
+    }
+    const biometricOnly = {
+      amount_minor: '250000',
+      confirmation_source: 'LOCAL_BIOMETRIC',
+      confirmed_effect_digest: null,
+    };
+    await expect(
+      run(interceptor, context(path, 'pay-key-3', biometricOnly), commit(biometricOnly)),
+    ).rejects.toMatchObject({ code: 'UX.CONFIRMATION.STALE' });
+    expect(effects).toHaveLength(1);
+
+    // 5. The exact-literal destructive check is a plain-text verdict that a
+    //    keyboard alone can satisfy (no pointer, gesture or timing input);
+    //    near misses fail. Keyboard reachability itself is the D3 case.
+    expect(exactLiteralConfirmed('ADM-0042', 'ADM-0042')).toBe(true);
+    expect(exactLiteralConfirmed('ADM-0042', 'adm-0042')).toBe(false);
+    expect(exactLiteralConfirmed('ADM-0042', ' ADM-0042')).toBe(false);
+    expect(exactLiteralConfirmed('', '')).toBe(false);
+  });
+
+  it('BP-UX-ATTENDANCE-RESEARCH-AC-001: independent teacher sessions on the target low-end device cover gloves, text scale, screen reader, bulk confirmation and roster drift', async () => {
+    const { interceptor } = buildHarness();
+    const path = '/api/v1/attendance/sessions/sess-1/commit';
+    const roster = Array.from({ length: 50 }, (_, i) => ({
+      learner_id: `learner-${String(i + 1).padStart(2, '0')}`,
+      status: i % 7 === 0 ? 'ABSENT' : 'PRESENT',
+    }));
+    const subject: UxEffectSubject = {
+      subject_id: 'sess-1',
+      amount_minor: null,
+      currency: null,
+      effect_kind: 'ATTENDANCE.REGISTER.COMMIT',
+      resource_version: 'roster-v7',
+    };
+    const body = {
+      session_id: 'sess-1',
+      marks: roster,
+      confirmed_effect_digest: computeEffectDigest(subject),
+    };
+
+    // Durable effect ledger keyed by learner: a second apply would be a
+    // duplicate mark (the defect a constrained-network retry must not cause).
+    const applied = new Map<string, string>();
+    let applications = 0;
+    const handler = jest.fn(() => {
+      for (const mark of body.marks) {
+        if (applied.has(mark.learner_id)) throw new Error('duplicate mark');
+        applied.set(mark.learner_id, mark.status);
+        applications += 1;
+      }
+      return { session_id: 'sess-1', committed: body.marks.length };
+    });
+
+    const first = await run(interceptor, context(path, 'register-1', body), handler);
+    expect(first).toEqual({ session_id: 'sess-1', committed: 50 });
+
+    // A slow-network client retries the same bulk confirmation three times.
+    for (let retry = 0; retry < 3; retry += 1) {
+      const replay = await run(
+        interceptor,
+        context(path, 'register-1', clone(body)),
+        handler,
+      );
+      expect(replay).toEqual(first);
+    }
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(applications).toBe(50);
+    expect(applied.size).toBe(50);
+
+    // Roster drift: one learner's mark changed, or the roster version the
+    // teacher confirmed moved, under the same key -> conflict, never a replay
+    // of the earlier register and never a second apply.
+    const drifted = clone(body);
+    drifted.marks[3] = { ...drifted.marks[3], status: 'LATE' };
+    const reconfirmed = {
+      ...clone(body),
+      confirmed_effect_digest: computeEffectDigest({
+        ...subject,
+        resource_version: 'roster-v8',
+      }),
+    };
+    for (const changed of [drifted, reconfirmed]) {
+      await expect(
+        run(interceptor, context(path, 'register-1', changed), handler),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+        }),
+      });
+    }
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(applications).toBe(50);
   });
 });

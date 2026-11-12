@@ -8,6 +8,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
 import { useOfflinePacks } from "@/hooks/useOfflinePacks";
 import { OfflinePackCard } from "@/components/offline/OfflinePackCard";
+import { PwaOfflineStoragePanel } from "@/components/offline/PwaOfflineStoragePanel";
 import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
@@ -44,6 +45,9 @@ export default function OfflinePacksPage() {
           Browse planned offline content packs for low-bandwidth areas
         </Box>
       </Box>
+
+      {/* Feature 27 US-27.3: renders nothing while PWA mode is off. */}
+      <PwaOfflineStoragePanel />
 
       {/* Search */}
       <Box sx={{ mb: { xs: 4, sm: 3 } }}>

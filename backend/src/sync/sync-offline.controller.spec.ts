@@ -7,8 +7,11 @@ import { SyncOfflineController } from './sync-offline.controller';
 import { SyncHelperService } from './sync-helper.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import * as admission from './sync-offline-admission.helper';
+import { FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY } from '../common/graph-offline-boundaries-policy.helper';
 
 describe('SyncOfflineController', () => {
+  let admissionSpy: jest.SpyInstance;
   let controller: SyncOfflineController;
 
   const mockHelper = {
@@ -53,10 +56,16 @@ describe('SyncOfflineController', () => {
       .compile();
 
     controller = module.get<SyncOfflineController>(SyncOfflineController);
+    // Feature 27: the legacy behaviour cases below run as if the record type's
+    // operation were admitted; the admission describe restores the real gate.
+    admissionSpy = jest
+      .spyOn(admission, 'assertSyncOfflinePackAdmitted')
+      .mockImplementation(() => undefined);
   });
 
   afterEach(() => {
     jest.clearAllMocks();
+    admissionSpy.mockRestore();
   });
 
   it('should be defined', () => {
@@ -275,6 +284,34 @@ describe('SyncOfflineController', () => {
         expect(result.data).not.toHaveProperty('students');
         expect(result.data).not.toHaveProperty('staff');
       });
+    });
+  });
+
+  describe('feature 27 FR-010: offline pack admission', () => {
+    beforeEach(() => admissionSpy.mockRestore());
+
+    it('answers RELEASE.OPERATION.DISABLED before any read while no offline journey is admitted', async () => {
+      await expect(
+        controller.getOfflinePack(mockReq, { tables: ['students', 'classes'] } as any),
+      ).rejects.toMatchObject({
+        status: 404,
+        response: { code: 'RELEASE.OPERATION.DISABLED' },
+      });
+      expect(mockHelper.queryTableSafe).not.toHaveBeenCalled();
+      expect(mockHelper.queryTombstonesSafe).not.toHaveBeenCalled();
+    });
+
+    it('admits the pack only when a native offline operation or PWA journey is admitted', () => {
+      const base = FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY;
+      expect(() => admission.assertSyncOfflinePackAdmitted(base)).toThrow();
+      expect(() =>
+        admission.assertSyncOfflinePackAdmitted({
+          ...base,
+          nativeOperations: [
+            { catalogueOperationId: 'attendance.capture.commit', offline: true, effectfulProvider: false },
+          ],
+        }),
+      ).not.toThrow();
     });
   });
 });

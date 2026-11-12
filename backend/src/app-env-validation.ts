@@ -1,11 +1,17 @@
 import * as Joi from 'joi';
 import { supabaseVerificationConfig } from './auth/supabase-verification-config.helper';
 import { bffEnvConfig, loadBffConfig } from './auth/bff-config.helper';
+import { PAYROLL_LIMIT_KEYS } from './staff/payroll/payroll-limits';
+import {
+  ceremoniesFlag,
+  webCeremoniesEnvConfig,
+} from './auth/web-ceremonies/ceremony-config.helper';
 
 const schema = Joi.object<Record<string, unknown>>({
   DATABASE_URL: Joi.string().required(),
   ...supabaseVerificationConfig,
   ...bffEnvConfig,
+  ...webCeremoniesEnvConfig,
   SUPABASE_SERVICE_ROLE_KEY: Joi.string().required(),
   ENCRYPTION_KEY: Joi.string().required(),
   FRONTEND_URL: Joi.string().required(),
@@ -13,6 +19,7 @@ const schema = Joi.object<Record<string, unknown>>({
   // process.env, so a 'development' default turned an unset NODE_ENV into dev mode.
   NODE_ENV: Joi.string().valid('development', 'production', 'test'),
   PORT: Joi.number().default(3000),
+  ...PAYROLL_LIMIT_KEYS,
 });
 
 /**
@@ -33,5 +40,7 @@ export function validateAppEnv(
   const value = result.value;
   // Only strings can reach here from process.env; loadBffConfig reads BFF names.
   loadBffConfig(env as Record<string, string | undefined>);
+  // Feature 42: a malformed BFF_CEREMONIES_ENABLED refuses boot.
+  ceremoniesFlag(env as Record<string, string | undefined>);
   return value;
 }

@@ -6,6 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/payments/presentation/screens/fee_balance_screen.dart';
 import 'package:brightpath/features/payments/presentation/providers/payment_provider.dart';
 import 'package:brightpath/features/payments/domain/payment_model.dart';
+import 'package:brightpath/core/offline/native_offline_boundary.dart';
+
+/// A profile that admits payment settlement online only (feature 27 FR-004).
+const _settlementAdmitted = NativeOfflineBoundary(
+  profileId: 'TEST_SETTLEMENT_ONLINE',
+  operations: [
+    NativeAdmittedOperation(
+      catalogueOperationId: paymentSettlementOperationId,
+      offline: false,
+      effectfulProvider: true,
+    ),
+  ],
+);
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -34,10 +47,12 @@ Invoice _makeInvoice({
 
 /// Build the screen with a family override that resolves to [invoices].
 Widget _buildWithData(List<Invoice> invoices,
-    {String studentName = 'Amina Osei',}) {
+    {String studentName = 'Amina Osei',
+    NativeOfflineBoundary boundary = _settlementAdmitted,}) {
   return ProviderScope(
     overrides: [
       studentInvoicesProvider.overrideWith((ref, id) async => invoices),
+      nativeOfflineBoundaryProvider.overrideWithValue(boundary),
     ],
     child: MaterialApp(
       home: FeeBalanceScreen(studentId: 'stu-1', studentName: studentName),
@@ -125,6 +140,20 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Total Outstanding'), findsOneWidget);
+    });
+
+    testWidgets(
+        'FR-004: the pay entry is absent when the profile does not admit settlement',
+        (tester) async {
+      await tester.pumpWidget(_buildWithData(
+        [_makeInvoice()],
+        boundary: NativeOfflineBoundary.firstSchoolPortalV1,
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('INV-001'), findsOneWidget);
+      expect(find.text('Pay via M-Pesa'), findsNothing);
+      expect(find.byType(FilledButton), findsNothing);
     });
 
     testWidgets('displays invoice number for each invoice', (tester) async {

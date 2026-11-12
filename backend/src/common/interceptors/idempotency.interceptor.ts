@@ -14,6 +14,7 @@ import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
+import { semanticRequestInput } from './idempotency-effect-digest.helper';
 import { isProvenNoEffect } from '../errors/proven-no-effect-conflict.exception';
 import { SKIP_IDEMPOTENCY_KEY } from '../skip-idempotency.decorator';
 import {
@@ -152,15 +153,21 @@ export class IdempotencyInterceptor implements NestInterceptor {
       context.getHandler(),
     );
     // INV-CONC-008: one client key denotes one actor/scope/request effect.
+    // Feature 40 FR-008: a body `confirmed_effect_digest` is folded in as its
+    // own facet, so the same key with another confirmed digest is a
+    // request mismatch (409), never a replay. Bodies without it keep the
+    // pre-existing input byte-for-byte (see idempotency-effect-digest.helper).
     const requestFingerprint = idempotencyFingerprint(
       'brightpath-idempotency-request-v2',
+      // Headers, cookies, IP, user-agent and tracing data are deliberately
+      // excluded: they are transport metadata, not mutation inputs. The
+      // authenticated principal/scope is bound separately in the envelope.
       {
-        // Headers, cookies, IP, user-agent and tracing data are deliberately
-        // excluded: they are transport metadata, not mutation inputs. The
-        // authenticated principal/scope is bound separately in the envelope.
-        body: request.body as unknown,
-        query: request.query,
-        params: request.params,
+        ...semanticRequestInput(
+          request.body as unknown,
+          request.query,
+          request.params,
+        ),
         ...(contract
           ? { catalogueOperationId: contract.catalogueOperationId }
           : {}),

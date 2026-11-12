@@ -10,6 +10,8 @@
 import { prodConsole } from "@/lib/production-logger";
 import { logLogout } from "@/lib/auth/securityAuditLogger";
 import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
+import { purgeJourneyStores } from "@/lib/offline/pwa-journey-partitions";
+import { purgeCustodyDrafts } from "@/lib/offline/portal-offline-custody";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import {
   WebSessionError,
@@ -127,6 +129,10 @@ export async function flushClientSessionData(): Promise<void> {
   // (IndexedDB + localStorage) must not persist on a shared device. The purge
   // deletes the read-cache database too, so no separate read-store flush runs.
   await purgeLegacyOfflineQueueData();
+  // Feature 27 FR-007: approved local drafts never outlive the session.
+  purgeCustodyDrafts();
+  // Feature 27 FR-009: admitted PWA journey stores are purged on sign-out.
+  await purgeJourneyStores("sign_out");
   // CSRF token
   try {
     const { clearCSRFToken } = await import("@/lib/csrf");

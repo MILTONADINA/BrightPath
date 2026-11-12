@@ -5,6 +5,12 @@ import { AuditController } from './audit.controller';
 import { AuditEventsService } from './integrity/audit-events.service';
 import { AuditIntegrityService } from './integrity/audit-integrity.service';
 import { AuditIntegrityController } from './integrity/audit-integrity.controller';
+import { AuditSearchSnapshotController } from './audit-search-snapshot.controller';
+import { AuditSearchSnapshotService } from './audit-search-snapshot.service';
+import {
+  AUDIT_INTEGRITY_VERDICT_SOURCE,
+  UnverifiedAuditIntegritySource,
+} from './audit-integrity-verdict.helper';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ProductionSignalService } from './production-signal.service';
 import { ApiProviderObservabilityService } from './api-provider-observability.service';
@@ -20,6 +26,7 @@ import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service'
     AuditController,
     ApiProviderObservabilityController,
     AuditIntegrityController,
+    AuditSearchSnapshotController,
   ],
   providers: [
     AuditService,
@@ -30,6 +37,13 @@ import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service'
     ApiProviderObservabilityCapabilityGuard,
     AuditEventsService,
     AuditIntegrityService,
+    AuditSearchSnapshotService,
+    // Feature 37 FR-003: until Feature 78 ships a verdict producer, pages
+    // report integrity UNVERIFIED and nothing is reported mutated.
+    {
+      provide: AUDIT_INTEGRITY_VERDICT_SOURCE,
+      useClass: UnverifiedAuditIntegritySource,
+    },
   ],
   exports: [
     AuditService,

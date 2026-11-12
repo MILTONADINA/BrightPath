@@ -23,6 +23,7 @@ const AcceptInvitation = lazyWithRetry(() => import("@/pages/AcceptInvitation"),
 // Self-service sign-up (SchoolAdminSignup, ResumeSignup, NewSignupFlow) is off
 // in release 1 (OWNER-IDENTITY-001): its routes redirect to sign-in below.
 const ResetPassword = lazyWithRetry(() => import("@/pages/ResetPassword"), "ResetPassword");
+const SetupAccount = lazyWithRetry(() => import("@/pages/SetupAccount"), "SetupAccount");
 const AuthCallback = lazyWithRetry(() => import("@/pages/AuthCallback"), "AuthCallback");
 const SetupRequired = lazyWithRetry(() => import("@/pages/SetupRequired"), "SetupRequired");
 const Setup = lazyWithRetry(() => import("@/pages/Setup"), "Setup");
@@ -139,6 +140,9 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
         </PublicPageLayout>
       ),
     },
+    // Feature 42 FR-001: BFF link ceremonies (backend LINK_PATHS); public, pre-principal.
+    { path: "/auth/recovery", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><ResetPassword /></Suspense></PublicPageLayout> },
+    { path: "/auth/setup", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><SetupAccount /></Suspense></PublicPageLayout> },
     {
       path: "/auth/callback",
       element: (

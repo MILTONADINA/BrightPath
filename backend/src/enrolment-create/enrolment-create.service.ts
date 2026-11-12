@@ -168,8 +168,25 @@ async function consumePrerequisite(
   }
 }
 
-/** A unique violation here is a concurrent enrolment that won the race. */
+/**
+ * A unique violation here is a concurrent enrolment that won the race. The cohort
+ * capacity guard (20261110182419_31_academic_version_intents.sql) refuses the last
+ * seat taken by a concurrent enrolment or a cohort superseded mid-request.
+ */
 function mapConcurrentWriteError(error: unknown): unknown {
+  const message = error instanceof Error ? error.message : '';
+  if (message.includes('academic.cohort_capacity_full')) {
+    return new ConflictException({
+      code: 'ENROLMENT_COHORT_FULL',
+      message: 'This cohort has no remaining seat',
+    });
+  }
+  if (message.includes('academic.cohort_not_current')) {
+    return new ConflictException({
+      code: 'ENROLMENT_COHORT_NOT_CURRENT',
+      message: 'The cohort was superseded; enrol against its current version',
+    });
+  }
   if (
     error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === 'P2002'

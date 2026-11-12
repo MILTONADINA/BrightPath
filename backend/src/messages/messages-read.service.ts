@@ -46,7 +46,7 @@ export class MessagesReadService {
     userId: string,
     tenantId: string,
   ): Promise<ConversationResponseDto> {
-    await this.conversationsService.verifyParticipant(
+    await this.conversationsService.verifyCurrentReader(
       conversationId,
       userId,
       tenantId,

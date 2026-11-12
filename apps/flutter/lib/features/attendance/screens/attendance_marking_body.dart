@@ -22,6 +22,7 @@ import 'attendance_online_save.dart';
 import 'attendance_roster_conflict_banner.dart';
 import 'attendance_save_bar.dart';
 import 'attendance_save_service.dart';
+import 'attendance_status_display.dart';
 import 'attendance_student_row.dart';
 
 part 'attendance_marking_conflict_refresh.dart';
@@ -161,7 +162,11 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, size: 48, color: Colors.red),
+          Icon(
+            Icons.error_outline,
+            size: 48,
+            color: Theme.of(context).colorScheme.error,
+          ),
           const SizedBox(height: 16),
           Text(context.l10n.failedLoadStudents),
           const SizedBox(height: 8),

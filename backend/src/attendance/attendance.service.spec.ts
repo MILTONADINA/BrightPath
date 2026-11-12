@@ -127,8 +127,20 @@ describe('AttendanceService', () => {
         const ids = where.id?.in ?? [];
         return Promise.resolve(ids.map((id: string) => ({ id })));
       }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ organization_id: 'organization-1' }),
     },
+    // FR-014: the labelled projection reads policy + counts in one snapshot.
+    attendance_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    $transaction: jest.fn(),
   };
+  mockPrismaService.$transaction.mockImplementation(
+    (work: (tx: unknown) => unknown) =>
+      Promise.resolve(work(mockPrismaService)),
+  );
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({

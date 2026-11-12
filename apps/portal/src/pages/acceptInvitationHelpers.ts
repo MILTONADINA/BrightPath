@@ -6,6 +6,10 @@ import {
 } from "@/lib/invitations/invitationEmail";
 import { setupSchema } from "./acceptInvitationSchema";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
+import {
+  isLegacyProviderAuthAllowed,
+  PROVIDER_AUTH_DISABLED_MESSAGE,
+} from "@/lib/web-session/provider-auth-gate";
 
 export type ValidationErrors = Record<string, string>;
 
@@ -77,6 +81,11 @@ export async function signUpInvitedUser(
     };
   }
   const normalizedEmail = email.toLowerCase();
+  // Feature 42 FR-002: browser invitation signup is provider Auth; no NestJS
+  // invitation ceremony is specified, so it stays disabled outside legacy mode.
+  if (!isLegacyProviderAuthAllowed()) {
+    return { userId: null, error: PROVIDER_AUTH_DISABLED_MESSAGE };
+  }
 
   const authenticatedInvitee = await findAuthenticatedInvitee(normalizedEmail);
   if (authenticatedInvitee) return authenticatedInvitee;
@@ -130,6 +139,7 @@ export async function signUpInvitedUser(
  */
 export async function signInInvitedUser(email: string, password: string): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
+  if (!isLegacyProviderAuthAllowed()) throw new Error(PROVIDER_AUTH_DISABLED_MESSAGE);
   const authenticatedInvitee = await findAuthenticatedInvitee(normalizedEmail);
   if (authenticatedInvitee?.userId) return;
   if (authenticatedInvitee?.error) {

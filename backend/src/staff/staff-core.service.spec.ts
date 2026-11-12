@@ -176,14 +176,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         }),
       }),
     );
-    expect(roleCreate).toHaveBeenCalledWith({
-      data: {
-        user_id: 'u1',
-        tenant_id: 'tenant-1',
-        organization_id: 'org-1',
-        role: 'teacher',
-      },
-    });
+    // FR-013: hiring creates no user_roles row.
+    expect(roleCreate).not.toHaveBeenCalled();
   });
 
   it('uses an explicit in-tenant organization without choosing a tenant default', async () => {
@@ -210,12 +204,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       where: { id: organizationId, tenant_id: 'tenant-1' },
       select: { id: true },
     });
-    expect(roleCreate).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        tenant_id: 'tenant-1',
-        organization_id: organizationId,
-      }),
-    });
+    // FR-013: hiring creates no user_roles row in any school.
+    expect(roleCreate).not.toHaveBeenCalled();
   });
 
   it('rejects an explicit foreign organization before role checks or invitations', async () => {
@@ -279,17 +269,16 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     expect($transaction).not.toHaveBeenCalled();
   });
 
-  it('rolls back the provisioned auth user when the authoritative role row fails', async () => {
-    const roleError = new Error('role write failed');
+  it('rolls back the provisioned auth user when the staff employment row fails', async () => {
+    const staffError = new Error('staff write failed');
     $transaction.mockImplementation(async (operation) =>
       operation({
         security_audit_events: (prisma as any).security_audit_events,
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: {
-          create: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+          create: jest.fn().mockRejectedValue(staffError),
         },
-        user_roles: { create: jest.fn().mockRejectedValue(roleError) },
       }),
     );
 

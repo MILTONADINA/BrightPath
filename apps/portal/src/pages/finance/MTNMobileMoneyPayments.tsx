@@ -24,6 +24,8 @@ import { compareExactMoney, normalizeExactMoney } from "@/lib/exact-money";
 import { ErrorState } from '@/components/shared/ErrorState';
 import { InvoiceContinuationControls } from '@/components/finance/InvoiceContinuationControls';
 
+import { ProviderOutcomePanel } from '@/components/ux/ProviderOutcomePanel';
+import { useProviderOutcomeGuard } from '@/components/ux/useProviderOutcomeGuard';
 import Box from "@mui/material/Box";
 
 export default function MTNMobileMoneyPayments() {
@@ -39,6 +41,9 @@ export default function MTNMobileMoneyPayments() {
     error: statusError,
     refetch: refetchStatus,
   } = useMTNPaymentStatus(paymentId);
+
+  // FR-010: an unknown provider outcome offers check status only; no charge-again.
+  const outcomeGuard = useProviderOutcomeGuard(paymentId, paymentStatus?.status, statusError);
 
   // Only invoices with an outstanding balance can be paid. The picker supplies a
   // real invoice UUID (satisfies @IsUUID) and its outstanding balance becomes the
@@ -81,6 +86,7 @@ export default function MTNMobileMoneyPayments() {
   const handleInitiate = () => {
     if (!invoiceId || !phoneNumber || !exactAmount || exactAmount === "0.00" || !currency) return;
     initiatePayment.mutate({ invoiceId, phoneNumber, amount: exactAmount, currency }, {
+      onError: (error) => outcomeGuard.recordInitiateError(error),
       onSuccess: (data) => {
         if (data?.paymentId) setPaymentId(data.paymentId);
       }
@@ -89,17 +95,6 @@ export default function MTNMobileMoneyPayments() {
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", completed: "success", failed: "destructive" };
 
-  if (paymentId && statusError) {
-    return (
-      <ErrorState
-        error={statusError}
-        title="Payment status unavailable"
-        message="The payment may still be processing. Do not start another charge; retry this status check."
-        retry={() => void refetchStatus()}
-        retryLabel="Retry status"
-      />
-    );
-  }
 
   if (isInvoicesError) {
     return (
@@ -116,6 +111,9 @@ export default function MTNMobileMoneyPayments() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="MTN Mobile Money" description="Initiate and track MTN Mobile Money payments" />
+      {outcomeGuard.outcome ? (
+        <ProviderOutcomePanel reference={outcomeGuard.outcome.reference} onConfirmed={() => void refetchStatus()} />
+      ) : null}
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
@@ -181,7 +179,7 @@ export default function MTNMobileMoneyPayments() {
             </Box>
           </Box>
           <InvoiceContinuationControls fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} loadMoreError={loadMoreError} restartFromFirstPage={restartFromFirstPage} snapshotConflict={snapshotConflict} />
-          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !!paymentId || !invoiceId || !phoneNumber || !exactAmount || exactAmount === "0.00" || !currency}>
+          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !!paymentId || outcomeGuard.locked || !invoiceId || !phoneNumber || !exactAmount || exactAmount === "0.00" || !currency}>
             {initiatePayment.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
             Initiate Payment
           </Button>

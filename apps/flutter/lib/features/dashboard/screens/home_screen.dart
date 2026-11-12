@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/api/api_client.dart';
 import '../../../core/responsive/responsive_builder.dart';
 import '../providers/dashboard_stats_decoder.dart';
 import 'home_stat_cards.dart';
 
 /// Dashboard stats from GET /analytics/dashboard/stats
-final dashboardStatsProvider =
-    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  final api = ref.read(apiClientProvider);
-  final response = await api.get<dynamic>('/analytics/dashboard/stats');
-  return decodeDashboardStats(response.data);
-});
+final dashboardStatsProvider = FutureProvider.autoDispose<Map<String, dynamic>>(
+  (ref) async {
+    final api = ref.read(apiClientProvider);
+    final response = await api.get<dynamic>('/analytics/dashboard/stats');
+    return decodeDashboardStats(response.data);
+  },
+);
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -28,7 +30,11 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              Icon(
+                Icons.error_outline,
+                size: 48,
+                color: Theme.of(context).colorScheme.error,
+              ),
               const SizedBox(height: 16),
               const Text('Failed to load dashboard'),
               const SizedBox(height: 8),

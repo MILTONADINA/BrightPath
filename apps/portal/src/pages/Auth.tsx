@@ -22,6 +22,9 @@ import {
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
 import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
+import Alert from "@mui/material/Alert";
+import { isAmbiguousTransportFailure } from "@/lib/ux/ux-effect-confirmation";
+import { EMAIL_SHAPE, preAuthFailureMessage, UX_FORM_COPY, UX_NEXT_ACTION_COPY } from "@/components/ux/ux-form-errors";
 import { AuthFooterLinks } from "./AuthFooterLinks";
 
 function Auth() {
@@ -36,6 +39,7 @@ function Auth() {
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   const safeNavigate = (path: string) => {
     try {
@@ -48,28 +52,39 @@ function Auth() {
     }
   };
 
+  // FR-009: one neutral sentence for every pre-auth failure (never branch on
+  // whether an account exists); entered values are kept on any rejection.
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-
+    setLoginError(null);
     try {
       const result = await loginWithUsernameOrEmail(email, password);
       if (!result.success) {
-        // FR-008: identity-opaque copy; the entered email is kept.
+        // FR-008 (feature 25): identity-opaque copy; the entered email is kept.
         const copy = loginFailureCopy(result.error);
         setTimeout(() => { toast({ ...copy }); }, 0);
+        // Feature 40 FR-009: the same neutral sentence, inline next to the form.
+        setLoginError(preAuthFailureMessage(result.error));
         return;
       }
-      setTimeout(() => {
-        toast({ title: "Welcome back!", description: "Logged in successfully" });
-      }, 0);
+      setTimeout(() => toast({ title: "Welcome back!", description: "Logged in successfully" }), 0);
     } catch (error: unknown) {
+      prodConsole.error("[Auth] sign-in failed");
       // ADR-005: a WebSessionError carries BFF-authored, identity-opaque copy;
       // everything else maps through the feature-25 pre-auth copy (FR-008).
-      const copy = error instanceof Error && error.name === "WebSessionError"
-        ? { title: "Error", description: error.message, variant: "destructive" as const }
+      const isWebSessionError = error instanceof Error && error.name === "WebSessionError";
+      const copy = isWebSessionError
+        ? { title: "Error", description: (error as Error).message, variant: "destructive" as const }
         : loginFailureCopy(error);
       setTimeout(() => { toast({ ...copy }); }, 0);
+      setLoginError(
+        isWebSessionError
+          ? (error as Error).message
+          : isAmbiguousTransportFailure(error)
+            ? UX_NEXT_ACTION_COPY.WAIT_AND_RETRY
+            : preAuthFailureMessage(error),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -77,8 +92,11 @@ function Auth() {
 
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!resetEmail || !EMAIL_SHAPE.test(resetEmail.trim())) {
+      setTimeout(() => toast({ title: "Check the address", description: UX_FORM_COPY.resetFormat, variant: "destructive" }), 0);
+      return;
+    }
     setIsResettingPassword(true);
-
     try {
       if (!resetEmail || !isValidEmailFormat(resetEmail)) {
         setTimeout(() => { toast({ ...INVALID_EMAIL_COPY }); }, 0);
@@ -88,7 +106,7 @@ function Auth() {
       // FR-011 / FR-003: NestJS-mediated, identity-opaque recovery request.
       // FR-008: the same confirmation for known and unknown accounts; only a
       // network or throttling failure keeps the form open with the address.
-      await resetPasswordForEmail(resetEmail);
+      await resetPasswordForEmail(resetEmail.trim());
       const outcome = passwordResetOutcome(null);
       setTimeout(() => { toast({ ...outcome.copy }); }, 0);
       if (outcome.confirmed) {
@@ -183,6 +201,7 @@ function Auth() {
           noValidate
           sx={{ display: "flex", flexDirection: "column", gap: 2 }}
         >
+          {loginError ? <Alert severity="error" role="alert" data-ux-preauth-error>{loginError}</Alert> : null}
           <TextField
             id="email-login"
             label="Email"
@@ -194,7 +213,7 @@ function Auth() {
             fullWidth
             size="small"
             helperText="Use the email address registered with your school"
-            inputProps={{ autoComplete: "email" }}
+            slotProps={{ htmlInput: { autoComplete: "username" } }}
           />
 
           <PasswordInput

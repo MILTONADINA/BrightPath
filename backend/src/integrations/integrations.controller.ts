@@ -44,7 +44,7 @@ export class IntegrationsController {
 
   @Post('credentials')
   @ApiOperation({ summary: 'Save integration credentials' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async saveCredentials(
     @Req() req: RoleScopedRequest,
     @Body() dto: SaveCredentialsDto,
@@ -62,7 +62,7 @@ export class IntegrationsController {
   // SG-29/BDB-13: read-style POST (connection probe, no resource created).
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Test an integration connection' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async testConnection(
     @Req() req: RoleScopedRequest,
     @Param('type') type: string,

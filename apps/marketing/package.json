@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.{ts,tsx}\" --fix",
     "lint:ci": "eslint \"src/**/*.{ts,tsx}\" --max-warnings=0",
-    "test:contracts": "tsx --test src/lib/constants.test.ts src/lib/public-claims.test.ts src/lib/US-08.1.profile-claims-artifact.test.ts",
+    "test:contracts": "tsx --test src/lib/constants.test.ts src/lib/public-claims.test.ts src/lib/US-08.1.profile-claims-artifact.test.ts src/lib/offline-asset-manifest.test.ts",
     "test:e2e": "pnpm run test:contracts && playwright test"
   },
   "keywords": [],

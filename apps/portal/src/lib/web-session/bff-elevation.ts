@@ -1,0 +1,83 @@
+/**
+ * Feature 42 FR-002 / FR-009 / FR-014: portal step-up in BFF mode goes
+ * through the NestJS elevation ceremony
+ * (`POST /api/v1/auth/web-session/elevate`, ElevationCeremonyController,
+ * WebCeremonyElevateDto: purpose + current password + factor_ref + TOTP code),
+ * never through browser provider Auth.
+ *
+ * - cookie + session-bound `x-bp-csrf` only; no Authorization header;
+ * - no request without an in-memory CSRF proof (fail closed locally);
+ * - never retried: a TOTP step is single use, and an ambiguous outcome is
+ *   reported, not replayed;
+ * - the response is reduced to `{ purpose, expiresAt }`.
+ */
+import { getCsrfProof } from "./csrf-proof";
+import { bffRequest, unavailableReasonFor, type FetchLike } from "./bff-session-http";
+
+/** Mirrors ELEVATION_PURPOSES in backend session-elevation.policy.ts. */
+export const BFF_ELEVATION_PURPOSES = ["ROLE_GRANT", "FACTOR_CHANGE", "TENANT_LIFECYCLE"] as const;
+export type BffElevationPurpose = (typeof BFF_ELEVATION_PURPOSES)[number];
+
+export interface BffElevationInput {
+  purpose: BffElevationPurpose;
+  password: string;
+  /** Opaque reference of the active TOTP factor. */
+  factorRef: string;
+  /** Six-digit TOTP code. */
+  code: string;
+}
+
+export type BffElevationOutcome =
+  | { kind: "elevated"; purpose: BffElevationPurpose; expiresAt: string }
+  | { kind: "invalid" }
+  | { kind: "denied" }
+  | { kind: "rate_limited" }
+  | { kind: "unavailable" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isBffElevationInput(value: Partial<BffElevationInput> | undefined): value is BffElevationInput {
+  return (
+    !!value &&
+    (BFF_ELEVATION_PURPOSES as readonly unknown[]).includes(value.purpose) &&
+    typeof value.password === "string" &&
+    value.password.length >= 1 &&
+    value.password.length <= 1024 &&
+    typeof value.factorRef === "string" &&
+    UUID.test(value.factorRef) &&
+    typeof value.code === "string" &&
+    /^[0-9]{6}$/.test(value.code)
+  );
+}
+
+const defaultFetch: FetchLike = (input, init) => globalThis.fetch(input, init);
+
+export async function elevateBffSession(
+  input: BffElevationInput,
+  fetcher: FetchLike = defaultFetch,
+): Promise<BffElevationOutcome> {
+  if (!isBffElevationInput(input)) return { kind: "invalid" };
+  if (getCsrfProof() === null) return { kind: "denied" };
+  const result = await bffRequest(fetcher, {
+    method: "POST",
+    path: "/elevate",
+    csrf: true,
+    body: {
+      purpose: input.purpose,
+      password: input.password,
+      factor_ref: input.factorRef,
+      code: input.code,
+    },
+  });
+  if (result.status === 200) {
+    const body = result.body as { purpose?: unknown; expires_at?: unknown } | null;
+    const expiresAt = typeof body?.expires_at === "string" ? body.expires_at : "";
+    if (body?.purpose === input.purpose && Number.isFinite(Date.parse(expiresAt))) {
+      return { kind: "elevated", purpose: input.purpose, expiresAt };
+    }
+    return { kind: "denied" };
+  }
+  if (result.status === 429) return { kind: "rate_limited" };
+  if (unavailableReasonFor(result.status) !== null) return { kind: "unavailable" };
+  return { kind: "denied" };
+}

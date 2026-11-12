@@ -78,7 +78,7 @@ export class FinancePlatformWritesController {
 
   @Post('invoices/:id/payments')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: 'Record a payment against a subscription invoice' })
   @ApiParam({ name: 'id', format: 'uuid' })
   recordSubscriptionPayment(

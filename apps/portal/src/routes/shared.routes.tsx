@@ -26,7 +26,7 @@ import {
   NotificationCenter,
   ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager, AssessmentDetail,
   GradeVerificationPage, GradeScaleSnapshotPage,
-  AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail,
+  AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark,
   GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager, WithdrawLearnerPage,
   AssessmentPolicyManager, AssessmentDefinitionForm,
   CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
@@ -49,6 +49,7 @@ import {
   MarkAttendance,
   CareersApplicationIntake,
 } from "./shared.routes.imports";
+import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
 const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject => ({
@@ -227,6 +228,10 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/attendance/stats", AttendanceStatsDashboard),
   // F-010: single attendance-session view ("View session" button)
   rbacRoute("/attendance/session/:id", AttendanceSessionDetail),
+  // Feature 31: policy (admin capability routes) and configured-session marking (admin + teacher)
+  rbacRoute("/attendance/policy", AttendancePolicyAdmin),
+  rbacRoute("/attendance/configured/mark", ConfiguredSessionMark),
+  rbacRoute("/teacher/attendance/configured", ConfiguredSessionMark),
 
   // Academic
   rbacRoute("/academic/grade-levels", GradeLevelsManager),
@@ -300,6 +305,7 @@ export const sharedRoutes: RouteObject[] = [
 
   // Staff
   rbacRoute("/staff/leave", StaffLeaveManagement),
+  ...payrollRoutes, // feature 29: always registered, gated off inside each page
 
   // Careers (feature 32): deny-by-default route; the page renders only the closed state (O-32-1)
   rbacRoute("/careers/apply", CareersApplicationIntake),

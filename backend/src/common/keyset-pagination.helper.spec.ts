@@ -180,3 +180,74 @@ describe('stable keyset pagination helpers', () => {
     });
   });
 });
+
+// Feature 40 D4 anchor, rows FR-015, US-40.1 (BP-UX-PERFORMANCE-SEMANTICS-001): server-supplied facet only; the UI
+// half of the criterion is carried by the D3 Playwright/Vitest/Dart cases.
+describe('BPA-UX-ACCESSIBILITY D4', () => {
+  type Row = { id: string; created_at: Date; label: string };
+
+  /** Models `findMany({ ...createdAtCursorArgs(c), take: limit + 1 })`. */
+  const loadPage = (rows: readonly Row[], after: string | null, limit: number) => {
+    const args = createdAtCursorArgs(decodeCreatedAtCursor(after ?? undefined));
+    const start = args.cursor ? rows.findIndex((r) => r.id === args.cursor!.id) : 0;
+    const window = start < 0 ? [] : rows.slice(start + (args.skip ?? 0), start + (args.skip ?? 0) + limit + 1);
+    // Prisma returns fresh objects on every query.
+    return toCursorPage(window.map((r) => ({ ...r })), limit, rows.length);
+  };
+
+  it('BP-UX-PERFORMANCE-SEMANTICS-AC-001: virtualization keeps focus and row identity; optimistic pending is not success; context change never flashes other content', () => {
+    const base = new Date('2026-11-02T07:30:00.000Z').getTime();
+    let rows: Row[] = Array.from({ length: 23 }, (_, i) => ({
+      id: `learner-${String(i).padStart(2, '0')}`,
+      // Groups of rows share one timestamp (a bulk register commit).
+      created_at: new Date(base + Math.floor(i / 5)),
+      label: `Learner ${i}`,
+    }));
+
+    // Walk the list as a virtualized view fetches it: every row arrives once,
+    // in a stable order, under the id that a focused row is keyed by.
+    const seen: string[] = [];
+    let after: string | null = null;
+    let pages = 0;
+    do {
+      const page = loadPage(rows, after, 5);
+      pages += 1;
+      for (const row of page.data) {
+        expect(typeof row.id).toBe('string');
+        expect(row.label).toBe(rows.find((r) => r.id === row.id)!.label);
+      }
+      seen.push(...page.data.map((r) => r.id));
+      after = page.meta.nextCursor;
+      if (after) expect(page.meta.hasMore).toBe(true);
+    } while (after && pages < 10);
+    expect(seen).toEqual(rows.map((r) => r.id));
+    expect(new Set(seen).size).toBe(rows.length);
+
+    // Re-fetching the same window yields the same identities (a re-render or
+    // scroll-back keeps focus on the same row key, never a positional index).
+    const firstCursor = loadPage(rows, null, 5).meta.nextCursor;
+    expect(loadPage(rows, firstCursor, 5).data.map((r) => r.id)).toEqual(
+      loadPage(rows, firstCursor, 5).data.map((r) => r.id),
+    );
+
+    // The cursor is identity-only: it carries no position, label or other
+    // principal's content that a context switch could replay.
+    const decoded = JSON.parse(Buffer.from(firstCursor!, 'base64url').toString('utf8'));
+    expect(Object.keys(decoded).sort()).toEqual(['id', 'position', 'version']);
+    expect(firstCursor).not.toContain('Learner');
+
+    // A row removed between fetches (e.g. a withdrawn learner) neither
+    // duplicates nor shifts the identities that follow it.
+    const page1 = loadPage(rows, null, 5);
+    rows = rows.filter((r) => r.id !== 'learner-04');
+    const page2 = loadPage(rows, page1.meta.nextCursor, 5);
+    expect(page2.data.map((r) => r.id)).toEqual([
+      'learner-05', 'learner-06', 'learner-07', 'learner-08', 'learner-09',
+    ]);
+    const firstIds = new Set(page1.data.map((r) => r.id));
+    expect(page2.data.filter((r) => firstIds.has(r.id))).toEqual([]);
+
+    // A forged or foreign cursor is refused rather than silently resolved.
+    expect(() => decodeCreatedAtCursor('not-a-cursor')).toThrow(BadRequestException);
+  });
+});

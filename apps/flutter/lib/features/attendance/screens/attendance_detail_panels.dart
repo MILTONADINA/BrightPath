@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/ux/semantic_status_tokens.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../../../core/time/tenant_clock_provider.dart';
@@ -58,7 +59,15 @@ class AttendanceAlreadyMarkedPanel extends StatelessWidget {
     final summary = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(Icons.check_circle, size: 56, color: Colors.green),
+        Icon(
+          BrightPathStatusTokens.of(context)
+              .tokenFor(SemanticStatus.success)
+              .icon,
+          size: 56,
+          color: BrightPathStatusTokens.of(context)
+              .tokenFor(SemanticStatus.success)
+              .foreground,
+        ),
         const SizedBox(height: 16),
         Text(
           className,
@@ -149,7 +158,6 @@ class MarkAttendanceScreen extends ConsumerWidget {
         className: className,
         studentCount: studentCount,
         useSafeArea: true,
-        useAllPresentLabel: true,
         onSaved: (a, b) {
           if (context.mounted) Navigator.pop(context);
         },

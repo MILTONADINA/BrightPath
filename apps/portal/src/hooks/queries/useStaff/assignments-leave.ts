@@ -1,5 +1,7 @@
 /**
- * Staff - subject assignments and leave requests
+ * Staff - subject assignments. The legacy leave hooks were retired with the
+ * role-gated /staff/leave approve/reject routes (feature 43); leave uses
+ * '@/lib/api/work-leave/leave'.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -11,11 +13,6 @@ import {
   fetchStaffAssignments,
   fetchAllStaffAssignments,
   type Staff,
-  createLeaveRequest,
-  approveLeaveRequest,
-  rejectLeaveRequest,
-  fetchLeaveRequests,
-  getStaffLeaveBalance,
 } from '@/lib/api/staff';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
@@ -101,126 +98,5 @@ export function useAllStaffAssignments(staff: Staff[] | undefined) {
     queryKey: [...staffKeys.all, 'assignments', 'all', staff?.map((member) => member.id)],
     queryFn: () => fetchAllStaffAssignments(staff ?? []),
     enabled: staff !== undefined,
-  });
-}
-
-export function useCreateLeaveRequest() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (input: Parameters<typeof createLeaveRequest>[0]) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
-
-      const result = await createLeaveRequest(input);
-
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: 'leave_request.created',
-        entityType: 'leave_request',
-        entityId: result?.id,
-        details: { type: input.leave_type },
-      });
-
-      return result;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
-      toast.success('Leave request submitted');
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to submit leave request: ${error.message}`);
-    },
-  });
-}
-
-export function useApproveLeaveRequest() {
-  const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (requestId: string) => {
-      if (!user?.id || !profile?.tenant_id) throw new Error('Not authenticated');
-
-      await requirePermission(user.id, 'update', 'leave_requests', requestId);
-
-      const result = await approveLeaveRequest(requestId, user.id);
-
-      await logAuditEvent({
-        userId: user.id,
-        tenantId: profile.tenant_id,
-        action: 'leave_request.approved',
-        entityType: 'leave_request',
-        entityId: requestId,
-        details: { approved: true },
-      });
-
-      return result;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
-      toast.success('Leave request approved');
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to approve: ${error.message}`);
-    },
-  });
-}
-
-export function useRejectLeaveRequest() {
-  const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async ({ requestId, reason }: { requestId: string; reason: string }) => {
-      if (!user?.id || !profile?.tenant_id) throw new Error('Not authenticated');
-
-      await requirePermission(user.id, 'update', 'leave_requests', requestId);
-
-      const result = await rejectLeaveRequest(requestId, user.id, reason);
-
-      await logAuditEvent({
-        userId: user.id,
-        tenantId: profile.tenant_id,
-        action: 'leave_request.rejected',
-        entityType: 'leave_request',
-        entityId: requestId,
-        details: { reason },
-      });
-
-      return result;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
-      toast.success('Leave request rejected');
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to reject: ${error.message}`);
-    },
-  });
-}
-
-export function useLeaveRequests(params: { staffId?: string; status?: string; year?: number }) {
-  return useQuery({
-    queryKey: staffKeys.leaveRequests(params),
-    queryFn: () => {
-      const { status } = params;
-      if (
-        status !== undefined && status !== 'pending' && status !== 'approved' &&
-        status !== 'rejected' && status !== 'cancelled'
-      ) {
-        throw new Error(`Unsupported leave request status: ${status}`);
-      }
-      return fetchLeaveRequests({ ...params, status });
-    },
-  });
-}
-
-export function useStaffLeaveBalance(staffId: string, year: number) {
-  return useQuery({
-    queryKey: staffKeys.leaveBalance(staffId, year),
-    queryFn: () => getStaffLeaveBalance(staffId, year),
-    enabled: !!staffId && !!year,
   });
 }

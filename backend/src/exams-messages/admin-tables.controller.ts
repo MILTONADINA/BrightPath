@@ -15,7 +15,7 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { AdminTablesService, AdminTableResponse } from './admin-tables.service';
 import { AdminTablesQueryDto } from './dto/admin-tables-query.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -33,7 +33,7 @@ export class AdminTablesController {
   constructor(private readonly adminTables: AdminTablesService) {}
 
   @Get(':table')
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   @ApiOperation({ summary: 'Browse a safely scoped platform table' })
   @ApiResponse({ status: 200, description: 'Paginated rows + total count' })
   @ApiResponse({ status: 400, description: 'Table is not browsable' })

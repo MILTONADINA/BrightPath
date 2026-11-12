@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/auth_service.dart';
+import 'native_offline_admission.dart';
 import 'sync_queue.dart';
 import 'sync_service.dart';
 import 'sync_operation_owner.dart';
@@ -13,6 +14,10 @@ typedef UserIdProvider = String? Function();
 /// the drain can fence per-user on shared devices (F-008). Feature save
 /// services use this instead of calling `syncQueueProvider.enqueue` directly,
 /// so every offline write carries its creator's identity.
+///
+/// Feature 27 FR-003: every record passes [offlineQueueGateProvider] first. An
+/// operation the release profile does not admit is refused with a typed
+/// [OfflineQueueRefused] and nothing is persisted; V1 admits nothing.
 typedef StampedEnqueue = Future<void> Function(SyncOperation operation);
 typedef StampedEnqueueBatch = Future<void> Function(
   List<SyncOperation> operations,
@@ -29,7 +34,8 @@ final enqueueSyncProvider = Provider<StampedEnqueue>((ref) {
       activeUserId: auth.user?.id,
       activeTenantId: auth.tenantId,
     );
-    await ref.read(syncQueueProvider).enqueue(stamped);
+    final admitted = ref.read(offlineQueueGateProvider).admit(stamped);
+    await ref.read(syncQueueProvider).enqueue(admitted);
   };
 });
 
@@ -44,6 +50,8 @@ final enqueueSyncBatchProvider = Provider<StampedEnqueueBatch>((ref) {
           activeTenantId: auth.tenantId,
         ),
     ];
-    await ref.read(syncQueueProvider).enqueueBatch(stamped);
+    // The whole batch is refused when any record is not admitted.
+    final admitted = ref.read(offlineQueueGateProvider).admitAll(stamped);
+    await ref.read(syncQueueProvider).enqueueBatch(admitted);
   };
 });

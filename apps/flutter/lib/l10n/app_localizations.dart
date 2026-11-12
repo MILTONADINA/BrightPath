@@ -1468,6 +1468,113 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{subject}, {start} to {end}'**
   String timetableSlotSemanticsNoRoom(String subject, String start, String end);
+  /// Native Offline section title (feature 27 US-27.4)
+  ///
+  /// In en, this message translates to:
+  /// **'Works offline'**
+  String get offlineSectionTitle;
+
+  /// Offline section introduction
+  ///
+  /// In en, this message translates to:
+  /// **'Only the tasks listed here can be used without a connection.'**
+  String get offlineSectionIntro;
+
+  /// Offline section empty state when the release admits no offline operation
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing works offline in this release. Your work is saved only when you are connected.'**
+  String get offlineSectionEmpty;
+
+  /// Offline operation status: ready
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get offlineStatusReady;
+
+  /// Offline operation status: records waiting
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting to sync'**
+  String offlineStatusQueued(int count);
+
+  /// Offline operation status: records need the user
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get offlineStatusNeedsAttention;
+
+  /// Offline operation status: needs connectivity
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a connection to finish.'**
+  String get offlineStatusNeedsConnection;
+
+  /// Settlement note: never shown as saved
+  ///
+  /// In en, this message translates to:
+  /// **'Pending reconciliation until the school\'s records confirm it.'**
+  String get offlinePendingReconciliation;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get offlineOperationAttendance;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Grades'**
+  String get offlineOperationGrades;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic visits'**
+  String get offlineOperationClinicVisits;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Security rounds'**
+  String get offlineOperationSecurityRounds;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Incident reports'**
+  String get offlineOperationIncidents;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'New conversations'**
+  String get offlineOperationConversations;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get offlineOperationMessages;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'File uploads'**
+  String get offlineOperationFileUploads;
+
+  /// Offline operation label: payment settlement
+  ///
+  /// In en, this message translates to:
+  /// **'Fee payment'**
+  String get offlineOperationFeePayment;
+
+  /// Offline operation label fallback
+  ///
+  /// In en, this message translates to:
+  /// **'School task'**
+  String get offlineOperationOther;
 }
 
 class _AppLocalizationsDelegate

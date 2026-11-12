@@ -37,7 +37,8 @@ export class CreateStaffDto {
   email!: string;
 
   @ApiProperty({
-    description: 'Canonical application role granted to the staff member',
+    description:
+      'Requested staff role label recorded on the hiring audit only; hiring grants no role or capability (FR-013) — access is issued separately',
     enum: getStaffRoles(),
     example: 'teacher',
   })

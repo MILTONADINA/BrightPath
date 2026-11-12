@@ -114,15 +114,15 @@ describe('StudentsCreateWithProfileService', () => {
 
     expect(res).toEqual({ id: 's-2' });
     const studentArg = students.create.mock.calls[0][0];
-    // single token -> first === last.
+    // FR-016: single token -> empty family part, never duplicated.
     expect(studentArg.first_name).toBe('Madonna');
-    expect(studentArg.last_name).toBe('Madonna');
+    expect(studentArg.last_name).toBe('');
     // nullish fallbacks.
     expect(studentArg.date_of_birth).toBe('');
     expect(studentArg.email).toBeUndefined();
     expect(studentArg.phone).toBeUndefined();
-    // single-token guardian name -> first === last (last falls back to first).
+    // FR-016: single-token guardian name keeps an empty family part.
     expect(studentArg.guardian_first_name).toBe('Guardian');
-    expect(studentArg.guardian_last_name).toBe('Guardian');
+    expect(studentArg.guardian_last_name).toBe('');
   });
 });

@@ -38,7 +38,6 @@ export class IntegrationsCountryConfigController {
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,
     UserRole.PRINCIPAL,
-    UserRole.PLATFORM_ADMIN,
   )
   @ApiOperation({
     summary: "The tenant country's available payment gateways",

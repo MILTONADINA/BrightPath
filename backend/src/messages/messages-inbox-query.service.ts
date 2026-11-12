@@ -6,6 +6,7 @@ import {
   toInboxMessage,
 } from './messages-inbox-query.helper';
 import { hiddenLegacyInboxCounterparts } from './messages-inbox-visibility.helper';
+import { currentlyAllowedSearchRows } from './messages-search-relationship.helper';
 
 const SEARCH_CAP = 100;
 const USER_SELECT = {
@@ -112,7 +113,15 @@ export class MessagesInboxQueryService {
       orderBy: { created_at: 'desc' },
       take: SEARCH_CAP,
     });
-    return rows.map((m) => toInboxMessage(m, userId));
+    // FR-028: drop rows whose relationship-bound counterpart was revoked. The
+    // response is a bare list with no total, so nothing hints at hidden hits.
+    const allowed = await currentlyAllowedSearchRows(
+      this.prisma,
+      tenantId,
+      userId,
+      rows,
+    );
+    return allowed.map((m) => toInboxMessage(m, userId));
   }
 
   /** Per-recipient delivery status for a message the caller sent. */

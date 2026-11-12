@@ -81,6 +81,8 @@ export const GradeScaleSnapshotPage = lazyWithRetry(() => import("@/pages/gradin
 export const AttendanceTracker = lazyWithRetry(() => import("@/pages/attendance/AttendanceTracker"), "AttendanceTracker");
 export const AttendanceStatsDashboard = lazyWithRetry(() => import("@/pages/attendance/AttendanceStatsDashboard"), "AttendanceStatsDashboard");
 export const AttendanceSessionDetail = lazyWithRetry(() => import("@/pages/attendance/AttendanceSessionDetail"), "AttendanceSessionDetail");
+export const AttendancePolicyAdmin = lazyWithRetry(() => import("@/pages/attendance/AttendancePolicyAdmin"), "AttendancePolicyAdmin");
+export const ConfiguredSessionMark = lazyWithRetry(() => import("@/pages/attendance/ConfiguredSessionMark"), "ConfiguredSessionMark");
 export const MarkAttendance = lazyWithRetry(() => import("@/pages/MarkAttendance"), "MarkAttendance");
 
 // Academic
@@ -177,7 +179,9 @@ export const CourseMaterialsPage = lazyWithRetry(() => import("@/pages/curriculu
 export const SharedResourcesDashboard = lazyWithRetry(() => import("@/pages/resources/SharedResourcesDashboard"), "SharedResourcesDashboard");
 
 // Staff
-export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/staff/LeaveManagement").then(module => ({ default: module.StaffLeaveManagementPage })), "StaffLeaveManagement");
+// Feature 43: the legacy staff leave screen is retired; /staff/leave renders
+// the policy-versioned self-service page (no removed approve/reject/deny route).
+export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/hr/work-leave/leave/MyLeavePage"), "StaffLeaveManagement");
 
 // Careers (feature 32, O-32-1): closed-state applicant shell only; performs no submission
 export const CareersApplicationIntake = lazyWithRetry(() => import("@/pages/careers/ApplicationIntake"), "CareersApplicationIntake");

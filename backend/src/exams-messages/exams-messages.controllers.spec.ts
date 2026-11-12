@@ -7,7 +7,7 @@ import { MessageOptInsService } from './message-opt-ins.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
-import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ROLES_KEY } from '../auth/roles.decorator';
 
 // F-017 dedup: ExamSlotsController was deleted (it shadowed the role-gated
 // ExamTimetableSlotsController) — its tests were removed here. The exam-slots
@@ -128,7 +128,7 @@ describe('ExamsMessages controllers', () => {
   });
 
   describe('AdminTablesController', () => {
-    it('admits the actual routed platform role and loads the redacted tenant registry', async () => {
+    it('admits no route role (FR-002) while the handler still serves only the redacted tenant registry', async () => {
       adminTablesService.getPlatformTenants.mockResolvedValue({
         rows: [{ id: 'tenant-tag', name: 'Tagged School' }],
         total: 1,
@@ -137,7 +137,9 @@ describe('ExamsMessages controllers', () => {
         ROLES_KEY,
         AdminTablesController.prototype.getTable,
       );
-      expect(roles).toEqual([UserRole.PLATFORM_ADMIN]);
+      // FR-002: database browser denied to the operator; RolesGuard fails
+      // closed on the empty role list.
+      expect(roles).toEqual([]);
 
       const result = await admin.getTable('tenants', {}, {
         user: { sub: 'platform-user' },

@@ -3,11 +3,7 @@
  * View attendance statistics across the school
  */
 
-import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import { ErrorState } from "@/components/shared/ErrorState";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CancelIcon from "@mui/icons-material/Cancel";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +13,7 @@ import { useHasSchoolWideAttendanceRole } from "@/hooks/useSchoolWideAttendanceA
 import { SchoolWideAttendanceNotice } from "@/components/attendance/SchoolWideAttendanceNotice";
 
 import Box from "@mui/material/Box";
+import { AttendanceCountTiles } from "./attendance-status-ux";
 
 export default function AttendanceStatsDashboard() {
 
@@ -34,7 +31,7 @@ export default function AttendanceStatsDashboard() {
   }
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} aria-label="Loading attendance statistics" /></Box>;
   }
 
   // Error state
@@ -53,63 +50,25 @@ export default function AttendanceStatsDashboard() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Attendance Statistics" description="View attendance statistics across the school" />
 
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Records</CardTitle>
-            <EventAvailableIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.total}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Present</CardTitle>
-            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.present}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Absent</CardTitle>
-            <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.absent}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Late</CardTitle>
-            <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{typedStats.late}</Box></CardContent>
-        </Card>
-      </Box>
+      <AttendanceCountTiles
+        label="School attendance totals"
+        tiles={[
+          { key: "total", label: "Total Records", value: typedStats.total },
+          { key: "present", label: "Present", value: typedStats.present, status: "present" },
+          { key: "absent", label: "Absent", value: typedStats.absent, status: "absent" },
+          { key: "late", label: "Late", value: typedStats.late, status: "late" },
+          { key: "excused", label: "Excused", value: typedStats.excused, status: "excused" },
+        ]}
+      />
 
       <Card>
         <CardHeader><CardTitle>Attendance Rate</CardTitle></CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Box sx={{ textAlign: 'center' }}>
-            <Box sx={{ fontSize: '3rem', fontWeight: 700, color: 'green.600' }}>{typedStats.attendanceRate.toFixed(1)}%</Box>
+            <Box sx={{ fontSize: '3rem', fontWeight: 700, color: 'text.primary' }}>{typedStats.attendanceRate.toFixed(1)}%</Box>
             <Box component="p" sx={{ color: 'text.secondary', mt: 1 }}>Overall school attendance rate</Box>
           </Box>
-          <Progress value={typedStats.attendanceRate} sx={{ height: 16 }} />
-          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-            <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'green.50', borderRadius: '8px' }}>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.present}</Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Present</Box>
-            </Box>
-            <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'red.50', borderRadius: '8px' }}>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.absent}</Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Absent</Box>
-            </Box>
-            <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'yellow.50', borderRadius: '8px' }}>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{typedStats.late}</Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Late</Box>
-            </Box>
-            <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedStats.excused}</Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Excused</Box>
-            </Box>
-          </Box>
+          <Progress value={typedStats.attendanceRate} sx={{ height: 16 }} aria-label={`Attendance rate ${typedStats.attendanceRate.toFixed(1)} percent`} />
         </CardContent>
       </Card>
     </Box>

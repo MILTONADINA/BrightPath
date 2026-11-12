@@ -30,7 +30,6 @@ const SUMMARY_ROLES = [
   UserRole.ADMIN,
   UserRole.FINANCE,
   UserRole.BURSAR,
-  UserRole.PLATFORM_ADMIN,
 ] as const;
 
 @ApiTags('Finance')

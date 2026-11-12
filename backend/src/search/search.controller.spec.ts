@@ -80,13 +80,13 @@ describe('SearchController', () => {
       expect(await ctrl.getStats()).toEqual({ totalSearches: 100 });
     });
 
-    it('restricts database-wide stats to platform administrators', () => {
+    it('denies database-wide search stats to everyone, operator included (FR-002)', () => {
       const roles = Reflect.getMetadata(
         ROLES_KEY,
         SearchController.prototype.getStats,
       );
-      expect(roles).toHaveLength(1);
-      expect(roles).toContain(UserRole.PLATFORM_ADMIN);
+      expect(roles).toEqual([]);
+      expect(roles).not.toContain(UserRole.PLATFORM_ADMIN);
       expect(roles).not.toContain(UserRole.ADMIN);
     });
 

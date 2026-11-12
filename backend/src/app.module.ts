@@ -9,6 +9,7 @@ import { IdempotencyInterceptor } from './common/interceptors/idempotency.interc
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
@@ -32,6 +33,13 @@ import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
 import { AttendanceConfiguredModule } from './attendance/attendance-configured.module';
 import { TertiaryAttendanceDecisionsModule } from './attendance/tertiary-attendance-decisions.module';
+import { AcademicVersionsModule } from './academic-versions/academic-versions.module';
+import { RecordBoundariesAttendanceExportsModule } from './record-boundaries/attendance-exports/attendance-exports.module';
+import { RecordBoundariesAttendanceProjectionsModule } from './record-boundaries/attendance-projections/attendance-projections.module';
+import { RecordBoundariesReportCardIssuesModule } from './record-boundaries/report-cards/report-card-issues.module';
+import { RecordBoundariesTransfersModule } from './record-boundaries/transfers/transfers.module';
+import { RecordBoundariesFinanceModule } from './record-boundaries/finance/record-boundaries-finance.module';
+import { RecordBoundariesMessagesModule } from './record-boundaries/messages/record-boundaries-messages.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
 import { HealthModule } from './health/health.module';
@@ -46,7 +54,7 @@ import { ClinicalMedicationModule } from './clinical-medication/clinical-medicat
 import { ImmunizationsModule } from './immunizations/immunizations.module';
 import { CounselingModule } from './counseling/counseling.module';
 import { GradesModule } from './grades/grades.module';
-import { LeaveModule } from './staff/leave/leave.module';
+import { WorkLeaveModule } from './staff/work-leave/work-leave.module';
 import { SmsModule } from './communication/sms/sms.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { ReportCardsModule } from './academic/report-cards/report-cards.module';
@@ -114,6 +122,7 @@ import { RealTimeMessagesModule } from './messages/messages.module';
 import { AppVersionModule } from './app-version/app-version.module';
 import { BackupModule } from './backup/backup.module';
 import { AuditModule } from './audit/audit.module';
+import { ReportProjectionModule } from './reports/report-projection.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
@@ -122,8 +131,12 @@ import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { BffIntakeGate } from './auth/bff-intake.gate';
+import { CredentialChannelGuard } from './auth/web-credentials/credential-channel.guard';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
+import { ReleaseControlModule } from './release-control/release-control.module';
+import { ReleaseCatalogueModule } from './release-catalogue/release-catalogue.module';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -194,6 +207,7 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     NotificationModule,
     CalendarModule,
     AuthModule,
+    PrincipalCapabilitiesModule,
     UsersModule,
     AcademicModule,
     FinanceModule,
@@ -209,6 +223,13 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     EnrolmentCreateModule,
     AttendanceConfiguredModule,
     TertiaryAttendanceDecisionsModule,
+    AcademicVersionsModule,
+    RecordBoundariesMessagesModule,
+    RecordBoundariesFinanceModule,
+    RecordBoundariesTransfersModule,
+    RecordBoundariesReportCardIssuesModule,
+    RecordBoundariesAttendanceExportsModule,
+    RecordBoundariesAttendanceProjectionsModule,
     AnalyticsModule,
     GuardiansModule,
     MedicalRecordsModule,
@@ -223,7 +244,7 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     CounselingModule,
     HealthModule,
     GradesModule,
-    LeaveModule,
+    WorkLeaveModule,
     SmsModule,
     ReportCardsModule,
     // New modules for 100% BLUEPRINT coverage
@@ -299,6 +320,7 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     // Tenant data backup/restore (P2 fix)
     BackupModule,
     AuditModule,
+    ReportProjectionModule,
     SubscriptionModule,
     // Real-time SSE event streaming (SG-18)
     EventsModule,
@@ -328,6 +350,9 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     ReleaseActivationModule,
     AnnouncementVersionsModule,
     IdentityModule,
+    ReleaseControlModule,
+    // Feature 39 FR-007/008/012: typed catalogue, startup totality, request gate.
+    ReleaseCatalogueModule,
   ],
   controllers: [AppController],
   providers: [
@@ -337,12 +362,20 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     // guard contains every product route in deployed/production runtimes while
     // retaining only explicitly marked tenant-data-free health probes.
     { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+    // Feature 39: emergency disable, legacy generic-sync denial and the
+    // closed-catalogue gate (FR-008/010/012/015).
+    { provide: APP_GUARD, useClass: ReleaseOperationGuard },
     // ADR-005 web-session intake (AUTH-WEB-AC-004). Registered only when
     // BFF_WEB_SESSION_ENABLED=true (INV-SEC-035); placed before the throttler
     // so per-user metering and every policy guard see the cookie principal.
     ...(bffWebSessionRegistered(process.env)
       ? [{ provide: APP_GUARD, useClass: BffIntakeGate }]
       : []),
+    // Feature 42 FR-004 stage two: credential-channel admission right after
+    // the global authentication stage, before throttling, subscription,
+    // password, MFA, route guards and every handler. Unconditional: with BFF
+    // off no request carries BFF_SESSION, so an enabled op fails closed (503).
+    { provide: APP_GUARD, useClass: CredentialChannelGuard },
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).

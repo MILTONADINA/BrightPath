@@ -11,6 +11,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { HasSinglePartName } from '../../common/ux/single-part-name.decorator';
 
 // Enums matching DB constraints
 export enum BloodGroup {
@@ -34,9 +35,15 @@ export enum Genotype {
 
 export class CreateStudentDto {
   // === Personal Information ===
-  @ApiProperty({ description: 'Student first name', example: 'John' })
+  // FR-016: at least one name part (given OR family); a single name is valid.
+  @ApiProperty({
+    description:
+      'Student given name. May be empty only when last_name is given; at least one name part is required.',
+    example: 'John',
+  })
   @IsString()
   @MaxLength(100)
+  @HasSinglePartName({ mode: 'create', given: 'first_name', family: 'last_name' })
   first_name!: string;
 
   @ApiPropertyOptional({
@@ -48,10 +55,17 @@ export class CreateStudentDto {
   @IsOptional()
   middle_name?: string;
 
-  @ApiProperty({ description: 'Student last name', example: 'Doe' })
+  // FR-016: optional; an absent family name is persisted as '' (the column
+  // is NOT NULL VarChar(100)), never fabricated.
+  @ApiPropertyOptional({
+    description: 'Student family name (optional; single-part names are valid)',
+    example: 'Doe',
+    maxLength: 100,
+  })
+  @IsOptional()
   @IsString()
   @MaxLength(100)
-  last_name!: string;
+  last_name?: string;
 
   @ApiPropertyOptional({
     description: 'Preferred / nickname',

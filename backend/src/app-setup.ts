@@ -147,6 +147,7 @@ export function configureApp(
           errors: errors.map((e) => ({
             field: e.property,
             constraints: e.constraints,
+            children: e.children,
           })),
         });
       },

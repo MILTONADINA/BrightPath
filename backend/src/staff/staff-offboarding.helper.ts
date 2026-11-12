@@ -467,3 +467,12 @@ export function staffExitArguments(
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
   ];
 }
+
+// Feature 42 FR-017: the immediate offboarding path and its per-item exit
+// report live in their own helper; re-exported so existing callers and specs
+// keep importing from this module.
+export {
+  offboardStaff,
+  STAFF_EXIT_REPORT_ON_ERROR,
+  type StaffOffboardingResult,
+} from './staff-offboarding-exit-report.helper';

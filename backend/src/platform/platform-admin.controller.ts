@@ -44,14 +44,14 @@ export class PlatformAdminController {
 
   @Get('support-tickets')
   @ApiOperation({ summary: 'List support tickets' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getSupportTickets(@Query() query: SupportTicketsQueryDto) {
     return this.platformService.getSupportTickets(query);
   }
 
   @Patch('support-tickets/:id')
   @ApiOperation({ summary: 'Update a support ticket' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   updateSupportTicket(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
@@ -67,14 +67,14 @@ export class PlatformAdminController {
   @Get('audit-logs')
   @ApiOperation({ summary: 'Get platform audit logs' })
   @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getAuditLogs(@Query('limit') limit = 100) {
     return this.platformService.getAuditLogs(limit);
   }
 
   @Get('audit-logs/security')
   @ApiOperation({ summary: 'Get security audit logs' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getSecurityAuditLogs(@Query() query: PlatformPaginationQueryDto) {
     return this.platformService.getSecurityAuditLogs(
       query.limit ?? 100,

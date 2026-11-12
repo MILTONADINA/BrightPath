@@ -18,6 +18,8 @@ import {
 import type { UnmatchedPayment } from "@/lib/api/finance";
 import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
+import { ProviderOutcomePanel } from "@/components/ux/ProviderOutcomePanel";
+import { unknownOutcomeFromError } from "@/components/ux/ux-provider-outcome";
 
 interface MatchPaymentDialogProps {
   open: boolean;
@@ -43,6 +45,12 @@ interface MatchPaymentDialogProps {
     | undefined;
   onMatch: () => void;
   isPending: boolean;
+  /**
+   * FR-010: the last match attempt's error. An unknown outcome (reconcile
+   * required, or sent but unanswered) withdraws "Confirm Match" and offers
+   * check status by the payment reference only.
+   */
+  matchError?: unknown;
 }
 
 export function MatchPaymentDialog({
@@ -54,7 +62,9 @@ export function MatchPaymentDialog({
   studentInvoices,
   onMatch,
   isPending,
+  matchError = null,
 }: MatchPaymentDialogProps) {
+  const unknownOutcome = unknownOutcomeFromError(matchError, selectedPayment?.id ?? null);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -105,16 +115,17 @@ export function MatchPaymentDialog({
           </Box>
         )}
 
+        {unknownOutcome ? <ProviderOutcomePanel reference={unknownOutcome.reference} headingLevel="h3" /> : null}
+
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button
-            onClick={onMatch}
-            disabled={!selectedInvoiceId || isPending}
-          >
-            {isPending ? "Matching..." : "Confirm Match"}
-          </Button>
+          {unknownOutcome ? null : (
+            <Button onClick={onMatch} disabled={!selectedInvoiceId || isPending}>
+              {isPending ? "Matching..." : "Confirm Match"}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

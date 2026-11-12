@@ -152,14 +152,18 @@ export async function beginPasskeyAuthentication(
     );
   }
   // Unknown, disabled, ambiguous, and credential-less identifiers all persist
-  // an ownerless ceremony and return the exact same option shape.
+  // an ownerless ceremony and return the exact same options.
+  // Feature 40 FR-009 (BP-UX-ERROR-RECOVERY-001): `allowCredentials` is ALWAYS
+  // empty. Listing the account's credential ids disclosed that the account
+  // exists (and how many passkeys it holds) to any caller who knew an email.
+  // Every passkey is registered as a discoverable credential (residentKey
+  // 'required'), so the authenticator offers it without a server-sent list;
+  // the ceremony owner stays bound server-side and verify still requires a
+  // credential of that owner.
   const owner = credentials.length > 0 ? profile : null;
   const publicKey = await generateAuthenticationOptions({
     rpID: dependencies.rp.rpId,
-    allowCredentials: credentials.map((credential) => ({
-      id: credential.credential_id,
-      transports: credential.transports,
-    })),
+    allowCredentials: [],
     userVerification: 'required',
     timeout: 60_000,
   });

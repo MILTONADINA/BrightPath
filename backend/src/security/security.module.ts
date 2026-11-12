@@ -17,6 +17,7 @@ import { SecurityService } from './security.service';
 import { SecurityWriteService } from './security-write.service';
 import { SecuritySessionsService } from './security-sessions.service';
 import { SecurityMfaService } from './security-mfa.service';
+import { SecurityMfaMethodsService } from './security-mfa-methods.service';
 import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
 import { SecurityLockoutService } from './security-lockout.service';
 import { SecurityOnpremService } from './security-onprem.service';
@@ -53,6 +54,7 @@ import { PrismaService } from '../prisma/prisma.service';
     SecurityWriteService,
     SecuritySessionsService,
     SecurityMfaService,
+    SecurityMfaMethodsService,
     SecurityMfaBackupCodesService,
     SecurityLockoutService,
     SecurityOnpremService,

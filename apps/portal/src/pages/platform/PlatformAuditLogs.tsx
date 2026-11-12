@@ -171,7 +171,7 @@ export default function PlatformAuditLogs() {
                 shown until the rows actually arrive. */}
             Recent Activity{logs ? ` (${logs.length})` : ""}
           </CardTitle>
-          <CardDescription>Platform-level actions and support access</CardDescription>
+          <CardDescription>Live view of the newest control-plane facts (at most 100), not a complete cohort; Export reads one snapshot</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (

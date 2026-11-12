@@ -105,7 +105,7 @@ export class PlatformController {
   @Get('revenue')
   @ApiOperation({ summary: 'Get platform revenue data' })
   @PlatformDocs.ApiPlatformRevenueResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getPlatformRevenue(
     @Query('startDate') startDate: string,
     @Query('endDate') endDate: string,
@@ -121,7 +121,7 @@ export class PlatformController {
   // /auth/roles-contexts, but its dashboard's only call was PLATFORM_ADMIN-only,
   // so /vendor/dashboard rendered "Failed to load metrics" for every holder.
   // These are cross-tenant platform aggregates with no per-school rows in them.
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
+  @Roles(UserRole.VENDOR)
   async getPlatformMetrics() {
     return this.platformService.getPlatformMetrics();
   }
@@ -129,7 +129,7 @@ export class PlatformController {
   @Get('payment-issues')
   @ApiOperation({ summary: 'Get payment issues' })
   @PlatformDocs.ApiPlatformFailedPaymentsResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getPaymentIssues() {
     return this.platformService.getPaymentIssues();
   }

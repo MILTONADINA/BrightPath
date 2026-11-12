@@ -43,7 +43,7 @@ export class PlatformPoliciesController {
 
   @Get('policies')
   @ApiOperation({ summary: 'Get policy templates' })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   async getPolicies(@Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.platformService.getPolicies(tenantId, req.organizationScope);
@@ -51,7 +51,7 @@ export class PlatformPoliciesController {
 
   @Post('policies')
   @ApiOperation({ summary: 'Create a policy' })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   async createPolicy(
     @Body() dto: CreatePolicyDto,
     @Req() req: RoleScopedRequest,
@@ -68,7 +68,7 @@ export class PlatformPoliciesController {
 
   @Patch('policies/:id')
   @ApiOperation({ summary: 'Update a policy' })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   async updatePolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePolicyDto,
@@ -84,7 +84,7 @@ export class PlatformPoliciesController {
 
   @Delete('policies/:id')
   @ApiOperation({ summary: 'Delete a policy' })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   async deletePolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,

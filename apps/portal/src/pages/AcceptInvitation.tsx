@@ -27,6 +27,9 @@ import {
   USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE,
 } from "@/lib/invitations/invitationEmail";
 import { APP_ROLES } from "@/lib/rbac-constants";
+import { describeFormError, UX_FORM_COPY } from "@/components/ux/ux-form-errors";
+
+const INVITATION_FIELDS = ["password", "confirmPassword"] as const;
 
 const DOMAIN_ONBOARDING_REQUIRED =
   "This role must be provisioned through its domain onboarding endpoint";
@@ -103,7 +106,8 @@ export default function AcceptInvitation() {
       );
 
       if (signUpError || !userId) {
-        setError(signUpError || "Failed to create account");
+        // FR-009: never echo the provider message (it can reveal an existing account).
+        setError(UX_FORM_COPY.invitationFailure);
         setSubmitting(false);
         return;
       }
@@ -116,10 +120,12 @@ export default function AcceptInvitation() {
         // response deliberately does not echo that secret back to the client.
         await acceptInvitation(token!);
       } catch (acceptError: unknown) {
-        const errObj = acceptError as { message: string };
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Invitation acceptance error:", errObj);
-        setError(`Failed to accept invitation: ${errObj.message}`);
+        prodConsole.error("Invitation acceptance error");
+        // FR-009/FR-011: keep the typed passwords; name any server-flagged field.
+        const view = describeFormError(acceptError, INVITATION_FIELDS, { new_password: "password" });
+        setValidationErrors(view.fieldErrors);
+        setError(view.envelope ? view.summary : UX_FORM_COPY.invitationFailure);
         setSubmitting(false);
         return;
       }
@@ -137,8 +143,7 @@ export default function AcceptInvitation() {
     } catch (err: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Unexpected error during invitation acceptance:", err);
-      const errObj = err as { message?: string };
-      setError(errObj.message || "Failed to accept invitation");
+      setError(UX_FORM_COPY.invitationFailure);
       setSubmitting(false);
     }
   };

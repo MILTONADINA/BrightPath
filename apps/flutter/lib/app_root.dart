@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_localizations.dart';
+import 'i18n/locale_activation_gate.dart';
 import 'core/auth/auth_service.dart';
 import 'core/debug/sync_debug_overlay.dart';
 import 'core/notifications/push_notification_service.dart';
@@ -53,7 +54,12 @@ class BrightPathApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: AppLocalizations.supportedLocales,
+      // FR-013: only profile-admitted locales are advertised; a denied device
+      // locale resolves to English (the rendering fallback).
+      supportedLocales:
+          kNativeLocaleGate.admittedLocales(AppLocalizations.supportedLocales),
+      localeResolutionCallback: (device, supported) =>
+          kNativeLocaleGate.resolve(device, supported),
       // Use system locale; falls back to English if unsupported.
       // Layer order (innermost → outermost):
       //   UpdateGate → blocks navigation until update check passes.

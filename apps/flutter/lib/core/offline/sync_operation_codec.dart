@@ -15,6 +15,7 @@ Map<String, dynamic> _encodeSyncOperation(SyncOperation operation) => {
       'conflictStrategy': operation.conflictStrategy.name,
       'tenantId': operation.tenantId,
       'userId': operation.userId,
+      'organizationId': operation.organizationId,
       'lastError': operation.lastError,
       'lastAttemptAt': operation.lastAttemptAt,
       'connectivityRetryNotBeforeAt': operation.connectivityRetryNotBeforeAt,
@@ -40,6 +41,7 @@ SyncOperation _decodeSyncOperation(Map<String, dynamic> json) {
     data: Map<String, dynamic>.from(json['data'] as Map),
     tenantId: json['tenantId'] as String,
     userId: (json['userId'] as String?) ?? '',
+    organizationId: (json['organizationId'] as String?) ?? '',
     conflictStrategy:
         ConflictStrategy.values.byName(json['conflictStrategy'] as String),
     retries: (json['retries'] as int?) ?? 0,

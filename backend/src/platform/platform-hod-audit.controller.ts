@@ -24,7 +24,6 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 
 const HOD_AUDIT_ROLES = [
-  UserRole.PLATFORM_ADMIN,
   UserRole.ADMIN,
   UserRole.ORG_ADMIN,
   UserRole.PRINCIPAL,

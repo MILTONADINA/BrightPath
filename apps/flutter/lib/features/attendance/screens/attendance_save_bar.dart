@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/ux/reachable_action_bar.dart';
 import '../../../l10n/l10n_context.dart';
 
-/// Bottom bar with present/absent counts and a save button.
+/// Bottom bar with present/absent counts and the save action.
 ///
-/// When [isSaving] is true, the button shows a progress indicator and is
-/// disabled to prevent duplicate submissions.
+/// Feature 40 FR-002: the save action is the screen's primary action and sits
+/// in the bottom thumb zone at full width ([ReachablePrimaryAction]), so it is
+/// one-hand reachable in both left-to-right and right-to-left layouts, is at
+/// least 48 dp tall and grows with text scale rather than clipping. While
+/// [isSaving] the action is disabled to prevent a duplicate submission.
 class AttendanceSaveBar extends StatelessWidget {
   final int presentCount;
   final int absentCount;
@@ -28,19 +32,24 @@ class AttendanceSaveBar extends StatelessWidget {
     this.useSafeArea = false,
   });
 
+  /// Key of the primary save action, for tests and reach measurements.
+  static const Key primaryActionKey = Key('attendance-save-primary');
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     final content = Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsetsDirectional.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             context.l10n.attendanceCountSummary(presentCount, absentCount),
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
           if (unmarkedCount > 0)
             Text(
@@ -49,24 +58,12 @@ class AttendanceSaveBar extends StatelessWidget {
                   ?.copyWith(color: theme.colorScheme.error),
             ),
           const SizedBox(height: 8),
-          FilledButton(
-            onPressed: isSaving || unmarkedCount > 0 ? null : onSave,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(double.infinity, 48),
-            ),
-            child: isSaving
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : Text(
-                    context.l10n.saveAttendance,
-                    style: const TextStyle(fontSize: 16),
-                  ),
+          ReachablePrimaryAction(
+            key: primaryActionKey,
+            label: context.l10n.saveAttendance,
+            // Disabled until every learner is marked (feature 01 FR-002).
+            onPressed: unmarkedCount > 0 ? null : onSave,
+            busy: isSaving,
           ),
         ],
       ),
@@ -76,13 +73,10 @@ class AttendanceSaveBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         border: Border(
-          top: BorderSide(
-            color: theme.colorScheme.outlineVariant,
-            width: 1,
-          ),
+          top: BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
         ),
       ),
-      child: useSafeArea ? SafeArea(child: content) : content,
+      child: useSafeArea ? SafeArea(top: false, child: content) : content,
     );
   }
 }

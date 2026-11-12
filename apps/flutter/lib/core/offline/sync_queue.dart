@@ -15,25 +15,25 @@ import 'sync_rate_limit_mutations.dart';
 // need to update their imports to reach them.
 export 'sync_operation.dart'
     show SyncOperation, SyncOperationType, SyncStatus, ConflictStrategy;
-export 'sync_queue_persistence.dart' show SyncQueuePersistence, SyncQueueLoad;
+export 'sync_queue_persistence.dart'
+    show SyncQueuePersistence, SyncQueueLoad, SyncQueueStore;
 
 part 'sync_queue_scoped_ops.dart';
 
-/// Simple queue backed by secure storage (for MVP).
-///
-/// MIGRATION NOTE: should migrate to the Drift [SyncOperations] table for
-/// atomic, tenant-scoped, uncapped writes (see `app_database.dart`).
+/// Offline queue over a [SyncQueueStore]. Production uses the Drift
+/// operation-record store (feature 27 FR-005, `sync_queue_drift_store.dart`);
+/// the secure-storage default remains only for legacy callers and migration.
 class SyncQueueManager extends ChangeNotifier {
   static const maxQueueSize = 500;
   static const maxRetries = 5;
 
-  final SyncQueuePersistence _persistence;
+  final SyncQueueStore _persistence;
   final SyncQueueLock _lock;
   List<SyncOperation> _queue = [];
 
   SyncQueueManager({
     FlutterSecureStorage? storage,
-    SyncQueuePersistence? persistence,
+    SyncQueueStore? persistence,
     SyncQueueLock? lock,
   })  : _persistence = persistence ??
             SyncQueuePersistence(

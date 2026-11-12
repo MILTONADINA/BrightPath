@@ -1301,7 +1301,7 @@ void main() {
         repo: repo,
         conversationId: 'conv-1',
         currentUserId: 'user-1',
-        offlineEnqueue: buildMessageOfflineEnqueue(queue),
+        offlineEnqueue: buildMessageOfflineEnqueue(queue, admit: (op) => op),
         offlineAcknowledge: buildMessageOfflineAcknowledge(queue),
         offlineOwnerScope: () => SyncOwnerScope.require(
           tenantId: 'tenant-1',
@@ -1452,7 +1452,7 @@ void main() {
         repo: repo,
         conversationId: 'conv-1',
         currentUserId: 'user-a',
-        offlineEnqueue: buildMessageOfflineEnqueue(queue),
+        offlineEnqueue: buildMessageOfflineEnqueue(queue, admit: (op) => op),
         offlineAcknowledge: buildMessageOfflineAcknowledge(queue),
         offlineOwnerScope: () => SyncOwnerScope.require(
           tenantId: liveTenantId,

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/offline/native_offline_boundary.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
@@ -16,6 +17,7 @@ import 'package:brightpath/core/offline/sync_service.dart'
 import 'package:brightpath/core/services/file_upload_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/offline_admission_fixtures.dart';
 import '../offline/sync_service_test_helpers.dart' show InMemorySyncQueueLock;
 
 /// Additional coverage for [FileUploadService].
@@ -100,6 +102,8 @@ Future<
   await queue.init();
   final api = _RecordingApiClient();
   final service = FileUploadService(
+    // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+    requireOfflineAdmission: (_) {},
     apiClient: api,
     isOnline: () => online,
     syncQueue: queue,
@@ -463,6 +467,9 @@ void main() {
           // The queue path reads authProvider to stamp userId — fake it so
           // build() never reaches the uninitialised Supabase instance.
           authProvider.overrideWith(_FakeAuthNotifier.new),
+          // Feature 27 FR-003: V1 admits no offline upload; admit it here.
+          nativeOfflineBoundaryProvider
+              .overrideWithValue(admitAllCatalogueBoundary),
         ],
       );
       addTearDown(container.dispose);

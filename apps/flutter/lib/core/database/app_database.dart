@@ -5,12 +5,14 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'offline_operation_records_table.dart';
 import 'tables.dart';
 import 'daos/attendance_dao.dart';
 import 'daos/classes_dao.dart';
 import 'daos/clinic_visits_dao.dart';
 import 'daos/grades_dao.dart';
 import 'daos/messages_dao.dart';
+import 'daos/offline_operation_records_dao.dart';
 import 'daos/students_dao.dart';
 import 'daos/timetable_dao.dart';
 
@@ -43,6 +45,7 @@ part 'app_database.g.dart';
     CachedClinicVisits,
     SyncOperations,
     SyncQueueMutexes,
+    OfflineOperationRecords,
   ],
   daos: [
     AttendanceDao,
@@ -50,6 +53,7 @@ part 'app_database.g.dart';
     ClinicVisitsDao,
     GradesDao,
     MessagesDao,
+    OfflineOperationRecordsDao,
     StudentsDao,
     TimetableDao,
   ],
@@ -60,7 +64,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +88,11 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.createTable(syncQueueMutexes);
+          }
+          if (from < 5) {
+            // Feature 27 FR-005: allowlisted offline operation records replace
+            // the secure-storage queue blob (migrated once, then deleted).
+            await m.createTable(offlineOperationRecords);
           }
         },
       );

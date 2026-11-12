@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../auth/auth_service.dart';
 import '../offline/connectivity_monitor.dart';
+import '../offline/native_offline_admission.dart';
+import '../offline/native_offline_boundary.dart';
+import '../offline/native_operation_catalogue.dart';
 import '../offline/sync_queue.dart';
 import '../offline/sync_owner_scope.dart';
 import '../offline/sync_retry_policy.dart';
@@ -69,6 +72,10 @@ class FileUploadService {
   /// Tenant at enqueue time. The drain uses this alongside user identity so a
   /// later tenant reassignment cannot replay an old upload into the new tenant.
   final CurrentTenantIdProvider? _currentTenantId;
+
+  /// Feature 27 FR-003: an offline upload is staged only when the release
+  /// profile admits it; the default V1 boundary admits nothing.
+  final void Function(String catalogueOperationId) _requireOfflineAdmission;
   FileUploadService({
     required ApiClient apiClient,
     required bool Function() isOnline,
@@ -78,7 +85,11 @@ class FileUploadService {
     CurrentTenantIdProvider? currentTenantId,
     FileUploadOutbox? outbox,
     FileUploadProtocol? protocol,
-  })  : _protocol = protocol ?? FileUploadProtocol(FileUploadHttp(apiClient)),
+    void Function(String catalogueOperationId)? requireOfflineAdmission,
+  })  : _requireOfflineAdmission = requireOfflineAdmission ??
+            OfflineQueueGate(NativeOfflineBoundary.firstSchoolPortalV1)
+                .requireAdmitted,
+        _protocol = protocol ?? FileUploadProtocol(FileUploadHttp(apiClient)),
         _isOnline = isOnline,
         _syncQueue = syncQueue,
         _outbox = outbox ?? FileUploadOutbox(),
@@ -98,6 +109,9 @@ class FileUploadService {
     Map<String, dynamic>? reconcileContext,
   }) async {
     final online = _isOnline();
+    if (!online) {
+      _requireOfflineAdmission(NativeCatalogueOperation.fileUploadTransfer);
+    }
     final operation = await _stageAndEnqueue(
       file,
       claimed: online,

@@ -3,11 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/native_offline_boundary.dart';
 import 'package:brightpath/core/offline/sync_enqueue.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/offline_admission_fixtures.dart';
 
 class _FakeAuth extends AuthNotifier {
   _FakeAuth({required this.userId, required this.tenantId});
@@ -19,6 +21,8 @@ class _FakeAuth extends AuthNotifier {
   AuthState build() => AuthState(
         status: AuthStatus.authenticated,
         tenantId: tenantId,
+        // Feature 27 FR-003: an admitted record must be bound to a leaf school.
+        organizationId: 'org-a',
         // tenantClockProvider fails closed for a signed-in tenant with no zone
         tenantTimezone: 'Africa/Nairobi',
         user: userId == null
@@ -36,7 +40,7 @@ class _FakeAuth extends AuthNotifier {
 SyncOperation _unownedOperation(String id) => SyncOperation(
       id: id,
       type: SyncOperationType.create,
-      table: 'attendance',
+      table: 'attendance_records',
       entityId: 'attendance-1',
       data: const {'id': 'attendance-1'},
       tenantId: '',
@@ -45,7 +49,7 @@ SyncOperation _unownedOperation(String id) => SyncOperation(
 SyncOperation _operationForTenant(String id, String tenantId) => SyncOperation(
       id: id,
       type: SyncOperationType.create,
-      table: 'attendance',
+      table: 'attendance_records',
       entityId: 'attendance-$id',
       data: {'id': 'attendance-$id'},
       tenantId: tenantId,
@@ -63,6 +67,10 @@ Future<({ProviderContainer container, SyncQueueManager queue})> _context({
         () => _FakeAuth(userId: userId, tenantId: tenantId),
       ),
       syncQueueProvider.overrideWithValue(queue),
+      // Feature 27 FR-003: V1 admits nothing; these tests exercise an admitted
+      // operation's ownership stamping.
+      nativeOfflineBoundaryProvider
+          .overrideWithValue(admitAllCatalogueBoundary),
     ],
   );
   addTearDown(container.dispose);

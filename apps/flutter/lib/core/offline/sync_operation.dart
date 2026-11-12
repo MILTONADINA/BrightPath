@@ -44,6 +44,11 @@ class SyncOperation {
   /// string for ops created before this field existed (legacy / migration).
   final String userId;
 
+  /// ADR-006 leaf school (`organization_id`) the record is bound to; feature
+  /// 27 FR-005. Empty only for records that predate the binding, which are
+  /// never replayed automatically (they move to attention).
+  final String organizationId;
+
   String? lastError;
 
   /// True once a NEWER op for the same (table, entityId, type) was enqueued
@@ -89,6 +94,7 @@ class SyncOperation {
     required this.data,
     required this.tenantId,
     this.userId = '',
+    this.organizationId = '',
     this.conflictStrategy = ConflictStrategy.lastWriteWins,
     this.retries = 0,
     this.status = SyncStatus.pending,
@@ -120,6 +126,7 @@ class SyncOperation {
     ConflictStrategy? conflictStrategy,
     String? tenantId,
     String? userId,
+    String? organizationId,
     String? lastError,
     int? lastAttemptAt,
     int? connectivityRetryNotBeforeAt,
@@ -136,6 +143,7 @@ class SyncOperation {
       data: data ?? this.data,
       tenantId: tenantId ?? this.tenantId,
       userId: userId ?? this.userId,
+      organizationId: organizationId ?? this.organizationId,
       conflictStrategy: conflictStrategy ?? this.conflictStrategy,
       retries: retries ?? this.retries,
       status: status ?? this.status,

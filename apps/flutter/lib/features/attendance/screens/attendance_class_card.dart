@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/view_state/view_state.dart';
+import '../../../core/view_state/view_state_view.dart';
 import '../../../l10n/l10n_context.dart';
 
 import 'attendance_models.dart';
@@ -145,14 +147,9 @@ class AttendanceClassList extends StatelessWidget {
           // an empty result is a real answer ("none are assigned to you") and
           // must say so rather than render a blank screen.
           Expanded(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  context.l10n.noClassesScheduled,
-                  textAlign: TextAlign.center,
-                ),
-              ),
+            child: ViewStateView<List<AttendanceClassItem>>(
+              state: Empty(cause: context.l10n.noClassesScheduled),
+              builder: (_, __) => const SizedBox.shrink(),
             ),
           )
         else

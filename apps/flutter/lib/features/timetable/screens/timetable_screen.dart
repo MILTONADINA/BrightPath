@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../core/time/tenant_clock_provider.dart';
+import '../../../core/view_state/view_state.dart';
+import '../../../core/view_state/view_state_from_failure.dart';
+import '../../../core/view_state/view_state_view.dart';
+import '../data/timetable_cache.dart';
+import 'timetable_offline_banner.dart';
 import '../providers/timetable_view_provider.dart';
 import '../timetable_time.dart';
-import 'timetable_offline_banner.dart';
 import 'timetable_slot_card.dart';
 
 export '../providers/timetable_view_provider.dart'
@@ -87,24 +91,22 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
           tabs: days.map((d) => Tab(text: d)).toList(),
         ),
       ),
-      body: timetableAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text(context.l10n.failedLoadTimetable),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: () => ref.invalidate(timetableFeedProvider),
-                child: Text(context.l10n.retry),
-              ),
-            ],
-          ),
+      body: ViewStateView<TimetableFeed>(
+        state: viewStateFromAsync<TimetableFeed>(
+          timetableAsync,
+          scope: context.l10n.timetable,
+          // Per-day emptiness is rendered inside the tabs below.
+          isEmpty: (_) => false,
+          emptyCause: '',
+          lastConfirmedAt: (feed) => feed.cachedAt,
         ),
-        data: (feed) {
+        errorText: context.l10n.failedLoadTimetable,
+        retryLabel: context.l10n.retry,
+        staleText: (at) => timetableOfflineText(context, at),
+        actions: ViewStateActions(
+          onRetry: () => ref.invalidate(timetableFeedProvider),
+        ),
+        builder: (context, feed) {
           final entries = feed.rows;
           // Group entries by day_of_week. The backend sends a lowercase day
           // NAME string ('monday'..'sunday'), so map it to a 1..7 weekday
@@ -125,30 +127,24 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
             );
           }
 
-          return Column(
-            children: [
-              buildTimetableOfflineStatus(feed),
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: _dayNumbers.map((dayNum) {
-                    final slots = byDay[dayNum] ?? [];
-                    if (slots.isEmpty) {
-                      return Center(
-                        child: Text(context.l10n.noClassesScheduled),
-                      );
-                    }
-                    return ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: slots.length,
-                      itemBuilder: (context, index) {
-                        return TimetableSlotCard(slot: slots[index]);
-                      },
-                    );
-                  }).toList(),
-                ),
-              ),
-            ],
+          return TabBarView(
+            controller: _tabController,
+            children: _dayNumbers.map((dayNum) {
+              final slots = byDay[dayNum] ?? [];
+              if (slots.isEmpty) {
+                return ViewStateView<TimetableFeed>(
+                  state: Empty(cause: context.l10n.noClassesScheduled),
+                  builder: (_, __) => const SizedBox.shrink(),
+                );
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: slots.length,
+                itemBuilder: (context, index) {
+                  return TimetableSlotCard(slot: slots[index]);
+                },
+              );
+            }).toList(),
           );
         },
       ),

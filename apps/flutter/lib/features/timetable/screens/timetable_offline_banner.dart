@@ -12,6 +12,12 @@ String formatTimetableCacheAge(DateTime cachedAt, {DateTime? now}) {
   return '${elapsed.inDays}d ago';
 }
 
+/// Localized offline notice for a cached timetable ("Offline — last synced
+/// 2h ago"), used by the shared view-state strip.
+String timetableOfflineText(BuildContext context, DateTime cachedAt) =>
+    context.l10n
+        .offlineLastSynced(_localizedTimetableCacheAge(context, cachedAt));
+
 String _localizedTimetableCacheAge(BuildContext context, DateTime cachedAt) {
   final elapsed = DateTime.now().toUtc().difference(cachedAt.toUtc());
   if (elapsed.isNegative || elapsed.inMinutes < 1) return context.l10n.justNow;

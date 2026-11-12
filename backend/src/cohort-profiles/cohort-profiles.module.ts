@@ -22,9 +22,10 @@ import { ReleaseManifestAdmissionService } from './release-manifest-admission.se
 import { ReleaseManifestTransitionService } from './release-manifest-transition.service';
 import { ReleaseOperationAdmissionService } from './release-operation-admission.service';
 import {
-  RELEASE_PROVENANCE_VERIFIER,
-  UnverifiedReleaseProvenance,
-} from './release-provenance.port';
+  AncestryReleaseProvenance,
+  UnavailableReleaseAncestryFacts,
+} from './release-ancestry.helper';
+import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
 
 /**
  * Feature 08: cohort-profile evidence, operational signals and release trust.
@@ -59,8 +60,11 @@ import {
       useValue: PINNED_RELEASE_TRUST_REGISTRY,
     },
     {
+      // US-08.5: ancestry rule on an independent fact source; none is
+      // configured yet, so every admission stays PROVENANCE_BROKEN.
       provide: RELEASE_PROVENANCE_VERIFIER,
-      useClass: UnverifiedReleaseProvenance,
+      useFactory: () =>
+        new AncestryReleaseProvenance(new UnavailableReleaseAncestryFacts()),
     },
   ],
   exports: [OpsSignalEmitterService, ReleaseOperationAdmissionService],

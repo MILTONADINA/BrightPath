@@ -103,7 +103,8 @@ export class ReleaseControlController {
     summary: 'Manifests of this environment, newest first (max 100 per page)',
   })
   @ApiOkResponse({
-    description: 'Keyset page of manifests (no bytes or signatures)',
+    description:
+      'Keyset page of manifests with transition receipts and recent verification-failure reason codes (no bytes or signatures)',
   })
   async manifests(
     @Req() req: IdentityRequest,

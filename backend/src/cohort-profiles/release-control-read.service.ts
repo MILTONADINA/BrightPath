@@ -6,6 +6,10 @@ import {
   COHORT_PROFILES_MIGRATION,
 } from './cohort-profiles-schema';
 import {
+  manifestTransitions,
+  recentVerificationFailures,
+} from './release-control-history.helper';
+import {
   listCohortMembers,
   listManifests,
   type ControlPageQuery,
@@ -21,7 +25,25 @@ export class ReleaseControlReadService {
     return requireAppliedSchema(
       COHORT_PROFILES_FEATURE,
       COHORT_PROFILES_MIGRATION,
-      () => listManifests(this.prisma, releaseEnvironment(), query),
+      async () => {
+        const page = await listManifests(
+          this.prisma,
+          releaseEnvironment(),
+          query,
+        );
+        const history = await manifestTransitions(
+          this.prisma,
+          page.items.map((m) => m.id),
+        );
+        return {
+          ...page,
+          items: page.items.map((m) => ({
+            ...m,
+            transitions: history.get(m.id) ?? [],
+          })),
+          verification_failures: await recentVerificationFailures(this.prisma),
+        };
+      },
     );
   }
 

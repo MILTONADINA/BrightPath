@@ -3,7 +3,8 @@
  *
  * FR-005: the whole feature is disabled for the first-school profile. When the
  * server answers a release-disabled code, the page renders the denied state
- * and nothing else; route hiding is staged for the shared route table.
+ * and nothing else. The /it/dashboard route is mounted (support.routes.tsx);
+ * the server, not the route, decides that every operation is denied.
  * FR-006: online-only; nothing queued, cached offline or replayed.
  * FR-007: every view has loading, empty, error (retry + request id), offline
  * and denied states; tabs and dialogs are keyboard complete; text states.

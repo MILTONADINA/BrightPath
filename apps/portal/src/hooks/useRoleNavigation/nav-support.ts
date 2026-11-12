@@ -173,8 +173,10 @@ export function addSupportNavItems(addItem: AddItemFn, canAccessRoute: CanAccess
     });
   }
 
-  // IT Support (feature 20) is not admitted by FIRST_SCHOOL_PORTAL_V1 (FR-005):
-  // no navigation entry until a release profile names a BP-ICT row.
+  // IT Support (feature 20), FR-005: navigation is absent under
+  // FIRST_SCHOOL_PORTAL_V1. The /it/dashboard route is mounted but server-denied;
+  // there is no client-side profile signal to gate a nav entry on, and no client
+  // flag may enable one. Add the entry only with a server-issued profile signal.
 
   // Store Keeper
   if (canAccessRoute("/stores/dashboard")) {

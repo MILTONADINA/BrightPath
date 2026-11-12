@@ -54,8 +54,11 @@ const TransportOfficerDashboard = lazyWithRetry(() => import("@/pages/support/tr
 const ProcurementDashboard = lazyWithRetry(() => import("@/pages/support/procurement/Dashboard"), "ProcurementDashboard");
 const MaintenanceDashboard = lazyWithRetry(() => import("@/pages/support/maintenance/Dashboard"), "MaintenanceDashboard");
 const CateringDashboard = lazyWithRetry(() => import("@/pages/support/catering/Dashboard"), "CateringDashboard");
-// Feature 20 (ICT support) is not admitted by FIRST_SCHOOL_PORTAL_V1 (FR-005):
-// no route is registered. Re-add with the release profile that names a BP-ICT row.
+// Feature 20 (ICT support), FR-005: the route is mounted, but the server denies
+// every /it-support operation (the global ReleaseAdmissionGuard plus the ICT
+// release guard) until an approved release profile names a BP-ICT row; the page
+// then shows only its denied state. Mounting this route never enables an operation.
+const ITSupportDashboard = lazyWithRetry(() => import("@/pages/support/it/Dashboard"), "ITSupportDashboard");
 const StoresDashboard = lazyWithRetry(() => import("@/pages/support/stores/Dashboard"), "StoresDashboard");
 
 
@@ -105,6 +108,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/procurement/dashboard", ProcurementDashboard),
   rbacRoute("/maintenance/dashboard", MaintenanceDashboard),
   rbacRoute("/catering/dashboard", CateringDashboard),
+  rbacRoute("/it/dashboard", ITSupportDashboard),
   rbacRoute("/stores/dashboard", StoresDashboard),
 
   // Nurse & Counselor routes are defined in nurse.routes.tsx and counselor.routes.tsx

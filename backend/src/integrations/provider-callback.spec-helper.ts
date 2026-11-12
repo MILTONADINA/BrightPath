@@ -9,6 +9,8 @@ import {
   type ProviderOperationContract,
 } from './provider-callback-contract.helper';
 import type { ProviderRoutingCandidate } from './provider-callback-verifier.helper';
+import { ProductionSignalService } from '../audit/production-signal.service';
+import { ProviderCallbackService } from './provider-callback.service';
 
 export const RESEND_OP = 'resend.email.delivery-status';
 export const PAYMENT_OP = 'fixture.payment.settlement';
@@ -216,5 +218,49 @@ export class CallbackTablesDouble {
         }
       },
     };
+  }
+}
+
+/**
+ * A real ProviderCallbackService over the table double with one enabled
+ * contract row and one routed account (tenant A / school A, `acct_a`,
+ * production, key `k1`).
+ */
+export function callbackHarness(op: string) {
+  const db = new CallbackTablesDouble();
+  const key = fixtureKey();
+  db.contracts.push({
+    provider_operation: op,
+    contract_version: contractFor(op).contractVersion,
+    enabled: true,
+  });
+  db.accounts.push({
+    id: 'acc-1',
+    tenant_id: TENANT_A,
+    organization_id: SCHOOL_A,
+    provider_operation: op,
+    provider_account_ref: 'acct_a',
+    environment: 'production',
+    key_refs: ['k1'],
+    enabled: true,
+  });
+  const signals = new ProductionSignalService();
+  const service = new ProviderCallbackService(
+    db.client(),
+    signals,
+    enabledCatalogue(),
+    { resolveKeys: async () => [key] },
+    { admits: () => true },
+  );
+  return { db, key, service, signals };
+}
+
+/** 'ok' or the DomainException code a promise rejected with. */
+export async function callbackOutcome(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+    return 'ok';
+  } catch (error) {
+    return (error as { code?: string }).code ?? 'error';
   }
 }

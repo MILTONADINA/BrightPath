@@ -46,7 +46,7 @@ export interface AbuseBudgetConfig {
 export const ABUSE_BUDGET_CONFIG_TOKEN = Symbol('ABUSE_BUDGET_CONFIG');
 
 export const ABUSE_BUDGET_CONFIG: AbuseBudgetConfig = Object.freeze({
-  version: '2026-11-10.provisional.1',
+  version: '2026-11-12.provisional.2',
   approved: false,
   calibration: null,
   degradedOriginCapPerWindow: 20,
@@ -65,7 +65,9 @@ export const ABUSE_BUDGET_CONFIG: AbuseBudgetConfig = Object.freeze({
       amplifying: false,
       credentialBearing: true,
       windowSeconds: 900,
-      limits: { origin: 5000, principal: 100 },
+      // origin_target bounds one address repeatedly naming one login
+      // identifier (FR-007); it never touches other addresses or identifiers.
+      limits: { origin: 5000, principal: 100, origin_target: 10 },
     },
     'provider.callback': {
       operationClass: 'provider',
@@ -80,6 +82,15 @@ export const ABUSE_BUDGET_CONFIG: AbuseBudgetConfig = Object.freeze({
       credentialBearing: false,
       windowSeconds: 3600,
       limits: { principal: 20, tenant: 60, target: 5 },
+    },
+    // Search is authenticated: metered per principal and tenant, never per
+    // shared origin, so a whole school behind one NAT keeps searching.
+    'search.query': {
+      operationClass: 'search',
+      amplifying: false,
+      credentialBearing: false,
+      windowSeconds: 60,
+      limits: { principal: 120, tenant: 3000 },
     },
     'ops.evidence.read': {
       operationClass: 'control_plane',

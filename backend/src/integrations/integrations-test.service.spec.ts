@@ -4,6 +4,10 @@ import { of, throwError } from 'rxjs';
 import { IntegrationsTestService } from './integrations-test.service';
 import { IntegrationsCredentialsService } from './integrations-credentials.service';
 import { IntegrationsMessagingTestService } from './integrations-messaging-test.service';
+import { budgetGuardHarness } from '../common/abuse-budget/abuse-budget.spec-helper';
+import { PROVIDER_TEST_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
+import { ABUSE_BUDGET_CONFIG } from '../common/abuse-budget/abuse-budget.config';
+import { ErrorCode } from '../common/errors/error-codes';
 
 describe('IntegrationsTestService — Airtel Money', () => {
   let service: IntegrationsTestService;
@@ -157,5 +161,70 @@ describe('IntegrationsTestService — Airtel Money', () => {
 
     expect(result).toEqual({ success: false, error: 'Connection test failed' });
     expect(JSON.stringify(result)).not.toContain('sk_live');
+  });
+});
+
+describe('BPB-API-PROVIDER-OBSERVABILITY primitive', () => {
+  it('BP-BLUEPRINT-0413-AC-001 bounds provider test actions per target and per operation without locking the victim or the shared origin', async () => {
+    const limits =
+      ABUSE_BUDGET_CONFIG.operations['integrations.provider-test'].limits;
+    const { attempt } = budgetGuardHarness();
+    const messaging = {
+      testSms: jest.fn().mockResolvedValue({ success: true }),
+      testEmail: jest.fn().mockResolvedValue({ success: true }),
+      testWhatsapp: jest.fn().mockResolvedValue({ success: true }),
+    };
+    const svc = new IntegrationsTestService(
+      { get: jest.fn(), post: jest.fn() } as never,
+      { getCredentials: jest.fn() } as never,
+      messaging as unknown as IntegrationsMessagingTestService,
+    );
+    const nat = '198.51.100.30';
+    const probe = async (
+      user: { sub: string; tenant_id: string },
+      type: string,
+      provider: string,
+    ): Promise<string> => {
+      const gate = await attempt(PROVIDER_TEST_BUDGET, {
+        ip: nat,
+        params: { type },
+        body: { provider },
+        user,
+      });
+      if (gate.outcome !== 'ok') return gate.outcome;
+      await svc.testConnection(user.tenant_id, type, provider, {
+        apiKey: 'sandbox-fixture',
+      });
+      return 'ok';
+    };
+    const tenantA = '00000000-0000-4000-8000-00000000000a';
+    const tenantB = '00000000-0000-4000-8000-00000000000b';
+    const noisy = { sub: 'admin-noisy', tenant_id: tenantA };
+
+    const outcomes: string[] = [];
+    for (let i = 0; i < 30; i += 1)
+      outcomes.push(await probe(noisy, 'email', 'resend'));
+    // Per target: at most `target` provider calls ever leave the platform.
+    expect(messaging.testEmail).toHaveBeenCalledTimes(limits.target!);
+    expect(outcomes.filter((o) => o === 'ok')).toHaveLength(limits.target!);
+    expect(
+      outcomes.filter((o) => o !== 'ok').every(
+        (o) => o === ErrorCode.ABUSE_BUDGET_EXCEEDED,
+      ),
+    ).toBe(true);
+    // Per operation: the noisy principal is spent even on a fresh target.
+    expect(await probe(noisy, 'sms', 'africastalking')).toBe(
+      ErrorCode.ABUSE_BUDGET_EXCEEDED,
+    );
+    expect(messaging.testSms).not.toHaveBeenCalled();
+    // The same provider target in another tenant is not locked out.
+    expect(
+      await probe({ sub: 'admin-b', tenant_id: tenantB }, 'email', 'resend'),
+    ).toBe('ok');
+    // Another administrator behind the same address keeps working.
+    expect(
+      await probe({ sub: 'admin-a2', tenant_id: tenantA }, 'sms', 'twilio'),
+    ).toBe('ok');
+    expect(messaging.testSms).toHaveBeenCalledTimes(1);
   });
 });

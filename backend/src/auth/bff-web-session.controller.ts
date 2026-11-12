@@ -22,6 +22,8 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
+import { AbuseBudget } from '../common/abuse-budget/abuse-budget.decorator';
+import { AUTH_LOGIN_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
 import { BffRoute } from './bff-route-mode.decorator';
 import { Public } from './public.decorator';
 import { SupabaseGuard } from './supabase.guard';
@@ -42,15 +44,11 @@ import {
 import { BffLoginDto, BffSessionStatusDto } from './dto/bff-web-session.dto';
 
 /**
- * ADR-005 portal session endpoints, served under the global `api/v1` prefix.
- * Registered by AuthModule only when BFF_WEB_SESSION_ENABLED=true (INV-SEC-035);
- * when the switch is off these routes do not exist and answer 404 by default.
- * When registered, every route is gated by BffIntakeGate.
- *
- * Session ceremonies opt out of the global idempotency cache (SkipIdempotency):
- * their callers are identified only by the session cookie, which the
- * interceptor cannot see, so a shared Idempotency-Key must never replay one
- * session's response to another.
+ * ADR-005 portal session endpoints under the global `api/v1` prefix, registered
+ * only when BFF_WEB_SESSION_ENABLED=true (INV-SEC-035; otherwise 404) and gated
+ * by BffIntakeGate. Session ceremonies skip the idempotency cache: callers are
+ * identified only by the cookie, so a shared Idempotency-Key must never replay
+ * one session's response to another. Login has the feature-55 abuse budget.
  */
 @ApiTags('Auth')
 @SkipSubscription()
@@ -78,6 +76,7 @@ export class BffWebSessionController {
   @BffRoute('login')
   @HttpCode(200)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @AbuseBudget(AUTH_LOGIN_BUDGET)
   @ApiOperation({
     summary: 'Portal password login; sets the opaque session cookie',
   })

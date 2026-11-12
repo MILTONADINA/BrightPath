@@ -11,6 +11,28 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { AuthUser } from '../auth/authenticated-request.interface';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
+import { ErrorCode } from '../common/errors/error-codes';
+import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
+import {
+  budgetCounterStore,
+  budgetGuardHarness,
+} from '../common/abuse-budget/abuse-budget.spec-helper';
+import {
+  AUTH_LOGIN_BUDGET,
+  PROVIDER_TEST_BUDGET,
+  SEARCH_QUERY_BUDGET,
+} from '../common/abuse-budget/abuse-budget-routes.helper';
+import { ABUSE_BUDGET_CONFIG } from '../common/abuse-budget/abuse-budget.config';
+import { ProductionSignalService } from './production-signal.service';
+import { ApiProviderObservabilityController } from './api-provider-observability.controller';
+import { ApiProviderObservabilityService } from './api-provider-observability.service';
+import {
+  CURRENT,
+  evidenceLinksDouble,
+  OP,
+  passingTrace,
+  STALE,
+} from './api-provider-observability.spec-helper';
 
 describe('AuditController', () => {
   let controller: AuditController;
@@ -209,6 +231,108 @@ describe('AuditController', () => {
         },
         query,
       );
+    });
+  });
+});
+
+describe('BPB-API-PROVIDER-OBSERVABILITY journey', () => {
+  it('BP-BLUEPRINT-0413-AC-001 many legitimate users behind one address keep working while an attacker naming a victim is limited alone', async () => {
+    const { attempt } = budgetGuardHarness();
+    const nat = '198.51.100.200';
+    const victim = 'victim@school.test';
+    const attacker: string[] = [];
+    for (let i = 0; i < 300; i += 1) {
+      attacker.push(
+        (await attempt(AUTH_LOGIN_BUDGET, { ip: nat, body: { email: victim } }))
+          .outcome,
+      );
+    }
+    let loginsOk = 0;
+    let searchesOk = 0;
+    for (let u = 0; u < 200; u += 1) {
+      const login = await attempt(AUTH_LOGIN_BUDGET, {
+        ip: nat,
+        body: { email: `staff-${u}@school.test` },
+      });
+      if (login.outcome === 'ok') loginsOk += 1;
+      const search = await attempt(SEARCH_QUERY_BUDGET, {
+        ip: nat,
+        user: { sub: `staff-${u}`, tenant_id: 'tenant-1' },
+      });
+      if (search.outcome === 'ok') searchesOk += 1;
+    }
+    let probes = 0;
+    for (let i = 0; i < 40; i += 1) {
+      const probe = await attempt(PROVIDER_TEST_BUDGET, {
+        ip: nat,
+        params: { type: 'email' },
+        body: { provider: 'resend' },
+        user: { sub: `admin-${i % 4}`, tenant_id: 'tenant-1' },
+      });
+      if (probe.outcome === 'ok') probes += 1;
+    }
+
+    expect(loginsOk).toBe(200);
+    expect(searchesOk).toBe(200);
+    const pairLimit =
+      ABUSE_BUDGET_CONFIG.operations['auth.login'].limits.origin_target!;
+    expect(attacker.filter((o) => o === 'ok')).toHaveLength(pairLimit);
+    expect(attacker.at(-1)).toBe(ErrorCode.ABUSE_BUDGET_EXCEEDED);
+    expect(
+      (
+        await attempt(AUTH_LOGIN_BUDGET, {
+          ip: '192.0.2.200',
+          body: { email: victim },
+        })
+      ).outcome,
+    ).toBe('ok');
+    expect(probes).toBeLessThanOrEqual(
+      ABUSE_BUDGET_CONFIG.operations['integrations.provider-test'].limits
+        .target!,
+    );
+  });
+
+  it('BP-BLUEPRINT-0414-AC-001 the operation evidence view reports an operation incomplete when its artifact binding is stale', async () => {
+    const fresh = 'attendance.mark';
+    const links = [
+      ...passingTrace(STALE),
+      ...passingTrace(CURRENT).map((l) => ({ ...l, operationId: fresh })),
+    ];
+    const { prisma } = evidenceLinksDouble(links);
+    const signals = new ProductionSignalService();
+    const observability = new ApiProviderObservabilityService(
+      prisma as never,
+      signals,
+    );
+    jest.spyOn(observability, 'currentBinding').mockReturnValue(CURRENT);
+    const budgets = new AbuseBudgetService(
+      budgetCounterStore().prisma as never,
+      signals,
+    );
+    const view = new ApiProviderObservabilityController(observability, budgets);
+
+    const page = await view.evidence({ limit: 25 } as never, {
+      user: { sub: 'reviewer-1' },
+    });
+
+    expect(page.artifact_bound).toBe(true);
+    expect(page.activates).toBe(false);
+    const stale = page.data.find((d) => d.operation_id === OP)!;
+    expect(stale.acceptance).toBe('incomplete');
+    expect(stale.completion).toBe('incomplete');
+    expect(Object.values(stale.links).every((s) => s === 'stale')).toBe(true);
+    expect(stale.evidence.authorization_mutation).toBe('stale');
+    expect(stale.reasons).toEqual(
+      expect.arrayContaining([
+        'chain_stale:implementation',
+        'evidence_stale:authorization_mutation',
+      ]),
+    );
+    const current = page.data.find((d) => d.operation_id === fresh)!;
+    expect(current).toMatchObject({
+      acceptance: 'accepted',
+      completion: 'complete',
+      reasons: [],
     });
   });
 });

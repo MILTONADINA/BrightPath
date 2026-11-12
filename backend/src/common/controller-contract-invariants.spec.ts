@@ -22,12 +22,25 @@ interface RouteDefinition {
   verb: HttpVerb;
   relativePath: string;
   location: string;
+  /** Handler-level @ApiTags values, resolved through the type checker. */
+  handlerTags: string[];
+  /** Every decorator name on the handler, resolved through its symbol. */
+  handlerDecorators: string[];
 }
 
 interface ControllerDefinition {
   declaration: ts.ClassDeclaration;
   prefix: string;
+  /** Controller-level @ApiTags values, resolved through the type checker. */
+  tags: string[];
   routes: RouteDefinition[];
+}
+
+/** A route as Nest registers it: resolved full path plus its decorations. */
+interface RegisteredRoute extends RouteDefinition {
+  fullPath: string;
+  moduleName: string;
+  controllerTags: string[];
 }
 
 interface ModuleDefinition {
@@ -46,6 +59,13 @@ interface ScanResult {
   unsupportedShapes: string[];
   mixedQueryBindings: string[];
   routeOrderCollisions: string[];
+  registeredRoutes: RegisteredRoute[];
+}
+
+/** In-memory source scanned instead of the backend tree (positive controls). */
+interface VirtualSource {
+  fileName: string;
+  text: string;
 }
 
 function sourceFilesUnder(directory: string): string[] {
@@ -278,15 +298,32 @@ function verbsOverlap(first: HttpVerb, later: HttpVerb): boolean {
   return first === 'All' || later === 'All' || first === later;
 }
 
-function scanControllerContracts(): ScanResult {
-  const rootFiles = sourceFilesUnder(SRC_ROOT);
+function scanControllerContracts(virtual?: VirtualSource): ScanResult {
+  const rootFiles = virtual ? [virtual.fileName] : sourceFilesUnder(SRC_ROOT);
   const configPath = join(BACKEND_ROOT, 'tsconfig.json');
   const config = ts.parseJsonConfigFileContent(
     ts.readConfigFile(configPath, (file) => readFileSync(file, 'utf8')).config,
     ts.sys,
     BACKEND_ROOT,
   );
-  const program = ts.createProgram(rootFiles, config.options);
+  const host = ts.createCompilerHost(config.options);
+  if (virtual) {
+    const fixture = virtual;
+    // The fixture never exists on disk, so it is neither scanned as a real
+    // controller nor compiled into the backend build.
+    const getSourceFile = host.getSourceFile.bind(host);
+    const fileExists = host.fileExists.bind(host);
+    const readFile = host.readFile.bind(host);
+    host.getSourceFile = (fileName, languageVersion, ...rest) =>
+      fileName === fixture.fileName
+        ? ts.createSourceFile(fileName, fixture.text, languageVersion, true)
+        : getSourceFile(fileName, languageVersion, ...rest);
+    host.fileExists = (fileName) =>
+      fileName === fixture.fileName || fileExists(fileName);
+    host.readFile = (fileName) =>
+      fileName === fixture.fileName ? fixture.text : readFile(fileName);
+  }
+  const program = ts.createProgram(rootFiles, config.options, host);
   const checker = program.getTypeChecker();
   const localSources = rootFiles
     .map((file) => program.getSourceFile(file))
@@ -316,6 +353,7 @@ function scanControllerContracts(): ScanResult {
         continue;
       }
 
+      const tags = apiTagsOf(checker, source, statement, unsupportedShapes);
       const routes: RouteDefinition[] = [];
       for (const member of statement.members) {
         if (!ts.isMethodDeclaration(member) || !member.name) continue;
@@ -374,11 +412,18 @@ function scanControllerContracts(): ScanResult {
             verb: name as HttpVerb,
             relativePath,
             location: `${locationOf(source, member)} ${statement.name.text}.${member.name.getText(source)}`,
+            handlerTags: apiTagsOf(checker, source, member, unsupportedShapes),
+            handlerDecorators: decoratorNamesOf(checker, member),
           });
           routeCount += 1;
         }
       }
-      controllers.set(statement, { declaration: statement, prefix, routes });
+      controllers.set(statement, {
+        declaration: statement,
+        prefix,
+        tags,
+        routes,
+      });
     }
   }
 
@@ -476,9 +521,7 @@ function scanControllerContracts(): ScanResult {
   };
   if (appModule) visitModule(appModule);
 
-  const registeredRoutes: Array<
-    RouteDefinition & { fullPath: string; moduleName: string }
-  > = [];
+  const registeredRoutes: RegisteredRoute[] = [];
   for (const moduleDeclaration of reachableModules) {
     const module = modules.get(moduleDeclaration);
     if (!module) continue;
@@ -490,6 +533,7 @@ function scanControllerContracts(): ScanResult {
           ...route,
           fullPath: joinedRoute(controller.prefix, route.relativePath),
           moduleName: moduleDeclaration.name?.text ?? '<anonymous module>',
+          controllerTags: controller.tags,
         });
       }
     }
@@ -525,11 +569,117 @@ function scanControllerContracts(): ScanResult {
     unsupportedShapes,
     mixedQueryBindings,
     routeOrderCollisions,
+    registeredRoutes,
   };
 }
 
+/**
+ * @ApiTags values on a class or handler. A tag that is not a compile-time
+ * string fails closed as an unsupported shape (FR-013 needs resolved tags).
+ */
+function apiTagsOf(
+  checker: ts.TypeChecker,
+  source: ts.SourceFile,
+  node: ts.Node,
+  unsupportedShapes: string[],
+): string[] {
+  const call = callNamed(checker, node, 'ApiTags');
+  if (!call) return [];
+  const tags: string[] = [];
+  for (const argument of call.arguments) {
+    const tag = staticString(checker, argument);
+    if (tag === undefined) {
+      unsupportedShapes.push(
+        `${locationOf(source, argument)} @ApiTags value is not a compile-time string`,
+      );
+    } else {
+      tags.push(tag);
+    }
+  }
+  return tags;
+}
+
+function decoratorNamesOf(checker: ts.TypeChecker, node: ts.Node): string[] {
+  return decoratorsOf(node).flatMap((decorator) => {
+    const call = decoratorCall(decorator);
+    if (call) return [calledSymbolName(checker, call) ?? ''];
+    const expression = decorator.expression;
+    return ts.isIdentifier(expression)
+      ? [aliasedSymbol(checker, expression)?.getName() ?? expression.text]
+      : [];
+  });
+}
+
+/**
+ * Feature 97 FR-013 closed rule: the denylist an unapproved pilot outcome
+ * measurement route would carry. Working names until the D1 semantic review
+ * (O-97-2); widening or narrowing it is a reviewed spec change.
+ */
+const OUTCOME_MEASUREMENT_MARKERS = [
+  'pilot-outcome',
+  'outcome-measurement',
+  'efficacy',
+] as const;
+
+/** `PilotOutcome`, `pilot_outcome` and `Pilot Outcome` all become `pilot-outcome`. */
+function markerToken(value: string): string {
+  return value
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/[\s_]+/g, '-')
+    .toLowerCase();
+}
+
+/**
+ * Applies the closed rule to resolved registrations only: a path segment, a
+ * controller tag, a handler tag or a handler decorator name equal to a
+ * marker. Never a substring match over file text (INV-VERIFY-024).
+ */
+function outcomeMeasurementRoutes(routes: RegisteredRoute[]): string[] {
+  const markers = new Set<string>(OUTCOME_MEASUREMENT_MARKERS);
+  return routes
+    .filter((route) =>
+      [
+        ...pathSegments(route.fullPath),
+        ...route.controllerTags,
+        ...route.handlerTags,
+        ...route.handlerDecorators,
+      ].some((token) => markers.has(markerToken(token))),
+    )
+    .map(
+      (route) =>
+        `${route.verb.toUpperCase()} ${route.fullPath} (${route.moduleName}; ${route.location})`,
+    );
+}
+
+/** Positive control for FR-013: exactly one route carries one marker. */
+const OUTCOME_FIXTURE: VirtualSource = {
+  fileName: join(SRC_ROOT, 'canonical-controls-route-fixture.virtual.ts'),
+  text: [
+    "import { Controller, Get, Module } from '@nestjs/common';",
+    "import { ApiTags } from '@nestjs/swagger';",
+    "@ApiTags('Fixture')",
+    "@Controller('fixture')",
+    'export class CanonicalControlsFixtureController {',
+    "  @Get('pilot-outcome/summary')",
+    '  summary(): string {',
+    "    return 'fixture';",
+    '  }',
+    "  @Get('attendance/sessions')",
+    '  sessions(): string {',
+    "    return 'fixture';",
+    '  }',
+    '}',
+    '@Module({ controllers: [CanonicalControlsFixtureController] })',
+    'export class AppModule {}',
+    '',
+  ].join('\n'),
+};
+
 describe('controller query and route-registration invariants', () => {
   const scan = scanControllerContracts();
+  // Built once at describe scope, like the real scan, so the second program
+  // build is not charged to a single test's timeout.
+  const fixture = scanControllerContracts(OUTCOME_FIXTURE);
 
   it('scans a non-vacuous share of the backend controller graph', () => {
     expect(scan.controllerFileCount).toBeGreaterThanOrEqual(400);
@@ -546,6 +696,44 @@ describe('controller query and route-registration invariants', () => {
 
   it('never mixes a whole-object @Query DTO with keyed @Query bindings', () => {
     expect(scan.mixedQueryBindings).toEqual([]);
+  });
+
+  it('registers no operation for the unapproved pilot outcome measurement', () => {
+    // Feature 97 FR-013 / US-97.3 / SC-004: the closed rule over resolved
+    // registrations finds nothing, after inspecting a non-vacuous graph.
+    expect(scan.registeredRoutes.length).toBeGreaterThanOrEqual(1500);
+    expect(
+      scan.registeredRoutes.filter((route) => route.controllerTags.length > 0)
+        .length,
+    ).toBeGreaterThan(0);
+    expect(outcomeMeasurementRoutes(scan.registeredRoutes)).toEqual([]);
+  });
+
+  it('detects a synthetic outcome-measurement route', () => {
+    expect(fixture.unsupportedShapes).toEqual([]);
+    expect(fixture.registeredRoutes).toHaveLength(2);
+    const detected = outcomeMeasurementRoutes(fixture.registeredRoutes);
+    expect(detected).toHaveLength(1);
+    expect(detected[0]).toMatch(/^GET \/fixture\/pilot-outcome\/summary /);
+    // Each marker is detected through a tag and a decorator name as well.
+    for (const marker of OUTCOME_MEASUREMENT_MARKERS) {
+      const route = { ...fixture.registeredRoutes[1] };
+      expect(
+        outcomeMeasurementRoutes([{ ...route, controllerTags: [marker] }]),
+      ).toHaveLength(1);
+      expect(
+        outcomeMeasurementRoutes([
+          {
+            ...route,
+            handlerDecorators: [
+              marker.replace(/(^|-)([a-z])/g, (_m, _d, c: string) =>
+                c.toUpperCase(),
+              ),
+            ],
+          },
+        ]),
+      ).toHaveLength(1);
+    }
   });
 
   it('registers matching literal routes before dynamic catch-all routes', () => {

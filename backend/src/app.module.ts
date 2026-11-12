@@ -98,6 +98,7 @@ import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
 import { ReleaseControlModule } from './release-control/release-control.module';
+import { ReleaseCatalogueModule } from './release-catalogue/release-catalogue.module';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -258,6 +259,8 @@ import { ImportModule } from './import/import.module';
     AutomationWorkflowsModule,
     ImportModule,
     ReleaseControlModule,
+    // Feature 39 FR-007/008/012: typed catalogue, startup totality, request gate.
+    ReleaseCatalogueModule,
   ],
   controllers: [AppController],
   providers: [
@@ -267,7 +270,8 @@ import { ImportModule } from './import/import.module';
     // guard contains every product route in deployed/production runtimes while
     // retaining only explicitly marked tenant-data-free health probes.
     { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
-    // Feature 39: emergency disable + legacy generic-sync denial (FR-010/015).
+    // Feature 39: emergency disable, legacy generic-sync denial and the
+    // closed-catalogue gate (FR-008/010/012/015).
     { provide: APP_GUARD, useClass: ReleaseOperationGuard },
     // ADR-005 web-session intake (AUTH-WEB-AC-004). Registered only when
     // BFF_WEB_SESSION_ENABLED=true (INV-SEC-035); placed before the throttler

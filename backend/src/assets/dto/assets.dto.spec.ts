@@ -237,7 +237,9 @@ describe('FR-005 BP-BLUEPRINT-0751-001: client cannot write current_value or pho
   });
 
   it('UpdateAssetDto still accepts a valid update without derived fields', async () => {
-    const dto = plainToInstance(UpdateAssetDto, { location: 'Room 201' });
+    // FR-004 (feature-59): location is append-only, so the valid in-place
+    // update carries an ordinary identity field.
+    const dto = plainToInstance(UpdateAssetDto, { asset_name: 'Room 201 PC' });
     expect(await validate(dto, strict)).toHaveLength(0);
   });
 });

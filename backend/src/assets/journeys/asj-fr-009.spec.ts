@@ -122,7 +122,8 @@ describe('FR-009 threshold-evaluation job', () => {
     // The leaf must belong to the same tenant; a NULL school is never a wildcard.
     expect(sql).toContain('o.tenant_id = s.tenant_id');
     expect(sql).toContain('s.organization_id IS NOT NULL');
-    expect(sql).toMatch(/LIMIT \$\d+/);
+    // Prisma.Sql#sql renders `?` placeholders; #text is the Postgres `$n` form.
+    expect((prisma.$queryRaw.mock.calls[0][0] as Prisma.Sql).text).toMatch(/LIMIT \$\d+/);
   });
 
   it('pages scopes by keyset (tenant_id, organization_id)', async () => {

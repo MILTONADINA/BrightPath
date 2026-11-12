@@ -90,6 +90,18 @@ describe('AssetsService', () => {
     organizations: {
       findFirst: jest.fn(),
     },
+    // FR-004 (feature-59): registration writes the acquisition record, its
+    // audit fact and the OPENING condition/location version in the same
+    // transaction as the asset.
+    asset_acquisitions: {
+      create: jest.fn().mockResolvedValue({ id: 'acq-1', currency: null }),
+    },
+    asset_condition_events: {
+      create: jest.fn().mockResolvedValue({ id: 'cond-1', version_no: 1 }),
+    },
+    audit_logs: {
+      create: jest.fn().mockResolvedValue({ id: 'audit-1' }),
+    },
     user_roles: {
       findMany: jest.fn(),
     },
@@ -533,6 +545,23 @@ describe('AssetsService', () => {
       );
 
       expect(result.asset_name).toBe('Dell Laptop');
+      expect(mockPrismaService.asset_acquisitions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          asset_id: 'asset-new',
+          source: 'REGISTRATION',
+        }),
+      });
+      expect(
+        mockPrismaService.asset_condition_events.create,
+      ).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          asset_id: 'asset-new',
+          version_no: 1,
+          event_type: 'OPENING',
+        }),
+      });
       expect(mockPrismaService.assets.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: tenantId,
@@ -908,16 +937,18 @@ describe('AssetsService', () => {
       });
       mockPrismaService.assets.update.mockResolvedValue({
         id: 'asset-1',
-        location: 'Science Lab',
+        asset_name: 'Science Lab Projector',
       });
 
+      // FR-004 (feature-59): condition/location are append-only, so the
+      // in-place update carries an ordinary identity field.
       const result = await service.update(
         'asset-1',
-        { location: 'Science Lab' } as any,
+        { asset_name: 'Science Lab Projector' } as any,
         userId,
       );
 
-      expect(result.location).toBe('Science Lab');
+      expect(result.asset_name).toBe('Science Lab Projector');
       expect(mockPrismaService.assets.update).toHaveBeenCalledWith({
         where: {
           id: 'asset-1',
@@ -925,7 +956,7 @@ describe('AssetsService', () => {
           organization_id: 'org-1',
         },
         data: expect.objectContaining({
-          location: 'Science Lab',
+          asset_name: 'Science Lab Projector',
           updated_at: expect.any(Date),
         }),
       });
@@ -947,7 +978,7 @@ describe('AssetsService', () => {
       await service.update(
         'asset-1',
         {
-          location: 'Science Lab',
+          asset_name: 'Science Lab Projector',
           current_value: '999999.00',
           photo_url: 'https://public.example/x.jpg',
         } as Prisma.assetsUpdateInput,
@@ -955,7 +986,7 @@ describe('AssetsService', () => {
       );
 
       const call = mockPrismaService.assets.update.mock.calls[0][0];
-      expect(call.data.location).toBe('Science Lab');
+      expect(call.data.asset_name).toBe('Science Lab Projector');
       expect(call.data).not.toHaveProperty('current_value');
       expect(call.data).not.toHaveProperty('photo_url');
     });
@@ -1872,7 +1903,10 @@ it('BP-BLUEPRINT-0750-001 BP-BLUEPRINT-0750-AC-001: Valuation uses approved poli
       D3_ACTOR,
     ),
   ).rejects.toMatchObject({
-    response: { code: 'ASSET.POLICY.INCOMPLETE', missing: ['effective_window'] },
+    response: {
+      code: 'ASSET.POLICY.INCOMPLETE',
+      missing: ['effective_window'],
+    },
   });
   expect(db.$transaction).not.toHaveBeenCalled();
   expect(models.assets.create).not.toHaveBeenCalled();
@@ -2124,7 +2158,9 @@ it('BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared 
       reused_from_class: 'ORDINARY_FURNITURE',
     },
   });
-  expect(models.asset_class_approval_declarations.create).not.toHaveBeenCalled();
+  expect(
+    models.asset_class_approval_declarations.create,
+  ).not.toHaveBeenCalled();
   const reuseProbe =
     models.asset_class_approval_declarations.findFirst.mock.calls[3][0].where;
   expect(reuseProbe).toMatchObject({
@@ -2157,5 +2193,7 @@ it('BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared 
   await expect(
     service.declareApproval(D3_ACTOR, 'GENERIC', recipe({})),
   ).rejects.toThrow('Unknown asset class');
-  expect(models.asset_class_approval_declarations.findFirst).not.toHaveBeenCalled();
+  expect(
+    models.asset_class_approval_declarations.findFirst,
+  ).not.toHaveBeenCalled();
 });

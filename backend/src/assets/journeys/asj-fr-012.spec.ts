@@ -20,6 +20,7 @@ import { decideReversal } from './asj-disposal.helper';
 import { partitionByCurrency } from './asj-reports.helper';
 import { requireActivatedClass } from './asj-class-activation.service';
 import { createStoreTransactionAtomic } from '../assets-stores-transaction.helper';
+import { createLedgerFake } from '../asset-stock-ledger.fake';
 import { AssetsStoresController } from '../assets-stores.controller';
 import {
   ASSET_JOURNEY_OPERATION_KEY,
@@ -97,38 +98,44 @@ describe('FR-012 races and per-class invariants each have a test', () => {
 
   it('negative stock: concurrent issues serialised by FOR UPDATE never drive on-hand below zero', async () => {
     // Fake store with one row lock: each $transaction runs only after the
-    // previous one committed, as FOR UPDATE forces in Postgres.
-    const state = { onHand: 10, issued: 0 };
+    // previous one committed, as FOR UPDATE forces in Postgres. Feature 59
+    // FR-009/FR-011: the balance is the signed ON_HAND ledger sum, so the
+    // stateful ledger double carries the movements.
+    const item = { id: 'item-1', organization_id: SCHOOL, unit: 'box', asset_class_code: 'ORDINARY_FURNITURE', is_active: true };
+    const db = createLedgerFake(item);
+    db.stock_movements.rows.push({
+      id: 'mov-opening', tenant_id: TENANT, organization_id: SCHOOL, item_id: 'item-1',
+      movement_type: 'RECEIPT', bucket: 'ON_HAND', quantity: d('10'),
+    });
+    let inserted = 0;
+    (db.$queryRaw as jest.Mock).mockImplementation(async (q: Prisma.Sql) => {
+      if (q.sql.includes('FOR UPDATE')) return [item];
+      if (q.sql.includes('INSERT INTO public.store_transactions')) return [{ id: `txn-${++inserted}` }];
+      return [];
+    });
     let lock: Promise<unknown> = Promise.resolve();
-    const tx = {
-      $queryRaw: jest.fn(async (q: Prisma.Sql) => {
-        if (q.sql.includes('FOR UPDATE')) return [{ id: 'item-1', current_quantity: state.onHand }];
-        if (q.sql.includes('INSERT INTO public.store_transactions')) return [{ id: `txn-${state.issued}` }];
-        return [];
-      }),
-      $executeRaw: jest.fn(async (q: Prisma.Sql) => {
-        const qty = q.values[0] as number;
-        state.onHand += q.sql.includes('current_quantity - ') ? -qty : qty;
-        if (q.sql.includes('current_quantity - ')) state.issued += 1;
-        return 1;
-      }),
-    };
     const prisma = {
-      $transaction: (cb: (t: typeof tx) => Promise<unknown>) => {
-        const run = lock.then(() => cb(tx));
+      $transaction: (cb: (t: typeof db) => Promise<unknown>) => {
+        const run = lock.then(() => cb(db));
         lock = run.catch(() => undefined);
         return run;
       },
     };
     const scope = { tenantWide: false, organizationIds: [SCHOOL] };
-    const issue = () =>
-      createStoreTransactionAtomic(prisma as never, TENANT, ACTOR, { item_id: 'item-1', type: 'stock_out', quantity: 6 }, scope);
-    const results = await Promise.allSettled([issue(), issue()]);
+    const issue = (intent: string) =>
+      createStoreTransactionAtomic(prisma as never, TENANT, ACTOR, { intent_id: intent, item_id: 'item-1', type: 'stock_out', quantity: 6 }, scope);
+    const results = await Promise.allSettled([
+      issue('a0000000-0000-4000-8000-000000000001'),
+      issue('a0000000-0000-4000-8000-000000000002'),
+    ]);
     expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
     const rejected = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
-    expect((rejected.reason as { getStatus(): number }).getStatus()).toBe(400);
-    expect(state.onHand).toBe(4);
-    expect(state.issued).toBe(1);
+    expect((rejected.reason as { getStatus(): number }).getStatus()).toBe(422);
+    expect((rejected.reason as { getResponse(): unknown }).getResponse()).toMatchObject({ code: 'STOCK.BALANCE.NEGATIVE' });
+    const onHand = db.stock_movements.rows.reduce((acc, r) => acc.plus(r.quantity as Prisma.Decimal), d('0'));
+    expect(onHand.toString()).toBe('4');
+    expect(db.stock_movements.rows.filter((r) => r.movement_type === 'ISSUE')).toHaveLength(1);
+    expect(inserted).toBe(1);
   });
 
   it('negative stock: the legacy movement route is disabled and the journey receipt refuses negative quantities', () => {

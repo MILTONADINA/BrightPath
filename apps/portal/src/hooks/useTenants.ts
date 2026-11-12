@@ -75,10 +75,10 @@ export function useTenants() {
         name: newTenant.name,
         country_code: newTenant.country_code,
         currency: newTenant.currency,
-        tier: newTenant.tier,
-        active: newTenant.active,
+        // Feature 36 FR-006/FR-021/FR-022: plan tier, custom domain and
+        // active flag are refused at create; terms, domain claims and
+        // restrictions are the catalogued operations.
         ...(newTenant.subdomain ? { subdomain: newTenant.subdomain } : {}),
-        ...(newTenant.custom_domain ? { custom_domain: newTenant.custom_domain } : {}),
       };
       const response = await backendApi.post('/platform/tenants', createPayload);
 
@@ -89,7 +89,7 @@ export function useTenants() {
         action: "tenant.created",
         entityType: "tenant",
         entityId: response.data?.id,
-        details: { name: newTenant.name, tier: newTenant.tier },
+        details: { name: newTenant.name },
       });
 
       return response.data;
@@ -117,15 +117,12 @@ export function useTenants() {
       // Authorization check - platform admin only
       await requirePermission(profile.id, "update", "tenants", id);
 
-      // Map to UpdateTenantDto-whitelisted keys (custom_domain→domain,
-      // active→status). organization_id/region/currency aren't whitelisted, and
-      // the portal `tier` vocabulary doesn't map to the backend subscription_tier
-      // enum, so tier is intentionally not sent here (raw `updates` would 400).
+      // UpdateTenantDto accepts only name and country_code (feature 36
+      // FR-021/FR-022): domain goes through domain claims and status through
+      // the restriction screen, so neither is sent from here.
       const updatePayload: Record<string, unknown> = {};
       if (updates.name !== undefined) updatePayload.name = updates.name;
       if (updates.country_code !== undefined) updatePayload.country_code = updates.country_code;
-      if (updates.custom_domain !== undefined) updatePayload.domain = updates.custom_domain;
-      if (updates.active !== undefined) updatePayload.status = updates.active ? "active" : "suspended";
 
       const response = await backendApi.patch(`/platform/tenants/${id}`, updatePayload);
 

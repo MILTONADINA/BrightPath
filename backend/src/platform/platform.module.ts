@@ -35,9 +35,12 @@ import { PlatformTransfersService } from './platform-transfers.service';
 import { PlatformBulkService } from './platform-bulk.service';
 import { PlatformHodAuditService } from './platform-hod-audit.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenant-lifecycle.module';
 
 @Module({
-  imports: [PrismaModule],
+  // SlugClaimService: tenant create reserves + confirms its slug claim (FR-024).
+  // The lifecycle module imports nothing from PlatformModule (no cycle).
+  imports: [PrismaModule, PlatformTenantLifecycleModule],
   controllers: [
     PlatformSettingsItemsController,
     PlatformController,

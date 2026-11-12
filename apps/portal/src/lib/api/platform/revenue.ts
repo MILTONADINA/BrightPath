@@ -151,16 +151,9 @@ export async function fetchTenantRegistryList(): Promise<TenantDirectoryItem[]> 
   return fetchAllPlatformTenantRows<TenantDirectoryItem>();
 }
 
-export async function platformSuspendTenant(tenantId: string): Promise<void> {
-  // Realigned to the canonical PATCH /platform/tenants/:id (UpdateTenantDto
-  // accepts status: 'suspended'); there is no dedicated /suspend sub-route.
-  await backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'suspended' });
-}
-
-export async function platformActivateTenant(tenantId: string): Promise<void> {
-  // Realigned to PATCH /platform/tenants/:id with status: 'active'.
-  await backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'active' });
-}
+// Suspend/activate through PATCH status is retired (feature 36 FR-022): a
+// tenant is restricted or lifted only through the separately catalogued
+// operations on /platform-admin/tenants/:id/restriction.
 
 export async function fetchTenantPrincipalUser(tenantId: string): Promise<{ id: string; full_name: string } | null> {
   const { data } = await backendApi.get<{ id: string; full_name: string } | null>(`/platform/tenants/${tenantId}/principal-user`);

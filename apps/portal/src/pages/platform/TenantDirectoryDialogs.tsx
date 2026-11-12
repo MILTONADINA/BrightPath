@@ -1,17 +1,13 @@
-import CircularProgress from "@mui/material/CircularProgress";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ImpersonateUserDialog } from "@/components/platform/ImpersonateUserDialog";
-import { TenantSubscriptionManager } from "@/components/platform/TenantSubscriptionManager";
 import Box from "@mui/material/Box";
 import type { TenantDirectoryItem } from "@/lib/api/platform";
 
@@ -66,57 +62,9 @@ export function TenantDetailsDialog({ open, onOpenChange, tenant }: TenantDetail
   );
 }
 
-interface SubscriptionDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  tenant: TenantDirectoryItem | null;
-}
-
-export function SubscriptionDialog({ open, onOpenChange, tenant }: SubscriptionDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '80vh', overflowY: 'auto' }}>
-        <DialogHeader>
-          <DialogTitle>Manage Subscription</DialogTitle>
-          <DialogDescription>Manage subscription for {tenant?.name}</DialogDescription>
-        </DialogHeader>
-        {tenant && (
-          <TenantSubscriptionManager tenantId={tenant.id} tenantName={tenant.name} onClose={() => onOpenChange(false)} />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-interface SuspendDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  tenant: TenantDirectoryItem | null;
-  onSuspend: () => void;
-  isPending: boolean;
-}
-
-export function SuspendDialog({ open, onOpenChange, tenant, onSuspend, isPending }: SuspendDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Suspend Tenant</DialogTitle>
-          <DialogDescription>
-            Are you sure you want to suspend {tenant?.name}? This will prevent all users from accessing the system.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button variant="destructive" onClick={onSuspend} disabled={isPending}>
-            {isPending && <CircularProgress size={16} sx={{ mr: 1 }} />}
-            Suspend
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+// Subscription and suspend dialogs were retired (feature 36 US-36.2, FR-022):
+// they wrote the legacy subscription upsert and PATCH status. Subscription
+// terms, trials, restriction and lift live on the tenant lifecycle screens.
 
 interface ImpersonateDialogWrapperProps {
   open: boolean;

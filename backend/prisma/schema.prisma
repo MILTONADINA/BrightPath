@@ -6947,13 +6947,13 @@ model payment_plans {
   student_id             String                 @db.Uuid
   invoice_id             String?                @db.Uuid
   total_amount           Decimal                @db.Decimal(10, 2)
-  currency               String                 @default("USD")
+  currency               String
   installments_count     Int
   frequency              String
   start_date             DateTime               @db.Date
   end_date               DateTime               @db.Date
   status                 String                 @default("active")
-  late_fee_percentage    Decimal?               @default(0) @db.Decimal(5, 2)
+  late_fee_percentage    Decimal?               @db.Decimal(5, 2)
   early_payment_discount Decimal?               @default(0) @db.Decimal(5, 2)
   created_at             DateTime               @default(now()) @db.Timestamptz(6)
   updated_at             DateTime               @default(now()) @db.Timestamptz(6)
@@ -7385,7 +7385,7 @@ model fee_reminder_rules {
   days_after_due  Int?
   reminder_type   String?   @default("email")
   template_id     String?   @db.Uuid
-  is_active       Boolean?  @default(true)
+  is_active       Boolean?  @default(false)
   created_at      DateTime? @default(now()) @db.Timestamptz(6)
   updated_at      DateTime? @default(now()) @db.Timestamptz(6)
 

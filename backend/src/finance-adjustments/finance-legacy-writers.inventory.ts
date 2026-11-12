@@ -5,12 +5,22 @@
  * money outside the feature-18 ledger contract. Before any list-A ledger
  * operation is admitted, each must be DELEGATED (re-pointed to the ledger
  * service, DTO, idempotency contract, capability and audit write) or DISABLED
- * (answers the standard disabled response at the server). Today every writer is
- * still LIVE, so `legacyFinanceWritersDisposed()` is false and the ledger stays
- * unadmitted by `isFinanceAdjustmentsOperationAdmitted`.
+ * (answers the standard disabled response at the server).
+ *
+ * The disposition is enforced, not a label: every route below carries
+ * `@LegacyFinanceWriterRoute()` (legacy/legacy-finance-writer.decorator.ts),
+ * whose guard answers the registered `404 RELEASE.OPERATION.DISABLED` for a
+ * DISABLED entry before any domain read, and fails closed for a decorated
+ * handler that has no entry here.
+ *
+ * Provider initiation (MTN, Airtel) is DISABLED with Feature 19 (FR-028).
+ * Every other writer is still LIVE pending an owner decision on disabling the
+ * legacy portal flows (OQ-S18-LEGACY-001), so `legacyFinanceWritersDisposed()`
+ * is false and the ledger stays unadmitted by
+ * `isFinanceAdjustmentsOperationAdmitted`.
  *
  * The route-inventory spec enumerates finance controllers and fails on any
- * money-writing handler that is absent from this list.
+ * money-writing handler that is absent from this list or lacks the decorator.
  */
 export type LegacyWriterDisposition = 'LIVE' | 'DELEGATED' | 'DISABLED';
 
@@ -27,6 +37,13 @@ const live = (
   controller: string,
 ): LegacyFinanceWriter =>
   Object.freeze({ method, path, controller, disposition: 'LIVE' as const });
+
+const disabled = (
+  method: LegacyFinanceWriter['method'],
+  path: string,
+  controller: string,
+): LegacyFinanceWriter =>
+  Object.freeze({ method, path, controller, disposition: 'DISABLED' as const });
 
 export const LEGACY_FINANCE_WRITERS: readonly LegacyFinanceWriter[] =
   Object.freeze([
@@ -48,12 +65,29 @@ export const LEGACY_FINANCE_WRITERS: readonly LegacyFinanceWriter[] =
     live('POST', '/finance/payment-plans', 'finance-student-finance.controller.ts'),
     live('PATCH', '/finance/payment-plans/:planId/installments/:installmentId', 'finance-dashboard.controller.ts'),
     // Provider initiation stays disabled with Feature 19 regardless of ledger state.
-    live('POST', '/finance/payments/mtn/initiate', 'finance-gateway-payments.controller.ts'),
-    live('POST', '/finance/payments/airtel/initiate', 'finance-gateway-payments.controller.ts'),
+    disabled('POST', '/finance/payments/mtn/initiate', 'finance-gateway-payments.controller.ts'),
+    disabled('POST', '/finance/payments/airtel/initiate', 'finance-gateway-payments.controller.ts'),
   ]);
 
 export function legacyFinanceWritersDisposed(
   writers: readonly LegacyFinanceWriter[] = LEGACY_FINANCE_WRITERS,
 ): boolean {
   return writers.every((w) => w.disposition !== 'LIVE');
+}
+
+/** Normalise a route path: one leading slash, no trailing or doubled slashes. */
+export function normaliseLegacyFinancePath(path: string): string {
+  const joined = `/${path}`.replace(/\/+/g, '/');
+  return joined.length > 1 ? joined.replace(/\/$/, '') : joined;
+}
+
+/** Exact method + path lookup; undefined means "not inventoried" (fail closed). */
+export function findLegacyFinanceWriter(
+  method: string,
+  path: string,
+  writers: readonly LegacyFinanceWriter[] = LEGACY_FINANCE_WRITERS,
+): LegacyFinanceWriter | undefined {
+  const m = method.toUpperCase();
+  const p = normaliseLegacyFinancePath(path);
+  return writers.find((w) => w.method === m && w.path === p);
 }

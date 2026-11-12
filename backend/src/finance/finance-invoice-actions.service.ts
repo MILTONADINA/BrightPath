@@ -11,6 +11,7 @@ import { VerifyReceiptStatusDto } from './dto/verify-receipt-status.dto';
 import { writeNonMoneyReceiptStatus } from './receipt-status-write';
 import { emitReceiptAudit } from './receipt-audit.util';
 import { sendResolvedInvoiceReminder } from './finance-reminder-delivery.helper';
+import { assertFeeReminderDispatchPermitted } from './fee-reminder-dispatch-gate.helper';
 import { applyInvoiceCancel } from './invoice-cancel-guard';
 import { completeReceipt } from './receipt-completion.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -102,6 +103,7 @@ export class FinanceInvoiceActionsService {
     requestIdempotencyKey?: string,
     actorScope?: ActorOrganizationScope,
   ) {
+    assertFeeReminderDispatchPermitted('legacy:invoice.send-reminder');
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     return sendResolvedInvoiceReminder(

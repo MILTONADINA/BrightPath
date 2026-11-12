@@ -32,9 +32,8 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
-import { requireActorId } from '../common/require-actor-id';
-const tenantArg = (req: RoleScopedRequest): string[] =>
-  req.tenantId === undefined ? [] : [req.tenantId];
+import { actorId, tenantArg } from './finance-route-args.helper';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -48,9 +47,7 @@ export class FinanceGatewayPaymentsController {
     private readonly momo: FinanceMomoService,
     private readonly bankTransfer: BankTransferService,
   ) {}
-  private sub(req: RoleScopedRequest): string {
-    return requireActorId(req.user?.sub);
-  }
+  private readonly sub = actorId;
   @Post('mpesa/initiate')
   @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
@@ -95,6 +92,7 @@ export class FinanceGatewayPaymentsController {
   @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an MTN MoMo payment' })
+  @LegacyFinanceWriterRoute()
   mtn(@Req() req: RoleScopedRequest, @Body() dto: MobileMoneyInitiateDto) {
     return this.momo.initiate(
       this.sub(req),
@@ -108,6 +106,7 @@ export class FinanceGatewayPaymentsController {
   @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
+  @LegacyFinanceWriterRoute()
   airtel(@Req() req: RoleScopedRequest, @Body() dto: MobileMoneyInitiateDto) {
     return this.momo.initiate(
       this.sub(req),
@@ -131,7 +130,6 @@ export class FinanceGatewayPaymentsController {
       ...tenantArg(req),
     );
   }
-
   @Post('bank-transfer')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Record a pending bank-transfer payment' })

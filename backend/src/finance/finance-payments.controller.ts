@@ -23,6 +23,7 @@ import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
 import { PaymentsQueryDto } from './dto/payments-query.dto';
 import { ApiFinancePaymentList } from './finance-list-docs.decorator';
 import { ApiReconcilePayment } from './finance-reconcile-docs.decorator';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -34,6 +35,7 @@ export class FinancePaymentsController {
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @LegacyFinanceWriterRoute()
   createPayment(
     @Request() req: RoleScopedRequest,
     @Body() data: CreatePaymentDto,
@@ -44,10 +46,10 @@ export class FinancePaymentsController {
       req.organizationScope,
     );
   }
-
   @Post('payments/:id/reconcile')
   @ApiReconcilePayment()
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @LegacyFinanceWriterRoute()
   reconcilePayment(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -60,7 +62,6 @@ export class FinancePaymentsController {
       req.organizationScope,
     );
   }
-
   @Get('payments')
   @ApiFinancePaymentList()
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)

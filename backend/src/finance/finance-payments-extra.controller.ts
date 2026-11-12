@@ -33,11 +33,9 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaymentExportPageResponseDto } from './dto/finance-paged-response.dto';
-import { requireActorId } from '../common/require-actor-id';
+import { actorId, tenantArg } from './finance-route-args.helper';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
-const actorId = (req: RoleScopedRequest) => requireActorId(req.user?.sub);
-const tenantArg = (req: RoleScopedRequest): string[] =>
-  req.tenantId === undefined ? [] : [req.tenantId];
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -100,6 +98,7 @@ export class FinancePaymentsExtraController {
   @Post('payments/pending')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Create a pending payment for an online intent' })
+  @LegacyFinanceWriterRoute()
   createPending(
     @Req() req: RoleScopedRequest,
     @Body() dto: CreatePendingPaymentDto,
@@ -135,6 +134,7 @@ export class FinancePaymentsExtraController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse()
   @ApiResponse({ status: 409, description: 'Live or applied payment reversal' })
+  @LegacyFinanceWriterRoute()
   updatePayment(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

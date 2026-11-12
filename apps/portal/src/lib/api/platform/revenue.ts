@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { withStepUp } from '@/lib/web-session/step-up-broker';
 import { fetchAllPlatformTenantRows } from './tenant-pages';
 import { fetchAllFilteredAuditLogs } from './audit-log-pages';
 import { mapPlanCatalog, mapPlanFeatures, unwrapList, type BackendPlan } from './revenue-mappers';
@@ -154,12 +155,12 @@ export async function fetchTenantRegistryList(): Promise<TenantDirectoryItem[]> 
 export async function platformSuspendTenant(tenantId: string): Promise<void> {
   // Realigned to the canonical PATCH /platform/tenants/:id (UpdateTenantDto
   // accepts status: 'suspended'); there is no dedicated /suspend sub-route.
-  await backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'suspended' });
+  await withStepUp('TENANT_LIFECYCLE', () => backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'suspended' }));
 }
 
 export async function platformActivateTenant(tenantId: string): Promise<void> {
   // Realigned to PATCH /platform/tenants/:id with status: 'active'.
-  await backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'active' });
+  await withStepUp('TENANT_LIFECYCLE', () => backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'active' }));
 }
 
 export async function fetchTenantPrincipalUser(tenantId: string): Promise<{ id: string; full_name: string } | null> {

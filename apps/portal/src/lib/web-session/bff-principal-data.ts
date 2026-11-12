@@ -16,6 +16,8 @@ import type { FetchLike } from "./bff-session-http";
 export type PrincipalDataResult =
   | { kind: "ok"; profile: Profile | null; roles: UserRole[] }
   | { kind: "denied" }
+  /** 403 MFA_REQUIRED: the NestJS MFA ceremony (/auth/mfa) must run first. */
+  | { kind: "mfa_required" }
   | { kind: "unavailable" };
 
 const API_BASE = "/api/v1";
@@ -78,9 +80,9 @@ export async function loadPrincipalData(
     getJson(fetcher, "/auth/roles"),
   ]);
   for (const res of [profileRes, rolesRes]) {
-    // MFA in BFF mode needs the NestJS /auth/mfa/* ceremonies, which do not
-    // exist yet: the MFA population stays unavailable, never a provider MFA call.
-    if (res.status === 403 && isMfaRequired(res.body)) return { kind: "unavailable" };
+    // MFA in BFF mode runs only through the NestJS MFA ceremony (FR-001 /
+    // FR-010, /auth/mfa page); never a provider MFA call. Matched by code.
+    if (isMfaRequired(res.body)) return { kind: "mfa_required" };
     if (res.status === 401 || res.status === 403) return { kind: "denied" };
   }
   if (rolesRes.status !== 200) return { kind: "unavailable" };

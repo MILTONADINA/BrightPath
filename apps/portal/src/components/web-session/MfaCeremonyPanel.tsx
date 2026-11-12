@@ -60,6 +60,9 @@ export function MfaCeremonyPanel({ mode, activeFactors, replaceFactorRef, onDone
   const [active, setActive] = useState(activeFactors.length);
   const [intentId, setIntentId] = useState(() => newIntentId());
   const [stepUpOpen, setStepUpOpen] = useState(false);
+  // Factors known to this panel: the caller's plus any activated here, so the
+  // second enrolment can step up (FACTOR_CHANGE) with the first factor.
+  const [known, setKnown] = useState<readonly StepUpFactor[]>(activeFactors);
   const [signedOutCopy, setSignedOutCopy] = useState<string>(CEREMONY_COPY.reauth);
 
   const endSession = (copy: string) => {
@@ -71,7 +74,7 @@ export function MfaCeremonyPanel({ mode, activeFactors, replaceFactorRef, onDone
 
   const handleFailure = (next: CeremonyFailure, back: Phase) => {
     if (next === "reauth") return endSession(CEREMONY_COPY.reauth);
-    if (next === "elevation_required" && mode === "replace") {
+    if (next === "elevation_required" && (mode === "replace" || known.length > 0)) {
       setPhase("intro");
       setStepUpOpen(true);
       return;
@@ -111,6 +114,7 @@ export function MfaCeremonyPanel({ mode, activeFactors, replaceFactorRef, onDone
       setEnrolment(null);
       setIntentId(newIntentId());
       if (result.value.sessionsRevoked) return endSession(CEREMONY_COPY.replacedSignedOut);
+      setKnown((list) => [...list, { ref: enrolment.factorRef, label: `Authenticator ${list.length + 1}` }]);
       setActive((n) => Math.min(MAX_FACTORS, n + 1));
       setPhase("activated");
       return;
@@ -235,7 +239,7 @@ export function MfaCeremonyPanel({ mode, activeFactors, replaceFactorRef, onDone
       <StepUpDialog
         open={stepUpOpen}
         purpose="FACTOR_CHANGE"
-        factors={activeFactors}
+        factors={known}
         onClose={() => setStepUpOpen(false)}
         onElevated={() => {
           setStepUpOpen(false);

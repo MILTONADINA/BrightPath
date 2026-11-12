@@ -28,6 +28,7 @@ import {
 } from "@/lib/web-session/SessionNotice";
 import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
 import { AuthFooterLinks } from "./AuthFooterLinks";
+import { useMfaCeremonyRedirect } from "./auth/mfa-ceremony-redirect.helper";
 
 /**
  * Sign-in page. Feature 42: in BFF mode the password ceremony runs only
@@ -42,6 +43,7 @@ function Auth() {
   const sessionState = useBffSessionState();
   const navigate = useNavigate();
   const { toast } = useToast();
+  useMfaCeremonyRedirect(mode);
 
   // Login state
   const [email, setEmail] = useState("");

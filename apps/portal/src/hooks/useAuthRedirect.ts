@@ -8,6 +8,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/production-logger";
+import { isMfaRequired } from "@/lib/web-session/mfa-requirement";
 
 export function useAuthRedirect() {
   const { user, hasRole, isLoading, roles, profile } = useAuth();
@@ -41,6 +42,8 @@ export function useAuthRedirect() {
       if (isLoading) prodConsole.log("[Auth] Loading state...");
       return;
     }
+    // Feature 42 FR-001: the MFA ceremony page owns navigation until MFA is done.
+    if (isMfaRequired()) return;
 
     // Wait for profile to be loaded (with timeout fallback)
     if (!profile && !profileWaitExpired) {

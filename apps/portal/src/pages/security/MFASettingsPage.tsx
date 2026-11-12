@@ -26,8 +26,10 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import Box from "@mui/material/Box";
+import { BffMfaSettingsPanel } from "@/components/web-session/BffMfaSettingsPanel";
+import { isBffSessionMode } from "@/lib/web-session/session-mode";
 
-export default function MFASettingsPage() {
+function LegacyMFASettingsPage() {
   const {
     settings,
     isLoading,
@@ -239,4 +241,9 @@ export default function MFASettingsPage() {
       </AlertDialog>
     </Box>
   );
+}
+
+/** Feature 42 FR-010: BFF mode uses only the NestJS MFA ceremony. */
+export default function MFASettingsPage() {
+  return isBffSessionMode() ? <BffMfaSettingsPanel /> : <LegacyMFASettingsPage />;
 }

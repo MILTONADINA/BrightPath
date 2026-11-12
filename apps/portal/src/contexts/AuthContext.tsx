@@ -29,6 +29,7 @@ import { prodConsole } from "@/lib/production-logger";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "@/lib/auth/auth-context-object";
 import { BffAuthProvider } from "@/lib/web-session/BffAuthProvider";
+import { StepUpProvider } from "@/components/web-session/useStepUp";
 import { getPortalSessionMode } from "@/lib/web-session/session-mode";
 
 import type { Profile, UserRole, TenantSetupData, AuthContextType } from "./auth-types";
@@ -49,7 +50,7 @@ export type { Profile, UserRole, TenantSetupData, AuthContextType };
 export function AuthProvider({ children }: { children: ReactNode }) {
   // The mode is fixed for a build, so this branch never changes between renders.
   const mode = getPortalSessionMode();
-  if (mode === "bff") return <BffAuthProvider>{children}</BffAuthProvider>;
+  if (mode === "bff") return <BffAuthProvider><StepUpProvider>{children}</StepUpProvider></BffAuthProvider>;
   if (mode === "unavailable") return <BffAuthProvider disabled>{children}</BffAuthProvider>;
   return <LegacyAuthProvider>{children}</LegacyAuthProvider>;
 }

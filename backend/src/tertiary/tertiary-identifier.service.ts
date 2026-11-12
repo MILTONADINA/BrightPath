@@ -17,6 +17,7 @@ import {
   stateConflict,
   tertiaryClock,
 } from './tertiary-db.helper';
+import { isAdmissionNumberFormat } from './tertiary-policy-narrow.helper';
 import { requireTransitionPolicies } from './tertiary-policy-store.helper';
 import {
   resolveTertiaryCtx,
@@ -95,9 +96,11 @@ export class TertiaryIdentifierService {
       ctx,
       'enrolment.identifier',
     );
-    const format = policies.admission_number_format
-      .body as unknown as AdmissionNumberFormat;
-    if (!admissionIdentifierAllowed(enrolment, format)) {
+    const format = policies.admission_number_format.body;
+    if (
+      !isAdmissionNumberFormat(format) ||
+      !admissionIdentifierAllowed(enrolment, format)
+    ) {
       throw new DomainException(
         ErrorCode.TERTIARY_POLICY_INVALID,
         'The admission number format policy is not usable',

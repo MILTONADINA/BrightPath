@@ -15,6 +15,10 @@ import {
   tertiaryClock,
 } from './tertiary-db.helper';
 import { progressionView } from './tertiary-progression-view.helper';
+import {
+  isStandingPolicyBody,
+  policyUnusable,
+} from './tertiary-policy-narrow.helper';
 import { requireTransitionPolicies } from './tertiary-policy-store.helper';
 import {
   addCalendarDays,
@@ -112,10 +116,8 @@ export class TertiaryProgressionService {
       'progression.standing',
       { standing: dto.rule_version_id },
     );
-    const rule = policies.standing.body as unknown as StandingRule & {
-      support_interval_days: number;
-      appeal_window_days: number;
-    };
+    const rule = policies.standing.body;
+    if (!isStandingPolicyBody(rule)) throw policyUnusable('standing');
     const verdict = standingDecisionAllowed(
       rule,
       dto.evidence as Partial<StandingEvidence>,

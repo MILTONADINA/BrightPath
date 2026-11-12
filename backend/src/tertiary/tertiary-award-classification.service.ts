@@ -9,6 +9,10 @@ import {
   auditTertiaryRefusal,
   createIdempotent,
 } from './tertiary-db.helper';
+import {
+  isAwardPolicyBody,
+  policyUnusable,
+} from './tertiary-policy-narrow.helper';
 import { requireTransitionPolicies } from './tertiary-policy-store.helper';
 import {
   classifyAward,
@@ -85,7 +89,8 @@ export class TertiaryAwardClassificationService {
       'award.classify',
       { award: dto.policy_version_id },
     );
-    const policy = policies.award.body as unknown as AwardPolicyBody;
+    const policy = policies.award.body;
+    if (!isAwardPolicyBody(policy)) throw policyUnusable('award');
     const verdict = classifyAward(dto.results, policy);
     if (!verdict.ok) {
       await auditTertiaryRefusal(

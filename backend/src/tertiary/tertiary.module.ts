@@ -20,6 +20,26 @@ import { TertiaryDeferralService } from './tertiary-deferral.service';
 import { TertiaryProgressionController } from './tertiary-progression.controller';
 import { TertiaryProgressionService } from './tertiary-progression.service';
 import { TertiaryReinstatementService } from './tertiary-reinstatement.service';
+import { TertiaryCeremonyAttendanceService } from './tertiary-ceremony-attendance.service';
+import { TertiaryCeremonyController } from './tertiary-ceremony.controller';
+import { TertiaryCeremonyCancellationService } from './tertiary-ceremony-cancellation.service';
+import { TertiaryCeremonyRegistrationService } from './tertiary-ceremony-registration.service';
+import { TertiaryCeremonyService } from './tertiary-ceremony.service';
+import { TertiaryCertificateController } from './tertiary-certificate.controller';
+import { TertiaryCertificateRevocationService } from './tertiary-certificate-revocation.service';
+import { TertiaryCertificateService } from './tertiary-certificate.service';
+import { TertiaryCertificateVerificationController } from './tertiary-certificate-verification.controller';
+import { TertiaryCertificateVerificationService } from './tertiary-certificate-verification.service';
+import { TertiaryInvitationCloseService } from './tertiary-invitation-close.service';
+import { TertiaryInvitationController } from './tertiary-invitation.controller';
+import { TertiaryInvitationDispatchService } from './tertiary-invitation-dispatch.service';
+import { TertiaryInvitationService } from './tertiary-invitation.service';
+import {
+  TERTIARY_INVITATION_DISPATCHER,
+  TERTIARY_ISSUER_SIGNER,
+  UnconfiguredInvitationDispatcher,
+  UnconfiguredIssuerSigner,
+} from './tertiary-ports';
 import { TertiaryEquivalencyController } from './tertiary-equivalency.controller';
 import { TertiaryEquivalencyService } from './tertiary-equivalency.service';
 import { TertiaryOfferResponseService } from './tertiary-offer-response.service';
@@ -45,6 +65,10 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
     TertiaryProgressionController,
     TertiaryDeferralController,
     TertiaryAwardController,
+    TertiaryCeremonyController,
+    TertiaryCertificateController,
+    TertiaryCertificateVerificationController,
+    TertiaryInvitationController,
   ],
   providers: [
     TertiaryPolicyService,
@@ -65,6 +89,22 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
     TertiaryDeferralReadService,
     TertiaryAwardService,
     TertiaryAwardClassificationService,
+    TertiaryCeremonyService,
+    TertiaryCeremonyRegistrationService,
+    TertiaryCeremonyCancellationService,
+    TertiaryCeremonyAttendanceService,
+    TertiaryCertificateService,
+    TertiaryCertificateRevocationService,
+    TertiaryCertificateVerificationService,
+    TertiaryInvitationService,
+    TertiaryInvitationCloseService,
+    TertiaryInvitationDispatchService,
+    // No live issuer or notification provider: both refuse until an approved adapter is bound.
+    { provide: TERTIARY_ISSUER_SIGNER, useClass: UnconfiguredIssuerSigner },
+    {
+      provide: TERTIARY_INVITATION_DISPATCHER,
+      useClass: UnconfiguredInvitationDispatcher,
+    },
   ],
 })
 export class TertiaryModule {}

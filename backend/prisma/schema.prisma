@@ -9210,6 +9210,7 @@ model tertiary_ceremonies {
   interval_start  DateTime @db.Timestamptz(6)
   interval_end    DateTime @db.Timestamptz(6)
   status          String
+  reserved_count    Int
   published_by    String   @db.Uuid
   intent_id       String
   created_at      DateTime @default(now()) @db.Timestamptz(6)
@@ -9242,6 +9243,7 @@ model tertiary_ceremony_registration_events {
   organization_id String   @db.Uuid
   registration_id String   @db.Uuid
   event           String
+  reason            String?
   actor_id        String   @db.Uuid
   intent_id       String
   created_at      DateTime @default(now()) @db.Timestamptz(6)
@@ -9317,6 +9319,7 @@ model tertiary_alumni_invitations {
   organization_id   String   @db.Uuid
   award_id          String   @db.Uuid
   purpose           String
+  recipient_kind    String
   recipient_ref     String
   channel           String
   policy_version_id String   @db.Uuid

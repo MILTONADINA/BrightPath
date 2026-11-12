@@ -28,10 +28,22 @@ const OFFER_SELECT = {
   intent_id: true,
 } as const;
 
-interface HistoryEvent {
-  event: string;
-  at: string;
-  intent_id?: string;
+type HistoryEvent = { event: string; at: string; intent_id?: string };
+
+function isHistoryEvent(value: unknown): value is HistoryEvent {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'event' in value &&
+    typeof value.event === 'string' &&
+    'at' in value &&
+    typeof value.at === 'string' &&
+    (!('intent_id' in value) || typeof value.intent_id === 'string')
+  );
+}
+
+function historyOf(stored: unknown): HistoryEvent[] {
+  return Array.isArray(stored) ? stored.filter(isHistoryEvent) : [];
 }
 
 function view(offerId: string, state: string, replayed: boolean) {
@@ -109,7 +121,7 @@ export class TertiaryWaitlistResponseService {
       : null;
     if (!position || !admissionCase) throw tertiaryNotFound('Offer');
 
-    const history = (offer.response_history ?? []) as unknown as HistoryEvent[];
+    const history = historyOf(offer.response_history);
     const prior = history.find((h) => h.intent_id === dto.intent_id);
     if (prior) {
       if (prior.event !== dto.response) throw intentConflict();

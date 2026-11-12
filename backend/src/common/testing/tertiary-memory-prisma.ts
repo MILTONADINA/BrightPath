@@ -112,6 +112,25 @@ export class TertiaryMemoryDb {
         });
         return { ...row };
       },
+      createMany: async (args: Args) => {
+        const created: Row[] = [];
+        for (const data of args.data as Row[]) {
+          const row: Row = {
+            id: randomUUID(),
+            created_at: new Date(),
+            ...data,
+          };
+          this.checkUnique(table, row);
+          this.rows(table).push(row);
+          created.push(row);
+          log?.push(() => {
+            const list = this.rows(table);
+            const at = list.indexOf(row);
+            if (at >= 0) list.splice(at, 1);
+          });
+        }
+        return { count: created.length };
+      },
       update: async (args: Args) => {
         const row = find(args.where as Row)[0];
         if (!row) throw new Error('Record to update not found');
@@ -131,18 +150,27 @@ export class TertiaryMemoryDb {
     data: Row,
     log: Array<() => void> | null,
   ): Row {
-    const before = { ...row };
     const next: Row = { ...row };
+    const undo: Array<() => void> = [];
     for (const [key, value] of Object.entries(data)) {
       const inc = (value as { increment?: number } | null)?.increment;
-      next[key] = typeof inc === 'number' ? Number(row[key]) + inc : value;
+      const previous = row[key];
+      next[key] = typeof inc === 'number' ? Number(previous) + inc : value;
+      // Undo is per column and relative for increments, so a concurrent
+      // transaction's own increment survives this one rolling back.
+      undo.push(
+        typeof inc === 'number'
+          ? () => {
+              row[key] = Number(row[key]) - inc;
+            }
+          : () => {
+              row[key] = previous;
+            },
+      );
     }
     this.checkUnique(table, next, row);
     Object.assign(row, next);
-    log?.push(() => {
-      for (const key of Object.keys(row)) delete row[key];
-      Object.assign(row, before);
-    });
+    log?.push(() => undo.reverse().forEach((fn) => fn()));
     return row;
   }
 

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { toJsonValue } from './tertiary-json.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   TertiaryPacketQueryDto,
@@ -83,7 +84,7 @@ export class TertiaryAdmissionService {
               declared_conflict_user_ids: dto.declared_conflict_user_ids ?? [],
               status: 'SUBMITTED',
               version: 1,
-              evidence: dto.evidence.map((e) => ({ ...e })),
+              evidence: toJsonValue(dto.evidence) ?? [],
               evidence_status: 'VALID',
               submitted_by: ctx.actorId,
               intent_id: dto.intent_id,

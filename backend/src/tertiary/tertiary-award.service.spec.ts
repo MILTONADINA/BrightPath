@@ -1,3 +1,4 @@
+import { isAwardPolicyBody } from './tertiary-policy-narrow.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { tertiaryClock } from './tertiary-db.helper';
 import { TertiaryAwardClassificationService } from './tertiary-award-classification.service';
@@ -20,7 +21,12 @@ import {
 
 const NOW = new Date('2026-06-15T10:00:00Z');
 const code = (c: ErrorCode) => ({ response: { code: c } });
-const AWARD = POLICY_BODIES.award as unknown as AwardPolicyBody;
+const AWARD: AwardPolicyBody = (() => {
+  const body = POLICY_BODIES.award;
+  if (!isAwardPolicyBody(body))
+    throw new Error('fixture award policy is invalid');
+  return body;
+})();
 
 const result = (
   course_ref: string,

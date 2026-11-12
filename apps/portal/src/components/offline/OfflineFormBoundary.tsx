@@ -60,6 +60,8 @@ export interface OfflineFormBoundaryProps {
   readonly online?: boolean;
 }
 
+type GuardableProps = { disabled?: boolean; "aria-describedby"?: string };
+
 interface BoundaryContextValue {
   readonly online: boolean;
   readonly workflowId: string;
@@ -132,7 +134,7 @@ export function OfflineFormBoundary({
         {(guard) => children({ ...guard, online: isOnline, draft })}
       </OfflineSubmitGuard>
     );
-  } else if (isValidElement(children)) {
+  } else if (isValidElement<GuardableProps>(children)) {
     control = (
       <OfflineSubmitGuard online={isOnline} disabled={disabled}>
         {children}

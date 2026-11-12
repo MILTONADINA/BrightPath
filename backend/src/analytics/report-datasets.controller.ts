@@ -24,6 +24,7 @@ import {
   ATTENDANCE_REPORT_ROLES,
   CLASS_PERFORMANCE_REPORT_ROLES,
 } from './report-dataset-access.helper';
+import { PrivacyAnonymizedReportDto } from './report-dataset-disclosure.helper';
 import { ReportDatasetsService } from './report-datasets.service';
 
 @ApiTags('Report Datasets')
@@ -65,5 +66,28 @@ export class ReportDatasetsController {
     @Query() query: ClassPerformanceReportQueryDto,
   ) {
     return this.reports.classPerformance(analyticsAccessContext(req), query);
+  }
+
+  @Get('attendance/anonymized')
+  @ApiOperation({
+    summary:
+      'Get an anonymized class attendance distribution (FR-009; requires an independently reviewed disclosure analysis)',
+  })
+  @ApiOkResponse({ type: PrivacyAnonymizedReportDto })
+  @ApiBadRequestResponse({ description: 'Invalid or over-wide date range' })
+  @ApiForbiddenResponse({ description: 'Role or school scope does not match' })
+  @ApiNotFoundResponse({
+    description:
+      'Class section not found, or the anonymized projection is not enabled (no reviewed analysis, differencing or small cohort)',
+  })
+  @Roles(...ATTENDANCE_REPORT_ROLES)
+  anonymizedAttendance(
+    @Req() req: RoleScopedRequest,
+    @Query() query: AttendanceReportQueryDto,
+  ) {
+    return this.reports.anonymizedAttendance(
+      analyticsAccessContext(req),
+      query,
+    );
   }
 }

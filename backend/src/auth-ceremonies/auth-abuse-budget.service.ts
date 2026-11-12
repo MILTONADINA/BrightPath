@@ -31,7 +31,7 @@ export class AuthAbuseBudgetService {
 
   /** Charges every budget; returns false if ANY is exhausted. All charges count. */
   async charge(
-    config: CeremonyConfig,
+    config: Pick<CeremonyConfig, 'hashKey'>,
     charges: readonly BudgetCharge[],
   ): Promise<boolean> {
     let allowed = true;
@@ -43,7 +43,7 @@ export class AuthAbuseBudgetService {
   }
 
   private async increment(
-    config: CeremonyConfig,
+    config: Pick<CeremonyConfig, 'hashKey'>,
     charge: BudgetCharge,
   ): Promise<number> {
     const budgetKey = keyedHash(

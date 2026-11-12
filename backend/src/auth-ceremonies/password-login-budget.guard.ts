@@ -1,0 +1,32 @@
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import type { Request } from 'express';
+import { PrismaService } from '../prisma/prisma.service';
+import { PasswordLoginBudget } from './password-login-budget.helper';
+
+/**
+ * FR-002 / US-05.2: charges the durable password-login budgets (per submitted
+ * identifier, per source address, global) before the handler can reach the
+ * provider password ceremony. Runs before DTO validation on purpose: a
+ * malformed attempt still consumes budget. It reads the identifier only to
+ * key a hash and never touches the password field.
+ *
+ * Configuration is read once at construction; missing configuration denies
+ * every attempt with the generic throttle (no code defaults).
+ */
+@Injectable()
+export class PasswordLoginBudgetGuard implements CanActivate {
+  private readonly budget: PasswordLoginBudget;
+
+  constructor(prisma: PrismaService) {
+    this.budget = PasswordLoginBudget.fromPrisma(prisma, process.env);
+  }
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<Request>();
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    // Unknown sources share one conservative bucket rather than going unbudgeted.
+    const source = req.ip || req.socket?.remoteAddress || 'unknown';
+    await this.budget.admit(body.email, source);
+    return true;
+  }
+}

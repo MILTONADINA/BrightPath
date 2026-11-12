@@ -1,0 +1,177 @@
+import { Logger } from '@nestjs/common';
+import type { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  AuthAbuseBudgetService,
+  type BudgetCharge,
+} from './auth-abuse-budget.service';
+import { CEREMONY_HASH_KEY_VARIABLE } from './ceremony-lifetimes.config';
+import { normalizeMailbox } from './ceremony-hash.helper';
+
+/**
+ * FR-002 / US-05.2 / O-05-3 (J-C10, J-C22): durable, stateless route budgets
+ * for the BFF password sign-in, charged BEFORE the provider password call.
+ *
+ * Three budgets, all configuration (no code defaults, FR-013 style):
+ *   AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT / _IDENTIFIER_WINDOW_SECONDS  per submitted identifier
+ *   AUTH_PASSWORD_LOGIN_SOURCE_LIMIT     / _SOURCE_WINDOW_SECONDS      per source address
+ *   AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT     / _GLOBAL_WINDOW_SECONDS      one global ceiling
+ * Planning values (D3-SESSION-NAT-BUDGETS, until LB-34 measures them) live in
+ * the env template only: 5/900 s, 60/60 s, 300/60 s.
+ *
+ * The identifier and the source address reach storage only as keyed hashes
+ * (AuthAbuseBudgetService). Budgets hold counters only: an exhausted budget
+ * answers one generic 429, never disables an account and never ends sessions,
+ * so naming a victim identifier cannot lock the school out. Missing config or
+ * a budget-store failure is degraded (the same generic throttle) and raises
+ * an alert; it is never "no limit" and the error is never swallowed.
+ */
+export interface PasswordLoginBudgetConfig {
+  identifierLimit: number;
+  identifierWindowSeconds: number;
+  sourceLimit: number;
+  sourceWindowSeconds: number;
+  globalLimit: number;
+  globalWindowSeconds: number;
+  /** Raw keyed-hash key (AUTH_CEREMONY_HASH_KEY). Never serialize. */
+  hashKey: Buffer;
+}
+
+export type PasswordLoginBudgetConfigResult =
+  | { ok: true; config: PasswordLoginBudgetConfig }
+  | { ok: false; invalid: readonly string[] };
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+const POSITIVE_INT = /^[1-9][0-9]{0,8}$/;
+const BASE64URL = /^[A-Za-z0-9_-]+$/;
+const MIN_KEY_BYTES = 32;
+
+export const PASSWORD_LOGIN_BUDGET_VARIABLES = [
+  'AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT',
+  'AUTH_PASSWORD_LOGIN_IDENTIFIER_WINDOW_SECONDS',
+  'AUTH_PASSWORD_LOGIN_SOURCE_LIMIT',
+  'AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS',
+  'AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT',
+  'AUTH_PASSWORD_LOGIN_GLOBAL_WINDOW_SECONDS',
+] as const;
+
+type BudgetVariable = (typeof PASSWORD_LOGIN_BUDGET_VARIABLES)[number];
+
+export function loadPasswordLoginBudgetConfig(
+  env: Env,
+): PasswordLoginBudgetConfigResult {
+  const bad: string[] = [];
+  const int = (name: BudgetVariable): number => {
+    const raw = env[name];
+    if (raw === undefined || !POSITIVE_INT.test(raw)) {
+      bad.push(name);
+      return 0;
+    }
+    return Number(raw);
+  };
+  const rawKey = env[CEREMONY_HASH_KEY_VARIABLE];
+  let hashKey = Buffer.alloc(0);
+  if (rawKey === undefined || !BASE64URL.test(rawKey)) {
+    bad.push(CEREMONY_HASH_KEY_VARIABLE);
+  } else {
+    hashKey = Buffer.from(rawKey, 'base64url');
+    if (hashKey.length < MIN_KEY_BYTES) bad.push(CEREMONY_HASH_KEY_VARIABLE);
+  }
+  const config: PasswordLoginBudgetConfig = {
+    identifierLimit: int('AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT'),
+    identifierWindowSeconds: int('AUTH_PASSWORD_LOGIN_IDENTIFIER_WINDOW_SECONDS'),
+    sourceLimit: int('AUTH_PASSWORD_LOGIN_SOURCE_LIMIT'),
+    sourceWindowSeconds: int('AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS'),
+    globalLimit: int('AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT'),
+    globalWindowSeconds: int('AUTH_PASSWORD_LOGIN_GLOBAL_WINDOW_SECONDS'),
+    hashKey,
+  };
+  if (bad.length > 0) return { ok: false, invalid: bad };
+  return { ok: true, config: Object.freeze(config) };
+}
+
+/** Budget charges for one attempt. The clear values are hashed downstream. */
+export function passwordLoginCharges(
+  config: PasswordLoginBudgetConfig,
+  identifier: unknown,
+  source: string,
+): BudgetCharge[] {
+  // Keyed lookup only: the identifier is never stored, logged or linked.
+  const subject = typeof identifier === 'string' ? normalizeMailbox(identifier) : '';
+  return [
+    {
+      scope: 'password-login:identifier',
+      subject,
+      limit: config.identifierLimit,
+      windowSeconds: config.identifierWindowSeconds,
+    },
+    {
+      scope: 'password-login:source',
+      subject: source,
+      limit: config.sourceLimit,
+      windowSeconds: config.sourceWindowSeconds,
+    },
+    {
+      scope: 'password-login:global',
+      subject: '',
+      limit: config.globalLimit,
+      windowSeconds: config.globalWindowSeconds,
+    },
+  ];
+}
+
+/** The single generic throttle answer: exhaustion and degradation look alike. */
+export function passwordLoginThrottled(): DomainException {
+  return new DomainException(
+    ErrorCode.AUTH_CEREMONY_BUDGET_EXHAUSTED,
+    'Too many sign-in attempts. Try again later.',
+  );
+}
+
+export const PASSWORD_LOGIN_BUDGET_ALERT = 'auth.password_login.budget_degraded';
+
+/**
+ * Charges every password-login budget. Resolves when the attempt may reach
+ * the provider; otherwise throws the generic 429. Never fails open.
+ */
+export class PasswordLoginBudget {
+  private readonly logger = new Logger('PasswordLoginBudget');
+
+  constructor(
+    private readonly budgets: Pick<AuthAbuseBudgetService, 'charge'>,
+    private readonly configResult: PasswordLoginBudgetConfigResult,
+  ) {}
+
+  static fromPrisma(prisma: PrismaService, env: Env): PasswordLoginBudget {
+    return new PasswordLoginBudget(
+      new AuthAbuseBudgetService(prisma),
+      loadPasswordLoginBudgetConfig(env),
+    );
+  }
+
+  async admit(identifier: unknown, source: string): Promise<void> {
+    if (!this.configResult.ok) {
+      // Variable NAMES only; never a value, identifier or address.
+      this.logger.error(
+        `${PASSWORD_LOGIN_BUDGET_ALERT} reason=config invalid=${this.configResult.invalid.join(',')}`,
+      );
+      throw passwordLoginThrottled();
+    }
+    const config = this.configResult.config;
+    let allowed: boolean;
+    try {
+      allowed = await this.budgets.charge(
+        config,
+        passwordLoginCharges(config, identifier, source),
+      );
+    } catch {
+      // Store failure: conservative generic throttling plus an alert. The
+      // error is handled (converted), not swallowed into "no limit".
+      this.logger.error(`${PASSWORD_LOGIN_BUDGET_ALERT} reason=store`);
+      throw passwordLoginThrottled();
+    }
+    if (!allowed) throw passwordLoginThrottled();
+  }
+}

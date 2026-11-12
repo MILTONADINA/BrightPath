@@ -20,6 +20,7 @@ import { SecurityService } from './security.service';
 import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LegacyCredentialWriteGuard } from '../auth-ceremonies/legacy-credential-write.guard';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -39,9 +40,13 @@ import { verifyMfaSession as prove } from './security-mfa-verify.helper';
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
-// SameTenantUserGuard blocks cross-tenant MFA takeover: every route is keyed by
-// :userId and the MFA/device tables have no tenant_id (see the guard).
-@UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
+// SameTenantUserGuard: cross-tenant takeover block; legacy writes denied (FR-012).
+@UseGuards(
+  LegacyCredentialWriteGuard,
+  SupabaseGuard,
+  RolesGuard,
+  SameTenantUserGuard,
+)
 export class SecurityMfaController {
   constructor(
     private readonly securityService: SecurityService,
@@ -100,13 +105,8 @@ export class SecurityMfaController {
   @Post('mfa/:userId/verify')
   @ApiOperation({ summary: 'Verify an MFA code (TOTP or recovery code)' })
   @ApiOkResponse({ type: VerifyMfaResponseDto })
-  // Low-tier roles self-service their OWN MFA only (assertMfaSelfOrAdmin).
-  // @SkipRoles, NOT a role list: MfaPolicyGuard 403s EVERY role under
-  // require_mfa, so enrolment must be reachable by every role or the tenant's
-  // nurses, librarians, bursars, wardens, HODs and lecturers are locked out of
-  // the platform with no way to become compliant. Object-level authz is
-  // unchanged — assertMfaSelfOrAdmin pins a non-admin caller to their OWN
-  // userId and SameTenantUserGuard enforces tenancy.
+  // Low-tier roles self-service their OWN MFA only (assertMfaSelfOrAdmin);
+  // @SkipRoles for the same reason as enable above.
   @SkipRoles()
   async verifyMfa(
     @Param('userId', ParseUUIDPipe) userId: string,

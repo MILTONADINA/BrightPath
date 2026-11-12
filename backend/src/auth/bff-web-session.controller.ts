@@ -40,17 +40,16 @@ import {
   type BffPrincipal,
 } from './bff-web-session.response';
 import { BffLoginDto, BffSessionStatusDto } from './dto/bff-web-session.dto';
+import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
 
 /**
  * ADR-005 portal session endpoints, served under the global `api/v1` prefix.
- * Registered by AuthModule only when BFF_WEB_SESSION_ENABLED=true (INV-SEC-035);
- * when the switch is off these routes do not exist and answer 404 by default.
- * When registered, every route is gated by BffIntakeGate.
+ * Registered only when BFF_WEB_SESSION_ENABLED=true (INV-SEC-035; otherwise
+ * 404). Every route is gated by BffIntakeGate; login also by durable budgets.
  *
  * Session ceremonies opt out of the global idempotency cache (SkipIdempotency):
- * their callers are identified only by the session cookie, which the
- * interceptor cannot see, so a shared Idempotency-Key must never replay one
- * session's response to another.
+ * callers are identified only by the session cookie, which the interceptor
+ * cannot see, so a shared Idempotency-Key must never cross sessions.
  */
 @ApiTags('Auth')
 @SkipSubscription()
@@ -78,11 +77,12 @@ export class BffWebSessionController {
   @BffRoute('login')
   @HttpCode(200)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @UseGuards(PasswordLoginBudgetGuard)
   @ApiOperation({
     summary: 'Portal password login; sets the opaque session cookie',
   })
   @ApiOkResponse({ type: BffSessionStatusDto })
-  @BffSessionApiErrors(400, 401, 403, 429)
+  @BffSessionApiErrors(400, 401, 403, 429, 503)
   async login(
     @Body() dto: BffLoginDto,
     @Res({ passthrough: true }) res: Response,

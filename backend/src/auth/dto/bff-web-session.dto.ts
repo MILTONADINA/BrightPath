@@ -8,7 +8,13 @@ export class BffLoginDto {
   @MaxLength(320)
   email!: string;
 
-  @ApiProperty({ maxLength: 1024 })
+  /**
+   * FR-002: passed to the provider exactly as received. No Transform, trim,
+   * normalization or composition rule: paste and Unicode survive unchanged.
+   * MaxLength only REJECTS an oversized body (never truncates); the provider
+   * password policy is authoritative for every other length boundary.
+   */
+  @ApiProperty({ maxLength: 1024, format: 'password', writeOnly: true })
   @IsString()
   @MinLength(1)
   @MaxLength(1024)

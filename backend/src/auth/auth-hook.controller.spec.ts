@@ -29,7 +29,10 @@ describe('AuthHookController', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  it('records a failed attempt AND runs the lockout check', async () => {
+  // O-05-3 (feature 05): a reported failure only records the attempt; it never
+  // drives checkAndLockAccount (victim-lockout lever) and the route itself is
+  // denied by CeremonyReleaseGuard in release 1.
+  it('records a failed attempt WITHOUT running the lockout check', async () => {
     await controller.recordLoginAttempt({
       user_id: 'u-1',
       success: false,
@@ -41,10 +44,7 @@ describe('AuthHookController', () => {
       '10.0.0.1',
       false,
     );
-    expect(security.checkAndLockAccount).toHaveBeenCalledWith(
-      'u-1',
-      '10.0.0.1',
-    );
+    expect(security.checkAndLockAccount).not.toHaveBeenCalled();
   });
 
   it('records a success WITHOUT running the lockout check', async () => {

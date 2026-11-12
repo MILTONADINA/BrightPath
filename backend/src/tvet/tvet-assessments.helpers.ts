@@ -103,17 +103,22 @@ export async function queryCompetencyProgressCounts(
       COUNT(*) FILTER (
         WHERE latest.rule_id IS NOT NULL AND latest.outcome = 'not_awarded'
       ) AS not_awarded,
-      -- A legacy placeholder row (pending / unassessed stored result) with no
-      -- bound rule version is not an assessment.
+      -- Feature-91 FR-001/FR-002: without a bound rule version a legacy row
+      -- counts as assessed only when it carries BOTH recorded components; a
+      -- row with none (unassessed) or one (pending) is never an assessment,
+      -- whatever its stored legacy result column says (feature-62 FR-007: the
+      -- stored result is never read as a claim).
       COUNT(*) FILTER (
         WHERE latest.rule_id IS NOT NULL
-           OR latest.latest_result IN ('competent', 'not_yet_competent')
+           OR (COALESCE(latest.theory, '') <> ''
+               AND COALESCE(latest.practical, '') <> '')
       ) AS assessed
     FROM (
       SELECT DISTINCT ON (ca.unit_id)
              ca.unit_id,
              ca.certification_outcome AS outcome,
-             ca.overall_result AS latest_result,
+             ca.theory_result AS theory,
+             ca.practical_result AS practical,
              crv.id AS rule_id
       FROM competency_assessments ca
       JOIN competency_units cu

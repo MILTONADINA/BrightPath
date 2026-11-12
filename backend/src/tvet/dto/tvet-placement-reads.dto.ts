@@ -50,7 +50,9 @@ export class TvetPlacementReadsPageQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(TVET_PLACEMENT_READS_MAX_PAGE)
+  // FR-015 (feature 79): a numeric literal so the DTO inventory proves the
+  // page size is <= 100; equals TVET_PLACEMENT_READS_MAX_PAGE.
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({
@@ -143,7 +145,8 @@ export class TvetPlacementOutcomeEvidenceRefDto {
 export class TvetPlacementOutcomeItemDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) placement_id!: string;
-  @ApiProperty({ enum: PLACEMENT_OUTCOME_KINDS }) outcome_kind!: PlacementOutcomeKind;
+  @ApiProperty({ enum: PLACEMENT_OUTCOME_KINDS })
+  outcome_kind!: PlacementOutcomeKind;
   @ApiProperty() base_version!: number;
   @ApiProperty() reason!: string;
   @ApiProperty({ type: [TvetPlacementOutcomeEvidenceRefDto] })
@@ -173,7 +176,9 @@ export class TvetPlacementResultAppealItemDto {
   @ApiProperty() intent_id!: string;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
 
-  @ApiProperty({ description: 'Open while no result version names this appeal' })
+  @ApiProperty({
+    description: 'Open while no result version names this appeal',
+  })
   pending!: boolean;
 
   @ApiProperty({

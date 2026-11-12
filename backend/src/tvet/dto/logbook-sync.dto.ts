@@ -13,12 +13,14 @@ import {
   Length,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 
 /** Where the learner authored the entry (feature-92 FR-014, Security, Privacy & Offline). */
 export const TVET_PLACEMENT_LOG_ORIGINS = ['online', 'offline'] as const;
-export type TvetPlacementLogOrigin = (typeof TVET_PLACEMENT_LOG_ORIGINS)[number];
+export type TvetPlacementLogOrigin =
+  (typeof TVET_PLACEMENT_LOG_ORIGINS)[number];
 
 /**
  * POST /tvet/attachments/:attachmentId/log-sync body (feature-92 FR-014,
@@ -88,14 +90,24 @@ export class TvetPlacementLogSyncEntryDto {
   @IsDateString()
   entry_date!: string;
 
-  @ApiProperty({ description: 'Activities performed (required)' })
+  // FR-015 (feature 79): same 2000-char bound as the online entry DTO.
+  @ApiProperty({
+    description: 'Activities performed (required)',
+    maxLength: 2000,
+  })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   activities_description!: string;
 
-  @ApiPropertyOptional({ nullable: true, description: 'Skills learned' })
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Skills learned',
+    maxLength: 2000,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   skills_learned?: string;
 
   @ApiPropertyOptional({
@@ -185,7 +197,9 @@ export class TvetPlacementLogSyncResultDto {
   @ApiProperty({ description: 'Current version of the stored entry' })
   current_entry_version!: number;
 
-  @ApiProperty({ description: 'The entry was later corrected by a superseding entry' })
+  @ApiProperty({
+    description: 'The entry was later corrected by a superseding entry',
+  })
   superseded!: boolean;
 
   @ApiProperty({
@@ -264,7 +278,10 @@ export class TvetPlacementSupervisorPlacementDto {
   @ApiProperty() status!: string;
   @ApiProperty({ format: 'date' }) start_date!: string;
   @ApiProperty({ format: 'date' }) end_date!: string;
-  @ApiProperty({ format: 'uuid', description: 'Current assignment of the caller' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Current assignment of the caller',
+  })
   assignment_id!: string;
 }
 

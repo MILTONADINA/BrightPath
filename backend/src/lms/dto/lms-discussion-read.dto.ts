@@ -12,7 +12,10 @@ import {
   LMS_DISCUSSION_CAPABILITIES,
   type LmsDiscussionCapabilityId,
 } from '../../common/capabilities/lms-discussion.capabilities';
-import { LMS_PAGE_DEFAULT, LMS_PAGE_MAX } from '../lms-discussion-unlocking.helper';
+import {
+  LMS_PAGE_DEFAULT,
+  LMS_PAGE_MAX,
+} from '../lms-discussion-unlocking.helper';
 
 /**
  * Feature-67 read DTOs (FR-001, FR-002, FR-003, FR-004, FR-008; US-67.1,
@@ -31,12 +34,15 @@ export class LmsDiscussionKeysetQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(LMS_PAGE_MAX)
+  // FR-015 (feature 79): a numeric literal so the DTO inventory proves the
+  // page size is <= 100; equals LMS_PAGE_MAX.
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({
     format: 'date-time',
-    description: 'Keyset cursor: created_at of the last row of the previous page.',
+    description:
+      'Keyset cursor: created_at of the last row of the previous page.',
   })
   @IsOptional()
   @IsDateString()
@@ -134,7 +140,8 @@ export class LmsDiscussionTopicItemDto {
 
   @ApiProperty({
     minimum: 1,
-    description: 'Current topic version (base_version for publish, lock, reopen).',
+    description:
+      'Current topic version (base_version for publish, lock, reopen).',
   })
   version!: number;
 }
@@ -234,7 +241,8 @@ export class LmsDiscussionThreadPageDto {
   @ApiProperty({
     isArray: true,
     enum: LMS_DISCUSSION_CAPABILITIES,
-    description: 'Exact thread capabilities the caller holds here; [] by default.',
+    description:
+      'Exact thread capabilities the caller holds here; [] by default.',
   })
   viewer_capabilities!: LmsDiscussionCapabilityId[];
 

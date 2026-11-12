@@ -54,7 +54,9 @@ export class LmsUnlockingOverrideHistoryQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(LMS_PAGE_MAX)
+  // FR-015 (feature 79): a numeric literal so the DTO inventory proves the
+  // page size is <= 100; equals LMS_PAGE_MAX.
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({

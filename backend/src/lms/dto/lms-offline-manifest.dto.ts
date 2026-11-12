@@ -46,7 +46,9 @@ export class LmsOfflineManifestQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(LMS_OFFLINE_MANIFEST_MAX_LIMIT)
+  // FR-015 (feature 79): a numeric literal so the DTO inventory proves the
+  // page size is <= 100; equals LMS_OFFLINE_MANIFEST_MAX_LIMIT.
+  @Max(100)
   limit?: number;
 }
 

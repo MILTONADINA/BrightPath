@@ -4,6 +4,9 @@ import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 /** discussion_forums.title is VarChar(500). */
 export const LMS_DISCUSSION_FORUM_TITLE_MAX = 500;
 
+/** discussion_forums.description is TEXT; FR-015 (feature 79) bounds every string. */
+export const LMS_DISCUSSION_FORUM_DESCRIPTION_MAX = 5000;
+
 /**
  * Body for the legacy POST /lms/forums (feature 67 migration,
  * features/feature-67-lms-discussion-unlocking.md, Data Model Requirements).
@@ -23,9 +26,13 @@ export class LmsDiscussionForumCreateDto {
   @MaxLength(LMS_DISCUSSION_FORUM_TITLE_MAX)
   title!: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({
+    nullable: true,
+    maxLength: LMS_DISCUSSION_FORUM_DESCRIPTION_MAX,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(LMS_DISCUSSION_FORUM_DESCRIPTION_MAX)
   description?: string;
 
   @ApiProperty({

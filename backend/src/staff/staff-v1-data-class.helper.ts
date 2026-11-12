@@ -130,7 +130,7 @@ export function admittedStaffAccountFields(
     const row = rows.find((r) => r?.data_class === STAFF_ACCOUNT_DATA_CLASS);
     if (!row || !Array.isArray(row.admitted_fields)) return floor;
     const fields = row.admitted_fields.filter(
-      (f): f is string =>
+      (f: unknown): f is string =>
         typeof f === 'string' &&
         Object.prototype.hasOwnProperty.call(STAFF_FIELD_PROPERTIES, f),
     );

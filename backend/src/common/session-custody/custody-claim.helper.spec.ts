@@ -77,6 +77,26 @@ describe('BPA-SESSION-CUSTODY FR-001 / US-34.1 custody claim verifier', () => {
     expect(t).toMatchObject({ ok: true, custodyAccepted: false });
   });
 
+  it('US-34.1 missing INV-SEC-022 evidence fails: refresh-only custody recorded as accepted is rejected while a proposal of the same design passes', () => {
+    const accepted = claim('ACCEPTED', ['TM-NATIVE-001', 'ADR-008']);
+    const t = verifyCustodyTrace([accepted, claim('PROPOSED')], {
+      ...FULL,
+      landedClauseIds: [],
+    });
+    expect(t.ok).toBe(false);
+    expect(t.custodyAccepted).toBe(false);
+    expect(t.rejected).toEqual([
+      {
+        kind: 'rejected',
+        source: 'profile:NATIVE_V1',
+        design: 'refresh-only-secure-adapter',
+        reason: 'missing_evidence',
+        missing: ['clause_absent'],
+      },
+    ]);
+    expect(t.verdicts[1].kind).toBe('proposal');
+  });
+
   it('US-34.1: operator copy names the clause and the next step, no value', () => {
     expect(CUSTODY_REJECTION_COPY).toContain('INV-SEC-022');
     expect(CUSTODY_REJECTION_COPY).toContain('Mark it PROPOSED');

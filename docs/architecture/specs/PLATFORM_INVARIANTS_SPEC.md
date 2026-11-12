@@ -6995,6 +6995,54 @@ and untouched-adapter preservation coverage in
 `apps/flutter/test/core/offline/connectivity_monitor_test.dart`, executed by gate
 `[40]`.
 
+### INV-SEC-022 — A native credential-custody design MUST NOT be recorded as accepted without its evidence
+
+**Applies to:** every trace, receipt, release-profile row and generated artifact
+that states the status of a native credential-custody design (including
+refresh-only storage in a platform-backed secure adapter), in particular
+`docs/architecture/native-release-profile-approval.json`, operator custody
+evidence receipts and requirement-trace rows
+
+**Normative:** A statement that a native credential-custody design is
+`ACCEPTED` MUST fail verification unless all three pieces of evidence exist:
+this clause has landed in this file, the statement cites a threat-model
+decision whose recorded status is Accepted, and the statement cites an ADR
+whose recorded status is Accepted. Evidence is read from the repository, never
+from the statement. The same design stated as `PROPOSED` MUST pass as a
+proposal and MUST NOT enable any native release profile, SDK operation or
+Bearer channel. An omitted status is no claim and is never accepted; any other
+status string fails closed. Landing this clause is not itself acceptance of
+any design: until the owner custody decision (OWNER-IDENTITY-001-NATIVE-CUSTODY
+under OWNER-NATIVE-SECURITY-001) produces the accepted threat-model decision
+and ADR, every accepted custody statement is rejected and the native release
+profile stays disabled (ADR-007-A7).
+
+**Falsified by:** an approval record with `session_custody_adr_status`
+`accepted` that cites no accepted threat-model decision; a citation of a
+Proposed ADR as evidence; a lower-case or decorated status accepted as
+`ACCEPTED`; a trace that lists refresh-only custody as the accepted contract
+while the threat model is pending; or a verifier that treats an omitted status
+as accepted.
+
+**Why:** BLUEPRINT 4.4 and `docs/security/NATIVE_SESSION_CUSTODY_REVIEW.md` label
+refresh-only native custody "proposed, not an accepted contract", and CLAUDE.md
+rule 3 keeps the at-rest representation a pending threat-model/ADR decision.
+Feature 34 (BP-BLUEPRINT-0153-001) found no mechanical check stopping a trace or
+approval record from stating the proposal as accepted policy, so a release
+record could imply an approved custody design that no reviewer accepted.
+
+**Enforced by:** `scripts/verify-session-custody-claims.mjs` (claims from the
+native release approval record and `--claims` files; registry from this file's
+clause headings, `docs/architecture/ADR/` and `docs/security/threat-models/`)
+with its positive, negative, proposal, unknown-status and unreadable-input
+proofs in `scripts/verify-session-custody-claims.test.mjs`; the pure verdict in
+`backend/src/common/session-custody/custody-claim.helper.ts` (exported through
+`backend/src/common/graph-session-custody-policy-helper.ts`) and its cases in
+`backend/src/common/session-custody/custody-claim.helper.spec.ts` and
+`backend/src/common/graph-session-custody-acceptance.spec.ts`. The verifier is
+not yet a numbered `ci-local-gates.sh` gate; wiring it is a separate change
+that names this clause.
+
 ---
 
 ### INV-SEC-024 — Credential migration MUST remove obsolete plaintext before admission

@@ -3,6 +3,7 @@ import { RealTimeMessagesController } from './messages.controller';
 import { MessagesConversationsController } from './messages-conversations.controller';
 import { ConversationsParentTeacherController } from './conversations-parent-teacher.controller';
 import { ConversationsCrudController } from './conversations-crud.controller';
+import { ConversationMessageVersionsController } from './conversation-message-versions.controller';
 import { ConversationParticipantsController } from './conversation-participants.controller';
 import { MessagesInboxQueryController } from './messages-inbox-query.controller';
 import { MessagesService } from './messages.service';
@@ -10,6 +11,7 @@ import { MessagesInboxQueryService } from './messages-inbox-query.service';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { ConversationsParentTeacherService } from './conversations-parent-teacher.service';
 import { ConversationsCrudService } from './conversations-crud.service';
+import { ConversationMessageVersionsService } from './conversation-message-versions.service';
 import { ConversationParticipantsService } from './conversation-participants.service';
 import { MessagesSendService } from './messages-send.service';
 import { MessagesReadService } from './messages-read.service';
@@ -19,6 +21,10 @@ import { NotificationModule } from '../notifications/notification.module';
 import { FilesModule } from '../files/files.module';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+import {
+  COMM_CAPABILITY_GRANTS,
+  DenyAllCommCapabilityGrants,
+} from '../communication/outbox/comm-capability-grants';
 
 @Module({
   imports: [PrismaModule, NotificationModule, FilesModule],
@@ -27,6 +33,7 @@ import { ConversationSendPolicyService } from './conversation-send-policy.servic
     MessagesConversationsController,
     ConversationsParentTeacherController,
     ConversationsCrudController,
+    ConversationMessageVersionsController,
     ConversationParticipantsController,
     MessagesInboxQueryController,
   ],
@@ -36,12 +43,16 @@ import { ConversationSendPolicyService } from './conversation-send-policy.servic
     MessagesConversationsService,
     ConversationsParentTeacherService,
     ConversationsCrudService,
+    ConversationMessageVersionsService,
     ConversationParticipantsService,
     MessagesSendService,
     MessagesReadService,
     MessagesMarkReadService,
     CommunicationSettingsService,
     ConversationSendPolicyService,
+    // FR-024 / OWNER-GRANT-001: the same deny-by-default grant source the
+    // communication module binds; no grant source exists, so sends refuse.
+    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
   ],
   exports: [MessagesService],
 })

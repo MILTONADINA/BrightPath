@@ -14,6 +14,7 @@ import {
   countUnreadConversationMessages,
   listConversationPage,
 } from './messages-conversation-list-page.helper';
+import { visibleConversationHistoryWhere } from './message-visibility.helper';
 
 @Injectable()
 export class MessagesReadService {
@@ -50,6 +51,13 @@ export class MessagesReadService {
       userId,
       tenantId,
     );
+    // FR-001: the last message and unread count use the same visibility as history.
+    const visible = await visibleConversationHistoryWhere(
+      this.prisma,
+      tenantId,
+      conversationId,
+      userId,
+    );
 
     const conv = await this.prisma.conversations.findFirst({
       where: { id: conversationId, tenant_id: tenantId },
@@ -68,7 +76,7 @@ export class MessagesReadService {
           },
         },
         conversation_messages: {
-          where: { is_deleted: false },
+          where: { is_deleted: false, ...visible },
           orderBy: { created_at: 'desc' },
           take: 1,
           include: {
@@ -105,6 +113,7 @@ export class MessagesReadService {
         tenant_id: tenantId,
         is_deleted: false,
         sender_id: { not: userId },
+        AND: [visible],
         ...(lastReadAt ? { created_at: { gt: lastReadAt } } : {}),
       },
     });

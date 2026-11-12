@@ -16,6 +16,26 @@ describe('SmsService', () => {
     message_opt_ins: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // FR-017: tenant sends are refused without an approved budget; this fixture
+    // is the approved budget every tenant-scoped case in this suite runs under.
+    comm_outbox: {
+      aggregate: jest
+        .fn()
+        .mockResolvedValue({ _sum: { reserved_segments: 0 } }),
+    },
+    communication_provider_acceptances: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { segments: 0 } }),
+    },
+    communication_sms_budget_policies: {
+      findFirst: jest.fn().mockResolvedValue({
+        version: 1,
+        max_bytes_per_message: 1120,
+        max_segments_per_message: 10,
+        period_segment_allowance: 1000,
+        period_start: new Date('2000-01-01T00:00:00.000Z'),
+        period_end: new Date('2100-01-01T00:00:00.000Z'),
+      }),
+    },
   };
   const mockEntitlements = { incrementUsage: jest.fn() };
 
@@ -422,7 +442,7 @@ describe('SmsService', () => {
       expect(result).toEqual({ sent: 0, failed: 0 });
     });
 
-    it('R93: consent lookup failure fails OPEN for an explicit emergency', async () => {
+    it('FR-003: an explicit emergency intent is refused instead of failing open (supersedes R93)', async () => {
       mockPrismaService.guardians = {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -437,15 +457,16 @@ describe('SmsService', () => {
         .fn()
         .mockRejectedValue(new Error('consent table unavailable'));
 
-      const result = await service.sendBulkSms(
+      const result: unknown = await service.sendBulkSms(
         'all_parents',
         'Emergency: school closed',
         'tenant-1',
         undefined,
         'emergency',
-      );
+      ).catch((e: unknown) => e);
 
-      expect(result.sent).toBe(1);
+      expect(result).toBeInstanceOf(Error);
+      expect((result as Error).message).toContain('SMS_EMERGENCY_INTENT_NOT_ADMITTED');
     });
 
     it('reaches EVERY opted-in guardian across pages (no silent 100 cap)', async () => {
@@ -720,7 +741,9 @@ describe('SmsService', () => {
           content: 'Test log structure',
           recipient_count: 1,
           sent_count: 1,
-          delivered_count: 1,
+          // FR-014: the simulated path has no provider acceptance record, so
+          // the send is logged as sent and never as delivered.
+          delivered_count: 0,
           channels: ['sms'],
           initiated_by: null,
         }),

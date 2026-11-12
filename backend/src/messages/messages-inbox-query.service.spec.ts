@@ -175,7 +175,7 @@ describe('MessagesInboxQueryService', () => {
       expect(prisma.message_recipients.findMany).not.toHaveBeenCalled();
     });
 
-    it('maps delivered vs sent and falls back to created_at for sent_at', async () => {
+    it('maps read vs sent and falls back to created_at for sent_at (FR-014 BP-COMMS-READ-ACK-AC-001: read is not delivery)', async () => {
       withTenant();
       prisma.messages.findFirst.mockResolvedValue({
         id: 'm-1',
@@ -197,9 +197,10 @@ describe('MessagesInboxQueryService', () => {
           message_id: 'm-1',
           recipient_id: 'r-1',
           channel_type: 'in_app',
-          status: 'delivered',
+          status: 'read',
           sent_at: '2026-02-01T00:00:00.000Z',
-          delivered_at: '2026-02-02T00:00:00.000Z',
+          delivered_at: null,
+          read_at: '2026-02-02T00:00:00.000Z',
           error_message: null,
         },
         {
@@ -210,6 +211,7 @@ describe('MessagesInboxQueryService', () => {
           status: 'sent',
           sent_at: '2026-02-01T00:00:00.000Z',
           delivered_at: null,
+          read_at: null,
           error_message: null,
         },
       ]);

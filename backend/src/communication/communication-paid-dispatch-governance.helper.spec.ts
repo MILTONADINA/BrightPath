@@ -1,3 +1,4 @@
+import { WHATSAPP_DISPATCH_DISABLED } from './whatsapp/whatsapp-dispatch.adapter';
 import {
   BadRequestException,
   ConflictException,
@@ -723,6 +724,19 @@ describe('claimCommunicationDispatch (INV-AUTHZ-020)', () => {
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(tx.communication_recipients.findMany).not.toHaveBeenCalled();
     expect(rawStatements).toHaveLength(1);
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('FR-021 refuses every WhatsApp claim with the disabled code before any effect', async () => {
+    const { prisma, tx, rawStatements } = harness({ channel: 'whatsapp' });
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).rejects.toMatchObject({
+      response: { code: WHATSAPP_DISPATCH_DISABLED },
+    });
+    expect(rawStatements).toHaveLength(1);
+    expect(tx.communication_recipients.findMany).not.toHaveBeenCalled();
     expect(tx.communications.updateMany).not.toHaveBeenCalled();
   });
 

@@ -1564,10 +1564,472 @@ model conversation_messages {
   other_conversation_messages conversation_messages[] @relation("conversation_messagesToconversation_messages")
   users                       auth_users              @relation(fields: [sender_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                     tenants                 @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  suppressions                comm_message_suppressions[]
 
   @@index([conversation_id], map: "idx_conversation_messages_conv")
   @@index([tenant_id], map: "idx_conversation_messages_tenant")
   @@index([conversation_id, created_at], map: "idx_conversation_messages_conv_created")
+  @@schema("public")
+}
+
+/// Append-only sanitized history of edited or retracted direct messages
+/// (migration 20261110115108). Written only by the NestJS backend, which
+/// predicates every read on tenant and sender. Enforced append-only by trigger.
+model conversation_message_versions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  message_id        String   @db.Uuid
+  version_no        Int
+  kind              String   @db.Text
+  content_sanitized String   @db.Text
+  sanitizer_version Int
+  actor_id          String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([message_id, version_no], map: "conversation_message_versions_message_version_key")
+  @@index([tenant_id, message_id, version_no(sort: Desc)], map: "idx_conversation_message_versions_tenant_message")
+  @@schema("public")
+}
+
+/// Append-only record of a preview-minimisation decision for an outbound email
+/// or SMS (migration 20261110121508). Category names only, never matched text.
+/// Idempotent per (tenant_id, intent_id). Enforced append-only by trigger.
+model communication_preview_checks {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Text
+  channel         String   @db.Text
+  decision        String   @db.Text
+  categories      String[] @default([]) @db.Text
+  preview_chars   Int
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "communication_preview_checks_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "idx_communication_preview_checks_tenant_org")
+  @@schema("public")
+}
+
+/// Versioned SMS segment budget (migration 20261110135815). Append-only; no
+/// default: a tenant with no version refuses every SMS send (FR-017).
+model communication_sms_budget_policies {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  version                  Int
+  max_bytes_per_message    Int
+  max_segments_per_message Int
+  period_segment_allowance Int
+  period_start            DateTime @db.Timestamptz(6)
+  period_end              DateTime @db.Timestamptz(6)
+  intent_id                String   @db.Uuid
+  request_digest        String   @db.Text
+  actor_id              String   @db.Uuid
+  effective_from        DateTime @default(now()) @db.Timestamptz(6)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, version], map: "communication_sms_budget_policies_version_key")
+  @@unique([tenant_id, intent_id], map: "communication_sms_budget_policies_intent_key")
+  @@schema("public")
+}
+
+/// Provider acceptance evidence for one outbound message (migration 20261110140408).
+/// Append-only; written only by recordProviderAcceptance on an accepted response.
+model communication_provider_acceptances {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  channel            String   @db.Text
+  provider           String   @db.Text
+  provider_reference String   @db.Text
+  segments           Int      @default(1)
+  accepted_at        DateTime @default(now()) @db.Timestamptz(6)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, channel, provider, provider_reference], map: "communication_provider_acceptances_reference_key")
+  @@index([tenant_id, channel, accepted_at], map: "communication_provider_acceptances_period_idx")
+  @@schema("public")
+}
+
+/// Purpose-specific recipient relationship (migration 20261110144308, FR-015).
+/// Dispatchable only while active and inside its effective interval; overlap is
+/// refused by the service inside its transaction.
+model comm_recipient_relationships {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  learner_ref    String    @db.Uuid
+  person_ref     String    @db.Uuid
+  purpose        String    @db.Text
+  state          String    @db.Text
+  effective_from DateTime  @db.Timestamptz(6)
+  effective_to   DateTime? @db.Timestamptz(6)
+  version        Int       @default(1)
+  intent_id      String    @db.Uuid
+  request_digest String    @db.Text
+  actor_id       String    @db.Uuid
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "comm_recipient_relationships_intent_key")
+  @@index([tenant_id, learner_ref, person_ref, purpose], map: "comm_recipient_relationships_lookup_idx")
+  @@schema("public")
+}
+
+/// Participant block of one other user (migration 20261110152323, FR-001).
+/// One active block per ordered pair; lifting is a versioned compare-and-set.
+model comm_user_blocks {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  blocker_id     String    @db.Uuid
+  blockee_id     String    @db.Uuid
+  state          String    @db.Text
+  version        Int       @default(1)
+  intent_id      String    @db.Uuid
+  request_digest String    @db.Text
+  actor_id       String    @db.Uuid
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "comm_user_blocks_intent_key")
+  @@index([tenant_id, blockee_id, blocker_id], map: "comm_user_blocks_pair_idx")
+  @@schema("public")
+}
+
+/// Participant report of one message (migration 20261110155021, FR-016). A report
+/// is not a finding: it is open and does not change the message.
+model comm_message_reports {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  conversation_id String   @db.Uuid
+  message_id      String   @db.Uuid
+  reporter_id     String   @db.Uuid
+  purpose         String   @db.Text
+  reason_code     String   @db.Text
+  status          String   @default("open") @db.Text
+  evidence_digest String   @db.Text
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Text
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "comm_message_reports_intent_key")
+  @@index([tenant_id, reporter_id, created_at(sort: Desc)], map: "comm_message_reports_reporter_idx")
+  @@schema("public")
+}
+
+/// Safeguarding or dispute evidence hold (migration 20261110162545). Append-only;
+/// hold_kind and hold_until state the expiry explicitly.
+model comm_evidence_holds {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  conversation_id String   @db.Uuid
+  message_id      String   @db.Uuid
+  purpose         String   @db.Text
+  hold_kind       String   @db.Text
+  hold_until      DateTime? @db.Timestamptz(6)
+  placed_by       String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Text
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  snapshots       comm_evidence_snapshots[]
+
+  @@unique([tenant_id, intent_id], map: "comm_evidence_holds_intent_key")
+  @@index([tenant_id, message_id], map: "comm_evidence_holds_message_idx")
+  @@schema("public")
+}
+
+/// Durable communication outbox (migration 20261110170449, FR-023), with FR-013 account provenance, quiet-hours
+/// deferral, authenticated delivery state and exact cost (migration 20261112070750_09_comm_moderation_emergency_dispatch.sql).
+model comm_outbox {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  channel                   String    @db.Text
+  purpose                   String    @db.Text
+  recipient_relationship_id String    @db.Uuid
+  body                      String    @db.Text
+  reserved_segments         Int
+  budget_version            Int
+  state                     String    @default("queued") @db.Text
+  suppression_reason        String?   @db.Text
+  generation                Int       @default(0)
+  lease_expires_at          DateTime? @db.Timestamptz(6)
+  effect_id                 String    @unique(map: "comm_outbox_effect_key") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider_reference        String?   @db.Text
+  batch_intent_id           String    @db.Uuid
+  request_digest            String    @db.Text
+  enqueued_by               String    @db.Uuid
+  released_at               DateTime? @db.Timestamptz(6)
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime  @default(now()) @db.Timestamptz(6)
+  provider                  String?   @db.Text
+  provider_account_ref      String?   @db.Text
+  attempt                   Int       @default(0)
+  not_before                DateTime? @db.Timestamptz(6)
+  delivery_state            String?   @db.Text
+  status_resolved_at        DateTime? @db.Timestamptz(6)
+  cost_minor                Decimal?  @db.Decimal(20, 0)
+  cost_currency             String?   @db.Char(3)
+
+  @@unique([tenant_id, batch_intent_id, recipient_relationship_id], map: "comm_outbox_batch_recipient_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "comm_outbox_school_idx")
+  @@index([tenant_id, organization_id, batch_intent_id, created_at], map: "comm_outbox_dispatch_idx")
+  @@schema("public")
+}
+
+/// Verified provider status events (FR-013). Replay key: (provider, account, event_ref).
+/// Catalogue class 'provider-ingress': tenant/school/outbox are server-derived from the
+/// matched operation and are all NULL only for an event that matched none.
+model comm_provider_status_events {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String?  @db.Uuid
+  organization_id      String?  @db.Uuid
+  outbox_id            String?  @db.Uuid
+  provider             String   @db.Text
+  provider_account_ref String   @db.Text
+  event_ref            String   @db.Text
+  status               String   @db.Text
+  outcome              String   @db.Text
+  reason               String   @db.Text
+  occurred_at          DateTime @db.Timestamptz(6)
+  received_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([provider, provider_account_ref, event_ref], map: "comm_provider_status_events_replay_key")
+  @@index([tenant_id, organization_id, outbox_id, received_at], map: "comm_provider_status_events_outbox_idx")
+  @@schema("public")
+}
+
+/// The school's signed quiet-hours policy per channel (FR-026 AC-006, LB-07 Option A).
+/// window_kind 'none' is an explicit signed value; no row means no signed policy.
+model comm_quiet_hours_policies {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  channel         String    @db.Text
+  version         Int
+  window_kind     String    @db.Text
+  start_minute    Int?
+  end_minute      Int?
+  timezone        String    @db.VarChar(100)
+  signed_off_by   String    @db.Uuid
+  signed_off_at   DateTime  @db.Timestamptz(6)
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, channel, version], map: "comm_quiet_hours_policies_version_key")
+  @@index([tenant_id, organization_id, channel, version(sort: Desc)], map: "comm_quiet_hours_policies_lookup_idx")
+  @@schema("public")
+}
+
+/// Per-recipient suppression of one message (FR-001 / US-09.1): a block stops
+/// delivery to the blocking party without refusing the group's send.
+model comm_message_suppressions {
+  id              String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                @db.Uuid
+  conversation_id String                @db.Uuid
+  message_id      String                @db.Uuid
+  recipient_id    String                @db.Uuid
+  reason          String                @db.Text
+  created_at      DateTime              @default(now()) @db.Timestamptz(6)
+  message         conversation_messages @relation(fields: [message_id], references: [id], onDelete: Cascade)
+
+  @@unique([message_id, recipient_id], map: "comm_message_suppressions_message_recipient_key")
+  @@index([tenant_id, recipient_id, conversation_id], map: "comm_message_suppressions_recipient_idx")
+  @@schema("public")
+}
+
+/// Versioned channel-and-purpose preference of one person (FR-012). Append-only: an
+/// opt-out, withdrawal or re-subscription adds a version and erases nothing.
+model comm_preferences {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  person_ref     String   @db.Uuid
+  purpose        String   @db.Text
+  channel        String   @db.Text
+  state          String   @db.Text
+  basis          String   @db.Text
+  effective_at   DateTime @db.Timestamptz(6)
+  version        Int
+  intent_id      String   @db.Uuid
+  request_digest String   @db.Text
+  actor_id       String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, person_ref, purpose, channel, version], map: "comm_preferences_version_key")
+  @@unique([tenant_id, intent_id], map: "comm_preferences_intent_key")
+  @@index([tenant_id, person_ref, purpose, channel, version(sort: Desc)], map: "comm_preferences_current_idx")
+  @@schema("public")
+}
+
+/// One append-only step of a moderation case (FR-007, FR-008, FR-011). The case is a
+/// message report plus its steps; the report itself is never a finding and never changes.
+model comm_moderation_steps {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  report_id           String   @db.Uuid
+  seq                 Int
+  kind                String   @db.Text
+  outcome             String   @db.Text
+  actor_id            String   @db.Uuid
+  capability          String?  @db.Text
+  conflict_checked_at DateTime @default(now()) @db.Timestamptz(6)
+  reasons             String   @db.Text
+  intent_id           String   @db.Uuid
+  request_digest      String   @db.Text
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, report_id, seq], map: "comm_moderation_steps_seq_key")
+  @@unique([tenant_id, intent_id], map: "comm_moderation_steps_intent_key")
+  @@index([tenant_id, report_id, seq], map: "comm_moderation_steps_case_idx")
+  @@schema("public")
+}
+
+/// features/feature-09 FR-010. Terms of one RESTRICTION step. Append-only (trigger).
+/// Migration: supabase/migrations/20261112070750_09_comm_moderation_emergency_dispatch.sql
+model comm_moderation_restrictions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  step_id          String   @db.Uuid
+  report_id        String   @db.Uuid
+  decision_step_id String   @db.Uuid
+  subject_id       String   @db.Uuid
+  conversation_id  String   @db.Uuid
+  message_id       String   @db.Uuid
+  scope            String   @db.Text
+  conditions       String   @db.Text
+  notice           String   @db.Text
+  starts_at        DateTime @db.Timestamptz(6)
+  expires_at       DateTime @db.Timestamptz(6)
+  appeal_available Boolean  @default(true)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, step_id], map: "comm_moderation_restrictions_step_key")
+  @@index([tenant_id, report_id, starts_at(sort: Desc)], map: "comm_moderation_restrictions_case_idx")
+  @@index([tenant_id, subject_id, expires_at], map: "comm_moderation_restrictions_subject_idx")
+  @@schema("public")
+}
+
+/// features/feature-09 FR-009. One remedy recorded by a RESTORATION step with the result of
+/// its recheck against current data. Append-only (trigger).
+model comm_moderation_remedies {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  step_id     String   @db.Uuid
+  report_id   String   @db.Uuid
+  ordinal     Int
+  remedy_kind String   @db.Text
+  target_ref  String   @db.Uuid
+  purpose     String?  @db.Text
+  result      String   @db.Text
+  checked_at  DateTime @db.Timestamptz(6)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, step_id, remedy_kind, target_ref], map: "comm_moderation_remedies_target_key")
+  @@unique([tenant_id, step_id, ordinal], map: "comm_moderation_remedies_ordinal_key")
+  @@index([tenant_id, report_id], map: "comm_moderation_remedies_case_idx")
+  @@schema("public")
+}
+
+/// features/feature-09 FR-003 (BP-COMMS-EMERGENCY-001). One emergency incident of a school.
+/// State is updated only in the same transaction as an append-only step; the workflow is
+/// not admitted by any release profile. Migration 20261112070750_09_comm_moderation_emergency_dispatch.sql.
+model comm_emergency_incidents {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  initiated_by     String    @db.Uuid
+  authority_refs   String[]  @db.Text
+  purpose_code     String    @db.Text
+  template_key     String?   @db.Text
+  state            String    @default("initiated") @db.Text
+  confirmations    Int       @default(0)
+  exception_reason String?   @db.Text
+  after_action_ref String?   @db.Text
+  closed_at        DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "comm_emergency_incidents_scope_key")
+  @@index([tenant_id, organization_id, state, created_at], map: "comm_emergency_incidents_open_idx")
+  @@schema("public")
+}
+
+/// Append-only steps of an emergency incident (INITIATE, CONFIRM, EXCEPTION, ESCALATE,
+/// ACKNOWLEDGE, CANCEL, CLOSE). An ACKNOWLEDGE row is only the authenticated recipient's act.
+/// The partial unique index comm_emergency_steps_one_ack_idx (one ACKNOWLEDGE per recipient)
+/// lives in the migration only; Prisma cannot express a partial index.
+model comm_emergency_steps {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  incident_id         String   @db.Uuid
+  seq                 Int
+  kind                String   @db.Text
+  actor_id            String   @db.Uuid
+  capability          String?  @db.Text
+  reason              String?  @db.Text
+  recipient_ids       String[] @default([]) @db.Uuid
+  manual_fallback_ref String?  @db.Text
+  after_action_ref    String?  @db.Text
+  ack_source          String?  @db.Text
+  template_key        String?  @db.Text
+  intent_id           String   @db.Uuid
+  request_digest      String   @db.Text
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, incident_id, seq], map: "comm_emergency_steps_seq_key")
+  @@unique([tenant_id, organization_id, actor_id, intent_id], map: "comm_emergency_steps_intent_key")
+  @@index([tenant_id, organization_id, incident_id, seq], map: "comm_emergency_steps_incident_idx")
+  @@schema("public")
+}
+
+/// Content of a message as it stood when its evidence hold was placed. Append-only.
+model comm_evidence_snapshots {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  hold_id         String   @unique @db.Uuid
+  conversation_id String   @db.Uuid
+  message_id      String   @db.Uuid
+  sender_id       String   @db.Uuid
+  content         String   @db.Text
+  content_digest  String   @db.Text
+  captured_at     DateTime @default(now()) @db.Timestamptz(6)
+  hold            comm_evidence_holds @relation(fields: [hold_id], references: [id], onDelete: Restrict)
+
+  @@index([tenant_id, message_id], map: "comm_evidence_snapshots_message_idx")
+  @@schema("public")
+}
+
+/// Reviewed communication template for one language (migration 20261110124956).
+/// Append-only; reviewed_by is required, so an unreviewed text is not admissible.
+model communication_locale_templates {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  language_code String   @db.Text
+  template_key  String   @db.Text
+  body_text     String   @db.Text
+  author_id     String   @db.Uuid
+  reviewed_by   String   @db.Uuid
+  reviewed_at   DateTime @default(now()) @db.Timestamptz(6)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, language_code, template_key], map: "communication_locale_templates_key")
+  @@schema("public")
+}
+
+/// Recorded decision to enable a language, made against its reviewed critical and
+/// recovery set (migration 20261110124956). Append-only.
+model communication_language_activations {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  language_code  String   @db.Text
+  direction      String   @db.Text
+  intent_id      String   @db.Uuid
+  request_digest String   @db.Text
+  actor_id       String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "communication_language_activations_intent_key")
   @@schema("public")
 }
 

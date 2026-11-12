@@ -545,6 +545,151 @@
         ]
       }
     },
+    "/api/v1/sms/budget/tenants/{tenantId}": {
+      "get": {
+        "operationId": "SmsBudgetController_active",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SmsBudgetResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "SMS_BUDGET_NOT_CONFIGURED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the SMS budget version covering now",
+        "tags": [
+          "SMS"
+        ]
+      },
+      "post": {
+        "operationId": "SmsBudgetController_set",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSmsBudgetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SmsBudgetResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a new SMS budget version (operator only)",
+        "tags": [
+          "SMS"
+        ]
+      }
+    },
     "/api/v1/entitlements": {
       "get": {
         "operationId": "EntitlementsController_getTenantEntitlements",
@@ -25976,6 +26121,850 @@
         ]
       }
     },
+    "/api/v1/communication/preview-checks": {
+      "post": {
+        "operationId": "CommunicationPreviewCheckController_recordCheck",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePreviewCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PreviewCheckResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a sensitive-detail preview check for an email or SMS (idempotent by intent_id)",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/recipient-links": {
+      "post": {
+        "operationId": "RecipientLinkController_establish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstablishRecipientLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecipientLinkResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Establish a purpose-specific recipient relationship",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/recipient-links/{id}": {
+      "patch": {
+        "operationId": "RecipientLinkController_change",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRecipientLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecipientLinkResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Dispute, narrow or revoke a recipient relationship",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/recipient-links/dispatchable": {
+      "get": {
+        "operationId": "RecipientLinkController_dispatchable",
+        "parameters": [
+          {
+            "name": "learner_ref",
+            "required": true,
+            "in": "query",
+            "description": "Learner (student id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "person_ref",
+            "required": true,
+            "in": "query",
+            "description": "Guardian or payer (guardian id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "purpose",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "guardian_messaging",
+                "payer_notices",
+                "pickup_coordination",
+                "emergency_contact"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Recheck whether a relationship permits delayed dispatch",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/user-blocks": {
+      "post": {
+        "operationId": "UserBlockController_block",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UserBlockResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Block one other user as the caller",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/user-blocks/{id}": {
+      "patch": {
+        "operationId": "UserBlockController_lift",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiftUserBlockDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UserBlockResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Lift one of the caller’s own blocks",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/message-reports": {
+      "post": {
+        "operationId": "MessageReportController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessageReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MessageReportResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Report one message as a participant",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/message-reports/{id}": {
+      "get": {
+        "operationId": "MessageReportController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MessageReportResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the caller’s own message report",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/evidence-holds": {
+      "post": {
+        "operationId": "EvidenceHoldController_place",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEvidenceHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EvidenceHoldResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Place a safeguarding or dispute evidence hold on one message",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/locales/templates": {
+      "post": {
+        "operationId": "CommunicationLocaleController_recordTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLocaleTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LocaleTemplateResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reviewed critical or recovery template text",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/locales/activations": {
+      "post": {
+        "operationId": "CommunicationLocaleController_activateLanguage",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateLanguageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LanguageActivationResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Enable a language once every critical and recovery template has reviewed text (idempotent by intent_id)",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/locales/{languageCode}/templates/{templateKey}": {
+      "get": {
+        "operationId": "CommunicationLocaleController_renderTemplate",
+        "parameters": [
+          {
+            "name": "languageCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ar",
+              "type": "string"
+            }
+          },
+          {
+            "name": "templateKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "otp_verification",
+                "password_recovery",
+                "account_locked",
+                "emergency_notice",
+                "safeguarding_alert"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RenderedTemplateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Render a template in a language; missing text returns the approved fallback, never a guess",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/templates/defaults": {
       "post": {
         "operationId": "CommunicationConfigController_setupTemplates",
@@ -26892,6 +27881,670 @@
           }
         ],
         "summary": "Relay a transactional email server-side",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/outbox": {
+      "post": {
+        "operationId": "CommOutboxController_enqueue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommOutboxEnqueueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommOutboxEnqueueResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_CAPABILITY_NOT_GRANTED or a refusal code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Accept an SMS into the durable outbox, reserving its segments against the tenant budget",
+        "tags": [
+          "Communication"
+        ]
+      },
+      "get": {
+        "operationId": "CommOutboxController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommOutboxListResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_CAPABILITY_NOT_GRANTED or a refusal code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the school outbox rows, newest first",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/preferences": {
+      "post": {
+        "operationId": "CommPreferenceController_set",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommPreferenceSetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommPreferenceResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_PREFERENCE_NOT_OWN"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set a channel and purpose preference, withdraw consent or re-subscribe",
+        "tags": [
+          "Communication"
+        ]
+      },
+      "get": {
+        "operationId": "CommPreferenceController_current",
+        "parameters": [
+          {
+            "name": "person_ref",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommPreferenceListResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_PREFERENCE_NOT_OWN"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current preference per purpose and channel",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/moderation/cases/{reportId}": {
+      "get": {
+        "operationId": "CommModerationController_view",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommModerationCaseResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted, or the actor is conflicted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Minimum-evidence view of a moderation case",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/moderation/cases/{reportId}/triage": {
+      "post": {
+        "operationId": "CommModerationController_triage",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommModerationTriageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommModerationStepResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted, or the actor is conflicted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Triage a report without making a finding",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/moderation/cases/{reportId}/decision": {
+      "post": {
+        "operationId": "CommModerationController_decide",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommModerationDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommModerationStepResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted, or the actor is conflicted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reasoned moderation decision",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/moderation/cases/{reportId}/appeal": {
+      "post": {
+        "operationId": "CommModerationController_appeal",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommModerationAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommModerationStepResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted, or the actor is conflicted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "File an appeal as the author of the decided message",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/moderation/cases/{reportId}/appeal-outcome": {
+      "post": {
+        "operationId": "CommModerationController_resolveAppeal",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommModerationAppealOutcomeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommModerationStepResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted, or the actor is conflicted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve an appeal as an independent reviewer",
         "tags": [
           "Communication"
         ]
@@ -85792,6 +87445,95 @@
         ]
       }
     },
+    "/api/v1/conversations/messages/{messageId}/versions": {
+      "get": {
+        "operationId": "ConversationMessageVersionsController_listVersions",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "before_version",
+            "required": false,
+            "in": "query",
+            "description": "Return versions strictly older than this version number",
+            "schema": {
+              "minimum": 2,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MessageVersionsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List retained sanitized versions of a message (sender only)",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
     "/api/v1/conversations/{id}/participants": {
       "post": {
         "operationId": "ConversationParticipantsController_addParticipants",
@@ -89747,6 +91489,85 @@
         "required": [
           "recipientType",
           "message"
+        ]
+      },
+      "SmsBudgetResponseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "max_bytes_per_message": {
+            "type": "number"
+          },
+          "max_segments_per_message": {
+            "type": "number"
+          },
+          "period_segment_allowance": {
+            "type": "number"
+          },
+          "period_start": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "max_bytes_per_message",
+          "max_segments_per_message",
+          "period_segment_allowance",
+          "period_start",
+          "period_end"
+        ]
+      },
+      "SetSmsBudgetDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this budget version",
+            "format": "uuid"
+          },
+          "max_bytes_per_message": {
+            "type": "number",
+            "description": "Maximum UTF-8 bytes in one SMS message body",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "max_segments_per_message": {
+            "type": "number",
+            "description": "Maximum encoded segments in one SMS message",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "period_segment_allowance": {
+            "type": "number",
+            "description": "Segments admitted for the tenant inside this budget period",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "period_start": {
+            "type": "string",
+            "description": "Inclusive start of the budget period (ISO 8601 timestamp)",
+            "format": "date-time"
+          },
+          "period_end": {
+            "type": "string",
+            "description": "Exclusive end of the budget period (ISO 8601 timestamp)",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "intent_id",
+          "max_bytes_per_message",
+          "max_segments_per_message",
+          "period_segment_allowance",
+          "period_start",
+          "period_end"
         ]
       },
       "EntitlementsIncrementUsageDto": {
@@ -103224,6 +105045,644 @@
           "status"
         ]
       },
+      "CreatePreviewCheckDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency intent id"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School the message is sent for"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Email subject. Required for the email channel."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "channel",
+          "body"
+        ]
+      },
+      "PreviewCheckResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms"
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "refused"
+            ]
+          },
+          "categories": {
+            "description": "Sensitive-detail category names only; never the matched text.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checked_categories": {
+            "description": "Every category the minimisation gate evaluated.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preview_chars": {
+            "type": "number",
+            "description": "Characters of text the preview surface shows"
+          },
+          "sms_encoding": {
+            "type": "string",
+            "enum": [
+              "GSM-7",
+              "UCS-2"
+            ],
+            "nullable": true,
+            "description": "SMS only: encoding the body is sent in (3GPP TS 23.038). Null for email."
+          },
+          "sms_segments": {
+            "type": "object",
+            "nullable": true,
+            "description": "SMS only: segments the body is sent as. Null for email. The approved segment budget is not yet configured, so this is measured, not judged."
+          },
+          "sms_utf8_bytes": {
+            "type": "object",
+            "nullable": true,
+            "description": "SMS only: UTF-8 byte length of the body. Null for email."
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when the intent had already been recorded"
+          }
+        },
+        "required": [
+          "id",
+          "intent_id",
+          "channel",
+          "decision",
+          "categories",
+          "checked_categories",
+          "preview_chars",
+          "sms_encoding",
+          "sms_segments",
+          "sms_utf8_bytes",
+          "replayed"
+        ]
+      },
+      "EstablishRecipientLinkDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this relationship",
+            "format": "uuid"
+          },
+          "learner_ref": {
+            "type": "string",
+            "description": "Learner (student id)",
+            "format": "uuid"
+          },
+          "person_ref": {
+            "type": "string",
+            "description": "Guardian or payer (guardian id)",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "guardian_messaging",
+              "payer_notices",
+              "pickup_coordination",
+              "emergency_contact"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Start of the effective interval (ISO 8601)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "learner_ref",
+          "person_ref",
+          "purpose",
+          "effective_from"
+        ]
+      },
+      "RecipientLinkResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "learner_ref": {
+            "type": "string"
+          },
+          "person_ref": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "guardian_messaging",
+              "payer_notices",
+              "pickup_coordination",
+              "emergency_contact"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "effective_to": {
+            "type": "object"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "learner_ref",
+          "person_ref",
+          "purpose",
+          "state",
+          "effective_from",
+          "version"
+        ]
+      },
+      "ChangeRecipientLinkDto": {
+        "type": "object",
+        "properties": {
+          "base_version": {
+            "type": "number",
+            "description": "Version the caller last read (compare-and-set)",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "dispute",
+              "narrow",
+              "revoke"
+            ]
+          },
+          "effective_to": {
+            "type": "string",
+            "description": "Required for narrow; the new end of the interval"
+          }
+        },
+        "required": [
+          "base_version",
+          "action"
+        ]
+      },
+      "BlockUserDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this block request",
+            "format": "uuid"
+          },
+          "blockee_id": {
+            "type": "string",
+            "description": "The user to block (the caller is the blocker)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "blockee_id"
+        ]
+      },
+      "UserBlockResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "blocker_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "blockee_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "lifted"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "blocker_id",
+          "blockee_id",
+          "state",
+          "version"
+        ]
+      },
+      "LiftUserBlockDto": {
+        "type": "object",
+        "properties": {
+          "base_version": {
+            "type": "number",
+            "description": "Version the caller last read (compare-and-set)",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "base_version"
+        ]
+      },
+      "CreateMessageReportDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this report",
+            "format": "uuid"
+          },
+          "conversation_id": {
+            "type": "string",
+            "description": "Conversation of the reported message",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "The reported message",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "abuse",
+              "safeguarding"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "harassment",
+              "threat",
+              "sexual_content",
+              "safeguarding_concern",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "conversation_id",
+          "message_id",
+          "purpose",
+          "reason_code"
+        ]
+      },
+      "MessageReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "abuse",
+              "safeguarding"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "harassment",
+              "threat",
+              "sexual_content",
+              "safeguarding_concern",
+              "other"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open"
+            ],
+            "description": "A report is never a finding; it stays open here"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "message_id",
+          "purpose",
+          "reason_code",
+          "status",
+          "created_at"
+        ]
+      },
+      "CreateEvidenceHoldDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this hold request",
+            "format": "uuid"
+          },
+          "conversation_id": {
+            "type": "string",
+            "description": "Conversation of the held message",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "The message to preserve",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "safeguarding",
+              "dispute"
+            ]
+          },
+          "hold_kind": {
+            "type": "string",
+            "enum": [
+              "legal_hold",
+              "time_limited"
+            ]
+          },
+          "hold_until": {
+            "type": "string",
+            "description": "Expiry instant; required for time_limited, refused for legal_hold",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "intent_id",
+          "conversation_id",
+          "message_id",
+          "purpose",
+          "hold_kind"
+        ]
+      },
+      "EvidenceHoldResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "safeguarding",
+              "dispute"
+            ]
+          },
+          "hold_kind": {
+            "type": "string",
+            "enum": [
+              "legal_hold",
+              "time_limited"
+            ]
+          },
+          "hold_until": {
+            "type": "object",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "message_id",
+          "purpose",
+          "hold_kind",
+          "created_at"
+        ]
+      },
+      "CreateLocaleTemplateDto": {
+        "type": "object",
+        "properties": {
+          "language_code": {
+            "type": "string",
+            "example": "ar",
+            "description": "BCP-47 language tag"
+          },
+          "template_key": {
+            "type": "string",
+            "enum": [
+              "otp_verification",
+              "password_recovery",
+              "account_locked",
+              "emergency_notice",
+              "safeguarding_alert"
+            ]
+          },
+          "body_text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "language_code",
+          "template_key",
+          "body_text"
+        ]
+      },
+      "LocaleTemplateResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "language_code": {
+            "type": "string"
+          },
+          "template_key": {
+            "type": "string",
+            "enum": [
+              "otp_verification",
+              "password_recovery",
+              "account_locked",
+              "emergency_notice",
+              "safeguarding_alert"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "ltr",
+              "rtl"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "language_code",
+          "template_key",
+          "direction"
+        ]
+      },
+      "ActivateLanguageDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency intent id"
+          },
+          "language_code": {
+            "type": "string",
+            "example": "ar"
+          }
+        },
+        "required": [
+          "intent_id",
+          "language_code"
+        ]
+      },
+      "LanguageActivationResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "language_code": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "ltr",
+              "rtl"
+            ]
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when the intent had already been recorded"
+          }
+        },
+        "required": [
+          "id",
+          "language_code",
+          "direction",
+          "replayed"
+        ]
+      },
+      "RenderedTemplateDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "reviewed",
+              "fallback"
+            ]
+          },
+          "language_code": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "ltr",
+              "rtl"
+            ]
+          },
+          "body": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null when no reviewed text exists"
+          },
+          "fallback": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "language_code",
+          "direction",
+          "body",
+          "fallback"
+        ]
+      },
       "SetupTemplateDto": {
         "type": "object",
         "properties": {
@@ -103499,6 +105958,422 @@
           "recipient_type",
           "subject",
           "htmlContent"
+        ]
+      },
+      "CommOutboxEnqueueDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this batch",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School the message is sent for",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "guardian_messaging",
+              "payer_notices",
+              "pickup_coordination",
+              "emergency_contact"
+            ],
+            "description": "Message purpose, fixed at enqueue. The audience is resolved only from relationships established for it."
+          },
+          "body": {
+            "type": "string",
+            "description": "SMS body",
+            "maxLength": 1600
+          },
+          "learner_refs": {
+            "description": "Learners whose recipients (by relationship) receive the message",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "purpose",
+          "body",
+          "learner_refs"
+        ]
+      },
+      "CommOutboxItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "recipient_relationship_id": {
+            "type": "string"
+          },
+          "reserved_segments": {
+            "type": "number"
+          },
+          "suppression_reason": {
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "purpose",
+          "recipient_relationship_id",
+          "reserved_segments",
+          "created_at"
+        ]
+      },
+      "CommOutboxEnqueueResponseDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "queued": {
+            "type": "number"
+          },
+          "reserved_segments": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommOutboxItemDto"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "replayed",
+          "queued",
+          "reserved_segments",
+          "items"
+        ]
+      },
+      "CommOutboxListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommOutboxItemDto"
+            }
+          },
+          "limit": {
+            "type": "number"
+          },
+          "offset": {
+            "type": "number"
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset",
+          "has_more"
+        ]
+      },
+      "CommPreferenceSetDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this preference change",
+            "format": "uuid"
+          },
+          "person_ref": {
+            "type": "string",
+            "description": "The person (guardian id) whose preference this is",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "guardian_messaging",
+              "payer_notices",
+              "pickup_coordination",
+              "emergency_contact"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "opted_in",
+              "opted_out"
+            ],
+            "description": "opted_out withdraws consent; opted_in re-subscribes"
+          },
+          "effective_at": {
+            "type": "string",
+            "description": "When the preference takes effect (ISO 8601); defaults to now and may not be in the past"
+          }
+        },
+        "required": [
+          "intent_id",
+          "person_ref",
+          "purpose",
+          "channel",
+          "state"
+        ]
+      },
+      "CommPreferenceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "person_ref": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "guardian_messaging",
+              "payer_notices",
+              "pickup_coordination",
+              "emergency_contact"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "opted_in",
+              "opted_out"
+            ]
+          },
+          "effective_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "person_ref",
+          "purpose",
+          "channel",
+          "state",
+          "effective_at",
+          "version"
+        ]
+      },
+      "CommPreferenceListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommPreferenceResponseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CommModerationStepResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "kind",
+          "outcome",
+          "reasons",
+          "created_at"
+        ]
+      },
+      "CommModerationCaseResponseDto": {
+        "type": "object",
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "reason_code": {
+            "type": "string"
+          },
+          "evidence_digest": {
+            "type": "string",
+            "description": "Digest of the reported content; the content itself is not returned"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommModerationStepResponseDto"
+            }
+          }
+        },
+        "required": [
+          "report_id",
+          "state",
+          "purpose",
+          "reason_code",
+          "evidence_digest",
+          "steps"
+        ]
+      },
+      "CommModerationTriageDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this step",
+            "format": "uuid"
+          },
+          "reasons": {
+            "type": "string",
+            "description": "Plain-language reasons recorded with the step",
+            "maxLength": 1000
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "decline"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "reasons",
+          "outcome"
+        ]
+      },
+      "CommModerationDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this step",
+            "format": "uuid"
+          },
+          "reasons": {
+            "type": "string",
+            "description": "Plain-language reasons recorded with the step",
+            "maxLength": 1000
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "violation",
+              "no_violation"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "reasons",
+          "outcome"
+        ]
+      },
+      "CommModerationAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this step",
+            "format": "uuid"
+          },
+          "reasons": {
+            "type": "string",
+            "description": "Plain-language reasons recorded with the step",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id",
+          "reasons"
+        ]
+      },
+      "CommModerationAppealOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this step",
+            "format": "uuid"
+          },
+          "reasons": {
+            "type": "string",
+            "description": "Plain-language reasons recorded with the step",
+            "maxLength": 1000
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "overturned"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "reasons",
+          "outcome"
         ]
       },
       "PrincipalAssignHodDto": {
@@ -128954,6 +131829,70 @@
         "required": [
           "clientMessageId",
           "content"
+        ]
+      },
+      "MessageVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "edited",
+              "retracted"
+            ]
+          },
+          "content_sanitized": {
+            "type": "string",
+            "description": "Sanitized content as it was before the change"
+          },
+          "sanitizer_version": {
+            "type": "number"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "version_no",
+          "kind",
+          "content_sanitized",
+          "sanitizer_version",
+          "actor_id",
+          "created_at"
+        ]
+      },
+      "MessageVersionsPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageVersionDto"
+            }
+          },
+          "next_before_version": {
+            "type": "number",
+            "nullable": true,
+            "description": "Pass as before_version to fetch the next, older page"
+          }
+        },
+        "required": [
+          "items",
+          "next_before_version"
         ]
       },
       "AddParticipantsDto": {

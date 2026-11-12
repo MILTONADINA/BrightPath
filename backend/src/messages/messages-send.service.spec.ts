@@ -21,6 +21,9 @@ describe('MessagesSendService', () => {
     conversations: {
       update: jest.fn(),
     },
+    comm_message_suppressions: {
+      createMany: jest.fn(),
+    },
     conversation_participants: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -43,7 +46,7 @@ describe('MessagesSendService', () => {
   };
 
   const mockSendPolicy = {
-    assertCanSend: jest.fn().mockResolvedValue(undefined),
+    assertCanSend: jest.fn().mockResolvedValue(new Set<string>()),
   };
 
   const dto = {
@@ -84,7 +87,7 @@ describe('MessagesSendService', () => {
     });
     mockPrismaService.file_records.findFirst.mockResolvedValue(null);
     mockFilesStorageService.getSignedDownloadUrl.mockResolvedValue(undefined);
-    mockSendPolicy.assertCanSend.mockResolvedValue(undefined);
+    mockSendPolicy.assertCanSend.mockResolvedValue(new Set<string>());
   });
 
   afterEach(() => {
@@ -129,7 +132,10 @@ describe('MessagesSendService', () => {
       fileId: 'file-1',
       path: 'tenant-1/chat_attachment/2026/file.jpg',
     });
-    expect(result.attachmentUrl).toBe(signedUrl);
+    // FR-025: the caller's provider upload URL is never echoed back.
+    expect(result.attachmentUrl ?? '').not.toContain(
+      '/storage/v1/object/sign/uploads/',
+    );
   });
 
   it('mints a fresh attachment URL when an authorized participant reloads', async () => {
@@ -233,6 +239,61 @@ describe('MessagesSendService', () => {
         senderId,
         tenantId,
       );
+    });
+
+    it('FR-001 US-09.1: a group send still stores and notifies, but records and honours a per-recipient block suppression', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
+      mockPrismaService.conversations.update.mockResolvedValue({});
+      mockSendPolicy.assertCanSend.mockResolvedValue(new Set(['user-2']));
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([
+        { user_id: senderId },
+        { user_id: 'user-2' },
+        { user_id: 'user-3' },
+      ]);
+      mockNotificationService.sendNotification.mockResolvedValue(undefined);
+
+      const result = await service.sendMessage(dto as any, senderId, tenantId);
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(result.id).toBe('msg-1');
+      expect(
+        mockPrismaService.comm_message_suppressions.createMany,
+      ).toHaveBeenCalledWith({
+        data: [
+          {
+            tenant_id: tenantId,
+            conversation_id: 'conv-1',
+            message_id: 'msg-1',
+            recipient_id: 'user-2',
+            reason: 'blocked',
+          },
+        ],
+      });
+      expect(mockNotificationService.sendNotification).toHaveBeenCalledTimes(1);
+      expect(mockNotificationService.sendNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'user-3' }),
+      );
+    });
+
+    it('writes no suppression row when nobody is blocked', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockResolvedValue(
+        createdMsg,
+      );
+      mockPrismaService.conversations.update.mockResolvedValue({});
+
+      await service.sendMessage(dto as any, senderId, tenantId);
+
+      expect(
+        mockPrismaService.comm_message_suppressions.createMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('runs the shared send policy before any new message insert', async () => {
@@ -377,7 +438,7 @@ describe('MessagesSendService', () => {
       expect(result.id).toBe('msg-new');
     });
 
-    it('should include the attachment URL in the created message', async () => {
+    it('refuses a public attachment URL in the created message (FR-025)', async () => {
       mockPrismaService.$transaction.mockImplementation(async (fn) =>
         fn(mockPrismaService),
       );
@@ -391,17 +452,17 @@ describe('MessagesSendService', () => {
       });
       mockPrismaService.conversations.update.mockResolvedValue({});
 
-      const result = await service.sendMessage(
-        {
-          conversationId: 'conv-1',
-          content: 'Check this',
-          attachmentUrl: 'https://example.com/file.pdf',
-        } as any,
-        senderId,
-        tenantId,
-      );
-
-      expect(result.attachmentUrl).toBe('https://example.com/file.pdf');
+      await expect(
+        service.sendMessage(
+          {
+            conversationId: 'conv-1',
+            content: 'Check this',
+            attachmentUrl: 'https://example.com/file.pdf',
+          } as any,
+          senderId,
+          tenantId,
+        ),
+      ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
     });
 
     it('returns successfully even when the notification path rejects (non-fatal)', async () => {

@@ -73,6 +73,8 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(
     AppModule,
     new ExpressAdapter(expressApp),
+    // FR-013: provider callback signatures are checked over the raw bytes.
+    { rawBody: true },
   );
   configureApp(app, { skipCors: true });
   await app.init();

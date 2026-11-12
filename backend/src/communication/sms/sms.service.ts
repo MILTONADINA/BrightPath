@@ -6,8 +6,35 @@ import {
 } from './sms-recipients.service';
 import type { SmsBroadcastIntent } from './sms-broadcast-intent';
 import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
+import { sanitizeRichContent } from '../../common/rich-content-allowlist.helper';
+import {
+  SMS_PREVIEW_SENSITIVE_DETAIL,
+  findSensitivePreviewCategories,
+} from '../communication-preview-minimisation.helper';
 
 export type { SendSmsResult };
+
+/**
+ * BP-COMMS-SMS-DISCLOSURE-001 (FR-017): an SMS body is its own lock-screen
+ * preview, so sensitive school detail is refused before any provider effect.
+ * The OTP ceremony is exempt: its code is the message by design and it is
+ * dispatched with actorKind 'otp'. The refusal names categories, never text.
+ */
+function assertSmsPreviewMinimised(
+  message: string,
+  dispatchContext?: SmsDispatchContext,
+): void {
+  if (dispatchContext?.actorKind === 'otp') return;
+  const categories = findSensitivePreviewCategories(message);
+  if (categories.length > 0) {
+    throw new BadRequestException({
+      code: SMS_PREVIEW_SENSITIVE_DETAIL,
+      message:
+        'The SMS contains sensitive school detail. Use an approved minimal template.',
+      categories,
+    });
+  }
+}
 
 @Injectable()
 export class SmsService {
@@ -31,9 +58,11 @@ export class SmsService {
     tenantId?: string,
     dispatchContext?: SmsDispatchContext,
   ): Promise<SendSmsResult[]> {
+    const body = sanitizeRichContent(message, 'sms');
+    assertSmsPreviewMinimised(body, dispatchContext);
     return this.sender.sendSms(
       recipientList,
-      message,
+      body,
       senderId,
       tenantId,
       dispatchContext,
@@ -48,6 +77,8 @@ export class SmsService {
     intent: SmsBroadcastIntent = 'routine',
     dispatchContext?: SmsDispatchContext,
   ): Promise<{ sent: number; failed: number }> {
+    const body = sanitizeRichContent(message, 'sms');
+    assertSmsPreviewMinimised(body, dispatchContext);
     let recipientList: SmsRecipient[] = [];
 
     switch (recipientType) {
@@ -90,7 +121,7 @@ export class SmsService {
 
     const results = await this.sender.sendSms(
       recipientList,
-      message,
+      body,
       undefined,
       tenantId,
       dispatchContext,

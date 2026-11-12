@@ -27,7 +27,9 @@ export interface MessageDelivery {
   message_id: string;
   recipient_id: string;
   channel_type: string;
-  status: 'pending' | 'sent' | 'delivered' | 'failed' | 'bounced';
+  // 'read' mirrors the backend DeliveryStatusDto union (FR-014): a recipient read
+  // acknowledgement, which is not delivery evidence.
+  status: 'pending' | 'sent' | 'delivered' | 'read' | 'failed' | 'bounced';
   sent_at: string | null;
   delivered_at: string | null;
   error_message: string | null;

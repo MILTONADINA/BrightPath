@@ -67,63 +67,24 @@ describe('dropExplicitSmsOptOuts consent lookup failures', () => {
     ]);
   });
 
-  it('an emergency still honors a channel opt-out when the ledger fails', async () => {
-    const prisma = prismaWith({
-      ledger: Promise.reject(new Error('consent ledger unavailable')),
-      channel: Promise.resolve([{ user_id: 'user-1' }]),
-    });
+  // features/feature-09 FR-003: an 'emergency' intent on an ordinary SMS broadcast no
+  // longer relaxes consent; it is refused before any recipient lookup, whatever the
+  // state of the consent sources.
+  const fail = (m: string) => () => Promise.reject(new Error(m));
+  const ok = (rows: unknown[]) => () => Promise.resolve(rows);
+  it.each([
+    ['the ledger fails', fail('consent ledger unavailable'), ok([{ user_id: 'user-1' }])],
+    ['the channel lookup fails', ok([]), fail('message opt-ins unavailable')],
+    ['both lookups fail', fail('consent ledger unavailable'), fail('message opt-ins unavailable')],
+  ])('refuses an emergency-marked broadcast when %s (FR-003)', async (_label, ledger, channel) => {
+    const sources = { ledger: ledger(), channel: channel() };
+    // The refusal happens before any lookup, so neither source is ever awaited.
+    sources.ledger.catch(() => undefined);
+    sources.channel.catch(() => undefined);
+    const prisma = prismaWith(sources);
 
-    const result = await dropExplicitSmsOptOuts(
-      prisma,
-      'tenant-1',
-      recipients,
-      'emergency',
-    );
-
-    expect(result).toEqual([
-      { phone: '+254700000002', name: 'Second Linked Guardian' },
-      { phone: '+254700000003', name: 'Unlinked Guardian' },
-    ]);
-  });
-
-  it('an emergency still honors a ledger revocation when channel lookup fails', async () => {
-    const prisma = prismaWith({
-      ledger: Promise.resolve([
-        { user_id: 'user-1', revoked_at: new Date('2026-01-01') },
-      ]),
-      channel: Promise.reject(new Error('message opt-ins unavailable')),
-    });
-
-    const result = await dropExplicitSmsOptOuts(
-      prisma,
-      'tenant-1',
-      recipients,
-      'emergency',
-    );
-
-    expect(result).toEqual([
-      { phone: '+254700000002', name: 'Second Linked Guardian' },
-      { phone: '+254700000003', name: 'Unlinked Guardian' },
-    ]);
-  });
-
-  it('fails open for unknown consent only when both lookups fail in an emergency', async () => {
-    const prisma = prismaWith({
-      ledger: Promise.reject(new Error('consent ledger unavailable')),
-      channel: Promise.reject(new Error('message opt-ins unavailable')),
-    });
-
-    const result = await dropExplicitSmsOptOuts(
-      prisma,
-      'tenant-1',
-      recipients,
-      'emergency',
-    );
-
-    expect(result).toEqual([
-      { phone: '+254700000001', name: 'Linked Guardian' },
-      { phone: '+254700000002', name: 'Second Linked Guardian' },
-      { phone: '+254700000003', name: 'Unlinked Guardian' },
-    ]);
+    await expect(
+      dropExplicitSmsOptOuts(prisma, 'tenant-1', recipients, 'emergency'),
+    ).rejects.toThrow('SMS_EMERGENCY_INTENT_NOT_ADMITTED');
   });
 });

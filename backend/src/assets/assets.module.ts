@@ -17,6 +17,11 @@ import { AssetJourneyReportsController } from './journeys/asj-reports.controller
 import { AssetJourneyAdmissionGuard } from './journeys/asj-admission.guard';
 import { AssetJourneyAcquisitionService } from './journeys/asj-acquisition.service';
 import { AssetJourneyAdvisoriesService } from './journeys/asj-advisories.service';
+import {
+  AssetJourneyAdvisoriesCronController,
+  AssetJourneyAdvisoriesJob,
+} from './journeys/asj-advisories.job';
+import { AssetLegacyPatchGuard } from './journeys/asj-legacy-patch.guard';
 import { AssetJourneyClassActivationService } from './journeys/asj-class-activation.service';
 import { AssetJourneyHandoverService } from './journeys/asj-handover.service';
 import { AssetJourneyTransitionsService } from './journeys/asj-transitions.service';
@@ -50,6 +55,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetsStoresController,
     AssetsController,
     AssetsAssignmentsController,
+    // FR-009 internal cron (internal/cron/asset-stock-advisories); disabled
+    // by AssetJourneyAdmissionGuard until a signed profile admits it.
+    AssetJourneyAdvisoriesCronController,
   ],
   providers: [
     AssetsService,
@@ -60,6 +68,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetJourneyAdmissionGuard,
     AssetJourneyAcquisitionService,
     AssetJourneyAdvisoriesService,
+    AssetJourneyAdvisoriesJob,
+    AssetLegacyPatchGuard,
     AssetJourneyClassActivationService,
     AssetJourneyHandoverService,
     AssetJourneyTransitionsService,

@@ -25,7 +25,7 @@ import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { divideExactMoneyByInteger } from "@/lib/exact-money";
 
 // `amount` is @db.Decimal(12,2) — an exact decimal STRING on the wire.
-interface Donation { id: string; donor_name: string; amount: string; currency: string | null; donation_type: string; donation_date: string; thank_you_sent: boolean; }
+interface Donation { id: string; donor_name: string; amount: string; currency: string | null; donation_type: string; donation_date: string; }
 /**
  * The real /alumni/stats/donations payload (backend/src/alumni/
  * alumni-stats.service.ts). `totalAmount` is `null` ON PURPOSE when the gifts
@@ -153,12 +153,14 @@ export default function AlumniDonations() {
         </Select>
       </Box>
 
+      {/* Feature 48 FR-014: thank-yous are no longer sent or tracked from this
+          table; they move to event operations (author + dispatcher authority). */}
       <Card>
         <CardHeader><CardTitle>Recent Donations</CardTitle><CardDescription>{typedDonations.length} donations</CardDescription></CardHeader>
         <CardContent>
           {typedDonations.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Donor</TableHead><TableHead>Amount</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Thank You</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Donor</TableHead><TableHead>Amount</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedDonations.map((don) => (
                   <TableRow key={don.id}>
@@ -166,7 +168,6 @@ export default function AlumniDonations() {
                     <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{formatStoredFeeMoney(don.amount, don.currency)}</TableCell>
                     <TableCell><Badge variant="outline">{don.donation_type}</Badge></TableCell>
                     <TableCell>{formatDbDate(don.donation_date, "MMM d, yyyy")}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={don.thank_you_sent ? "default" : "secondary"}>{don.thank_you_sent ? "Sent" : "Pending"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

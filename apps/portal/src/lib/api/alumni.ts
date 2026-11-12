@@ -183,9 +183,9 @@ export async function recordAlumniDonation(
   return data;
 }
 
-export async function markThankYouSent(donationId: string): Promise<void> {
-  await backendApi.post(`/alumni/donations/${donationId}/thank-you`);
-}
+// Feature 48 FR-014: POST /alumni/donations/:id/thank-you is guarded off and
+// replaced by the event-operations thank-you (separate author and dispatcher
+// authority, consent re-check at dispatch). The portal no longer calls it.
 
 export async function fetchAlumniDonations(
   params: {

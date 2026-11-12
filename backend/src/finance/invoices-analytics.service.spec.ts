@@ -138,16 +138,19 @@ describe('InvoicesAnalyticsService', () => {
       prisma.invoices.groupBy.mockResolvedValueOnce([
         {
           status: 'paid',
+          currency: 'KES',
           _sum: { total_amount: 1000, amount_paid: 1000 },
           _count: { _all: 1 },
         },
         {
           status: 'overdue',
+          currency: 'KES',
           _sum: { total_amount: 500, amount_paid: 0 },
           _count: { _all: 1 },
         },
         {
           status: 'pending',
+          currency: 'KES',
           _sum: { total_amount: null, amount_paid: null },
           _count: { _all: 1 },
         },
@@ -213,6 +216,7 @@ describe('InvoicesAnalyticsService', () => {
       prisma.invoices.groupBy.mockResolvedValueOnce([
         {
           status: 'paid',
+          currency: 'KES',
           _sum: { total_amount: 9_000_000, amount_paid: 9_000_000 },
           _count: { _all: 5000 },
         },
@@ -260,16 +264,19 @@ describe('InvoicesAnalyticsService', () => {
       prisma.invoices.groupBy.mockResolvedValueOnce([
         {
           status: 'paid',
+          currency: 'KES',
           _sum: { total_amount: 16.66, amount_paid: 10.1 },
           _count: { _all: 1 },
         },
         {
           status: 'overdue',
+          currency: 'KES',
           _sum: { total_amount: 16.66, amount_paid: 10.2 },
           _count: { _all: 1 },
         },
         {
           status: 'pending',
+          currency: 'KES',
           _sum: { total_amount: 16.66, amount_paid: 10.3 },
           _count: { _all: 1 },
         },
@@ -299,10 +306,8 @@ describe('InvoicesAnalyticsService', () => {
           tenant_id: T,
           student_id: 's-1',
           deleted_at: null,
-          OR: [
-            { currency: { equals: 'KES', mode: 'insensitive' } },
-            { currency: null },
-          ],
+          // FR-009: exactly the tenant unit; NULL-currency rows never count.
+          currency: { equals: 'KES', mode: 'insensitive' },
           AND: expect.any(Array),
         }),
         _sum: { total_amount: true },
@@ -353,14 +358,16 @@ describe('InvoicesAnalyticsService', () => {
         "i.status NOT IN ('draft', 'cancelled', 'void', 'refunded')",
       );
       expect(text).toContain('se.status = ANY(');
-      expect(text).toContain('COALESCE(i.currency,');
+      // FR-009: grouped by the recorded unit; no COALESCE to a default unit.
+      expect(text).toContain('UPPER(BTRIM(i.currency))');
+      expect(text).not.toMatch(/COALESCE\(i\.currency,\s*'[A-Z]{3}'\)/);
       expect(text).toContain("GROUP BY COALESCE(gl.name, 'Unknown'),");
       expect(text).toMatch(/GROUP BY[\s\S]*,\s+2/);
       // tenant_id and the enrolled-status filter are bound parameters.
       expect(sql.values).toContain(T);
       expect(
         sql.values.filter((value: unknown) => value === 'KES'),
-      ).toHaveLength(1);
+      ).toHaveLength(0);
     });
   });
 });

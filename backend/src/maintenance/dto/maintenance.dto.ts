@@ -60,6 +60,16 @@ export class CreateMaintenanceRequestDto {
   @IsOptional()
   @IsUUID()
   organization_id?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description:
+      'FR-006: the asset the work order is for; it must be in the same school.',
+  })
+  @IsOptional()
+  @IsUUID()
+  asset_id?: string;
 }
 
 export class UpdateMaintenanceRequestDto {

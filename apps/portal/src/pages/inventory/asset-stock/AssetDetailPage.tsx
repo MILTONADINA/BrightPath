@@ -108,7 +108,7 @@ export default function AssetDetailPage() {
               {tab === "custody" ? <CustodyTab assetId={assetId} /> : null}
               {tab === "condition" ? <ConditionHistoryTab assetId={assetId} /> : null}
               {tab === "evidence" ? <EvidenceTab assetId={assetId} /> : null}
-              {tab === "maintenance" ? <MaintenanceTab /> : null}
+              {tab === "maintenance" ? <MaintenanceTab assetId={assetId} /> : null}
               {tab === "valuation" ? <ValuationTab assetId={assetId} /> : null}
             </Box>
           </Paper>

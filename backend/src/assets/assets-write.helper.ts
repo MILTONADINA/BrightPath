@@ -21,6 +21,7 @@ import { assertCategoryOperable } from './asset-category-policy.helper';
 import { DomainException, ErrorCode } from '../common/errors';
 import { recordRegistrationAcquisition } from './asset-acquisition.helper';
 import { recordOpeningCondition } from './asset-condition.helper';
+import { assertReturnToServiceAllowed } from './asset-return-to-service.guard';
 
 export async function createScopedAsset(
   prisma: PrismaService,
@@ -136,6 +137,7 @@ export async function updateScopedAsset(
   );
   const fk = data as Record<string, unknown>;
   assertNoInPlaceConditionWrite(fk);
+  await assertReturnToServiceAllowed(prisma, existing, fk.status); // FR-006
   await assertAssetFksInTenant(prisma, tenantId, {
     asset_category_id: fk.asset_category_id as string | undefined,
     organization_id: fk.organization_id as string | undefined,
@@ -173,12 +175,6 @@ export async function updateScopedAsset(
 }
 
 /**
- * FR-005 (BP-BLUEPRINT-0751-001): carrying value and evidence are never client
- * writable. The DTOs already refuse these keys (forbidNonWhitelisted); this
- * strips them again at the persistence boundary so no other caller can write
- * `current_value` or `photo_url` through the generic update spread.
- */
-/**
  * FR-004 (BP-BLUEPRINT-0751-001): condition and location change only by
  * appending a version (asset-condition.helper.ts). UpdateAssetDto already
  * refuses both keys; this refuses them again at the persistence boundary so no
@@ -195,6 +191,8 @@ export function assertNoInPlaceConditionWrite(
   }
 }
 
+/** FR-005: `current_value`/`photo_url` are never client writable; the DTOs
+ * refuse them and this strips them again at the persistence boundary. */
 export function withoutDerivedAssetFields(
   data: Prisma.assetsUpdateInput,
 ): Prisma.assetsUpdateInput {

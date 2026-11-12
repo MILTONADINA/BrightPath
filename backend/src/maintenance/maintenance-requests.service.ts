@@ -26,6 +26,7 @@ import {
   type MaintenanceStats,
 } from './maintenance-stats.helper';
 import { CompleteWorkOrderDto } from './dto/maintenance-completion.dto';
+import { resolveMaintenanceAssetId } from './maintenance-asset-binding.helper';
 import {
   createdAtCursorArgs,
   decodeCreatedAtCursor,
@@ -98,10 +99,18 @@ export class MaintenanceRequestsService {
       ctx,
       dto.organization_id,
     );
+    // FR-006: an asset is bound only inside the work order's school leaf.
+    const assetId = await resolveMaintenanceAssetId(
+      this.prisma,
+      ctx.tenantId,
+      organizationId,
+      dto.asset_id,
+    );
     return this.prisma.maintenance_requests.create({
       data: {
         tenant_id: ctx.tenantId,
         organization_id: organizationId,
+        asset_id: assetId,
         title: dto.title,
         description: dto.description ?? null,
         category: dto.category,

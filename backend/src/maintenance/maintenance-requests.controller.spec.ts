@@ -181,11 +181,20 @@ it('BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only w
     maintenance_requests: {
       findFirst: jest
         .fn()
-        .mockResolvedValue({ status: 'in_progress', work_order_version: 3 }),
+        .mockResolvedValue({
+          status: 'in_progress',
+          work_order_version: 3,
+          organization_id: 'school-1',
+          asset_id: null,
+        }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    audit_logs: { create: jest.fn() },
   };
   const db = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     profiles: {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
       findFirst: jest.fn().mockResolvedValue({ id: PERFORMER }),

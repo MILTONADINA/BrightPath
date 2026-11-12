@@ -138,3 +138,19 @@ surfaces. The custody, ownership and completion routes are staff-facing.
    indeterminate outcomes) required for release 1, or is the single-step
    handover accepted for the first class?
 3. (answered by the CTO 09:20 list; built as above.) FR-014 backfill source.
+4. FR-006 completion corrections: `POST /maintenance/work-orders/:id/completion-corrections`
+   is built (append-only superseding row, intent replay/409, audit in the same
+   transaction) but the spec's API table does not list it, so its capability
+   `asset.maintenance.completion.correct` has no grant source and every caller
+   is refused. Who may correct a completion, and must the corrector differ from
+   the original acceptor?
+5. FR-006 `GET /assets/:id/maintenance` (asset maintenance chain for the asset
+   detail screen) uses the new capability `asset.maintenance.read`, ungranted
+   like the other feature-59 reads (OWNER-GRANT-001). The portal tab shows the
+   denied state until a grant source exists.
+6. FR-006 return to service: the in-service statuses are taken from what the
+   backend writes today (available, assigned, in_use, in_storage); under_repair,
+   disposed and missing are out of service. Is in_storage "in service"?
+7. FR-006 school-local instant: organizations has no timezone column, so the
+   tenant timezone is used for every school of a tenant. Should schools carry
+   their own timezone?

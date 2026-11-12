@@ -26,6 +26,8 @@ import { AssetAcquisitionService } from './asset-acquisition.service';
 import { AssetEvidenceController } from './asset-evidence.controller';
 import { AssetStockReconciliationController } from './asset-stock-reconciliation.controller';
 import { AssetStockReconciliationService } from './asset-stock-reconciliation.service';
+import { AssetMaintenanceController } from './asset-maintenance.controller';
+import { AssetMaintenanceService } from './asset-maintenance.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -59,6 +61,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     // FR-004/FR-005: GET /assets/:id/acquisitions, GET /assets/:id/condition-history,
     // POST /assets/:id/condition-events.
     AssetEvidenceController,
+    // FR-006: GET /assets/:id/maintenance (work orders + completion chains).
+    AssetMaintenanceController,
     AssetsController,
     AssetsAssignmentsController,
   ],
@@ -76,6 +80,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetStockModelService,
     AssetAcquisitionService,
     AssetStockReconciliationService,
+    AssetMaintenanceService,
   ],
   exports: [AssetsService],
 })

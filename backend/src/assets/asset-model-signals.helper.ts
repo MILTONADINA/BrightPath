@@ -68,6 +68,7 @@ export type AssetModelOperation =
   | 'asset.custody.handover'
   | 'maintenance.request.update'
   | 'maintenance.work_order.complete'
+  | 'asset.return_to_service'
   | 'asset.valuation.read';
 
 const logger = new Logger('AssetModelSignals');

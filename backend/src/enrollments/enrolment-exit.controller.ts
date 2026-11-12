@@ -54,14 +54,17 @@ export class EnrolmentExitController {
   @Roles(...rolesFor('enrolment.withdraw'))
   @Throttle(WITHDRAW_THROTTLE)
   @ApiOperation({
-    summary: 'Withdraw an enrollment (ends one active enrolment; history retained)',
+    summary:
+      'Withdraw an enrollment (ends one active enrolment; history retained)',
     // Pinned: generated clients address this operation by its released id.
     operationId: 'EnrollmentsMutationsController_withdraw',
   })
   @ApiOkResponse({ type: EnrolmentExitView })
   @ApiNotFoundResponse({ description: 'Enrollment not found in scope' })
-  @ApiConflictResponse({ description: 'Enrollment is not active or intent reused' })
-  withdraw(
+  @ApiConflictResponse({
+    description: 'Enrollment is not active or intent reused',
+  })
+  async withdraw(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: WithdrawEnrollmentDto,
@@ -71,10 +74,15 @@ export class EnrolmentExitController {
 
   @Get(':id/exit')
   @Roles(...rolesFor('enrolment.read'))
-  @ApiOperation({ summary: 'Read the withdrawal exit recorded for an enrollment' })
+  @ApiOperation({
+    summary: 'Read the withdrawal exit recorded for an enrollment',
+  })
   @ApiOkResponse({ type: EnrolmentExitView })
   @ApiNotFoundResponse({ description: 'Enrollment or exit not found in scope' })
-  read(@Req() req: RoleScopedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  async read(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.exits.read(domainPersistenceActor(req), id);
   }
 }

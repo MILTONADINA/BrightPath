@@ -5,6 +5,16 @@ import {
   isReleaseRestrictedRuntime,
 } from './release-admission.guard';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
+import {
+  RELEASE_JOURNEY_KEY,
+  SIGNED_RELEASE_PROFILE_AUTHORITY,
+  attendanceNarrowingVerdict,
+  releaseEvidenceDecision,
+  releaseRuntimeEnvironment,
+  type ReleaseEvidenceReader,
+  type ReleaseEvidenceSnapshot,
+} from './release-evidence-admission.helper';
+import type { UxEvidenceRecord } from '../ux/ux-evidence-gate.helper';
 
 describe('ReleaseAdmissionGuard (INV-AUTHZ-028)', () => {
   const originalEnvironment = { ...process.env };
@@ -92,5 +102,216 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028)', () => {
     expect(() => guard.canActivate(context)).toThrow(
       ServiceUnavailableException,
     );
+  });
+});
+
+/**
+ * Feature 40 D4 anchor (features/feature-40-ux-accessibility.md, Test
+ * Coverage Map). Per the Anchor scope notes this proves only the server
+ * facet: design approval alone cannot close release acceptance. The portal
+ * release-gate journey is the D3 Playwright case.
+ */
+describe('BPA-UX-ACCESSIBILITY D4', () => {
+  const originalEnvironment = { ...process.env };
+  const JOURNEY = 'portal.attendance.register';
+  const handler = function commitRegister() {};
+  const controller = class AttendanceController {};
+  const context = {
+    getHandler: () => handler,
+    getClass: () => controller,
+  } as unknown as ExecutionContext;
+  const digest = (n: number) => n.toString(16).padStart(64, '0');
+
+  const record = (
+    kind: UxEvidenceRecord['kind'],
+    extra: Partial<UxEvidenceRecord> = {},
+  ): UxEvidenceRecord => ({
+    journey_id: JOURNEY,
+    kind,
+    artifact_digest: digest(kind.length + 1),
+    device: null,
+    locale: 'en',
+    result: 'PASS',
+    recorded_at: '2026-11-12T08:00:00.000Z',
+    ...extra,
+  });
+
+  const reflectorFor = (journey: string | undefined) =>
+    ({
+      getAllAndOverride: jest.fn((key: string) =>
+        key === RELEASE_JOURNEY_KEY ? journey : undefined,
+      ),
+    }) as unknown as Reflector;
+
+  const readerOf = (snapshot: ReleaseEvidenceSnapshot | null) => {
+    const reader: ReleaseEvidenceReader & { snapshot: jest.Mock } = {
+      snapshot: jest.fn(() => snapshot),
+    };
+    return reader;
+  };
+
+  beforeEach(() => {
+    process.env = { ...originalEnvironment };
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
+    process.env.NODE_ENV = 'production';
+  });
+
+  afterAll(() => {
+    process.env = originalEnvironment;
+  });
+
+  it('BP-UX-DESIGN-RELEASE-GATES-AC-001: reviewed wireflow cannot close release acceptance', () => {
+    const environment = releaseRuntimeEnvironment(process.env);
+    const claim = {
+      journey_id: JOURNEY,
+      environment,
+      required_locales: ['en'],
+      evidenced_facets: [],
+      rollback_rehearsal_digest: null,
+      outcome_signals_approved: false,
+    };
+
+    // Given a journey with an approved wireflow and nothing else.
+    const wireflowOnly: ReleaseEvidenceSnapshot = {
+      claim,
+      records: [record('WIREFLOW_REVIEW')],
+    };
+    const reader = readerOf(wireflowOnly);
+    const guard = new ReleaseAdmissionGuard(reflectorFor(JOURNEY), reader);
+
+    // Then implementation may proceed, but release acceptance is refused and
+    // names every missing evidence class, including each required facet.
+    const verdict = guard.evaluateJourneyCompletion(JOURNEY);
+    expect(verdict.implementation_authorized).toBe(true);
+    expect(verdict.release_accepted).toBe(false);
+    expect(verdict.reason).toBe('RELEASE_EVIDENCE_INCOMPLETE');
+    expect(verdict.missing).toEqual(
+      expect.arrayContaining([
+        'deployed_synthetic',
+        'observation_window',
+        'usability_session',
+        'rollback_rehearsal',
+        'outcome_signals',
+        'facet:locale',
+        'facet:state',
+        'facet:accessibility',
+        'facet:recovery',
+        'facet:representative_task',
+        'locale:en',
+      ]),
+    );
+    // And the claimed journey's traffic is refused (fail closed, unchanged).
+    expect(() => guard.canActivate(context)).toThrow(ServiceUnavailableException);
+    expect(() => guard.canActivate(context)).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({ code: 'RELEASE_AUTHORITY_UNAVAILABLE' }),
+      }),
+    );
+    expect(reader.snapshot).toHaveBeenCalledWith(JOURNEY, environment);
+
+    // Insufficient artifacts never stand in for evidence: component tests,
+    // screenshots, mockups and developer runs are ignored, as is a failing run.
+    const artifactsOnly = guard.evaluateJourneyCompletion(JOURNEY, {
+      claim,
+      records: [
+        record('WIREFLOW_REVIEW'),
+        record('COMPONENT_TEST', { environment }),
+        record('SCREENSHOT', { environment }),
+        record('MOCKUP', { environment }),
+        record('DEVELOPER_RUN', { environment }),
+        record('DEPLOYED_SYNTHETIC', { environment, result: 'FAIL' }),
+      ],
+    });
+    expect(artifactsOnly.release_accepted).toBe(false);
+    expect(artifactsOnly.missing).toEqual(
+      expect.arrayContaining(['deployed_synthetic', 'observation_window']),
+    );
+
+    // Each missing facet alone blocks the completion claim.
+    const complete = (facets: ReleaseEvidenceSnapshot['claim']['evidenced_facets']) => ({
+      claim: {
+        ...claim,
+        evidenced_facets: facets,
+        rollback_rehearsal_digest: digest(99),
+        outcome_signals_approved: true,
+      },
+      records: [
+        record('WIREFLOW_REVIEW'),
+        record('USABILITY_SESSION', { independent: true }),
+        record('DEPLOYED_SYNTHETIC', { environment }),
+        record('OBSERVATION_WINDOW', { environment }),
+      ],
+    });
+    const all = ['locale', 'state', 'accessibility', 'recovery', 'representative_task'] as const;
+    for (const dropped of all) {
+      const partial = guard.evaluateJourneyCompletion(
+        JOURNEY,
+        complete(all.filter((f) => f !== dropped)),
+      );
+      expect(partial.release_accepted).toBe(false);
+      expect(partial.missing).toEqual([`facet:${dropped}`]);
+    }
+
+    // Evidence from another environment supports only that environment.
+    const elsewhere = guard.evaluateJourneyCompletion(JOURNEY, {
+      ...complete(all),
+      claim: { ...complete(all).claim, environment: 'vercel:preview' },
+    });
+    expect(elsewhere.reason).toBe('ENVIRONMENT_MISMATCH');
+    expect(elsewhere.release_accepted).toBe(false);
+
+    // Complete evidence is necessary, never sufficient: without signed
+    // release-profile authority (ADR-007 not accepted) production still
+    // refuses the journey, exactly as before this feature.
+    expect(SIGNED_RELEASE_PROFILE_AUTHORITY).toBe(false);
+    const fullGuard = new ReleaseAdmissionGuard(
+      reflectorFor(JOURNEY),
+      readerOf(complete(all)),
+    );
+    expect(fullGuard.evaluateJourneyCompletion(JOURNEY).release_accepted).toBe(true);
+    expect(() => fullGuard.canActivate(context)).toThrow(ServiceUnavailableException);
+    expect(releaseEvidenceDecision(JOURNEY, complete(all), environment)).toMatchObject({
+      serve: false,
+      reason: 'SIGNED_PROFILE_AUTHORITY_ABSENT',
+      release_accepted: true,
+    });
+
+    // FR-004: the attendance portal exception is withdrawn by narrowing
+    // receipt unless a 50-learner commit was measured on the named phone; no
+    // phone is named and no measurement exists, so the rows are withdrawn.
+    const rows = ['BP-ATTENDANCE-CAPTURE-001', 'BP-ATTENDANCE-COMMIT-001'];
+    const withAttendance = guard.evaluateJourneyCompletion(JOURNEY, {
+      ...complete(all),
+      attendance: { rows, measurement: null },
+    });
+    expect(withAttendance.reason).toBe('ATTENDANCE_ROWS_WITHDRAWN');
+    expect(withAttendance.release_accepted).toBe(false);
+    expect(withAttendance.narrowing_receipt).toEqual({
+      kind: 'NARROWING_RECEIPT',
+      withdrawn_rows: rows,
+      reason: 'REGISTER_COMMIT_NOT_PROVEN',
+      measurement_digest: null,
+    });
+    const measured = {
+      device: 'named-phone',
+      network_profile: 'SLOW_4G',
+      learners: 50,
+      completed_end_to_end: true,
+      artifact_digest: digest(7),
+    };
+    expect(attendanceNarrowingVerdict({ rows, measurement: measured })).not.toBeNull();
+    expect(attendanceNarrowingVerdict({ rows, measurement: measured }, 'named-phone')).toBeNull();
+    expect(
+      attendanceNarrowingVerdict({ rows, measurement: { ...measured, learners: 49 } }, 'named-phone'),
+    ).not.toBeNull();
+
+    // No evidence source, or a failing one, is no evidence.
+    expect(new ReleaseAdmissionGuard(reflectorFor(JOURNEY)).evaluateJourneyCompletion(JOURNEY))
+      .toMatchObject({ reason: 'NO_EVIDENCE', release_accepted: false });
+    const throwing = { snapshot: jest.fn(() => { throw new Error('db down'); }) };
+    const failing = new ReleaseAdmissionGuard(reflectorFor(JOURNEY), throwing);
+    expect(failing.evaluateJourneyCompletion(JOURNEY).reason).toBe('NO_EVIDENCE');
+    expect(() => failing.canActivate(context)).toThrow(ServiceUnavailableException);
   });
 });

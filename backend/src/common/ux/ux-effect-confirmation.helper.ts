@@ -127,8 +127,10 @@ function constantTimeEqual(a: string, b: string): boolean {
  * Idempotency semantic input: the confirmed digest is part of the semantic
  * digest, so a replay under the same Idempotency-Key with a different
  * confirmed digest is a conflict (IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST),
- * never a replay. The shared IdempotencyInterceptor fingerprints the whole
- * body; this helper names the facet for operations that build a narrower one.
+ * never a replay. The shared IdempotencyInterceptor folds a body
+ * `confirmed_effect_digest` into its semantic request input as an explicit
+ * facet (interceptors/idempotency-effect-digest.helper.ts); this helper names
+ * the same facet for operations that build a narrower durable claim.
  */
 export function confirmationSemanticInput(
   operationId: string,

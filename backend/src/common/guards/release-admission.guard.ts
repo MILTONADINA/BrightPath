@@ -1,12 +1,25 @@
 import {
   CanActivate,
   ExecutionContext,
+  Inject,
   Injectable,
+  Logger,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+import {
+  RELEASE_EVIDENCE_READER,
+  RELEASE_JOURNEY_KEY,
+  journeyReleaseVerdict,
+  releaseEvidenceDecision,
+  releaseRuntimeEnvironment,
+  type ReleaseEvidenceDecision,
+  type ReleaseEvidenceReader,
+  type ReleaseEvidenceSnapshot,
+} from './release-evidence-admission.helper';
 
 /**
  * Temporary fail-closed production boundary for ADR-007 / INV-AUTHZ-028.
@@ -19,22 +32,52 @@ import { isExplicitDevelopmentOrTest } from '../runtime-environment';
  * envelope can be implemented and verified without an unsafe environment
  * bypass being available in a deployment.
  *
+ * Feature 40 FR-005 / FR-014 (BP-UX-DESIGN-RELEASE-GATES-001): in a restricted
+ * runtime the guard consults the UX release-evidence gate
+ * (release-evidence-admission.helper). Design approval (a reviewed wireflow)
+ * authorizes implementation only and can never admit release acceptance;
+ * missing locale, state, accessibility, recovery or representative-task
+ * evidence blocks the journey; evidence counts only for the environment it
+ * ran in. Complete evidence is necessary but NOT sufficient: the signed
+ * release-profile term is constant false until ADR-007 is accepted, so every
+ * unmarked operation is still refused exactly as before.
+ *
  * This guard is containment, not the future release-authority implementation.
  * It intentionally has no environment switch that can enable business routes.
  */
 @Injectable()
 export class ReleaseAdmissionGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  private readonly logger = new Logger(ReleaseAdmissionGuard.name);
+
+  constructor(
+    private readonly reflector: Reflector,
+    @Optional()
+    @Inject(RELEASE_EVIDENCE_READER)
+    private readonly evidence?: ReleaseEvidenceReader,
+  ) {}
 
   canActivate(context: ExecutionContext): boolean {
     if (!isReleaseRestrictedRuntime(process.env)) return true;
 
+    const targets = [context.getHandler(), context.getClass()];
     const isProbe = this.reflector.getAllAndOverride<boolean>(
       RELEASE_AUTHORITY_PROBE_KEY,
-      [context.getHandler(), context.getClass()],
+      targets,
     );
     if (isProbe === true) return true;
 
+    const journeyId = this.reflector.getAllAndOverride<string | undefined>(
+      RELEASE_JOURNEY_KEY,
+      targets,
+    );
+    const decision = this.decide(journeyId);
+    // Unreachable while SIGNED_RELEASE_PROFILE_AUTHORITY is false.
+    if (decision.serve) return true;
+
+    // Denial signal without identifiers or payloads (CLAUDE.md rule 8).
+    this.logger.warn(
+      `release_admission_denied_total{reason=${decision.reason}} missing=${decision.missing.length}`,
+    );
     throw new ServiceUnavailableException({
       statusCode: 503,
       error: 'Service Unavailable',
@@ -42,6 +85,41 @@ export class ReleaseAdmissionGuard implements CanActivate {
       message:
         'This BrightPath release is not authorized to serve product traffic.',
     });
+  }
+
+  /**
+   * FR-005: what the evidence proves for a journey in this runtime, without
+   * the signed-authority term. A wireflow-only journey answers
+   * `implementation_authorized: true, release_accepted: false`.
+   */
+  evaluateJourneyCompletion(
+    journeyId: string,
+    snapshot?: ReleaseEvidenceSnapshot | null,
+  ): Omit<ReleaseEvidenceDecision, 'serve'> {
+    const environment = releaseRuntimeEnvironment(process.env);
+    const evidence =
+      snapshot === undefined ? this.readSnapshot(journeyId, environment) : snapshot;
+    return journeyReleaseVerdict(journeyId, evidence, environment);
+  }
+
+  private decide(journeyId: string | undefined): ReleaseEvidenceDecision {
+    const environment = releaseRuntimeEnvironment(process.env);
+    const snapshot = journeyId ? this.readSnapshot(journeyId, environment) : null;
+    return releaseEvidenceDecision(journeyId, snapshot, environment);
+  }
+
+  /** A failing or absent evidence source is no evidence (fail closed). */
+  private readSnapshot(
+    journeyId: string,
+    environment: string,
+  ): ReleaseEvidenceSnapshot | null {
+    if (!this.evidence) return null;
+    try {
+      return this.evidence.snapshot(journeyId, environment);
+    } catch {
+      this.logger.warn('release_evidence_read_failed_total');
+      return null;
+    }
   }
 }
 

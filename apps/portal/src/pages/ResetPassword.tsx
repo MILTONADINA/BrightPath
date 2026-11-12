@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
-import { isProviderAuthForbidden } from "@/lib/web-session/session-mode";
+import { getPortalSessionMode } from "@/lib/web-session/session-mode";
+import { LinkCompletionForm } from "@/components/web-session/LinkCompletionForm";
 import { SessionNoticePage } from "@/lib/web-session/SessionNotice";
 import { supabase } from "@/lib/auth/supabase-client";
 import { Button } from "@/components/ui/button";
@@ -190,20 +191,23 @@ function LegacyResetPassword() {
 }
 
 /**
- * Feature 42 FR-002: recovery completion must be a NestJS ceremony
- * (`/auth/recovery/complete`), which does not exist yet. Outside the
- * non-production legacy mode this page performs no provider call
- * (no onAuthStateChange, no updateUser) and shows the recovery-unavailable
- * state (deny by default).
+ * Feature 42 FR-001 / FR-002 / FR-014: in BFF mode recovery completion is the
+ * NestJS ceremony `POST /auth/web-session/recovery/complete` (token from the
+ * emailed link fragment, 12-character minimum policy, no provider call, no
+ * session). The auth-unavailable mode shows the recovery-unavailable state
+ * (deny by default). The non-production legacy branch is unchanged.
  */
 export default function ResetPassword() {
   const navigate = useNavigate();
-  if (isProviderAuthForbidden()) {
+  const mode = getPortalSessionMode();
+  const toSignIn = () => { void navigate("/auth", { replace: true }); };
+  if (mode === "bff") return <LinkCompletionForm kind="recovery" onSignIn={toSignIn} />;
+  if (mode !== "legacy") {
     return (
       <SessionNoticePage
         kind="recoveryUnavailable"
         actionLabel="Back to sign in"
-        onAction={() => { void navigate("/auth", { replace: true }); }}
+        onAction={toSignIn}
       />
     );
   }

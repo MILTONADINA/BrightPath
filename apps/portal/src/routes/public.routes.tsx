@@ -24,6 +24,7 @@ const SchoolAdminSignup = lazyWithRetry(() => import("@/pages/SchoolAdminSignup"
 // NewSignupFlow removed — /signup now redirects to /school-admin/signup
 const ResumeSignup = lazyWithRetry(() => import("@/pages/ResumeSignup"), "ResumeSignup");
 const ResetPassword = lazyWithRetry(() => import("@/pages/ResetPassword"), "ResetPassword");
+const SetupAccount = lazyWithRetry(() => import("@/pages/SetupAccount"), "SetupAccount");
 const AuthCallback = lazyWithRetry(() => import("@/pages/AuthCallback"), "AuthCallback");
 const SetupRequired = lazyWithRetry(() => import("@/pages/SetupRequired"), "SetupRequired");
 const Setup = lazyWithRetry(() => import("@/pages/Setup"), "Setup");
@@ -158,6 +159,9 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
         </PublicPageLayout>
       ),
     },
+    // Feature 42 FR-001: BFF link ceremonies (backend LINK_PATHS); public, pre-principal.
+    { path: "/auth/recovery", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><ResetPassword /></Suspense></PublicPageLayout> },
+    { path: "/auth/setup", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><SetupAccount /></Suspense></PublicPageLayout> },
     {
       path: "/auth/callback",
       element: (

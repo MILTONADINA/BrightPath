@@ -30,6 +30,7 @@ import { CounselingSafetyActionController } from './counseling-safety-action.con
 import { CounselingSafetyActionService } from './counseling-safety-action.service';
 import { CounselingCaseSummaryController } from './counseling-case-summary.controller';
 import { CounselingCaseSummaryService } from './counseling-case-summary.service';
+import { CounselingShareRecheckService } from './counseling-share-recheck.service';
 
 @Module({
   imports: [PrismaModule],
@@ -66,6 +67,7 @@ import { CounselingCaseSummaryService } from './counseling-case-summary.service'
     CounselingCaseSummaryService,
     CounselingCapabilityService,
     CounselingLegacyAccessService,
+    CounselingShareRecheckService,
   ],
   exports: [
     CounselingSessionsService,

@@ -6,7 +6,7 @@ import {
   CounselingCapabilityService,
 } from './counseling-capability.service';
 import { requireCaseAccess } from './counseling-case-access.helper';
-import { toHoldDto } from './counseling-safeguarding.helper';
+import { holdAudit, toHoldDto } from './counseling-safeguarding.helper';
 import { HoldPageDto, HoldPageQueryDto } from './dto/safeguarding.dto';
 
 /** The collaborators a hold listing needs. */
@@ -48,13 +48,15 @@ export async function listHoldPage(
     take: query.limit + 1,
     ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
   });
-  await deps.audit.logAwait({
-    tenantId: actor.tenantId,
-    userId: actor.actorId,
-    action: 'READ',
-    resourceType: 'CounselingSafeguardingHold',
-    changes: { scope: 'hold.list' },
-  });
+  await deps.audit.logAwait(
+    holdAudit(
+      actor.tenantId,
+      actor.actorId,
+      'READ',
+      'hold.list',
+      COUNSELING_CAPABILITY.SAFEGUARDING_READ,
+    ),
+  );
   const page = rows.slice(0, query.limit);
   return {
     items: page.map(toHoldDto),

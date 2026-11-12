@@ -2,6 +2,11 @@ import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  categoryOfOperation,
+  counselingAuditFact,
+  CounselingAuditCategory,
+} from './counseling-audit-fact.helper';
 import { CounselingCapabilityService } from './counseling-capability.service';
 
 export type CaseAccessDb = Pick<
@@ -24,6 +29,8 @@ export interface CaseAccessCall {
   operation: string;
   /** Defaults to true. A decider needs the capability, not an assignment. */
   requireAssignment?: boolean;
+  /** The partition of the denial fact; derived from the operation when absent. */
+  category?: CounselingAuditCategory;
 }
 
 /**
@@ -32,7 +39,8 @@ export interface CaseAccessCall {
  * The case is looked up tenant-scoped first, and every refusal (absent case,
  * foreign tenant, missing capability, no current assignment) returns the same
  * existence-hiding 404 with no identifiers, so a foreign id is indistinguishable
- * from an absent one. The denial audit fact carries scope and operation only.
+ * from an absent one. The denial audit fact (FR-008) carries category, scope,
+ * purpose (the capability) and operation only: no case, learner or content.
  */
 export async function requireCaseAccess(
   db: CaseAccessDb,
@@ -71,7 +79,12 @@ export async function requireCaseAccess(
       userId: call.actorId,
       action: 'READ',
       resourceType: 'CounselingCase',
-      changes: { scope: 'case_denied', operation: call.operation },
+      changes: counselingAuditFact({
+        category: call.category ?? categoryOfOperation(call.operation),
+        scope: 'case_denied',
+        purpose: call.capability,
+        operation: call.operation,
+      }),
     });
     throw new NotFoundException({
       statusCode: 404,

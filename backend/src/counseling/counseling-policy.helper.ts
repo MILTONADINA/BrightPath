@@ -8,6 +8,8 @@ import {
   PolicyVersionDto,
   PublishPolicyDraftDto,
 } from './dto/policy.dto';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
+import { COUNSELING_CAPABILITY } from './counseling-capability.service';
 
 /** Digest of a draft's effect-defining content; a replay with other content conflicts. */
 export function policyDraftDigest(dto: CreatePolicyDraftDto): string {
@@ -66,7 +68,17 @@ export function toPolicyVersionDto(row: PolicyVersionRow): PolicyVersionDto {
   };
 }
 
-/** Denial audit: scope and operation only, no policy values or identifiers. */
+/**
+ * The capability a policy operation or scope ran under (FR-008 purpose):
+ * drafting needs counseling.policy.draft, publishing counseling.policy.publish.
+ */
+function policyPurpose(operationOrScope: string): string {
+  return operationOrScope.startsWith('policy.draft')
+    ? COUNSELING_CAPABILITY.POLICY_DRAFT
+    : COUNSELING_CAPABILITY.POLICY_PUBLISH;
+}
+
+/** Denial audit: category, scope, purpose and operation; no policy values or ids. */
 export function policyDenied(
   audit: AuditService,
   actor: { tenantId: string; actorId: string },
@@ -77,7 +89,12 @@ export function policyDenied(
     userId: actor.actorId,
     action: 'READ',
     resourceType: 'CounselingPolicy',
-    changes: { scope: 'policy_denied', operation },
+    changes: counselingAuditFact({
+      category: 'policy',
+      scope: 'policy_denied',
+      purpose: policyPurpose(operation),
+      operation: operation,
+    }),
   });
 }
 
@@ -95,7 +112,11 @@ export function auditPolicyCreated(
       userId: actor.actorId,
       action: 'CREATE',
       resourceType,
-      changes: { scope },
+      changes: counselingAuditFact({
+        category: 'policy',
+        scope,
+        purpose: policyPurpose(scope),
+      }),
     },
     { tx },
   );

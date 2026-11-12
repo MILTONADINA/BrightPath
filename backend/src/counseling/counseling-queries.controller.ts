@@ -37,6 +37,7 @@ import { auditCounseling } from './counseling.access';
 import { counselingActor } from './counseling-actor';
 import { CounselingPageQueryDto } from './dto/counseling-page-query.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 /** Counseling read/aggregate endpoints (statistics, history, upcoming). */
 @ApiTags('Counseling')
@@ -127,7 +128,11 @@ export class CounselingQueriesController {
       action: 'READ',
       resourceType: 'CounselingSession',
       resourceId: counselorId,
-      changes: { scope: 'counselor-upcoming' },
+      changes: counselingAuditFact({
+        category: 'session',
+        scope: 'counselor-upcoming',
+        purpose: COUNSELING_CAPABILITY.SESSION_READ,
+      }),
     });
     return this.service.upcomingForCounselor(
       tenantId,

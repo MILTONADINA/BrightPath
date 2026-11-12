@@ -22,6 +22,7 @@ import {
   ReferralPageQueryDto,
   ReferralStatusDto,
 } from './dto/referral.dto';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 const RESOURCE = 'CounselingReferral';
 const CREATE_OPERATION = 'counseling.referral.create';
@@ -92,7 +93,11 @@ export class CounselingReferralsService {
           userId: actor.actorId,
           action: 'CREATE',
           resourceType: RESOURCE,
-          changes: { scope: 'referral.created' },
+          changes: counselingAuditFact({
+            category: 'referral',
+            scope: 'referral.created',
+            purpose: COUNSELING_CAPABILITY.REFERRAL_CREATE,
+          }),
         },
         { tx },
       );
@@ -133,7 +138,12 @@ export class CounselingReferralsService {
         userId: actor.actorId,
         action: 'READ',
         resourceType: 'CounselingCase',
-        changes: { scope: 'referral_denied', operation: CREATE_OPERATION },
+        changes: counselingAuditFact({
+          category: 'referral',
+          scope: 'referral_denied',
+          purpose: COUNSELING_CAPABILITY.REFERRAL_CREATE,
+          operation: CREATE_OPERATION,
+        }),
       });
       throw referralNotFound();
     }
@@ -159,7 +169,11 @@ export class CounselingReferralsService {
       userId: actor.actorId,
       action: 'READ',
       resourceType: RESOURCE,
-      changes: { scope: 'referral.list' },
+      changes: counselingAuditFact({
+        category: 'referral',
+        scope: 'referral.list',
+        purpose: 'referral.referrer_own',
+      }),
     });
     const page = rows.slice(0, query.limit);
     return {

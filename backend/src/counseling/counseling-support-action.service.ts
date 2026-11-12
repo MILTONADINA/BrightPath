@@ -19,6 +19,7 @@ import {
 import {
   recipientNotRelated,
   shareDigest,
+  supportActionAudit,
   supportActionNotFound,
   toShareDto,
 } from './counseling-support-plan.helper';
@@ -26,8 +27,6 @@ import {
   ShareSupportActionDto,
   SupportActionDto,
 } from './dto/support-plan.dto';
-
-const RESOURCE = 'CounselingSupportAction';
 
 /**
  * Sharing one support action with one recipient, and withdrawing it (FR-006).
@@ -99,16 +98,13 @@ export class CounselingSupportActionService {
         learner.learner_id,
       );
       if (!related) {
-        this.audit.log({
-          tenantId: actor.tenantId,
-          userId: actor.actorId,
-          action: 'READ',
-          resourceType: RESOURCE,
-          changes: {
+        this.audit.log(
+          supportActionAudit(actor.tenantId, actor.actorId, 'READ', {
             scope: 'share_denied',
+            purpose: COUNSELING_CAPABILITY.PLAN_WRITE,
             operation: 'counseling.plan.share',
-          },
-        });
+          }),
+        );
         throw recipientNotRelated();
       }
       const prior = await tx.counseling_support_actions.findFirst({
@@ -132,13 +128,10 @@ export class CounselingSupportActionService {
         },
       });
       await this.audit.logAwait(
-        {
-          tenantId: actor.tenantId,
-          userId: actor.actorId,
-          action: 'CREATE',
-          resourceType: RESOURCE,
-          changes: { scope: 'support_action.shared' },
-        },
+        supportActionAudit(actor.tenantId, actor.actorId, 'CREATE', {
+          scope: 'support_action.shared',
+          purpose: COUNSELING_CAPABILITY.PLAN_WRITE,
+        }),
         { tx },
       );
       return toShareDto(row);
@@ -179,13 +172,10 @@ export class CounselingSupportActionService {
         data: { revoked_at: new Date() },
       });
       await this.audit.logAwait(
-        {
-          tenantId: actor.tenantId,
-          userId: actor.actorId,
-          action: 'UPDATE',
-          resourceType: RESOURCE,
-          changes: { scope: 'support_action.share_withdrawn' },
-        },
+        supportActionAudit(actor.tenantId, actor.actorId, 'UPDATE', {
+          scope: 'support_action.share_withdrawn',
+          purpose: COUNSELING_CAPABILITY.PLAN_WRITE,
+        }),
         { tx },
       );
     });

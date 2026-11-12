@@ -11,6 +11,7 @@ import {
   ReceivedDisclosurePageDto,
   ReceivedDisclosureQueryDto,
 } from './dto/disclosure.dto';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 /** The collaborators the recipient projection needs. */
 export interface ReceivedDisclosureDeps {
@@ -44,7 +45,12 @@ export async function listReceivedDisclosures(
       userId: actor.actorId,
       action: 'READ',
       resourceType: 'CounselingDisclosure',
-      changes: { scope: 'disclosure_denied', operation: 'disclosure.received' },
+      changes: counselingAuditFact({
+        category: 'disclosure',
+        scope: 'disclosure_denied',
+        purpose: COUNSELING_CAPABILITY.DISCLOSE_RECEIVE,
+        operation: 'disclosure.received',
+      }),
     });
     throw new DomainException(
       ErrorCode.OPERATION_NOT_PERMITTED,
@@ -67,7 +73,11 @@ export async function listReceivedDisclosures(
     userId: actor.actorId,
     action: 'READ',
     resourceType: 'CounselingDisclosure',
-    changes: { scope: 'disclosure.received.list' },
+    changes: counselingAuditFact({
+      category: 'disclosure',
+      scope: 'disclosure.received.list',
+      purpose: COUNSELING_CAPABILITY.DISCLOSE_RECEIVE,
+    }),
   });
   const page = rows.slice(0, query.limit);
   return {

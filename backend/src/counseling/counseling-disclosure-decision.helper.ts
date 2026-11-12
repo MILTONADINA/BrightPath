@@ -20,6 +20,7 @@ import {
   DecideDisclosureDto,
   DisclosureDecisionDto,
 } from './dto/disclosure.dto';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 const RESOURCE = 'CounselingDisclosure';
 
@@ -110,7 +111,12 @@ export function decideDisclosureRecord(
         userId: actor.actorId,
         action: 'UPDATE',
         resourceType: RESOURCE,
-        changes: { scope: 'disclosure.decided', state },
+        changes: counselingAuditFact({
+          category: 'disclosure',
+          scope: 'disclosure.decided',
+          purpose: COUNSELING_CAPABILITY.DISCLOSE_AUTHORIZE,
+          extra: { state },
+        }),
       },
       { tx },
     );

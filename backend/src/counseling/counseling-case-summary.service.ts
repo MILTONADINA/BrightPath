@@ -14,6 +14,7 @@ import {
   caseSummaryNotFound,
 } from './counseling-case-summary.helper';
 import { CaseSummaryDto } from './dto/case-open.dto';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 const RESOURCE = 'CounselingCase';
 
@@ -62,7 +63,12 @@ export class CounselingCaseSummaryService {
         userId: actor.actorId,
         action: 'READ',
         resourceType: RESOURCE,
-        changes: { scope: 'case_denied', operation: CASE_SUMMARY_OPERATION },
+        changes: counselingAuditFact({
+          category: 'case',
+          scope: 'case_denied',
+          purpose: COUNSELING_CAPABILITY.CASE_READ,
+          operation: CASE_SUMMARY_OPERATION,
+        }),
       });
       throw caseSummaryNotFound();
     }
@@ -73,7 +79,12 @@ export class CounselingCaseSummaryService {
       userId: actor.actorId,
       action: 'READ',
       resourceType: RESOURCE,
-      changes: { scope: 'case.summary', operation: CASE_SUMMARY_OPERATION },
+      changes: counselingAuditFact({
+        category: 'case',
+        scope: 'case.summary',
+        purpose: COUNSELING_CAPABILITY.CASE_READ,
+        operation: CASE_SUMMARY_OPERATION,
+      }),
     });
     return toCaseSummary(row);
   }

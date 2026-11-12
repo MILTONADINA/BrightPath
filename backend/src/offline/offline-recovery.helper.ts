@@ -68,6 +68,32 @@ export async function deriveOfflineRecoveryProfileKeys(
   actorUserId: string | null | undefined,
   profileId: string,
 ): Promise<OfflineRecoveryProfileKey[] | null> {
+  const scoped = await deriveOfflineRecoveryProfileScope(
+    prisma,
+    tenantId,
+    actorUserId,
+    profileId,
+  );
+  return scoped ? scoped.map((entry) => entry.key) : null;
+}
+
+/** One leaf school the actor holds authority in, with its derived key. */
+export interface OfflineRecoveryScopedKey {
+  readonly organizationId: string;
+  readonly key: OfflineRecoveryProfileKey;
+}
+
+/**
+ * FR-005 with the leaf-school identity kept: the same derivation as
+ * deriveOfflineRecoveryProfileKeys, returning which school each key is for so
+ * offline pack reads can carry the explicit school predicate.
+ */
+export async function deriveOfflineRecoveryProfileScope(
+  prisma: OfflineRecoveryPrisma,
+  tenantId: string | null | undefined,
+  actorUserId: string | null | undefined,
+  profileId: string,
+): Promise<OfflineRecoveryScopedKey[] | null> {
   if (!tenantId || !actorUserId) return null;
   const tenant = await prisma.tenants.findUnique({
     where: { id: tenantId },
@@ -105,13 +131,16 @@ export async function deriveOfflineRecoveryProfileKeys(
     const leafIds = new Set(schools.map((s) => s.organization_id));
     if (!organizationIds.every((id) => leafIds.has(id))) return null;
   }
-  const keys: OfflineRecoveryProfileKey[] = [];
+  const scoped: OfflineRecoveryScopedKey[] = [];
   for (const school of schools) {
     const institutionType = school.type?.trim();
-    if (!institutionType) return null;
-    keys.push({ countryCode, institutionType, profileId });
+    if (!institutionType || !school.organization_id) return null;
+    scoped.push({
+      organizationId: school.organization_id,
+      key: { countryCode, institutionType, profileId },
+    });
   }
-  return keys;
+  return scoped;
 }
 
 /**

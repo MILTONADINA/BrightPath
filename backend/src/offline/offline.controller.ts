@@ -70,7 +70,7 @@ export class OfflineController {
     @Request() req: AuthedRequest,
     @Query('classId') classId?: string,
   ): Promise<OfflinePackView[]> {
-    return this.packs.list(this.tenant(req), classId);
+    return this.packs.list(this.tenant(req), classId, req.user?.sub);
   }
 
   @Post('offline/packs')
@@ -82,7 +82,11 @@ export class OfflineController {
     @Request() req: AuthedRequest,
     @Body() dto: CreateOfflinePackDto,
   ): Promise<OfflinePackView> {
-    return this.packs.create(this.tenant(req), dto);
+    return this.packs.create(
+      this.tenant(req),
+      dto,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Post('offline/packs/:id/download')

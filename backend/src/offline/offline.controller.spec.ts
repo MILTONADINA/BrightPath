@@ -34,12 +34,12 @@ describe('OfflineController', () => {
 
   it('lists packs, forwarding the class filter', async () => {
     await controller.list(req('t1'), 'cls-1');
-    expect(packs.list).toHaveBeenCalledWith('t1', 'cls-1');
+    expect(packs.list).toHaveBeenCalledWith('t1', 'cls-1', 'u1');
   });
 
   it('creates a pack scoped to the JWT tenant', async () => {
     await controller.create(req('t1'), { name: 'X' });
-    expect(packs.create).toHaveBeenCalledWith('t1', { name: 'X' });
+    expect(packs.create).toHaveBeenCalledWith('t1', { name: 'X' }, 'u1');
   });
 
   it('records a download using the JWT user + tenant', async () => {

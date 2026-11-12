@@ -57,6 +57,7 @@ const PrincipalTransferPage = lazyWithRetry(() => import("@/pages/platform/Princ
 const NetworkManagement = lazyWithRetry(() => import("@/pages/platform/NetworkManagement"), "NetworkManagement");
 const NetworkWizard = lazyWithRetry(() => import("@/pages/platform/NetworkWizard"), "NetworkWizard");
 const NetworkDetail = lazyWithRetry(() => import("@/pages/platform/NetworkDetail"), "NetworkDetail");
+const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -90,6 +91,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/changelog", ChangelogManager),
   rbacRoute("/platform-admin/integrations", IntegrationStatusMonitor),
   rbacRoute("/platform-admin/audit-logs", AuditLogs),
+  rbacRoute("/platform-admin/operation-evidence", OperationEvidence),
   rbacRoute("/platform-admin/activity-feed", LiveActivityFeed),
   rbacRoute("/platform-admin/contracts", LicenseContractManagement),
   rbacRoute("/platform-admin/gdpr", GDPRDataExportTools),

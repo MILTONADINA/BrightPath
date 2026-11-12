@@ -26,7 +26,6 @@ const PRE_SCOPE_ARITY: Record<string, number> = {
   deleteEvent: 2,
   registerForEvent: 3,
   cancelEventRegistration: 2,
-  markAttendance: 2,
   getAlumniStats: 1,
 };
 
@@ -1154,45 +1153,6 @@ describe('AlumniService', () => {
       await expect(
         service.cancelEventRegistration('bad', 'tenant-1'),
       ).rejects.toThrow('Registration not found');
-    });
-  });
-
-  // =========================================================================
-  // markAttendance
-  // =========================================================================
-  describe('markAttendance', () => {
-    it('should mark attendance as attended', async () => {
-      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue({
-        id: 'reg-1',
-      });
-      mockPrismaService.alumni_event_registrations.update.mockResolvedValue({
-        id: 'reg-1',
-        attendance_status: 'attended',
-      });
-
-      const result = await service.markAttendance('reg-1', 'tenant-1');
-
-      expect(result.attendance_status).toBe('attended');
-      expect(
-        mockPrismaService.alumni_event_registrations.findFirst,
-      ).toHaveBeenCalledWith(expect.objectContaining({ select: { id: true } }));
-      expect(
-        mockPrismaService.alumni_event_registrations.update,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
-        }),
-      );
-    });
-
-    it('should throw NotFoundException when registration not found', async () => {
-      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue(
-        null,
-      );
-
-      await expect(service.markAttendance('bad', 'tenant-1')).rejects.toThrow(
-        'Registration not found',
-      );
     });
   });
 

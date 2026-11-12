@@ -1,0 +1,130 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import {
+  AlumniEventCapabilityGuard,
+  AlumniEventDenyAsNotFound,
+  RequiresAlumniEventCapability,
+} from './alumni-event-capability.guard';
+import {
+  correctCheckIn,
+  decideAttendance,
+  recordCheckIn,
+} from './alumni-checkin.helper';
+import { alumniEventContext } from './alumni-event-model.helper';
+import { AlumniEventModelService } from './alumni-event-model.service';
+import {
+  eventOperationsView,
+  readAccommodationBasis,
+  recordAccommodation,
+} from './alumni-event-projection.helper';
+import {
+  AlumniEventAccommodationDto,
+  AlumniEventAttendanceDecisionDto,
+  AlumniEventCheckInCorrectionDto,
+  AlumniEventCheckInDto,
+  AlumniEventPageQueryDto,
+} from './dto/alumni-event-model.dto';
+
+/** BPB-ALUMNI-EVENT-MODEL FR-009 and FR-011: check-in, attendance and operator projections. */
+@ApiTags('Alumni Events')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Capability not granted' })
+@Controller('alumni')
+@UseGuards(SupabaseGuard, AlumniEventCapabilityGuard)
+export class AlumniEventOperationsController {
+  constructor(private readonly model: AlumniEventModelService) {}
+
+  @Post('events/:id/check-ins')
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ medium: { limit: 30, ttl: 10000 } })
+  @RequiresAlumniEventCapability('alumni.event.operate')
+  @ApiOperation({ summary: 'Record check-in evidence for the exact published version' })
+  @ApiConflictResponse({ description: 'Wrong event version or evidence already recorded' })
+  checkIn(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AlumniEventCheckInDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return recordCheckIn(this.model.deps, alumniEventContext(req), id, body);
+  }
+
+  @Post('check-ins/:id/corrections')
+  @HttpCode(HttpStatus.CREATED)
+  @RequiresAlumniEventCapability('alumni.event.operate')
+  @ApiOperation({ summary: 'Append a correction; the original evidence is retained' })
+  correct(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AlumniEventCheckInCorrectionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return correctCheckIn(this.model.deps, alumniEventContext(req), id, body);
+  }
+
+  @Post('events/:id/attendance-decisions')
+  @HttpCode(HttpStatus.CREATED)
+  @RequiresAlumniEventCapability('alumni.event.attendance')
+  @ApiOperation({ summary: 'Reasoned, versioned attendance decision from evidence (CAS)' })
+  decide(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AlumniEventAttendanceDecisionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return decideAttendance(this.model.deps, alumniEventContext(req), id, body);
+  }
+
+  @Get('events/:id/operations-view')
+  @RequiresAlumniEventCapability('alumni.event.operate')
+  @ApiOperation({ summary: 'Minimum registration/accommodation projection for operators' })
+  operationsView(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: AlumniEventPageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return eventOperationsView(this.model.deps, alumniEventContext(req), id, query);
+  }
+
+  @Post('reservations/:id/accommodation')
+  @HttpCode(HttpStatus.CREATED)
+  @RequiresAlumniEventCapability('alumni.event.accommodation.record')
+  @ApiOperation({ summary: 'Record an operational adjustment; the basis goes to the restricted partition' })
+  accommodation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AlumniEventAccommodationDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return recordAccommodation(this.model.deps, alumniEventContext(req), id, body);
+  }
+
+  @Get('reservations/:id/accommodation-basis')
+  @AlumniEventDenyAsNotFound()
+  @RequiresAlumniEventCapability('alumni.event.accommodation.basis.read')
+  @ApiOperation({ summary: 'Read the protected basis (restricted capability; audited per read)' })
+  @ApiNotFoundResponse({ description: 'Not found, or the restricted capability is absent' })
+  basis(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
+    return readAccommodationBasis(this.model.deps, alumniEventContext(req), id);
+  }
+}

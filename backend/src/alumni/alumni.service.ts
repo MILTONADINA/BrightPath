@@ -159,13 +159,6 @@ export class AlumniService {
   ) {
     return this.events.cancelEventRegistration(registrationId, tenantId, scope);
   }
-  markAttendance(
-    registrationId: string,
-    tenantId: string,
-    scope?: ActorOrganizationScope,
-  ) {
-    return this.events.markAttendance(registrationId, tenantId, scope);
-  }
 
   // Stats
   getAlumniStats(tenantId: string, scope?: ActorOrganizationScope) {

@@ -4,7 +4,9 @@
  * CareerNetworkList
  */
 
+import { lazy, Suspense, useState } from 'react';
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import Button from '@mui/material/Button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDbDate } from '@/lib/db-calendar-date';
@@ -103,28 +105,56 @@ export function DonationsTable({ donations }: { donations: DonationRecord[] }) {
   );
 }
 
+// Feature 46 (US-46.4..US-46.7): staff entry point to one alumni event's
+// registrations, check-in, attendance decisions and operator view. Loaded
+// lazily so the directory tab costs nothing until an operator opens it; the
+// server decides access and the view renders its denied state otherwise.
+const AlumniEventOperationsView = lazy(
+  () => import('./events/operations/AlumniEventOperationsView'),
+);
+
 export function AlumniEvents({ events }: { events: EventRecord[] }) {
+  const [operationsFor, setOperationsFor] = useState<EventRecord | null>(null);
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(2, 1fr)' }, gap: 2 }}>
-      {events.map((event) => (
-        <Card key={event.id}>
-          <CardHeader>
-            <CardTitle>{event.title}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>{event.description}</Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
-                {event.event_date && formatDbDate(event.event_date, 'MMM dd, yyyy')}
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(2, 1fr)' }, gap: 2 }}>
+        {events.map((event) => (
+          <Card key={event.id}>
+            <CardHeader>
+              <CardTitle>{event.title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>{event.description}</Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
+                  {event.event_date && formatDbDate(event.event_date, 'MMM dd, yyyy')}
+                </Box>
+                {event.location && (
+                  <span>{event.location}</span>
+                )}
               </Box>
-              {event.location && (
-                <span>{event.location}</span>
-              )}
-            </Box>
-          </CardContent>
-        </Card>
-      ))}
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{ mt: 2, minHeight: 48 }}
+                aria-expanded={operationsFor?.id === event.id}
+                aria-controls="alumni-event-operations"
+                onClick={() => setOperationsFor(operationsFor?.id === event.id ? null : event)}
+              >
+                {operationsFor?.id === event.id ? 'Close event operations' : 'Event operations'}
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </Box>
+      {operationsFor && (
+        <Box id="alumni-event-operations">
+          <Suspense fallback={<Box role="status">Loading event operations…</Box>}>
+            <AlumniEventOperationsView eventId={operationsFor.id} title={operationsFor.title} />
+          </Suspense>
+        </Box>
+      )}
     </Box>
   );
 }

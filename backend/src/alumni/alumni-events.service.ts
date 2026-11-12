@@ -16,7 +16,6 @@ import {
 } from './alumni-organization-scope.helper';
 import {
   cancelScopedEventRegistration,
-  markScopedEventAttendance,
   registerScopedAlumniForEvent,
 } from './alumni-event-registration-scope.helper';
 import {
@@ -169,18 +168,6 @@ export class AlumniEventsService {
     );
   }
 
-  async markAttendance(
-    registrationId: string,
-    tenantId: string,
-    scope: ActorOrganizationScope | undefined,
-  ) {
-    return markScopedEventAttendance(
-      this.prisma,
-      registrationId,
-      tenantId,
-      scope,
-    );
-  }
 
   async getAlumniStats(
     tenantId: string,

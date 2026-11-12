@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -38,6 +38,10 @@ vi.mock('@mui/material/Box', () => ({
 }));
 
 vi.mock('@mui/icons-material/CalendarToday', () => ({ default: () => <span /> }));
+
+// Feature 46 entry point: only the transport is mocked.
+const alumniTransport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: alumniTransport }));
 
 import {
   AlumniDirectory,
@@ -167,6 +171,37 @@ describe('AlumniEvents', () => {
     expect(screen.getByText('Annual alumni reunion')).toBeTruthy();
     expect(screen.queryByText('reunion')).toBeNull();
     expect(screen.getByText('Nairobi')).toBeTruthy();
+  });
+
+  it('offers an event operations entry point that opens the alumni operations view for that event', async () => {
+    alumniTransport.get.mockImplementation(async (url: string) => {
+      if (url === '/alumni/events/e1') {
+        return { data: { event_id: 'e1', organization_id: 'o1', state: 'published', current_version: 1, published_version: 1, version: null } };
+      }
+      return { data: { items: [], next_cursor: null, capacity: null, consumed_units: 0, over_capacity: false } };
+    });
+    render(<AlumniEvents events={[sampleEvent]} />, { wrapper: Wrapper });
+    const open = screen.getByRole('button', { name: 'Event operations' });
+    expect(open.getAttribute('aria-expanded')).toBe('false');
+    expect(alumniTransport.get).not.toHaveBeenCalled(); // nothing is read until an operator opens it
+    fireEvent.click(open);
+    expect(await screen.findByText('Event operations: Reunion 2026')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Close event operations' }).getAttribute('aria-expanded')).toBe('true');
+    expect(alumniTransport.get.mock.calls.every(([url]) => String(url).startsWith('/alumni/'))).toBe(true);
+  });
+
+  it('renders the denied state when the server does not admit alumni event operations', async () => {
+    const { AxiosError, AxiosHeaders } = await import('axios');
+    alumniTransport.get.mockRejectedValue(
+      new AxiosError('disabled', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 404, statusText: '404', headers: {}, config: { headers: new AxiosHeaders() },
+        data: { success: false, data: null, error: { code: 'RELEASE.OPERATION.DISABLED', message: 'disabled' } },
+      }),
+    );
+    render(<AlumniEvents events={[sampleEvent]} />, { wrapper: Wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Event operations' }));
+    expect(await screen.findByText('Not available')).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
   });
 });
 

@@ -5,7 +5,20 @@ import { AlumniContributionModelController } from './alumni-contribution-model.c
 import { AlumniContributionIndexController } from './alumni-contribution-index.controller';
 import { AlumniContributionCustodyController } from './alumni-contribution-custody.controller';
 import { AlumniContributionReadController } from './alumni-contribution-read.controller';
-import { AlumniEventsController } from './alumni-events.controller';
+import { AlumniEventModelController } from './alumni-event-model.controller';
+import { AlumniEventSetupController } from './alumni-event-setup.controller';
+import { AlumniEventReservationsController } from './alumni-event-reservations.controller';
+import { AlumniEventOperationsController } from './alumni-event-operations.controller';
+import { AlumniEventModelService } from './alumni-event-model.service';
+import {
+  ALUMNI_EVENT_GRANT_SOURCE,
+  AlumniEventCapabilityGuard,
+  DenyAllAlumniEventGrantSource,
+} from './alumni-event-capability.guard';
+import {
+  ALUMNI_EVENT_PORTS,
+  UNCONFIGURED_ALUMNI_EVENT_PORTS,
+} from './alumni-event-model.helper';
 import { AlumniEmploymentController } from './alumni-employment.controller';
 import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
@@ -61,7 +74,14 @@ import {
     // After AlumniContributionsController: its static /alumni/contributions/all
     // must match before the `:id` read route (US-44.1, FR-007).
     AlumniContributionReadController,
-    AlumniEventsController,
+    // Feature 46: the versioned event model owns /alumni/events* and the
+    // reservation, check-in and projection routes. The legacy events
+    // controller (overwriting registration, attend-by-registration shortcut,
+    // hard delete) is removed (FR-008, FR-009).
+    AlumniEventModelController,
+    AlumniEventSetupController,
+    AlumniEventReservationsController,
+    AlumniEventOperationsController,
     AlumniEmploymentController,
     AlumniMentorshipController,
     AlumniMentorshipRelationshipController,
@@ -97,6 +117,15 @@ import {
       useClass: DenyAllAlumniDmCapabilityGrants,
     },
     { provide: ALUMNI_FIELD_GRANTS, useClass: NoGrantsAlumniFieldGrantReader },
+    AlumniEventModelService,
+    AlumniEventCapabilityGuard,
+    // Deny by default until a grant source exists (OWNER-GRANT-001).
+    {
+      provide: ALUMNI_EVENT_GRANT_SOURCE,
+      useClass: DenyAllAlumniEventGrantSource,
+    },
+    // No venue, consent, finance or legal-matrix adapter is wired: refuse.
+    { provide: ALUMNI_EVENT_PORTS, useValue: UNCONFIGURED_ALUMNI_EVENT_PORTS },
   ],
   exports: [AlumniService, AlumniWithdrawalBoundaryService],
 })

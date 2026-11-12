@@ -62,9 +62,10 @@ export const TELEMETRY_RELEASE_MANIFEST: readonly TelemetryInventory[] = [
 /** Provider key NAMES present in an environment; values are never read here. */
 export function presentTelemetryKeys(
   env: Readonly<Record<string, string | undefined>>,
+  inventories: readonly TelemetryInventory[] = TELEMETRY_RELEASE_MANIFEST,
 ): ReadonlySet<string> {
   const keys = new Set<string>();
-  for (const inv of TELEMETRY_RELEASE_MANIFEST) {
+  for (const inv of inventories) {
     const v = env[inv.killSwitchKey];
     if (typeof v === 'string' && v.length > 0) keys.add(inv.killSwitchKey);
   }

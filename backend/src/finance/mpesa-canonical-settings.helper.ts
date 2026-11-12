@@ -13,6 +13,12 @@ export interface MpesaIntegrationInput {
   passkey?: string;
   environment?: string;
   shortcode?: string;
+  /**
+   * Feature 73 FR-016/FR-020: the ISO-4217 currency of the declared provider
+   * binding. Kept with the account so a later connection test from stored
+   * credentials is evaluated against the same binding the save declared.
+   */
+  currency?: string;
   is_enabled?: boolean;
 }
 
@@ -123,6 +129,7 @@ export async function upsertCanonicalMpesaIntegration(
     consumer_secret: input.consumer_secret,
     passkey: input.passkey,
     business_shortcode: input.shortcode,
+    currency: input.currency,
   });
   const data = {
     settings: { _enc: encryption.encrypt(JSON.stringify(merged)) },

@@ -121,6 +121,11 @@ describe('FR-013 refusal log (BP-BOARDING-PLACE-001)', () => {
     await app.init();
   });
 
+  const allWarnLines = (): string[] =>
+    warn.mock.calls.map((c: unknown[]) => String(c[0]));
+  const refusalLines = (): string[] =>
+    allWarnLines().filter((l) => l.startsWith('boarding refusal'));
+
   afterEach(async () => {
     await app.close();
     jest.restoreAllMocks();
@@ -133,14 +138,18 @@ describe('FR-013 refusal log (BP-BOARDING-PLACE-001)', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.code ?? res.body.error?.code).toBe('BED_INVALID');
-    expect(warn).toHaveBeenCalledTimes(1);
-    const line = warn.mock.calls[0][0] as string;
-    expect(line).toBe(
+    // Exactly one refusal line. The shared error envelope may add its own
+    // registry_unknown_code alert line (common/filters/error-envelope.helper);
+    // no warn line of any logger may carry the learner, room or reason text.
+    const lines = refusalLines();
+    expect(lines).toEqual([
       'boarding refusal status=400 code=BED_INVALID route=POST /boarding/placements',
-    );
-    expect(line).not.toContain(LEARNER);
-    expect(line).not.toContain(ROOM);
-    expect(line).not.toContain('far village');
+    ]);
+    for (const line of allWarnLines()) {
+      expect(line).not.toContain(LEARNER);
+      expect(line).not.toContain(ROOM);
+      expect(line).not.toContain('far village');
+    }
   });
 
   it('FR-013 refusal log: a denial raised by a guard or service is logged by the same filter, with its status and code', async () => {
@@ -155,10 +164,9 @@ describe('FR-013 refusal log (BP-BOARDING-PLACE-001)', () => {
       .send(body);
 
     expect(res.status).toBe(403);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0][0]).toBe(
+    expect(refusalLines()).toEqual([
       'boarding refusal status=403 code=BOARDING_CAPABILITY_REQUIRED route=POST /boarding/placements',
-    );
+    ]);
   });
 
   it('FR-013 refusal log: a successful placement writes no refusal line', async () => {

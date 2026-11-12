@@ -100,7 +100,7 @@ export class RecruitmentConversionService {
           result: conversion,
         };
       },
-      (db, id) => this.readConversion(db, actor, id),
+      (db, id) => this.replayConversion(db, actor, id, authorized),
     );
     return projectConversion(row);
   }
@@ -141,7 +141,7 @@ export class RecruitmentConversionService {
           result: conversion,
         };
       },
-      (db, id) => this.readConversion(db, actor, id),
+      (db, id) => this.replayConversion(db, actor, id, authorized),
     );
     return projectConversion(row);
   }
@@ -150,6 +150,26 @@ export class RecruitmentConversionService {
   private async approverAuthorized(actor: RequisitionActor): Promise<boolean> {
     const granted = await this.grants.capabilitiesOf(actor);
     return granted.includes('recruitment.conversion.complete');
+  }
+
+  /**
+   * BP-EMPLOYMENT-CONVERSION-AC-001: a retry by the same intent is re-validated
+   * against the approver's CURRENT authority before the recorded conversion is
+   * returned; an approver who lost authority is refused, not replayed.
+   */
+  private async replayConversion(
+    db: OfferDb,
+    actor: RequisitionActor,
+    offerId: string,
+    authorized: boolean,
+  ): Promise<ConversionRow> {
+    if (!authorized) {
+      throw new DomainException(
+        ErrorCode.RECRUITMENT_CONVERSION_APPROVER_NOT_AUTHORIZED,
+        'Only an accepted offer can be converted, by an authorized approver',
+      );
+    }
+    return this.readConversion(db, actor, offerId);
   }
 
   /** Conversion of one offer, read under the actor's scope (non-disclosing when out of scope). */

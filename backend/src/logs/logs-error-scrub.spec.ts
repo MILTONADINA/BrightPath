@@ -61,11 +61,12 @@ describe('LogsController error persistence scrub (INV-SEC-056)', () => {
     const persisted = JSON.stringify(bound);
 
     expect(persisted).toContain('[redacted-email]');
-    // Feature 80 FR-020 / feature 08 FR-008: secret shapes (an Authorization
-    // credential, a JWT) are replaced by the secret-hygiene marker first, and
-    // the whole value of a sensitive key (authorization) is dropped.
-    expect(persisted).toContain('Authorization: [REDACTED]');
-    expect(persisted).toContain('at [REDACTED]');
+    // Feature 08 FR-008 / feature 80 FR-020: typed credential shapes (a
+    // bearer credential, a JWT) are replaced by their typed markers first
+    // (common/log-redaction.util scrubLogText order), and the whole value of a
+    // sensitive key (authorization) is dropped.
+    expect(persisted).toContain('Authorization: Bearer [redacted]');
+    expect(persisted).toContain('at [redacted-jwt]');
     expect(persisted).toContain('\\"authorization\\":\\"[redacted]\\"');
     expect(persisted).not.toContain('parent@example.org');
     expect(persisted).not.toContain('s3cr3t-token');
@@ -130,8 +131,8 @@ describe('LogsController error persistence scrub (INV-SEC-056)', () => {
     await controller.logError(anonymous, report);
 
     expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
-    // Feature 80 FR-020: the JWT shape is replaced by the secret-hygiene marker.
-    expect(errorSpy).toHaveBeenCalledWith('[frontend] leaked [REDACTED]');
+    // Feature 80 FR-020: the JWT shape is replaced by its typed marker.
+    expect(errorSpy).toHaveBeenCalledWith('[frontend] leaked [redacted-jwt]');
     errorSpy.mockRestore();
   });
 });

@@ -64,9 +64,14 @@ export const LEGACY_FINANCE_WRITERS: readonly LegacyFinanceWriter[] =
     live('DELETE', '/finance/refunds/:id', 'finance-refunds-workflow.controller.ts'),
     live('POST', '/finance/payment-plans', 'finance-student-finance.controller.ts'),
     live('PATCH', '/finance/payment-plans/:planId/installments/:installmentId', 'finance-dashboard.controller.ts'),
+    // `/payments/*` portal gateway aliases: a second path to `payments` and
+    // `refunds` (FR-028 "no second path"), held to the same disposition.
+    live('POST', '/payments/bank/initiate', 'payments-gateway.controller.ts'),
+    live('POST', '/payments/stripe/refund', 'payments-gateway.controller.ts'),
     // Provider initiation stays disabled with Feature 19 regardless of ledger state.
     disabled('POST', '/finance/payments/mtn/initiate', 'finance-gateway-payments.controller.ts'),
     disabled('POST', '/finance/payments/airtel/initiate', 'finance-gateway-payments.controller.ts'),
+    disabled('POST', '/payments/airtel/initiate', 'payments-gateway.controller.ts'),
   ]);
 
 export function legacyFinanceWritersDisposed(

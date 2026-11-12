@@ -38,7 +38,12 @@ describe('FR-006 identity link', () => {
 
   it('has no email input anywhere in the link decision or service', () => {
     for (const f of ['identity-link-policy.helper.ts', 'identity-link.service.ts']) {
-      expect(readFileSync(join(__dirname, f), 'utf8')).not.toMatch(/\bemail\b/i);
+      // Code only: the policy's doc comment explains why no email is accepted.
+      const code = readFileSync(join(__dirname, f), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/[^\n]*/g, '');
+      expect(code).toMatch(/decideLink|IdentityLink/);
+      expect(code).not.toMatch(/\bemail\b/i);
     }
   });
 });

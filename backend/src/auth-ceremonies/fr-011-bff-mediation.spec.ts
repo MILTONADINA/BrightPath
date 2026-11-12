@@ -63,7 +63,9 @@ describe('FR-011 BFF mediation of portal credential ceremonies', () => {
     const dto = new BffSessionStatusDto();
     const keys = Object.keys({ ...dto, principal: undefined, csrfToken: undefined });
     expect(keys.sort()).toEqual(['csrfToken', 'principal']);
-    for (const k of keys) expect(k).not.toMatch(/access|refresh|token$|handle/i);
+    // csrfToken is the ADR-005 double-submit CSRF value, not a provider token.
+    for (const k of keys) expect(k).not.toMatch(/access|refresh|(?<!csrf)token$|handle/i);
+    expect('providerToken').toMatch(/access|refresh|(?<!csrf)token$|handle/i);
   });
 
   it('recovery and MFA ceremonies are NestJS routes the portal client calls', () => {

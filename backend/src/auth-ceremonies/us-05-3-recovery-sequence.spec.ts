@@ -20,7 +20,10 @@ const ALICE = '00000000-0000-4000-8000-0000000053a1';
 
 describe('US-05.3 identity-opaque recovery sequence', () => {
   it('runs the sequence', async () => {
-    const config = loadCeremonyConfig(APPROVED_ENV);
+    // This sequence presents one link four times (swap, lost race, win,
+    // replay); FR-013 counts every presentation as a verification, so the
+    // window here admits exactly four and the fifth is proven refused below.
+    const config = loadCeremonyConfig({ ...APPROVED_ENV, AUTH_CEREMONY_VERIFICATION_LIMIT: '4' });
     const store = new MemoryCeremonyStore();
     const budgets = new MemoryBudgets() as unknown as AuthAbuseBudgetService;
     const provider = new SandboxProvider();
@@ -57,5 +60,10 @@ describe('US-05.3 identity-opaque recovery sequence', () => {
     expect(replay).toEqual(won);
     expect([...provider.passwords.keys()]).toEqual([ALICE]);
     expect(store.events.filter((e) => e.kind === 'link.completed')).toHaveLength(1);
+
+    // FR-013: a fifth presentation inside the window is refused by the budget.
+    await expect(
+      completion.complete('recovery', { token, new_password: 'c', intent_id: 'intent-race-0001' }, CTX),
+    ).rejects.toMatchObject({ code: 'AUTH.CEREMONY.BUDGET_EXHAUSTED' });
   });
 });

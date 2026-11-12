@@ -6,6 +6,7 @@ import { BACKEND_ARTIFACT_MEMBER } from './release-catalogue.entries';
 import { compiledBindingsOf, isRouteHandler, type DiscoveredController } from './release-catalogue-binding.helper';
 import { evaluateCatalogueTotality, type CatalogueTotalityReport } from './release-catalogue-startup.helper';
 import { RELEASE_ARTIFACT_MEMBERS, RELEASE_CATALOGUE_ENTRIES_TOKEN } from './release-catalogue.tokens';
+import { assertReleaseSignals } from '../release-control/release-signals-startup.helper';
 
 /**
  * Feature 39 FR-008 / SC-002: startup fails closed on a missing, duplicate,
@@ -33,6 +34,9 @@ export class ReleaseCatalogueStartupService implements OnApplicationBootstrap {
   ) {}
 
   onApplicationBootstrap(): void {
+    // FR-014 / AC-011: a signal without owner, threshold or runbook fails
+    // startup closed in every runtime (compiled set, so a build defect).
+    assertReleaseSignals();
     this.check(process.env);
   }
 

@@ -319,3 +319,54 @@ describe('ADR-005 ordinary BFF HTTP policy', () => {
     expect(Object.isFrozen(BFF_PRIVATE_HEADERS)).toBe(true);
   });
 });
+
+// ------------------------------------------------- BPA-SESSION-CUSTODY D3
+import { readEffectiveSecurityParameters as readParams34 } from '../common/session-custody/security-profile.helper';
+import { compareWithApprovedProfile as compare34 } from '../common/session-custody/security-profile-comparison.helper';
+
+describe('BPA-SESSION-CUSTODY D3 BFF HTTP policy parameters', () => {
+  it('BPA-SESSION-CUSTODY D3 BP-BLUEPRINT-0156-AC-001: configured parameters must equal the approved security profile', () => {
+    const now = new Date('2026-11-10T00:00:00Z');
+    const profile = {
+      profileId: 'FIRST_SCHOOL_PORTAL_V1',
+      version: 1,
+      evidenceMaxAgeSeconds: 3600,
+      parameters: {
+        entries: {
+          'bff.session.idle_seconds': { min: 60, max: 3600 },
+          'bff.session.absolute_seconds': { min: 3600, max: 43200 },
+        },
+        required_provider_features: [],
+      },
+    };
+    const env = {
+      BFF_IDLE_TIMEOUT_SECONDS: '3600',
+      BFF_ABSOLUTE_TIMEOUT_SECONDS: '43200',
+    };
+    const verdict = compare34({
+      effective: readParams34(env),
+      profile,
+      providerEvidence: [],
+      now,
+    });
+    expect(verdict.ok).toBe(true);
+    // The effective policy is built from the approved value, and the cookie it
+    // issues can never outlive that value.
+    const absolute = Number(env.BFF_ABSOLUTE_TIMEOUT_SECONDS);
+    const bound = new BffHttpPolicy(origin, absolute, crypto);
+    expect(
+      bound.sessionCookie(handle, new Date(now.getTime() + absolute * 1000), now),
+    ).toContain(`Max-Age=${absolute}`);
+    expect(() =>
+      bound.sessionCookie(handle, new Date(now.getTime() + (absolute + 1) * 1000), now),
+    ).toThrow();
+    // A lengthened value is out of the approved set.
+    const drift = compare34({
+      effective: readParams34({ ...env, BFF_ABSOLUTE_TIMEOUT_SECONDS: '86400' }),
+      profile,
+      providerEvidence: [],
+      now,
+    });
+    expect(drift.outOfSet).toEqual(['bff.session.absolute_seconds']);
+  });
+});

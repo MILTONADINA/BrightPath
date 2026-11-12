@@ -671,3 +671,41 @@ describe('Auth rate limiting enforcement (isolated throttle limits)', () => {
     }
   });
 });
+
+// ------------------------------------------------- BPA-SESSION-CUSTODY D4
+import { readFileSync as read34, readdirSync as list34, statSync as stat34 } from 'node:fs';
+import { join as join34 } from 'node:path';
+import { scanSourcesForRetiredFields as scan34 } from '../common/session-custody/legacy-credential-scan.helper';
+import { evaluateRetirementRehearsal as rehearse34, REHEARSAL_STEPS as STEPS34 } from '../common/session-custody/legacy-credential.helper';
+import { assertReceiptHasNoSecret as noSecret34 } from '../common/session-custody/evidence-receipt-filter.helper';
+
+describe('BPA-SESSION-CUSTODY D4 legacy credential retirement across the auth journey', () => {
+  it('BPA-SESSION-CUSTODY D4 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts', () => {
+    const roots = ['auth', 'users', 'staff', 'onboarding'].map((d) => join34(__dirname, '..', d));
+    const files: { path: string; content: string }[] = [];
+    const walk = (dir: string) => {
+      let names: string[] = [];
+      try {
+        names = list34(dir);
+      } catch {
+        return;
+      }
+      for (const n of names) {
+        const p = join34(dir, n);
+        if (stat34(p).isDirectory()) walk(p);
+        else if (p.endsWith('.ts')) files.push({ path: p.replace(/\\/g, '/'), content: read34(p, 'utf8') });
+      }
+    };
+    roots.forEach(walk);
+    expect(files.length).toBeGreaterThan(0);
+    expect(scan34(files)).toEqual([]);
+    const canary = 'd4-canary-JBSWY3DPEHPK3PXP';
+    const steps = STEPS34.map((step) => ({
+      step,
+      completed_at: '2026-11-10T00:00:00.000Z',
+      artifact_digest: `sha256:${'d'.repeat(64)}`,
+    }));
+    expect(rehearse34(steps, [canary]).ok).toBe(true);
+    expect(() => noSecret34({ restore_log: canary }, [canary])).toThrow();
+  });
+});

@@ -317,3 +317,30 @@ describe('AuthSessionController', () => {
     });
   });
 });
+
+// ------------------------------------------------- BPA-SESSION-CUSTODY D4
+import { readFileSync as read34 } from 'node:fs';
+import { join as join34 } from 'node:path';
+import {
+  classifyCredentialPresentation as classify34,
+  evaluateCredentialAuthority as authority34,
+} from '../common/session-custody/credential-authority.helper';
+
+describe('BPA-SESSION-CUSTODY D4 auth session routes', () => {
+  it('BPA-SESSION-CUSTODY D4 BP-BLUEPRINT-0153-AC-001: auth session routes accept exactly one credential channel and keep no second credential store, whatever custody is proposed', () => {
+    const src = read34(join34(__dirname, 'auth-session.controller.ts'), 'utf8');
+    // The routes neither read a second credential channel nor write one.
+    expect(src).not.toMatch(/headers\[?\.?['"]?authorization/i);
+    expect(src).not.toMatch(/localStorage|sessionStorage|SharedPreferences|res\.cookie\(|setHeader\(\s*['"]set-cookie/i);
+    expect(src).not.toMatch(/access_token|refresh_token|accessToken|refreshToken/);
+    // Every route is guarded by the one session guard at the class level.
+    expect(src).toMatch(/@UseGuards\(\s*SupabaseGuard/);
+    expect(classify34({ hasSessionCookie: true, hasAuthorizationHeader: true })).toBe('ambiguous');
+    expect(
+      authority34([
+        { surface: 'portal', kind: 'bff_server_session', location: 'bff_sessions', holdsProviderCredential: true },
+        { surface: 'portal', kind: 'log', location: 'session audit', holdsProviderCredential: false },
+      ]),
+    ).toMatchObject({ ok: true, authorityCount: { portal: 1, native: 0 } });
+  });
+});

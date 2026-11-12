@@ -371,3 +371,35 @@ describe('SupabaseStrategy auto-unlock survives the dropped profiles.school_id',
     expect(updated[0]).toMatchObject({ data: { status: 'active' } });
   });
 });
+
+// ------------------------------------------------- BPA-SESSION-CUSTODY D3
+import { readFileSync as read34, readdirSync as list34 } from 'node:fs';
+import { join as join34 } from 'node:path';
+import { scanSourcesForRetiredFields as scan34 } from '../common/session-custody/legacy-credential-scan.helper';
+import { buildLegacyInventoryReceipt as inventory34 } from '../common/session-custody/legacy-credential.helper';
+
+describe('BPA-SESSION-CUSTODY D3 retired credential columns on the schema-fallback paths', () => {
+  it('BPA-SESSION-CUSTODY D3 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts', () => {
+    const files = list34(__dirname)
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => ({ path: `backend/src/auth/${f}`, content: read34(join34(__dirname, f), 'utf8') }));
+    files.push({
+      path: 'backend/src/common/applied-schema-selects.ts',
+      content: read34(join34(__dirname, '..', 'common', 'applied-schema-selects.ts'), 'utf8'),
+    });
+    expect(scan34(files)).toEqual([]);
+    const canary = 'd3-canary-JBSWY3DPEHPK3PXP';
+    const { receipt } = inventory34({
+      runId: '00000000-0000-4000-8000-0000000000d3',
+      now: new Date('2026-11-10T00:00:00Z'),
+      tableRlsEnabled: true,
+      canaries: [canary],
+      facts: [
+        { column: 'password_hash', present: false, nonNullCount: null, privileges: [] },
+        { column: 'two_factor_secret', present: false, nonNullCount: null, privileges: [] },
+      ],
+    });
+    expect(receipt.threat.assessment).toBe('ABSENT');
+    expect(JSON.stringify(receipt)).not.toContain(canary);
+  });
+});

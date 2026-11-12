@@ -2519,6 +2519,9 @@ model grades {
   term_id                         String         @db.Uuid
   marks_obtained                  Decimal        @db.Decimal(6, 2)
   max_marks                       Int
+  /// FR-006 (feature 02): exact maximum; authoritative for readers. NULL only where the legacy
+  /// integer maximum was not positive. Mirrors 20261112081700_02_grades_max_marks_exact.sql.
+  max_marks_exact                 Decimal?       @db.Decimal(12, 4)
   percentage                      Decimal?       @default(dbgenerated("((marks_obtained / (max_marks)::numeric) * (100)::numeric)")) @db.Decimal(5, 2)
   letter_grade                    String?        @db.VarChar(5)
   points                          Int?

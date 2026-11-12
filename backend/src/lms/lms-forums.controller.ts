@@ -17,7 +17,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { LmsForumsService } from './lms-forums.service';
-import { CreateDiscussionForumDto } from './dto/create-discussion-forum.dto';
 import { CreateForumPostDto } from './dto/create-forum-post.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
@@ -33,9 +32,11 @@ import { LMS_FORUM_AUTHOR_ROLES } from './lms-access-roles';
 const POST_ROLES = [...LMS_FORUM_AUTHOR_ROLES, UserRole.STUDENT] as const;
 
 /**
- * LmsForumsController — create discussion forums and forum posts. Split into
- * its own file (150-line ceiling). tenant_id/created_by/author_id ALWAYS come
- * from the JWT subject, never the request body.
+ * LmsForumsController - the legacy forum-post route. Feature 68 replaces it
+ * with versioned topics (POST /lms/forums/:forumId/topics) and replies
+ * (POST /lms/topics/:topicId/replies), so it may not remain a second write
+ * path: the service refuses it deny-by-default with OPERATION.NOT_PERMITTED
+ * before any read. The route stays registered so callers get a typed refusal.
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
@@ -45,28 +46,22 @@ const POST_ROLES = [...LMS_FORUM_AUTHOR_ROLES, UserRole.STUDENT] as const;
 export class LmsForumsController {
   constructor(private readonly service: LmsForumsService) {}
 
-  @Post('forums')
-  @HttpCode(HttpStatus.CREATED)
-  @Roles(...LMS_FORUM_AUTHOR_ROLES)
-  @ApiOperation({ summary: 'Create a discussion forum' })
-  @ApiResponse({ status: 201, description: 'Forum created' })
-  createForum(
-    @Body() dto: CreateDiscussionForumDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    return this.service.createForum(
-      req.user.sub,
-      dto,
-      req.authorizedRoleRows ?? [],
-    );
-  }
-
   @Post('forums/:forumId/posts')
   @HttpCode(HttpStatus.CREATED)
   @Roles(...POST_ROLES)
-  @ApiOperation({ summary: 'Create a post in a discussion forum' })
+  @ApiOperation({
+    summary: 'Legacy forum post (disabled; use topics and replies)',
+    deprecated: true,
+  })
   @ApiParam({ name: 'forumId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Post created' })
+  @ApiResponse({
+    status: 201,
+    description: 'Never returned while the legacy write path is disabled',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'OPERATION.NOT_PERMITTED: replaced by topics and replies',
+  })
   createPost(
     @Param('forumId', ParseUUIDPipe) forumId: string,
     @Body() dto: CreateForumPostDto,

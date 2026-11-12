@@ -81,6 +81,19 @@ export async function recordExeatReturnTransition(
       code: string,
       message: string,
     ): Promise<Outcome> => {
+      // A retried refusal under the same intent is one reconciliation item,
+      // not a new one per retry (FR-008: duplicate capture collapses).
+      const already = await tx.boarding_return_discrepancies.findFirst({
+        where: {
+          tenant_id: tenantId,
+          organization_id: student.organization_id,
+          exeat_id: id,
+          kind,
+          intent_id: input.intent_id,
+        },
+        select: { id: true },
+      });
+      if (already) return { ok: false, code, message };
       await tx.boarding_return_discrepancies.create({
         data: {
           tenant_id: tenantId,

@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
 import { computeLeaveCustodyFingerprint } from './boarding-custody-fingerprint.helper';
@@ -31,6 +32,9 @@ function refusal(code: string, message: string) {
   return new ConflictException({ code, message });
 }
 
+/** Sentinel outcome: refused after commit so the reconciliation fact persists. */
+const OUT_OF_ORDER_AFTER_RETURN = Symbol('DEPARTURE_AFTER_RETURN');
+
 /**
  * Records the actual departure of an approved leave (BP-BOARDING-DEPART-001).
  * Approval alone never marks the learner departed. The departure is its own
@@ -52,7 +56,7 @@ export async function recordDeparture(
   const students = boardingStudentWhere(tenantId, scope);
   const digest = departureDigest(id, input);
   const departedAt = new Date(input.departed_at);
-  return prisma.$transaction(async (tx) => {
+  const outcome = await prisma.$transaction(async (tx) => {
     const request = await tx.exeat_requests.findFirst({
       where: { id, tenant_id: tenantId, students },
       select: {
@@ -79,6 +83,15 @@ export async function recordDeparture(
     }
     if (request.status === 'departed') {
       throw refusal('ALREADY_DEPARTED', 'Learner departure already recorded');
+    }
+    if (request.status === 'returned') {
+      // Spec edge case: a departure recorded after the return is
+      // TRANSITION_OUT_OF_ORDER and both observations are retained for human
+      // reconciliation (GET /boarding/reconciliation-items). The fact is
+      // written here and the refusal is thrown after the commit, so it is
+      // not rolled back. A retried refusal with the same intent adds nothing.
+      await flagDepartureAfterReturn(tx, tenantId, id, actorId, input, students);
+      return OUT_OF_ORDER_AFTER_RETURN;
     }
     if (
       request.status !== 'approved' ||
@@ -136,5 +149,50 @@ export async function recordDeparture(
         recipient_relationship: input.recipient_relationship,
       },
     });
+  });
+  if (outcome === OUT_OF_ORDER_AFTER_RETURN) {
+    throw refusal(
+      'TRANSITION_OUT_OF_ORDER',
+      'Departure is after the recorded return; kept for reconciliation',
+    );
+  }
+  return outcome;
+}
+
+async function flagDepartureAfterReturn(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  exeatId: string,
+  actorId: string,
+  input: DepartureInput,
+  students: Prisma.studentsWhereInput,
+) {
+  const request = await tx.exeat_requests.findFirst({
+    where: { id: exeatId, tenant_id: tenantId, students },
+    select: { students: { select: { organization_id: true } } },
+  });
+  if (!request) throw new NotFoundException('Exeat request not found');
+  const organizationId = request.students.organization_id;
+  const existing = await tx.boarding_return_discrepancies.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      exeat_id: exeatId,
+      kind: 'DEPARTURE_AFTER_RETURN',
+      intent_id: input.intent_id,
+    },
+    select: { id: true },
+  });
+  if (existing) return;
+  await tx.boarding_return_discrepancies.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      exeat_id: exeatId,
+      kind: 'DEPARTURE_AFTER_RETURN',
+      intent_id: input.intent_id,
+      observed_at: new Date(input.departed_at),
+      recorded_by: actorId,
+    },
   });
 }

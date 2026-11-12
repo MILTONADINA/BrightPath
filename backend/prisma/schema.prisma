@@ -6211,6 +6211,32 @@ model boarding_roll_call_submissions {
   @@schema("public")
 }
 
+/// Feature 06: append-only reconciliation resolution facts (supabase/migrations/20261112071728_06_boarding_reconciliation_resolutions.sql).
+/// Partial unique index boarding_reconciliation_resolutions_one_close_idx (WHERE closes_item) is database-only.
+model boarding_reconciliation_resolutions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  item_source     String   @db.VarChar(32)
+  item_id         String   @db.Uuid
+  learner_id      String   @db.Uuid
+  dormitory_id    String   @db.Uuid
+  version         Int
+  resolution      String   @db.VarChar(40)
+  closes_item     Boolean
+  reason          String   @db.VarChar(1000)
+  intent_id       String   @db.Uuid
+  effect_digest   String   @db.VarChar(64)
+  resolved_by     String   @db.Uuid
+  resolved_at     DateTime @default(now()) @db.Timestamptz(6)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "boarding_reconciliation_resolutions_intent_key")
+  @@unique([tenant_id, item_source, item_id, version], map: "boarding_reconciliation_resolutions_version_key")
+  @@index([tenant_id, organization_id, item_source, item_id, version], map: "boarding_reconciliation_resolutions_item_idx")
+  @@schema("public")
+}
+
 /// BPA-TRANSPORT: append-only custody transitions. id is the client-generated uuid; uncertain is a state, never deleted.
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

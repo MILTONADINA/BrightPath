@@ -205,9 +205,16 @@ describe('US-90.14 snapshot races give one complete artifact or an explicit conf
   it('US-90.14 a correction racing a publication yields one version and an explicit conflict; the retry supersedes it with lineage and no mixed rows', async () => {
     const { service, projections } = gpaSetup();
     // The first reader froze the original results; the racing reader froze a corrected set.
+    // FR-027: each publication re-freezes its own source before appending, and each
+    // reader's source is stable across its two reads, so the two generations reach the
+    // append and race on the version: one wins, the other gets an explicit conflict.
+    const original = [course('c-1', 'A'), course('c-2', 'B')];
+    const corrected = [course('c-1', 'A'), course('c-2', 'A')];
     (loadCompleteGpaRows as jest.Mock)
-      .mockResolvedValueOnce([course('c-1', 'A'), course('c-2', 'B')])
-      .mockResolvedValueOnce([course('c-1', 'A'), course('c-2', 'A')]);
+      .mockResolvedValueOnce(original)
+      .mockResolvedValueOnce(corrected)
+      .mockResolvedValueOnce(original)
+      .mockResolvedValueOnce(corrected);
     const settled = await Promise.allSettled([
       service.publish(TENANT, PREPARER, STUDENT, { intent_id: randomUUID() }),
       service.publish(TENANT, PREPARER, STUDENT, { intent_id: randomUUID() }),
@@ -215,15 +222,17 @@ describe('US-90.14 snapshot races give one complete artifact or an explicit conf
     expect(settled.map((s) => s.status)).toEqual(['fulfilled', 'rejected']);
     const loser = (settled[1] as PromiseRejectedResult).reason;
     expect(loser).toBeInstanceOf(ConflictException);
+    expect((loser as ConflictException).message).toMatch(
+      /concurrent GPA projection publication won the version/,
+    );
     expect(projections).toHaveLength(1);
     expect(projections[0]).toMatchObject({ version_no: 1, supersedes: null });
     const originalAddress = projections[0].content_address;
 
     // Reconcile: the corrected set is appended as the next version naming the first.
-    (loadCompleteGpaRows as jest.Mock).mockResolvedValueOnce([
-      course('c-1', 'A'),
-      course('c-2', 'A'),
-    ]);
+    (loadCompleteGpaRows as jest.Mock)
+      .mockResolvedValueOnce(corrected)
+      .mockResolvedValueOnce(corrected);
     const retried = await service.publish(TENANT, PREPARER, STUDENT, {
       intent_id: randomUUID(),
     });

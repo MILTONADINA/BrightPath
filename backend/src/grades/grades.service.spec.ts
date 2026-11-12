@@ -41,7 +41,13 @@ function liveAssessmentLock(maxMarks = 100) {
     sqlText(sql).includes('FOR UPDATE')
       ? ((sql as { values?: unknown[] }).values ?? [])
           .slice(1)
-          .map((id) => ({ id, status: 'draft', max_marks: maxMarks }))
+          .map((id) => ({
+            id,
+            status: 'draft',
+            max_marks: maxMarks,
+            // FR-006: the exact maximum is the authority the lock reads.
+            max_marks_exact: String(maxMarks),
+          }))
       : [];
 }
 

@@ -20,6 +20,11 @@ jest.mock('./grades-assessment-write-lock.helper', () => ({
   assertAssessmentsAcceptGradeWrites: jest.fn(
     async () => new Map<string, number>(),
   ),
+  // FR-006: write paths read the locked exact maximum through this export.
+  lockAssessmentsForGradeWrites: jest.fn(
+    async () =>
+      new Map<string, { exact: unknown; legacy: number }>(),
+  ),
 }));
 
 type Row = Record<string, unknown>;

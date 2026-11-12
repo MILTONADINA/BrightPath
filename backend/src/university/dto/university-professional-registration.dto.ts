@@ -119,6 +119,9 @@ export class InstitutionModelRegistrationBindingDto {
 }
 
 export class InstitutionModelReadinessItemDto {
+  @ApiProperty({ format: 'uuid', description: 'Checklist item id to bind evidence against.' })
+  checklist_item_id!: string;
+
   @ApiProperty() item_key!: string;
   @ApiProperty() label!: string;
   @ApiProperty({

@@ -3,6 +3,7 @@ import { SearchController } from './search.controller';
 import { SearchService } from './search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AbuseBudgetGuard } from '../common/abuse-budget/abuse-budget.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('SearchController', () => {
@@ -16,6 +17,8 @@ describe('SearchController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(AbuseBudgetGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -50,6 +53,8 @@ describe('SearchController', () => {
         .overrideGuard(SupabaseGuard)
         .useValue({ canActivate: () => true })
         .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(AbuseBudgetGuard)
         .useValue({ canActivate: () => true })
         .compile();
       ctrl = mod.get(SearchController);
@@ -120,6 +125,8 @@ describe('SearchController', () => {
         .overrideGuard(SupabaseGuard)
         .useValue({ canActivate: () => true })
         .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(AbuseBudgetGuard)
         .useValue({ canActivate: () => true })
         .compile();
       branchCtrl = mod.get(SearchController);

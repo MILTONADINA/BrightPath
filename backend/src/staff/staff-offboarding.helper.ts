@@ -5,6 +5,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 import {
   type ActorOrganizationScope,
   requiredOrganizationRecordScopeWhere,
@@ -309,6 +310,15 @@ export async function fenceStaffExit(
     });
     if (moved.count !== 1) {
       throw new ConflictException('The exit changed concurrently; retry the request');
+    }
+    // FR-003 (feature 36): offboarded assignments stop authorizing at the next request.
+    if (userId && grantsFenced > 0) {
+      await bumpPrincipalAuthority(tx, {
+        tenantId,
+        principalId: userId,
+        reason: 'ASSIGNMENT',
+        actorUserId: transition.actor_id,
+      });
     }
     await writeEmploymentAudit(tx, {
       tenantId,

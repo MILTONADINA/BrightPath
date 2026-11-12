@@ -3,7 +3,7 @@
  * Provides client-side rate limiting for various operations
  */
 
-import { getPortalAuthUser } from "@/lib/bff/web-session/principal-identity"; // FR-005
+import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { backendApi } from "@/lib/api/backendApi";
 
 export interface RateLimitCheck {
@@ -16,10 +16,10 @@ export interface RateLimitCheck {
   degraded?: boolean;
 }
 
-async function getAuthenticatedUser() {
-  const { user, error } = await getPortalAuthUser();
-  if (error) throw error;
-  return user;
+/** FR-011: the signed-in user from the BFF principal; null when signed out. */
+async function getAuthenticatedUser(): Promise<{ id: string } | null> {
+  const id = await getAuthenticatedUserId();
+  return id ? { id } : null;
 }
 
 /**

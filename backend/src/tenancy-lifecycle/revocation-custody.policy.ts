@@ -140,3 +140,26 @@ export async function authorizeCustodyAction(
     throw denied('not_granted');
   }
 }
+
+/** Data class marker for the decision recorded at revocation: every class. */
+export const ALL_CUSTODY_DATA_CLASSES = '*';
+
+/**
+ * The custody fact recorded in the revocation's own audit row. No policy row
+ * can match the all-classes marker, so this is always the default (lock +
+ * quarantine, never purge); a class-specific approved policy is applied later
+ * by RevocationCustodyService.decide. Unsynced intent is unknown on the server
+ * at revocation time, so it is assumed present (quarantine, never dropped).
+ */
+export function revocationCustodyAuditFact(tenantId: string, revokedPrincipalId: string) {
+  const decision = decideRevocationCustody(
+    { tenantId, revokedPrincipalId, dataClass: ALL_CUSTODY_DATA_CLASSES, hasUnsyncedIntent: true },
+    null,
+  );
+  return {
+    data_class: ALL_CUSTODY_DATA_CLASSES,
+    cached_data: decision.cachedData,
+    unsynced_intent: decision.unsyncedIntent,
+    policy_ref: decision.policyRef,
+  };
+}

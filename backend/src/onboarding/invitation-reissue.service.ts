@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
@@ -26,6 +26,7 @@ import {
   type ReissuedInvitation,
 } from './invitation-reissue.helper';
 import { deliverReissuedInvitation } from './invitation-reissue-delivery.helper';
+import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
 import {
   INVITATION_EXPIRY_MS,
   hashInvitationToken,
@@ -48,6 +49,7 @@ export class InvitationReissueService {
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
+    @Optional() private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
   ) {}
 
   async reissue(
@@ -136,6 +138,12 @@ export class InvitationReissueService {
       invitation.role,
       token,
     );
+    // Feature 05 FR-003: fresh single-use setup link, never a browser password.
+    await this.setupLinks?.issueForInvitation({
+      tenantId: actor.tenantId,
+      email: source.email,
+      actorUserId: actor.actorId,
+    });
     this.logger.log(
       invitationReissueLogLine(
         invitation.id,

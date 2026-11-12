@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { APP_ROLES } from './app-roles';
 import { endTenantAssuranceInTransaction } from '../security/factor-removal-revocation.helper';
 import { assertActivePrincipalMember } from '../common/principal-transfer-member.guard';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 
 export const TRANSFERABLE_PRINCIPAL_ROLES = [
   APP_ROLES.PRINCIPAL,
@@ -21,7 +22,7 @@ export interface TransferablePrincipalAssignment {
 type RoleLookupClient = Pick<Prisma.TransactionClient, 'user_roles'>;
 type RoleTransferClient = Pick<
   Prisma.TransactionClient,
-  'user_roles' | '$queryRaw'
+  'user_roles' | '$queryRaw' | 'audit_logs'
 >;
 
 function isTransferableRole(role: string): role is TransferablePrincipalRole {
@@ -80,6 +81,13 @@ export async function transferResolvedPrincipalAssignment(
   await endTenantAssuranceInTransaction(tx as Prisma.TransactionClient, {
     userId: fromUserId,
     tenantId,
+  });
+  // FR-003: the source principal's moved assignment stops authorizing now.
+  await bumpPrincipalAuthority(tx, {
+    tenantId,
+    principalId: fromUserId,
+    reason: 'ASSIGNMENT',
+    actorUserId: null,
   });
   await tx.user_roles.create({
     data: {

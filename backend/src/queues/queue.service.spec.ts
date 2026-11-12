@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
 import { QueueService } from './queue.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -27,6 +28,10 @@ describe('QueueService (Postgres-backed)', () => {
       providers: [
         QueueService,
         { provide: PrismaService, useValue: mockPrisma },
+        {
+          provide: QueuedIntentAuthorityGate,
+          useValue: { stampPayload: async (p: unknown) => p },
+        },
       ],
     }).compile();
 

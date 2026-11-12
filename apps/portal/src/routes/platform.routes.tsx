@@ -80,6 +80,7 @@ const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saa
 // Feature 95 US-95.2: platform-operator (PLATFORM_ADMIN) control-plane schedules
 // page; the backend jobs.schedule.* capability check remains the authority.
 const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
+const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -124,6 +125,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/audit-logs/control-plane", OperatorControlPlaneAuditSearch),
   // Feature 74 operator-only diagnostics settings (presentation guard; backend gates).
   rbacRoute("/platform-admin/diagnostics", DiagnosticsSettings),
+  rbacRoute("/platform-admin/operation-evidence", OperationEvidence),
   rbacRoute("/platform-admin/activity-feed", LiveActivityFeed),
   rbacRoute("/platform-admin/contracts", LicenseContractManagement),
   rbacRoute("/platform-admin/gdpr", GDPRDataExportTools),

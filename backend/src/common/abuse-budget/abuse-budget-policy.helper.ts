@@ -8,11 +8,14 @@
  *   operation declares a tenant budget), never by the shared origin, so 200
  *   staff behind one school NAT do not share one budget;
  * - an anonymous request is metered by ORIGIN with a NAT-sized limit;
- * - a TARGET (the identifier a request names, e.g. a recovery email) and the
- *   ORIGIN+TARGET pair NEVER deny: exceeding them only suppresses the
- *   amplifying side effect (mail, SMS, provider call). A victim's identifier
- *   therefore never locks the victim, and the attacker naming it is the only
- *   one whose requests stop producing mail;
+ * - a TARGET (the identifier a request names, e.g. a recovery email) NEVER
+ *   denies: exceeding it only suppresses the amplifying side effect (mail,
+ *   SMS, provider call), so a victim's identifier never locks the victim;
+ * - the ORIGIN+TARGET pair suppresses amplification and, for a
+ *   credential-bearing operation (login), also denies - but only that one
+ *   (address, identifier) pair. The attacker repeatedly naming a victim from
+ *   one address is limited alone: the victim from any other address and every
+ *   other identifier behind the same NAT keep working (FR-007);
  * - identifiers are hashed into opaque keys; raw values are never stored.
  */
 import { createHash } from 'crypto';
@@ -110,7 +113,12 @@ export function planBudgetChecks(
       add('tenant', [request.tenantId], 'deny', request.tenantId);
   } else {
     add('origin', [request.origin], 'deny');
-    if (target) add('origin_target', [request.origin, target], 'suppress');
+    if (target)
+      add(
+        'origin_target',
+        [request.origin, target],
+        op.credentialBearing ? 'deny' : 'suppress',
+      );
   }
   if (target && op.amplifying)
     add('target', [target], 'suppress', request.tenantId ?? null);
@@ -120,7 +128,8 @@ export function planBudgetChecks(
 /**
  * Verdict from the per-check reservation results (`true` = reserved within
  * its limit). Suppress checks never deny; a credential-bearing request is
- * never denied by a target-derived dimension.
+ * never denied by the global target dimension, only by its own
+ * (origin, target) pair.
  */
 export function budgetVerdict(
   config: AbuseBudgetConfig,

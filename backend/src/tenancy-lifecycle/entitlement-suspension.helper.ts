@@ -2,6 +2,7 @@ import { Prisma, entitlement_suspensions } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { writeLifecycleAudit } from './tenancy-lifecycle-intent.helper';
+import { bumpTenantAuthority } from './authority-generation-bump.helper';
 
 export type EntitlementSuspensionRow = entitlement_suspensions;
 
@@ -117,4 +118,12 @@ export async function recordSuspensionTransition(
     resourceId: t.suspensionId,
     changes: { effective_at: t.effectiveAt.toISOString() },
   });
+  if (t.transition === 'suspend') {
+    // FR-003: a subscription-dependent suspension narrows the tenant; bump in the same tx.
+    await bumpTenantAuthority(tx, {
+      tenantId: t.tenantId,
+      reason: 'SUBSCRIPTION',
+      actorUserId: t.actorUserId,
+    });
+  }
 }

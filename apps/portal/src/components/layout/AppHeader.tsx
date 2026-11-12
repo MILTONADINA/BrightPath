@@ -1,7 +1,10 @@
 /**
  * Application Header
- * Global header with notifications, language switcher, accessibility, and profile menu
- * Includes impersonation banner for platform admins
+ * Global header with notifications, language switcher, accessibility, and profile menu.
+ *
+ * FR-016 / O-05-2: support impersonation is absent from release 1, so no
+ * impersonation banner or exit control renders. On mount any stale
+ * impersonation token from an earlier build is purged so it is never sent.
  */
 
 import Box from "@mui/material/Box";
@@ -35,7 +38,7 @@ import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { useQuery } from "@tanstack/react-query";
 import { fetchUnreadCount } from "@/lib/api/notifications";
 import { useState, useEffect, useCallback } from "react";
-import { isImpersonating, getImpersonationSessionId } from "@/lib/auth/impersonation";
+import { isImpersonating, getImpersonationSessionId, purgeImpersonationState } from "@/lib/auth/impersonation";
 import {
   SupportElevationBanner,
   endSupportElevation,
@@ -44,7 +47,6 @@ import {
 } from "@/components/platform/SupportElevationBanner";
 
 import { toast } from "sonner";
-import { prodConsole } from "@/lib/production-logger";
 
 export function AppHeader() {
   const { profile, signOut } = useAuth();
@@ -57,8 +59,11 @@ export function AppHeader() {
   const [exitingImpersonation, setExitingImpersonation] = useState(false);
   const [impersonationExpiresAt, setImpersonationExpiresAt] = useState<string | null>(null);
 
-  // Check impersonation status on mount and periodically
+  // O-05-2: impersonation is absent; drop any state an earlier build left.
   useEffect(() => {
+    // Feature 05 FR-016: impersonation is absent in release 1; purge stale
+    // state. The feature-82 banner below stays wired but never activates.
+    purgeImpersonationState();
     const checkImpersonation = () => {
       const isActive = isImpersonating();
       setImpersonationActive(isActive);

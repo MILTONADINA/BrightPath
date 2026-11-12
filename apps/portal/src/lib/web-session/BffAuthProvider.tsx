@@ -20,6 +20,7 @@ import { checkHasAnyRole, checkHasPermission, checkHasRole } from "@/contexts/au
 import { getBffSessionClient, type BffSessionClient } from "./bff-session-client";
 import { BFF_COPY, loginFailureCopy, type BffPrincipal } from "./bff-session-types";
 import { loadPrincipalData } from "./bff-principal-data";
+import { clearMfaRequired, markMfaRequired } from "./mfa-requirement";
 import { purgeLegacyProviderSession } from "./local-private-state";
 import { useBffSessionState } from "./use-bff-session";
 
@@ -76,6 +77,7 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
         setProfile(null);
         setRoles([]);
         if (result.kind === "denied") await client.fenceFromDenial();
+        if (result.kind === "mfa_required") markMfaRequired();
       }
       setLoadedFor(userId);
     },
@@ -88,6 +90,7 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
     setProfile(null);
     setRoles([]);
     setLoadedFor(null);
+    clearMfaRequired();
     queryClient.clear();
     if (principalId) void loadData(principalId);
   }, [principalId, loadData, queryClient]);

@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { lockLiveStudent } from '../common/lock-live-student.helper';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
+import { bumpGuardianRelationshipEnd } from './guardian-authority-bump.helper';
 import {
   guardianStudentLinkWhere,
   guardianTargetStudentWhere,
@@ -124,9 +125,11 @@ export async function unlinkGuardianStudentLink(
         'Link between student and guardian not found',
       );
     }
-    return tx.student_guardians.deleteMany({
+    const removed = await tx.student_guardians.deleteMany({
       where: { id: current.id, tenant_id: tenantId },
     });
+    await bumpGuardianRelationshipEnd(tx, tenantId, guardianId);
+    return removed;
   });
 }
 
@@ -148,9 +151,11 @@ export async function deleteGuardianStudentLink(
     });
     if (!current)
       throw new NotFoundException('Guardian-student link not found');
-    return tx.student_guardians.deleteMany({
+    const removed = await tx.student_guardians.deleteMany({
       where: { id: current.id, tenant_id: tenantId },
     });
+    await bumpGuardianRelationshipEnd(tx, tenantId, link.guardian_id);
+    return removed;
   });
 }
 

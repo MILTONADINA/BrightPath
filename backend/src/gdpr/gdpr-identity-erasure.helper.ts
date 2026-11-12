@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 
 export type IdentityErasureResult = {
   scope: 'tenant' | 'global';
@@ -23,6 +24,8 @@ export async function eraseIdentityAccess(
   const roles = await tx.user_roles.deleteMany({
     where: { user_id: userId, tenant_id: tenantId },
   });
+  // FR-003: erased roles stop authorizing at the next request.
+  await bumpPrincipalAuthority(tx, { tenantId, principalId: userId, reason: 'ROLE', actorUserId: null });
   const remaining = await tx.user_roles.count({ where: { user_id: userId } });
   if (remaining > 0) {
     const survivor = await tx.user_roles.findFirst({

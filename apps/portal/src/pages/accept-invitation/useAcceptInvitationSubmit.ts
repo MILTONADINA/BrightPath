@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { getRedeemableInvitationEmail } from "@/lib/invitations/invitationEmail";
+import { newIntentId } from "@/lib/api/auth/web-session";
 import {
-  signInInvitedUser,
-  signUpInvitedUser,
+  completeSetupAndAcceptInvitation,
+  InvitationFlowError,
+  readSetupLinkFragment,
+  signInAndAcceptInvitation,
   validatePasswordForm,
   type ValidationErrors,
 } from "../acceptInvitationHelpers";
@@ -43,6 +46,13 @@ export function useAcceptInvitationSubmit(
   onNavigate: (path: string) => void,
 ) {
   const { mutateAsync: acceptInvitation } = useAcceptInvitationToken();
+  // Feature 05 FR-003: an initial-password setup artifact may ride in the same
+  // fragment (`#t=...&purpose=setup&token=...`); read once before any strip.
+  const [setupToken] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : readSetupLinkFragment(window.location.hash),
+  );
+  // One intent per page visit: a lost setup response is retried idempotently.
+  const [intentId] = useState(newIntentId);
   const [values, setValues] = useState<AcceptInvitationFormValues>({
     email: "",
     password: "",
@@ -73,7 +83,7 @@ export function useAcceptInvitationSubmit(
     }
 
     const errors: ValidationErrors = {
-      ...(validatePasswordForm(values.password, values.confirmPassword) ?? {}),
+      ...(validatePasswordForm(values.password, values.confirmPassword, !!setupToken) ?? {}),
     };
     const email = getRedeemableInvitationEmail(values.email)?.toLowerCase() ?? null;
     if (!email || !emailMatchesMask(email, preview.maskedEmail)) {
@@ -91,29 +101,36 @@ export function useAcceptInvitationSubmit(
 
     setSubmitting(true);
     try {
-      // Step 1: create the auth identity, or resume the matching authenticated
-      // identity when an earlier backend acceptance attempt failed.
-      const { userId, error: signUpError } = await signUpInvitedUser({ email }, values.password);
-      if (signUpError || !userId) {
-        fail(signUpError || "Failed to create account");
-        return;
-      }
-
-      // Step 2: redeem the fragment token through the backend (token in body).
+      // Feature 05 FR-002/FR-003/FR-011 (ADR-005): no browser provider Auth.
+      // Setup-link holders set the initial password through NestJS; everyone
+      // then opens the BFF session and the backend redeems the fragment token.
+      const base = {
+        email,
+        password: values.password,
+        invitationToken: token,
+        accept: async (t: string) => {
+          await acceptInvitation(t);
+        },
+      };
       try {
-        await acceptInvitation(token);
-      } catch (acceptError: unknown) {
-        await logAcceptError("Invitation acceptance failed:", acceptError);
+        if (setupToken) {
+          await completeSetupAndAcceptInvitation({ ...base, setupToken, intentId });
+        } else {
+          await signInAndAcceptInvitation(base);
+        }
+      } catch (flowError: unknown) {
+        await logAcceptError("Invitation acceptance failed:", flowError);
         fail(
-          acceptError instanceof InvitationAcceptFailure
-            ? acceptError.message
-            : GENERIC_ACCEPT_FAILURE_MESSAGE,
+          flowError instanceof InvitationFlowError
+            ? flowError.message
+            : flowError instanceof InvitationAcceptFailure
+              ? flowError.message
+              : GENERIC_ACCEPT_FAILURE_MESSAGE,
         );
         return;
       }
 
-      toast.success("Account created successfully!");
-      await signInInvitedUser(email, values.password);
+      toast.success("Invitation accepted");
       const redirectPath = resolveRedirectForRole(preview.role);
       setTimeout(() => onNavigate(redirectPath), 1000);
     } catch (err: unknown) {

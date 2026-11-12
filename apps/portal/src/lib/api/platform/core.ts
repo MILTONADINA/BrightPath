@@ -7,7 +7,7 @@ import type {
   PlatformStats, Tenant, SupportTicket, SupportTicketPage, SubscriptionPlan,
   AuditLogEntry, SecurityAuditEvent, ScheduledJob, TransferRequest,
   ReviewTransferRequestPayload, ReviewTransferRequestResponse,
-  TenantSubscription, UpsertTenantSubscriptionPayload,
+  TenantSubscription,
   TenantAnalyticsComparisonRow,
   PlatformRevenueTotal,
 } from './types';
@@ -39,8 +39,18 @@ export async function fetchTenantById(id: string): Promise<Tenant | null> {
     return data;
 }
 
-export async function updateTenant(id: string, tenant: Partial<Tenant>) {
-    await backendApi.patch(`/platform/tenants/${id}`, tenant);
+/**
+ * Fields PATCH /platform/tenants/:id still accepts (feature 36). Domain,
+ * status and plan tier are separate catalogued operations: domain claims
+ * (FR-021), restrict/lift (FR-022) and approved subscription terms (FR-006).
+ */
+export type PlatformTenantUpdate = Pick<Partial<Tenant>, 'name' | 'country_code'>;
+
+export async function updateTenant(id: string, tenant: PlatformTenantUpdate) {
+    const payload: PlatformTenantUpdate = {};
+    if (tenant.name !== undefined) payload.name = tenant.name;
+    if (tenant.country_code !== undefined) payload.country_code = tenant.country_code;
+    await backendApi.patch(`/platform/tenants/${id}`, payload);
 }
 
 export async function fetchTenantAnalytics(tenantId: string) {
@@ -209,16 +219,10 @@ export async function fetchTenantSubscription(tenantId: string): Promise<TenantS
     return data;
 }
 
-export async function upsertTenantSubscription(
-    tenantId: string,
-    payload: UpsertTenantSubscriptionPayload
-): Promise<TenantSubscription> {
-    const { data } = await backendApi.post<TenantSubscription>(
-        `/platform/tenants/${tenantId}/subscription`,
-        payload
-    );
-    return data;
-}
+// The legacy POST /platform/tenants/:id/subscription upsert is retired (410).
+// Terms activate only from an approved offer with conclusive evidence, and a
+// trial only from an approved trial offer: use the tenant lifecycle screen
+// (/platform-admin/tenants/:id/lifecycle) and its activation/trial dialogs.
 
 // Plans
 export async function fetchAllPlans(): Promise<PlanTemplate[]> {

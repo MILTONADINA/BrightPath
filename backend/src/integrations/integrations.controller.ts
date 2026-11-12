@@ -30,6 +30,8 @@ import {
   IntegrationsConnectionTestResultDto,
   IntegrationsSaveCredentialsResultDto,
 } from './dto/integrations-provider-custody-report.dto';
+import { AbuseBudget } from '../common/abuse-budget/abuse-budget.decorator';
+import { PROVIDER_TEST_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
 
 @ApiTags('Integrations')
 @ApiBearerAuth('supabase-jwt')
@@ -72,6 +74,9 @@ export class IntegrationsController {
   @ApiOkResponse({ type: IntegrationsConnectionTestResultDto })
   @ApiForbiddenResponse({ description: 'PROVIDER.OPERATION.NOT_ADMITTED' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  // Feature 55 FR-007: each probe is a provider call, so it is bounded per
+  // principal, per tenant and per (tenant, integration type, provider) target.
+  @AbuseBudget(PROVIDER_TEST_BUDGET)
   async testConnection(
     @Req() req: RoleScopedRequest,
     @Param('type') type: string,

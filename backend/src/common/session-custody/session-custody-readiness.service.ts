@@ -7,6 +7,10 @@ import {
 } from './security-profile-comparison.helper';
 import { SecurityProfileVersionService } from './security-profile-version.service';
 import { CustodyEvidenceReceiptService } from './custody-evidence-receipt.service';
+import {
+  observeCustodyReceipt,
+  setSecurityParameterUnbound,
+} from './session-custody-metrics.helper';
 
 /** Claim name under which parameter-comparison receipts are recorded. */
 export const PARAMETER_COMPARISON_CLAIM = 'SECURITY_PARAMETER_COMPARISON';
@@ -69,11 +73,16 @@ export class SessionCustodyReadinessService {
         evidenceCreatedAt: latest?.created_at ?? null,
         now,
       });
-      return {
+      const block: CustodyReadinessBlock = {
         accepted: false,
         evaluated: profile !== null,
         ...summariseComparison(verdict),
       };
+      // Observability: unbound count and receipt age; labels carry no
+      // tenant, school or principal identifier.
+      if (block.evaluated) setSecurityParameterUnbound(block.unboundConstants);
+      observeCustodyReceipt(latest?.created_at ?? null);
+      return block;
     } catch (error) {
       this.logger.error(
         'custody readiness evaluation failed',

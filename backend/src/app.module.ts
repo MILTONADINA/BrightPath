@@ -128,6 +128,8 @@ import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { TenancyLifecycleModule } from './tenancy-lifecycle/tenancy-lifecycle.module';
+import { AuthorityGenerationGuard } from './tenancy-lifecycle/authority-generation.guard';
+import { LifecycleBoundaryGuard } from './tenancy-lifecycle/lifecycle-boundary.guard';
 import { PlatformTenantLifecycleModule } from './platform/tenant-lifecycle/platform-tenant-lifecycle.module';
 import { LmsModule } from './lms/lms.module';
 import { LmsOfflineExperienceModule } from './lms/lms-offline-experience.module';
@@ -151,12 +153,15 @@ import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { BffIntakeGate } from './auth/bff-intake.gate';
 import { CredentialChannelGuard } from './auth/web-credentials/credential-channel.guard';
+import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.guard';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
 import { ReleaseControlModule } from './release-control/release-control.module';
 import { ReleaseCatalogueModule } from './release-catalogue/release-catalogue.module';
 import { WorkflowTransitionGuard } from './common/guards/workflow-transition.guard';
+import { CredentialChannelGuard as SurfaceCredentialChannelGuard } from './common/guards/credential-channel.guard';
+import { ClientVersionInterceptor } from './common/interceptors/client-version.interceptor';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -425,6 +430,13 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // password, MFA, route guards and every handler. Unconditional: with BFF
     // off no request carries BFF_SESSION, so an enabled op fails closed (503).
     { provide: APP_GUARD, useClass: CredentialChannelGuard },
+    // Feature 35 FR-010: a Bearer request to an operation whose
+    // @CredentialChannels entry names only BFF_SESSION (or cookie+Bearer) is
+    // refused here, after intake verified any cookie principal and before any
+    // handler or business effect. Unmarked operations are unchanged (ADR-007).
+    { provide: APP_GUARD, useClass: SurfaceCredentialChannelGuard },
+    // Feature 42 FR-009: purpose-bound elevation on mapped routes (BFF channel).
+    { provide: APP_GUARD, useClass: PurposeElevationGuard },
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).
@@ -452,6 +464,17 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // @Public() and @AllowWithoutMfa() (MFA status/enable/verify, own profile)
     // — that allowlist is why a blocked user can still become compliant.
     { provide: APP_GUARD, useClass: MfaPolicyGuard },
+    // Feature 36 FR-003: durable authority generation, re-read on every
+    // authenticated tenant request (no TTL). Runs after every guard that
+    // resolves or polices the principal; a generation committed on another
+    // instance since this one last admitted the principal denies the request
+    // and drops this instance's tenant caches. @Public(), release probes and
+    // bearer-less requests pass through unchanged.
+    { provide: APP_GUARD, useClass: AuthorityGenerationGuard },
+    // Feature 36 FR-023 / FR-010: restricted, suspended or cancelled tenants
+    // authenticate (tenant-active.guard.ts) but reach only retained paths that
+    // RETAINED_PATH_POLICY and RETAINED_PATH_GRANTS authorize (deny by default).
+    { provide: APP_GUARD, useClass: LifecycleBoundaryGuard },
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).
@@ -459,6 +482,11 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // the idempotency fingerprint and every pipe (must stay BEFORE the
     // idempotency interceptor so rooted:true/false fingerprint identically).
     { provide: APP_INTERCEPTOR, useClass: DeviceClaimStripInterceptor },
+    // Feature 35 FR-016 (O-35-1/2/4): out-of-window web builds answer
+    // CLIENT.VERSION.UNSUPPORTED 426 before any handler; deprecated builds get
+    // Deprecation/Sunset/Link. Native is log-only; no verified policy means
+    // report-only. Registered before idempotency so a refusal reserves no key.
+    { provide: APP_INTERCEPTOR, useClass: ClientVersionInterceptor },
     // Global idempotency interceptor (Batch 6.5)
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
   ],

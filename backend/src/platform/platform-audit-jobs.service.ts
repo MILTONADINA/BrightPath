@@ -1,15 +1,23 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUndefinedTableError } from '../common/pg-error.util';
 import { findScheduledJobTenantId } from './platform-audit-tenant.helper';
 import { listSecurityAuditPage } from './platform-security-audit-pagination.helper';
 import { authoritativeAuditLogSql } from '../audit/audit-read-scope.helper';
+import { PlatformReleaseReadinessReader } from './platform-release-readiness.helper';
 
 @Injectable()
 export class PlatformAuditJobsService {
   private readonly logger = new Logger(PlatformAuditJobsService.name);
 
-  constructor(private prisma: PrismaService) {}
+  private readonly releaseReader: PlatformReleaseReadinessReader;
+
+  constructor(
+    private prisma: PrismaService,
+    @Optional() releaseReader?: PlatformReleaseReadinessReader,
+  ) {
+    this.releaseReader = releaseReader ?? new PlatformReleaseReadinessReader();
+  }
 
   // ===== AUDIT LOGS =====
 
@@ -101,6 +109,9 @@ export class PlatformAuditJobsService {
    *   - functions: confirms a core RPC exists in pg_proc — "healthy" | "down"
    *   - storage:   Supabase Storage env presence — "healthy" | "unconfigured"
    * A probe failure is surfaced, never swallowed into a green status.
+   * Feature 35 US-35.5: `release` adds artifact identity (git tree hash),
+   * catalogue digest and release authority state ("down" while ADR-007 is
+   * unaccepted) from the verified manifest file; never a secret.
    */
   async getSystemHealth() {
     const lastChecked = new Date().toISOString();
@@ -108,8 +119,9 @@ export class PlatformAuditJobsService {
     const database = await this.probeDatabase();
     const functions = await this.probeFunctions();
     const storage = this.probeStorage();
+    const release = await this.releaseReader.healthIdentity();
 
-    return { database, storage, functions, lastChecked };
+    return { database, storage, functions, release, lastChecked };
   }
 
   /** DB connectivity probe — "healthy" when a trivial round-trip succeeds. */

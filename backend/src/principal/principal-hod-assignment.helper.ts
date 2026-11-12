@@ -6,6 +6,7 @@ import {
   assertScopeCoversOrganization,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 
 const HOD_ROLES = ['hod', 'hod_tvet'];
 const ACTIVE_EMPLOYMENT = ['active', 'probation', 'on_leave'];
@@ -118,6 +119,10 @@ async function retireUnscopedHodRole(
   // Feature 42 FR-016: role removal ends the tenant-scope assurance.
   if (removed.count > 0) {
     await endTenantAssuranceInTransaction(tx, { userId, tenantId });
+  }
+  if (removed.count > 0) {
+    // FR-003: the retired HOD role stops authorizing at the next request.
+    await bumpPrincipalAuthority(tx, { tenantId, principalId: userId, reason: 'ASSIGNMENT', actorUserId: null });
   }
 }
 

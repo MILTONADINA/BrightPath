@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 
 const CLEANUP_EVENT = 'provisioning_cleanup_required';
 const BAN_DURATION = '876000h';
@@ -147,6 +148,7 @@ export class ProvisioningCleanupService {
         await tx.user_roles.deleteMany({
           where: { user_id: userId, tenant_id: event.tenant_id },
         });
+        await bumpPrincipalAuthority(tx, { tenantId: event.tenant_id, principalId: userId, reason: 'ROLE', actorUserId: null });
       }
       if (resources.has('profile')) {
         await tx.profiles.deleteMany({

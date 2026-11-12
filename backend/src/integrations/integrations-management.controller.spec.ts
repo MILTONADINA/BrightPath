@@ -89,6 +89,18 @@ import {
   runVerificationCeremony,
 } from './integrations-webhooks-ceremony.helper';
 import { pinnedLookup, resolveAndVet } from '../queues/provider-webhook-delivery.helper';
+import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
+import { budgetCounterStore } from '../common/abuse-budget/abuse-budget.spec-helper';
+import { ProductionSignalService } from '../audit/production-signal.service';
+import { ProviderCallbackController } from './provider-callback.controller';
+import {
+  callbackHarness,
+  callbackOutcome,
+  PAYMENT_OP,
+  RESEND_OP,
+  signPayment,
+  signResend,
+} from './provider-callback.spec-helper';
 
 describe('IntegrationsManagementController', () => {
   let controller: IntegrationsManagementController;
@@ -762,5 +774,67 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     ).toBe(ErrorCode.LMS_VIDEO_RECORDING_NOT_AUTHORIZED);
     expect(prisma.lms_lessons.findFirst).not.toHaveBeenCalled();
     expect(prisma.lms_recordings.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('BPB-API-PROVIDER-OBSERVABILITY journey', () => {
+  it('BP-BLUEPRINT-0411-PROVIDER-CALLBACK-AC-001 a crash before the durable receipt gives no success acknowledgement and a retry after it observes the same event', async () => {
+    for (const op of [PAYMENT_OP, RESEND_OP]) {
+      const { db, key, service } = callbackHarness(op);
+      const budgets = new AbuseBudgetService(
+        budgetCounterStore().prisma as never,
+        new ProductionSignalService(),
+      );
+      const intake = new ProviderCallbackController(service, budgets);
+      const body =
+        op === PAYMENT_OP
+          ? '{"status":"settled","reference":"R-21"}'
+          : '{"type":"email.bounced","created_at":"2026-11-12"}';
+      const nowSec = () => Math.floor(Date.now() / 1000);
+      const deliver = (ts: number) =>
+        op === PAYMENT_OP
+          ? signPayment(key.secret, body, { ts })
+          : signResend(key.secret, body, { ts });
+      const send = (signed: ReturnType<typeof deliver>) => {
+        const statuses: number[] = [];
+        const res = {
+          status: (code: number) => {
+            statuses.push(code);
+            return res;
+          },
+        };
+        const call = intake.receive(
+          { providerOperation: op },
+          {
+            ip: '198.51.100.60',
+            body: signed.rawBody,
+            headers: signed.headers,
+          } as never,
+          res as never,
+        );
+        return { call, statuses };
+      };
+
+      // Crash before the durable receipt commits: no success acknowledgement.
+      db.failNextTransaction = true;
+      const crashed = send(deliver(nowSec()));
+      expect(await callbackOutcome(crashed.call)).toBe(
+        ErrorCode.PROVIDER_CALLBACK_UNAVAILABLE,
+      );
+      expect(crashed.statuses).not.toContain(200);
+      expect(db.receipts).toHaveLength(0);
+
+      // The provider retries: the receipt commits, then the ack is sent.
+      const firstTry = send(deliver(nowSec()));
+      const first = await firstTry.call;
+      expect(firstTry.statuses).toEqual([200]);
+      expect(db.receipts).toHaveLength(1);
+
+      // A retry after the durable receipt observes the same event and outcome.
+      const again = send(deliver(nowSec() + 1));
+      expect(await again.call).toEqual(first);
+      expect(db.receipts).toHaveLength(1);
+      expect(db.receipts[0].duplicate_count).toBe(1);
+    }
   });
 });

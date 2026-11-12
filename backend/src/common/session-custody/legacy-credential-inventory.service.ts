@@ -3,11 +3,18 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   buildLegacyInventoryReceipt,
+  CLIENT_ROLES,
+  legacyColumnGauge,
   type ColumnPrivilegeFact,
   type LegacyColumnFact,
   type LegacyCredentialColumn,
 } from './legacy-credential.helper';
 import { CustodyEvidenceReceiptService } from './custody-evidence-receipt.service';
+import { assertCustodyOperator } from './session-custody-operator.helper';
+import { setLegacyColumnsPresent } from './session-custody-metrics.helper';
+import { SESSION_CUSTODY_CAPABILITIES } from '../capabilities/session-custody.capabilities';
+
+const CAP = SESSION_CUSTODY_CAPABILITIES.LEGACY_INVENTORY_RUN;
 
 export const LEGACY_INVENTORY_CLAIM = 'LEGACY_CREDENTIAL_INVENTORY';
 
@@ -19,6 +26,13 @@ export const LEGACY_INVENTORY_CLAIM = 'LEGACY_CREDENTIAL_INVENTORY';
  * only presence booleans, privilege facts and counts; no statement selects a
  * column value, so a value never leaves the database process. Re-running with
  * the same run id converges on one receipt row.
+ *
+ * The operator's authority is rechecked live at every step boundary (start,
+ * count, record); a revoked operator stops the run at the next boundary and
+ * nothing further is written. The receipt and its LEGACY_INVENTORY_RUN audit
+ * event (actor, digest, counts and the threat assessment, never a value)
+ * commit in one transaction; the legacy_credential_columns_present gauge is
+ * set from the same facts.
  */
 @Injectable()
 export class LegacyCredentialInventoryService {
@@ -27,8 +41,15 @@ export class LegacyCredentialInventoryService {
     private readonly receipts: CustodyEvidenceReceiptService,
   ) {}
 
-  async run(input: { runId?: string; canaries?: readonly string[] } = {}) {
+  async run(input: {
+    operatorId: string;
+    runId?: string;
+    canaries?: readonly string[];
+  }) {
     const runId = input.runId ?? randomUUID();
+    const recheck = (step: string) =>
+      assertCustodyOperator(this.prisma, input.operatorId, CAP, step);
+    await recheck('inventory.start');
     const present = await this.prisma.$queryRaw<Array<{ column_name: string }>>`
       SELECT column_name::text AS column_name
       FROM information_schema.columns
@@ -46,6 +67,7 @@ export class LegacyCredentialInventoryService {
     const rls = await this.prisma.$queryRaw<Array<{ enabled: boolean }>>`
       SELECT relrowsecurity AS enabled FROM pg_class
       WHERE oid = 'public.users'::regclass`;
+    await recheck('inventory.count');
     const facts: LegacyColumnFact[] = [];
     for (const column of ['password_hash', 'two_factor_secret'] as const) {
       const isPresent = presentSet.has(column);
@@ -70,13 +92,33 @@ export class LegacyCredentialInventoryService {
       facts,
       canaries: input.canaries,
     });
-    const row = await this.receipts.record({
-      runId,
-      claim: LEGACY_INVENTORY_CLAIM,
-      status: 'RECORDED',
-      evidenceIds: [],
-      evidenceDigest: digest,
-    });
+    setLegacyColumnsPresent(legacyColumnGauge(facts));
+    await recheck('inventory.record');
+    const row = await this.receipts.record(
+      {
+        runId,
+        claim: LEGACY_INVENTORY_CLAIM,
+        status: 'RECORDED',
+        evidenceIds: [],
+        evidenceDigest: digest,
+      },
+      {
+        eventType: 'LEGACY_INVENTORY_RUN',
+        actorId: input.operatorId,
+        facts: {
+          columns_present: receipt.columns.filter((c) => c.present).length,
+          non_null_total: receipt.columns.reduce(
+            (n, c) => n + (c.non_null_count ?? 0),
+            0,
+          ),
+          table_rls_enabled: receipt.table_rls_enabled,
+          threat_assessment: receipt.threat.assessment,
+          client_reachable_columns: [...receipt.threat.client_reachable_columns],
+          client_roles_checked: [...CLIENT_ROLES],
+          rls_bypass_roles: [...receipt.threat.rls_bypass_roles],
+        },
+      },
+    );
     return { receipt, digest, receiptId: row.id };
   }
 

@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
+import { withStepUp } from '@/lib/web-session/step-up-broker';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -75,13 +76,13 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
         throw new Error('Required information missing');
       }
 
-      await backendApi.put(`/user-roles/${user.id}/account`, {
+      await withStepUp('ROLE_GRANT', () => backendApi.put(`/user-roles/${user.id}/account`, {
         full_name: profileData.full_name,
         email: profileData.email || undefined,
         phone: profileData.phone || undefined,
         roles,
         organization_id: user.organization_id || undefined,
-      });
+      }));
     },
     onSuccess: () => {
       toast.success('User updated successfully');

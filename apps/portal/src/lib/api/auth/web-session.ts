@@ -20,12 +20,18 @@ import {
 export { WebSessionError, newIntentId, type WebSessionFailure };
 export { WEB_SESSION_MESSAGES } from './web-session-helpers';
 
+export type WebSessionAssurance = 'aal1' | 'aal2';
+
 /** Browser-safe principal projection (BffPrincipalDto). Carries no token. */
 export interface WebSessionPrincipal {
   userId: string;
   tenantId: string | null;
   role: string;
   mustChangePassword: boolean;
+  /** FR-004/FR-014: server-derived assurance of THIS session; never set by the client. */
+  assurance: WebSessionAssurance;
+  /** True while the server MFA policy still requires the sign-in challenge step. */
+  mfaRequired: boolean;
 }
 
 interface WebSessionStatus {
@@ -57,6 +63,9 @@ function project(p: WebSessionPrincipal): WebSessionPrincipal {
     tenantId: p.tenantId === null ? null : String(p.tenantId),
     role: String(p.role),
     mustChangePassword: p.mustChangePassword === true,
+    // Only an exact 'aal2' from the server counts; anything else is aal1.
+    assurance: p.assurance === 'aal2' ? 'aal2' : 'aal1',
+    mfaRequired: p.mfaRequired === true,
   });
 }
 
@@ -175,6 +184,24 @@ export interface MfaEnrolment {
   otpauth_uri: string;
 }
 
+/** One provider factor as listed for the sign-in step: no secret, no URI. */
+export interface MfaFactorSummary {
+  factor_id: string;
+  friendly_name: string | null;
+  verified: boolean;
+}
+
+/** Keeps only the three browser-safe fields of each listed factor. */
+function projectFactors(body: { factors?: unknown } | null | undefined): MfaFactorSummary[] {
+  const raw = body?.factors;
+  const list = Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : [];
+  return list.slice(0, 10).map((f) => ({
+    factor_id: String(f.factor_id),
+    friendly_name: typeof f.friendly_name === 'string' ? f.friendly_name : null,
+    verified: f.verified === true,
+  }));
+}
+
 function mfa<T>(action: 'enroll' | 'challenge' | 'replace' | 'remove', body: Record<string, unknown>, intentId: string) {
   return webSessionRequest<T>({
     method: 'POST',
@@ -186,6 +213,11 @@ function mfa<T>(action: 'enroll' | 'challenge' | 'replace' | 'remove', body: Rec
 }
 
 export const webSessionMfa = {
+  /** Read-only list of the caller's provider factors (GET, no CSRF needed). */
+  factors: async (): Promise<MfaFactorSummary[]> =>
+    projectFactors(
+      await webSessionRequest<{ factors?: unknown }>({ method: 'GET', path: '/auth/mfa/factors', csrf: null }),
+    ),
   enroll: (friendlyName: string, intentId = newIntentId()) =>
     mfa<MfaEnrolment>('enroll', { factor_type: 'totp', friendly_name: friendlyName }, intentId),
   challenge: (factorId: string, code: string, intentId = newIntentId()) =>

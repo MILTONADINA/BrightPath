@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
 import { JobDrainService } from './job-drain.service';
 import { JobReaperService } from './job-reaper.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -62,6 +63,10 @@ describe('JobDrainService', () => {
         { provide: ReportProcessor, useValue: report },
         { provide: ImportProcessor, useValue: importP },
         { provide: SentryService, useValue: { captureException } },
+        {
+          provide: QueuedIntentAuthorityGate,
+          useValue: { admit: async () => 'execute' },
+        },
       ],
     }).compile();
 

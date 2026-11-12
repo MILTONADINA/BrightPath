@@ -30,6 +30,7 @@ import {
 } from './job-operation-policy';
 import { loadDrainPolicy, reportStarvation } from './job-drain-fairness.helper';
 import { admitTenantJob } from '../domain-persistence/tenant-archive-admission.helper';
+import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
 
 export interface DrainResult {
   processed: number;
@@ -60,6 +61,7 @@ export class JobDrainService {
     private readonly reportProcessor: ReportProcessor,
     private readonly importProcessor: ImportProcessor,
     private readonly sentry: SentryService,
+    private readonly intentAuthority: QueuedIntentAuthorityGate,
   ) {}
 
   async drain(
@@ -126,6 +128,7 @@ export class JobDrainService {
       await admitTenantJob(this.prisma, job); // FR-011: archived tenant => no new job effect
       const gate = await recheckGateOrBlock(this.prisma, job);
       if (!gate.open) return 'blocked';
+      if ((await this.intentAuthority.admit(job)) !== 'execute') return 'failed'; // FR-003 (system jobs pass)
       if (isExternalDelivery(job)) {
         return await dispatchExternalDeliveryOnce(
           this.prisma,
@@ -169,10 +172,7 @@ export class JobDrainService {
     }
   }
 
-  /**
-   * Lease-fenced failure: count the attempt, then re-queue with the operation's
-   * declared backoff or fail permanently. Returns true when permanently failed.
-   */
+  /** Lease-fenced failure: retry with declared backoff; true when permanently failed. */
   private async handleFailure(job: LeasedJob, error: string): Promise<boolean> {
     const policy = operationPolicyFor(job.queue);
     const attempts = job.attempts + 1;

@@ -210,3 +210,64 @@ export function countAuthorityMetric(
     JSON.stringify({ metric, value: 1, ...(reasonClass ? { reason_class: reasonClass } : {}) }),
   );
 }
+
+/**
+ * Per-instance fence over the committed generation (FR-003, failure table:
+ * "instance with stale cache -> generation mismatch -> next request denied ->
+ * cache refresh; no stale allow").
+ *
+ * Every instance keeps the last committed snapshot it admitted work against
+ * for each principal. When the committed generation read at a protected
+ * boundary differs from that record, a revocation committed elsewhere since
+ * this instance last decided: the request is denied (the client retries
+ * against fresh authority), the record is refreshed and the tenant's
+ * instance-local caches are dropped through `onTenantAdvance`. There is no
+ * TTL: the check happens on every protected request, so a warm instance never
+ * admits work against an older generation.
+ *
+ * Bounded: past `capacity` principals the oldest record is evicted. An evicted
+ * or never-seen principal is recorded without a denial; its caches are dropped
+ * anyway, so a missing record can never keep a stale positive cache alive.
+ */
+export class AuthorityInstanceFence {
+  private readonly seen = new Map<string, string>();
+  private readonly tenantSeen = new Map<string, bigint>();
+
+  constructor(
+    private readonly onTenantAdvance: (tenantId: string) => Promise<void> | void = () => undefined,
+    private readonly capacity = 10_000,
+  ) {}
+
+  /** True when the committed snapshot is the one this instance last admitted against. */
+  async observe(committed: AuthoritySnapshot): Promise<'current' | 'first_seen' | 'advanced'> {
+    const key = `${committed.tenantId}:${committed.principalId}`;
+    const stamp = encodeGenerationStamp(committed);
+    const previous = this.seen.get(key);
+    const tenantPrevious = this.tenantSeen.get(committed.tenantId);
+    if (tenantPrevious !== committed.tenantGeneration) {
+      await this.dropTenantCaches(committed.tenantId);
+      this.remember(this.tenantSeen, committed.tenantId, committed.tenantGeneration);
+    }
+    this.remember(this.seen, key, stamp);
+    if (previous === undefined) return 'first_seen';
+    return previous === stamp ? 'current' : 'advanced';
+  }
+
+  private async dropTenantCaches(tenantId: string): Promise<void> {
+    try {
+      await this.onTenantAdvance(tenantId);
+    } catch {
+      // Cache invalidation is best-effort; the boundary decision never depends
+      // on a cache, only on the committed generation read above.
+    }
+  }
+
+  private remember<V>(map: Map<string, V>, key: string, value: V): void {
+    map.delete(key);
+    map.set(key, value);
+    if (map.size > this.capacity) {
+      const oldest = map.keys().next().value;
+      if (oldest !== undefined) map.delete(oldest);
+    }
+  }
+}

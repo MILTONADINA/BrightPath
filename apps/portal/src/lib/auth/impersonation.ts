@@ -1,12 +1,27 @@
 /**
- * Platform Admin Impersonation Service - Backend-First Architecture
- * Allows platform admins to impersonate users for support purposes
- * All actions are logged for audit trail
+ * Support impersonation — ABSENT in release 1 (FR-016, O-05-2).
+ *
+ * O-05-2 decided that `/auth/impersonation/*` and support/exceptional access
+ * are absent from the release-1 build, not merely denied;
+ * BP-SUPPORT-EXCEPTIONAL-ACCESS-001 stays disabled. This module therefore
+ * makes no backend or provider call and keeps no impersonation token:
+ *  - start / end throw the one generic AUTH_OPERATION_DISABLED error;
+ *  - `isImpersonating` is always false and no session id exists;
+ *  - `logImpersonationAction` records nothing (there is never a session);
+ *  - `purgeImpersonationState` removes any stale token a previous build left in
+ *    sessionStorage, so the API client can never forward one.
+ * A later profile must re-specify this as a break-glass operation (O-05-2).
  */
+import { AUTH_OPERATION_DISABLED } from './authService';
 
-import { backendApi } from "@/lib/api/backendApi";
-import { getPortalAuthUser } from "@/lib/bff/web-session/principal-identity"; // FR-005
-import { notifyFinanceAuthorityChanged } from "@/lib/finance-authority-cache";
+export const IMPERSONATION_AVAILABLE = false as const;
+
+const STALE_KEYS = [
+  'impersonation_token',
+  'impersonation_session_id',
+  'original_user_id',
+  'impersonation_target_name',
+] as const;
 
 export interface ImpersonationSession {
   id: string;
@@ -20,131 +35,42 @@ export interface ImpersonationSession {
   metadata?: Record<string, unknown>;
 }
 
-/**
- * Start an impersonation session
- * Only platform admins can impersonate
- */
-export async function startImpersonation(
-  targetUserId: string,
-  reason: string,
-  metadata?: Record<string, unknown>
-): Promise<{ session: ImpersonationSession; token: string }> {
-  // Current admin identity (FR-005: BFF principal in BFF mode)
-  const { user: adminUser, error: authError } = await getPortalAuthUser();
-  if (authError) throw authError;
-  if (!adminUser) {
-    throw new Error("Not authenticated");
-  }
-
-  // Use backend API to start impersonation.
-  // StartImpersonationDto whitelists ONLY { targetUserId, reason }; the admin is
-  // derived server-side from the JWT (req.user.sub). Any extra key (adminUserId,
-  // metadata) is rejected by the global forbidNonWhitelisted ValidationPipe (400),
-  // which would make the whole impersonation feature dead. The `metadata` param is
-  // kept in the signature for caller compatibility but is intentionally not sent.
-  void metadata;
-  const { data } = await backendApi.post<{ session: ImpersonationSession; token: string }>(
-    '/auth/impersonation/start',
-    {
-      targetUserId,
-      reason
-    }
-  );
-
-  // Store in session storage for security
-  sessionStorage.setItem("impersonation_token", data.token);
-  sessionStorage.setItem("impersonation_session_id", data.session.id);
-  sessionStorage.setItem("original_user_id", adminUser.id);
-  notifyFinanceAuthorityChanged();
-
-  return data;
-}
-
-/**
- * End an impersonation session
- */
-export async function endImpersonation(sessionId: string): Promise<void> {
-  const { user, error: authError } = await getPortalAuthUser();
-  if (authError) throw authError;
-  if (!user) throw new Error("Not authenticated");
-
-  const originalUserId = sessionStorage.getItem("original_user_id");
-  if (!originalUserId) throw new Error("Impersonation session state is missing");
-
-  // EndImpersonationDto whitelists only an optional `notes` string; the admin is
-  // derived server-side from the JWT. Keep local impersonation state until the
-  // authoritative end transition succeeds so a failed request remains retryable.
-  await backendApi.post(`/auth/impersonation/${sessionId}/end`, {});
-
-  // Clear session storage
-  sessionStorage.removeItem("impersonation_token");
-  sessionStorage.removeItem("impersonation_session_id");
-  sessionStorage.removeItem("original_user_id");
-  notifyFinanceAuthorityChanged();
-}
-
-/**
- * Check if current session is an impersonation
- */
-export function isImpersonating(): boolean {
-  return !!sessionStorage.getItem("impersonation_token");
-}
-
-/**
- * Get current impersonation session ID
- */
-export function getImpersonationSessionId(): string | null {
-  return sessionStorage.getItem("impersonation_session_id");
-}
-
-/** Max length of LogImpersonationActionDto.details (mirrors backend @MaxLength). */
-const ACTION_DETAILS_MAX_LENGTH = 2000;
-
-/**
- * Build the whitelisted `details` string for a log-action call from the
- * resource/resourceId/metadata context the caller supplied. Returns undefined
- * when there is nothing to record.
- */
-function buildActionDetails(
-  resource: string,
-  resourceId?: string,
-  metadata?: Record<string, unknown>
-): string | undefined {
-  const parts: string[] = [];
-  if (resource) {
-    parts.push(resourceId ? `${resource}:${resourceId}` : resource);
-  }
-  if (metadata && Object.keys(metadata).length > 0) {
-    parts.push(JSON.stringify(metadata));
-  }
-  if (parts.length === 0) return undefined;
-  return parts.join(' ').slice(0, ACTION_DETAILS_MAX_LENGTH);
-}
-
-/**
- * Log an action during impersonation
- */
-export async function logImpersonationAction(
-  action: string,
-  resource: string,
-  resourceId?: string,
-  metadata?: Record<string, unknown>
-): Promise<void> {
-  const sessionId = getImpersonationSessionId();
-  if (!sessionId) return;
-
+/** Removes impersonation state left by an earlier build. Never throws. */
+export function purgeImpersonationState(): void {
+  if (typeof sessionStorage === 'undefined') return;
   try {
-    // LogImpersonationActionDto whitelists ONLY { action, details? }. The
-    // resource/resourceId/metadata context is folded into a single `details`
-    // string (capped at the DTO's @MaxLength(2000)) so nothing is lost while
-    // the non-whitelisted keys are dropped (otherwise forbidNonWhitelisted 400s).
-    const details = buildActionDetails(resource, resourceId, metadata);
-    await backendApi.post(`/auth/impersonation/${sessionId}/log-action`, {
-      action,
-      ...(details ? { details } : {})
-    });
-  } catch (error) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error("Failed to log impersonation action:", error);
+    for (const key of STALE_KEYS) sessionStorage.removeItem(key);
+  } catch {
+    /* storage unavailable: nothing to purge */
   }
+}
+
+export async function startImpersonation(
+  _targetUserId: string,
+  _reason: string,
+  _metadata?: Record<string, unknown>,
+): Promise<never> {
+  throw new Error(AUTH_OPERATION_DISABLED);
+}
+
+export async function endImpersonation(_sessionId: string): Promise<never> {
+  purgeImpersonationState();
+  throw new Error(AUTH_OPERATION_DISABLED);
+}
+
+export function isImpersonating(): false {
+  return false;
+}
+
+export function getImpersonationSessionId(): null {
+  return null;
+}
+
+export async function logImpersonationAction(
+  _action: string,
+  _resource: string,
+  _resourceId?: string,
+  _metadata?: Record<string, unknown>,
+): Promise<void> {
+  // No impersonation session can exist in release 1: nothing to record.
 }

@@ -4,14 +4,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertTenantActive } from '../auth/tenant-active.guard';
-import { writeLifecycleAudit } from './tenancy-lifecycle-intent.helper';
+import {
+  bumpPrincipalAuthority,
+  bumpTenantAuthority,
+  type PrincipalAuthorityChange,
+} from './authority-generation-bump.helper';
 import {
   AUTHORITY_REVOCATION_REASONS,
   type AuthorityPrincipal,
   type AuthorityRevocationReason,
   type AuthorityScope,
   type AuthoritySnapshot,
-  bumpGenerationRow,
   countAuthorityMetric,
   isSnapshotCurrent,
   readGenerationRows,
@@ -53,19 +56,15 @@ export class AuthorityGenerationService {
         { reason: input.reason },
       );
     }
-    const kind = input.principalId === null ? 'tenant' : 'principal';
-    const subjectId = input.principalId ?? input.tenantId;
-    const generation = await bumpGenerationRow(tx, input.tenantId, kind, subjectId, input.reason);
-    await writeLifecycleAudit(tx, {
+    if (input.principalId === null) {
+      return bumpTenantAuthority(tx, input);
+    }
+    return bumpPrincipalAuthority(tx, {
       tenantId: input.tenantId,
+      principalId: input.principalId,
+      reason: input.reason as PrincipalAuthorityChange['reason'],
       actorUserId: input.actorUserId,
-      action: 'AUTHORITY_GENERATION_BUMP',
-      resourceType: 'authority_generation',
-      resourceId: subjectId,
-      changes: { subject_kind: kind, reason: input.reason, generation: generation.toString() },
     });
-    countAuthorityMetric('authority_generation_bump_total');
-    return generation;
   }
 
   /** Committed snapshot; a read failure fails closed (503), never "generation 0". */

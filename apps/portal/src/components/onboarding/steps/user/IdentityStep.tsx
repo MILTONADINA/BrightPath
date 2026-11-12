@@ -1,272 +1,81 @@
+/**
+ * Onboarding identity step — FR-002 / FR-010 / FR-016.
+ *
+ * The browser writes no password: the former provider `updateUser`
+ * password write is removed. A password is set only through the emailed,
+ * single-use setup link (`/auth/setup/complete`, landed by ResetPassword),
+ * which the BFF mediates. Passkeys are a disabled ceremony (O-05-1), so no
+ * passkey tab or button renders. The optional MFA enrolment hosts the
+ * provider-owned TOTP ceremony through the BFF (FR-004, FR-011); the legacy
+ * per-user MFA routes and backup codes are not used.
+ */
 import { useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import CircularProgress from '@mui/material/CircularProgress';
-import InfoIcon from '@mui/icons-material/Info';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Switch from '@mui/material/Switch';
+import Typography from '@mui/material/Typography';
 import SecurityIcon from '@mui/icons-material/Security';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
-import VpnKeyIcon from '@mui/icons-material/VpnKey';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 
-import { useToast } from '@/hooks/useToast';
-import { useMFA } from '@/hooks/useMFA';
-import { supabase } from '@/lib/auth/supabase-client';
-import { assertLegacyProviderAuth } from '@/lib/web-session/provider-auth-gate'; // FR-002
-import { assertBrowserAuthCeremonyAllowed } from '@/lib/bff/bff-ceremony-guard';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { OnboardingStepProps } from '@/types/onboarding';
-import { identityPasswordSchema, type PasswordForm } from './identity-password-schema';
 import { MFAEnrollmentCompletion } from './MFAEnrollmentCompletion';
-import type { MFAMethod } from '@/lib/api/sessions';
-import { useIdentityPasskey } from './useIdentityPasskey';
+
+export const PASSWORD_SET_BY_LINK_NOTICE =
+  'Your password is set from the secure link we emailed you. To change it later, use "Forgot password" on the sign-in page.';
 
 export function IdentityStep({ onNext }: OnboardingStepProps) {
-  const [isSaving, setIsSaving] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [authMethod, setAuthMethod] = useState<'password' | 'passkey'>('password');
-  const [pendingMFA, setPendingMFA] = useState<MFAMethod | null>(null);
-  const { toast } = useToast();
-  const { setupMFAAsync, verifyMFAAsync, removeMFAAsync, isVerifying, isRemoving } = useMFA();
-  const { setupPasskey, isSettingUpPasskey, isPasskeySupported } = useIdentityPasskey(onNext);
+  const [enableMFA, setEnableMFA] = useState(false);
+  const [enrolling, setEnrolling] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors },
-  } = useForm<PasswordForm>({
-    resolver: zodResolver(identityPasswordSchema),
-    defaultValues: {
-      enableMFA: false,
-    },
-  });
-
-  const enableMFA = watch('enableMFA');
-
-  const onSubmit = async (data: PasswordForm) => {
-    setIsSaving(true);
-    try {
-      // Rotate the (possibly temporary) password to the user's chosen one.
-      assertLegacyProviderAuth();
-      assertBrowserAuthCeremonyAllowed('password-update'); // FR-004
-      const { error } = await supabase.auth.updateUser({ password: data.password });
-      if (error) throw error;
-      // Enroll real MFA now instead of pretending it happens "later".
-      if (data.enableMFA) {
-        const enrollment = await setupMFAAsync({ method: 'totp' });
-        if (!enrollment.secret || !enrollment.qrCode || !enrollment.backupCodes?.length) {
-          throw new Error('MFA enrollment response was incomplete');
-        }
-        setPendingMFA(enrollment);
-        return;
-      }
-
-      toast({
-        title: 'Success',
-        description: 'Password set successfully',
-      });
+  const handleContinue = () => {
+    if (!enableMFA) {
       onNext();
-    } catch (error: unknown) {
-      toast({
-        title: 'Error',
-        description:
-          (error instanceof Error ? error.message : String(error)) ||
-          'Failed to set up authentication',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSaving(false);
+      return;
     }
+    setEnrolling(true);
   };
 
-  if (pendingMFA) {
-    return (
-      <MFAEnrollmentCompletion
-        enrollment={pendingMFA}
-        busy={isVerifying || isRemoving}
-        onVerify={async (code) => {
-          await verifyMFAAsync({ id: pendingMFA.id, code });
-          onNext();
-        }}
-        onCancel={async () => {
-          await removeMFAAsync(pendingMFA.id);
-          setPendingMFA(null);
-        }}
-      />
-    );
+  if (enrolling) {
+    return <MFAEnrollmentCompletion onComplete={onNext} />;
   }
 
   return (
     <Card sx={{ maxWidth: 'md', mx: 'auto' }}>
-      <CardHeader>
-        <CardTitle>Secure Your Account</CardTitle>
-        <CardDescription>
-          Set up your password and optional multi-factor authentication
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Tabs value={authMethod} onValueChange={(v) => setAuthMethod(v as 'password' | 'passkey')}>
-          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
-            <TabsTrigger value="password">Password</TabsTrigger>
-            <TabsTrigger value="passkey">Passkey</TabsTrigger>
-          </TabsList>
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Typography component="h2" variant="h6" sx={{ fontWeight: 600 }}>
+          Secure Your Account
+        </Typography>
+        <Alert severity="info">{PASSWORD_SET_BY_LINK_NOTICE}</Alert>
 
-          <TabsContent value="password" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box
-              component="form"
-              onSubmit={(e) => { void handleSubmit(onSubmit)(e); }}
-              sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
-            >
-              <Alert>
-                <InfoIcon sx={{ height: 16, width: 16 }} />
-                <AlertDescription sx={{ fontSize: '0.75rem' }}>
-                  Password must be at least 12 characters with uppercase, lowercase, a number, and a
-                  special character
-                </AlertDescription>
-              </Alert>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <SecurityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
+          <FormControlLabel
+            control={
+              <Switch
+                id="mfa"
+                checked={enableMFA}
+                onChange={(_e, checked) => setEnableMFA(checked)}
+              />
+            }
+            label="Multi-factor authentication (authenticator app)"
+          />
+        </Box>
+        {enableMFA && (
+          <Typography variant="body2" color="text.secondary">
+            You will set up and verify two authenticator apps before continuing.
+          </Typography>
+        )}
 
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="password">Password *</Label>
-                <Box sx={{ position: 'relative' }}>
-                  <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    {...register('password')}
-                    aria-invalid={!!errors.password}
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    sx={{ position: 'absolute', right: 0, top: 0 }}
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? (
-                      <VisibilityOffIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
-                    ) : (
-                      <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
-                    )}
-                  </Button>
-                </Box>
-                {errors.password && (
-                  <Box
-                    component="p"
-                    id="password-error"
-                    sx={{ fontSize: '0.875rem', color: 'error.main', fontWeight: 500 }}
-                    role="alert"
-                    aria-live="polite"
-                    aria-atomic="true"
-                  >
-                    {errors.password.message}
-                  </Box>
-                )}
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="confirmPassword">Confirm Password *</Label>
-                <Input
-                  id="confirmPassword"
-                  type={showPassword ? 'text' : 'password'}
-                  {...register('confirmPassword')}
-                  aria-invalid={!!errors.confirmPassword}
-                />
-                {errors.confirmPassword && (
-                  <Box
-                    component="p"
-                    id="confirmPassword-error"
-                    sx={{ fontSize: '0.875rem', color: 'error.main', fontWeight: 500 }}
-                    role="alert"
-                    aria-live="polite"
-                    aria-atomic="true"
-                  >
-                    {errors.confirmPassword.message}
-                  </Box>
-                )}
-              </Box>
-
-              <Card>
-                <CardContent sx={{ pt: 3 }}>
-                  <Box
-                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
-                  >
-                    <Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <SecurityIcon sx={{ height: 16, width: 16 }} />
-                        <Label htmlFor="mfa">Multi-Factor Authentication</Label>
-                      </Box>
-                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        Add an extra layer of security
-                      </Box>
-                    </Box>
-                    <Switch
-                      id="mfa"
-                      checked={enableMFA}
-                      onCheckedChange={(checked) => setValue('enableMFA', checked)}
-                    />
-                  </Box>
-                </CardContent>
-              </Card>
-
-              {enableMFA && (
-                <Alert>
-                  <SecurityIcon sx={{ height: 16, width: 16 }} />
-                  <AlertDescription sx={{ fontSize: '0.75rem' }}>
-                    You will save recovery codes and verify your authenticator before continuing.
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              <Button type="submit" disabled={isSaving} sx={{ width: '100%' }}>
-                {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
-                Set Password &amp; Continue
-              </Button>
-            </Box>
-          </TabsContent>
-
-          <TabsContent value="passkey" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Alert>
-              <VpnKeyIcon sx={{ height: 16, width: 16 }} />
-              <AlertDescription>
-                Passkeys use biometric authentication (fingerprint, face recognition) for secure,
-                password-free access.
-              </AlertDescription>
-            </Alert>
-
-            <Button
-              onClick={() => { void setupPasskey(); }}
-              disabled={isSettingUpPasskey || !isPasskeySupported}
-              sx={{ width: '100%' }}
-            >
-              {isSettingUpPasskey ? (
-                <>
-                  <CircularProgress size={16} sx={{ mr: 1 }} />
-                  Setting Up...
-                </>
-              ) : (
-                <>
-                  <VpnKeyIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                  Set Up Passkey
-                </>
-              )}
-            </Button>
-
-            <Box
-              component="p"
-              sx={{ fontSize: '0.75rem', textAlign: 'center', color: 'text.secondary' }}
-            >
-              Requires compatible device with biometric authentication
-            </Box>
-          </TabsContent>
-        </Tabs>
+        <Button
+          variant="contained"
+          onClick={handleContinue}
+          sx={{ width: '100%', minHeight: 48 }}
+        >
+          Continue
+        </Button>
       </CardContent>
     </Card>
   );

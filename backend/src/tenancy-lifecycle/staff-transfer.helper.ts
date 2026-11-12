@@ -6,6 +6,7 @@ import {
   assertScopeCoversOrganization,
 } from '../common/organization-scope.helper';
 import { GROUP_ROOT_TYPE, loadTenantNode } from './school-move.helper';
+import { bumpPrincipalAuthority } from './authority-generation-bump.helper';
 
 export interface TransferStaff {
   id: string;
@@ -241,6 +242,13 @@ export async function refileSchoolScope(
       });
     }
   }
+  // FR-003: the source-school scope stops authorizing at the next request.
+  await bumpPrincipalAuthority(tx, {
+    tenantId,
+    principalId: staff.user_id,
+    reason: 'SCHOOL_SCOPE',
+    actorUserId: null,
+  });
   const profileId = staff.profile_id ?? staff.user_id;
   await tx.profiles.updateMany({
     where: { id: profileId, tenant_id: tenantId, organization_id: sourceId },

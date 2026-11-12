@@ -33,6 +33,7 @@ import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
 import type { BffRefreshClaim } from './bff-session.store';
 import { BffIntakeGate } from './bff-intake.gate';
 import { BffWebSessionController } from './bff-web-session.controller';
+import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
@@ -235,6 +236,13 @@ function prismaDouble() {
   };
 }
 
+
+const allowBudget = async () => ({
+  allowed: true,
+  suppressAmplification: false,
+  configVersion: 'test',
+});
+
 describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/010)', () => {
   let app: INestApplication;
   let store: FakeStore;
@@ -260,6 +268,8 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         { provide: BFF_WEB_SESSION_RUNTIME, useValue: runtime },
         { provide: SupabaseStrategy, useValue: strategy },
         { provide: APP_GUARD, useClass: BffIntakeGate },
+        // Feature 55: login reserves an abuse budget; this harness admits it.
+        { provide: AbuseBudgetService, useValue: { reserve: allowBudget } },
         ...extra,
       ],
     }).compile();

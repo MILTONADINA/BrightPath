@@ -10,6 +10,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -25,11 +26,13 @@ export type PrivacyDecision = (typeof PRIVACY_DECISIONS)[number];
 
 export class PrivacyVersionedDto {
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Case version read by the handler (compare-and-set)',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }
 

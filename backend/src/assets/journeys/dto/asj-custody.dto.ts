@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  Max,
   Min,
 } from 'class-validator';
 import { AssetJourneyIntentDto } from './asj-common.dto';
@@ -16,9 +17,10 @@ export class AssetJourneyReservationDto extends AssetJourneyIntentDto {
   @IsUUID()
   recipientId!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Custody version the caller read' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Custody version the caller read' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   baseCustodyVersion!: number;
 }
 
@@ -46,9 +48,10 @@ export class AssetJourneyTransitionDto extends AssetJourneyIntentDto {
   @IsIn(['REVOKE', 'LOST', 'RETURN', 'REASSIGN'])
   kind!: 'REVOKE' | 'LOST' | 'RETURN' | 'REASSIGN';
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   baseCustodyVersion!: number;
 
   @ApiProperty({ maxLength: 500 })

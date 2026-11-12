@@ -59,10 +59,11 @@ export class IctIntegrationChangeReviewDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Version the reviewer read (compare-and-set)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the reviewer read (compare-and-set)' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 
   @ApiProperty({ enum: ICT_INTEGRATION_REVIEW_DECISIONS })
@@ -87,10 +88,11 @@ export class IctIntegrationChangeApplyDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Version the caller read (compare-and-set)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller read (compare-and-set)' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 }
 

@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -108,12 +109,14 @@ export class EditRecruitmentRequisitionDto extends RecruitmentRequisitionContent
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     type: Number,
     minimum: 1,
     description: 'Draft revision being edited.',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_revision!: number;
 }
 
@@ -123,6 +126,7 @@ export class PublishRecruitmentRequisitionDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     type: Number,
     minimum: 1,
     description:
@@ -130,6 +134,7 @@ export class PublishRecruitmentRequisitionDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   reviewed_revision!: number;
 }
 

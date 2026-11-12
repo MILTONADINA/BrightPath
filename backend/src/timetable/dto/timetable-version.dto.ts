@@ -72,9 +72,10 @@ export class TimetableVersionPolicyDto {
   @Max(525600)
   custody_minutes!: number;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   accommodation_version!: number;
 
   @ApiProperty({ minimum: 1, maximum: TIMETABLE_MAX_SLOTS_PER_VERSION })
@@ -185,11 +186,13 @@ export class TimetableVersionSaveEntriesDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Draft revision the editor last saw',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_revision!: number;
 
   @ApiProperty({ enum: ['replace', 'append'] })
@@ -212,9 +215,10 @@ export class TimetableVersionPublishDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Draft revision that was validated' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Draft revision that was validated' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 }
 
@@ -224,11 +228,13 @@ export class TimetableVersionWithdrawDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description: 'Publication pointer version the caller last observed',
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ example: '2026-11-20T09:00:00Z' })
@@ -289,11 +295,13 @@ export class TimetableVersionExceptionDto {
   offering_version_ids!: string[];
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Accommodation policy version drafted under',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   accommodation_version!: number;
 
   @ApiProperty({ example: '2027-01-31T00:00:00Z' })
@@ -330,12 +338,14 @@ export class TimetableVersionCurrentQueryDto {
   cursor?: number;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     description: 'Pointer version of the caller cache, for gap detection',
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   since_pointer_version?: number;
 
   @ApiPropertyOptional({

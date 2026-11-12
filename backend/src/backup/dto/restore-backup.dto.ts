@@ -99,6 +99,7 @@ export class RestoreBackupDto {
     description: 'Exact literal confirming the destructive restore',
   })
   @IsString()
+  @MaxLength(RESTORE_CONFIRMATION_LITERAL.length)
   @Equals(RESTORE_CONFIRMATION_LITERAL)
   confirmation!: typeof RESTORE_CONFIRMATION_LITERAL;
 }

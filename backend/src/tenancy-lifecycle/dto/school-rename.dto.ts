@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsString, Length, Matches, Min } from 'class-validator';
+import { IsInt, IsString, Length, Matches, Max, Min } from 'class-validator';
 
 /**
  * BP-SCHOOL-RENAME-001: a display-name version only. Unknown fields (archive,
@@ -12,10 +12,11 @@ export class TenancyLifecycleRenameSchoolDto {
   @Length(1, 255)
   display_name!: string;
 
-  @ApiProperty({ description: 'Current display-name version (0 when none recorded yet)' })
+  @ApiProperty({ maximum: 2147483647, description: 'Current display-name version (0 when none recorded yet)' })
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ description: 'Stable client intent id (1-128 chars)' })

@@ -13,6 +13,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -88,9 +89,10 @@ export class TertiarySubmitApplicationDto extends TertiaryIntentDto {
 }
 
 export class TertiaryRecordDecisionDto extends TertiaryIntentDto {
-  @ApiProperty({ description: 'Case version the reviewer decided against' })
+  @ApiProperty({ maximum: 2147483647, description: 'Case version the reviewer decided against' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ enum: ADMISSION_OUTCOMES })
@@ -134,10 +136,12 @@ export class TertiaryOfferResponseDto extends TertiaryIntentDto {
   response!: 'ACCEPT' | 'DECLINE' | 'REQUEST_CORRECTION';
 
   @ApiProperty({
+    maximum: 2147483647,
     description: 'Exact offer (decision base) version being answered',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   offer_version!: number;
 
   @ApiProperty({ maxLength: 128 })

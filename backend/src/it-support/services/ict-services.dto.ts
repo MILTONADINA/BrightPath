@@ -125,10 +125,11 @@ export class IctServiceUpdateDto extends IctServiceRecordFieldsDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Version the caller last read (compare-and-set)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller last read (compare-and-set)' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 
   @ApiPropertyOptional({ minLength: 1, maxLength: 120 })

@@ -4,8 +4,9 @@ import {
   IsNotEmpty,
   IsString,
   IsUUID,
-  Min,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 /**
@@ -49,8 +50,9 @@ export class UpdateClinicalReferralDto extends OmitType(
   IssueClinicalReferralDto,
   ['learner_id'] as const,
 ) {
-  @ApiProperty({ minimum: 1, description: 'Version the update is based on' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the update is based on' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number;
 }

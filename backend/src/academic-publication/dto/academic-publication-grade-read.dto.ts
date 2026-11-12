@@ -29,6 +29,7 @@ export class AcademicPublicationHistoryQueryDto {
   assessment_id!: string;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Return versions below this',
   })
@@ -36,6 +37,7 @@ export class AcademicPublicationHistoryQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   before_version?: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })

@@ -8,6 +8,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -26,17 +27,20 @@ export class RecordRecruitmentDecisionDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'The application version reviewed.' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'The application version reviewed.' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   application_version!: number;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'The published requisition revision whose criteria were used.',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   criteria_revision!: number;
 
   @ApiProperty({

@@ -130,10 +130,11 @@ export class CountryProfileUpdateLabelSetDto {
   @MaxLength(200)
   purpose_ref!: string;
 
-  @ApiPropertyOptional({ type: 'integer', nullable: true, description: 'Version the caller last read; stale answers 409.' })
+  @ApiPropertyOptional({ maximum: 2147483647, type: 'integer', nullable: true, description: 'Version the caller last read; stale answers 409.' })
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version?: number | null;
 
   @ApiProperty({ format: 'uuid' })

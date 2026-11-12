@@ -8,6 +8,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  Max,
   Min,
 } from 'class-validator';
 import {
@@ -35,11 +36,13 @@ export class RecordPlacementEvidenceDto {
   evidence_class!: PlacementEvidenceClass;
 
   @ApiProperty({
+    maximum: 2147483647,
     description: 'Next version for this subject and class (current + 1)',
     minimum: 1,
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 
   @ApiProperty({
@@ -90,11 +93,13 @@ export class PublishPlacementRequirementDto {
   program_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Next requirement version (current + 1)',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   requirement_version!: number;
 
   @ApiProperty({

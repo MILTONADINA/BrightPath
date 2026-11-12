@@ -105,10 +105,11 @@ export class FinanceFeeItemSupersedeDto extends FinanceFeeItemTermsDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Version the caller last read' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller last read' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({

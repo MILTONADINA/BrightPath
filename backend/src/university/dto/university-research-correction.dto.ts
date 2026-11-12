@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsString, IsUUID, Matches, Min } from 'class-validator';
+import { IsInt, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
 
 /** Body for POST /university/research/:id/corrections (FR-015 / US-77.8). */
 export class ResubmitCorrectionDto {
@@ -8,11 +8,13 @@ export class ResubmitCorrectionDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     description: 'The examined version this correction is made against',
     minimum: 1,
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({

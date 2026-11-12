@@ -10,6 +10,7 @@ import {
   IsString,
   Length,
   Matches,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -103,11 +104,13 @@ export class PlacementAssessmentSchemaDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Next schema version for the programme (current + 1)',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   schema_version!: number;
 
   @ApiProperty({

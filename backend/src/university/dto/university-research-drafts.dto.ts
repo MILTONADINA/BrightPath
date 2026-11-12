@@ -47,6 +47,7 @@ export class CreateResearchDraftDto {
   intent_id!: string;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     description: 'Version this revision extends; null for the first draft',
     minimum: 1,
     nullable: true,
@@ -54,6 +55,7 @@ export class CreateResearchDraftDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version?: number | null;
 
   @ApiProperty({

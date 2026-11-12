@@ -25,11 +25,13 @@ export class PublishPlanObligationsDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Next obligations version (current + 1)',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 
   @ApiProperty({

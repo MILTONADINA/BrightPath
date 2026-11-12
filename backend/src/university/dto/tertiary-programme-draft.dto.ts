@@ -8,6 +8,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -42,12 +43,14 @@ export class CreateProgrammeDraftVersionDto {
   programme_key!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description:
       'Latest version the author read for this programme key in this school (0 when none exists)',
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiPropertyOptional({

@@ -77,9 +77,10 @@ export class InstitutionModelAppendTaxonomyDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ description: 'Version this change was based on (optimistic).', minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, description: 'Version this change was based on (optimistic).', minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number;
 
   @ApiProperty({ enum: INSTITUTION_TYPES })
@@ -102,11 +103,12 @@ export class InstitutionModelKeysetQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ description: 'Return versions below this version_no.', minimum: 1 })
+  @ApiPropertyOptional({ maximum: 2147483647, description: 'Return versions below this version_no.', minimum: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   before_version_no?: number;
 }
 
@@ -180,10 +182,11 @@ export class InstitutionModelPublishPolicyDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ nullable: true, type: Number, description: 'Current version_no, or null for the first version.' })
+  @ApiProperty({ maximum: 2147483647, nullable: true, type: Number, description: 'Current version_no, or null for the first version.' })
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number | null;
 
   @ApiProperty({ format: 'date-time' })

@@ -8,6 +8,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateIf,
@@ -157,12 +158,14 @@ export class AssetStockReservationDto {
   reservationId?: string;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     example: 1,
     description: 'state_version the caller observed (RELEASE and CONSUME)',
   })
   @ValidateIf((o: AssetStockReservationDto) => o.action !== 'HOLD')
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expectedStateVersion?: number;
 }
 

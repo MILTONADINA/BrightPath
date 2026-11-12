@@ -32,6 +32,7 @@ export class FinanceDuePolicyRecordDto {
   organization_id!: string;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Current version when superseding; omit for the first',
   })
@@ -39,6 +40,7 @@ export class FinanceDuePolicyRecordDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version?: number;
 
   @ApiPropertyOptional({ minimum: 0, maximum: 366, nullable: true })

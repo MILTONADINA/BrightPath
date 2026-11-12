@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -58,12 +59,14 @@ export class ScheduleEventDto {
 
 export class ChangeEventDto extends ScheduleEventDto {
   @ApiProperty({
+    maximum: 2147483647,
     type: 'integer',
     minimum: 1,
     description: 'Version the change is based on',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 }
 
@@ -89,9 +92,10 @@ export class RecordResultDto {
 }
 
 export class ActivityCorrectResultDto {
-  @ApiProperty({ type: 'integer', minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, type: 'integer', minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ minLength: 1, maxLength: 500 })

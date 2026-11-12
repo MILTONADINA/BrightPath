@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  Max,
   Min,
   ValidateIf,
 } from 'class-validator';
@@ -61,9 +62,10 @@ export class PlacementSupervisorAssignmentDto {
 
 /** POST /tvet/logbook/:id/dispute body (feature-92 FR-009). */
 export class PlacementLogDisputeDto {
-  @ApiProperty({ minimum: 1, example: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, example: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   entry_version!: number;
 
   @ApiProperty({ maxLength: 128, example: 'intent-log-dispute-01' })

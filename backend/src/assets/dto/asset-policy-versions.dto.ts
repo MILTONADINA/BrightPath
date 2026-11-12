@@ -151,10 +151,11 @@ export class AssetPolicyListQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ description: 'Return versions after this number' })
+  @ApiPropertyOptional({ maximum: 2147483647, description: 'Return versions after this number' })
   @IsOptional()
   @Transform(({ value }) => queryInt(value))
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   afterVersion?: number;
 }

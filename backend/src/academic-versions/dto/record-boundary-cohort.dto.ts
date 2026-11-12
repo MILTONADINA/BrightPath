@@ -44,9 +44,10 @@ export class RecordBoundaryCohortPublishDto {
 
 /** Supersede the current version of one cohort identity (FR-005). */
 export class RecordBoundaryCohortSupersedeDto extends RecordBoundaryCohortPublishDto {
-  @ApiProperty({ minimum: 1, description: 'Version number the editor reviewed' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version number the editor reviewed' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version_no!: number;
 }
 

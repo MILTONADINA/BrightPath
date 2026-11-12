@@ -36,12 +36,14 @@ export class RegistrationTransitionDto {
   semester!: number;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description:
       'Registration version the caller based this transition on (aggregates plus transitions for the learner, year and semester)',
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({
@@ -60,12 +62,14 @@ export class RegistrationTransitionDto {
   target_offering_id?: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description:
       'Enrolled count the caller observed on the offering the transition acts on (the target for correct). A later change refuses the transition; it is a staleness token, never an authority input.',
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   capacity_version!: number;
 }
 

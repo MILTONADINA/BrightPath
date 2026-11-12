@@ -13,6 +13,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -43,10 +44,11 @@ export class AlumniEventOpsEventParamDto {
 }
 
 export class AlumniEventOpsVersionParamDto extends AlumniEventOpsEventParamDto {
-  @ApiProperty({ description: 'Exact event version to publish', minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, description: 'Exact event version to publish', minimum: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   v!: number;
 }
 
@@ -63,9 +65,10 @@ export class AlumniEventOpsDispatchDto extends AlumniEventOpsIntentDto {
 }
 
 export class AlumniEventOpsCheckInDto extends AlumniEventOpsIntentDto {
-  @ApiProperty({ description: 'Event version the operator is working', minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, description: 'Event version the operator is working', minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   event_version!: number;
 
   @ApiProperty({ description: 'Registration (participant) checked in', format: 'uuid' })
@@ -90,9 +93,10 @@ export class AlumniEventOpsCheckInCorrectionDto extends AlumniEventOpsIntentDto 
 }
 
 export class AlumniEventOpsAttendanceDto extends AlumniEventOpsIntentDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   event_version!: number;
 
   @ApiProperty({ format: 'uuid' })
@@ -113,9 +117,10 @@ export class AlumniEventOpsAttendanceDto extends AlumniEventOpsIntentDto {
   @MaxLength(500)
   reason!: string;
 
-  @ApiProperty({ description: 'Current decision version for compare-and-set (0 when none)', minimum: 0 })
+  @ApiProperty({ maximum: 2147483647, description: 'Current decision version for compare-and-set (0 when none)', minimum: 0 })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expected_version!: number;
 }
 
@@ -147,9 +152,10 @@ export class AlumniEventOpsMediaDraftDto extends AlumniEventOpsIntentDto {
 }
 
 export class AlumniEventOpsMediaPublishDto extends AlumniEventOpsIntentDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 
   @ApiProperty({ description: 'Audience the publisher confirms (must equal the draft)', maxLength: 64 })

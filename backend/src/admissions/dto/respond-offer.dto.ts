@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -46,11 +47,13 @@ export class AdmissionsRespondOfferDto {
   response!: AdmissionsOfferResponseKind;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Offer version the respondent read',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   offer_version!: number;
 }
 

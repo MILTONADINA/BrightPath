@@ -5,6 +5,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -38,12 +39,14 @@ export class IctSupportUpdateTicketStatusDto {
   status!: IctTicketStatus;
 
   @ApiProperty({
+    maximum: 2147483647,
     type: 'integer',
     minimum: 1,
     description: 'Ticket version the caller last read (compare-and-set)',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   version!: number;
 
   @ApiPropertyOptional({

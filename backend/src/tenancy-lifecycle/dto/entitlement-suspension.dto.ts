@@ -9,6 +9,7 @@ import {
   IsString,
   Length,
   Matches,
+  Max,
   Min,
 } from 'class-validator';
 
@@ -35,11 +36,13 @@ export class TenancyLifecycleSuspendEntitlementsDto {
   entitlement_keys!: string[];
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Approved entitlement-operation map version the operator reviewed',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   map_version!: number;
 
   @ApiProperty({

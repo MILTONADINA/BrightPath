@@ -5,8 +5,9 @@ import {
   IsNotEmpty,
   IsString,
   IsUUID,
-  Min,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 export const CORRECTION_KINDS = [
@@ -34,11 +35,13 @@ export class CorrectApplicationDto {
   organization_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Application version the corrector read',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({

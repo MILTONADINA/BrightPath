@@ -10,6 +10,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -74,11 +75,13 @@ export class SaveRegistrationDraftDto extends DraftScopeDto {
   choice_mode!: DraftChoiceMode;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description: 'Draft version replaced; 0 when no draft exists yet',
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ type: [DraftSelectionDto] })
@@ -96,8 +99,9 @@ export class DiscardRegistrationDraftDto extends DraftScopeDto {
   @MaxLength(128)
   intent_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Draft version discarded' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Draft version discarded' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 }

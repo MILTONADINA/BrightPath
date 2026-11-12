@@ -85,9 +85,10 @@ export class LmsForumReplyCreateDto {
 
 /** Body for pin/unpin/lock/unlock: an attributable, versioned transition. */
 export class LmsForumContributionTransitionDto {
-  @ApiProperty({ minimum: 1, description: 'state_version the caller last read' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'state_version the caller last read' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ minLength: 1, maxLength: 2000 })
@@ -105,9 +106,10 @@ export class LmsForumContributionTransitionDto {
 
 /** Body for endorse / endorse/revoke: names the exact reply version. */
 export class LmsForumEndorseDto extends LmsForumContributionTransitionDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   reply_version!: number;
 }
 

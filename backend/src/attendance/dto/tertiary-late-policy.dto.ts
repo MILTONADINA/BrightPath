@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   ValidateIf,
@@ -21,9 +22,10 @@ export class TertiaryConfigureLatePolicyDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ minimum: 0, description: 'Current late-policy version (0 when none)' })
+  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Current late-policy version (0 when none)' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ description: 'True removes every grace and late semantic' })

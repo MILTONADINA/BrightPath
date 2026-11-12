@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -43,19 +44,22 @@ export class TertiaryAttendanceCaptureRecordDto {
   @IsIn(TERTIARY_ATTENDANCE_COMMITTABLE_STATES)
   state!: Exclude<DecisionState, 'unmarked'>;
 
-  @ApiProperty({ minimum: 0, description: 'Aggregate base version the lecturer saw' })
+  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Aggregate base version the lecturer saw' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_version!: number;
 
-  @ApiProperty({ minimum: 0, description: 'Roster version stamped on the opened roster' })
+  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Roster version stamped on the opened roster' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   roster_version!: number;
 
-  @ApiProperty({ minimum: 0, description: 'Attendance policy version stamped on the roster' })
+  @ApiProperty({ maximum: 2147483647, minimum: 0, description: 'Attendance policy version stamped on the roster' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   policy_version!: number;
 
   @ApiProperty({
@@ -95,9 +99,10 @@ export class TertiaryAttendanceCaptureCorrectionDto {
   @IsIn(TERTIARY_ATTENDANCE_COMMITTABLE_STATES)
   state!: Exclude<DecisionState, 'unmarked'>;
 
-  @ApiProperty({ minimum: 1, description: 'Record version being superseded' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Record version being superseded' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_version!: number;
 
   @ApiProperty({ maxLength: 500, description: 'Mandatory, attributable correction reason' })

@@ -44,9 +44,10 @@ export class WorkLeaveApproveTimesheetDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty()
+  @ApiProperty({ maximum: 2147483647 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ type: [String], description: 'Disputed, unresolved and leave-overlap entries explicitly reviewed' })
@@ -91,9 +92,10 @@ export class WorkLeaveCorrectTimesheetDto {
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty()
+  @ApiProperty({ maximum: 2147483647 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ maxLength: 500 })

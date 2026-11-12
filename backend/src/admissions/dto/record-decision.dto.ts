@@ -27,9 +27,10 @@ export const DECISION_OUTCOMES = ['ADMIT', 'REJECT'] as const;
  * version for the same programme/period or policy kind) invalidates the basis.
  */
 export class DecisionBaseVersionsDto {
-  @ApiProperty({ minimum: 1, description: 'Application version read' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Application version read' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   application_version!: number;
 
   @ApiProperty({

@@ -57,10 +57,11 @@ export class PrivacyIncidentTransitionDto {
   @IsIn(INCIDENT_STATES as unknown as string[])
   to!: IncidentState;
 
-  @ApiProperty({ minimum: 1, description: 'Version the caller last read' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Version the caller last read' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   baseVersion!: number;
 
   @ApiPropertyOptional({ maxLength: 1000 })
@@ -109,10 +110,11 @@ export class PrivacyIncidentItemDto {
   @MaxLength(300)
   exception_ref?: string;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   baseVersion!: number;
 }
 
@@ -194,10 +196,11 @@ export class PrivacyIncidentDecisionDto {
   @MaxLength(300)
   content_ref?: string;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   baseVersion!: number;
 }
 

@@ -42,10 +42,11 @@ export class ReleaseControlActivateDto {
   @Matches(/^[A-Za-z0-9._:-]+$/)
   manifest_id!: string;
 
-  @ApiProperty({ minimum: 0, description: 'Generation the caller saw (compare-and-swap).' })
+  @ApiProperty({ maximum: Number.MAX_SAFE_INTEGER, minimum: 0, description: 'Generation the caller saw (compare-and-swap).' })
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
   expected_prior_generation!: number;
 }
 

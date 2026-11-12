@@ -13,6 +13,7 @@ export class MessageVersionsQueryDto {
   limit?: number;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     minimum: 2,
     description: 'Return versions strictly older than this version number',
   })
@@ -20,6 +21,7 @@ export class MessageVersionsQueryDto {
   @Transform(({ value }) => Number(value))
   @IsInt()
   @Min(2)
+  @Max(2147483647)
   before_version?: number;
 }
 

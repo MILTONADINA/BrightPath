@@ -62,9 +62,10 @@ export class LmsQuizCreateDto {
 
 /** PATCH /lms/quizzes/:id — draft-only edit with compare-and-set. */
 export class LmsQuizUpdateDto {
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   expected_row_version!: number;
 
   @ApiPropertyOptional({ maxLength: 255 })

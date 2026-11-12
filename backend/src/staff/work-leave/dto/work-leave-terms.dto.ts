@@ -62,9 +62,10 @@ export class WorkLeaveChangeTermsDto {
   @IsUUID()
   employment_id!: string;
 
-  @ApiProperty({ description: 'Base version the edit was made against (0 = none yet)' })
+  @ApiProperty({ maximum: 2147483647, description: 'Base version the edit was made against (0 = none yet)' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ example: '2026-02-01' })
@@ -131,11 +132,12 @@ export class WorkLeaveVersionPageQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ description: 'Return versions below this number' })
+  @ApiPropertyOptional({ maximum: 2147483647, description: 'Return versions below this number' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   before_version?: number;
 }
 
@@ -165,9 +167,10 @@ export class WorkLeaveDraftScheduleDto {
   @IsUUID()
   staff_id!: string;
 
-  @ApiProperty({ description: 'Latest schedule version the draft is based on (0 = none)' })
+  @ApiProperty({ maximum: 2147483647, description: 'Latest schedule version the draft is based on (0 = none)' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ example: '2026-03-02' })

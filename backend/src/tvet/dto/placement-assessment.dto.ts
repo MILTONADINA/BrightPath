@@ -8,6 +8,7 @@ import {
   IsString,
   Length,
   Matches,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -37,12 +38,14 @@ export class PlacementAssessmentSubmissionDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description:
       'The schema version the assessor read; a stale value is refused with WORKFLOW.VERSION.STALE',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   schema_version!: number;
 
   @ApiProperty({

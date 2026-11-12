@@ -50,12 +50,14 @@ export class PlacementResultPublishDto {
   outcome_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 0,
     description:
       'The latest result version number the publisher read (0 when none is published); a stale value is refused with WORKFLOW.VERSION.STALE',
   })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   base_result_version!: number;
 
   @ApiProperty({ maxLength: 2000, description: 'Publication statement shown with the result' })
@@ -92,11 +94,13 @@ export class PlacementResultAppealResolveDto {
   intent_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'The appealed (latest) result version number; a stale value is refused with WORKFLOW.VERSION.STALE',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   base_result_version!: number;
 
   @ApiProperty({ enum: PLACEMENT_RESULT_APPEAL_DECISIONS })
@@ -130,6 +134,7 @@ export class PlacementResultHistoryQueryDto {
   limit?: number;
 
   @ApiPropertyOptional({
+    maximum: 2147483647,
     minimum: 2,
     description: 'Return versions with a version number lower than this one',
   })
@@ -137,6 +142,7 @@ export class PlacementResultHistoryQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(2)
+  @Max(2147483647)
   before_version?: number;
 }
 

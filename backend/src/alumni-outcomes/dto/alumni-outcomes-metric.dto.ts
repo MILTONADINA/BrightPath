@@ -100,8 +100,9 @@ export class AlumniOutcomesWithdrawMetricDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Compare-and-set version' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Compare-and-set version' })
   @IsInt() @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 
   @ApiProperty({ enum: ALUMNI_OUTCOMES_WITHDRAWAL_REASONS })
@@ -118,8 +119,9 @@ export class AlumniOutcomesKillSwitchDto {
   @IsUUID()
   organization_id!: string;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @Transform(({ value }) => Number(value))
   @IsInt() @Min(1)
+  @Max(2147483647)
   expected_version!: number;
 }

@@ -71,11 +71,13 @@ export class PublishOfferingDto {
   offering_id!: string;
 
   @ApiProperty({
+    maximum: 2147483647,
     minimum: 1,
     description: 'Catalogue publication version read',
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   catalogue_publication_version!: number;
 
   @ApiProperty({ maxLength: 64 })
@@ -85,9 +87,10 @@ export class PublishOfferingDto {
   @Matches(CATALOGUE_KEY)
   programme_key!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Programme version read' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Programme version read' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   programme_version!: number;
 
   @ApiProperty({ maxLength: 64 })
@@ -97,9 +100,10 @@ export class PublishOfferingDto {
   @Matches(CATALOGUE_KEY)
   period_key!: string;
 
-  @ApiProperty({ minimum: 1, description: 'Academic period version read' })
+  @ApiProperty({ maximum: 2147483647, minimum: 1, description: 'Academic period version read' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   period_version!: number;
 
   @ApiProperty({

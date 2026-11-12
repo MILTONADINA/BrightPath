@@ -11,6 +11,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -105,8 +106,9 @@ export class AssetJourneyAcceptanceDto extends AssetJourneyIntentDto {
   @Length(1, 50)
   condition!: string;
 
-  @ApiProperty({ minimum: 1 })
+  @ApiProperty({ maximum: 2147483647, minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   baseCustodyVersion!: number;
 }

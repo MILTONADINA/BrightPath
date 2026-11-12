@@ -28,48 +28,86 @@ class TimetableSlotCard extends StatelessWidget {
         (profiles is Map ? profiles['full_name'] as String? : null) ??
             slot['teacher_name'] as String? ??
             '';
-    final room = slot['room'] as String? ?? '';
+    // The current-view projection may carry resolved display names
+    // (`subject_name`, `room_name`); a bare room/subject id is never shown.
+    final room = slot['room_name'] as String? ?? slot['room'] as String? ?? '';
+    final endTime = formatTimetableTime(slot['end_time'] as String?);
+    final semanticsLabel = timetableSlotSemanticsLabel(
+      context,
+      subject: subject,
+      room: room,
+      start: startTime,
+      end: endTime,
+    );
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 50,
-            child: Text(
-              startTime,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-          ),
-          Expanded(
-            child: Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      subject,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    if (teacher.isNotEmpty || room.isNotEmpty)
-                      Text(
-                        '$teacher${room.isNotEmpty ? ' · $room' : ''}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
+    // One announced unit per slot ("Mathematics, Room 4, 08:00 to 08:40") and
+    // a 48dp minimum target (BP-GLOBAL-AC-008).
+    return Semantics(
+      container: true,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 50,
+                child: Text(
+                  startTime,
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
-            ),
+              Expanded(
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            subject,
+                            style: theme.textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          if (teacher.isNotEmpty || room.isNotEmpty)
+                            Text(
+                              '$teacher${room.isNotEmpty ? ' · $room' : ''}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Screen-reader label for one slot: "Mathematics, Room 4, 08:00 to 08:40",
+/// or without the room when none is known. Times are school-local.
+String timetableSlotSemanticsLabel(
+  BuildContext context, {
+  required String subject,
+  required String room,
+  required String start,
+  required String end,
+}) {
+  final until = end.isEmpty ? start : end;
+  return room.isEmpty
+      ? context.l10n.timetableSlotSemanticsNoRoom(subject, start, until)
+      : context.l10n.timetableSlotSemantics(subject, room, start, until);
 }

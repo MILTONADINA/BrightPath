@@ -4,6 +4,10 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/timetable_dao.dart';
+import '../timetable_freshness.dart';
+import 'timetable_feed.dart';
+
+export 'timetable_feed.dart';
 
 const _feedSyncMarkerId = '__brightpath_feed_sync__';
 
@@ -11,47 +15,6 @@ const _feedSyncMarkerId = '__brightpath_feed_sync__';
 /// table stores each API row as a JSON `data` blob keyed by its `id`, so the
 /// screen can render the last-synced schedule when the device is offline
 /// (CLAUDE.md rule 6 — offline-first is mandatory for native app screens).
-
-/// Timetable rows plus the timestamp that tells the UI they came from cache.
-///
-/// [cachedAt] is null for a live API response. Keeping source metadata beside
-/// the rows prevents an offline schedule from looking deceptively live.
-class TimetableFeed {
-  const TimetableFeed({
-    required this.rows,
-    this.cachedAt,
-    this.custodyBoundary,
-    this.pointerVersion,
-    this.custodyExpired = false,
-  });
-
-  const TimetableFeed.live(this.rows)
-      : cachedAt = null,
-        custodyBoundary = null,
-        pointerVersion = null,
-        custodyExpired = false;
-
-  const TimetableFeed.cached(this.rows, DateTime this.cachedAt)
-      : custodyBoundary = null,
-        pointerVersion = null,
-        custodyExpired = false;
-
-  final List<Map<String, dynamic>> rows;
-  final DateTime? cachedAt;
-
-  /// Custody boundary the server published with the cached version (null when
-  /// the cache was stored without one, which makes no expiry claim).
-  final Duration? custodyBoundary;
-
-  /// Publication pointer version the cache was pulled at (resync cursor).
-  final int? pointerVersion;
-
-  /// True when the copy outlived its custody boundary: [rows] is empty and the
-  /// scope has been purged ("expired - reconnect to refresh").
-  final bool custodyExpired;
-
-  bool get isFromCache => cachedAt != null;
-}
 
 /// Persist the freshly-fetched timetable rows, keyed by their `id`, so a later
 /// offline load can serve them. Rows without an id are skipped.
@@ -62,6 +25,9 @@ Future<void> cacheTimetableRows(
   String? feedScope,
   int? custodyMinutes,
   int? pointerVersion,
+  TimetableFreshness? freshness,
+  int? replacedVersionNo,
+  DateTime? replacedOn,
 }) async {
   final companions = <CachedTimetableSlotsCompanion>[];
   final syncedAt = DateTime.now().toUtc();
@@ -76,6 +42,11 @@ Future<void> cacheTimetableRows(
           '_brightpath_feed_sync': true,
           if (custodyMinutes != null) 'custody_minutes': custodyMinutes,
           if (pointerVersion != null) 'pointer_version': pointerVersion,
+          // The view's version/freshness/withdrawal/DST blocks (no slots), so
+          // an offline read labels itself exactly as the live view did.
+          if (freshness != null) 'view': freshness.toViewMeta(),
+          if (replacedVersionNo != null) 'replaced_version_no': replacedVersionNo,
+          if (replacedOn != null) 'replaced_on': replacedOn.toIso8601String(),
         }),
       ),
       tenantId: Value(tenantId),
@@ -110,10 +81,9 @@ Future<void> cacheTimetableRows(
 
 /// Read the last-synced timetable and its cache age for [tenantId].
 ///
-/// There is deliberately no maximum age: refusing an old schedule would
-/// strand a teacher with no daily reference during a prolonged outage. The UI
-/// always exposes [TimetableFeed.cachedAt], so the teacher can judge the risk
-/// instead of unknowingly acting on a days-old schedule.
+/// This read applies no age policy itself: the caller enforces the custody
+/// boundary stored with the copy (`enforceTimetableCustody`, FR-014), and the
+/// UI always shows the observation time so a cached copy never looks live.
 Future<TimetableFeed> readCachedTimetable(
   TimetableDao dao,
   String tenantId, {
@@ -124,6 +94,9 @@ Future<TimetableFeed> readCachedTimetable(
   DateTime? cachedAt;
   Duration? custodyBoundary;
   int? pointerVersion;
+  TimetableFreshness? freshness;
+  int? replacedVersionNo;
+  DateTime? replacedOn;
   final out = <Map<String, dynamic>>[];
   for (final row in rows) {
     if (prefix != null && !row.id.startsWith(prefix)) continue;
@@ -139,6 +112,14 @@ Future<TimetableFeed> readCachedTimetable(
         if (minutes is int) custodyBoundary = Duration(minutes: minutes);
         final pointer = marker['pointer_version'];
         if (pointer is int) pointerVersion = pointer;
+        final view = marker['view'];
+        if (view is Map<String, dynamic>) {
+          freshness = TimetableFreshness.fromView(view);
+        }
+        final replaced = marker['replaced_version_no'];
+        if (replaced is int) replacedVersionNo = replaced;
+        final on = marker['replaced_on'];
+        if (on is String) replacedOn = DateTime.tryParse(on)?.toUtc();
       } catch (_) {
         // A legacy marker carries no custody boundary: no expiry claim.
       }
@@ -156,6 +137,9 @@ Future<TimetableFeed> readCachedTimetable(
     cachedAt: cachedAt,
     custodyBoundary: custodyBoundary,
     pointerVersion: pointerVersion,
+    freshness: freshness,
+    replacedVersionNo: replacedVersionNo,
+    replacedOn: replacedOn,
   );
 }
 

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n_context.dart';
-import '../data/timetable_cache.dart';
+import '../data/timetable_feed.dart';
+import 'timetable_freshness_header.dart';
 
 /// Formats cache age compactly so the timetable warning stays unobtrusive.
 String formatTimetableCacheAge(DateTime cachedAt, {DateTime? now}) {
@@ -12,24 +13,15 @@ String formatTimetableCacheAge(DateTime cachedAt, {DateTime? now}) {
   return '${elapsed.inDays}d ago';
 }
 
-String _localizedTimetableCacheAge(BuildContext context, DateTime cachedAt) {
-  final elapsed = DateTime.now().toUtc().difference(cachedAt.toUtc());
-  if (elapsed.isNegative || elapsed.inMinutes < 1) return context.l10n.justNow;
-  if (elapsed.inHours < 1) return context.l10n.minutesAgo(elapsed.inMinutes);
-  if (elapsed.inDays < 1) return context.l10n.hoursAgo(elapsed.inHours);
-  return context.l10n.daysAgo(elapsed.inDays);
-}
-
-/// Builds the source-status strip for [feed].
+/// Builds the source-status strip for [feed]: version label, school
+/// timezone, observation time, stale/withdrawal/replacement notices.
 ///
 /// Without this source label, a days-old cached schedule looks live and a
 /// teacher can walk to a room whose timetable has already changed.
-Widget buildTimetableOfflineStatus(TimetableFeed feed) {
-  final cachedAt = feed.cachedAt;
-  if (cachedAt == null) return const SizedBox.shrink();
-  return TimetableOfflineBanner(cachedAt: cachedAt);
-}
+Widget buildTimetableOfflineStatus(TimetableFeed feed) =>
+    TimetableFreshnessHeader(feed: feed);
 
+/// Compact offline strip for a bare observation time (no version metadata).
 class TimetableOfflineBanner extends StatelessWidget {
   const TimetableOfflineBanner({required this.cachedAt, super.key});
 
@@ -53,7 +45,7 @@ class TimetableOfflineBanner extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               context.l10n.offlineLastSynced(
-                _localizedTimetableCacheAge(context, cachedAt),
+                localizedTimetableAge(context, cachedAt, DateTime.now()),
               ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

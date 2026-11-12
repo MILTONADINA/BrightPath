@@ -27,9 +27,12 @@ Future<TimetableFeed> enforceTimetableCustody({
   );
   if (decision.mayShowSchedule) return feed;
   await purgeTimetableFeedScope(dao, tenantId, feedScope);
-  return TimetableFeed(
-    rows: const <Map<String, dynamic>>[],
+  // A lock (authenticated revocation) and an expiry both purge; they differ
+  // only in what the user is told.
+  return TimetableFeed.blocked(
+    revocationObserved
+        ? TimetableFeedStatus.locked
+        : TimetableFeedStatus.expired,
     cachedAt: observedAt,
-    custodyExpired: true,
   );
 }

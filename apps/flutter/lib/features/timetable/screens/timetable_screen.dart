@@ -4,8 +4,10 @@ import '../../../l10n/l10n_context.dart';
 import '../../../core/time/tenant_clock_provider.dart';
 import '../providers/timetable_view_provider.dart';
 import '../timetable_time.dart';
+import 'timetable_dst_note.dart';
 import 'timetable_offline_banner.dart';
 import 'timetable_slot_card.dart';
+import 'timetable_status_view.dart';
 
 export '../providers/timetable_view_provider.dart'
     show timetableFeedProvider, timetableProvider;
@@ -93,10 +95,12 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
           onRetry: () => ref.invalidate(timetableFeedProvider),
         ),
         data: (feed) {
-          // Past its custody boundary the schedule is not shown at all; the
-          // purged cache can only be refreshed by reconnecting (FR-014).
-          if (feed.custodyExpired) {
-            return _TimetableUnavailable(
+          // Only the current published (or superseding) version renders a
+          // schedule. Empty, unavailable, locked, expired and withdrawn views
+          // show their state and nothing else (FR-013, FR-014, FR-016).
+          if (!feed.mayShowSchedule) {
+            return TimetableStatusView(
+              feed: feed,
               onRetry: () => ref.invalidate(timetableFeedProvider),
             );
           }
@@ -128,17 +132,21 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
                   controller: _tabController,
                   children: _dayNumbers.map((dayNum) {
                     final slots = byDay[dayNum] ?? [];
-                    if (slots.isEmpty) {
+                    final dstNote = timetableDstNoteFor(feed, dayNum);
+                    if (slots.isEmpty && dstNote == null) {
                       return Center(
                         child: Text(context.l10n.noClassesScheduled),
                       );
                     }
-                    return ListView.builder(
+                    return ListView(
                       padding: const EdgeInsets.all(16),
-                      itemCount: slots.length,
-                      itemBuilder: (context, index) {
-                        return TimetableSlotCard(slot: slots[index]);
-                      },
+                      children: [
+                        if (dstNote != null)
+                          TimetableDstNote(feed: feed, date: dstNote),
+                        if (slots.isEmpty)
+                          Center(child: Text(context.l10n.noClassesScheduled)),
+                        for (final slot in slots) TimetableSlotCard(slot: slot),
+                      ],
                     );
                   }).toList(),
                 ),
@@ -151,8 +159,8 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
   }
 }
 
-/// No schedule is shown: the load failed or the cached copy outlived its
-/// custody boundary. Retrying reconnects and refreshes the scope.
+/// The load failed with no state the server or the custody policy decided:
+/// nothing is shown and retrying reconnects and refreshes the scope.
 class _TimetableUnavailable extends StatelessWidget {
   const _TimetableUnavailable({required this.onRetry});
 
@@ -168,7 +176,13 @@ class _TimetableUnavailable extends StatelessWidget {
           const SizedBox(height: 16),
           Text(context.l10n.failedLoadTimetable),
           const SizedBox(height: 8),
-          FilledButton(onPressed: onRetry, child: Text(context.l10n.retry)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            child: FilledButton(
+              onPressed: onRetry,
+              child: Text(context.l10n.retry),
+            ),
+          ),
         ],
       ),
     );

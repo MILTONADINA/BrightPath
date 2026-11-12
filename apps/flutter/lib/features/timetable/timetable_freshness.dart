@@ -25,6 +25,8 @@ class TimetableFreshness {
     this.resyncRequired = false,
     this.pointerVersion,
     this.daylightSavingDates = const <String>[],
+    this.versionNo,
+    this.publishedAt,
   });
 
   /// Parses the API view. Missing optional blocks are tolerated; a missing
@@ -50,8 +52,42 @@ class TimetableFreshness {
       daylightSavingDates:
           ((labels?['dst_transition_dates'] as List<dynamic>?) ?? const [])
               .cast<String>(),
+      versionNo: version['version_no'] as int?,
+      publishedAt: freshness['published_at'] == null
+          ? null
+          : DateTime.parse(freshness['published_at'] as String).toUtc(),
     );
   }
+
+  /// The non-slot blocks of a view, as stored beside a cached projection so an
+  /// offline read can label itself exactly as the live view did.
+  Map<String, dynamic> toViewMeta() => <String, dynamic>{
+        'version': <String, dynamic>{
+          'id': versionId,
+          'version_no': versionNo,
+          'state': 'published',
+          'school_timezone': schoolTimezone,
+        },
+        'freshness': <String, dynamic>{
+          'observed_at': observedAt.toIso8601String(),
+          'published_at': publishedAt?.toIso8601String(),
+          'custody_minutes': custodyMinutes,
+          'cache_expired': cacheExpired,
+          'withdrawal': withdrawalEffectiveAt == null
+              ? null
+              : <String, dynamic>{
+                  'effective_at': withdrawalEffectiveAt!.toIso8601String(),
+                  'notice_message': withdrawalNotice,
+                },
+        },
+        'resync': <String, dynamic>{
+          'required': false,
+          'pointer_version': pointerVersion,
+        },
+        'labels': <String, dynamic>{
+          'dst_transition_dates': daylightSavingDates,
+        },
+      };
 
   final String versionId;
   final String schoolTimezone;
@@ -63,6 +99,12 @@ class TimetableFreshness {
   final bool resyncRequired;
   final int? pointerVersion;
   final List<String> daylightSavingDates;
+
+  /// Human version number of the published version ("Version 7").
+  final int? versionNo;
+
+  /// When the version was published (the date shown for a replacement).
+  final DateTime? publishedAt;
 
   Duration? get custodyBoundary =>
       custodyMinutes == null ? null : Duration(minutes: custodyMinutes!);

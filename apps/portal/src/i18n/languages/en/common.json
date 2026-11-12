@@ -169,5 +169,20 @@
     "clearData": "Clear offline data",
     "cleared": "Offline data was removed from this device",
     "install": "Install the app"
+  },
+  "offlineBoundary": {
+    "localDraft": {
+      "label": "Saved on this device only",
+      "hint": "Saved on this device only. Submit when you are online.",
+      "needsConnection": "Needs a connection to submit. The draft stays on this device only.",
+      "discard": "Discard",
+      "submit": "Submit",
+      "denied": "This form is not saved on this device. Nothing you type is kept if you close the page.",
+      "purged": "Drafts saved on this device were removed when you signed out.",
+      "notSaved": "This draft could not be saved on this device. Nothing was kept."
+    },
+    "submitGuard": {
+      "offline": "You are offline. This action needs a connection. Nothing is saved on this device."
+    }
   }
 }

@@ -45,6 +45,8 @@ import { UniversityResearchEthicsService } from './university-research-ethics.se
 import { UniversityResearchEthicsController } from './university-research-ethics.controller';
 import { UniversityResearchSupervisorService } from './university-research-supervisor.service';
 import { UniversityResearchSupervisorController } from './university-research-supervisor.controller';
+import { UniversityResearchSupervisionReadService } from './university-research-supervision-read.service';
+import { UniversityResearchSupervisionReadController } from './university-research-supervision-read.controller';
 import { UniversityResearchResultService } from './university-research-result.service';
 import { UniversityResearchResultController } from './university-research-result.controller';
 import { UniversityResearchExaminerService } from './university-research-examiner.service';
@@ -101,6 +103,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchProposalVersionController,
     UniversityResearchEthicsController,
     UniversityResearchSupervisorController,
+    UniversityResearchSupervisionReadController,
     UniversityResearchResultController,
     UniversityResearchExaminerController,
     UniversityResearchSubmissionController,
@@ -134,6 +137,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchProposalVersionService,
     UniversityResearchEthicsService,
     UniversityResearchSupervisorService,
+    UniversityResearchSupervisionReadService,
     UniversityResearchResultService,
     UniversityResearchExaminerService,
     UniversityResearchSubmissionService,

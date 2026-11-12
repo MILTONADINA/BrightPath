@@ -10,7 +10,9 @@ import { CreateClubDto, AppointPrefectDto } from './institution.dto';
 import { CreateTradeDto, UpdatePartnerDto } from '../../tvet/dto/tvet.dto';
 import { CreateStudentDto } from '../../students/dto/create-student.dto';
 import { GetParentsByIdsDto } from '../../teacher/dto/get-parents-by-ids.dto';
-import { SubmitAssignmentDto } from '../../lms/dto/submit-assignment.dto';
+// Feature 65 retired lms/dto/submit-assignment.dto (legacy free-text submit);
+// the bounded free-text submission body is now CreateSubmissionDto.text_content.
+import { CreateSubmissionDto } from '../../assignments/dto/create-submission.dto';
 import { SearchAuditLogsDto } from '../../platform/dto/search-audit-logs.dto';
 
 async function errorsOn<T extends object>(
@@ -114,9 +116,9 @@ describe('FR-001 bounded DTOs (institution..users)', () => {
   it('bounds LMS submission text and audit-log search filters', async () => {
     expect(
       await errorsOn(
-        SubmitAssignmentDto,
-        { submission_text: 's'.repeat(50_001) },
-        'submission_text',
+        CreateSubmissionDto,
+        { text_content: 's'.repeat(50_001) },
+        'text_content',
       ),
     ).not.toHaveLength(0);
     expect(

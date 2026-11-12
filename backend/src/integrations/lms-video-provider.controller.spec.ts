@@ -154,7 +154,13 @@ describe('FR-001 / US-72.1 video provider approval gate', () => {
     it('FR-001: a caller with no tenant is denied before any read', async () => {
       const prisma = makePrisma();
       await expectCode(
-        admitLmsVideoCapability(prisma as never, req({}, undefined), OPS.PROFILE_READ),
+        // An explicit `undefined` argument would fall back to req()'s default
+        // tenant, so the tenant-less principal is built directly.
+        admitLmsVideoCapability(
+          prisma as never,
+          { user: { sub: USER }, query: {} } as unknown as LmsVideoRequest,
+          OPS.PROFILE_READ,
+        ),
         ErrorCode.LMS_VIDEO_CAPABILITY_NOT_GRANTED,
       );
       expect(prisma.user_roles.findMany).not.toHaveBeenCalled();

@@ -35,6 +35,8 @@ describe('FilesService', () => {
   // round-trips still verify the real contract against persisted metadata.
   let rows: Map<string, FileRow>;
   let seq = 0;
+  let reservedPathOverride: string | undefined;
+  let lastConfirmedPath: string | undefined;
   const mockPrismaService = {
     file_records: {
       create: jest.fn(({ data }: { data: Partial<FileRow> }) => {
@@ -87,11 +89,16 @@ describe('FilesService', () => {
       create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
         Promise.resolve({ id: 'intent-created', ...data }),
       ),
+      // FR-012: the confirm path is the one the server reservation holds. The
+      // harness models the legitimate flow (the reservation was issued for the
+      // object the test confirms) unless a test pins a different reservation.
       findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
         Promise.resolve({
           id: 'intent-active',
           file_name: 'issued-file.pdf',
           category: where.category,
+          path: reservedPathOverride ?? lastConfirmedPath,
+          organization_id: null,
         }),
       ),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -107,6 +114,14 @@ describe('FilesService', () => {
     },
     guardians: {
       findFirst: jest.fn().mockResolvedValue(null),
+    },
+    // FR-012 intent confirm re-checks the reservation school against the
+    // caller's CURRENT role rows (resolveActorOrganizationScope). Default: a
+    // tenant-wide admin; school-scoped tests override.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
     },
   };
 
@@ -142,6 +157,15 @@ describe('FilesService', () => {
     }).compile();
 
     service = module.get<FilesService>(FilesService);
+    reservedPathOverride = undefined;
+    lastConfirmedPath = undefined;
+    const confirm = service.confirmUpload.bind(service);
+    jest
+      .spyOn(service, 'confirmUpload')
+      .mockImplementation((dto, ...rest) => {
+        lastConfirmedPath = dto.path;
+        return confirm(dto, ...rest);
+      });
   });
 
   afterEach(() => {
@@ -1226,11 +1250,25 @@ describe('FilesService', () => {
         },
       });
 
-      // No entityType/entityId provided (?? null arms), empty userId (|| null arm).
+      // Feature 73 FR-012: an actorless confirmation can no longer resolve the
+      // caller's organization scope, so it fails closed before any write.
+      await expect(
+        service.confirmUpload(
+          { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+          'tenant-1',
+          '',
+          'noext-meta.pdf',
+          'application/pdf',
+          2048,
+        ),
+      ).rejects.toThrow('Cannot resolve the caller organization scope');
+      expect(mockPrismaService.file_records.create).not.toHaveBeenCalled();
+
+      // No entityType/entityId provided (?? null arms) with a real actor.
       const result = await service.confirmUpload(
         { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
         'tenant-1',
-        '', // empty userId → uploaded_by null → toResponse uploadedBy '' arm
+        'user-1',
         'noext-meta.pdf',
         'application/pdf',
         2048,
@@ -1238,7 +1276,7 @@ describe('FilesService', () => {
 
       expect(result.entityType).toBeUndefined();
       expect(result.entityId).toBeUndefined();
-      expect(result.uploadedBy).toBe('');
+      expect(result.uploadedBy).toBe('user-1');
     });
 
     // F0787 REGRESSION. `list()` is called with a `search` filter, which is a
@@ -1478,10 +1516,17 @@ describe('FilesService', () => {
           id: 'intent-1',
           file_name: 'report.pdf',
           category: 'document',
+          path: PATH,
+          organization_id: null,
         }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
       students: { findFirst: jest.fn().mockResolvedValue(null) },
       guardians: { findFirst: jest.fn().mockResolvedValue(null) },
     };

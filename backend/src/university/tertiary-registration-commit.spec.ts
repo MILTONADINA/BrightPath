@@ -13,6 +13,8 @@ import { CommitTertiaryRegistrationDto } from './dto/tertiary-registration-commi
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { universityTestRequest } from './university-test-context.spec-helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /*
  * FR-007 / BP-BLUEPRINT-0507-001: idempotent, versioned registration aggregate
@@ -28,6 +30,11 @@ interface State {
   offerings: Row[];
   aggregates: Row[];
   reservations: Row[];
+  // Feature 88 FR-008: one outcome row per requested course, the conditional
+  // fee obligations and the commit audit row are written in the same tx.
+  outcomes: Row[];
+  obligations: Row[];
+  audits: Row[];
 }
 
 const TENANT = 'tenant-1';
@@ -88,6 +95,8 @@ function buildPrisma(state: State) {
       },
       count: ({ where }: { where: Row }) =>
         state.reservations.filter((r) => matches(r, where)).length,
+      findMany: ({ where }: { where: Row }) =>
+        state.reservations.filter((r) => matches(r, where)),
       createMany: ({ data }: { data: Row[] }) => {
         for (const row of data) {
           state.reservations.push({
@@ -97,6 +106,29 @@ function buildPrisma(state: State) {
           });
         }
         return { count: data.length };
+      },
+    },
+    tertiary_registration_course_outcomes: {
+      findMany: ({ where }: { where: Row }) =>
+        state.outcomes.filter((o) => matches(o, where)),
+      createMany: ({ data }: { data: Row[] }) => {
+        state.outcomes.push(...data);
+        return { count: data.length };
+      },
+    },
+    tertiary_registration_fee_obligations: {
+      findMany: ({ where }: { where: Row }) =>
+        state.obligations.filter((o) => matches(o, where)),
+      create: ({ data }: { data: Row }) => {
+        const row = { id: `obl-${state.obligations.length + 1}`, ...data };
+        state.obligations.push(row);
+        return row;
+      },
+    },
+    audit_logs: {
+      create: ({ data }: { data: Row }) => {
+        state.audits.push(data);
+        return data;
       },
     },
     course_offerings: {
@@ -134,6 +166,9 @@ function buildPrisma(state: State) {
         state.offerings = before.offerings;
         state.aggregates = before.aggregates;
         state.reservations = before.reservations;
+        state.outcomes = before.outcomes;
+        state.obligations = before.obligations;
+        state.audits = before.audits;
         throw error;
       }
     },
@@ -159,6 +194,9 @@ function freshState(): State {
     offerings: [offering('off-a'), offering('off-b')],
     aggregates: [],
     reservations: [],
+    outcomes: [],
+    obligations: [],
+    audits: [],
   };
 }
 
@@ -252,7 +290,15 @@ describe('FR-007 registration aggregate commit (BP-BLUEPRINT-0507-001)', () => {
 
   it('FR-007 is all-or-none: one full course reserves nothing', async () => {
     state.offerings[1].max_enrollment = 0;
-    await expect(commit()).rejects.toBeInstanceOf(ConflictException);
+    // Feature 88 FR-008: the refusal is the registered coded capacity
+    // conflict (409) carrying per-course diagnostics.
+    const error = await commit().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DomainException);
+    expect((error as DomainException).code).toBe(
+      ErrorCode.TERTIARY_REGISTRATION_CAPACITY_CONFLICT,
+    );
+    expect((error as DomainException).getStatus()).toBe(409);
+    expect(state.outcomes).toHaveLength(0);
     expect(state.aggregates).toHaveLength(0);
     expect(state.reservations).toHaveLength(0);
     expect(state.offerings[0].current_enrollment).toBe(0);

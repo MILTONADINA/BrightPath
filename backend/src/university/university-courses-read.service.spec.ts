@@ -8,6 +8,14 @@ describe('UniversityCoursesReadService', () => {
 
   const mockPrismaService = {
     profiles: { findUnique: jest.fn() },
+    // Feature 62 FR-015: the tenant has ONE operational leaf ('org-1'); a
+    // leaf-scoped caller resolves exactly the leaves it was granted.
+    organizations: {
+      findMany: jest.fn(
+        async ({ where }: { where: { id?: { in: string[] } } }) =>
+          (where.id?.in ?? ['org-1']).map((id) => ({ id })),
+      ),
+    },
     course_offerings: { findMany: jest.fn(), count: jest.fn() },
     course_enrollments: { findMany: jest.fn() },
     $queryRaw: jest.fn(),

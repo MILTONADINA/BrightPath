@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { INVITATION_ACCEPT_FAILED } from './onboarding-invitation-acceptance-failure.helper';
+// Feature 96 FR-009 / SC-004: every invalid-link cause answers one generic body.
+import { INVITATION_INVALID_MESSAGE } from './invitation-generic-failure.helper';
 import {
   hashInvitationToken,
   invitationTokenDigestCandidates,
@@ -15,6 +17,10 @@ function rowMatchesWhere(
   return Object.entries(where).every(([key, expected]) => {
     if (key === 'expires_at') {
       return (row.expires_at as Date) > (expected as { gt: Date }).gt;
+    }
+    // Feature 96 FR-009: the token lookup matches any accepted digest candidate.
+    if (expected && typeof expected === 'object' && 'in' in expected) {
+      return (expected as { in: unknown[] }).in.includes(row[key]);
     }
     return row[key] === expected;
   });
@@ -108,14 +114,17 @@ describe('OnboardingInvitationAcceptanceService', () => {
 
       const result = await service.getInvitationByToken('tok');
 
+      // Feature 96 FR-009 (BR-05): a pending preview is the role label, school
+      // name and a MASKED address only; no username, display name, full
+      // address, status or expiry.
       expect(result).toEqual({
-        username: 'test.user',
-        display_name: 'Test',
-        email: 'test@test.com',
+        valid: true,
         role: 'org_admin',
-        status: 'pending',
-        expires_at: pendingInvitation.expires_at,
+        school_name: null,
+        masked_email: 't***@test.com',
       });
+      for (const leaked of ['username', 'display_name', 'email', 'status', 'expires_at'])
+        expect(result).not.toHaveProperty(leaked);
       expect(result).not.toHaveProperty('id');
       expect(result).not.toHaveProperty('tenant_id');
       expect(result).not.toHaveProperty('invited_by');
@@ -129,21 +138,14 @@ describe('OnboardingInvitationAcceptanceService', () => {
           status: 'pending',
           expires_at: { gt: expect.any(Date) },
         },
-        select: {
-          username: true,
-          display_name: true,
-          email: true,
-          role: true,
-          status: true,
-          expires_at: true,
-        },
+        select: { role: true, email: true },
       });
     });
 
     it('returns not-found error when missing', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(null);
       expect(await service.getInvitationByToken('bad')).toEqual({
-        error: 'Invitation not found or expired',
+        error: INVITATION_INVALID_MESSAGE,
       });
     });
 
@@ -152,7 +154,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         new Error('DB'),
       );
       expect(await service.getInvitationByToken('tok')).toEqual({
-        error: 'Failed to fetch invitation',
+        error: INVITATION_INVALID_MESSAGE,
       });
     });
   });
@@ -169,7 +171,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
       ).resolves.toEqual({
         success: false,
         error:
-          'This role must be provisioned through its domain onboarding endpoint',
+          INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
       expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
@@ -240,7 +242,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         service.acceptInvitation(user, { invitationToken: 'tok' }),
       ).resolves.toEqual({
         success: false,
-        error: 'Invitation not found or already accepted',
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.user_roles.create).toHaveBeenCalledTimes(1);
       expect(row.status).toBe('accepted');
@@ -272,7 +274,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
           service.acceptInvitation(user, { invitationToken: 'tok' }),
         ).resolves.toEqual({
           success: false,
-          error: 'Invitation is no longer available',
+          error: INVITATION_INVALID_MESSAGE,
         });
         expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
         expect(mockPrisma.profiles.create).not.toHaveBeenCalled();
@@ -391,7 +393,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         await service.acceptInvitation(user, { invitationToken: 'tok' }),
       ).toEqual({
         success: false,
-        error: 'Invitation is no longer available',
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
       expect(mockPrisma.profiles.create).not.toHaveBeenCalled();
@@ -409,7 +411,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         await service.acceptInvitation(user, { invitationToken: 'tok' }),
       ).toEqual({
         success: false,
-        error: 'Invitation is missing a valid organization binding',
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
       expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
@@ -427,7 +429,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         service.acceptInvitation(user, { invitationToken: 'tok' }),
       ).resolves.toEqual({
         success: false,
-        error: 'Invitation is missing a valid organization binding',
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
     });
@@ -442,7 +444,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         await service.acceptInvitation(user, { invitationToken: 'tok' }),
       ).toEqual({
         success: false,
-        error: 'Invitation is missing a valid organization binding',
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith({
         where: { id: 's1', tenant_id: 't1' },
@@ -518,7 +520,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         ),
       ).toEqual({
         success: false,
-        error: 'This account already belongs to a different tenant',
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.profiles.updateMany).not.toHaveBeenCalled();
       expect(mockPrisma.profiles.create).not.toHaveBeenCalled();
@@ -536,7 +538,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         await service.acceptInvitation(user, { invitationToken: 'tok' }),
       ).toEqual({
         success: false,
-        error: 'This account already belongs to a different tenant',
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.profiles.updateMany).toHaveBeenCalledWith({
         where: {
@@ -560,7 +562,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         ),
       ).toEqual({
         success: false,
-        error: 'This account already belongs to a different tenant',
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
@@ -571,7 +573,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
         await service.acceptInvitation(user, { invitationToken: 'bad' }),
       ).toEqual({
         success: false,
-        error: 'Invitation not found or already accepted',
+        error: INVITATION_INVALID_MESSAGE,
       });
     });
 
@@ -582,7 +584,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
       });
       expect(
         await service.acceptInvitation(user, { invitationToken: 'tok' }),
-      ).toEqual({ success: false, error: 'Invitation has expired' });
+      ).toEqual({ success: false, error: INVITATION_INVALID_MESSAGE });
     });
 
     it('rejects when authenticated email differs from invitation email', async () => {
@@ -596,7 +598,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
       );
       expect(result).toEqual({
         success: false,
-        error: 'This invitation was sent to a different email address',
+        error: INVITATION_INVALID_MESSAGE,
       });
     });
 
@@ -614,7 +616,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
       );
       expect(result).toEqual({
         success: false,
-        error: 'This invitation was sent to a different email address',
+        error: INVITATION_INVALID_MESSAGE,
       });
       expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
     });

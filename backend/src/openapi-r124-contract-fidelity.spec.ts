@@ -130,7 +130,21 @@ describe('R124 OpenAPI contract fidelity', () => {
       'device_info',
       'install_source',
     ]);
-    expect(propertyNames('RecordDownloadDto')).toEqual(['device_info']);
+    // Feature 69: POST /lms/offline/packs/{id}/download now publishes the
+    // admission-bound body (leaf school, device, logical-effect key) instead
+    // of the retired device_info-only RecordDownloadDto.
+    expect(propertyNames('LmsOfflinePackDownloadDto')).toEqual([
+      'data_cost_warning_acknowledged',
+      'device_id',
+      'device_info',
+      'intent_id',
+      'organization_id',
+    ]);
+    expect(requiredNames('LmsOfflinePackDownloadDto')).toEqual([
+      'device_id',
+      'intent_id',
+      'organization_id',
+    ]);
   });
 
   it('publishes requiredness and nullable scalar types exactly', () => {

@@ -10,6 +10,8 @@ import {
 } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { OnboardingInvitationsController } from './onboarding-invitations.controller';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * Every handler below derives tenant and/or actor from the verified JWT. A
@@ -17,8 +19,16 @@ import { OnboardingInvitationsController } from './onboarding-invitations.contro
  * never reach a service: Prisma runs as service_role and bypasses RLS.
  */
 type Row = readonly [method: string, needsTenant: boolean, needsActor: boolean];
-const CONTROLLERS: ReadonlyArray<readonly [Type<object>, readonly Row[]]> = [
-  [OnboardingInvitationsController, [['createInvitation', true, true]]],
+const CONTROLLERS: ReadonlyArray<readonly [Type<object>, readonly Row[]]> = [];
+
+/**
+ * Feature 21 O-21-2 (DECIDED) / FR-005: the legacy plaintext-token invitation
+ * issue is server-denied for EVERY caller, so it can no longer distinguish a
+ * missing identity: it answers the one registered disabled-operation refusal
+ * before reading any identity or touching any dependency.
+ */
+const DISABLED_HANDLERS: ReadonlyArray<readonly [Type<object>, string]> = [
+  [OnboardingInvitationsController, 'createInvitation'],
 ];
 
 // Any call into a dependency fails the test: nothing may be reached. Reading
@@ -125,6 +135,35 @@ describe('onboarding request identity fails closed', () => {
               expect(refusal).toBeInstanceOf(UnauthorizedException);
             });
           }
+        });
+      }
+    });
+  }
+});
+
+describe('onboarding legacy issue is denied for every identity (O-21-2)', () => {
+  for (const [cls, method] of DISABLED_HANDLERS) {
+    describe(`${cls.name}.${method}`, () => {
+      it('is a routed handler', () => {
+        const handler = (cls.prototype as Record<string, object>)[method];
+        expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBeDefined();
+        expect(Reflect.getMetadata(PATH_METADATA, handler)).toBeDefined();
+      });
+
+      for (const [label, req] of [
+        ['no identity', NO_IDENTITY],
+        ['no tenant', NO_TENANT],
+        ['no actor', NO_ACTOR],
+        ['a full identity', { user: { sub: 'actor-1', tenant_id: 'tenant-1' } }],
+      ] as const) {
+        it(`answers RELEASE.OPERATION.DISABLED for ${label} and reaches nothing`, async () => {
+          const controller = build(cls) as Record<string, (...a: unknown[]) => unknown>;
+          const refusal = await refusalOf(() => controller[method](req, req.user));
+          expect(refusal).toBeInstanceOf(DomainException);
+          expect((refusal as DomainException).code).toBe(
+            ErrorCode.RELEASE_OPERATION_DISABLED,
+          );
+          expect((refusal as DomainException).getStatus()).toBe(404);
         });
       }
     });

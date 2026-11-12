@@ -594,16 +594,24 @@ describe('FR-009 / BP-BLUEPRINT-0508-AC-001 Late swap with stale capacity and an
   });
 
   it('validates late_permission_id as an optional UUID on the drop/swap body', () => {
+    // The wire DTO requires UUID ids (FR-011); the in-memory fixtures use
+    // readable ids, so the DTO check substitutes wire-shaped ids.
+    const wireIds = {
+      student_id: '88000000-0000-4000-8000-000000000001',
+      academic_year_id: '88000000-0000-4000-8000-000000000002',
+      offering_id: '88000000-0000-4000-8000-000000000003',
+      target_offering_id: '88000000-0000-4000-8000-000000000004',
+    };
     const bad = plainToInstance(
       TertiaryRegistrationLateTransitionDto,
-      swapBody({ late_permission_id: 'not-a-uuid' }),
+      swapBody({ ...wireIds, late_permission_id: 'not-a-uuid' }),
     );
-    expect(validateSync(bad).map((e) => e.property)).toContain(
+    expect(validateSync(bad).map((e) => e.property)).toEqual([
       'late_permission_id',
-    );
+    ]);
     const absent = plainToInstance(
       TertiaryRegistrationLateTransitionDto,
-      swapBody({ late_permission_id: undefined }),
+      swapBody({ ...wireIds, late_permission_id: undefined }),
     );
     expect(validateSync(absent)).toHaveLength(0);
   });

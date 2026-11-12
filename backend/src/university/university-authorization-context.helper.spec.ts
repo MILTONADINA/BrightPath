@@ -51,6 +51,8 @@ describe('university authorization snapshot', () => {
     const prisma = {
       faculties: { findMany: jest.fn().mockResolvedValue([]) },
       academic_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      // Feature 62 FR-015: org-a is an operational leaf of tenant-a.
+      organizations: { findMany: jest.fn().mockResolvedValue([{ id: 'org-a' }]) },
     } as unknown as PrismaService;
     const context = universityAuthorizationContext({
       user: { sub: 'admin-a', tenant_id: 'tenant-a' },

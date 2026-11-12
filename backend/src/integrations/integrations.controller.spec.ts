@@ -834,6 +834,8 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
   });
 });
 
+// The merge of feature 76 left this case outside its describe block.
+describe('IntegrationsController inbound settlement separation', () => {
   // Feature 76 US-76.3 (BP-BLUEPRINT-0461-AC-001, D4 anchor): the inbound
   // settlement endpoint runs the separation guard FIRST, so a tenant webhook
   // signature is refused with an identity-opaque 401 before the provider

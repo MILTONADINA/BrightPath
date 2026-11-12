@@ -125,9 +125,17 @@ describe('FR-007 capability custody and reacquisition', () => {
 
   it('the schema has no column that could hold a capability', () => {
     const dir = join(__dirname, '../../../../supabase/migrations');
-    const file = readdirSync(dir).find((f) => f.endsWith('_f15_file_objects_reservations.sql'));
-    expect(file).toBeDefined();
-    const sql = readFileSync(join(dir, file as string), 'utf8');
+    // The table ships in the feature-15 durable-process migration; locate it
+    // by the exact CREATE statement so a rename cannot make this vacuous.
+    const creators = readdirSync(dir)
+      .filter((f) => f.endsWith('.sql'))
+      .filter((f) =>
+        readFileSync(join(dir, f), 'utf8').includes(
+          'CREATE TABLE IF NOT EXISTS public.file_reservations',
+        ),
+      );
+    expect(creators).toEqual(['20261110124525_15_durable_process.sql']);
+    const sql = readFileSync(join(dir, creators[0]), 'utf8');
     const table = sql.slice(
       sql.indexOf('CREATE TABLE IF NOT EXISTS public.file_reservations'),
       sql.indexOf('CREATE INDEX IF NOT EXISTS idx_file_reservations_tenant_expiry'),

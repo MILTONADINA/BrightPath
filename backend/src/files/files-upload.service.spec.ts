@@ -86,7 +86,13 @@ describe('FilesUploadService', () => {
           file_name: 'photo.jpg',
           category: 'avatar',
           expires_at: expect.any(Date),
+          // The reservation binds the declared type and size and the
+          // tenant-wide caller's organization scope (null = tenant-wide).
+          mime_type: 'image/jpeg',
+          size_bytes: BigInt(1024),
+          organization_id: null,
         }),
+        select: { id: true },
       });
     });
 

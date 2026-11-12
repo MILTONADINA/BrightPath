@@ -1300,7 +1300,14 @@ describe('FR-009 FR-010 FR-011 FR-012 FR-013 FR-014 US-88.6 transitions revalida
           slot_starts_at: new Date(now + startHour * 3_600_000),
           slot_ends_at: new Date(now + (startHour + 2) * 3_600_000),
         });
-        state.publications.push(slot('off-b', 10), slot('off-c', 11));
+        // Feature 88 FR-010: every offering a transition touches is bound to
+        // one published period version, including the seat given up (off-a,
+        // a non-overlapping slot), or the window resolves CLOSED_UNBOUND.
+        state.publications.push(
+          slot('off-b', 10),
+          slot('off-c', 11),
+          slot('off-a', 2),
+        );
         state.periods.push({
           tenant_id: TENANT,
           organization_id: SCHOOL,

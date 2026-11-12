@@ -40,7 +40,8 @@ export const FINANCE_ACCEPTANCE_MATRIX: readonly AcceptanceBoundary[] = Object.f
   row('FAM-14', 'dispute/reversal append-only', 'FR-010.spec.ts'),
   row('FAM-15', 'document-version reconciliation (as-of digest)', 'FR-012.spec.ts'),
   row('FAM-16', 'relationship revocation denies new capability issuance', 'FR-020.spec.ts'),
-  row('FAM-17', 'offline duplicate replay: nothing queued', 'FR-006.spec.ts'),
+  // FR-006 is a portal boundary (no client queue/cache), proved by the portal row test.
+  row('FAM-17', 'offline duplicate replay: nothing queued', 'apps/portal/src/tests/features/feature-18/FR-006.test.ts'),
 ]);
 
 export function matrixComplete(matrix: readonly AcceptanceBoundary[] = FINANCE_ACCEPTANCE_MATRIX): boolean {

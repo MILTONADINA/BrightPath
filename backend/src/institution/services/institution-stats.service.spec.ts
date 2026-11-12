@@ -1,6 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { InstitutionStatsService } from './institution-stats.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertDepartmentAcceptance } from '../../common/graph-department-acceptance-policy-helper';
+import {
+  DEPARTMENT_DECIDED_REGISTER,
+  DEPARTMENT_EXEMPLAR_REGISTER,
+  DEPARTMENT_EXEMPLAR_ROW,
+  DEPARTMENT_SERVICE_LEGACY_MANIFEST,
+  manifestEvidence,
+} from '../../common/department-acceptance-manifest.fixtures';
 import {
   ACTIVE_RELEASE_PROFILE,
   ActiveReleaseProfile,

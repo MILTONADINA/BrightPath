@@ -58,6 +58,13 @@ describe('department delete / programme creation serialization', () => {
         : (query as Prisma.Sql).strings.join('');
 
     const prisma: Record<string, unknown> = {
+      // Feature 62 FR-015: the caller's operational leaves are resolved
+      // first; only the TENANT under test owns one.
+      organizations: {
+        findMany: jest.fn(async ({ where }: { where: { tenant_id: string } }) =>
+          where.tenant_id === TENANT ? [{ id: 'leaf-1' }] : [],
+        ),
+      },
       academic_departments: {
         // Only the PRE-FIX shape calls this (findFirst then bare counts). Kept
         // so the mutation test can revert the fix and still run against this

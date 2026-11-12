@@ -3,8 +3,26 @@ import { InstitutionStatsController } from './institution-stats.controller';
 import { InstitutionStatsService } from './services/institution-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { DepartmentsController } from '../departments/departments.controller';
+import { DepartmentsService } from '../departments/departments.service';
+import {
+  DEPARTMENT_CAPABILITY_KEY,
+  DepartmentCapabilityGuard,
+} from '../departments/department-capability.guard';
+import { DepartmentReleaseProfileGuard } from '../departments/department-release-profile.guard';
+import { PrismaService } from '../prisma/prisma.service';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { assertDepartmentAcceptance } from '../common/graph-department-acceptance-policy-helper';
+import {
+  DEPARTMENT_CONTROLLER_MANIFEST,
+  DEPARTMENT_DECIDED_REGISTER,
+  DEPARTMENT_EXEMPLAR_ROW,
+  DEPARTMENT_SERVICE_LEGACY_MANIFEST,
+  manifestEvidence,
+} from '../common/department-acceptance-manifest.fixtures';
 import {
   ExecutionContext,
+  HttpException,
   INestApplication,
   MiddlewareConsumer,
   Module,
@@ -78,16 +96,35 @@ describe('InstitutionStatsController', () => {
 // the acceptance validator together with the D3 service manifest.
 describe('department acceptance joined journey', () => {
   const DEPT = '22222222-2222-4222-8222-222222222222';
-  const tenantA = { user: { tenant_id: 'tenant-a' } } as any;
-  const tenantB = { user: { tenant_id: 'tenant-b' } } as any;
+  // Feature 13 FR-002: the capability guard establishes the leaf scope the
+  // grant was issued at; the controller never reads a bare tenant claim.
+  const tenantA = {
+    departmentScope: { tenantId: 'tenant-a', organizationIds: ['school-a'] },
+  } as any;
+  const tenantB = {
+    departmentScope: { tenantId: 'tenant-b', organizationIds: ['school-b'] },
+  } as any;
 
-  async function controllerOver(rows: Array<{ id: string; tenant_id: string }>) {
+  type Row = { id: string; tenant_id: string; organization_id: string };
+
+  async function controllerOver(rows: Row[]) {
     const prisma = {
       departments: {
         findFirst: jest.fn(
-          async ({ where }: { where: { id: string; tenant_id: string } }) =>
+          async ({
+            where,
+          }: {
+            where: {
+              id: string;
+              tenant_id: string;
+              organization_id: { in: string[] };
+            };
+          }) =>
             rows.find(
-              (r) => r.id === where.id && r.tenant_id === where.tenant_id,
+              (r) =>
+                r.id === where.id &&
+                r.tenant_id === where.tenant_id &&
+                where.organization_id.in.includes(r.organization_id),
             ) ?? null,
         ),
       },
@@ -96,9 +133,11 @@ describe('department acceptance joined journey', () => {
       controllers: [DepartmentsController],
       providers: [DepartmentsService, { provide: PrismaService, useValue: prisma }],
     })
+      .overrideGuard(DepartmentReleaseProfileGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard)
+      .overrideGuard(DepartmentCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     return mod.get<DepartmentsController>(DepartmentsController);
@@ -115,7 +154,8 @@ describe('department acceptance joined journey', () => {
   }
 
   it('wrong tenant and unknown id answer the same 404 body', async () => {
-    const owned = await controllerOver([{ id: DEPT, tenant_id: 'tenant-a' }]);
+    const row = { id: DEPT, tenant_id: 'tenant-a', organization_id: 'school-a' };
+    const owned = await controllerOver([row]);
     const empty = await controllerOver([]);
 
     const wrongTenant = await responseOf(() => owned.findOne(DEPT, tenantB));
@@ -124,24 +164,27 @@ describe('department acceptance joined journey', () => {
     expect(wrongTenant.status).toBe(404);
     expect(wrongTenant).toEqual(unknownId);
     // The owner still reads it: the refusal is scope, not a broken route.
-    await expect(owned.findOne(DEPT, tenantA)).resolves.toEqual({
-      id: DEPT,
-      tenant_id: 'tenant-a',
-    });
+    await expect(owned.findOne(DEPT, tenantA)).resolves.toEqual(row);
   });
 
   it('role-title confusion: a head-of-department title cannot create or delete', () => {
-    const rolesOf = (method: keyof DepartmentsController): string[] =>
-      Reflect.getMetadata(ROLES_KEY, DepartmentsController.prototype[method]);
+    // Feature 13 FR-002 / US-13.1: authority is the capability granted at the
+    // caller leaf; no handler is gated by a role title (HOD or otherwise).
+    const capabilityOf = (method: keyof DepartmentsController): string =>
+      Reflect.getMetadata(
+        DEPARTMENT_CAPABILITY_KEY,
+        DepartmentsController.prototype[method],
+      );
 
     for (const method of ['create', 'createBulk', 'update', 'remove'] as const) {
-      expect(rolesOf(method)).not.toContain(UserRole.HOD);
+      expect(capabilityOf(method)).toBe('department.manage');
+      expect(
+        Reflect.getMetadata(ROLES_KEY, DepartmentsController.prototype[method]),
+      ).toBeUndefined();
     }
-    expect(rolesOf('remove')).toEqual([UserRole.ADMIN]);
-    // The HOD title only reaches the class-level read routes.
-    expect(
-      Reflect.getMetadata(ROLES_KEY, DepartmentsController),
-    ).toContain(UserRole.HOD);
+    expect(capabilityOf('findAll')).toBe('department.read');
+    expect(capabilityOf('findOne')).toBe('department.read');
+    expect(Reflect.getMetadata(ROLES_KEY, DepartmentsController)).toBeUndefined();
   });
 
   it('BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit', () => {

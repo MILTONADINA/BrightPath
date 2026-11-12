@@ -29,6 +29,7 @@ import {
 } from './dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { quarantinedConfirmation } from './files-download.helper';
 import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
 
@@ -40,10 +41,6 @@ import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator'
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FilesController {
   constructor(private readonly filesService: FilesService) {}
-
-  // ──────────────────────────────────────────────
-  // POST /api/v1/files/upload-url
-  // ──────────────────────────────────────────────
 
   @Post('upload-url')
   @UseGuards(UploadAdmissionGuard)
@@ -92,10 +89,6 @@ export class FilesController {
     );
   }
 
-  // ──────────────────────────────────────────────
-  // POST /api/v1/files/confirm
-  // ──────────────────────────────────────────────
-
   @Post('confirm')
   @UseGuards(UploadAdmissionGuard)
   // FR-003: superseded by POST /files/reservations/:id/confirm.
@@ -142,9 +135,8 @@ export class FilesController {
   ): Promise<FileResponseDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const userId = requireActorId(req.user?.sub);
-    // MIME/size are reconciled against the stored object; the file name comes
-    // from the reservation. FilesService quarantines the result (FR-008).
-    return this.filesService.confirmUpload(
+    // FR-008 (features 54/73): QUARANTINED, never USABLE, no read capability.
+    const confirmed = await this.filesService.confirmUpload(
       dto,
       tenantId,
       userId,
@@ -152,5 +144,6 @@ export class FilesController {
       dto.mimeType ?? 'application/octet-stream',
       dto.sizeBytes ?? 0,
     );
+    return quarantinedConfirmation(confirmed);
   }
 }

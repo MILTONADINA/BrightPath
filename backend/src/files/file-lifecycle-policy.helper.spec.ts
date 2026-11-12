@@ -1,4 +1,5 @@
 import { readFileSync } from 'fs';
+import { SIGNED_DOWNLOAD_TTL_SECONDS } from './files-download.helper';
 import { join } from 'path';
 import {
   READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS,
@@ -87,7 +88,14 @@ describe('FR-010 the guarded read mints URLs with the stated lifetime', () => {
       join(__dirname, 'files-storage.service.ts'),
       'utf8',
     );
-    const m = /SIGNED_DOWNLOAD_TTL_SECONDS = (\d+);/.exec(src);
-    expect(Number(m?.[1])).toBe(READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS);
+    // The TTL now lives in files-download.helper, derived from the policy
+    // constant; the storage service must sign with exactly that value.
+    expect(SIGNED_DOWNLOAD_TTL_SECONDS).toBe(
+      READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS,
+    );
+    expect(SIGNED_DOWNLOAD_TTL_SECONDS).toBe(3600);
+    expect(src).toMatch(
+      /\.createSignedUrl\(\s*[^,]+,\s*SIGNED_DOWNLOAD_TTL_SECONDS\s*[,)]/,
+    );
   });
 });

@@ -23,6 +23,8 @@ import {
   InvitationAcceptanceGuardError,
 } from './onboarding-invitation-acceptance.guard';
 import { INVITER_NO_LONGER_AUTHORIZED } from './onboarding-invitation-inviter-ceiling.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'test-key-feature96';
 
@@ -62,57 +64,66 @@ describe('Feature 96 FR-009 / BR-05 (BP-INVITATION-REVOKE-001): legacy GET previ
     jest.spyOn(Logger.prototype, 'error').mockImplementation();
   });
 
-  it('a pending invitation shows school name, role label and a masked address only', async () => {
-    const { controller } = legacyController(previewPrisma(pendingRow));
-    const body = await controller.getInvitationByToken({ token: TOKEN });
-    expect(body).toEqual({
+  // Feature 21 O-21-2 (DECIDED) supersedes the masked legacy GET: the
+  // plaintext-token path route is denied for every token from the first
+  // artifact, so no invitee data (masked or not) is reachable through it. The
+  // masked preview lives on POST /onboarding/invitation/preview (token in the
+  // body), exercised below through InvitationPreviewBodyService.
+  async function legacyRefusal(prisma: ReturnType<typeof previewPrisma>) {
+    const { controller } = legacyController(prisma);
+    let refusal: unknown;
+    try {
+      await (controller.getInvitationByToken as (t: unknown) => unknown)({ token: TOKEN });
+    } catch (error) {
+      refusal = error;
+    }
+    return refusal;
+  }
+
+  it('a pending invitation is not previewable through the legacy path route (denied, nothing read)', async () => {
+    const prisma = previewPrisma(pendingRow);
+    const refusal = await legacyRefusal(prisma);
+    expect(refusal).toBeInstanceOf(DomainException);
+    expect((refusal as DomainException).code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+    expect(JSON.stringify((refusal as DomainException).getResponse())).not.toContain('jane.doe');
+    expect(prisma.user_invitations_v2.findFirst).not.toHaveBeenCalled();
+    expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('the body-token preview answers the masked shape for the same pending row', async () => {
+    const post = await new InvitationPreviewBodyService(previewPrisma(pendingRow) as never).preview(TOKEN);
+    const postWithoutExpiry: Record<string, unknown> = { ...post };
+    delete postWithoutExpiry.expires_at;
+    expect(postWithoutExpiry).toEqual({
       valid: true,
       role: 'teacher',
       school_name: 'Hill School',
       masked_email: 'j***@example.org',
     });
-    for (const key of FORBIDDEN_KEYS) expect(body).not.toHaveProperty(key);
-    expect(JSON.stringify(body)).not.toContain('jane.doe');
+    for (const key of FORBIDDEN_KEYS.filter((k) => k !== 'expires_at'))
+      expect(post).not.toHaveProperty(key);
   });
 
-  it('answers exactly the body-token preview shape minus the expiry', async () => {
-    const prisma = previewPrisma(pendingRow);
-    const { controller, previewService } = legacyController(prisma);
-    const legacy = await controller.getInvitationByToken({ token: TOKEN });
-    const post = await previewService.preview(TOKEN);
-    const postWithoutExpiry: Record<string, unknown> = { ...post };
-    delete postWithoutExpiry.expires_at;
-    expect(legacy).toEqual(postWithoutExpiry);
-  });
-
-  it('looks up only pending, unexpired invitations by keyed digest (never the raw token)', async () => {
+  it('the legacy path route never looks a token up (no raw or digest lookup)', async () => {
     const prisma = previewPrisma(null);
-    const { controller } = legacyController(prisma);
-    await controller.getInvitationByToken({ token: TOKEN });
-    const where = prisma.user_invitations_v2.findFirst.mock.calls[0][0].where;
-    expect(where).toMatchObject({ status: 'pending' });
-    expect(where.expires_at).toHaveProperty('gt');
-    expect(where.invitation_token).not.toBe(TOKEN);
+    await legacyRefusal(prisma);
+    expect(prisma.user_invitations_v2.findFirst).not.toHaveBeenCalled();
   });
 
-  it('unknown, revoked, expired, accepted and internal-error links answer one byte-identical generic body', async () => {
-    // Revoked/expired/accepted rows are excluded by the WHERE clause, so the
-    // database answers null for each of them exactly like an unknown token.
-    const causes = ['unknown', 'revoked', 'expired', 'accepted', 're-issued'];
-    const bodies = await Promise.all(
-      causes.map(() => legacyController(previewPrisma(null)).controller.getInvitationByToken({ token: TOKEN })),
-    );
+  it('unknown, revoked, expired, accepted and internal-error links answer one byte-identical refusal', async () => {
+    const causes = [pendingRow, null, null, null, null];
+    const refusals = await Promise.all(causes.map((row) => legacyRefusal(previewPrisma(row))));
     const failing = {
       user_invitations_v2: { findFirst: jest.fn().mockRejectedValue(new Error('db down')) },
       organizations: { findFirst: jest.fn() },
     };
-    bodies.push(await legacyController(failing).controller.getInvitationByToken({ token: TOKEN }));
+    refusals.push(await legacyRefusal(failing as never));
+    const bodies = refusals.map((r) => JSON.stringify((r as DomainException).getResponse()));
+    expect(new Set(bodies).size).toBe(1);
 
-    const expected = JSON.stringify({ valid: false, code: INVITATION_INVALID_CODE });
-    for (const body of bodies) expect(JSON.stringify(body)).toBe(expected);
-
+    // The body-token preview keeps its own single generic invalid body.
     const post = await new InvitationPreviewBodyService(previewPrisma(null) as never).preview(TOKEN);
-    expect(JSON.stringify(bodies[0])).toBe(JSON.stringify(post));
+    expect(JSON.stringify(post)).toBe(JSON.stringify({ valid: false, code: INVITATION_INVALID_CODE }));
   });
 
   it('the allowlist mapper drops any field it does not name', () => {

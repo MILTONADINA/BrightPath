@@ -10,7 +10,13 @@ import { createHash } from 'crypto';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { DurableProcessReserveFileDto } from '../dto/durable-process-file-reservation.dto';
 import { FilesController } from '../files.controller';
-import { FilesUploadService } from '../files-upload.service';
+import { FilesService } from '../files.service';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { SupabaseGuard } from '../../auth/supabase.guard';
+import { RolesGuard } from '../../auth/roles.guard';
+import { LegacyFilePathGuard } from '../../common/guards/legacy-file-path.guard';
+import { DomainExceptionFilterForTests } from '../legacy-file-path-test-filter';
 import { FileReservationService } from './file-reservation.service';
 import { FileConfirmationService } from './file-confirmation.service';
 import {
@@ -99,17 +105,57 @@ describe('US-15.3 reserve, transfer and confirm into quarantine only', () => {
   });
 
   it('the legacy upload-url and confirm routes issue no URL and register nothing', async () => {
-    const controller = new FilesController();
-    const req = { user: { sub: STAFF, tenant_id: TENANT } } as any;
-    expect(codeOf(() => controller.requestUploadUrl({} as any, req))).toBe(
-      ErrorCode.FILE_LIFECYCLE_REQUIRED,
+    // Feature 15 current-state delta (2): the legacy routes are denied by the
+    // admission layer before the handler runs; the FR-003 legacy-file-path
+    // guard answers the disabled code and points at the lifecycle.
+    const files = { requestUploadUrl: jest.fn(), confirmUpload: jest.fn() };
+    const moduleRef = await Test.createTestingModule({
+      controllers: [FilesController],
+      providers: [{ provide: FilesService, useValue: files }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (c: {
+          switchToHttp: () => { getRequest: () => Record<string, unknown> };
+        }) => {
+          c.switchToHttp().getRequest().user = { sub: STAFF, tenant_id: TENANT };
+          return true;
+        },
+      })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    const app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new DomainExceptionFilterForTests());
+    await app.init();
+    try {
+      for (const [path, body] of [
+        ['/files/upload-url', { fileName: 'x.pdf', category: 'document' }],
+        ['/files/confirm', { path: `${TENANT}/x.pdf`, category: 'document' }],
+      ] as const) {
+        const res = await request(app.getHttpServer()).post(path).send(body);
+        expect(res.status).toBe(404);
+        expect(res.body.code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+        expect(JSON.stringify(res.body)).not.toMatch(/https?:\/\//);
+      }
+      expect(files.requestUploadUrl).not.toHaveBeenCalled();
+      expect(files.confirmUpload).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+    // The guard's denial names the lifecycle the caller must use instead.
+    expect(() => new LegacyFilePathGuard().canActivate()).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.RELEASE_OPERATION_DISABLED,
+      }),
     );
-    expect(
-      codeOf(() => controller.confirmUpload({ path: `${TENANT}/x.pdf` } as any, req)),
-    ).toBe(ErrorCode.FILE_LIFECYCLE_REQUIRED);
-    await expect(
-      new FilesUploadService().requestUploadUrl({} as any, TENANT, STAFF),
-    ).rejects.toMatchObject({ code: ErrorCode.FILE_LIFECYCLE_REQUIRED });
+    try {
+      new LegacyFilePathGuard().canActivate();
+    } catch (error) {
+      expect(JSON.stringify((error as { getResponse: () => unknown }).getResponse())).toContain(
+        ErrorCode.FILE_LIFECYCLE_REQUIRED,
+      );
+    }
   });
 
   it.each(Object.values(OPS))(

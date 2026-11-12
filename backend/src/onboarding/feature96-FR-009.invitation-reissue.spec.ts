@@ -28,7 +28,9 @@ const OPERATOR = [{ role: 'platform_admin', organization_id: null }];
 function adminInvitation(overrides: Record<string, unknown> = {}) {
   return pendingInvitation({
     role: 'org_admin',
-    organization_id: null,
+    // org_admin is an organization-bound grant (roleRequiresOrganization);
+    // an unbound org_admin row is not acceptable, so it is not re-issuable.
+    organization_id: SCHOOL,
     email: INVITEE_EMAIL,
     username: 'jane.doe',
     display_name: INVITEE_NAME,
@@ -128,7 +130,7 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
     const data = tx.user_invitations_v2.create.mock.calls[0][0].data;
     expect(data).toMatchObject({
       tenant_id: TENANT,
-      organization_id: null,
+      organization_id: SCHOOL,
       email: INVITEE_EMAIL,
       role: 'org_admin',
       status: 'pending',

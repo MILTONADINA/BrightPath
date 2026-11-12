@@ -15,6 +15,20 @@ const UNCONTRACTED_MACHINE_ROUTES = [
   'POST /internal/stripe/apply-financial-effect',
 ];
 
+/**
+ * Public provider-effect routes owned and contracted by OTHER features. Each
+ * authenticates the provider itself (or is disabled) and is named with the
+ * clause that binds it, so a new public callback still fails this scan.
+ */
+const CONTRACTED_ELSEWHERE: Record<string, string> = {
+  'POST /payments/providers/:operationId/callbacks':
+    'feature 19 FR-023 / US-19.7: signature over the exact raw bytes by the admitted operation adapter',
+  'POST /integrations/video/webhooks/:accountRef':
+    'feature 72 FR-003 / US-72.3: per-account HMAC over "<timestamp>.<raw body>" from custody',
+  'POST /auth/web-session/provider/callback':
+    'feature 42 FR-001 / US-42.1: ceremony DISABLED (OWNER-IDENTITY-001), 404 before any provider call',
+};
+
 function controllers(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -52,7 +66,16 @@ describe('FR-003 route scan: public metadata never stands in for provider authen
   );
 
   it('FR-003 the provider callback intake route is not marked @Public()', () => {
-    expect(all.filter((r) => r.file.includes('provider-callback'))).toEqual([]);
+    // Feature 55's intake lives in this module; other features' callbacks
+    // are covered by CONTRACTED_ELSEWHERE below.
+    expect(
+      all.filter((r) => r.file.startsWith('integrations/provider-callback')),
+    ).toEqual([]);
+    expect(
+      controllers(SRC).some((f) =>
+        relative(SRC, f).startsWith('integrations/provider-callback'),
+      ),
+    ).toBe(true);
   });
 
   it('FR-003 every public provider-effect route is a named legacy or uncontracted entry point', () => {
@@ -64,6 +87,7 @@ describe('FR-003 route scan: public metadata never stands in for provider authen
     const known = new Set<string>([
       ...LEGACY_PROVIDER_CALLBACK_ENTRY_POINTS,
       ...UNCONTRACTED_MACHINE_ROUTES,
+      ...Object.keys(CONTRACTED_ELSEWHERE),
     ]);
     expect(providerLike.filter((route) => !known.has(route))).toEqual([]);
   });

@@ -31,8 +31,12 @@ Future<void> wipeOfflineData(Ref ref) async {
         // (R44/R45) forbids destroying unsynced work on an involuntary sign-out,
         // exactly as the secure-storage SyncQueueManager is preserved.
         if (table.actualTableName == 'sync_operations') continue;
+        // FR-007: file_upload_checkpoints is deliberately NOT exempt — a
+        // sign-out or principal switch must purge every reservation ref.
         await db.delete(table).go();
       }
+      // FR-007: explicit, so a future exemption edit above cannot keep refs.
+      await db.delete(db.fileUploadCheckpoints).go();
     });
   } catch (e) {
     debugPrint('[Auth] Offline DB wipe failed (non-fatal): $e');

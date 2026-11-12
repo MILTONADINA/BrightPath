@@ -43,6 +43,7 @@ part 'app_database.g.dart';
     CachedClinicVisits,
     SyncOperations,
     SyncQueueMutexes,
+    FileUploadCheckpoints,
   ],
   daos: [
     AttendanceDao,
@@ -60,7 +61,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +85,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.createTable(syncQueueMutexes);
+          }
+          if (from < 5) {
+            // FR-007: opaque reservation ref + acknowledged offset only.
+            await m.createTable(fileUploadCheckpoints);
           }
         },
       );

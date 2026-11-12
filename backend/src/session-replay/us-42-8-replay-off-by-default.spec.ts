@@ -55,7 +55,12 @@ describe('US-42.8 replay and screen capture are off by default on portal and nat
   });
 
   it('portal source loads no replay SDK and calls no replay integration', () => {
+    // Test files are never bundled into the shipped portal; they legitimately
+    // name the SDKs to assert their absence, so only shipped source is scanned.
+    const isTestFile = (file: string) =>
+      /\.(test|spec)\.[jt]sx?$/.test(file) || /[\\/]src[\\/]tests[\\/]/.test(file);
     const offenders = walk(join(repoRoot, 'apps/portal/src')).filter((file) => {
+      if (isTestFile(file)) return false;
       const text = readFileSync(file, 'utf8');
       return (
         REPLAY_SDKS.some(

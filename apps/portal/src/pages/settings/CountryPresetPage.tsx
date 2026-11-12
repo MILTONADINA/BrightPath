@@ -1,6 +1,11 @@
 /**
  * Country Preset Page
- * View country-specific configuration presets
+ *
+ * The legacy country preset is inventory, not an evidenced country profile
+ * (feature 11, Assumptions). The selected profile card is shown first and is
+ * the authority for phone, address and name rules; the preset's phone mask is
+ * no longer displayed because no national phone pattern may drive input
+ * (FR-004).
  */
 
 import PublicIcon from "@mui/icons-material/Public";
@@ -13,6 +18,8 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useCountryPreset } from "@/hooks/useCountryPreset";
 import { useAuth } from "@/contexts/AuthContext";
+import Alert from "@mui/material/Alert";
+import { CountryProfileCard } from "@/features/country-profiles/CountryProfileCard";
 
 import Box from "@mui/material/Box";
 
@@ -40,6 +47,12 @@ export default function CountryPresetPage() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Country Settings" description="Region-specific configuration" />
+
+      <CountryProfileCard />
+
+      <Alert severity="info">
+        The values below come from an older country preset. They are shown for reference and do not decide which phone numbers, addresses or names are accepted.
+      </Alert>
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
@@ -80,13 +93,9 @@ export default function CountryPresetPage() {
               <Box component="span" sx={{ color: 'text.secondary' }}>Currency Format</Box>
               <Box component="span" sx={{ fontWeight: 500 }}>{formatCurrency(1234.56)}</Box>
             </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}>
               <Box component="span" sx={{ color: 'text.secondary' }}>Date Format</Box>
               <Box component="span" sx={{ fontWeight: 500 }}>{formatDate(new Date())}</Box>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>Phone Format</Box>
-              <Box component="span" sx={{ fontWeight: 500 }}>{preset?.formats?.phone?.mask || "Default"}</Box>
             </Box>
           </CardContent>
         </Card>

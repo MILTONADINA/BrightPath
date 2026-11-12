@@ -14,6 +14,7 @@ import {
 import { assertOutcomePermittedByPolicy } from './conduct/conduct-outcome-policy.gate';
 import { assertConflictCleared } from './conduct/conduct-conflict-gate';
 import { assertConductRightsGovern } from './conduct/conduct-rights.gate';
+import { assertSanctionExecutable } from './conduct/conduct-outcome-execution.gate';
 
 /**
  * Every gate a sanction must pass before it is persisted. Extracted from
@@ -68,5 +69,28 @@ export async function assertSanctionCreatable(
     data.tenant_id,
     data.hearing_id,
     data.imposed_by,
+  );
+  // FR-007 / FR-012: the approved outcome satisfies the execution policy: no
+  // fine on the sanction, counseling is never a sanction, the approver is not
+  // the executor and the exact type is permitted by the policy in force. The
+  // rights gate above already refused any protected-rights conflict.
+  await assertSanctionExecutable(
+    prisma,
+    data.tenant_id,
+    {
+      hearing_id: data.hearing_id,
+      incident_id: data.incident_id,
+      student_id: data.student_id,
+      sanction_type: data.sanction_type,
+      approved_by: data.approved_by,
+      approval_reference: data.approval_reference,
+      start_date: data.start_date,
+      end_date: data.end_date,
+      duration_days: data.duration_days,
+      conditions: data.conditions,
+      fine_amount: data.fine_amount,
+    },
+    data.imposed_by,
+    { protectedRightsConflict: false },
   );
 }

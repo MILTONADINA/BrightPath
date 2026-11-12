@@ -7,6 +7,7 @@ import {
   assertSanctionHasHearing,
 } from './conduct/conduct-sanction-gate';
 import { assertExecutorCompletionCleared } from './conduct/conduct-conflict-gate';
+import { assertSanctionExecutable } from './conduct/conduct-outcome-execution.gate';
 
 /**
  * Complete a disciplinary sanction. Extracted from DisciplinaryHearingsService
@@ -55,6 +56,16 @@ export async function completeSanction(
       tx,
       tenantId,
       sanction.hearing_id,
+      actorId,
+    );
+    // FR-007 / FR-012: the execution policy runs on the stored, approved
+    // outcome: no fine on the sanction, never counseling, approver is not the
+    // executor, the exact type is still permitted by the policy in force, and a
+    // protected-rights conflict (FR-017) denies before any effect.
+    await assertSanctionExecutable(
+      tx,
+      tenantId,
+      { ...sanction, hearing_id: sanction.hearing_id },
       actorId,
     );
     const { count } = await tx.disciplinary_sanctions.updateMany({

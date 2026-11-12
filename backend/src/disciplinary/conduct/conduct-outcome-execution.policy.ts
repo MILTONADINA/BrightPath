@@ -30,16 +30,20 @@ export interface FindingState {
 export interface ExecutionContext {
   finding: FindingState;
   outcome: OutcomeApproval;
-  policy: ConductPolicyVersion;
+  /** Only the permitted outcome types are read from the policy in force. */
+  policy: Pick<ConductPolicyVersion, 'allowedOutcomeTypes'>;
   executorHasPermission: boolean;
   stayActive: boolean;
   protectedRightsConflict: boolean;
 }
 
+/** Support outcomes: never a sanction, even when a policy lists them. */
+const SUPPORT_OUTCOME_TYPES = ['counseling', 'counselling'];
+
 /** Validate that an approved outcome may exist at all under the policy. */
 function assertOutcomeApproval(
   outcome: OutcomeApproval,
-  policy: ConductPolicyVersion,
+  policy: Pick<ConductPolicyVersion, 'allowedOutcomeTypes'>,
 ): void {
   if (outcome.fine !== undefined) {
     throw new ConductGateError(
@@ -51,6 +55,12 @@ function assertOutcomeApproval(
     throw new ConductGateError(
       'SEPARATION_VIOLATION',
       'The approver cannot be the executor of the same outcome',
+    );
+  }
+  if (SUPPORT_OUTCOME_TYPES.includes(outcome.outcomeType.trim().toLowerCase())) {
+    throw new ConductGateError(
+      'OUTCOME_NOT_PERMITTED',
+      'Counseling is support with its own authority, never a sanction',
     );
   }
   if (!policy.allowedOutcomeTypes.includes(outcome.outcomeType)) {

@@ -1,0 +1,80 @@
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  periodVersionEffectiveOn,
+  type AcademicPeriodVersion,
+} from '../academic/tertiary-registration.helper';
+import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import type { AcademicPeriodQueryDto } from './dto/tertiary-academic-period.dto';
+import {
+  dayOf,
+  periodNotEffective,
+  toPeriodVersion,
+} from './university-academic-period.helper';
+
+/**
+ * UniversityAcademicPeriodReadService — FR-002 / BP-BLUEPRINT-0504-001.
+ * Reads one period's versions or the version effective on a date. Every query
+ * is predicated on the tenant and on the school the caller's scope covers.
+ */
+@Injectable()
+export class UniversityAcademicPeriodReadService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Up to 100 versions of one period for one school, oldest first. */
+  async listVersions(
+    context: UniversityAuthorizationContext,
+    periodKey: string,
+    query: AcademicPeriodQueryDto,
+  ): Promise<AcademicPeriodVersion[]> {
+    assertSchool(context, query.organization_id);
+    const rows = await this.prisma.tertiary_academic_period_versions.findMany({
+      where: {
+        tenant_id: context.tenantId,
+        organization_id: query.organization_id,
+        period_key: periodKey,
+      },
+      orderBy: { version: 'asc' },
+      take: 100,
+    });
+    return rows.map((row) => toPeriodVersion(row));
+  }
+
+  /** The version that governs one calendar date. Past dates keep their model. */
+  async effectiveOn(
+    context: UniversityAuthorizationContext,
+    periodKey: string,
+    query: AcademicPeriodQueryDto & { on: string },
+  ): Promise<AcademicPeriodVersion> {
+    assertSchool(context, query.organization_id);
+    const rows = await this.prisma.tertiary_academic_period_versions.findMany({
+      where: {
+        tenant_id: context.tenantId,
+        organization_id: query.organization_id,
+        period_key: periodKey,
+        effective_from: { lte: dayOf(query.on) },
+      },
+      orderBy: { effective_from: 'desc' },
+      take: 1,
+    });
+    const governing = periodVersionEffectiveOn(
+      rows.map((row) => toPeriodVersion(row)),
+      query.on,
+    );
+    if (!governing) throw periodNotEffective();
+    return governing;
+  }
+}
+
+function assertSchool(
+  context: UniversityAuthorizationContext,
+  organizationId: string,
+): void {
+  if (!scopeCoversOrganization(context.organizationScope, organizationId)) {
+    throw new ForbiddenException({
+      code: 'ACADEMIC_PERIOD_SCHOOL_SCOPE_REFUSED',
+      message: 'Your role is not scoped to this school',
+    });
+  }
+}

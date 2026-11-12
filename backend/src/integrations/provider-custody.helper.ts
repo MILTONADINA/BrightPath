@@ -62,8 +62,11 @@ export const EMPTY_PROVIDER_OAUTH_ADAPTERS: ProviderOAuthAdapterRegistry =
 /** The catalogue operation every delegated connection must be admitted for. */
 export const OAUTH_CONNECT_OPERATION = 'integration.oauth.connect';
 
-/** Fixed portal route the callback returns to; status is read from the API. */
-export const OAUTH_RETURN_ROUTE = '/portal/settings/integrations';
+/**
+ * Fixed portal route the callback returns to; status is read from the API.
+ * The portal BrowserRouter has no basename, so the route carries no /portal prefix.
+ */
+export const OAUTH_RETURN_ROUTE = '/settings/integrations';
 /** HttpOnly browser-binding cookie (never readable by script). */
 export const OAUTH_BROWSER_COOKIE = 'bp_oauth_bind';
 

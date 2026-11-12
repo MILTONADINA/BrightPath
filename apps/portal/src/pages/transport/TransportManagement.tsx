@@ -35,7 +35,7 @@ export default function TransportManagement() {
 
   const { data: routes, isLoading } = useQuery({
     queryKey: ["transport-routes", profile?.tenant_id],
-    queryFn: () => fetchTransportRoutes(profile?.tenant_id),
+    queryFn: () => fetchTransportRoutes(profile?.tenant_id ?? undefined),
     enabled: !!profile?.tenant_id,
   });
 

@@ -102,7 +102,7 @@ Future<bool> saveGradeEntries(GradeEntryNotifier notifier) async {
         payload: _gradePayload(notifier, versioned),
         tenantId: owner.tenantId,
         userId: owner.userId,
-        intents: notifier.ref.read(intentSaveContextProvider),
+        intents: notifier._saveIntents,
       );
       accepted.addAll(result.acceptedStudentIds);
       committedOnline.addAll(result.committedOnlineStudentIds);

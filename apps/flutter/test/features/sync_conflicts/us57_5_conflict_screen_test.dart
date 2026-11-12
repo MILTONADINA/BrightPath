@@ -42,7 +42,7 @@ SyncConflictView _view() => SyncConflictView.tryParse({
       'server_version': {'score': 64},
       'state': 'OPEN',
       'resolution_version': 1,
-      'resolutions': const [],
+      'resolutions': const <Object>[],
     })!;
 
 Widget _host(_FakeConflictApi api, SyncRepairPolicy policy) => ProviderScope(

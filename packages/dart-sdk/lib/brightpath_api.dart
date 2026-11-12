@@ -110,6 +110,7 @@ export 'package:brightpath_api/src/api/transport_api.dart';
 export 'package:brightpath_api/src/api/university_api.dart';
 export 'package:brightpath_api/src/api/user_roles_api.dart';
 export 'package:brightpath_api/src/api/users_api.dart';
+export 'package:brightpath_api/src/api/workflow_contract_api.dart';
 
 export 'package:brightpath_api/src/model/academic_assessment_policy_controller_publish201_response.dart';
 export 'package:brightpath_api/src/model/academic_assessment_read_controller_preview200_response.dart';
@@ -1394,3 +1395,8 @@ export 'package:brightpath_api/src/model/waive_fine_dto.dart';
 export 'package:brightpath_api/src/model/withdraw_course_enrollment_dto.dart';
 export 'package:brightpath_api/src/model/withdraw_enrollment_dto.dart';
 export 'package:brightpath_api/src/model/withdraw_subject_combination_dto.dart';
+export 'package:brightpath_api/src/model/workflow_admission_controller_evaluate201_response.dart';
+export 'package:brightpath_api/src/model/workflow_admission_view_dto.dart';
+export 'package:brightpath_api/src/model/workflow_entry_admission_dto.dart';
+export 'package:brightpath_api/src/model/workflow_outcome_declaration_dto.dart';
+export 'package:brightpath_api/src/model/workflow_unapproved_element_dto.dart';

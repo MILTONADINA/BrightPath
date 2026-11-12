@@ -1,0 +1,112 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { recruitmentActorOf } from './recruitment-actor.helper';
+import {
+  RecruitmentCapabilityGuard,
+  RequireRecruitmentCapability,
+} from './recruitment-capability.guard';
+import { RecruitmentRequisitionsService } from './recruitment-requisitions.service';
+import {
+  CreateRecruitmentRequisitionDto,
+  EditRecruitmentRequisitionDto,
+  PublishRecruitmentRequisitionDto,
+  SupersedeRecruitmentRequisitionDto,
+} from './recruitment-requisition.dto';
+
+/**
+ * BPA-RECRUITMENT requisitions (staff, ADR-005 BFF session). Routes are
+ * relative to /api/v1. Every mutation carries intent_id; school scope comes
+ * from the caller's role rows, never from the body alone.
+ */
+@ApiTags('Recruitment')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('recruitment/requisitions')
+@UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
+@RequireRecruitmentCapability('recruitment.requisition.publish')
+export class RecruitmentRequisitionsController {
+  constructor(private readonly service: RecruitmentRequisitionsService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary: 'Create a draft requisition version (idempotent by intent_id)',
+  })
+  create(
+    @Body() body: CreateRecruitmentRequisitionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.create(recruitmentActorOf(req), body);
+  }
+
+  @Patch(':id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Edit a draft requisition; the revision advances so earlier reviews go stale (FR-009)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  edit(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: EditRecruitmentRequisitionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.edit(recruitmentActorOf(req), id, body);
+  }
+
+  @Post(':id/publish')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Publish exactly the reviewed draft revision; refused when incomplete, stale, conflicted or unconfigured (FR-008/FR-009)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  publish(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: PublishRecruitmentRequisitionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.publish(recruitmentActorOf(req), id, body);
+  }
+
+  @Post(':id/supersede')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Publish a successor version and retire the published one; the prior version is retained (FR-010)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  supersede(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SupersedeRecruitmentRequisitionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.supersede(recruitmentActorOf(req), id, body);
+  }
+}

@@ -44,6 +44,7 @@ import {
   StaffLeaveManagement,
   HouseManagement, ClinicManagement,
   MarkAttendance,
+  CareersApplicationIntake,
 } from "./shared.routes.imports";
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
@@ -290,6 +291,9 @@ export const sharedRoutes: RouteObject[] = [
 
   // Staff
   rbacRoute("/staff/leave", StaffLeaveManagement),
+
+  // Careers (feature 32): deny-by-default route; the page renders only the closed state (O-32-1)
+  rbacRoute("/careers/apply", CareersApplicationIntake),
 
   // Advanced Features
   rbacRoute("/houses", HouseManagement),

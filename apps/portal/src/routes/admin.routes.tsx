@@ -98,6 +98,14 @@ const StaffDirectory = lazyWithRetry(() => import("@/pages/hr/StaffDirectory"), 
 const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/hr/StaffAssignmentsPage"), "StaffAssignmentsPage");
 const LeaveManagement = lazyWithRetry(() => import("@/pages/hr/LeaveManagement"), "LeaveManagement");
 
+// Recruitment (feature 32): presentation-only routes; every backend operation stays capability-gated.
+const RecruitmentRequisitions = lazyWithRetry(() => import("@/pages/staff/recruitment/RequisitionPublish"), "RecruitmentRequisitions");
+const RecruitmentApplicantInbox = lazyWithRetry(() => import("@/pages/staff/recruitment/ApplicantInbox"), "RecruitmentApplicantInbox");
+const RecruitmentInterviewScorecard = lazyWithRetry(() => import("@/pages/staff/recruitment/InterviewScorecard"), "RecruitmentInterviewScorecard");
+const RecruitmentApplicantDecision = lazyWithRetry(() => import("@/pages/staff/recruitment/ApplicantDecision"), "RecruitmentApplicantDecision");
+const RecruitmentOfferManage = lazyWithRetry(() => import("@/pages/staff/recruitment/OfferManage"), "RecruitmentOfferManage");
+const RecruitmentConversionWizard = lazyWithRetry(() => import("@/pages/staff/recruitment/ConversionWizard"), "RecruitmentConversionWizard");
+
 export const adminRoutes: RouteObject[] = [
   // Admin Routes
   rbacRoute("/admin/dashboard", AdminDashboard),
@@ -174,6 +182,14 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/hr/staff-assignments", StaffAssignmentsPage),
   rbacRoute("/hr/leave", LeaveManagement),
   rbacRoute("/hr/leave-management", LeaveManagementDashboard),
+
+  // Recruitment (feature 32, US-32.1..US-32.6)
+  rbacRoute("/portal/staff/recruitment/requisitions", RecruitmentRequisitions),
+  rbacRoute("/portal/staff/recruitment/applications", RecruitmentApplicantInbox),
+  rbacRoute("/portal/staff/recruitment/interviews", RecruitmentInterviewScorecard),
+  rbacRoute("/portal/staff/recruitment/decisions", RecruitmentApplicantDecision),
+  rbacRoute("/portal/staff/recruitment/offers", RecruitmentOfferManage),
+  rbacRoute("/portal/staff/recruitment/conversion", RecruitmentConversionWizard),
 
   // Analytics routes under admin
   rbacRoute("/analytics/onboarding", OnboardingAnalytics),

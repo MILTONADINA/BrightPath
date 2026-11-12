@@ -62,6 +62,7 @@ import { AdmissionsExpiryModule } from './admissions/admissions-expiry.module';
 import { TransportModule } from './transport/transport.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
+import { RecruitmentModule } from './recruitment/recruitment.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
@@ -223,6 +224,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     TransportModule,
     MaintenanceModule,
     AlumniModule,
+    RecruitmentModule,
     BoardingModule,
     DisciplinaryModule,
     TvetModule,

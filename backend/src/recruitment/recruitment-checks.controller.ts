@@ -1,0 +1,120 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { recruitmentActorOf } from './recruitment-actor.helper';
+import {
+  RecruitmentCapabilityGuard,
+  RequireRecruitmentCapability,
+} from './recruitment-capability.guard';
+import { RecruitmentPageQueryDto } from './recruitment-page.dto';
+import {
+  DisputeRecruitmentCheckDto,
+  RecordRecruitmentCheckDto,
+  ResolveRecruitmentCheckDisputeDto,
+} from './recruitment-check.dto';
+import { RecruitmentChecksService } from './recruitment-checks.service';
+
+/**
+ * BPA-RECRUITMENT reference, background and safeguarding checks (FR-006).
+ * Routes are relative to /api/v1. Restricted audience: the check-management
+ * capability is required, separate from reviewing an application.
+ */
+@ApiTags('Recruitment')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('recruitment/applications')
+@UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
+@RequireRecruitmentCapability('recruitment.check.manage')
+export class RecruitmentChecksController {
+  constructor(private readonly service: RecruitmentChecksService) {}
+
+  @Post(':id/checks')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Record a reference, background or safeguarding check; a legal basis is required (idempotent by intent_id)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  record(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: RecordRecruitmentCheckDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.record(recruitmentActorOf(req), id, body);
+  }
+
+  @Get(':id/checks')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'List the checks of an application (restricted audience, keyset, at most 100)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  list(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: RecruitmentPageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.list(recruitmentActorOf(req), id, query);
+  }
+
+  @Post(':id/checks/:checkId/disputes')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Open a dispute on a check source; a disputed source is excluded from decisions (idempotent by intent_id)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiParam({ name: 'checkId', format: 'uuid' })
+  dispute(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('checkId', ParseUUIDPipe) checkId: string,
+    @Body() body: DisputeRecruitmentCheckDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.dispute(recruitmentActorOf(req), id, checkId, body);
+  }
+
+  @Post(':id/checks/:checkId/dispute-resolutions')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Resolve an open dispute: allow the source back into decisions or uphold the exclusion (idempotent by intent_id)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiParam({ name: 'checkId', format: 'uuid' })
+  resolve(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('checkId', ParseUUIDPipe) checkId: string,
+    @Body() body: ResolveRecruitmentCheckDisputeDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.resolve(recruitmentActorOf(req), id, checkId, body);
+  }
+}

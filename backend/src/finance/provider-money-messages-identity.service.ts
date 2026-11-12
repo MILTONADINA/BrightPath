@@ -1,4 +1,4 @@
-import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -21,7 +21,11 @@ import {
   toOperationView,
 } from './provider-money-messages-identity.helper';
 import { submitProviderOperation } from './provider-operation-submit.helper';
-import { dispatchOnce } from './provider-operation-dispatch.helper';
+import {
+  PROVIDER_ENTITLEMENT_PORTS,
+  type ProviderEntitlementPorts,
+  dispatchOnce,
+} from './provider-operation-dispatch.helper';
 import {
   auditOperation,
   findEffect,
@@ -51,6 +55,9 @@ export class ProviderMoneyMessagesIdentityService {
     private readonly adapter: ProviderOperationAdapter,
     @Inject(PROVIDER_OPERATION_GRANTS)
     private readonly grants: ProviderOperationGrantTable,
+    @Optional()
+    @Inject(PROVIDER_ENTITLEMENT_PORTS)
+    private readonly entitlements?: ProviderEntitlementPorts,
   ) {}
 
   createMandate(actor: ProviderOperationActor, dto: ProviderMandateCreateDto) {
@@ -181,6 +188,11 @@ export class ProviderMoneyMessagesIdentityService {
   }
 
   private deps() {
-    return { prisma: this.prisma, adapter: this.adapter, encryption: this.encryption };
+    return {
+      prisma: this.prisma,
+      adapter: this.adapter,
+      encryption: this.encryption,
+      entitlements: this.entitlements,
+    };
   }
 }

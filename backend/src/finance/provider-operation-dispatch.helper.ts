@@ -33,11 +33,38 @@ import {
   transitionOperation,
 } from './provider-operation-store.helper';
 import { recordOperationRecordStatus } from './provider-operation-records.helper';
+import {
+  type EntitlementDenialReason,
+  type MandateEntitlementChecker,
+  type PayoutEntitlementReserver,
+  UnresolvedMandateEntitlementChecker,
+  UnresolvedPayoutEntitlementReserver,
+  entitlementDenialException,
+  mandateEntitlementDenial,
+  releaseReservation,
+  reserveEntitlementBeforeDispatch,
+} from './provider-operation-reservation.helper';
+
+/** FR-014 entitlement ports; DI binds them in the feature-75 module. */
+export const PROVIDER_ENTITLEMENT_PORTS = Symbol('PROVIDER_ENTITLEMENT_PORTS');
+
+export interface ProviderEntitlementPorts {
+  readonly payout: PayoutEntitlementReserver;
+  readonly mandate: MandateEntitlementChecker;
+}
+
+/** Fail-closed defaults when no port is supplied: every payout and mandate denies. */
+export const UNRESOLVED_ENTITLEMENT_PORTS: ProviderEntitlementPorts = Object.freeze({
+  payout: new UnresolvedPayoutEntitlementReserver(),
+  mandate: new UnresolvedMandateEntitlementChecker(),
+});
 
 export interface DispatchDeps {
   prisma: PrismaService;
   adapter: ProviderOperationAdapter;
   encryption: EncryptionService;
+  /** Absent means the production fail-closed defaults (deny). */
+  entitlements?: ProviderEntitlementPorts;
 }
 
 export function dispatchRequestFor(
@@ -60,7 +87,12 @@ export function dispatchRequestFor(
 /**
  * Dispatch one REQUESTED intent exactly once.
  * 1. FR-014: re-derive authority from the CURRENT decisions; deny before effect.
- * 2. Claim REQUESTED -> AWAITING_PROVIDER conditionally; only the winner sends.
+ * 2. FR-014: in ONE transaction, before any adapter call: a MANDATE re-checks
+ *    the school's entitlement (lapse edge case), then the money-bearing
+ *    entitlement is reserved (invoice headroom for PROMPT and invoice-backed
+ *    MANDATE, the payout reserver for PAYOUT) and REQUESTED -> AWAITING_PROVIDER
+ *    is claimed conditionally; only the winner sends. A denied reservation
+ *    moves the intent to FAILED with an audit fact and nothing is sent.
  * 3. Map the provider outcome; a post-send timeout or thrown error is
  *    INDETERMINATE and never resent (FR-006).
  */
@@ -94,10 +126,17 @@ export async function dispatchOnce(
     });
     throw denialException(verdict.reason);
   }
-  const claimed = await deps.prisma.$transaction((tx) =>
-    transitionOperation(tx, intent, effect, 'AWAITING_PROVIDER', { actorId }),
-  );
-  if (!claimed) return { hostedEntryRef: null };
+  let claim: ClaimOutcome;
+  try {
+    claim = await deps.prisma.$transaction((tx) =>
+      reserveAndClaim(tx, deps.entitlements ?? UNRESOLVED_ENTITLEMENT_PORTS, intent, effect, actorId, now),
+    );
+  } catch (error) {
+    // Another request moved the intent first; our hold was rolled back.
+    if (error instanceof ClaimLost) return { hostedEntryRef: null };
+    throw error;
+  }
+  if (claim.outcome === 'deny') throw entitlementDenialException(claim.reason);
 
   let result: ProviderDispatchResult;
   try {
@@ -111,6 +150,45 @@ export async function dispatchOnce(
     };
   }
   return applyProviderResult(deps, intent, effect, result, actorId);
+}
+
+type ClaimOutcome =
+  | { readonly outcome: 'claimed' }
+  | { readonly outcome: 'deny'; readonly reason: EntitlementDenialReason };
+
+/** Thrown inside the transaction so a hold made by a losing claim rolls back. */
+class ClaimLost extends Error {}
+
+/**
+ * Runs inside the dispatch transaction. Any throw rolls back the reservation
+ * and the claim together, so a hold never outlives a failed claim.
+ */
+async function reserveAndClaim(
+  tx: Prisma.TransactionClient,
+  ports: ProviderEntitlementPorts,
+  intent: IntentRow,
+  effect: EffectRow,
+  actorId: string,
+  now: Date,
+): Promise<ClaimOutcome> {
+  let denial: EntitlementDenialReason | null = null;
+  if (intent.operation === 'MANDATE') {
+    denial = mandateEntitlementDenial(await ports.mandate.check(tx, intent, now));
+  }
+  if (denial === null) {
+    const reserved = await reserveEntitlementBeforeDispatch(tx, ports.payout, intent, effect);
+    if (reserved.outcome === 'deny') denial = reserved.reason;
+  }
+  if (denial !== null) {
+    const failed = await transitionOperation(tx, intent, effect, 'FAILED', { actorId });
+    if (!failed) throw new ClaimLost();
+    await recordOperationRecordStatus(tx, intent);
+    await auditOperation(tx, audit(intent, actorId, 'operation.admission.denied', denial));
+    return { outcome: 'deny', reason: denial };
+  }
+  const claimed = await transitionOperation(tx, intent, effect, 'AWAITING_PROVIDER', { actorId });
+  if (!claimed) throw new ClaimLost();
+  return { outcome: 'claimed' };
 }
 
 /** Shared by dispatch and reconciliation-by-query. */
@@ -143,6 +221,11 @@ export async function applyProviderResult(
         providerRef: quarantine ? null : result.providerRef,
         actorId,
       });
+    }
+    // FR-014: the provider provably did not act, so its hold is released. A
+    // quarantined result may hide a real money effect, so it keeps the hold.
+    if (target === 'FAILED' && target !== from && !quarantine) {
+      await releaseReservation(tx, intent);
     }
     if (!quarantine && target === 'SUCCEEDED' && tokenDigest && result.providerToken) {
       await bindToken(deps, tx, intent, result.providerToken, tokenDigest, result);

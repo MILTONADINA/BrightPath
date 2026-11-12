@@ -12,6 +12,8 @@ import { ForbiddenException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
 import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+// FR-014: this row is not about entitlement, so it binds approving entitlement ports.
+import { approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -111,7 +113,7 @@ function setup(enabled: MoneyOperation[], grants = ALL_GRANTS) {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, grants),
+    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, grants, approvingFixtureEntitlements()),
     reads: new ProviderOperationsReadService(prisma, encryption, fixture, grants),
     revoker: new ProviderMandateRevoker(prisma, fixture, grants),
   };
@@ -352,7 +354,7 @@ describe('FR-002 mandate state machine', () => {
       const plain = new FixtureProvider({ MANDATE: 'SUCCEEDED' });
       const encryption = { encrypt: (v: string) => v } as unknown as EncryptionService;
       const prisma = db as unknown as PrismaService;
-      const service = new ProviderMoneyMessagesIdentityService(prisma, encryption, plain, ALL_GRANTS);
+      const service = new ProviderMoneyMessagesIdentityService(prisma, encryption, plain, ALL_GRANTS, approvingFixtureEntitlements());
       const revoker = new ProviderMandateRevoker(prisma, plain, ALL_GRANTS);
       const mandate = await service.createMandate(PREPARER, mandateDto());
       await expect(revoker.revoke(REVOKER, mandate.id, { intent_id: uuid() })).rejects.toMatchObject({

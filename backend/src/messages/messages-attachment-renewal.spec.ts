@@ -22,7 +22,11 @@ function buildHarness(participant: Record<string, unknown> | null) {
   const prisma = {
     conversation_participants: {
       findFirst: jest.fn().mockResolvedValue(participant),
+      // FR-001 hidden counterparts: the other participants of the thread.
+      findMany: jest.fn().mockResolvedValue([]),
     },
+    // FR-010 moderation: no live message restriction.
+    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
     conversation_messages: {
       findMany: jest.fn().mockResolvedValue([
         {
@@ -44,6 +48,11 @@ function buildHarness(participant: Record<string, unknown> | null) {
         category: 'chat_attachment',
       }),
     },
+    // FR-028 current-reader re-check and FR-001 hidden counterparts: no
+    // relationship-bound role and no active block by default.
+    user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+    comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   const storage = {
     getSignedDownloadUrl: jest

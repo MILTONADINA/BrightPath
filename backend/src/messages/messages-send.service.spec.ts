@@ -34,6 +34,19 @@ describe('MessagesSendService', () => {
     file_records: {
       findFirst: jest.fn(),
     },
+    // FR-028 current-reader re-check: no relationship-bound role by default.
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    // FR-001 hidden counterparts: no active block in either direction.
+    comm_user_blocks: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    // FR-010 moderation: no live message restriction by default.
+    comm_moderation_restrictions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    $queryRaw: jest.fn().mockResolvedValue([]),
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
   };
 

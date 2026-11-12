@@ -46,6 +46,14 @@ describe('RealTime MessagesService', () => {
     user_roles: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // FR-001 hidden counterparts: no active block in either direction.
+    comm_user_blocks: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    // FR-010 moderation: no live message restriction by default.
+    comm_moderation_restrictions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
     $queryRaw: jest.fn().mockResolvedValue([]),
     $executeRaw: jest.fn().mockResolvedValue(1),

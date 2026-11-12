@@ -7,6 +7,8 @@ describe('MessagesInboxQueryService', () => {
   let prisma: {
     profiles: { findUnique: jest.Mock };
     message_recipients: { count: jest.Mock; findMany: jest.Mock };
+    comm_user_blocks: { findMany: jest.Mock };
+    $queryRaw: jest.Mock;
     messages: { findMany: jest.Mock; findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
   };
@@ -19,10 +21,18 @@ describe('MessagesInboxQueryService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
-      message_recipients: { count: jest.fn(), findMany: jest.fn() },
-      messages: { findMany: jest.fn(), findFirst: jest.fn() },
+      // FR-001: the hidden-counterpart lookups read senders/recipients first;
+      // with no rows there is no counterpart to hide.
+      message_recipients: {
+        count: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      messages: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn() },
       // FR-028 search re-check: no relationship-bound roles by default.
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      // FR-001 hidden counterparts: no active block in either direction.
+      comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -54,6 +64,8 @@ describe('MessagesInboxQueryService', () => {
           recipient_id: 'u-1',
           read_at: null,
           deleted_at: null,
+          // FR-001: hidden counterparts are excluded (none here).
+          messages: { sender_id: { notIn: [] } },
         },
       });
     });

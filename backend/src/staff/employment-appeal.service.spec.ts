@@ -80,6 +80,10 @@ function build(
         ),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    employment_restoration_remedies: {
+      createMany: jest.fn().mockResolvedValue({ count: 1 }),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     employment_restorations: {
       findFirst: jest.fn().mockResolvedValue(opts.restoration ?? null),
       create: jest
@@ -106,6 +110,7 @@ function openDto(): CreateEmploymentAppealDto {
 function restoreDto(): CreateEmploymentRestorationDto {
   return Object.assign(new CreateEmploymentRestorationDto(), {
     intent_id: INTENT,
+    remedies: ['employment'],
   });
 }
 
@@ -211,7 +216,7 @@ describe('US-16.4 appeal and restore without erasing history', () => {
     });
     await expect(
       service.restore(APPEAL, TENANT, SCOPE, restoreDto(), OPENER),
-    ).resolves.toBe(existing);
+    ).resolves.toMatchObject({ ...existing, remedies: [] });
     expect(tx.employment_restorations.create).not.toHaveBeenCalled();
   });
 

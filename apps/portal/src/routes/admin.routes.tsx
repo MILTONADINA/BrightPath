@@ -131,6 +131,12 @@ const RecruitmentApplicantDecision = lazyWithRetry(() => import("@/pages/staff/r
 const RecruitmentOfferManage = lazyWithRetry(() => import("@/pages/staff/recruitment/OfferManage"), "RecruitmentOfferManage");
 const RecruitmentConversionWizard = lazyWithRetry(() => import("@/pages/staff/recruitment/ConversionWizard"), "RecruitmentConversionWizard");
 
+// feature-16 protected employment screens (US-16.1, US-16.3, US-16.4, US-16.6)
+const ReportConcernPage = lazyWithRetry(() => import("@/pages/employment/ReportConcernPage"), "ReportConcernPage");
+const MyConcernsPage = lazyWithRetry(() => import("@/pages/employment/MyConcernsPage"), "MyConcernsPage");
+const CaseWorkspacePage = lazyWithRetry(() => import("@/pages/employment/CaseWorkspacePage"), "CaseWorkspacePage");
+const ExitChecklistPage = lazyWithRetry(() => import("@/pages/employment/ExitChecklistPage"), "ExitChecklistPage");
+
 export const adminRoutes: RouteObject[] = [
   // Admin Routes
   rbacRoute("/admin/dashboard", AdminDashboard),
@@ -229,6 +235,13 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/portal/staff/recruitment/decisions", RecruitmentApplicantDecision),
   rbacRoute("/portal/staff/recruitment/offers", RecruitmentOfferManage),
   rbacRoute("/portal/staff/recruitment/conversion", RecruitmentConversionWizard),
+
+  // feature-16 protected employment screens; access also needs the route
+  // capability (useCapabilities) and server-side admission of each operation.
+  rbacRoute("/employment/report-concern", ReportConcernPage),
+  rbacRoute("/employment/my-concerns", MyConcernsPage),
+  rbacRoute("/employment/cases/:caseId", CaseWorkspacePage),
+  rbacRoute("/employment/staff/:staffId/exits/:transitionId", ExitChecklistPage),
 
   // Analytics routes under admin
   rbacRoute("/analytics/onboarding", OnboardingAnalytics),

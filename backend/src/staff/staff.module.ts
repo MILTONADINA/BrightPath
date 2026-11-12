@@ -95,6 +95,13 @@ import {
 } from './payroll/payroll-principal-limit';
 import { PostgresThrottlerStorage } from '../cache/postgres-throttler.storage';
 import { PrismaService } from '../prisma/prisma.service';
+import { EmploymentCaseRoleService } from './employment-case-role.service';
+import { EmploymentCaseRoleController } from './employment-case-role.controller';
+import { EmploymentCaseWorkspaceService } from './employment-case-workspace.service';
+import { EmploymentCaseWorkspaceController } from './employment-case-workspace.controller';
+import { EmploymentInvestigationCompletionService } from './employment-investigation-completion.service';
+import { EmploymentRestorationRemedyService } from './employment-restoration-remedy.service';
+import { EmploymentRestorationRemedyController } from './employment-restoration-remedy.controller';
 
 @Module({
   providers: [
@@ -160,6 +167,10 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollRunReadService,
     PayrollPayslipIssueService,
     PayrollIdempotencyKeyGuard,
+    EmploymentCaseRoleService,
+    EmploymentCaseWorkspaceService,
+    EmploymentInvestigationCompletionService,
+    EmploymentRestorationRemedyService,
   ],
   controllers: [
     // EmploymentComplaintController's static GET /staff/employment-complaints must
@@ -198,6 +209,9 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollRunsReadController,
     PayrollDocumentsController,
     PayrollExportController,
+    EmploymentCaseRoleController,
+    EmploymentCaseWorkspaceController,
+    EmploymentRestorationRemedyController,
   ],
   exports: [StaffService],
 })

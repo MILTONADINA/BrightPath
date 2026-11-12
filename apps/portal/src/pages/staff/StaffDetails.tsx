@@ -9,11 +9,12 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { fetchStaffById, updateStaff, type Staff } from "@/lib/api/staff";
 import { toast } from "sonner";
 import { EmploymentTabsContainer } from "@/components/staff/employment/EmploymentTabsContainer";
+import { CurrentTransitionField } from "@/pages/employment/components/CurrentTransitionField";
+import { withoutProtectedEmploymentFields } from "@/pages/employment/staffEmploymentFields";
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -57,7 +58,7 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
     "Staff Member";
 
   const updateMutation = useMutation({
-    mutationFn: (input: Partial<Staff>) => updateStaff(id!, input),
+    mutationFn: (input: Partial<Staff>) => updateStaff(id!, withoutProtectedEmploymentFields(input)),
     onSuccess: () => {
       toast.success("Staff member updated");
       setEditing(false);
@@ -128,7 +129,7 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
           <Card>
             <CardHeader>
               <CardTitle>Employment Details</CardTitle>
-              <CardDescription>Designation, department and employment status</CardDescription>
+              <CardDescription>Designation, department and employment status (status is read-only and changes only through recorded employment transitions)</CardDescription>
             </CardHeader>
             <CardContent>
               <Box component="dl" sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(3, 1fr)" }, m: 0 }}>
@@ -153,7 +154,10 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
                     : staff.phone}
                 />
                 <Field label="Employment Type" value={staff.employee_type} />
-                <Field label="Status" value={staff.employment_status && <Badge>{staff.employment_status}</Badge>} />
+                <Field
+                  label="Employment status"
+                  value={<CurrentTransitionField staffId={id ?? ""} legacyStatus={staff.employment_status} />}
+                />
                 <Field label="Hire Date" value={staff.hire_date} />
                 <Field label="National ID" value={staff.national_id} />
               </Box>

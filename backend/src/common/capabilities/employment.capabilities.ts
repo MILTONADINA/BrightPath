@@ -19,10 +19,20 @@ import { APP_ROLES, type AppRole } from '../../auth/app-roles';
  * the actor is the subject or a staff member of the tenant.
  */
 export const EMPLOYMENT_CAPABILITIES = [
+  'employment.appeal.review',
+  'employment.case.assign',
+  'employment.complaint.create',
   'employment.decision.commit',
+  'employment.evidence.add',
+  'employment.exit.complete',
+  'employment.exit.read',
+  'employment.finding.record',
+  'employment.investigation.open',
   'employment.response.waive',
+  'employment.restore.apply',
   'employment.safeguarding.escalate',
   'employment.transfer.record',
+  'employment.transition.record',
 ] as const;
 export type EmploymentCapability = (typeof EMPLOYMENT_CAPABILITIES)[number];
 
@@ -31,12 +41,26 @@ const SCHOOL_ADMINS: readonly AppRole[] = [APP_ROLES.ADMIN];
 export const EMPLOYMENT_CAPABILITY_GRANTS: Readonly<
   Record<EmploymentCapability, readonly AppRole[]>
 > = {
+  // A capability admits the route only; FR-020 case access still needs a current,
+  // conflict-checked case role (employment-case-role.guard.ts).
+  'employment.appeal.review': SCHOOL_ADMINS,
+  'employment.case.assign': SCHOOL_ADMINS,
+  // Spec: "any staff principal". Kept on the stand-in until OWNER-GRANT-001 names the
+  // staff role set; the existing intake route is not rewired by this group.
+  'employment.complaint.create': SCHOOL_ADMINS,
   'employment.decision.commit': SCHOOL_ADMINS,
+  'employment.evidence.add': SCHOOL_ADMINS,
+  'employment.exit.complete': SCHOOL_ADMINS,
+  'employment.exit.read': SCHOOL_ADMINS,
+  'employment.finding.record': SCHOOL_ADMINS,
+  'employment.investigation.open': SCHOOL_ADMINS,
   'employment.response.waive': SCHOOL_ADMINS,
+  'employment.restore.apply': SCHOOL_ADMINS,
   // Separately granted from intake (FR-016). Recording the escalation contacts
   // nobody; the stand-in holder is the school administrator until OWNER-GRANT-001.
   'employment.safeguarding.escalate': SCHOOL_ADMINS,
   'employment.transfer.record': SCHOOL_ADMINS,
+  'employment.transition.record': SCHOOL_ADMINS,
 };
 
 /** Roles granted a capability; an unknown capability yields no role (deny). */

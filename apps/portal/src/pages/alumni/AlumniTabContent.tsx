@@ -3,7 +3,10 @@
  * AlumniDirectory, DonationsTable, AlumniEvents, CareerNetworkList
  */
 
+import { useState } from 'react';
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import Button from '@mui/material/Button';
+import { AlumniConsentRecordDialog } from './consent/AlumniConsentRecordDialog';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDbDate } from '@/lib/db-calendar-date';
@@ -56,7 +59,14 @@ function alumnusName(alumnus: AlumnusRecord): string {
 }
 
 export function AlumniDirectory({ alumni }: { alumni: AlumnusRecord[] }) {
+  // BPB-ALUMNI-PROFILE-CONSENT US-50.2: read-only consent record per alumnus.
+  const [consentFor, setConsentFor] = useState<AlumnusRecord | null>(null);
+  if (alumni.length === 0) {
+    return <Box component="p" sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>No alumni yet</Box>;
+  }
   return (
+    <>
+    <AlumniConsentRecordDialog alumniId={consentFor?.id ?? null} alumniName={consentFor ? alumnusName(consentFor) : undefined} onClose={() => setConsentFor(null)} />
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
       {alumni.map((alumnus) => (
         <Card key={alumnus.id}>
@@ -98,11 +108,15 @@ export function AlumniDirectory({ alumni }: { alumni: AlumnusRecord[] }) {
               {alumnus.is_contactable === false && (
                 <Badge variant="outline">Opted out of contact</Badge>
               )}
+              <Button variant="outlined" size="small" onClick={() => setConsentFor(alumnus)} sx={{ minHeight: 48, alignSelf: 'flex-start' }} aria-label={`Consent and visibility for ${alumnusName(alumnus)}`}>
+                Consent and visibility
+              </Button>
             </Box>
           </CardContent>
         </Card>
       ))}
     </Box>
+    </>
   );
 }
 

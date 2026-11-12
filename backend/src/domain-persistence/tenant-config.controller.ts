@@ -15,7 +15,10 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { rolesForDomainPersistenceCapability } from '../common/capabilities/domain-persistence.capabilities';
-import { domainPersistenceActor } from './domain-persistence-identity.helper';
+import {
+  domainPersistenceActor,
+  domainPersistenceMutationActor,
+} from './domain-persistence-identity.helper';
 import { CONFIG_WRITE_THROTTLE } from './domain-persistence-throttle';
 import { SchoolCalendarReader } from './school-calendar-read.helper';
 import {
@@ -77,6 +80,6 @@ export class TenantConfigController {
     @Param() params: DomainPersistenceTenantConfigKeyParamsDto,
     @Body() dto: DomainPersistencePutTenantConfigDto,
   ) {
-    return this.configs.put(domainPersistenceActor(req), params.key, dto);
+    return this.configs.put(domainPersistenceMutationActor(req), params.key, dto);
   }
 }

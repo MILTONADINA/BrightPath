@@ -36,6 +36,7 @@ import {
   type ProvisioningSubjectVerifier,
 } from './tenant-provisioning-verifier';
 import { assertTenantAcceptsNewEffects } from './tenant-effect-gate.helper';
+import { assertProvisioningInput } from './tenant-provisioning-input.helper';
 
 /**
  * BP-TENANT-PROVISION-001 (feature 14): reconcile one verified provider
@@ -59,6 +60,8 @@ export class TenantProvisioningService {
     operatorId: string,
     dto: DomainPersistenceProvisionTenantDto,
   ): Promise<DomainPersistenceProvisionResultView> {
+    // 0467-R01 / 0105-R01: privilege injection and invalid profile, before any read or write.
+    assertProvisioningInput(dto);
     const { subject } = await this.verifier.verify(dto.provider_subject_proof);
     if (!SUPPORTED_PROVISIONING_TOPOLOGIES.includes(dto.topology)) {
       throw new DomainException(
@@ -135,6 +138,10 @@ export class TenantProvisioningService {
         );
       });
     } catch (error) {
+      // A concurrent duplicate of the same intent that already committed
+      // (slug/intent uniqueness) answers the one committed outcome.
+      const settled = await findProvisioningIntent(this.prisma, dto.intent_id);
+      if (settled?.state === 'COMMITTED') return provisioningView(settled);
       await failProvisioningIntent(this.prisma, intent.id, error);
       throw error;
     }

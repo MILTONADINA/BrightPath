@@ -179,7 +179,7 @@ describe('StaffCoreCrudService', () => {
 
       const result = await service.remove('staff-1', 't-1', 'admin-user');
 
-      expect(result).toEqual({ count: 1 });
+      expect(result).toMatchObject({ count: 1 });
     });
 
     it('REVOKES IDENTITY: drops tenant roles, archives the profile, ends sessions and deactivates teaching — atomically with the tombstone', async () => {
@@ -303,7 +303,7 @@ describe('StaffCoreCrudService', () => {
 
       const result = await service.remove('staff-1', 't-1', 'admin-user');
 
-      expect(result).toEqual({ count: 1 });
+      expect(result).toMatchObject({ count: 1 });
       expect(prisma.user_roles.deleteMany).toHaveBeenCalled();
     });
 
@@ -317,7 +317,7 @@ describe('StaffCoreCrudService', () => {
 
       await expect(
         service.remove('staff-1', 't-1', 'admin-user'),
-      ).resolves.toEqual({ count: 1 });
+      ).resolves.toMatchObject({ count: 1 });
       expect(prisma.user_roles.deleteMany).toHaveBeenCalled();
     });
 

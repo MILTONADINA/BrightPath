@@ -277,7 +277,7 @@ describe('offboardStaff', () => {
       't-1',
     );
 
-    expect(result).toEqual({ count: 1 });
+    expect(result).toMatchObject({ count: 1 });
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('boom'));
   });
 
@@ -294,7 +294,7 @@ describe('offboardStaff', () => {
       't-1',
     );
 
-    expect(result).toEqual({ count: 1 });
+    expect(result).toMatchObject({ count: 1 });
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('network'));
   });
 

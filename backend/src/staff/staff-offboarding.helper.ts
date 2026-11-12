@@ -6,6 +6,11 @@ import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continu
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 import {
+  buildStaffExitReport,
+  type StaffExitOutcome,
+  type StaffExitReportLine,
+} from '../auth/web-credentials/staff-exit-report.helper';
+import {
   ActorOrganizationScope,
   assertScopeCoversOrganization,
   rolesEffectiveInOrganization,
@@ -17,6 +22,19 @@ const logger = new Logger('StaffOffboarding');
 /** Effectively permanent Supabase auth ban (~100 years). */
 const BAN_DURATION = '876000h';
 const SERIALIZABLE_ATTEMPTS = 3;
+
+/**
+ * Feature 42 FR-017: the offboarding result carries one report line per exit
+ * item (grant, device sessions, BFF sessions, then document access, payroll,
+ * asset, handover and retention reported NOT_IN_PROFILE where those features
+ * do not exist). It extends BatchPayload so existing callers keep `count`.
+ */
+export type StaffOffboardingResult = Prisma.BatchPayload & {
+  readonly exit_report: StaffExitReportLine[];
+};
+
+/** Attached (non-enumerable) to an error that interrupted offboarding. */
+export const STAFF_EXIT_REPORT_ON_ERROR = 'staffExitReport';
 
 /**
  * DELETE /staff/:id is the ONLY staff-termination path in the backend, so it
@@ -68,7 +86,7 @@ export async function offboardStaff(
   },
   tenantId: string,
   actorUserId: string,
-): Promise<Prisma.BatchPayload> {
+): Promise<StaffOffboardingResult> {
   const now = new Date();
   const userId = staff.user_id;
 
@@ -118,7 +136,8 @@ export async function offboardStaff(
       });
     }
 
-    if (!userId) return { tombstone, globallyDisabled: false };
+    if (!userId)
+      return { tombstone, globallyDisabled: false, sessionsInScope: false };
     if (!actorScope) {
       throw new ForbiddenException('Staff offboarding requires actor context');
     }
@@ -153,7 +172,8 @@ export async function offboardStaff(
     // actor cannot safely end every session in a tenant where another school
     // grant survives; DB role checks make the removed grant unusable without
     // signing the user out of the other school.
-    if (globallyDisabled || actorScope.tenantWide) {
+    const sessionsInScope = globallyDisabled || actorScope.tenantWide;
+    if (sessionsInScope) {
       await revokeAllUserSessions(tx, userId, {
         ...(globallyDisabled ? {} : { tenantId }),
         now,
@@ -176,14 +196,50 @@ export async function offboardStaff(
       data: { is_active: false, updated_at: now },
     });
 
-    return { tombstone, globallyDisabled };
+    return { tombstone, globallyDisabled, sessionsInScope };
+  }).catch((error: unknown) => {
+    // Interrupted: the single transaction did not commit, so every V1 item is
+    // reported INTERRUPTED (nothing is claimed done) and the error propagates.
+    attachExitReport(error, {
+      committed: false,
+      hadIdentity: userId !== null,
+      sessionsInScope: false,
+      bff: null,
+    });
+    throw error;
   });
 
   if (userId && outcome.globallyDisabled) {
     await banAuthUser(supabase, userId, staff.id);
   }
 
-  return outcome.tombstone;
+  // revokeAllUserSessions runs revokeBffSessionsForScope inside the committed
+  // transaction and throws on any BFF failure (rolling everything back), so a
+  // commit with sessions in scope means no live BFF session of that scope
+  // remains (REVOKED, NO_SESSIONS or NOT_INSTALLED all leave none).
+  const exitOutcome: StaffExitOutcome = {
+    committed: true,
+    hadIdentity: userId !== null,
+    sessionsInScope: outcome.sessionsInScope,
+    bff: outcome.sessionsInScope ? 'REVOKED' : null,
+  };
+  return {
+    count: outcome.tombstone.count,
+    exit_report: buildStaffExitReport(exitOutcome),
+  };
+}
+
+function attachExitReport(error: unknown, outcome: StaffExitOutcome): void {
+  if (typeof error !== 'object' || error === null) return;
+  try {
+    Object.defineProperty(error, STAFF_EXIT_REPORT_ON_ERROR, {
+      value: buildStaffExitReport(outcome),
+      enumerable: false,
+      configurable: true,
+    });
+  } catch {
+    // A frozen error object keeps its original shape; the error still throws.
+  }
 }
 
 /**

@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { RecruitmentApplicationInboxController } from './recruitment-application-inbox.controller';
+import { RecruitmentApplicationInboxService } from './recruitment-application-inbox.service';
 import { RecruitmentApplicationReviewService } from './recruitment-application-review.service';
 import { RecruitmentApplicationVersionsController } from './recruitment-application-versions.controller';
 import { RecruitmentApplicationVersionsService } from './recruitment-application-versions.service';
@@ -33,6 +35,11 @@ import {
 } from './recruitment-capability.guard';
 import { RecruitmentPoliciesController } from './recruitment-policies.controller';
 import { RecruitmentPoliciesService } from './recruitment-policies.service';
+import { RecruitmentPublicController } from './recruitment-public.controller';
+import { RecruitmentPublicIntakeDisabledGuard } from './recruitment-public-intake-disabled.guard';
+import { RecruitmentReadCapabilityGuard } from './recruitment-read-capability.guard';
+import { RecruitmentRequisitionReadsController } from './recruitment-requisition-reads.controller';
+import { RecruitmentRequisitionReadsService } from './recruitment-requisition-reads.service';
 import { RecruitmentRequisitionReviewController } from './recruitment-requisition-review.controller';
 import { RecruitmentRequisitionReviewService } from './recruitment-requisition-review.service';
 import { RecruitmentRequisitionsController } from './recruitment-requisitions.controller';
@@ -45,7 +52,9 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentPoliciesController,
     RecruitmentRequisitionsController,
     RecruitmentRequisitionReviewController,
+    RecruitmentRequisitionReadsController,
     RecruitmentApplicationsController,
+    RecruitmentApplicationInboxController,
     RecruitmentApplicationVersionsController,
     RecruitmentChecksController,
     RecruitmentAppealsController,
@@ -55,6 +64,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentOfferReadsController,
     RecruitmentDeliveriesController,
     RecruitmentConversionController,
+    RecruitmentPublicController,
   ],
   providers: [
     {
@@ -62,9 +72,12 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
       useClass: DenyAllRecruitmentGrantSource,
     },
     RecruitmentCapabilityGuard,
+    RecruitmentReadCapabilityGuard,
+    RecruitmentPublicIntakeDisabledGuard,
     RecruitmentPoliciesService,
     RecruitmentRequisitionReviewService,
     RecruitmentRequisitionsService,
+    RecruitmentRequisitionReadsService,
     {
       provide: RecruitmentFileContract,
       useClass: UnverifiedRecruitmentFileContract,
@@ -72,6 +85,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentApplicationsService,
     RecruitmentApplicationVersionsService,
     RecruitmentApplicationReviewService,
+    RecruitmentApplicationInboxService,
     RecruitmentChecksService,
     RecruitmentAppealsService,
     RecruitmentDecisionsService,

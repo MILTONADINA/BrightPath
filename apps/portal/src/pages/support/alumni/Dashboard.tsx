@@ -12,7 +12,6 @@ import SchoolIcon from "@mui/icons-material/School";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 import { CreateAlumniEventDialog } from "@/pages/alumni/AlumniDialogs";
 import { formatDbDate } from "@/lib/db-calendar-date";

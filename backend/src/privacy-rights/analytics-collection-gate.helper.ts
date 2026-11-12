@@ -53,9 +53,12 @@ function stateFor(
   ctx: AnalyticsCollectionContext,
   src: AnalyticsCollectionSources,
 ) {
+  const inventories = src.inventories ?? TELEMETRY_RELEASE_MANIFEST;
   return {
-    inventories: src.inventories ?? TELEMETRY_RELEASE_MANIFEST,
-    presentKeys: presentTelemetryKeys(src.env ?? process.env),
+    inventories,
+    // The kill-switch keys of the inventories actually evaluated: a key is
+    // only "present" for the inventory whose admission it gates.
+    presentKeys: presentTelemetryKeys(src.env ?? process.env, inventories),
     events: src.events ?? ANALYTICS_EVENT_INVENTORY,
     subject: ctx.subject,
     offline: ctx.offline ?? false,

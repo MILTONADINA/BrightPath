@@ -1,16 +1,21 @@
 import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Box } from "@mui/material";
+import { Alert, Box, Button, Card, CardContent, CardHeader, Typography } from "@mui/material";
+import {
+  GENERIC_INVALID_INVITATION_MESSAGE,
+  GENERIC_INVALID_INVITATION_TITLE,
+} from "./acceptInvitationViews.helpers";
 
 export function AcceptInvitationLoading() {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Card sx={{ width: '100%', maxWidth: 'md' }}>
-        <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-          <CircularProgress size={32} sx={{ color: 'primary.main' }} />
+        <CardContent
+          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}
+          role="status"
+          aria-live="polite"
+        >
+          <CircularProgress size={32} sx={{ color: 'primary.main' }} aria-label="Checking invitation" />
         </CardContent>
       </Card>
     </Box>
@@ -18,45 +23,58 @@ export function AcceptInvitationLoading() {
 }
 
 interface ErrorViewProps {
-  error: string;
-  isExpired: boolean;
+  /** Defaults to the one generic invalid-link message (FR-009). */
+  error?: string;
   onNavigate: (path: string) => void;
   title?: string;
   showSignIn?: boolean;
+  /** Show the "ask for a new invitation" guidance (every invalid-link cause). */
+  showRequestNew?: boolean;
+  onRetry?: () => void;
 }
 
+/**
+ * Feature 96 (FR-009, US-96.3): one view for every invalid-link cause. There is
+ * deliberately no expired/revoked variant — the guidance to ask for a new
+ * invitation is shown for all of them.
+ */
 export function AcceptInvitationError({
-  error,
-  isExpired,
+  error = GENERIC_INVALID_INVITATION_MESSAGE,
   onNavigate,
-  title,
+  title = GENERIC_INVALID_INVITATION_TITLE,
   showSignIn = true,
+  showRequestNew = true,
+  onRetry,
 }: ErrorViewProps) {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
       <Card sx={{ width: '100%', maxWidth: 'md' }}>
-        <CardHeader>
-          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
-            <ErrorIcon sx={{ height: 20, width: 20 }} />
-            {title ?? (isExpired ? "Invitation Expired" : "Invalid Invitation")}
-          </CardTitle>
-        </CardHeader>
+        <CardHeader
+          disableTypography
+          title={
+            <Typography
+              component="h1"
+              variant="h6"
+              sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}
+            >
+              <ErrorIcon sx={{ height: 20, width: 20 }} aria-hidden />
+              {title}
+            </Typography>
+          }
+        />
         <CardContent>
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          <Alert severity="error" role="alert">{error}</Alert>
 
-          {isExpired && (
+          {showRequestNew && (
             <Box sx={{ mt: 3, p: 2.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
-              <Box component="h3" sx={{ fontWeight: 600, fontSize: '0.9375rem', mb: 1 }}>
+              <Typography component="h2" sx={{ fontWeight: 600, fontSize: '0.9375rem', mb: 1 }}>
                 Need a new invitation?
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2, lineHeight: 1.6 }}>
+              </Typography>
+              <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2, lineHeight: 1.6 }}>
                 Contact your school administrator to request a new invitation link.
-                They can resend it from the staff management section of the admin portal.
-              </Box>
+              </Typography>
               <Button
-                variant="outline"
+                variant="outlined"
                 sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
                 onClick={() => onNavigate("/contact")}
               >
@@ -65,8 +83,15 @@ export function AcceptInvitationError({
             </Box>
           )}
 
+          {onRetry && (
+            <Button variant="outlined" sx={{ width: '100%', mt: 2, minHeight: '44px' }} onClick={onRetry}>
+              Try again
+            </Button>
+          )}
+
           {showSignIn && (
             <Button
+              variant="contained"
               sx={{ width: '100%', mt: 2, minHeight: '44px' }}
               onClick={() => onNavigate("/auth")}
             >

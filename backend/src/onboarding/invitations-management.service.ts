@@ -153,7 +153,7 @@ export class InvitationsManagementService {
       'https://bright-path-ten.vercel.app';
     const schoolName =
       this.configService.get<string>('SCHOOL_NAME') || 'BrightPath';
-    const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
+    const invitationUrl = `${frontendUrl}/accept#t=${token}`;
 
     // display_name and role are client-controlled — escape before interpolating
     // into HTML to prevent stored/reflected HTML injection in the email body.

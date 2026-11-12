@@ -33,10 +33,14 @@ export function validatePasswordForm(
   }
 }
 
+/**
+ * Feature 96 (FR-009, Screen Requirements "Accept screen"): the preview never
+ * returns the full address, username or display name, so sign-up carries only
+ * the address the invitee typed. The backend binds the profile name from the
+ * invitation itself and refuses any address other than the bound one.
+ */
 export interface InvitationForSignup {
   email: string | null | undefined;
-  display_name: string;
-  username: string;
 }
 
 type InvitedAuthResult = {
@@ -85,10 +89,6 @@ export async function signUpInvitedUser(
     email: normalizedEmail,
     password: password,
     options: {
-      data: {
-        full_name: invitation.display_name,
-        username: invitation.username,
-      },
       emailRedirectTo: `${window.location.origin}/`,
     },
   });

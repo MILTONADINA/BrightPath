@@ -177,7 +177,7 @@ describe('OnboardingService', () => {
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           html: expect.stringContaining(
-            'https://app.brightpath.edu/accept-invitation?token=',
+            'https://app.brightpath.edu/accept#t=',
           ),
         }),
       );

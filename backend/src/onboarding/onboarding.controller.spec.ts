@@ -7,14 +7,11 @@ import { INVITATION_ACCEPT_FAILED } from './onboarding-invitation-acceptance-fai
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { DECORATORS, getSchemaPath } from '@nestjs/swagger';
+import { DECORATORS } from '@nestjs/swagger';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
-import {
-  InvitationLookupErrorResponseDto,
-  InvitationPreviewResponseDto,
-} from './dto/invitation-preview-response.dto';
+import { InvitationPreviewBodyService } from './invitation-preview-body.service';
 
 describe('OnboardingController', () => {
   // OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY, and production
@@ -76,6 +73,7 @@ describe('OnboardingController', () => {
         { provide: OnboardingService, useValue: mockService },
         { provide: PrismaService, useValue: mockPrisma },
         OnboardingInvitationAcceptanceService,
+        InvitationPreviewBodyService,
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -291,59 +289,48 @@ describe('OnboardingController', () => {
   });
 
   describe('getInvitationByToken', () => {
-    it('should return only the public invitation preview when found', async () => {
-      const invitation = {
-        id: 'inv-1',
-        tenant_id: 't1',
-        invitation_token: 'valid-token',
-        invited_by: 'owner-1',
-        tenant_note: 'private',
-        username: 'test.user',
-        display_name: 'Test User',
-        email: 'test@test.com',
-        status: 'pending',
+    // FR-009: the legacy route delegates to the body preview and exposes only
+    // the masked projection (behaviour proof: feature96-FR-009.*.spec.ts).
+    const previewOf = () =>
+      jest.spyOn(
+        (controller as unknown as { previewService: InvitationPreviewBodyService })
+          .previewService,
+        'preview',
+      );
+
+    it('returns only role, school name and masked address for a pending invitation', async () => {
+      previewOf().mockResolvedValue({
+        valid: true,
         role: 'org_admin',
+        school_name: 'School',
+        masked_email: 't***@test.com',
         expires_at: new Date(Date.now() + 86400000),
-      };
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(invitation);
-      const result = await controller.getInvitationByToken('valid-token');
+      } as never);
+      const result = await controller.getInvitationByToken({ token: 'valid-token' } as never);
       expect(result).toEqual({
-        username: 'test.user',
-        display_name: 'Test User',
-        email: 'test@test.com',
-        status: 'pending',
+        valid: true,
         role: 'org_admin',
-        expires_at: invitation.expires_at,
+        school_name: 'School',
+        masked_email: 't***@test.com',
       });
-      expect(result).not.toHaveProperty('invitation_token');
-      expect(result).not.toHaveProperty('tenant_id');
-      expect(result).not.toHaveProperty('invited_by');
-      expect(result).not.toHaveProperty('tenant_note');
+      for (const key of ['username', 'display_name', 'email', 'status', 'expires_at']) {
+        expect(result).not.toHaveProperty(key);
+      }
     });
 
-    it('documents both preview and error envelopes in Swagger', () => {
+    it('answers the generic invalid body for every non-pending cause', async () => {
+      previewOf().mockResolvedValue({ valid: false, code: 'INVITATION.INVALID' } as never);
+      const result = await controller.getInvitationByToken({ token: 'bad-token' } as never);
+      expect(result).toEqual({ valid: false, code: 'INVITATION.INVALID' });
+    });
+
+    it('documents a single masked 200 response in Swagger', () => {
       const responses = Reflect.getMetadata(
         DECORATORS.API_RESPONSE,
         OnboardingInvitationsController.prototype.getInvitationByToken,
       );
-      expect(responses['200'].schema.oneOf).toEqual([
-        { $ref: getSchemaPath(InvitationPreviewResponseDto) },
-        { $ref: getSchemaPath(InvitationLookupErrorResponseDto) },
-      ]);
-    });
-
-    it('should return error when not found', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(null);
-      const result = await controller.getInvitationByToken('bad-token');
-      expect(result).toEqual({ error: 'Invitation not found or expired' });
-    });
-
-    it('should return error on DB failure', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockRejectedValue(
-        new Error('DB'),
-      );
-      const result = await controller.getInvitationByToken('tok');
-      expect(result).toEqual({ error: 'Failed to fetch invitation' });
+      expect(responses['200']).toBeDefined();
+      expect(responses['200'].schema?.oneOf).toBeUndefined();
     });
   });
 

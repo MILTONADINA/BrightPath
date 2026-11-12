@@ -106,7 +106,7 @@ export class OnboardingService {
     const frontendUrl =
       this.configService.get<string>('FRONTEND_URL') ||
       'https://bright-path-ten.vercel.app';
-    const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
+    const invitationUrl = `${frontendUrl}/accept#t=${token}`;
 
     const emailResult = await this.sendInvitationEmail(
       lowerEmail,

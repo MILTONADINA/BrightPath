@@ -1,59 +1,22 @@
-import ErrorIcon from "@mui/icons-material/Error";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Box } from "@mui/material";
+import { AcceptInvitationError as AcceptInvitationErrorView } from "./acceptInvitationViews";
 
 interface AcceptInvitationErrorProps {
-  error: string;
+  /**
+   * Ignored for the wording: feature 96 (FR-009, US-96.3) shows ONE generic
+   * message for every invalid-link cause, so a caller-supplied reason such as
+   * "expired" or "revoked" can never reach the screen. Kept for call-site
+   * compatibility.
+   */
+  error?: string;
 }
 
-export function AcceptInvitationError({ error }: AcceptInvitationErrorProps) {
+/** Router-bound wrapper around the single generic invalid-invitation view. */
+export function AcceptInvitationError(_props: AcceptInvitationErrorProps) {
   const navigate = useNavigate();
-  const isExpired = error === "This invitation has expired";
-
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
-      <Card sx={{ width: '100%', maxWidth: 'md' }}>
-        <CardHeader>
-          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
-            <ErrorIcon sx={{ height: 20, width: 20 }} />
-            {isExpired ? "Invitation Expired" : "Invalid Invitation"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-
-          {isExpired && (
-            <Box sx={{ mt: 3, p: 2.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
-              <Box component="h3" sx={{ fontWeight: 600, fontSize: '0.9375rem', mb: 1 }}>
-                Need a new invitation?
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2, lineHeight: 1.6 }}>
-                Contact your school administrator to request a new invitation link.
-                They can resend it from the staff management section of the admin portal.
-              </Box>
-              <Button
-                variant="outline"
-                sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
-                onClick={() => { void navigate("/contact"); /* void: router navigation does not reject unhandled */ }}
-              >
-                Contact Support
-              </Button>
-            </Box>
-          )}
-
-          <Button
-            sx={{ width: '100%', mt: 2, minHeight: '44px' }}
-            onClick={() => { void navigate("/auth"); /* void: router navigation does not reject unhandled */ }}
-          >
-            Go to sign in
-          </Button>
-        </CardContent>
-      </Card>
-    </Box>
+    <AcceptInvitationErrorView
+      onNavigate={(path: string) => { void navigate(path); /* void: router navigation does not reject unhandled */ }}
+    />
   );
 }

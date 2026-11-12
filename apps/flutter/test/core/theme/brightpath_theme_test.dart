@@ -26,8 +26,8 @@ void main() {
       expect(light.colorScheme.primary, const Color(0xFF0A0A0A));
     });
 
-    test('error color is crimson 0xFFDC143C', () {
-      expect(light.colorScheme.error, const Color(0xFFDC143C));
+    test('error color is the accessible semantic error 0xFFB3261E', () {
+      expect(light.colorScheme.error, const Color(0xFFB3261E));
     });
 
     test('AppBar elevation is 0', () {
@@ -93,8 +93,10 @@ void main() {
       expect(dark.brightness, Brightness.dark);
     });
 
-    test('primary color is 0xFF0A0A0A', () {
-      expect(dark.colorScheme.primary, const Color(0xFF0A0A0A));
+    // FR-011: a near-black primary on the dark surface was ~1.1:1; the dark
+    // variant uses the light ink, matching the portal's dark palette.
+    test('primary color is the light ink 0xFFE8EAED', () {
+      expect(dark.colorScheme.primary, const Color(0xFFE8EAED));
     });
   });
 
@@ -103,10 +105,14 @@ void main() {
       expect(BrightPathTheme.light.brightness, isNot(BrightPathTheme.dark.brightness));
     });
 
-    test('both themes have the same primary color', () {
+    test('each theme takes its primary from its own semantic variant', () {
       expect(
         BrightPathTheme.light.colorScheme.primary,
+        BrightPathSemanticTokens.light.primary,
+      );
+      expect(
         BrightPathTheme.dark.colorScheme.primary,
+        BrightPathSemanticTokens.dark.primary,
       );
     });
   });

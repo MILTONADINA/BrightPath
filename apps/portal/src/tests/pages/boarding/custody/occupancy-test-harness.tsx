@@ -2,6 +2,7 @@
  * Occupancy page harness shared by US-06.3 and FR-003.
  */
 import type { Mock } from 'vitest';
+import type { RenderResult } from '@testing-library/react';
 import OccupancyPage from '@/pages/boarding/OccupancyPage';
 import { apiError, DORM_ID, LEARNER_A, LEARNER_B, page, renderAt, STAFF_ID } from './custody-test-utils';
 
@@ -44,7 +45,7 @@ export function routeOccupancyReads(
   });
 }
 
-export function renderOccupancy() {
+export function renderOccupancy(): RenderResult {
   return renderAt(<OccupancyPage />, {
     path: '/boarding/occupancy',
     url: `/boarding/occupancy?dormitory=${DORM_ID}`,

@@ -4,7 +4,7 @@
  * render wrappers, envelope errors and response fixtures.
  */
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type {
@@ -17,7 +17,7 @@ export const ORG = '11111111-1111-4111-8111-111111111111';
 export const COHORT = '22222222-2222-4222-8222-222222222222';
 export const METRIC = '33333333-3333-4333-8333-333333333333';
 
-export function renderWithProviders(ui: React.ReactElement, path = '/') {
+export function renderWithProviders(ui: React.ReactElement, path = '/'): RenderResult {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>

@@ -3,7 +3,7 @@
  * declares its own vi.mock calls (they are hoisted per file).
  */
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 export const ORG = '11111111-1111-4111-8111-111111111111';
@@ -23,7 +23,7 @@ export function lostResponse() {
   return Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });
 }
 
-export function renderAt(path: string, pattern: string, element: React.ReactElement) {
+export function renderAt(path: string, pattern: string, element: React.ReactElement): RenderResult {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>

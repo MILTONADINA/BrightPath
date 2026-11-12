@@ -2,7 +2,7 @@
  * Shared fixtures for the feature-75 row tests (US-75.1..US-75.4). Not a test
  * file itself: vitest collects only *.test.ts(x).
  */
-import { render } from "@testing-library/react";
+import { render, type RenderResult } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import type { PaymentOperation } from "./payment-operations-api";
@@ -49,7 +49,7 @@ export function apiError(status: number, code: string | null, requestId?: string
   };
 }
 
-export function renderPage() {
+export function renderPage(): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   return render(
     <QueryClientProvider client={client}>

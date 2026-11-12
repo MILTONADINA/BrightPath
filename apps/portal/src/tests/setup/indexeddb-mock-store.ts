@@ -1,7 +1,10 @@
 // Request, cursor and object-store builders for the in-memory IndexedDB double
 // (see indexeddb-mock.ts). Requests are mutable structural types so simulated
 // async completion can set `result`/`error` the way the browser does.
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
+
+/** Named Mock type keeps the exported builders' declaration types portable. */
+const mockFn = (): Mock => vi.fn();
 
 export type StoreMap = Record<string, Record<string, unknown>>;
 
@@ -53,9 +56,9 @@ export function makeRequest(): MockIDBRequest {
     readyState: 'pending',
     transaction: null,
     source: null,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
+    addEventListener: mockFn(),
+    removeEventListener: mockFn(),
+    dispatchEvent: mockFn(),
   };
 }
 
@@ -95,12 +98,12 @@ function makeIndex(stores: StoreMap, storeName: string, indexName: string) {
     keyPath: 'id',
     multiEntry: false,
     unique: false,
-    count: vi.fn(),
-    get: vi.fn(),
-    getKey: vi.fn(),
-    openCursor: vi.fn(),
-    openKeyCursor: vi.fn(),
-    getAllKeys: vi.fn(),
+    count: mockFn(),
+    get: mockFn(),
+    getKey: mockFn(),
+    openCursor: mockFn(),
+    openKeyCursor: mockFn(),
+    getAllKeys: mockFn(),
     getAll: (query?: IDBValidKey | IDBKeyRange | null) => {
       const req = makeRequest();
       setTimeout(() => {
@@ -166,12 +169,12 @@ export function makeObjectStore(
     indexNames: emptyStringList(),
     transaction: null,
     autoIncrement: false,
-    createIndex: vi.fn(),
-    deleteIndex: vi.fn(),
-    getAllKeys: vi.fn(),
-    getKey: vi.fn(),
-    openKeyCursor: vi.fn(),
-    count: vi.fn(),
+    createIndex: mockFn(),
+    deleteIndex: mockFn(),
+    getAllKeys: mockFn(),
+    getKey: mockFn(),
+    openKeyCursor: mockFn(),
+    count: mockFn(),
     add: (value: unknown, key?: IDBValidKey) => {
       const req = makeRequest();
       if (!storeVersions[storeName]) storeVersions[storeName] = 0;

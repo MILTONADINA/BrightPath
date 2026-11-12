@@ -1,13 +1,13 @@
 /** Shared helpers for the feature 40 row tests (test-only). */
 import { ThemeProvider } from '@mui/material/styles';
-import { render, type RenderOptions } from '@testing-library/react';
+import { render, type RenderOptions, type RenderResult } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { createAppTheme } from '@/theme/muiTheme';
 import type { UxEffectPreview } from '@/lib/ux/ux-effect-confirmation';
 
 const theme = createAppTheme('light', undefined, 'ltr');
 
-export function renderUx(ui: ReactElement, options?: RenderOptions) {
+export function renderUx(ui: ReactElement, options?: RenderOptions): RenderResult {
   const Wrapper = ({ children }: { children: ReactNode }) => <ThemeProvider theme={theme}>{children}</ThemeProvider>;
   return render(ui, { wrapper: Wrapper, ...options });
 }

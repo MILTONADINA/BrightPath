@@ -1,4 +1,4 @@
-import { render, RenderOptions } from "@testing-library/react";
+import { render, RenderOptions, type RenderResult } from "@testing-library/react";
 import type { ReactElement } from "react";
 
 import { AllTheProviders } from "./test-providers";
@@ -6,7 +6,7 @@ import { AllTheProviders } from "./test-providers";
 const customRender = (
   ui: ReactElement,
   options?: Omit<RenderOptions, "wrapper">
-) => render(ui, { wrapper: AllTheProviders, ...options });
+): RenderResult => render(ui, { wrapper: AllTheProviders, ...options });
 
 
 // eslint-disable-next-line react-refresh/only-export-components

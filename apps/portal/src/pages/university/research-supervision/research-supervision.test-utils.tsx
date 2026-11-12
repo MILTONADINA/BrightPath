@@ -3,7 +3,7 @@
  * FR-008, FR-018, US-77.2, US-77.3). Not a test file itself.
  */
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 export const PROJECT_ID = '11111111-1111-4111-8111-111111111111';
@@ -11,7 +11,7 @@ export const STAFF_ID = '22222222-2222-4222-8222-222222222222';
 export const REVIEW_ID = '33333333-3333-4333-8333-333333333333';
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function renderWithQuery(ui: ReactElement) {
+export function renderWithQuery(ui: ReactElement): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }

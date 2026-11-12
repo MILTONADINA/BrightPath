@@ -4,7 +4,7 @@
  * hoisted per file); this module only builds fixtures and the render wrapper.
  */
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 
@@ -13,7 +13,7 @@ export const SUB_ID = '22222222-2222-4222-8222-222222222222';
 export const KEY_ID = '33333333-3333-4333-8333-333333333333';
 export const SECRET = 'whsec_test_only_never_real_9f8e7d6c5b4a';
 
-export function renderWithClient(ui: ReactElement) {
+export function renderWithClient(ui: ReactElement): RenderResult & { client: QueryClient } {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
   });

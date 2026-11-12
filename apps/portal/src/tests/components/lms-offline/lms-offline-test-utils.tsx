@@ -2,7 +2,7 @@
  * Shared helpers for the feature 69 portal tests (not a test file itself).
  */
 import React from 'react';
-import { act, render } from '@testing-library/react';
+import { act, render, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
 
@@ -29,14 +29,19 @@ export function networkError() {
   return Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' });
 }
 
-export function renderWithQuery(ui: React.ReactElement) {
+type QueryWrapper = ({ children }: { children: React.ReactNode }) => React.JSX.Element;
+
+export function renderWithQuery(
+  ui: React.ReactElement,
+): RenderResult & { client: QueryClient; wrapper: QueryWrapper } {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  const wrapper = ({ children }: { children: React.ReactNode }) => (
+  const wrapper: QueryWrapper = ({ children }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return { client, wrapper, ...render(ui, { wrapper }) };
+  const rendered = render(ui, { wrapper });
+  return { client, wrapper, ...rendered };
 }
 
 /** Drive navigator.onLine and fire the matching window event. */

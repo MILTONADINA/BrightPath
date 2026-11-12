@@ -3,12 +3,12 @@
  * Each test file still declares its own vi.mock calls (hoisting).
  */
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { AlumniJourneyPage } from '@/lib/api/alumni-international';
 
-export function wrap(ui: React.ReactElement) {
+export function wrap(ui: React.ReactElement): RenderResult {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   return render(
     <QueryClientProvider client={qc}>

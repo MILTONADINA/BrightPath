@@ -1,6 +1,6 @@
 /** Shared render helpers for the feature 36 platform lifecycle screen tests. */
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -10,7 +10,7 @@ export const SUSPENSION_ID = '33333333-3333-4333-8333-333333333333';
 export const PLAN_ID = '44444444-4444-4444-8444-444444444444';
 export const TENANT_NAME = 'Amani Academy';
 
-export function renderWithClient(ui: ReactElement, path = '/', pattern?: string) {
+export function renderWithClient(ui: ReactElement, path = '/', pattern?: string): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>

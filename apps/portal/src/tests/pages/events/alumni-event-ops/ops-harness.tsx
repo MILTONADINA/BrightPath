@@ -5,7 +5,7 @@
  */
 import { useCallback, useState, type ReactNode } from 'react';
 import { expect } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { toHaveNoViolations } from 'jest-axe';
 
@@ -52,7 +52,7 @@ function Harness({ capabilities, children }: { capabilities: AlumniEventOpsCapab
   );
 }
 
-export function renderInOps(ui: ReactNode, capabilities: AlumniEventOpsCapability[]) {
+export function renderInOps(ui: ReactNode, capabilities: AlumniEventOpsCapability[]): RenderResult {
   return render(
     <ThemeProvider theme={createTheme()}>
       <Harness capabilities={capabilities}>{ui}</Harness>

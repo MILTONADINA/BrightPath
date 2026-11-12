@@ -5,7 +5,7 @@
  * `@/hooks/useOnlineStatus` before importing the view, then routes GETs here.
  */
 import type { ReactNode } from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 export const ALUMNI_ID = '11111111-1111-4111-8111-111111111111';
@@ -80,7 +80,7 @@ export function routeGets(routes: Routes) {
   };
 }
 
-export function renderWithQuery(ui: ReactNode) {
+export function renderWithQuery(ui: ReactNode): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }

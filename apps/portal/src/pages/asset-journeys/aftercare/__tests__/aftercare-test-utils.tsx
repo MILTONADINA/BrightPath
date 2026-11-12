@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 export const ORG = '11111111-1111-4111-8111-111111111111';
@@ -10,7 +10,7 @@ export const FAULT = '55555555-5555-4555-8555-555555555555';
 export const WORK_ORDER = '66666666-6666-4666-8666-666666666666';
 export const DISPOSAL = '77777777-7777-4777-8777-777777777777';
 
-export function renderWithQuery(ui: ReactElement) {
+export function renderWithQuery(ui: ReactElement): RenderResult {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });

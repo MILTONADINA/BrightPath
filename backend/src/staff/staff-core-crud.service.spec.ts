@@ -1133,9 +1133,22 @@ describe('BP-EMPLOYMENT-CONVERSION primitive (RecruitmentConversionService)', ()
     expect(employments()).toHaveLength(1);
     const auditAfterFirst = audit.logAwait.mock.calls.length;
 
-    // The retry by the same intent_id returns the same employment exactly once,
-    // even though the approver's authority changed in between.
+    // The approver's authority changes in between: the retry by the same
+    // intent_id is re-validated against CURRENT authority and refused (same
+    // contract as recruitment-hiring.journey.spec and feature 32 failure table:
+    // "Retry; new approver completes"), writing nothing.
     grants.granted.delete(APPROVER_A);
+    expect(
+      await refusalCode(
+        conversions.complete(actor(APPROVER_A), OFFER_1, {
+          intent_id: COMPLETE_INTENT,
+        }),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_CONVERSION_APPROVER_NOT_AUTHORIZED);
+    expect(employments()).toHaveLength(1);
+    expect(audit.logAwait.mock.calls.length).toBe(auditAfterFirst);
+    // Once authorized again, the same intent reconciles to the one employment.
+    grants.granted.add(APPROVER_A);
     const retried = await conversions.complete(actor(APPROVER_A), OFFER_1, {
       intent_id: COMPLETE_INTENT,
     });
@@ -1143,7 +1156,6 @@ describe('BP-EMPLOYMENT-CONVERSION primitive (RecruitmentConversionService)', ()
     expect(employments()).toHaveLength(1);
     expect(audit.logAwait.mock.calls.length).toBe(auditAfterFirst);
     // A differently keyed attempt never makes a second employment.
-    grants.granted.add(APPROVER_A);
     expect(
       await refusalCode(
         conversions.complete(actor(APPROVER_A), OFFER_1, {

@@ -169,7 +169,9 @@ export function isReleaseRestrictedRuntime(
   environment: Readonly<Record<string, string | undefined>>,
 ): boolean {
   return (
-    !isExplicitDevelopmentOrTest(environment.NODE_ENV) ||
+    // `?? ''`: an absent NODE_ENV in the given record is production; it must
+    // not fall through to the helper's process.env default (INV-SEC-057).
+    !isExplicitDevelopmentOrTest(environment.NODE_ENV ?? '') ||
     environment.VERCEL === '1' ||
     environment.VERCEL_ENV !== undefined
   );

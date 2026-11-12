@@ -12,6 +12,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { HasSinglePartName } from '../../common/ux/single-part-name.decorator';
+import { IsFamilyLabel } from '../../common/ux/family-label.decorator';
 
 // Enums matching DB constraints
 export enum BloodGroup {
@@ -237,6 +238,7 @@ export class CreateStudentDto {
   })
   @IsString()
   @IsOptional()
+  @IsFamilyLabel()
   guardian_relationship?: string;
 
   // === Medical Information (Structured) ===

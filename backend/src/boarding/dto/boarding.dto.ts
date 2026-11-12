@@ -13,6 +13,7 @@ import {
   Max,
 } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+import { IsFamilyLabel } from '../../common/ux/family-label.decorator';
 
 // ============ DORMITORIES ============
 
@@ -421,6 +422,7 @@ export class CreateExeatRequestDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  @IsFamilyLabel()
   pickup_person_relationship?: string;
 
   @ApiPropertyOptional({

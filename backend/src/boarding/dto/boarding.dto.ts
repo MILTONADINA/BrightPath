@@ -346,6 +346,34 @@ export class AllocateBedDto {
   })
   @IsDateString()
   startDate!: string;
+
+  @ApiProperty({
+    description:
+      'Short reason for this placement (not welfare or health detail)',
+    maxLength: 500,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  placementReason!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Safeguarding or inclusive review note, required when the school policy asks for one',
+    maxLength: 500,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  safeguardingReviewNote?: string;
+
+  @ApiProperty({
+    description:
+      'Client intent id: one placement effect per intent (FR-012); a replay returns it',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intentId!: string;
 }
 
 export class EndAllocationDto {
@@ -550,4 +578,110 @@ export class UpdateMessBillDto {
   @IsOptional()
   @IsString()
   notes?: string;
+}
+
+/** Reason recorded with a custody review or an appeal of a leave request. */
+export class ExeatReasonDto {
+  @ApiProperty({
+    description: 'Reason for the review or appeal',
+    maxLength: 1000,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  reason!: string;
+}
+
+/** Observed departure of a learner on an approved leave (BP-BOARDING-DEPART-001). */
+export class RecordDepartureDto {
+  @ApiProperty({
+    description: 'Client-generated idempotency key for this departure',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description: 'The approved leave this departure belongs to',
+    format: 'uuid',
+  })
+  @IsUUID()
+  leave_id!: string;
+
+  @ApiProperty({
+    description: 'Observed departure time (ISO 8601)',
+    example: '2026-03-25T08:05:00Z',
+  })
+  @IsDateString()
+  departed_at!: string;
+
+  @ApiProperty({
+    description: 'Name of the person who received the learner',
+    maxLength: 255,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  recipient_name!: string;
+
+  @ApiProperty({
+    description: 'Relationship of the recipient to the learner',
+    maxLength: 100,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  recipient_relationship!: string;
+}
+
+/** Observed arrival of a learner back from leave (BP-BOARDING-RETURN-001). */
+export class RecordReturnDto {
+  @ApiProperty({
+    description: 'Client-generated idempotency key for this return',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description: 'The departed leave this return closes',
+    format: 'uuid',
+  })
+  @IsUUID()
+  leave_id!: string;
+
+  @ApiProperty({
+    description:
+      'Observed arrival time (ISO 8601), not the expected return time',
+    example: '2026-03-27T17:40:00Z',
+  })
+  @IsDateString()
+  arrived_at!: string;
+}
+
+/** A school's placement policy version (BP-BOARDING-PLACE-001). */
+export class ConfigurePlacementPolicyDto {
+  @ApiProperty({
+    description: 'School (organization) the policy applies to',
+    format: 'uuid',
+  })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiProperty({
+    description: 'Client-generated idempotency key',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description: 'Placements require an inclusive-placement review note',
+  })
+  @IsBoolean()
+  inclusive_placement_review!: boolean;
+
+  @ApiProperty({ description: 'Placements require a safeguarding review note' })
+  @IsBoolean()
+  safeguarding_review_required!: boolean;
 }

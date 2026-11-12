@@ -6,7 +6,6 @@ import {
   getWardenStats,
   listWardenAttendance,
   listWardenHouses,
-  markWardenAttendance,
 } from './boarding-warden-dashboard.helper';
 
 /** Warden dashboard facade; guarded raw SQL lives in the dashboard helper. */
@@ -34,13 +33,5 @@ export class BoardingWardenService {
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     return listWardenAttendance(this.prisma, tenantId, limit, scope);
-  }
-
-  markAttendance(
-    tenantId: string,
-    data: { student_id: string; date: string; status: string },
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
-  ) {
-    return markWardenAttendance(this.prisma, tenantId, data, scope);
   }
 }

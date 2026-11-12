@@ -10,7 +10,12 @@ import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identit
 import {
   allocateBedAtomic,
   BedAllocationInput,
+  notEligible,
 } from './boarding-bed-allocation-write.helper';
+import {
+  findPlacementReplay,
+  placementEffectDigest,
+} from './boarding-placement-effect.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   boardingBedAllocationWhere,
@@ -40,6 +45,17 @@ export class BoardingAllocationsService {
     });
     if (!student) throw new NotFoundException('Student not found');
 
+    // FR-012: a replay of a recorded intent returns that placement before the
+    // one-active-bed preflight, which would otherwise refuse the replay itself.
+    const replay = await findPlacementReplay(
+      this.prisma,
+      data.tenantId,
+      scope,
+      data.intentId,
+      placementEffectDigest(data),
+    );
+    if (replay) return replay;
+
     const existing = await this.prisma.bed_allocations.findFirst({
       where: {
         student_id: data.studentId,
@@ -48,9 +64,7 @@ export class BoardingAllocationsService {
       },
     });
     if (existing)
-      throw new BadRequestException(
-        'Student already has an active bed allocation',
-      );
+      throw notEligible('Student already has an active bed allocation');
 
     const currentYear = await this.prisma.academic_years.findFirst({
       where: { tenant_id: data.tenantId, is_current: true },

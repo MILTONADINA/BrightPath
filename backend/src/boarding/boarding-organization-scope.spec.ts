@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
@@ -171,17 +172,48 @@ describe('R123 boarding organization isolation', () => {
     ).transitionAllocationStatus('bed-a', TENANT, 'active', SCHOOL_A_SCOPE);
 
     const exeatUpdate = jest.fn().mockResolvedValue({ count: 1 });
+    const EMPTY_CUSTODY_FINGERPRINT = createHash('sha256')
+      .update('[]')
+      .digest('hex');
     const exeatPrisma = {
       exeat_requests: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'exeat-a' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'exeat-a',
+          student_id: 'student-a',
+          status: 'pending',
+          custody_fingerprint: EMPTY_CUSTODY_FINGERPRINT,
+          policy_version: 1,
+        }),
         updateMany: exeatUpdate,
       },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-a' }),
+      },
+      boarding_placement_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue({ version: 1 }),
+      },
+      boarding_leave_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue({ version: 1 }),
+      },
+      student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
+      boarding_leave_decisions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-a' }]),
+      $transaction: jest.fn((run: (tx: unknown) => unknown) =>
+        run(exeatPrisma),
+      ),
     };
     await new BoardingExeatService(exeatPrisma as never).approveExeatRequest(
       'exeat-a',
       TENANT,
       'approver-a',
       SCHOOL_A_SCOPE,
+      {
+        intentId: 'intent-decide-leave-03',
+        custodySnapshotRef: EMPTY_CUSTODY_FINGERPRINT,
+      },
     );
 
     const messUpdate = jest.fn().mockResolvedValue({ count: 1 });
@@ -223,7 +255,7 @@ describe('R123 boarding organization isolation', () => {
       allocationService.allocateBed({
         studentId: 'student-b',
         roomId: 'room-b',
-        bedNumber: 'B1',
+        bedNumber: '1',
         startDate: new Date('2026-09-02'),
         tenantId: TENANT,
         organizationScope: SCHOOL_A_SCOPE,

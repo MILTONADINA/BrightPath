@@ -224,17 +224,3 @@ export async function fetchHostelAttendance(
   });
 }
 
-/**
- * Mark hostel attendance.
- */
-export async function markHostelAttendance(
-  studentId: string,
-  date: string,
-  status: 'present' | 'absent' | 'late' | 'excused'
-): Promise<AttendanceRecord> {
-  const { data } = await backendApi.post<AttendanceRecord>(
-    '/boarding/attendance',
-    { student_id: studentId, date, status }
-  );
-  return data;
-}

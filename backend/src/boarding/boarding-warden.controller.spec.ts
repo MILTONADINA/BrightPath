@@ -17,7 +17,6 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import {
   CreateBoardingAllocationDto,
-  MarkHostelAttendanceDto,
   UpdateBoardingAllocationStatusDto,
 } from './dto/warden.dto';
 
@@ -34,7 +33,6 @@ describe('BoardingWardenController', () => {
     getStats: jest.Mock;
     listHouses: jest.Mock;
     listAttendance: jest.Mock;
-    markAttendance: jest.Mock;
   };
   let allocations: {
     listPending: jest.Mock;
@@ -51,7 +49,6 @@ describe('BoardingWardenController', () => {
       getStats: jest.fn().mockResolvedValue({}),
       listHouses: jest.fn().mockResolvedValue([]),
       listAttendance: jest.fn().mockResolvedValue([]),
-      markAttendance: jest.fn().mockResolvedValue({ id: 'a1' }),
     };
     allocations = {
       listPending: jest.fn().mockResolvedValue([]),
@@ -80,7 +77,6 @@ describe('BoardingWardenController', () => {
     ['getStats', BoardingWardenController.prototype.getStats],
     ['listHouses', BoardingWardenController.prototype.listHouses],
     ['listAttendance', BoardingWardenController.prototype.listAttendance],
-    ['markAttendance', BoardingWardenController.prototype.markAttendance],
     ['listAllocations', BoardingWardenController.prototype.listAllocations],
   ])(
     '%s lets the warden and matron (the dashboard owners) through the role gate',
@@ -168,44 +164,8 @@ describe('BoardingWardenController', () => {
     );
   });
 
-  it('markAttendance forwards the dto with the JWT tenant', async () => {
-    const dto = { student_id: 's1', status: 'present' } as never;
-    await controller.markAttendance(dto, req);
-    expect(service.markAttendance).toHaveBeenCalledWith(
-      'tenant-1',
-      dto,
-      schoolAScope,
-    );
-  });
-
-  it('markAttendance returns the recorded row so the app can confirm the save', async () => {
-    const dto: MarkHostelAttendanceDto = {
-      student_id: '10000000-0000-4000-8000-000000000001',
-      date: '2026-06-12',
-      status: 'present',
-    };
-    const row = { id: 'ha-1', status: 'present', date: '2026-06-12' };
-    service.markAttendance.mockResolvedValueOnce(row);
-    await expect(controller.markAttendance(dto, req)).resolves.toEqual(row);
-  });
-
-  it('markAttendance refuses an empty tenant and records nothing', () => {
-    const dto: MarkHostelAttendanceDto = {
-      student_id: '10000000-0000-4000-8000-000000000001',
-      date: '2026-06-12',
-      status: 'present',
-    };
-    // Prisma runs as service_role and BYPASSES RLS, so an empty tenant would be
-    // stamped straight into hostel_attendance as an unscoped row. The handler
-    // must reject before the service is reached.
-    const call = () =>
-      controller.markAttendance(dto, {
-        user: { sub: 'u1' },
-        organizationScope: emptyScope,
-      } as never);
-    expect(call).toThrow(ForbiddenException);
-    expect(call).toThrow('Tenant context required');
-    expect(service.markAttendance).not.toHaveBeenCalled();
+  it('BP-BOARDING-ROLL-CALL-001: the legacy markAttendance write is removed; roll call is the only per-learner mark', () => {
+    expect('markAttendance' in BoardingWardenController.prototype).toBe(false);
   });
 
   it('listAllocations uses the JWT tenant', async () => {

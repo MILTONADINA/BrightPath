@@ -8,6 +8,25 @@ import { Prisma } from '@prisma/client';
 import { assertMessBillBounds } from './boarding-range-validation';
 import { createExeatRequest } from './boarding-exeat-create.helper';
 import {
+  recordExeatReturnTransition,
+  ReturnInput,
+} from './boarding-exeat-return.helper';
+import {
+  DepartureInput,
+  recordDeparture,
+} from './boarding-exeat-departure.helper';
+import {
+  approveExeatWithCustodyCheck,
+  recordCustodyReview,
+  rejectExeatWithHistory,
+} from './boarding-exeat-review.helper';
+import {
+  LeaveReviewInput,
+  reopenLeaveForReview,
+} from './boarding-leave-appeal.helper';
+import { readLeaveCustodySnapshot } from './boarding-custody-snapshot.helper';
+import type { LeaveDecisionIntent } from './boarding-leave-decision-intent.helper';
+import {
   createMessBillInScope,
   updateMessBillWithDerivedState,
 } from './mess-bill-payment-state';
@@ -20,7 +39,6 @@ import {
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   boardingMessBillWhere,
-  boardingStudentWhere,
   TENANT_WIDE_BOARDING_SCOPE,
 } from './boarding-organization-scope.helper';
 
@@ -57,79 +75,87 @@ export class BoardingExeatService {
     id: string,
     tenantId: string,
     approverId: string,
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+    scope: ActorOrganizationScope,
+    intent: LeaveDecisionIntent,
   ) {
-    const students = boardingStudentWhere(tenantId, scope);
-    const request = await this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
-    if (!request) throw new NotFoundException('Exeat request not found');
-    const transitioned = await this.prisma.exeat_requests.updateMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        status: 'pending',
-        students,
-      },
-      data: {
-        status: 'approved',
-        approved_by: approverId,
-        approved_at: new Date(),
-      },
-    });
-    if (transitioned.count === 0)
-      throw new ConflictException('Request is no longer pending');
-    return this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
+    return approveExeatWithCustodyCheck(
+      this.prisma,
+      id,
+      tenantId,
+      approverId,
+      scope,
+      intent,
+    );
   }
 
-  async rejectExeatRequest(
+  async recordDeparture(
+    id: string,
+    tenantId: string,
+    actorId: string,
+    input: DepartureInput,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
+    return recordDeparture(this.prisma, id, tenantId, actorId, input, scope);
+  }
+
+  async recordCustodyReview(
     id: string,
     tenantId: string,
     reason: string,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    const students = boardingStudentWhere(tenantId, scope);
-    const request = await this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
-    if (!request) throw new NotFoundException('Exeat request not found');
-    const transitioned = await this.prisma.exeat_requests.updateMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        status: 'pending',
-        students,
-      },
-      data: { status: 'rejected', rejection_reason: reason },
-    });
-    if (transitioned.count === 0)
-      throw new ConflictException('Request is no longer pending');
-    return this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
+    return recordCustodyReview(this.prisma, id, tenantId, reason, scope);
+  }
+
+  async readCustodySnapshot(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
+    return readLeaveCustodySnapshot(this.prisma, id, tenantId, scope);
+  }
+
+  async reviewLeaveDecision(
+    input: LeaveReviewInput,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
+    return reopenLeaveForReview(this.prisma, input, scope);
+  }
+
+  async rejectExeatRequest(
+    id: string,
+    tenantId: string,
+    actorId: string,
+    reason: string,
+    scope: ActorOrganizationScope,
+    intent: LeaveDecisionIntent,
+  ) {
+    return rejectExeatWithHistory(
+      this.prisma,
+      id,
+      tenantId,
+      actorId,
+      reason,
+      scope,
+      intent,
+    );
   }
 
   async recordExeatReturn(
     id: string,
     tenantId: string,
+    actorId: string,
+    input: ReturnInput,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    const students = boardingStudentWhere(tenantId, scope);
-    const request = await this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
-    if (!request) throw new NotFoundException('Exeat request not found');
-    const transitioned = await this.prisma.exeat_requests.updateMany({
-      where: { id, tenant_id: tenantId, status: 'approved', students },
-      data: { status: 'returned', sign_in_time: new Date() },
-    });
-    if (transitioned.count === 0)
-      throw new ConflictException('Exeat was not approved');
-    return this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
+    return recordExeatReturnTransition(
+      this.prisma,
+      id,
+      tenantId,
+      actorId,
+      input,
+      scope,
+    );
   }
 
   // ========== MESS BILLS ==========

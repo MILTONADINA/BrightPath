@@ -5,7 +5,7 @@ import { BoardingAllocationsService } from './boarding-allocations.service';
 const input = {
   studentId: '10000000-0000-4000-8000-000000000011',
   roomId: '20000000-0000-4000-8000-000000000011',
-  bedNumber: 'W011-BED',
+  bedNumber: '1',
   startDate: new Date('2026-01-10T00:00:00.000Z'),
   tenantId: '30000000-0000-4000-8000-000000000011',
 };
@@ -16,7 +16,24 @@ function allocationTransaction(capacity: number, occupied: number) {
       .fn()
       .mockResolvedValueOnce([{ id: input.studentId }])
       .mockResolvedValueOnce([{ id: 'year-W011' }])
-      .mockResolvedValueOnce([{ id: input.roomId }]),
+      .mockResolvedValueOnce([
+        {
+          id: input.roomId,
+          dormitory_id: 'd-w011',
+          organization_id: 'org-w011',
+        },
+      ]),
+    // BP-BOARDING-PLACE-001: the BOARDING_PLACE grant for the room's dormitory.
+    boarding_placement_assignments: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'grant-w011' }),
+    },
+    boarding_placement_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue({
+        version: 1,
+        inclusive_placement_review: false,
+        safeguarding_review_required: false,
+      }),
+    },
     dormitory_rooms: {
       findFirst: jest.fn().mockResolvedValue({
         id: input.roomId,
@@ -71,7 +88,7 @@ describe('W011 boarding allocation invariants', () => {
     ).resolves.toEqual({ id: 'created-W011' });
     expect(tx.bed_allocations.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
-        bed_number: 'W011-BED',
+        bed_number: '1',
         dormitory_id: 'dorm-W011',
         status: 'occupied',
       }),
@@ -134,6 +151,9 @@ describe('W011 boarding allocation invariants', () => {
       created_at: new Date(2026, 0, 1, 0, 0, index),
     }));
     const prisma = {
+      boarding_occupancy_observations: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       bed_allocations: {
         findMany: jest.fn().mockResolvedValue(rows),
         count: jest.fn().mockResolvedValue(101),
@@ -165,6 +185,9 @@ describe('W011 boarding allocation invariants', () => {
       created_at: new Date('2026-01-01T00:00:00.000Z'),
     };
     const prisma = {
+      boarding_occupancy_observations: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       bed_allocations: {
         findMany: jest.fn().mockResolvedValue([row]),
         count: jest.fn().mockResolvedValue(1),
@@ -175,7 +198,7 @@ describe('W011 boarding allocation invariants', () => {
     const result = await service.findBedAllocations(input.tenantId, {
       limit: 100,
     });
-    expect(result.data).toEqual([row]);
+    expect(result.data).toEqual([{ ...row, physical_state: 'NOT_RECORDED' }]);
     expect(result.meta).toMatchObject({ hasMore: false, nextCursor: null });
   });
 });

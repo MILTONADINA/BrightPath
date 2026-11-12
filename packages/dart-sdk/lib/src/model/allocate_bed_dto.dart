@@ -15,6 +15,9 @@ part 'allocate_bed_dto.g.dart';
 /// * [roomId] - Room ID
 /// * [bedNumber] - Bed number/label
 /// * [startDate] - Start date of allocation
+/// * [placementReason] - Short reason for this placement (not welfare or health detail)
+/// * [safeguardingReviewNote] - Safeguarding or inclusive review note, required when the school policy asks for one
+/// * [intentId] - Client intent id: one placement effect per intent (FR-012); a replay returns it
 @BuiltValue()
 abstract class AllocateBedDto
     implements Built<AllocateBedDto, AllocateBedDtoBuilder> {
@@ -33,6 +36,18 @@ abstract class AllocateBedDto
   /// Start date of allocation
   @BuiltValueField(wireName: r'startDate')
   String get startDate;
+
+  /// Short reason for this placement (not welfare or health detail)
+  @BuiltValueField(wireName: r'placementReason')
+  String get placementReason;
+
+  /// Safeguarding or inclusive review note, required when the school policy asks for one
+  @BuiltValueField(wireName: r'safeguardingReviewNote')
+  String? get safeguardingReviewNote;
+
+  /// Client intent id: one placement effect per intent (FR-012); a replay returns it
+  @BuiltValueField(wireName: r'intentId')
+  String get intentId;
 
   AllocateBedDto._();
 
@@ -78,6 +93,23 @@ class _$AllocateBedDtoSerializer
     yield r'startDate';
     yield serializers.serialize(
       object.startDate,
+      specifiedType: const FullType(String),
+    );
+    yield r'placementReason';
+    yield serializers.serialize(
+      object.placementReason,
+      specifiedType: const FullType(String),
+    );
+    if (object.safeguardingReviewNote != null) {
+      yield r'safeguardingReviewNote';
+      yield serializers.serialize(
+        object.safeguardingReviewNote,
+        specifiedType: const FullType(String),
+      );
+    }
+    yield r'intentId';
+    yield serializers.serialize(
+      object.intentId,
       specifiedType: const FullType(String),
     );
   }
@@ -134,6 +166,27 @@ class _$AllocateBedDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.startDate = valueDes;
+          break;
+        case r'placementReason':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.placementReason = valueDes;
+          break;
+        case r'safeguardingReviewNote':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.safeguardingReviewNote = valueDes;
+          break;
+        case r'intentId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -1,11 +1,9 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Reflector } from '@nestjs/core';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { ROLES_KEY } from '../auth/roles.decorator';
 import { Request } from 'express';
 
 describe('BoardingAllocationsController', () => {
@@ -14,7 +12,6 @@ describe('BoardingAllocationsController', () => {
     tenantWide: false,
     organizationIds: ['school-a'],
   };
-  const emptyScope = { tenantWide: false, organizationIds: [] };
 
   const mockBoardingService = {
     allocateBed: jest.fn(),
@@ -50,51 +47,10 @@ describe('BoardingAllocationsController', () => {
 
   it('should be defined', () => expect(controller).toBeDefined());
 
-  it('should allow WARDEN and MATRON to allocate beds (matches the approve path)', () => {
-    const roles = new Reflector().get<string[]>(
-      ROLES_KEY,
-      BoardingAllocationsController.prototype.allocateBed,
+  it('BP-BOARDING-PLACE-001: the legacy POST /boarding/allocations is removed; /boarding/placements is the only placement route', () => {
+    expect('allocateBed' in BoardingAllocationsController.prototype).toBe(
+      false,
     );
-    expect(roles).toEqual(
-      expect.arrayContaining(['admin', 'principal', 'warden', 'matron']),
-    );
-  });
-
-  describe('allocateBed', () => {
-    it('should call service with parsed startDate and tenantId', () => {
-      const data = {
-        student_id: 's1',
-        room_id: 'r1',
-        bed_number: 'B1',
-        startDate: '2024-01-15',
-      } as any;
-      controller.allocateBed(data, mockReq());
-      expect(mockBoardingService.allocateBed).toHaveBeenCalledWith({
-        ...data,
-        startDate: new Date('2024-01-15'),
-        tenantId: 'tenant-1',
-        organizationScope: schoolAScope,
-      });
-    });
-
-    it('refuses with 403 when the JWT has no tenant_id', async () => {
-      const data = {
-        student_id: 's1',
-        room_id: 'r1',
-        bed_number: 'B1',
-        startDate: '2024-01-15',
-      } as any;
-      await expect(
-        (async () =>
-          controller.allocateBed(data, {
-            user: { tenant_id: '' },
-            organizationScope: emptyScope,
-          } as never))(),
-      ).rejects.toThrow(ForbiddenException);
-      Object.values(mockBoardingService).forEach((fn) =>
-        expect(fn).not.toHaveBeenCalled(),
-      );
-    });
   });
 
   describe('endAllocation', () => {

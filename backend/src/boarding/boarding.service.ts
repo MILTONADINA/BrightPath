@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import { BoardingRoomsService } from './boarding-rooms.service';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
+import type { ReturnInput } from './boarding-exeat-return.helper';
+import type { LeaveDecisionIntent } from './boarding-leave-decision-intent.helper';
 import { BoardingStatsService } from './boarding-stats.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { TENANT_WIDE_BOARDING_SCOPE } from './boarding-organization-scope.helper';
@@ -144,24 +146,42 @@ export class BoardingService {
     id: string,
     tenantId: string,
     approverId: string,
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+    scope: ActorOrganizationScope,
+    intent: LeaveDecisionIntent,
   ) {
-    return this.exeat.approveExeatRequest(id, tenantId, approverId, scope);
+    return this.exeat.approveExeatRequest(
+      id,
+      tenantId,
+      approverId,
+      scope,
+      intent,
+    );
   }
   rejectExeatRequest(
     id: string,
     tenantId: string,
+    actorId: string,
     reason: string,
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+    scope: ActorOrganizationScope,
+    intent: LeaveDecisionIntent,
   ) {
-    return this.exeat.rejectExeatRequest(id, tenantId, reason, scope);
+    return this.exeat.rejectExeatRequest(
+      id,
+      tenantId,
+      actorId,
+      reason,
+      scope,
+      intent,
+    );
   }
   recordExeatReturn(
     id: string,
     tenantId: string,
+    actorId: string,
+    input: ReturnInput,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    return this.exeat.recordExeatReturn(id, tenantId, scope);
+    return this.exeat.recordExeatReturn(id, tenantId, actorId, input, scope);
   }
 
   // ========== MESS BILLS ==========

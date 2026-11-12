@@ -47335,7 +47335,7 @@
         ]
       }
     },
-    "/api/v1/boarding/exeats": {
+    "/api/v1/boarding/leave-requests": {
       "post": {
         "operationId": "BoardingExeatMessController_createExeat",
         "parameters": [],
@@ -47450,48 +47450,9 @@
         ]
       }
     },
-    "/api/v1/boarding/exeats/{id}/approve": {
+    "/api/v1/boarding/leave-requests/{id}/decision": {
       "post": {
-        "operationId": "BoardingExeatMessController_approveExeat",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Exeat approved"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Approve an exeat request",
-        "tags": [
-          "Boarding"
-        ]
-      }
-    },
-    "/api/v1/boarding/exeats/{id}/reject": {
-      "post": {
-        "operationId": "BoardingExeatMessController_rejectExeat",
+        "operationId": "BoardingExeatReviewController_decideLeave",
         "parameters": [
           {
             "name": "id",
@@ -47508,20 +47469,52 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RejectExeatDto"
+                "$ref": "#/components/schemas/DecideLeaveDto"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Exeat rejected"
+            "description": "Leave decision recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LeaveRequestResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "CUSTODY_CHANGED, CUSTODY_REVIEW_REQUIRED, IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST or request no longer pending"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -47532,15 +47525,15 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Reject an exeat request",
+        "summary": "Approve or reject a leave request against the custody facts it was reviewed on",
         "tags": [
           "Boarding"
         ]
       }
     },
-    "/api/v1/boarding/exeats/{id}/return": {
-      "post": {
-        "operationId": "BoardingExeatMessController_recordExeatReturn",
+    "/api/v1/boarding/leave-requests/{id}/custody-snapshot": {
+      "get": {
+        "operationId": "BoardingExeatReviewController_readCustodySnapshot",
         "parameters": [
           {
             "name": "id",
@@ -47554,7 +47547,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Return recorded"
+            "description": "Current custody snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CustodySnapshotDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -47571,7 +47593,692 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Record student return from exeat",
+        "summary": "Current custody snapshot digest and minimum custody summary for a leave request",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/leave-requests/{id}/custody-review": {
+      "post": {
+        "operationId": "BoardingExeatReviewController_recordCustodyReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExeatReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Custody review recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LeaveRequestResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a fresh human custody review of a pending leave request with a reason",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/leave-decisions/{id}/appeal": {
+      "post": {
+        "operationId": "BoardingLeaveReviewController_appealLeaveDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealLeaveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Appeal recorded; leave pending"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "CONFLICTED_REVIEWER"
+          },
+          "409": {
+            "description": "STALE_VERSION, NOT_REVIEWABLE or NO_DECISION_RECORD"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Appeal a rejected leave decision: a new linked decision version; the original is retained",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/leave-decisions/{id}/correction": {
+      "post": {
+        "operationId": "BoardingLeaveReviewController_correctLeaveDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectLeaveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correction recorded; leave pending"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "CONFLICTED_REVIEWER"
+          },
+          "409": {
+            "description": "STALE_VERSION, NOT_REVIEWABLE or NO_DECISION_RECORD"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Correct a decided leave: a new linked decision version; the original is retained",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/departures": {
+      "post": {
+        "operationId": "BoardingExeatCustodyController_recordDeparture",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDepartureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Departure recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "TRANSITION_OUT_OF_ORDER, ALREADY_DEPARTED, INTENT_CONFLICT or CUSTODY_CHANGED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the actual departure of a learner on an approved leave (idempotent by intent_id)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/returns": {
+      "post": {
+        "operationId": "BoardingExeatCustodyController_recordExeatReturn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Return recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "TRANSITION_OUT_OF_ORDER or ALREADY_RETURNED; the discrepancy is kept for reconciliation"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the observed return of a departed learner (idempotent by intent_id; the arrival time is observed, not expected)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/return-discrepancies": {
+      "get": {
+        "operationId": "BoardingReturnReconciliationController_listDiscrepancies",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Open return discrepancies"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List open return discrepancies (ids, kind and times only; no welfare or contact detail)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/return-discrepancies/{id}/resolve": {
+      "post": {
+        "operationId": "BoardingReturnReconciliationController_resolveDiscrepancy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExeatReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Discrepancy resolved"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "ALREADY_RESOLVED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve a return discrepancy with a note; the leave and its welfare workflows are not closed",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/recipient-authorizations": {
+      "post": {
+        "operationId": "BoardingHandoverController_createRecipientAuthorization",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecipientAuthorizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recipient authorization recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grant a named recipient explicit authority to take a learner into custody (idempotent by intent_id)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/recipient-authorizations/{id}/dispute": {
+      "post": {
+        "operationId": "BoardingHandoverController_disputeRecipientAuthorization",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeRecipientAuthorizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Dispute case opened"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "ALREADY_DISPUTED or INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Dispute a recipient authority; opens a human safety case and blocks handover to that recipient",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/handovers": {
+      "post": {
+        "operationId": "BoardingHandoverController_recordHandover",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordHandoverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Handover recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "ALREADY_HANDED_OVER, INTENT_CONFLICT, CUSTODY_CHANGED or DISPUTED"
+          },
+          "422": {
+            "description": "RECIPIENT_NOT_AUTHORIZED or SEPARATION_OF_DUTIES"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record custody handover of a learner to an active, authorized recipient (idempotent by intent_id)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/welfare-events": {
+      "post": {
+        "operationId": "BoardingWelfareEventController_recordWelfareEvent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordWelfareEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Welfare support event recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No welfare capability for the learner"
+          },
+          "404": {
+            "description": "Learner not found in scope"
+          },
+          "409": {
+            "description": "INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a confidential welfare support event; requires the WELFARE_WRITE capability for the learner (idempotent by intent_id; grants no disciplinary or clinical authority)",
+        "tags": [
+          "Boarding"
+        ]
+      },
+      "get": {
+        "operationId": "BoardingWelfareEventController_listWelfareEvents",
+        "parameters": [
+          {
+            "name": "learner_id",
+            "required": true,
+            "in": "query",
+            "description": "Learner whose welfare events are read",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1-100, default 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque keyset cursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Welfare support events page (data, meta.nextCursor)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No welfare capability for the learner"
+          },
+          "404": {
+            "description": "Learner not found in scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read welfare support events for one learner; requires the WELFARE_READ capability; every read is audited; keyset cursor, at most 100 per page",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/placement-policies": {
+      "post": {
+        "operationId": "BoardingPlacementPolicyController_configurePolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigurePlacementPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Configure a new placement policy version for a school (idempotent by intent_id)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/leave-policies": {
+      "post": {
+        "operationId": "BoardingLeavePolicyController_publishLeavePolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureLeavePolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Leave policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a new leave policy version for a school (idempotent by intent_id)",
         "tags": [
           "Boarding"
         ]
@@ -47754,121 +48461,6 @@
         ]
       }
     },
-    "/api/v1/boarding/allocations": {
-      "post": {
-        "operationId": "BoardingAllocationsController_allocateBed",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AllocateBedDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Bed allocated"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Allocate a bed to a student",
-        "tags": [
-          "Boarding"
-        ]
-      },
-      "get": {
-        "operationId": "BoardingAllocationsController_findAllocations",
-        "parameters": [
-          {
-            "name": "roomId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "studentId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of bed allocations"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List bed allocations with optional filters",
-        "tags": [
-          "Boarding"
-        ]
-      }
-    },
     "/api/v1/boarding/allocations/{id}/end": {
       "post": {
         "operationId": "BoardingAllocationsController_endAllocation",
@@ -47968,6 +48560,178 @@
           }
         ],
         "summary": "Approve or reject a pending bed allocation",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/allocations": {
+      "get": {
+        "operationId": "BoardingAllocationsController_findAllocations",
+        "parameters": [
+          {
+            "name": "roomId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of bed allocations"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List bed allocations with optional filters",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/placements": {
+      "post": {
+        "operationId": "BoardingPlacementsController_placeLearner",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceLearnerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Placement recorded"
+          },
+          "400": {
+            "description": "NOT_ELIGIBLE or BED_INVALID"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "BOARDING_CAPABILITY_REQUIRED: no BOARDING_PLACE grant"
+          },
+          "409": {
+            "description": "BED_TAKEN, CAPACITY_EXCEEDED or PLACEMENT_POLICY_NOT_CONFIGURED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Place a learner in a bed under the school placement policy (idempotent by intent_id); requires BOARDING_PLACE for the dormitory",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/placements/{id}/end": {
+      "post": {
+        "operationId": "BoardingPlacementsController_endPlacement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndPlacementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Placement ended"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "End a placement; its history is retained",
         "tags": [
           "Boarding"
         ]
@@ -48279,43 +49043,6 @@
         "tags": [
           "Boarding"
         ]
-      },
-      "post": {
-        "operationId": "BoardingWardenController_markAttendance",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkHostelAttendanceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Attendance recorded"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Mark hostel attendance",
-        "tags": [
-          "Boarding"
-        ]
       }
     },
     "/api/v1/boarding/warden/allocations": {
@@ -48459,6 +49186,291 @@
           }
         ],
         "summary": "Approve or reject a pending boarding allocation",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/dormitories/{id}/dashboard": {
+      "get": {
+        "operationId": "BoardingDashboardController_dashboard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dormitory dashboard counts"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Dormitory not in actor scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Dormitory dashboard: counts and statuses only, no welfare, health or conduct fields",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/occupancy-observations": {
+      "post": {
+        "operationId": "BoardingOccupancyController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordOccupancyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Observation recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "INTENT_CONFLICT or UNCERTAIN_STATE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a physical occupancy observation (idempotent by intent_id; contradictions are UNCERTAIN_STATE)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/dormitories/{id}/occupancy": {
+      "get": {
+        "operationId": "BoardingOccupancyController_occupancy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 100",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Occupancy page"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Dormitory not in actor scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Latest physical observation per placed learner; no observation is NOT_RECORDED",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/roll-calls": {
+      "post": {
+        "operationId": "BoardingRollCallController_open",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenRollCallDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Roll call open"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open the roll for a dormitory and day; every placed learner starts UNMARKED",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/roll-calls/{id}": {
+      "put": {
+        "operationId": "BoardingRollCallController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRollCallDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Marks applied"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "STALE_ROSTER or INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Submit marks against a roll version; a stale base version is STALE_ROSTER and both versions are kept",
+        "tags": [
+          "Boarding"
+        ]
+      },
+      "get": {
+        "operationId": "BoardingRollCallController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Learner id cursor",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 100",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Roll call"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Roll call not in actor scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current roll version, its entries, and every conflicting stale submission with author and time",
         "tags": [
           "Boarding"
         ]
@@ -112036,16 +113048,563 @@
           "reason"
         ]
       },
-      "RejectExeatDto": {
+      "DecideLeaveDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Required when decision is REJECT",
+            "maxLength": 1000
+          },
+          "custody_snapshot_ref": {
+            "type": "string",
+            "description": "Custody snapshot digest (SHA-256 hex) the approver reviewed; required when decision is APPROVE",
+            "maxLength": 64
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id; a replay with the same id and payload returns the stored decision",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "decision",
+          "intent_id"
+        ]
+      },
+      "LeaveRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leave_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "leave_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardian_contact": {
+            "type": "string",
+            "nullable": true
+          },
+          "pickup_person_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "pickup_person_relationship": {
+            "type": "string",
+            "nullable": true
+          },
+          "pickup_person_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rejection_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "sign_out_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sign_out_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sign_in_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sign_in_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "is_late_return": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "custody_fingerprint": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "custody_reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "custody_review_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "policy_version": {
+            "type": "number",
+            "nullable": true
+          },
+          "appeal_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "appealed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "return_intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "return_intent_digest": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "requested_by",
+          "leave_start",
+          "leave_end",
+          "reason",
+          "destination",
+          "guardian_contact",
+          "pickup_person_name",
+          "pickup_person_relationship",
+          "pickup_person_phone",
+          "status",
+          "approved_by",
+          "approved_at",
+          "rejection_reason",
+          "sign_out_time",
+          "sign_out_by",
+          "sign_in_time",
+          "sign_in_by",
+          "is_late_return",
+          "notes",
+          "custody_fingerprint",
+          "custody_reviewed_at",
+          "custody_review_reason",
+          "policy_version",
+          "appeal_reason",
+          "appealed_at",
+          "return_intent_id",
+          "return_intent_digest",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "GuardianCustodyLinkDto": {
+        "type": "object",
+        "properties": {
+          "relationship": {
+            "type": "string"
+          },
+          "can_pickup": {
+            "type": "boolean"
+          },
+          "custody_rights_recorded": {
+            "type": "boolean",
+            "description": "True when custody_rights is recorded; the value is not shown"
+          }
+        },
+        "required": [
+          "relationship",
+          "can_pickup",
+          "custody_rights_recorded"
+        ]
+      },
+      "CustodySnapshotDto": {
+        "type": "object",
+        "properties": {
+          "custody_snapshot_ref": {
+            "type": "string",
+            "description": "SHA-256 digest of the current custody facts",
+            "maxLength": 64
+          },
+          "guardian_count": {
+            "type": "number",
+            "minimum": 0
+          },
+          "guardian_links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianCustodyLinkDto"
+            }
+          }
+        },
+        "required": [
+          "custody_snapshot_ref",
+          "guardian_count",
+          "guardian_links"
+        ]
+      },
+      "ExeatReasonDto": {
         "type": "object",
         "properties": {
           "reason": {
             "type": "string",
-            "description": "Reason for rejection"
+            "description": "Reason for the review or appeal",
+            "maxLength": 1000
           }
         },
         "required": [
           "reason"
+        ]
+      },
+      "AppealLeaveDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Reason for the appeal",
+            "maxLength": 1000
+          },
+          "base_version": {
+            "type": "number",
+            "description": "Decision version the appellant read; must be current",
+            "minimum": 1
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this appeal",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "base_version",
+          "intent_id"
+        ]
+      },
+      "CorrectLeaveDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Reason for the appeal",
+            "maxLength": 1000
+          },
+          "base_version": {
+            "type": "number",
+            "description": "Decision version the appellant read; must be current",
+            "minimum": 1
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this appeal",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "base_version",
+          "intent_id"
+        ]
+      },
+      "RecordDepartureDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this departure",
+            "format": "uuid"
+          },
+          "leave_id": {
+            "type": "string",
+            "description": "The approved leave this departure belongs to",
+            "format": "uuid"
+          },
+          "departed_at": {
+            "type": "string",
+            "description": "Observed departure time (ISO 8601)",
+            "example": "2026-03-25T08:05:00Z"
+          },
+          "recipient_name": {
+            "type": "string",
+            "description": "Name of the person who received the learner",
+            "maxLength": 255
+          },
+          "recipient_relationship": {
+            "type": "string",
+            "description": "Relationship of the recipient to the learner",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "intent_id",
+          "leave_id",
+          "departed_at",
+          "recipient_name",
+          "recipient_relationship"
+        ]
+      },
+      "RecordReturnDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this return",
+            "format": "uuid"
+          },
+          "leave_id": {
+            "type": "string",
+            "description": "The departed leave this return closes",
+            "format": "uuid"
+          },
+          "arrived_at": {
+            "type": "string",
+            "description": "Observed arrival time (ISO 8601), not the expected return time",
+            "example": "2026-03-27T17:40:00Z"
+          }
+        },
+        "required": [
+          "intent_id",
+          "leave_id",
+          "arrived_at"
+        ]
+      },
+      "CreateRecipientAuthorizationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this authorization",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "description": "Learner whose custody may be handed over",
+            "format": "uuid"
+          },
+          "recipient_name": {
+            "type": "string",
+            "description": "Full name of the authorized recipient",
+            "maxLength": 255
+          },
+          "recipient_relationship": {
+            "type": "string",
+            "description": "Relationship of the recipient to the learner",
+            "maxLength": 100
+          },
+          "recipient_user_id": {
+            "type": "string",
+            "description": "Platform user of the recipient, when one exists; used for separation of duties",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "recipient_name",
+          "recipient_relationship"
+        ]
+      },
+      "DisputeRecipientAuthorizationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this dispute",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the recipient authority is disputed",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
+        ]
+      },
+      "RecordHandoverDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this handover",
+            "format": "uuid"
+          },
+          "leave_id": {
+            "type": "string",
+            "description": "The departed leave being handed over",
+            "format": "uuid"
+          },
+          "recipient_authorization_id": {
+            "type": "string",
+            "description": "Active recipient authorization that the handover is made to",
+            "format": "uuid"
+          },
+          "handed_over_at": {
+            "type": "string",
+            "description": "Observed handover time (ISO 8601)",
+            "example": "2026-03-25T08:10:00Z"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "description": "Reference to the minimum evidence kept for the handover (no contact data)",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "intent_id",
+          "leave_id",
+          "recipient_authorization_id",
+          "handed_over_at",
+          "evidence_ref"
+        ]
+      },
+      "RecordWelfareEventDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this welfare event",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "description": "Learner the support is recorded for",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "description": "Closed support category",
+            "enum": [
+              "WELFARE_SUPPORT",
+              "COUNSELLING_SUPPORT",
+              "HEALTH_SUPPORT"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "description": "Support detail; visible only to the purpose-limited audience",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "learner_id",
+          "category",
+          "detail"
+        ]
+      },
+      "ConfigurePlacementPolicyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the policy applies to",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key",
+            "format": "uuid"
+          },
+          "inclusive_placement_review": {
+            "type": "boolean",
+            "description": "Placements require an inclusive-placement review note"
+          },
+          "safeguarding_review_required": {
+            "type": "boolean",
+            "description": "Placements require a safeguarding review note"
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "inclusive_placement_review",
+          "safeguarding_review_required"
+        ]
+      },
+      "ConfigureLeavePolicyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the leave policy applies to",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key",
+            "format": "uuid"
+          },
+          "policy_reference": {
+            "type": "string",
+            "description": "Reference to the school's signed leave policy document (LB-07); the platform stores the reference, not policy text",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "policy_reference"
         ]
       },
       "CreateMessBillDto": {
@@ -112133,38 +113692,6 @@
           }
         }
       },
-      "AllocateBedDto": {
-        "type": "object",
-        "properties": {
-          "studentId": {
-            "type": "string",
-            "description": "Student ID",
-            "format": "uuid"
-          },
-          "roomId": {
-            "type": "string",
-            "description": "Room ID",
-            "format": "uuid"
-          },
-          "bedNumber": {
-            "type": "string",
-            "description": "Bed number/label",
-            "example": "B2",
-            "maxLength": 50
-          },
-          "startDate": {
-            "type": "string",
-            "description": "Start date of allocation",
-            "example": "2026-01-15"
-          }
-        },
-        "required": [
-          "studentId",
-          "roomId",
-          "bedNumber",
-          "startDate"
-        ]
-      },
       "EndAllocationDto": {
         "type": "object",
         "properties": {
@@ -112193,6 +113720,66 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "PlaceLearnerDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "description": "Learner to place",
+            "format": "uuid"
+          },
+          "room_id": {
+            "type": "string",
+            "description": "Dormitory room",
+            "format": "uuid"
+          },
+          "bed_number": {
+            "type": "string",
+            "description": "Bed label inside the room",
+            "maxLength": 50
+          },
+          "start_date": {
+            "type": "string",
+            "description": "Placement start date (ISO 8601 date)",
+            "example": "2026-01-15"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Short placement reason (not welfare or health detail)",
+            "maxLength": 500
+          },
+          "review_note": {
+            "type": "string",
+            "description": "Safeguarding or inclusive review note, required when the school policy asks for one",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id: one placement effect per intent (FR-012)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "learner_id",
+          "room_id",
+          "bed_number",
+          "start_date",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "EndPlacementDto": {
+        "type": "object",
+        "properties": {
+          "end_date": {
+            "type": "string",
+            "description": "Placement end date (ISO 8601 date)"
+          }
+        },
+        "required": [
+          "end_date"
         ]
       },
       "CreateMealPlanDto": {
@@ -112234,37 +113821,6 @@
           "date",
           "meal_type",
           "main_course"
-        ]
-      },
-      "MarkHostelAttendanceDto": {
-        "type": "object",
-        "properties": {
-          "student_id": {
-            "type": "string",
-            "description": "Student ID",
-            "format": "uuid"
-          },
-          "date": {
-            "type": "string",
-            "description": "Attendance date",
-            "example": "2026-06-12"
-          },
-          "status": {
-            "type": "string",
-            "description": "Attendance status",
-            "enum": [
-              "present",
-              "absent",
-              "late",
-              "excused"
-            ],
-            "example": "present"
-          }
-        },
-        "required": [
-          "student_id",
-          "date",
-          "status"
         ]
       },
       "CreateBoardingAllocationDto": {
@@ -112311,6 +113867,113 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "RecordOccupancyDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "description": "Learner observed",
+            "format": "uuid"
+          },
+          "location": {
+            "type": "string",
+            "description": "Where the learner was observed (e.g. \"Hall A - room 3\")",
+            "maxLength": 120
+          },
+          "physical_state": {
+            "type": "string",
+            "description": "Observed physical state",
+            "enum": [
+              "PRESENT",
+              "ABSENT"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "description": "When the learner was observed (ISO 8601)",
+            "format": "date-time"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this observation",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "learner_id",
+          "location",
+          "physical_state",
+          "observed_at",
+          "intent_id"
+        ]
+      },
+      "OpenRollCallDto": {
+        "type": "object",
+        "properties": {
+          "dormitory_id": {
+            "type": "string",
+            "description": "Dormitory to roll",
+            "format": "uuid"
+          },
+          "roll_date": {
+            "type": "string",
+            "description": "Roll date (YYYY-MM-DD)",
+            "format": "date"
+          }
+        },
+        "required": [
+          "dormitory_id",
+          "roll_date"
+        ]
+      },
+      "RollCallEntryDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "description": "Learner on the roster",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "UNMARKED",
+              "PRESENT_OBSERVED",
+              "NOT_SEEN"
+            ]
+          }
+        },
+        "required": [
+          "learner_id",
+          "status"
+        ]
+      },
+      "SubmitRollCallDto": {
+        "type": "object",
+        "properties": {
+          "base_version": {
+            "type": "number",
+            "description": "Roll version the submitter based the marks on",
+            "minimum": 1
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RollCallEntryDto"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this submission",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "base_version",
+          "entries",
+          "intent_id"
         ]
       },
       "DisciplinaryCreateIncidentDto": {

@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDormitories, useExeatRequests } from "@/hooks/useBoarding";
 import { format } from "date-fns";
+import { CustodyNavLinks } from "@/components/boarding/custody/CustodyNavLinks";
 
 import Box from "@mui/material/Box";
 
@@ -66,6 +67,7 @@ export default function BoardingDashboard() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Boarding Dashboard" description="Manage dormitories and exeat requests" />
+      <CustodyNavLinks dormitories={typedDorms.map((d) => ({ id: d.id, name: d.name }))} />
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>

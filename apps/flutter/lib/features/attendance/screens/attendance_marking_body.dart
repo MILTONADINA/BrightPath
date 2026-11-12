@@ -1,25 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_conflict_refresh.dart';
 import '../../../core/offline/sync_operation.dart';
 import '../../../core/offline/sync_service.dart';
 import '../../../core/time/tenant_clock_provider.dart';
 import '../../../l10n/l10n_context.dart';
+import '../data/attendance_configured_commit.dart';
+import '../data/attendance_configured_roster.dart';
 import '../data/attendance_roster_loader.dart';
 import 'attendance_base_version.dart';
 import 'attendance_filter.dart';
 import 'attendance_header.dart';
 import 'attendance_models.dart';
+import 'attendance_online_save.dart';
+import 'attendance_roster_conflict_banner.dart';
 import 'attendance_save_bar.dart';
 import 'attendance_save_service.dart';
 import 'attendance_student_row.dart';
 
 part 'attendance_marking_conflict_refresh.dart';
 part 'attendance_marking_loader.dart';
+part 'attendance_marking_save.dart';
 
 /// Shared stateful body containing all attendance-marking UI.
 ///
@@ -57,8 +64,14 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   String? _loadedCalendarDay;
   late final SyncConflictRefreshRegistry _conflictRefreshRegistry;
 
-  /// Server version of today's record, used for stale-write detection.
-  String? _baseUpdatedAt;
+  /// Server-issued roster with its roster and policy version (FR-002).
+  ConfiguredAttendanceRoster? _configured;
+  String? _configuredError;
+  String? _intentId;
+  String? _intentDigest;
+
+  /// The kept local intent when the server roster changed (typed conflict).
+  AttendanceCommitIntent? _conflict;
 
   @override
   void initState() {
@@ -81,43 +94,12 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   int get _presentCount =>
       _attendance.values.where((v) => v == 'present').length;
   int get _absentCount => _attendance.values.where((v) => v == 'absent').length;
+  int get _unmarkedCount =>
+      _students.where((s) => _attendance[s.id] == null ||
+          _attendance[s.id] == attendanceUnmarked).length;
 
   List<AttendanceStudent> get _filteredStudents =>
       filterAttendanceStudents(_students, _searchQuery);
-
-  Future<void> _save() async {
-    final loadedCalendarDay = _loadedCalendarDay;
-    if (loadedCalendarDay == null) return;
-    setState(() => _isSaving = true);
-    try {
-      // Bind the saver to the day whose snapshot populated this editor. A
-      // fresh clock read here can cross midnight and write day D's roster to
-      // D+1, so absence of a loaded day refuses the save (INV-TIME-003).
-      final service = AttendanceSaveService(
-        ref,
-        loadedCalendarDay: loadedCalendarDay,
-      );
-      final result = await service.save(
-        classId: widget.classId,
-        students: _students,
-        attendance: _attendance,
-        baseUpdatedAt: _baseUpdatedAt,
-      );
-      if (mounted) {
-        showAttendanceSaveSnackBar(
-          context,
-          result: result,
-          presentCount: _presentCount,
-          absentCount: _absentCount,
-        );
-        if (result.success) {
-          widget.onSaved?.call(_presentCount, _absentCount);
-        }
-      }
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -133,9 +115,14 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
           className: widget.className,
           presentCount: _presentCount,
           absentCount: _absentCount,
+          unmarkedCount: _unmarkedCount,
           useAllPresentLabel: widget.useAllPresentLabel,
           date: DateTime.parse(_loadedCalendarDay!),
         ),
+        if (_configuredError != null)
+          AttendanceConfiguredNotice(message: _configuredError!),
+        if (_conflict != null)
+          AttendanceRosterConflictBanner(onReload: _reloadAfterConflict),
         AttendanceSearchBar(
           onChanged: (v) => setState(() => _searchQuery = v),
         ),
@@ -144,15 +131,12 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
             itemCount: filtered.length,
             itemBuilder: (_, i) {
               final s = filtered[i];
-              final status = _attendance[s.id] ?? 'present';
               return AttendanceStudentRow(
                 student: s,
-                isPresent: status == 'present',
-                status: status,
-                onToggle: () => setState(
-                  () => _attendance[s.id] =
-                      status == 'present' ? 'absent' : 'present',
-                ),
+                status: _attendance[s.id] ?? attendanceUnmarked,
+                enabledStatuses: _configured?.enabledStatuses ?? const [],
+                onStatusSelected: (status) =>
+                    setState(() => _attendance[s.id] = status),
               );
             },
           ),
@@ -160,8 +144,12 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
         AttendanceSaveBar(
           presentCount: _presentCount,
           absentCount: _absentCount,
+          unmarkedCount: _unmarkedCount,
           isSaving: _isSaving,
-          onSave: _save,
+          // Blocked while any learner is unmarked or the roster is unusable.
+          onSave: _configured == null || _unmarkedCount > 0 || _conflict != null
+              ? null
+              : _save,
           useSafeArea: widget.useSafeArea,
         ),
       ],

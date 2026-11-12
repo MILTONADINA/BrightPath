@@ -4,90 +4,105 @@ import '../../../l10n/l10n_context.dart';
 
 import 'attendance_models.dart';
 
+/// The app's "no deliberate mark yet" value (FR-002: every learner starts here).
+const attendanceUnmarked = 'unmarked';
+
+/// English label for the unmarked state (pending localization; see open question).
+const attendanceNotMarkedLabel = 'Not marked';
+
+/// Localized label of a capture status.
+String attendanceStatusLabel(BuildContext context, String status) =>
+    switch (status) {
+      'present' => context.l10n.present,
+      'absent' => context.l10n.absent,
+      'late' => context.l10n.late,
+      'excused' => context.l10n.excused,
+      _ => attendanceNotMarkedLabel,
+    };
+
 /// A single row in the student attendance list.
 ///
-/// Displays the student name with a present/absent icon and an "ABSENT" badge
-/// when the student is marked absent. Tapping the row toggles the status.
+/// Shows one choice per enabled status. Nothing is marked by a tap on the row,
+/// scrolling, focus or a gesture: only selecting a status chip marks, and the
+/// clear button reverts the learner to unmarked before commit.
 class AttendanceStudentRow extends StatelessWidget {
   final AttendanceStudent student;
-  final bool isPresent;
-  final String? status;
-  final VoidCallback onToggle;
+  final String status;
+  final List<String> enabledStatuses;
+  final ValueChanged<String> onStatusSelected;
 
   const AttendanceStudentRow({
     super.key,
     required this.student,
-    required this.isPresent,
-    this.status,
-    required this.onToggle,
+    required this.status,
+    required this.enabledStatuses,
+    required this.onStatusSelected,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    return InkWell(
-      onTap: onToggle,
-      child: Container(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: theme.dividerColor, width: 0.5),
-          ),
-          color: isPresent ? null : Colors.red.withValues(alpha: 0.05),
+    final marked = status != attendanceUnmarked;
+    final current = attendanceStatusLabel(context, status);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: theme.dividerColor, width: 0.5),
         ),
-        child: Row(
-          children: [
-            Icon(
-              isPresent ? Icons.check_circle : Icons.cancel,
-              color: isPresent ? Colors.green : Colors.red,
-              size: 24,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                student.name,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
-                  decoration: isPresent ? null : TextDecoration.lineThrough,
-                  color: isPresent ? null : Colors.red,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  label: '${student.name}, $current',
+                  excludeSemantics: true,
+                  child: Text(
+                    student.name,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ),
-            ),
-            if (!isPresent) _AttendanceStatusBadge(status ?? 'absent'),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AttendanceStatusBadge extends StatelessWidget {
-  final String status;
-
-  const _AttendanceStatusBadge(this.status);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: Colors.red.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        switch (status) {
-          'late' => context.l10n.late,
-          'excused' => context.l10n.excused,
-          _ => context.l10n.absent,
-        }
-            .toUpperCase(),
-        style: const TextStyle(
-          color: Colors.red,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-        ),
+              if (!marked)
+                Text(
+                  attendanceNotMarkedLabel,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              if (marked)
+                IconButton(
+                  tooltip: 'Clear mark for ${student.name}',
+                  icon: const Icon(Icons.undo),
+                  onPressed: () => onStatusSelected(attendanceUnmarked),
+                ),
+            ],
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final option in enabledStatuses)
+                Semantics(
+                  label:
+                      '${attendanceStatusLabel(context, option)} for ${student.name}',
+                  selected: status == option,
+                  button: true,
+                  excludeSemantics: true,
+                  child: ChoiceChip(
+                    label: Text(attendanceStatusLabel(context, option)),
+                    selected: status == option,
+                    onSelected: (_) => onStatusSelected(option),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

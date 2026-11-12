@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/l10n_context.dart';
 
 import 'attendance_models.dart';
+import 'attendance_student_row.dart' show attendanceNotMarkedLabel;
 import 'attendance_summary_chip.dart';
 
 /// Header bar showing the class name, today's date, and present/absent chips.
@@ -10,6 +11,9 @@ class AttendanceHeader extends StatelessWidget {
   final String className;
   final int presentCount;
   final int absentCount;
+
+  /// Learners with no deliberate mark yet, shown separately (FR-002).
+  final int unmarkedCount;
   final bool useAllPresentLabel;
   final DateTime? date;
 
@@ -18,6 +22,7 @@ class AttendanceHeader extends StatelessWidget {
     required this.className,
     required this.presentCount,
     required this.absentCount,
+    this.unmarkedCount = 0,
     this.useAllPresentLabel = false,
     this.date,
   });
@@ -52,12 +57,13 @@ class AttendanceHeader extends StatelessWidget {
             ),
           ),
           AttendanceSummaryChip(
-            label: useAllPresentLabel
+            // "All present" only when nobody is absent AND nobody is unmarked.
+            label: useAllPresentLabel && unmarkedCount == 0 && absentCount == 0
                 ? context.l10n.allPresent
                 : context.l10n.present,
             count: presentCount,
             color: Colors.green,
-            isActive: absentCount == 0,
+            isActive: absentCount == 0 && unmarkedCount == 0,
           ),
           const SizedBox(width: 8),
           AttendanceSummaryChip(
@@ -65,6 +71,13 @@ class AttendanceHeader extends StatelessWidget {
             count: absentCount,
             color: Colors.red,
             isActive: absentCount > 0,
+          ),
+          const SizedBox(width: 8),
+          AttendanceSummaryChip(
+            label: attendanceNotMarkedLabel,
+            count: unmarkedCount,
+            color: Colors.blueGrey,
+            isActive: unmarkedCount > 0,
           ),
         ],
       ),

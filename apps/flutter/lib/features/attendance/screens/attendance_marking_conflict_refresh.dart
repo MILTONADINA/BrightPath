@@ -43,9 +43,9 @@ extension _AttendanceConflictRefresh on _AttendanceMarkingBodyState {
       setState(() {
         _attendance = {
           for (final student in _students)
-            student.id: snapshot?.studentStatuses[student.id] ?? 'present',
+            student.id: snapshot?.studentStatuses[student.id] ??
+                attendanceUnmarked,
         };
-        _baseUpdatedAt = snapshot?.baseUpdatedAt;
         _isLoadingStudents = false;
       });
     } catch (error) {

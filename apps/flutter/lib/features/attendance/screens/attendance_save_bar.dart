@@ -9,14 +9,20 @@ import '../../../l10n/l10n_context.dart';
 class AttendanceSaveBar extends StatelessWidget {
   final int presentCount;
   final int absentCount;
+
+  /// Learners still unmarked; save is blocked while this is above zero.
+  final int unmarkedCount;
   final bool isSaving;
-  final VoidCallback onSave;
+
+  /// Null disables save (an unmarked learner, a conflict or no server roster).
+  final VoidCallback? onSave;
   final bool useSafeArea;
 
   const AttendanceSaveBar({
     super.key,
     required this.presentCount,
     required this.absentCount,
+    this.unmarkedCount = 0,
     required this.isSaving,
     required this.onSave,
     this.useSafeArea = false,
@@ -36,9 +42,15 @@ class AttendanceSaveBar extends StatelessWidget {
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
+          if (unmarkedCount > 0)
+            Text(
+              '$unmarkedCount not marked. Mark every learner before saving.',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.error),
+            ),
           const SizedBox(height: 8),
           FilledButton(
-            onPressed: isSaving ? null : onSave,
+            onPressed: isSaving || unmarkedCount > 0 ? null : onSave,
             style: FilledButton.styleFrom(
               minimumSize: const Size(double.infinity, 48),
             ),

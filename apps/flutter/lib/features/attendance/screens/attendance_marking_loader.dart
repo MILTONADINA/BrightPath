@@ -37,11 +37,21 @@ extension _AttendanceMarkingLoader on _AttendanceMarkingBodyState {
       setState(() {
         _students = result.students;
         _loadedCalendarDay = result.calendarDay;
+      });
+      await _loadConfigured();
+      if (!mounted) return;
+      final server = {
+        for (final e in _configured?.entries ?? const <ConfiguredRosterEntry>[])
+          e.learnerId: appStatusFromWire(e.status),
+      };
+      // ignore: invalid_use_of_protected_member
+      setState(() {
+        // FR-002: every learner starts unmarked; only a mark the server already
+        // holds on this roster is shown. Nothing defaults to present.
         _attendance = {
           for (final student in _students)
-            student.id: result.studentStatuses[student.id] ?? 'present',
+            student.id: server[student.id] ?? attendanceUnmarked,
         };
-        _baseUpdatedAt = result.baseUpdatedAt;
         _isLoadingStudents = false;
       });
     } catch (error) {
@@ -54,5 +64,42 @@ extension _AttendanceMarkingLoader on _AttendanceMarkingBodyState {
         });
       }
     }
+  }
+
+  /// Opens the configured session and reads its complete roster. Any refusal
+  /// is shown as it is and disables save; there is no legacy fallback.
+  Future<void> _loadConfigured() async {
+    final day = _loadedCalendarDay;
+    if (day == null) return;
+    String? notice;
+    ConfiguredAttendanceRoster? roster;
+    if (!ref.read(isOnlineProvider)) {
+      notice = attendanceOfflineSaveRefusedMessage;
+    } else {
+      final api = ref.read(apiClientProvider);
+      try {
+        roster = await loadConfiguredAttendanceRoster(
+          get: configuredGetFrom(api),
+          post: configuredPostFrom(api),
+          classId: widget.classId,
+          sessionDate: day,
+          openIntentId: const Uuid().v4(),
+        );
+        final rosterIds = {for (final e in roster.entries) e.learnerId};
+        final listed = {for (final s in _students) s.id};
+        if (rosterIds.length != listed.length || !listed.containsAll(rosterIds)) {
+          notice = 'The class list differs from the attendance roster on the '
+              'server. Reload the class before marking.';
+        }
+      } on ConfiguredRosterRefusal catch (refusal) {
+        notice = refusal.message;
+      }
+    }
+    if (!mounted) return;
+    // ignore: invalid_use_of_protected_member
+    setState(() {
+      _configured = notice == null ? roster : null;
+      _configuredError = notice;
+    });
   }
 }

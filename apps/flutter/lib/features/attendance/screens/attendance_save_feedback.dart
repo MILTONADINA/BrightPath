@@ -32,7 +32,7 @@ void showAttendanceSaveSnackBar(
   } else {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(context.l10n.failedSaveAttendance),
+        content: Text(result.errorMessage ?? context.l10n.failedSaveAttendance),
       ),
     );
   }

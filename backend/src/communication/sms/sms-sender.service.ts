@@ -1,10 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EntitlementsService } from '../../entitlements/entitlements.service';
 import { SmsRecipient } from './sms-recipients.service';
 import { authorizeSmsDispatch } from './sms-dispatch-governance.helper';
 import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
+import { CommunicationProviderAdmissionService } from '../communication-provider-admission.service';
+import { africasTalkingIdentity } from '../communication-provider-admission.helper';
 export interface SendSmsResult {
   success: boolean;
   messageId?: string;
@@ -36,10 +38,14 @@ interface AfricasTalkingClient {
 export class SmsSenderService {
   private readonly logger = new Logger(SmsSenderService.name);
   africastalking: AfricasTalkingClient | null = null;
+  private readonly admission: CommunicationProviderAdmissionService;
   constructor(
     private prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
+    @Optional() admission?: CommunicationProviderAdmissionService,
   ) {
+    // FR-015: fail-closed even where a module has not registered the service.
+    this.admission = admission ?? new CommunicationProviderAdmissionService(prisma);
     if (
       process.env.AFRICASTALKING_API_KEY &&
       process.env.AFRICASTALKING_USERNAME
@@ -60,7 +66,24 @@ export class SmsSenderService {
     senderId?: string,
     tenantId?: string,
     dispatchContext?: SmsDispatchContext,
+    organizationId?: string | null,
   ): Promise<SendSmsResult[]> {
+    // FR-015 / US-75.5: provider-operation admission for the exact SMS channel,
+    // before any quota reservation or provider effect. The per-channel send
+    // permission above this layer stays in force. A denial leaves every
+    // recipient undelivered with the denial status; it never throws.
+    if (this.africastalking) {
+      const admitted = await this.admission.admit({
+        tenantId,
+        organizationId,
+        channel: 'SMS',
+        actorId: dispatchContext?.actorId,
+        ...africasTalkingIdentity(process.env.AFRICASTALKING_USERNAME),
+      });
+      if (!admitted.admitted) {
+        return recipients.map(() => ({ success: false, error: admitted.status }));
+      }
+    }
     const authorization = await authorizeSmsDispatch(
       this.prisma,
       tenantId,
@@ -107,14 +130,8 @@ export class SmsSenderService {
                 : 'Provider omitted per-recipient delivery status',
           });
 
-          if (tenantId) {
-            await this.logSms(
-              tenantId,
-              recipient.phone,
-              message,
-              delivered ? 'sent' : 'failed',
-            );
-          }
+          if (tenantId)
+            await this.logSms(tenantId, recipient.phone, message, delivered ? 'sent' : 'failed');
           continue;
         }
 
@@ -123,15 +140,7 @@ export class SmsSenderService {
             'SMS provider not configured — refusing to simulate delivery in production',
           );
           results.push({ success: false, error: 'SMS_NOT_CONFIGURED' });
-          if (tenantId) {
-            await this.logSms(
-              tenantId,
-              recipient.phone,
-              message,
-              'failed',
-              'SMS_NOT_CONFIGURED',
-            );
-          }
+          if (tenantId) await this.logSms(tenantId, recipient.phone, message, 'failed');
           continue;
         }
 
@@ -141,23 +150,13 @@ export class SmsSenderService {
           messageId: `mock-${Date.now()}`,
           error: undefined,
         });
-        if (tenantId) {
-          await this.logSms(tenantId, recipient.phone, message, 'sent');
-        }
+        if (tenantId) await this.logSms(tenantId, recipient.phone, message, 'sent');
       } catch {
         const errorMessage = 'SMS delivery failed';
         this.logger.error('SMS delivery failed; provider detail suppressed');
         results.push({ success: false, error: errorMessage });
 
-        if (tenantId) {
-          await this.logSms(
-            tenantId,
-            recipient.phone,
-            message,
-            'failed',
-            errorMessage,
-          );
-        }
+        if (tenantId) await this.logSms(tenantId, recipient.phone, message, 'failed');
       }
     }
 
@@ -173,7 +172,6 @@ export class SmsSenderService {
     recipient: string,
     message: string,
     status: 'sent' | 'failed',
-    _error?: string,
   ) {
     try {
       await this.prisma.broadcast_logs.create({
@@ -191,9 +189,7 @@ export class SmsSenderService {
         },
       });
     } catch {
-      this.logger.warn(
-        `Failed to log SMS to broadcast_logs: ${'unknown error'}`,
-      );
+      this.logger.warn('Failed to log SMS to broadcast_logs: unknown error');
     }
   }
 }

@@ -39,6 +39,7 @@ import { PrincipalModule } from '../principal/principal.module';
 import { CommSendPermissionGuard } from './comm-send-permission.guard';
 import { CommunicationsPagesController } from './communications-pages.controller';
 import { CommunicationsPagesService } from './communications-pages.service';
+import { CommunicationProviderAdmissionService } from './communication-provider-admission.service';
 
 @Module({
   imports: [NotificationModule, PrismaModule, EmailModule, PrincipalModule],
@@ -64,6 +65,8 @@ import { CommunicationsPagesService } from './communications-pages.service';
     CommunicationsRecipientsService,
     CommunicationsInboxService,
     CommSendPermissionGuard,
+    // FR-015: provider-operation admission for every channel dispatcher.
+    CommunicationProviderAdmissionService,
   ],
   controllers: [
     MessagesController,
@@ -81,6 +84,10 @@ import { CommunicationsPagesService } from './communications-pages.service';
     CommunicationsController,
     CommunicationTemplatesReadController,
   ],
-  exports: [CommunicationService, EmailModule],
+  exports: [
+    CommunicationService,
+    EmailModule,
+    CommunicationProviderAdmissionService,
+  ],
 })
 export class CommunicationModule {}

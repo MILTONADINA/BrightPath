@@ -8,6 +8,7 @@ import { SmsMessagesController } from './sms-messages.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { EntitlementsModule } from '../../entitlements/entitlements.module';
 import { CommSendPermissionGuard } from '../comm-send-permission.guard';
+import { CommunicationProviderAdmissionService } from '../communication-provider-admission.service';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
@@ -18,6 +19,7 @@ import { CommSendPermissionGuard } from '../comm-send-permission.guard';
     SmsRecipientsService,
     SmsMessagesService,
     CommSendPermissionGuard,
+    CommunicationProviderAdmissionService,
   ],
   exports: [SmsService],
 })

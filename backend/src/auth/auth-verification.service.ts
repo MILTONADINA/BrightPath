@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { EmailService } from '../communication/email/email.service';
@@ -8,33 +8,21 @@ import {
   mintVerificationChallenge,
   sendVerificationCode,
   spendVerificationAttempt,
+  verificationDeliveryDenied,
+  type GenerateCodeResult,
+  type ResendCodeResult,
+  type VerifyCodeResult,
 } from './auth-verification-challenge.helper';
+import { AuthFactorAdmissionService } from './auth-factor-admission.service';
+import { FACTOR_NOT_ADMITTED } from './auth-factor-admission.helper';
 import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 import { matchesOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
 
-export interface GenerateCodeResult {
-  success: boolean;
-  challengeId: string;
-  code?: string;
-  error?: string;
-  message?: string;
-}
-
-export interface ResendCodeResult {
-  success: boolean;
-  challengeId?: string;
-  code?: string;
-  error?: string;
-  message?: string;
-  retry_after_seconds?: number;
-}
-
-export interface VerifyCodeResult {
-  success: boolean;
-  error?: string;
-  message?: string;
-  attempts_remaining?: number;
-}
+export type {
+  GenerateCodeResult,
+  ResendCodeResult,
+  VerifyCodeResult,
+} from './auth-verification-challenge.helper';
 
 /**
  * AuthVerificationService — issues + verifies 6-digit EMAIL verification codes
@@ -59,14 +47,23 @@ export class AuthVerificationService {
   // can still read it from the response/console).
   private static readonly ECHO_CODE = isExplicitDevelopmentOrTest();
 
+  private readonly factorAdmission: AuthFactorAdmissionService;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly rateLimit: RateLimitService,
     private readonly email: EmailService,
-  ) {}
+    @Optional() factorAdmission?: AuthFactorAdmissionService,
+  ) {
+    // FR-015: fail-closed even where a module has not registered the service.
+    this.factorAdmission =
+      factorAdmission ?? new AuthFactorAdmissionService(prisma);
+  }
 
   /** Issue the initial code (throttled at the controller). */
   async generate(email: string): Promise<GenerateCodeResult> {
+    if (await verificationDeliveryDenied(this.factorAdmission, this.email))
+      return { ...FACTOR_NOT_ADMITTED };
     const { code, challengeId } = await mintVerificationChallenge(
       this.prisma,
       emailVerificationIdentifier(email),
@@ -118,6 +115,8 @@ export class AuthVerificationService {
         };
       }
     }
+    if (await verificationDeliveryDenied(this.factorAdmission, this.email))
+      return { ...FACTOR_NOT_ADMITTED };
     const minted = await mintVerificationChallenge(
       this.prisma,
       identifier,

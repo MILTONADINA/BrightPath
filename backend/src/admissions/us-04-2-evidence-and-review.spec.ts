@@ -1,0 +1,336 @@
+import { Test } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
+import { Request } from 'express';
+import { AuditService } from '../audit/audit.service';
+import { UserRole } from '../auth/roles.decorator';
+import { ErrorCode } from '../common/errors/error-codes';
+import { PrismaService } from '../prisma/prisma.service';
+import { AdmissionsEvidenceController } from './admissions-evidence.controller';
+import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
+import { AdmissionsReleaseGuard } from './admissions-release.guard';
+import { AdmissionsReviewController } from './admissions-review.controller';
+import { AdmissionsReviewService } from './admissions-review.service';
+import { RecordReviewDto } from './dto/record-review.dto';
+import { RequestEvidenceDto } from './dto/request-evidence.dto';
+import { outboxDelegate } from './testing/admissions-outbox-test-double';
+import {
+  admissionsScopeProviders,
+  userRolesDouble,
+} from './testing/admissions-scope-test-double';
+
+// US-04.2 (features/feature-04-admissions.md), implemented by FR-002 (evidence
+// request) and FR-003 (conflict-checked review). The real controllers and services
+// run against one in-memory Prisma double that honours where clauses, `in`,
+// increment, newest-version ordering, rollback and P2002.
+
+const TENANT = '10000000-0000-0000-0000-0000000a0402';
+const SCHOOL = '20000000-0000-0000-0000-0000000a0402';
+const APPLICATION = '30000000-0000-0000-0000-0000000a0402';
+const POLICY_V1 = '40000000-0000-0000-0000-0000000a0402';
+const POLICY_V2 = '40000000-0000-0000-0000-0000000a0403';
+const REVIEWER = '50000000-0000-0000-0000-0000000a0402';
+const OUTSIDER = '50000000-0000-0000-0000-0000000a04ff';
+
+type Row = Record<string, unknown>;
+
+function matches(row: Row, where: Row = {}): boolean {
+  return Object.entries(where).every(([key, value]) => {
+    if (value && typeof value === 'object' && 'in' in value) {
+      return (value as { in: unknown[] }).in.includes(row[key]);
+    }
+    return row[key] === value;
+  });
+}
+
+function createDouble() {
+  const tables: Record<string, Row[]> = {
+    admission_applications: [
+      {
+        id: APPLICATION,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        state: 'SUBMITTED',
+        version: 1,
+      },
+    ],
+    // Two criteria versions: the request must cite the newest one.
+    admission_policy_versions: [
+      {
+        id: POLICY_V1,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        policy_kind: 'EVIDENCE_CRITERIA',
+        version: 1,
+        allowed_evidence_purposes: ['BIRTH_CERTIFICATE', 'PRIOR_REPORT'],
+        deadline_policy_ref: 'DEADLINE-POLICY-1',
+      },
+      {
+        id: POLICY_V2,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        policy_kind: 'EVIDENCE_CRITERIA',
+        version: 2,
+        allowed_evidence_purposes: ['BIRTH_CERTIFICATE'],
+        deadline_policy_ref: 'DEADLINE-POLICY-2',
+      },
+    ],
+    admission_evidence_requests: [],
+    admission_reviews: [],
+  };
+  let nextId = 1;
+  const table = (name: string) => ({
+    findFirst: async (args: { where?: Row; orderBy?: unknown }) => {
+      let found = tables[name].filter((row) => matches(row, args.where));
+      if (args.orderBy) {
+        found = [...found].sort(
+          (a, b) => Number(b.version) - Number(a.version),
+        );
+      }
+      return found[0] ?? null;
+    },
+    create: async (args: { data: Row }) => {
+      if (
+        tables[name].some(
+          (row) =>
+            row.tenant_id === args.data.tenant_id &&
+            row.intent_id === args.data.intent_id,
+        )
+      ) {
+        throw new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+          code: 'P2002',
+          clientVersion: 'test',
+        });
+      }
+      const row: Row = {
+        id: `${name}-${nextId++}`,
+        ...(name === 'admission_evidence_requests'
+          ? { delivery_state: 'PENDING' }
+          : {}),
+        created_at: new Date('2026-11-10T12:00:00Z'),
+        ...args.data,
+      };
+      tables[name].push(row);
+      return row;
+    },
+    updateMany: async (args: { where?: Row; data: Row }) => {
+      const targets = tables[name].filter((row) => matches(row, args.where));
+      for (const row of targets) {
+        for (const [key, value] of Object.entries(args.data)) {
+          row[key] =
+            value && typeof value === 'object' && 'increment' in value
+              ? Number(row[key]) + Number(value.increment)
+              : value;
+        }
+      }
+      return { count: targets.length };
+    },
+  });
+  const prisma = {
+    admission_outbox: outboxDelegate(),
+    // Only REVIEWER holds a role; OUTSIDER has no grant at all.
+    user_roles: {
+      findMany: (args: { where?: { tenant_id?: string; user_id?: string } }) =>
+        args.where?.user_id === REVIEWER
+          ? userRolesDouble(TENANT, [
+              { role: UserRole.REGISTRAR, organization_id: SCHOOL },
+            ]).findMany(args)
+          : Promise.resolve([]),
+    },
+    admission_applications: table('admission_applications'),
+    admission_policy_versions: table('admission_policy_versions'),
+    admission_evidence_requests: table('admission_evidence_requests'),
+    admission_reviews: table('admission_reviews'),
+    $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+      const snapshot = JSON.stringify(tables);
+      try {
+        return await fn(prisma);
+      } catch (error) {
+        Object.assign(tables, JSON.parse(snapshot) as Record<string, Row[]>);
+        throw error;
+      }
+    },
+  };
+  return { prisma, tables };
+}
+
+async function harness() {
+  const double = createDouble();
+  const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+  const moduleRef = await Test.createTestingModule({
+    controllers: [AdmissionsEvidenceController, AdmissionsReviewController],
+    providers: [
+      AdmissionsEvidenceRequestService,
+      AdmissionsReviewService,
+      AdmissionsReleaseGuard,
+      { provide: PrismaService, useValue: double.prisma },
+      ...admissionsScopeProviders(double.prisma),
+      { provide: AuditService, useValue: audit },
+    ],
+  }).compile();
+  return {
+    evidence: moduleRef.get(AdmissionsEvidenceController),
+    reviews: moduleRef.get(AdmissionsReviewController),
+    double,
+    audit,
+  };
+}
+
+function as(actor: string): Request {
+  return { user: { sub: actor, tenant_id: TENANT } } as Request;
+}
+
+function evidenceDto(over: Partial<RequestEvidenceDto> = {}) {
+  return Object.assign(new RequestEvidenceDto(), {
+    intent_id: 'intent-us042-evidence',
+    organization_id: SCHOOL,
+    purpose: 'BIRTH_CERTIFICATE',
+    ...over,
+  });
+}
+
+function reviewDto(over: Partial<RecordReviewDto> = {}) {
+  return Object.assign(new RecordReviewDto(), {
+    intent_id: 'intent-us042-review',
+    organization_id: SCHOOL,
+    state: 'IN_REVIEW',
+    source_versions: { evidence_criteria_version: 2, application_version: 1 },
+    conflict_declaration: false,
+    ...over,
+  });
+}
+
+const VERIFICATION_KEYS = [
+  'verified',
+  'accepted',
+  'verification_state',
+  'verified_at',
+  'verified_by',
+];
+
+describe('BPA-ADMISSIONS US-04.2 evidence request and conflict-checked review', () => {
+  it('BP-APPLICATION-EVIDENCE-REQUEST-AC-001: Evidence request: a request cannot expand collection or imply rejection', async () => {
+    const { evidence, double } = await harness();
+
+    // A purpose the newest approved criteria version dropped is refused, even
+    // though an older version allowed it: the request cannot expand collection.
+    await expect(
+      evidence.requestEvidence(
+        as(REVIEWER),
+        APPLICATION,
+        evidenceDto({
+          intent_id: 'intent-us042-outside',
+          purpose: 'PRIOR_REPORT',
+        }),
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.ADMISSIONS_EVIDENCE_OUTSIDE_CRITERIA,
+    });
+    // A caller without the evidence-request capability is answered as not-found.
+    await expect(
+      evidence.requestEvidence(as(OUTSIDER), APPLICATION, evidenceDto()),
+    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+    expect(double.tables.admission_evidence_requests).toHaveLength(0);
+
+    const issued = await evidence.requestEvidence(
+      as(REVIEWER),
+      APPLICATION,
+      evidenceDto(),
+    );
+
+    // Versioned against the newest criteria; delivery is its own PENDING fact.
+    expect(issued).toMatchObject({
+      policy_version_id: POLICY_V2,
+      deadline_policy_ref: 'DEADLINE-POLICY-2',
+      delivery_state: 'PENDING',
+    });
+    // Receipt/delivery is not verification: no verification fact exists.
+    for (const key of VERIFICATION_KEYS) {
+      expect(issued).not.toHaveProperty(key);
+    }
+    // The request implies no rejection: the application state and version are
+    // untouched and no decision table is reached.
+    expect(double.tables.admission_applications[0]).toMatchObject({
+      state: 'SUBMITTED',
+      version: 1,
+    });
+    expect(double.prisma).not.toHaveProperty('admission_decisions');
+    expect(double.prisma.admission_outbox.all()).toEqual([
+      expect.objectContaining({
+        event_type: 'ADMISSION_EVIDENCE_REQUESTED',
+        payload: { purpose: 'BIRTH_CERTIFICATE', policy_version: 2 },
+      }),
+    ]);
+  });
+
+  it.todo(
+    'BP-APPLICATION-EVIDENCE-REQUEST-AC-001: GAP responses use private file custody (no evidence-response upload/receipt path exists in FR-002; needs a NestJS-issued one-purpose Storage capability)',
+  );
+
+  it('BP-APPLICATION-REVIEW-AC-001: Application review: submitted evidence is not verified evidence', async () => {
+    const { reviews, evidence, double } = await harness();
+    await evidence.requestEvidence(as(REVIEWER), APPLICATION, evidenceDto());
+
+    // A conflicted reviewer is refused and nothing is recorded.
+    await expect(
+      reviews.recordReview(
+        as(REVIEWER),
+        APPLICATION,
+        reviewDto({
+          intent_id: 'intent-us042-conflicted',
+          conflict_declaration: true,
+        }),
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.ADMISSIONS_REVIEW_CONFLICT_DECLARED,
+    });
+    expect(double.tables.admission_reviews).toHaveLength(0);
+
+    const review = await reviews.recordReview(
+      as(REVIEWER),
+      APPLICATION,
+      reviewDto(),
+    );
+
+    // The review preserves the source versions it read, verbatim.
+    expect(review.source_versions).toEqual({
+      evidence_criteria_version: 2,
+      application_version: 1,
+    });
+    // Recording a review neither verifies nor accepts evidence and decides nothing.
+    for (const key of VERIFICATION_KEYS) {
+      expect(review).not.toHaveProperty(key);
+    }
+    expect(double.tables.admission_evidence_requests[0]).toMatchObject({
+      delivery_state: 'PENDING',
+    });
+    expect(double.tables.admission_applications[0].state).toBe('UNDER_REVIEW');
+    expect(double.tables.admission_reviews[0]).toMatchObject({
+      reviewer_id: REVIEWER,
+      conflict_declared: false,
+      review_state: 'IN_REVIEW',
+    });
+    // The review stores no applicant attribute that could serve as an
+    // eligibility proxy: only ids, state, versions and the intent.
+    expect(Object.keys(double.tables.admission_reviews[0]).sort()).toEqual(
+      [
+        'application_id',
+        'conflict_declared',
+        'created_at',
+        'id',
+        'intent_id',
+        'organization_id',
+        'review_state',
+        'reviewer_id',
+        'source_versions',
+        'tenant_id',
+      ].sort(),
+    );
+  });
+
+  it.todo(
+    'BP-APPLICATION-REVIEW-AC-001: GAP reviewers see minimum permitted fields (no reviewer packet read endpoint with a field allowlist exists in FR-003)',
+  );
+  it.todo(
+    'BP-APPLICATION-REVIEW-AC-001: GAP reviewers cannot infer eligibility from prohibited proxies (no prohibited-proxy catalogue or redaction exists; spec names none)',
+  );
+});

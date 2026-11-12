@@ -1,6 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
+  IsIn,
   IsDateString,
   IsInt,
   IsISO4217CurrencyCode,
@@ -12,6 +16,11 @@ import {
   Min,
 } from 'class-validator';
 import { AssetJourneyIntentDto, AssetJourneyPageQueryDto } from './asj-common.dto';
+import {
+  ASSET_REPORT_FIELD_ALLOWLIST,
+  ASSET_REPORT_MAX_FIELDS,
+  parseReportFields,
+} from '../asj-reports-identity.helper';
 
 /** FR-010: report filters; every list is keyset-paged at most 100. */
 export class AssetJourneyReportQueryDto extends AssetJourneyPageQueryDto {
@@ -29,6 +38,22 @@ export class AssetJourneyReportQueryDto extends AssetJourneyPageQueryDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    enum: ASSET_REPORT_FIELD_ALLOWLIST,
+    isArray: true,
+    maxItems: ASSET_REPORT_MAX_FIELDS,
+    description:
+      'Extra columns (closed allowlist, comma-separated or repeated). Identity columns need ' +
+      'asset.report.identity.view; without it the request is denied (403 ASSET.REPORT.IDENTITY_FIELD_DENIED).',
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseReportFields(value))
+  @IsArray()
+  @ArrayMaxSize(ASSET_REPORT_MAX_FIELDS)
+  @IsIn(ASSET_REPORT_FIELD_ALLOWLIST, { each: true })
+  fields?: string[];
 }
 
 /** FR-011: the operating inputs an asset class needs before activation. */

@@ -127,7 +127,7 @@ export function readinessProjection(
       const satisfied = item.requires_verified
         ? state === 'verified'
         : state !== 'missing' && state !== 'disputed' && state !== 'expired';
-      return { item_key: item.item_key, label: item.item_label, state, requires_verified: item.requires_verified, satisfied, binding_id: binding?.id ?? null };
+      return { checklist_item_id: item.id, item_key: item.item_key, label: item.item_label, state, requires_verified: item.requires_verified, satisfied, binding_id: binding?.id ?? null };
     });
   const checklistChanged = currentChecklist?.checklistVersionRef !== caseRow.checklist_version_ref;
   const stale = caseRow.state === 'stale' || checklistChanged;

@@ -26,6 +26,7 @@ import {
 } from '../finance/pending-payment-idempotency.helper';
 import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
 import { isGatewayReady } from '../finance/finance-gateway-settings.util';
+import { resolveSchoolFeeMerchantBinding as bindMerchant } from '../finance/merchant-initiation-binding.guard';
 import { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 
 @Injectable()
@@ -110,6 +111,8 @@ export class FinancialMpesaService {
         )
       : null;
     if (inFlight) return inFlight;
+    // FR-014: bind to the school leaf's single verified merchant before any effect.
+    const merchant = await bindMerchant(this.prisma, { tenantId, organizationId: organizationId ?? null, gateway: 'mpesa', config: gateway });
 
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId,
@@ -135,6 +138,7 @@ export class FinancialMpesaService {
         accountReference,
         transactionDesc,
         reservationToken: reservation.token,
+        merchant,
       });
     } catch (error) {
       await releaseInvoicePaymentAttempt(this.prisma, reservation, 'mpesa');

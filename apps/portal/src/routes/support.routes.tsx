@@ -61,6 +61,7 @@ const DVCDashboard = lazyWithRetry(() => import("@/pages/university/dvc/Dashboar
 const ResearchSupervisionPage = lazyWithRetry(() => import("@/pages/university/research-supervision/ResearchSupervisionPage"), "ResearchSupervisionPage");
 const ResearchExaminationPage = lazyWithRetry(() => import("@/pages/university/research-examination/ExaminationPage"), "ResearchExaminationPage");
 const StructureVersionsPage = lazyWithRetry(() => import("@/pages/university/structure-versions/StructureVersionsPage"), "StructureVersionsPage");
+const ProfessionalRegistrationPage = lazyWithRetry(() => import("@/pages/university/professional-registration/ProfessionalRegistrationPage"), "ProfessionalRegistrationPage");
 
 // TVET Admin Dashboards
 const TVETPrincipalDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/principal/Dashboard"), "TVETPrincipalDashboard");
@@ -155,6 +156,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/university/research/supervision", ResearchSupervisionPage),
   rbacRoute("/university/research/examination", ResearchExaminationPage),
   rbacRoute("/university/structure-versions", StructureVersionsPage),
+  rbacRoute("/university/professional-registration", ProfessionalRegistrationPage),
 
   // TVET Admin Routes
   rbacRoute("/tvet/principal/dashboard", TVETPrincipalDashboard),

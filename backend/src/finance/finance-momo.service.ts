@@ -22,6 +22,7 @@ import {
   admitCollect,
   FinanceProviderGate,
 } from './finance-provider-decision-gate.helper';
+import { resolveSchoolFeeMerchantBinding as bindMerchant } from './merchant-initiation-binding.guard';
 
 type MoMoResult = {
   success: boolean;
@@ -100,11 +101,8 @@ export class FinanceMomoService {
         error_message: 'Invalid amount',
       };
     }
-    // R77-02 idempotency: a double-click / offline-replay must NOT POST a 2nd
-    // request-to-pay (2nd prompt + over-collection) or write a 2nd pending row.
-    // BEFORE the POST, short-circuit to any recent still-pending row for this
-    // (tenant, invoice, amount, gateway), echoing its reference back so the
-    // client keeps polling the original request-to-pay.
+    // R77-02 idempotency: no 2nd request-to-pay or pending row on replay; echo a
+    // recent still-pending (tenant, invoice, amount, gateway) row's reference.
     const currency = momo.resolveMomoSettlementCurrency(cfg, ctx.currency);
     if (!currency) return momo.invalidMomoCurrencyResult();
     if (!momo.isValidMomoSettlementAmount(gateway, currency, dto.amount)) {
@@ -128,6 +126,8 @@ export class FinanceMomoService {
       };
     }
     await admitCollect(this.providerGate, t, gateway, currency, cfg);
+    // FR-014: bind to the school leaf's single verified merchant before any effect.
+    const merchant = await bindMerchant(this.prisma, { tenantId: t, organizationId: ctx.organizationId, gateway, config: cfg });
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
@@ -142,10 +142,8 @@ export class FinanceMomoService {
         error_message: 'Payment already pending for invoice',
       };
     }
-    // The provider reference is server-owned and the reconcilable payment row
-    // exists before any external effect. A fast callback therefore always has
-    // a provider-qualified durable target, and a caller-controlled value can
-    // never select another ledger row.
+    // Server-owned reference; the reconcilable payment row exists before any
+    // external effect, so a callback never selects a caller-chosen ledger row.
     const reference = randomUUID();
     let paymentId: string;
     try {
@@ -161,6 +159,7 @@ export class FinanceMomoService {
         gateway,
         reference,
         reservationToken: reservation.token,
+        merchant,
       });
     } catch {
       await releaseInvoicePaymentAttempt(this.prisma, reservation, gateway);

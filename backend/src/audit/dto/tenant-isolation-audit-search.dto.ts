@@ -87,13 +87,13 @@ export class TenantIsolationAuditSnapshotDto {
 export class TenantIsolationAuditFactDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   school_id!: string | null;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   user_id!: string | null;
   @ApiProperty() action!: string;
   @ApiProperty() resource_type!: string;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   resource_id!: string | null;
   @ApiProperty() status!: string;
   @ApiProperty() created_at!: string;
@@ -110,7 +110,7 @@ export class TenantIsolationPageMetaDto {
   consistency!: string;
   @ApiProperty() limit!: number;
   @ApiProperty() hasMore!: boolean;
-  @ApiPropertyOptional({ nullable: true }) nextCursor!: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) nextCursor!: string | null;
   @ApiPropertyOptional({ type: TenantIsolationPageCohortDto })
   cohort?: TenantIsolationPageCohortDto;
   @ApiProperty({

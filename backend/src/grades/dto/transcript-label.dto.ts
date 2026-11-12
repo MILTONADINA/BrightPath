@@ -49,8 +49,10 @@ export class RecordTranscriptLabelDto {
   authenticity!: 'official' | 'unofficial';
 
   @ApiProperty({
+    type: String,
     format: 'date-time',
     required: false,
+    nullable: true,
     description: 'Exact as-of boundary; required for an interim transcript',
   })
   @IsOptional()

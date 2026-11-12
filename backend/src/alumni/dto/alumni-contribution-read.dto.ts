@@ -141,10 +141,11 @@ export class AlumniContributionReadItemDto {
   @ApiProperty({ format: 'uuid' })
   alumni_id!: string;
 
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   relationship_version_id!: string | null;
 
   @ApiProperty({
+    type: String,
     description: 'Exact finance settlement reference; the only money source',
     format: 'uuid',
     nullable: true,
@@ -160,6 +161,7 @@ export class AlumniContributionReadPageDto {
   items!: AlumniContributionReadItemDto[];
 
   @ApiProperty({
+    type: String,
     description: 'Pass as `after` for the next page; null on the last page',
     format: 'uuid',
     nullable: true,
@@ -206,6 +208,7 @@ export class AlumniContributionCustodyCompletionDto {
 
 export class AlumniContributionReadDetailDto extends AlumniContributionReadItemDto {
   @ApiProperty({
+    type: String,
     description: 'Restricted-purpose allocation reference (no amount)',
     format: 'uuid',
     nullable: true,
@@ -233,6 +236,7 @@ export class AlumniContributionReadDetailDto extends AlumniContributionReadItemD
   custody_completion!: AlumniContributionCustodyCompletionDto | null;
 
   @ApiProperty({
+    type: String,
     description:
       "In-kind only: the approved valuation policy version an acceptance would cite for the record's school; null when none is approved (acceptance is then refused).",
     format: 'uuid',

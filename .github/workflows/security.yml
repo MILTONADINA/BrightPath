@@ -14,15 +14,21 @@ concurrency:
 
 jobs:
   # Threshold rationale (2026-07-25): this job used to end every audit step in
-  # `|| true` — it could not fail. Now it GATES on CRITICAL vulnerabilities in
-  # production dependencies and REPORTS (visible ::warning:: annotation, never
-  # silently green) everything moderate+ across the full tree.
-  # Why critical and not high: as of 2026-07-25 the prod trees carry known
-  # transitive HIGH advisories with no non-breaking fix available (backend: 19,
-  # e.g. africastalking→axios, latest @nestjs/swagger→js-yaml, latest
-  # prisma→find-my-way; workspace: 5). A high gate would fail EVERY PR on
-  # issues no PR can fix. Ratchet --audit-level up to high once upstream
-  # releases land and the report steps go quiet.
+  # `|| true` — it could not fail. Now it GATES on production dependencies and
+  # REPORTS (visible ::warning:: annotation, never silently green) everything
+  # moderate+ across the full tree.
+  # Workspace (Feature 80 FR-011/FR-012/US-80.3, INV-SEC-067): the production
+  # pnpm audit gates at HIGH. The only exception channel is
+  # security/supply-chain-exceptions.json (owner, compensation, expiry; an
+  # expired entry FAILS), and an advisory muted in package.json pnpm.auditConfig
+  # without a live register entry also fails. A scanner error, a missing
+  # lockfile or a zero population fails instead of reading as clean.
+  # Backend: still gates on CRITICAL (2026-07-25: known transitive HIGH
+  # advisories with no non-breaking fix, e.g. africastalking→axios, latest
+  # @nestjs/swagger→js-yaml, latest prisma→find-my-way).
+  # The supply-chain evidence steps (Feature 80 gates [72], [73], [75], [76],
+  # [77]) run here too: public-prefix secrets, canary builds, cross-manifest
+  # overrides, a CycloneDX SBOM per surface and the provenance record.
   dependency-audit:
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
@@ -33,14 +39,51 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Workspace audit — full tree (report only, visibly advisory)
         run: pnpm audit --audit-level=moderate || echo "::warning::pnpm workspace has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
-      - name: Workspace audit — production deps (GATE, fails on critical)
-        run: pnpm audit --prod --audit-level=critical
+      - name: Workspace audit — production deps (GATE at high; exceptions only via security/supply-chain-exceptions.json)
+        run: |
+          set -eu
+          mkdir -p supply-chain
+          # pnpm exits 1 when it reports advisories; that is a completed scan.
+          # The checker treats any other status, or a report without its
+          # advisories/metadata objects, as a scanner error (never as clean).
+          set +e
+          pnpm audit --prod --json > supply-chain/pnpm-audit.json
+          AUDIT_STATUS=$?
+          set -e
+          node scripts/check-supply-chain-exceptions.mjs \
+            --pnpm-audit supply-chain/pnpm-audit.json --audit-status "$AUDIT_STATUS" --threshold HIGH
       - name: Backend install
         run: cd backend && npm ci --workspaces=false --include-workspace-root=false
       - name: Backend audit — full tree (report only, visibly advisory)
         run: cd backend && npm audit --workspaces=false --include-workspace-root=false --audit-level=moderate || echo "::warning::backend has moderate+ vulnerabilities (full tree incl. dev deps) — see step log; NOT blocking"
       - name: Backend audit — production deps (GATE, fails on critical)
         run: cd backend && npm audit --workspaces=false --include-workspace-root=false --omit=dev --audit-level=critical
+      - name: Public-prefix secret scan (GATE, Feature 80 FR-007)
+        run: node scripts/check-public-secret-prefix.mjs
+      - name: Cross-manifest security overrides agree (GATE, Feature 80 FR-021)
+        run: node scripts/check-override-consistency.mjs
+      - name: Secret canary builds — portal and marketing (GATE, Feature 80 FR-010)
+        run: node scripts/secret-canary-scan.mjs build --out supply-chain/canary
+      - name: CycloneDX 1.5 SBOM per deployable surface (GATE, Feature 80 FR-022)
+        run: node scripts/sbom.mjs all supply-chain/sbom
+      - name: Build provenance record and exact-artifact verification (GATE, Feature 80 FR-013)
+        run: |
+          set -eu
+          node scripts/build-provenance.mjs record --branch "$GITHUB_REF_NAME" --out supply-chain/provenance.json \
+            --artifact portal=supply-chain/canary/portal \
+            --artifact marketing=apps/marketing/.next \
+            --sbom portal=supply-chain/sbom/sbom-portal.cdx.json \
+            --sbom marketing=supply-chain/sbom/sbom-marketing.cdx.json \
+            --sbom backend=supply-chain/sbom/sbom-backend.cdx.json
+          node scripts/build-provenance.mjs verify supply-chain/provenance.json portal supply-chain/canary/portal
+          node scripts/build-provenance.mjs verify supply-chain/provenance.json marketing apps/marketing/.next
+      - uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-evidence
+          path: |
+            supply-chain/pnpm-audit.json
+            supply-chain/sbom/
+            supply-chain/provenance.json
 
   sast-semgrep:
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}

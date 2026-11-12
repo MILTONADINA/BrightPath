@@ -2164,5 +2164,118 @@ else
   echo "PASS deploy/selfhost/tests/regression.sh ($selfhost_pass passed)"
 fi
 
+# Feature 80 supply-chain gates [72]-[77]. Every scanner below proves a
+# non-empty population per target and none ends in a concealed success: a
+# removed target, a zero population, a scanner error or an expired exception
+# FAILS (FR-012, US-80.3). Scratch directories come from mktemp; they are removed
+# on success and kept (path echoed) on failure so the evidence can be read.
+sc_scratch() { # sc_scratch <label>: prints a fresh scratch directory or nothing
+  _sc_dir=$(mktemp -d "${TMPDIR:-/tmp}/brightpath-$1.XXXXXX" 2>/dev/null)
+  if [ -n "$_sc_dir" ] && [ -d "$_sc_dir" ]; then printf '%s\n' "$_sc_dir"; fi
+}
+
+hr; echo "[72] No secret-shaped variable carries a public build prefix (INV-SEC-065)."
+echo "     FR-007: VITE_, NEXT_PUBLIC_ and EXPO_PUBLIC_ values are compiled into"
+echo "     browser bundles. Workflows, portal and marketing sources and the env"
+echo "     examples are scanned with a floor per root; a missing root or example"
+echo "     file is a removed target and fails."
+node_test_floor 'FR-007 public-prefix scanner rules and per-root floors' \
+  scripts/feature-80-fr-007-public-secret-prefix.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node scripts/check-public-secret-prefix.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[73] Client builds with server-secret canaries leak no canary (INV-SEC-066)."
+echo "     FR-010: one random canary per server-secret name from the committed env"
+echo "     examples; portal and marketing are built with them and every artifact"
+echo "     plus its build log is scanned raw, base64, hex and URL-encoded (large files"
+echo "     in overlapping chunks, never skipped). A failed build, an empty log or an"
+echo "     empty artifact proves nothing and fails."
+node_test_floor 'FR-010 canary generation, encodings and target floors' \
+  scripts/feature-80-fr-010-secret-canary.test.mjs 10
+[ $? -ne 0 ] && fail=1
+SC_CANARY_DIR=$(sc_scratch canary-build)
+if [ -z "$SC_CANARY_DIR" ]; then
+  echo "FAIL: could not allocate the canary build directory."
+  fail=1
+else
+  if node scripts/secret-canary-scan.mjs build --out "$SC_CANARY_DIR"; then
+    rm -rf "$SC_CANARY_DIR"
+  else
+    echo "     Canary build logs and artifacts kept for inspection: $SC_CANARY_DIR"
+    fail=1
+  fi
+fi
+
+hr; echo "[74] Supply-chain exceptions expire to failure; the workspace audit gates at HIGH (INV-SEC-067)."
+echo "     FR-011/FR-012/US-80.3: security/supply-chain-exceptions.json is the only"
+echo "     exception channel. An expired or incomplete entry fails, an advisory muted"
+echo "     in package.json pnpm.auditConfig without a live entry fails, and the"
+echo "     production pnpm audit fails on a missing lockfile, a scanner error, a zero"
+echo "     population, an unknown severity or an uncovered HIGH/CRITICAL finding."
+node_test_floor 'FR-012 scanner-evidence adapter and muted-advisory rules' \
+  scripts/feature-80-fr-012-scanner-evidence.test.mjs 9
+[ $? -ne 0 ] && fail=1
+node_test_floor 'US-80.3 removed target and expired exception fail the CLI' \
+  scripts/feature-80-us-80-3-scans-cannot-pass-silently.test.mjs 9
+[ $? -ne 0 ] && fail=1
+SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
+if [ -z "$SC_AUDIT_DIR" ]; then
+  echo "FAIL: could not allocate the pnpm audit report directory."
+  fail=1
+else
+  pnpm audit --prod --json > "$SC_AUDIT_DIR/pnpm-audit.json" 2> "$SC_AUDIT_DIR/pnpm-audit.err"
+  SC_AUDIT_STATUS=$?
+  node scripts/check-supply-chain-exceptions.mjs \
+    --pnpm-audit "$SC_AUDIT_DIR/pnpm-audit.json" --audit-status "$SC_AUDIT_STATUS" --threshold HIGH
+  if [ $? -ne 0 ]; then
+    echo "     pnpm audit exit $SC_AUDIT_STATUS; last stderr lines:"
+    tail -n 20 "$SC_AUDIT_DIR/pnpm-audit.err"
+    echo "     Audit report kept for inspection: $SC_AUDIT_DIR"
+    fail=1
+  else
+    rm -rf "$SC_AUDIT_DIR"
+  fi
+fi
+
+hr; echo "[75] Security overrides agree between the root and backend manifests (INV-STRUCT-005)."
+echo "     FR-021: package.json pnpm.overrides and backend/package.json overrides"
+echo "     must pin the same specifier for every shared package. Each manifest must"
+echo "     contribute overrides; an emptied block is a removed target, not agreement."
+node_test_floor 'FR-021 cross-manifest override rules and manifest floors' \
+  scripts/feature-80-fr-021-override-consistency.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node scripts/check-override-consistency.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[76] Every deployable surface yields a CycloneDX 1.5 SBOM bound to its lockfile (INV-SEC-068)."
+echo "     FR-022/O-80-6: the exact pinned @cyclonedx/cyclonedx-npm generates one SBOM"
+echo "     per surface; verify fails on a missing SBOM, wrong format, zero components"
+echo "     or a lockfile digest different from the committed lockfile."
+node_test_floor 'FR-022 SBOM evaluation, lockfile binding and surface floor' \
+  scripts/feature-80-fr-022-sbom.test.mjs 7
+[ $? -ne 0 ] && fail=1
+SC_SBOM_DIR=$(sc_scratch sbom)
+if [ -z "$SC_SBOM_DIR" ]; then
+  echo "FAIL: could not allocate the SBOM directory."
+  fail=1
+else
+  if node scripts/sbom.mjs all "$SC_SBOM_DIR"; then
+    rm -rf "$SC_SBOM_DIR"
+  else
+    echo "     SBOM output kept for inspection: $SC_SBOM_DIR"
+    fail=1
+  fi
+fi
+
+hr; echo "[77] Build provenance binds exact artifact digests to protected-branch source (INV-SEC-069)."
+echo "     FR-013/FR-014: a rebuilt artifact with identical file names, a wrong-branch"
+echo "     record and an unrecorded surface are rejected. record refuses a branch other"
+echo "     than main/dev by design, so it runs in security.yml on main; locally the"
+echo "     rule proofs below run, with a floor, for every supply-chain script."
+node_test_floor 'Feature 80 supply-chain rule proofs (FR-007/010/011/012/013/021/022)' \
+  scripts/feature-80-supply-chain.test.mjs 6
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

@@ -10,8 +10,14 @@
  * (J-C18). An artifact digest is the sha256 over the sorted (path, sha256)
  * list of every file in the artifact, so a rebuild that changes any byte gets
  * a different digest even with identical file names. `record` refuses a
- * branch that is not protected or a HEAD that is not its ancestor (ADR-004).
- * Mirrors backend/src/common/deployment-artifact-identity.helper.ts.
+ * branch that is not protected or a HEAD that is not its ancestor (ADR-004),
+ * a record with zero artifacts, and an artifact surface without an SBOM digest
+ * (FR-022: the SBOM digest is part of the record). Mirrors
+ * backend/src/common/deployment-artifact-identity.helper.ts.
+ *
+ * Wired as gate [77] in scripts/ci-local-gates.sh (rule proofs only: `record`
+ * refuses a non-protected branch by design) and in the dependency-audit job of
+ * .github/workflows/security.yml, which records and verifies on main.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -67,10 +73,22 @@ function pairs(args, flag) {
   return out;
 }
 
+/** Pre-git refusals for `record`; null when the request may proceed. */
+export function recordProblem(branch, artifactPairs, sbomPairs) {
+  if (!PROTECTED_BRANCHES.includes(branch)) return `branch ${branch} is not protected`;
+  const surfaces = Object.keys(artifactPairs ?? {});
+  if (surfaces.length === 0) return 'NO_ARTIFACTS: a provenance record must bind at least one artifact';
+  const unsbommed = surfaces.filter((s) => !(sbomPairs ?? {})[s]);
+  if (unsbommed.length) return `SBOM_NOT_RECORDED for ${unsbommed.join(',')}`;
+  return null;
+}
+
 function record(args) {
-  const branch = args[args.indexOf('--branch') + 1];
-  const out = args[args.indexOf('--out') + 1];
-  if (!PROTECTED_BRANCHES.includes(branch)) throw new Error(`branch ${branch} is not protected`);
+  const branch = args.includes('--branch') ? args[args.indexOf('--branch') + 1] : undefined;
+  const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : undefined;
+  if (!out) throw new Error('--out <file> is required');
+  const refused = recordProblem(branch, pairs(args, '--artifact'), pairs(args, '--sbom'));
+  if (refused) throw new Error(refused);
   const commit = git('rev-parse', 'HEAD');
   const isAncestor = spawnSync('git', ['merge-base', '--is-ancestor', commit, `origin/${branch}`], { cwd: ROOT }).status === 0;
   if (!isAncestor) throw new Error(`HEAD is not an ancestor of origin/${branch}`);

@@ -6246,7 +6246,7 @@ or orphan package. Divergent resolution paths can quietly restore a vulnerable
 version or keep an obsolete production surface alive outside the audited
 workspace.
 
-**Enforced by:** gates `[7]`, `[7b]`, and `[7c]`
+**Enforced by:** gates `[7]`, `[7b]`, `[7c]`, and `[75]` (Feature 80 FR-021: `scripts/check-override-consistency.mjs` compares `package.json` `pnpm.overrides` with `backend/package.json` `overrides` and fails on an emptied manifest block)
 
 ### INV-STRUCT-006 — A refactor MUST NOT change dispatch semantics
 
@@ -8136,6 +8136,135 @@ is reversed in one pass, so the key is what keeps a read-only leak from being
 directly usable.
 
 **Enforced by:** `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts` and `backend/src/onboarding/onboarding-otp.service.spec.ts` and `backend/src/auth/auth-verification-code-digest.spec.ts` and `backend/src/auth/auth-verification.service.spec.ts` and `backend/src/misc/misc-auth-otp-code-digest.spec.ts` and `backend/src/misc/misc-auth-otp-challenge.service.spec.ts`
+
+### INV-SEC-065 — A secret-shaped variable MUST NOT carry a public build prefix
+
+**Applies to:** workflows, portal and marketing sources, and the committed env
+examples (Feature 80 FR-007, US-80.2)
+
+**Normative:** A variable whose name is secret-shaped (secret, private,
+password, token, encryption, service-role, signing, credential, or a `_KEY`
+that is not an anon, publishable or public key) MUST NOT be named with a public
+build prefix (`VITE_`, `NEXT_PUBLIC_`, `EXPO_PUBLIC_`), because the bundler
+compiles such values into browser artifacts. Only the closed allowlist of
+publishable client keys is exempt. The scan MUST hold a floor for every scanned
+root and require every named example file; a missing root, a missing example or
+a name count under the floor MUST fail rather than report a smaller clean scan.
+
+**Falsified by:** `VITE_STORAGE_ENCRYPTION_KEY` (or any `NEXT_PUBLIC_*_SECRET`)
+appearing in a workflow, client source or env example while the gate passes; a
+renamed `apps/marketing/src` or deleted `.env.vercel.example` reducing the
+population without a failure.
+
+**Why:** A secret placed behind a public prefix is published to every visitor
+of the client surface. Feature 80 found no check that scanned names at all, so
+nothing could fail on a key that a build had already shipped.
+
+**Enforced by:** gate `[72]` — `scripts/check-public-secret-prefix.mjs`, with its per-root floor proofs in the gate's row test and the rule proofs in `scripts/feature-80-supply-chain.test.mjs` (gate `[77]`); also the dependency-audit job of `.github/workflows/security.yml`.
+
+### INV-SEC-066 — A client build with server-secret canaries MUST leak no canary into any artifact or log
+
+**Applies to:** every client surface build (portal/PWA, marketing; Android and
+iOS when a native profile is enabled) (Feature 80 FR-010, US-80.2)
+
+**Normative:** Each client surface MUST be built with a fresh random canary in
+every server-secret variable named by the committed env examples, and its
+deployable artifact and build log MUST be scanned for each canary raw, base64,
+hex and URL-encoded; every file is read, a large one in overlapping chunks,
+none skipped for size. Any occurrence MUST fail. A failed build, a missing or
+near-empty artifact, an empty log, a removed secret-name source, a canary
+shorter than the minimum or a name count under the floor MUST fail; canaries
+MUST NOT be written to disk or printed by the scanner.
+
+**Falsified by:** a bundler `define` that inlines `process.env` passing the
+scan; a build that exits non-zero, or an artifact directory that is missing,
+being reported as "no canary found".
+
+**Why:** The bundler's prefix rule is the only thing keeping server secrets out
+of client bundles, and a single misconfigured `define` or logged environment
+defeats it. Only a build that is actually given the secrets can prove they do
+not escape.
+
+**Enforced by:** gate `[73]` — `scripts/secret-canary-scan.mjs` in its `build` mode, with its proofs in the gate's row test and `scripts/feature-80-supply-chain.test.mjs` (gate `[77]`); also the dependency-audit job of `.github/workflows/security.yml`.
+
+### INV-SEC-067 — A supply-chain exception MUST be registered, owned, compensated and expire to failure
+
+**Applies to:** dependency, secret, static-analysis, container and
+infrastructure scanner gates, the register `security/supply-chain-exceptions.json`
+and every other place an advisory can be muted (Feature 80 FR-011, FR-012,
+US-80.3)
+
+**Normative:** The register MUST be the only exception channel. Every exception
+MUST name a finding, an owner, compensating evidence and an expiry, and an
+exception that is incomplete or past its expiry MUST fail the gate. An advisory
+muted outside the register (for example `pnpm.auditConfig.ignoreGhsas` or
+`ignoreCves` in `package.json`) MUST fail unless a live register entry with the
+same finding id covers it. The workspace production dependency audit MUST gate
+at HIGH. Scanner evidence MUST fail on a missing scanner target, a scanner exit
+other than a completed scan, a malformed report, a zero scanned population, an
+unrecognised severity, or a finding at or above the threshold that no live
+exception covers. No scanner step may end in a concealed success.
+
+**Falsified by:** an exception whose `expires_at` has passed while the gate
+passes; a GHSA in `pnpm.auditConfig.ignoreGhsas` with no register entry while
+the audit passes; `pnpm audit` failing to reach the registry and the step
+reading the empty output as clean; a `"severity": "high"` advisory ranked below
+the threshold because its case was not normalised.
+
+**Why:** A permanent ignore list and a critical-only threshold let known HIGH
+advisories ship indefinitely with no owner and no end date, and a scanner that
+read nothing printed the same success as a clean one.
+
+**Enforced by:** gate `[74]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`.
+
+### INV-SEC-068 — Every deployable surface MUST produce a CycloneDX 1.5 SBOM bound to its committed lockfile
+
+**Applies to:** backend, portal/PWA and marketing (Android and iOS when a
+native profile exists) (Feature 80 FR-022, O-80-6)
+
+**Normative:** Each deployable surface MUST produce a CycloneDX 1.5 JSON SBOM
+from its committed lockfile with the exact pinned `@cyclonedx/cyclonedx-npm`
+version, stamped with that lockfile's sha256. Verification MUST fail when an
+SBOM is missing, is not CycloneDX 1.5, has zero components, or claims a lockfile
+digest different from the committed lockfile, and MUST fail when fewer than the
+floor of surfaces is produced. The SBOM digest MUST be recorded in the build
+provenance record.
+
+**Falsified by:** a surface dropped from the SBOM run with the run still
+passing; an SBOM generated before a lockfile change being accepted after it; a
+generator range instead of an exact version.
+
+**Why:** No SBOM generator existed in the repository, so a release could not
+say which components it shipped, and a stale SBOM was indistinguishable from a
+current one.
+
+**Enforced by:** gate `[76]` — `scripts/sbom.mjs` in its `all` mode, with its row test and `scripts/feature-80-supply-chain.test.mjs` (gate `[77]`); also the dependency-audit job of `.github/workflows/security.yml`.
+
+### INV-SEC-069 — A provenance record MUST bind exact artifact digests to protected-branch source
+
+**Applies to:** every deployable client artifact and its provenance record
+(Feature 80 FR-013, FR-014, US-80.4)
+
+**Normative:** A build provenance record MUST bind the git tree hash and the
+operation-catalogue digest, the lockfile, generated-client and configuration
+digests, the toolchain, and an artifact digest over every file's path and
+content for each surface, together with each surface's SBOM digest. Recording
+MUST refuse a branch other than `main` or `dev`, a HEAD that is not an ancestor
+of that branch, a record with zero artifacts and an artifact surface without an
+SBOM digest. Verification MUST reject an artifact whose digest differs from the
+recorded one even when its file names are identical, an unrecorded surface and
+an unproven ancestry. Until ADR-007 is accepted the record is unsigned evidence
+and MUST NOT be called signed.
+
+**Falsified by:** a rebuilt artifact with the same file names passing
+verification; a record written from a feature branch; a record with no
+artifact or no SBOM digest being accepted.
+
+**Why:** Matching file names say nothing about the bytes that were tested; only
+a content digest bound to reviewed protected-branch source stops a rebuilt or
+wrong-branch artifact from being promoted.
+
+**Enforced by:** gate `[77]` — `scripts/feature-80-supply-chain.test.mjs` exercising `scripts/build-provenance.mjs` (digest, wrong-branch and unrecorded-surface rejection); gate `[76]` — its row test proves `record` refuses zero artifacts and a surface without an SBOM digest; the record-and-verify run is the provenance step of the dependency-audit job in `.github/workflows/security.yml`, which runs on `main`.
 
 
 ## INV-VERIFY — the integrity of the checks themselves

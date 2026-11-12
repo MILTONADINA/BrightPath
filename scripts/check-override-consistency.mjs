@@ -3,7 +3,14 @@
  * Feature 80 FR-021 (INV-STRUCT-005, INV-STRUCT-007): a security override
  * pinned in more than one manifest must pin the same specifier in each. The
  * root workspace uses `pnpm.overrides`; the backend (npm) uses `overrides`
- * (nested objects are flattened as `parent>child`). A zero-override scan fails.
+ * (nested objects are flattened as `parent>child`). A zero-override scan fails,
+ * and so does a manifest that is missing or contributes fewer than
+ * MIN_OVERRIDES_PER_MANIFEST overrides: removing one manifest's overrides block
+ * is a removed scanner target, not agreement (US-80.3).
+ *
+ * Usage: node scripts/check-override-consistency.mjs [--root <dir>]
+ * Wired as gate [75] in scripts/ci-local-gates.sh and in the dependency-audit
+ * job of .github/workflows/security.yml.
  *
  * Mirrors compareOverrides in backend/src/common/production-licenses.helper.ts.
  */
@@ -39,6 +46,8 @@ export function compareOverrides(manifests) {
   return { population, mismatches };
 }
 
+export const MIN_OVERRIDES_PER_MANIFEST = 1;
+
 export function readManifests(root = ROOT) {
   const out = {};
   for (const [file, keys] of Object.entries(MANIFESTS)) {
@@ -49,14 +58,31 @@ export function readManifests(root = ROOT) {
   return out;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const r = compareOverrides(readManifests());
-  if (r.population === 0) {
-    console.error('override-consistency: FAIL zero overrides found');
-    process.exit(1);
+/** Manifests whose override block vanished or shrank below the floor. */
+export function underpopulated(manifests, min = MIN_OVERRIDES_PER_MANIFEST) {
+  return Object.keys(MANIFESTS).filter((file) => Object.keys(manifests[file] ?? {}).length < min);
+}
+
+export function runCheck(root = ROOT) {
+  let manifests;
+  try {
+    manifests = readManifests(root);
+  } catch (e) {
+    return { errors: [`manifest unreadable: ${e.message}`], population: 0 };
   }
-  if (r.mismatches.length) {
-    for (const m of r.mismatches) console.error(`override-consistency: FAIL ${m}`);
+  const errors = underpopulated(manifests).map((f) => `${f} has fewer than ${MIN_OVERRIDES_PER_MANIFEST} override(s)`);
+  const r = compareOverrides(manifests);
+  if (r.population === 0) errors.push('zero overrides found');
+  errors.push(...r.mismatches);
+  return { errors, population: r.population };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const args = process.argv.slice(2);
+  const at = args.indexOf('--root');
+  const r = runCheck(at >= 0 && args[at + 1] ? path.resolve(args[at + 1]) : ROOT);
+  if (r.errors.length) {
+    for (const m of r.errors) console.error(`override-consistency: FAIL ${m}`);
     process.exit(1);
   }
   console.log(`override-consistency: PASS overrides=${r.population}`);

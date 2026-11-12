@@ -5,8 +5,10 @@
  * into browser bundles. Scans env examples, workflows and client sources.
  *
  * Mirrors backend/src/common/security-secret-hygiene.helper.ts (looksSecret,
- * PUBLIC_PREFIX_ALLOWLIST). A zero-file or zero-name scan FAILS: removing the
- * scanner target never prints a pass.
+ * PUBLIC_PREFIX_ALLOWLIST). A missing or underscanned root, a missing example
+ * file, or a name count under MIN_NAMES FAILS: removing the scanner target
+ * never prints a pass. Wired as gate [72] (INV-SEC-065) in scripts/ci-local-gates.sh
+ * and in the dependency-audit job of .github/workflows/security.yml.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -43,12 +45,23 @@ export function violations(names) {
     .sort();
 }
 
-const SCAN_DIRS = ['.github/workflows', 'apps/portal/src', 'apps/marketing/src', 'apps/marketing/app'];
-const SCAN_FILES = ['.env.example', '.env.vercel.example', 'apps/portal/.env.example', 'apps/marketing/.env.example'];
+/**
+ * Every scanned root carries its own floor (INV-VERIFY-002): one healthy root
+ * must not conceal a sibling that was deleted, renamed or emptied. A missing
+ * root or a required example file that disappears is a removed scanner target
+ * and FAILS (US-80.3), it never shrinks the population quietly.
+ */
+export const MIN_FILES_PER_ROOT = Object.freeze({
+  '.github/workflows': 20,
+  'apps/portal/src': 4000,
+  'apps/marketing/src': 20,
+});
+export const SCAN_DIRS = Object.keys(MIN_FILES_PER_ROOT);
+export const SCAN_FILES = ['.env.example', '.env.vercel.example', 'apps/portal/.env.example'];
+export const MIN_NAMES = 5;
 const EXT = /\.(ya?ml|tsx?|jsx?|mjs|example)$/;
 
 function walk(dir, out) {
-  if (!existsSync(dir)) return;
   for (const entry of readdirSync(dir)) {
     if (entry === 'node_modules' || entry.startsWith('.next')) continue;
     const full = path.join(dir, entry);
@@ -58,23 +71,44 @@ function walk(dir, out) {
   }
 }
 
-export function scan(root = ROOT) {
+/** Per-root file lists; a missing root is reported, never treated as empty-and-clean. */
+export function collectRoots(root = ROOT, minFiles = MIN_FILES_PER_ROOT, scanFiles = SCAN_FILES) {
   const files = [];
-  for (const d of SCAN_DIRS) walk(path.join(root, d), files);
-  for (const f of SCAN_FILES) if (existsSync(path.join(root, f))) files.push(path.join(root, f));
+  const underscanned = [];
+  for (const [dir, min] of Object.entries(minFiles)) {
+    const abs = path.join(root, dir);
+    if (!existsSync(abs) || !statSync(abs).isDirectory()) {
+      underscanned.push(`${dir}: missing`);
+      continue;
+    }
+    const rootFiles = [];
+    walk(abs, rootFiles);
+    if (rootFiles.length < min) underscanned.push(`${dir}: ${rootFiles.length} files (floor ${min})`);
+    files.push(...rootFiles);
+  }
+  for (const f of scanFiles) {
+    if (existsSync(path.join(root, f))) files.push(path.join(root, f));
+    else underscanned.push(`${f}: missing`);
+  }
+  return { files, underscanned };
+}
+
+export function scan(root = ROOT, options = {}) {
+  const { files, underscanned } = collectRoots(root, options.minFiles, options.scanFiles);
   const found = new Map();
   for (const file of files)
     for (const name of namesIn(readFileSync(file, 'utf8'))) {
       if (!found.has(name)) found.set(name, new Set());
       found.get(name).add(path.relative(root, file));
     }
-  return { files: files.length, names: found.size, bad: violations([...found.keys()]), where: found };
+  return { files: files.length, names: found.size, underscanned, bad: violations([...found.keys()]), where: found };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const r = scan();
-  if (r.files === 0 || r.names === 0) {
-    console.error(`public-secret-prefix: FAIL zero population (files=${r.files}, names=${r.names})`);
+  if (r.underscanned.length || r.names < MIN_NAMES) {
+    for (const u of r.underscanned) console.error(`public-secret-prefix: FAIL removed or underscanned target ${u}`);
+    console.error(`public-secret-prefix: FAIL population (files=${r.files}, names=${r.names}, floor ${MIN_NAMES} names)`);
     process.exit(1);
   }
   if (r.bad.length) {

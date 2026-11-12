@@ -5,7 +5,9 @@ import {
   UnprocessableEntityException,
   ValidationPipe,
 } from '@nestjs/common';
-import { DECORATORS } from '@nestjs/swagger/dist/constants';
+// @nestjs/swagger 11 exports no `dist/constants` subpath; this is the
+// metadata key its @ApiResponse decorator writes (SWAGGER_API_RESPONSE).
+const SWAGGER_API_RESPONSE = 'swagger/apiResponse';
 import { ANALYTICS_CAPABILITY_KEY } from './analytics-capability.guard';
 import {
   CorrectRecognitionAwardDto,
@@ -188,7 +190,7 @@ it('BP-BLUEPRINT-0671-001 BP-BLUEPRINT-0671-AC-001: Recognition needs an approve
   ).toEqual(['recognition.award.correct']);
   for (const handler of [proto.publishAward, proto.correctAward]) {
     expect(
-      Reflect.getMetadata(DECORATORS.API_RESPONSE, handler),
+      Reflect.getMetadata(SWAGGER_API_RESPONSE, handler),
     ).toHaveProperty('201');
   }
 

@@ -17,6 +17,7 @@ import {
 import { assertCapabilityStudentAccess } from './analytics-capability-student.helper';
 import { AnalyticsCollectionPolicyController } from './analytics-collection-policy.controller';
 import { ParticipationContestsController } from './participation-contests.controller';
+import { ParticipationIndicatorContestsController } from './participation-indicator-contests.controller';
 import { ParticipationIndicatorsController } from './participation-indicators.controller';
 import { RecognitionAudienceController } from './recognition-audience.controller';
 import { RecognitionController } from './recognition.controller';
@@ -35,6 +36,8 @@ describe('FR-011 capability grants for feature-63 operations', () => {
   const CONTROLLERS = [
     AnalyticsCollectionPolicyController,
     ParticipationContestsController,
+    // FR-003 spec path POST /analytics/participation/indicators/:valueId/contests
+    ParticipationIndicatorContestsController,
     ParticipationIndicatorsController,
     RecognitionAudienceController,
     RecognitionController,
@@ -88,7 +91,9 @@ describe('FR-011 capability grants for feature-63 operations', () => {
     const routes = handlers().filter(
       ({ handler }) => Reflect.getMetadata('path', handler) !== undefined,
     );
-    expect(routes).toHaveLength(12);
+    // 12 original routes + FR-005 spec path GET /analytics/support-cues +
+    // FR-003 spec path POST /analytics/participation/indicators/:valueId/contests.
+    expect(routes).toHaveLength(14);
     for (const { handler, label } of routes) {
       const declared = Reflect.getMetadata(
         ANALYTICS_CAPABILITY_KEY,

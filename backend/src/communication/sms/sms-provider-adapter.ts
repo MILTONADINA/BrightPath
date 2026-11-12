@@ -101,3 +101,24 @@ export async function dispatchThroughAdapter(
       : false;
   return { ...outcome, recorded };
 }
+
+/**
+ * The configured Africa's Talking client, or null when the two provider settings are
+ * absent (no provider: production sends refuse SMS_NOT_CONFIGURED). Moved here from
+ * SmsSenderService's constructor unchanged.
+ */
+export function createAfricasTalkingClientFromEnv(): AfricasTalkingClient | null {
+  if (
+    !process.env.AFRICASTALKING_API_KEY ||
+    !process.env.AFRICASTALKING_USERNAME
+  ) {
+    return null;
+  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
+  const AfricasTalking = require('africastalking');
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return AfricasTalking({
+    apiKey: process.env.AFRICASTALKING_API_KEY,
+    username: process.env.AFRICASTALKING_USERNAME,
+  }) as AfricasTalkingClient;
+}

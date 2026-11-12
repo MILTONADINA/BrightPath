@@ -1,13 +1,13 @@
-import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Request } from 'express';
 import { SmsService } from './sms.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -21,9 +21,6 @@ import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../../entitlements/feature-entitlement.guard';
-import { createSmsDispatchContext } from './sms-dispatch-governance.helper';
-import { requireTenantId } from '../../common/require-tenant-id';
-import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 
 @ApiTags('SMS')
 @ApiBearerAuth('supabase-jwt')
@@ -47,31 +44,19 @@ export class SmsController {
   // Paid external dispatch (one billable Africa's Talking call per recipient):
   // throttle to curb cost-amplification / quota-exhaustion abuse.
   @Throttle({ long: { ttl: 60000, limit: 5 } })
-  @ApiOperation({ summary: 'Send an SMS message' })
-  async sendSms(@Body() dto: SendSmsDto, @Req() req: Request) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const context =
-      !isExplicitDevelopmentOrTest() && tenantId && req.user?.sub
-        ? createSmsDispatchContext({
-            actorId: req.user.sub,
-            actorKind: 'route',
-            audience: dto.recipients.length > 1 ? 'broadcast' : 'send',
-          })
-        : undefined;
-    return context
-      ? this.smsService.sendSms(
-          dto.recipients,
-          dto.message,
-          dto.senderId,
-          tenantId,
-          context,
-        )
-      : this.smsService.sendSms(
-          dto.recipients,
-          dto.message,
-          dto.senderId,
-          tenantId,
-        );
+  @ApiOperation({
+    summary:
+      'Send an SMS message (refused: raw-number sends must use the communication outbox)',
+  })
+  @ApiCreatedResponse({ description: 'Never returned; the route is refused.' })
+  @ApiForbiddenResponse({
+    description:
+      'COMM_CAPABILITY_NOT_GRANTED, or SMS.DIRECT_SEND.REFUSED (features/feature-09 FR-023)',
+  })
+  sendSms(@Body() _dto: SendSmsDto): Promise<never> {
+    // FR-023 + FR-015: raw phone numbers carry no relationship or purpose to recheck
+    // before the effect, so this route never reaches the provider.
+    return this.smsService.refuseRouteDirectSend();
   }
 
   @Post('send-bulk')
@@ -79,32 +64,19 @@ export class SmsController {
   @CommSendPermission({ kind: 'broadcast', channel: 'sms' })
   // Paid external dispatch fanned out to a recipient group: throttle.
   @Throttle({ long: { ttl: 60000, limit: 5 } })
-  @ApiOperation({ summary: 'Send bulk SMS messages' })
-  async sendBulkSms(@Body() dto: SendBulkSmsDto, @Req() req: Request) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const context =
-      !isExplicitDevelopmentOrTest() && tenantId && req.user?.sub
-        ? createSmsDispatchContext({
-            actorId: req.user.sub,
-            actorKind: 'route',
-            audience: 'broadcast',
-          })
-        : undefined;
-    return context
-      ? this.smsService.sendBulkSms(
-          dto.recipientType,
-          dto.message,
-          tenantId,
-          dto.filterIds,
-          dto.intent ?? 'routine',
-          context,
-        )
-      : this.smsService.sendBulkSms(
-          dto.recipientType,
-          dto.message,
-          tenantId,
-          dto.filterIds,
-          dto.intent ?? 'routine',
-        );
+  @ApiOperation({
+    summary:
+      'Send bulk SMS messages (refused: bulk SMS is accepted only through the communication outbox)',
+  })
+  @ApiCreatedResponse({ description: 'Never returned; the route is refused.' })
+  @ApiForbiddenResponse({
+    description:
+      'COMM_CAPABILITY_NOT_GRANTED, or SMS.BULK.OUTBOX_REQUIRED (features/feature-09 FR-023)',
+  })
+  sendBulkSms(@Body() _dto: SendBulkSmsDto): Promise<never> {
+    // FR-023: the class / grade-level / all-parents audience is not
+    // relationship-resolved and has no purpose; POST /communication/outbox is the
+    // only bulk SMS acceptance path.
+    return this.smsService.sendBulkSms();
   }
 }

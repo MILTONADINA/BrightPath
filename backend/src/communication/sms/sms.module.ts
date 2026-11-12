@@ -10,6 +10,10 @@ import { SmsBudgetController } from './sms-budget.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { EntitlementsModule } from '../../entitlements/entitlements.module';
 import { CommSendPermissionGuard } from '../comm-send-permission.guard';
+import {
+  COMM_CAPABILITY_GRANTS,
+  DenyAllCommCapabilityGrants,
+} from '../outbox/comm-capability-grants';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
@@ -21,6 +25,9 @@ import { CommSendPermissionGuard } from '../comm-send-permission.guard';
     SmsMessagesService,
     SmsBudgetService,
     CommSendPermissionGuard,
+    // FR-024 / OWNER-GRANT-001: the guard asks this source; no grant source is
+    // decided, so every guarded send is refused (COMM_CAPABILITY_NOT_GRANTED).
+    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
   ],
   exports: [SmsService, SmsSenderService],
 })

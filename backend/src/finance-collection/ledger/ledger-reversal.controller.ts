@@ -40,6 +40,7 @@ import {
 import { FinanceLedgerReversalRequestDto } from './dto/ledger-reversal.dto';
 import { LEDGER_CAPABILITY } from './ledger.constants';
 import { FinanceLedgerReversalService } from './ledger-reversal.service';
+import { FinanceCollectionOperationContractGuard } from '../contracts/finance-collection-operation-contract.guard';
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 
@@ -55,6 +56,7 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @Controller('finance/reversals')
 @FinanceCollectionRequirement('BP-PAYMENT-REVERSAL-001')
 @UseGuards(
+  FinanceCollectionOperationContractGuard,
   SupabaseGuard,
   FinanceCollectionApplicabilityGuard,
   FinanceCollectionCapabilityGuard,

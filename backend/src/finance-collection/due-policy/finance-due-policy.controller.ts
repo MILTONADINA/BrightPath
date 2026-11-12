@@ -40,6 +40,7 @@ import {
   FinanceDuePolicyRecordDto,
   FinanceDuePolicyResponseDto,
 } from './finance-due-policy.dto';
+import { FinanceCollectionOperationContractGuard } from '../contracts/finance-collection-operation-contract.guard';
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 
@@ -56,6 +57,7 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @Controller('finance/due-policies')
 @FinanceCollectionRequirement('BP-FINANCE-DUE-POLICY-001')
 @UseGuards(
+  FinanceCollectionOperationContractGuard,
   SupabaseGuard,
   FinanceCollectionApplicabilityGuard,
   FinanceCollectionCapabilityGuard,

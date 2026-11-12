@@ -40,6 +40,7 @@ import {
   FinanceFeeItemResponseDto,
   FinanceFeeItemSupersedeDto,
 } from './finance-fee-item.dto';
+import { FinanceCollectionOperationContractGuard } from '../contracts/finance-collection-operation-contract.guard';
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 
@@ -56,6 +57,7 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @Controller('finance/fee-items')
 @FinanceCollectionRequirement('BP-FEE-ITEM-001')
 @UseGuards(
+  FinanceCollectionOperationContractGuard,
   SupabaseGuard,
   FinanceCollectionApplicabilityGuard,
   FinanceCollectionCapabilityGuard,

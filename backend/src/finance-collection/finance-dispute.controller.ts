@@ -39,6 +39,7 @@ import {
   FinanceDisputeResolveDto,
   FinanceDisputeResponseDto,
 } from './dto/finance-dispute.dto';
+import { FinanceCollectionOperationContractGuard } from './contracts/finance-collection-operation-contract.guard';
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 
@@ -54,6 +55,7 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @Controller('finance/disputes')
 @FinanceCollectionRequirement('BP-PAYMENT-DISPUTE-001')
 @UseGuards(
+  FinanceCollectionOperationContractGuard,
   SupabaseGuard,
   FinanceCollectionApplicabilityGuard,
   FinanceCollectionCapabilityGuard,

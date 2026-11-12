@@ -30,6 +30,7 @@ import {
 } from './dto/ledger-read-model.dto';
 import { LEDGER_CAPABILITY } from './ledger.constants';
 import { FinanceLedgerReadModelService } from './ledger-read-model.service';
+import { FinanceCollectionOperationContractGuard } from '../contracts/finance-collection-operation-contract.guard';
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 
@@ -43,7 +44,7 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Finance capability missing' })
 @Controller('finance/ledger')
-@UseGuards(SupabaseGuard, FinanceCollectionCapabilityGuard)
+@UseGuards(FinanceCollectionOperationContractGuard, SupabaseGuard, FinanceCollectionCapabilityGuard)
 export class FinanceLedgerReadModelController {
   constructor(private readonly readModel: FinanceLedgerReadModelService) {}
 

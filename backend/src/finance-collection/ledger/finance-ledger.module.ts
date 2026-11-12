@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FinanceCollectionOperationContractGuard } from '../contracts/finance-collection-operation-contract.guard';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { FinanceCollectionCapabilityGuard } from '../finance-collection-capability.guard';
 import { FinanceCollectionCapabilityService } from '../finance-collection-capability.service';
@@ -30,6 +31,7 @@ import { FinanceCollectionApplicabilityGuard } from '../applicability/finance-co
     FinanceLedgerReadModelController,
   ],
   providers: [
+    FinanceCollectionOperationContractGuard,
     FinanceCollectionCapabilityService,
     FinanceCollectionCapabilityGuard,
     FinanceCollectionApplicabilityGuard,

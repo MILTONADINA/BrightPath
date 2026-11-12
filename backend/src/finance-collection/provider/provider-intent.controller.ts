@@ -37,6 +37,7 @@ import {
   FinanceCollectionProviderIntentResponseDto,
 } from './dto/finance-collection-provider.dto';
 import { ProviderIntentService } from './provider-intent.service';
+import { FinanceCollectionOperationContractGuard } from '../contracts/finance-collection-operation-contract.guard';
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 
@@ -57,6 +58,7 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @Controller('payments/intents')
 @FinanceCollectionRequirement('BP-PAYMENT-INITIATE-001')
 @UseGuards(
+  FinanceCollectionOperationContractGuard,
   SupabaseGuard,
   FinanceCollectionApplicabilityGuard,
   FinanceCollectionCapabilityGuard,

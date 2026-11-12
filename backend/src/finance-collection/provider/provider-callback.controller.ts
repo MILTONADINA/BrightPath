@@ -4,6 +4,7 @@ import {
   Param,
   Post,
   Req,
+  UseGuards,
   type RawBodyRequest,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -24,6 +25,7 @@ import {
   FinanceCollectionProviderCallbackParamDto,
 } from './dto/finance-collection-provider.dto';
 import { ProviderCallbackService } from './provider-callback.service';
+import { FinanceCollectionOperationContractGuard } from '../contracts/finance-collection-operation-contract.guard';
 
 const ACK: FinanceCollectionProviderCallbackAckDto = { received: true };
 
@@ -38,6 +40,7 @@ const ACK: FinanceCollectionProviderCallbackAckDto = { received: true };
  */
 @ApiTags('Finance')
 @Controller('payments/providers')
+@UseGuards(FinanceCollectionOperationContractGuard)
 export class ProviderCallbackController {
   constructor(private readonly callbacks: ProviderCallbackService) {}
 

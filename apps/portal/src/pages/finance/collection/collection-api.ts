@@ -7,11 +7,16 @@
  * as the `Idempotency-Key` header, so a retry after a lost response reuses the
  * one intent and the server returns its first outcome (FR-003, FR-006).
  *
+ * FR-006: every call goes through collection-online-only. Offline, nothing is
+ * sent, queued or cached; a lost mutation response is re-sent online only,
+ * under the same intent, and an unknown outcome stays indeterminate.
+ *
  * NOTE (FR-008): these wrappers stand in for the generated
  * @brightpath/shared projection until packages/shared is regenerated from
  * backend/openapi.json at batch time; see the stage wiring note.
  */
 import { backendApi } from '@/lib/api/backend-api-client';
+import { collectionMutation, collectionRead } from './collection-online-only';
 import type {
   AllocationInput,
   CollectionPage,
@@ -58,9 +63,11 @@ const pageParams = (cursor: string | null) => ({
 export async function listFeeDrafts(
   cursor: string | null,
 ): Promise<CollectionPage<FeeDraftSummary>> {
-  const { data } = await backendApi.get<CollectionPage<FeeDraftSummary>>(
-    COLLECTION_PATHS.feeDrafts,
-    { params: pageParams(cursor) },
+  const { data } = await collectionRead(() =>
+    backendApi.get<CollectionPage<FeeDraftSummary>>(
+      COLLECTION_PATHS.feeDrafts,
+      { params: pageParams(cursor) },
+    ),
   );
   return data;
 }
@@ -69,10 +76,12 @@ export async function createFeeDraft(
   intentId: string,
   input: FeeDraftInput,
 ): Promise<FeeDraftSummary> {
-  const { data } = await backendApi.post<FeeDraftSummary>(
-    COLLECTION_PATHS.feeDrafts,
-    { ...input, intent_id: intentId },
-    idempotent(intentId),
+  const { data } = await collectionMutation(intentId, (id) =>
+    backendApi.post<FeeDraftSummary>(
+      COLLECTION_PATHS.feeDrafts,
+      { ...input, intent_id: id },
+      idempotent(id),
+    ),
   );
   return data;
 }
@@ -84,10 +93,12 @@ export async function updateFeeDraft(
   expectedVersion: number,
   input: FeeDraftInput,
 ): Promise<FeeDraftSummary> {
-  const { data } = await backendApi.patch<FeeDraftSummary>(
-    COLLECTION_PATHS.feeDraft(draftId),
-    { ...input, expected_version: expectedVersion, intent_id: intentId },
-    idempotent(intentId),
+  const { data } = await collectionMutation(intentId, (id) =>
+    backendApi.patch<FeeDraftSummary>(
+      COLLECTION_PATHS.feeDraft(draftId),
+      { ...input, expected_version: expectedVersion, intent_id: id },
+      idempotent(id),
+    ),
   );
   return data;
 }
@@ -97,10 +108,12 @@ export async function publishFeeDraft(
   draftId: string,
   expectedVersion: number,
 ): Promise<FeePolicyVersion> {
-  const { data } = await backendApi.post<FeePolicyVersion>(
-    COLLECTION_PATHS.publishDraft(draftId),
-    { expected_version: expectedVersion, intent_id: intentId },
-    idempotent(intentId),
+  const { data } = await collectionMutation(intentId, (id) =>
+    backendApi.post<FeePolicyVersion>(
+      COLLECTION_PATHS.publishDraft(draftId),
+      { expected_version: expectedVersion, intent_id: id },
+      idempotent(id),
+    ),
   );
   return data;
 }
@@ -109,16 +122,20 @@ export async function listDraftVersions(
   draftId: string,
   cursor: string | null,
 ): Promise<CollectionPage<FeePolicyVersion>> {
-  const { data } = await backendApi.get<CollectionPage<FeePolicyVersion>>(
-    COLLECTION_PATHS.draftVersions(draftId),
-    { params: pageParams(cursor) },
+  const { data } = await collectionRead(() =>
+    backendApi.get<CollectionPage<FeePolicyVersion>>(
+      COLLECTION_PATHS.draftVersions(draftId),
+      { params: pageParams(cursor) },
+    ),
   );
   return data;
 }
 
 export async function getFeeVersion(versionId: string): Promise<FeePolicyVersion> {
-  const { data } = await backendApi.get<FeePolicyVersion>(
-    COLLECTION_PATHS.feeVersion(versionId),
+  const { data } = await collectionRead(() =>
+    backendApi.get<FeePolicyVersion>(
+      COLLECTION_PATHS.feeVersion(versionId),
+    ),
   );
   return data;
 }
@@ -132,10 +149,12 @@ export async function issueObligationBatch(
   intentId: string,
   feeVersionId: string,
 ): Promise<ObligationBatch> {
-  const { data } = await backendApi.post<ObligationBatch>(
-    COLLECTION_PATHS.obligationBatches,
-    { fee_version_id: feeVersionId, intent_id: intentId },
-    idempotent(intentId),
+  const { data } = await collectionMutation(intentId, (id) =>
+    backendApi.post<ObligationBatch>(
+      COLLECTION_PATHS.obligationBatches,
+      { fee_version_id: feeVersionId, intent_id: id },
+      idempotent(id),
+    ),
   );
   return data;
 }
@@ -144,16 +163,20 @@ export async function getObligationBatch(
   batchId: string,
   cursor: string | null,
 ): Promise<ObligationBatch> {
-  const { data } = await backendApi.get<ObligationBatch>(
-    COLLECTION_PATHS.obligationBatch(batchId),
-    { params: pageParams(cursor) },
+  const { data } = await collectionRead(() =>
+    backendApi.get<ObligationBatch>(
+      COLLECTION_PATHS.obligationBatch(batchId),
+      { params: pageParams(cursor) },
+    ),
   );
   return data;
 }
 
 export async function getSettlement(settlementId: string): Promise<Settlement> {
-  const { data } = await backendApi.get<Settlement>(
-    COLLECTION_PATHS.settlement(settlementId),
+  const { data } = await collectionRead(() =>
+    backendApi.get<Settlement>(
+      COLLECTION_PATHS.settlement(settlementId),
+    ),
   );
   return data;
 }
@@ -163,10 +186,12 @@ export async function allocateSettlement(
   settlementId: string,
   input: AllocationInput,
 ): Promise<Settlement> {
-  const { data } = await backendApi.post<Settlement>(
-    COLLECTION_PATHS.allocations(settlementId),
-    { ...input, intent_id: intentId },
-    idempotent(intentId),
+  const { data } = await collectionMutation(intentId, (id) =>
+    backendApi.post<Settlement>(
+      COLLECTION_PATHS.allocations(settlementId),
+      { ...input, intent_id: id },
+      idempotent(id),
+    ),
   );
   return data;
 }
@@ -175,9 +200,11 @@ export async function allocateSettlement(
 export async function listIndeterminateIntents(
   cursor: string | null,
 ): Promise<CollectionPage<ProviderIntent>> {
-  const { data } = await backendApi.get<CollectionPage<ProviderIntent>>(
-    COLLECTION_PATHS.intents,
-    { params: { ...pageParams(cursor), state: 'indeterminate' } },
+  const { data } = await collectionRead(() =>
+    backendApi.get<CollectionPage<ProviderIntent>>(
+      COLLECTION_PATHS.intents,
+      { params: { ...pageParams(cursor), state: 'indeterminate' } },
+    ),
   );
   return data;
 }
@@ -191,10 +218,12 @@ export async function reconcileIntent(
   intentId: string,
   providerIntentId: string,
 ): Promise<ReconcileResult> {
-  const { data } = await backendApi.post<ReconcileResult>(
-    COLLECTION_PATHS.reconcile(providerIntentId),
-    { intent_id: intentId },
-    idempotent(intentId),
+  const { data } = await collectionMutation(intentId, (id) =>
+    backendApi.post<ReconcileResult>(
+      COLLECTION_PATHS.reconcile(providerIntentId),
+      { intent_id: id },
+      idempotent(id),
+    ),
   );
   return data;
 }

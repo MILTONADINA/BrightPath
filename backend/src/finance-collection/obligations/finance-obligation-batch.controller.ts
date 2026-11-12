@@ -40,6 +40,7 @@ import {
   FinanceObligationItemListQueryDto,
   FinanceObligationItemPageDto,
 } from './finance-obligation-batch.dto';
+import { FinanceCollectionOperationContractGuard } from '../contracts/finance-collection-operation-contract.guard';
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 
@@ -56,6 +57,7 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @Controller('finance/obligation-batches')
 @FinanceCollectionRequirement('BP-INVOICE-ISSUE-001')
 @UseGuards(
+  FinanceCollectionOperationContractGuard,
   SupabaseGuard,
   FinanceCollectionApplicabilityGuard,
   FinanceCollectionCapabilityGuard,

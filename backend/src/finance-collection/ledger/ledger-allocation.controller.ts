@@ -39,6 +39,7 @@ import {
 } from './dto/ledger-allocation.dto';
 import { LEDGER_CAPABILITY } from './ledger.constants';
 import { FinanceLedgerAllocationService } from './ledger-allocation.service';
+import { FinanceCollectionOperationContractGuard } from '../contracts/finance-collection-operation-contract.guard';
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 
@@ -54,6 +55,7 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 @Controller('finance/settlements')
 @FinanceCollectionRequirement('BP-PAYMENT-ALLOCATE-001')
 @UseGuards(
+  FinanceCollectionOperationContractGuard,
   SupabaseGuard,
   FinanceCollectionApplicabilityGuard,
   FinanceCollectionCapabilityGuard,

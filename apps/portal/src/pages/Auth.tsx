@@ -14,6 +14,12 @@ import { PasswordInput } from "@/components/auth/PasswordInput";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 import { supabase } from "@/lib/auth/supabase-client";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
+import {
+  INVALID_EMAIL_COPY,
+  isValidEmailFormat,
+  loginFailureCopy,
+  passwordResetOutcome,
+} from "@/lib/auth/pre-auth-copy";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
 import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
@@ -50,28 +56,17 @@ function Auth() {
     try {
       const result = await loginWithUsernameOrEmail(email, password);
       if (!result.success) {
-        setTimeout(() => {
-          toast({
-            title: "Login failed",
-            description: result.error || "Please check your credentials",
-            variant: "destructive",
-          });
-        }, 0);
+        // FR-008: identity-opaque copy; the entered email is kept.
+        const copy = loginFailureCopy(result.error);
+        setTimeout(() => { toast({ ...copy }); }, 0);
         return;
       }
       setTimeout(() => {
         toast({ title: "Welcome back!", description: "Logged in successfully" });
       }, 0);
     } catch (error: unknown) {
-      setTimeout(() => {
-        toast({
-          title: "Error",
-          description:
-            (error instanceof Error ? error.message : String(error)) ||
-            "An unexpected error occurred",
-          variant: "destructive",
-        });
-      }, 0);
+      const copy = loginFailureCopy(error);
+      setTimeout(() => { toast({ ...copy }); }, 0);
     } finally {
       setIsSubmitting(false);
     }
@@ -82,45 +77,29 @@ function Auth() {
     setIsResettingPassword(true);
 
     try {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!resetEmail || !emailRegex.test(resetEmail)) {
-        setTimeout(() => {
-          toast({
-            title: "Invalid Email",
-            description: "Please enter a valid email address",
-            variant: "destructive",
-          });
-        }, 0);
+      if (!resetEmail || !isValidEmailFormat(resetEmail)) {
+        setTimeout(() => { toast({ ...INVALID_EMAIL_COPY }); }, 0);
         return;
       }
 
       const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
-
-      if (error) {
-        if (error.message.includes("email") || error.message.includes("Email")) {
-          throw new Error("Please enter a valid email address");
-        }
-        throw error;
+      // FR-008: the same confirmation for known and unknown accounts; only a
+      // network or throttling failure keeps the form open with the address.
+      const outcome = passwordResetOutcome(error ?? null);
+      setTimeout(() => { toast({ ...outcome.copy }); }, 0);
+      if (outcome.confirmed) {
+        setShowPasswordReset(false);
+        setResetEmail("");
       }
-
-      setTimeout(() => {
-        toast({
-          title: "Reset Email Sent",
-          description: "Check your email for a password reset link",
-        });
-      }, 0);
-      setShowPasswordReset(false);
-      setResetEmail("");
     } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Failed to send reset email. Please try again.";
-      setTimeout(() => {
-        toast({ title: "Error", description: errorMessage, variant: "destructive" });
-      }, 0);
+      const outcome = passwordResetOutcome(error);
+      setTimeout(() => { toast({ ...outcome.copy }); }, 0);
+      if (outcome.confirmed) {
+        setShowPasswordReset(false);
+        setResetEmail("");
+      }
     } finally {
       setIsResettingPassword(false);
     }

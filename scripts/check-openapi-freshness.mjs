@@ -132,6 +132,7 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
         SUPABASE_SERVICE_ROLE_KEY: 'openapi-export-placeholder',
         SUPABASE_JWT_SECRET: 'openapi-export-placeholder-secret-32-characters',
         ENCRYPTION_KEY: 'openapi-export-placeholder-key-32-characters',
+        EVENT_FEED_CURSOR_SECRET: 'openapi-export-placeholder-cursor-secret-32ch',
         FRONTEND_URL: 'http://localhost:8080',
         API_PUBLIC_URL: 'https://brightpath-backend-delta.vercel.app',
       },

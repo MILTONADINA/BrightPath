@@ -39,7 +39,11 @@ export async function getDormitoryDashboard(
     students: {
       ...liveStudents,
       bed_allocations: {
-        some: { dormitory_id: dormitoryId, status: 'occupied' },
+        some: {
+          tenant_id: tenantId,
+          dormitory_id: dormitoryId,
+          status: 'occupied',
+        },
       },
     },
   };
@@ -47,7 +51,11 @@ export async function getDormitoryDashboard(
   const [rooms, placements, pendingLeave, openLeave, overdueLeave] =
     await Promise.all([
       prisma.dormitory_rooms.count({
-        where: { dormitory_id: dormitoryId, tenant_id: tenantId },
+        where: {
+          dormitory_id: dormitoryId,
+          tenant_id: tenantId,
+          dormitories: boardingDormitoryWhere(tenantId, scope),
+        },
       }),
       prisma.bed_allocations.count({ where: placedHere }),
       prisma.exeat_requests.count({

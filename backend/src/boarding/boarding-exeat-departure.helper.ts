@@ -6,6 +6,7 @@ import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
 import { computeLeaveCustodyFingerprint } from './boarding-custody-fingerprint.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
+  boardingRecordOrganizationWhere,
   boardingStudentWhere,
   TENANT_WIDE_BOARDING_SCOPE,
 } from './boarding-organization-scope.helper';
@@ -70,7 +71,11 @@ export async function recordDeparture(
     await lockLiveBoardingStudent(tx, request.student_id, tenantId);
 
     const replay = await tx.boarding_departures.findFirst({
-      where: { tenant_id: tenantId, intent_id: input.intent_id },
+      where: {
+        tenant_id: tenantId,
+        intent_id: input.intent_id,
+        ...boardingRecordOrganizationWhere(scope),
+      },
     });
     if (replay) {
       if (replay.exeat_id === id && replay.intent_digest === digest) {

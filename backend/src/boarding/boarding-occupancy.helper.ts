@@ -52,6 +52,7 @@ export async function projectOccupancy(
   prisma: PrismaService,
   tenantId: string,
   studentIds: string[],
+  scope: ActorOrganizationScope,
 ): Promise<Map<string, ProjectedOccupancy>> {
   const projected = new Map<string, ProjectedOccupancy>();
   if (studentIds.length === 0) return projected;
@@ -67,6 +68,7 @@ export async function projectOccupancy(
     prisma.boarding_occupancy_observations.findMany({
       where: {
         tenant_id: tenantId,
+        ...boardingRecordOrganizationWhere(scope),
         student_id: { in: studentIds },
         uncertain: false,
       },
@@ -81,6 +83,7 @@ export async function projectOccupancy(
     prisma.boarding_occupancy_observations.findMany({
       where: {
         tenant_id: tenantId,
+        ...boardingRecordOrganizationWhere(scope),
         student_id: { in: studentIds },
         uncertain: true,
       },
@@ -177,6 +180,7 @@ export async function recordOccupancy(
       const latest = await tx.boarding_occupancy_observations.findFirst({
         where: {
           tenant_id: tenantId,
+          organization_id: student.organization_id,
           student_id: student.id,
           uncertain: false,
         },

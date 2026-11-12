@@ -144,7 +144,8 @@ export async function listWelfareEvents(
   const where = {
     tenant_id: tenantId,
     student_id: student.id,
-    ...boardingRecordOrganizationWhere(scope),
+    // FR-011: the learner's own school leaf (the learner was read in scope).
+    organization_id: student.organization_id,
   };
   const [rows, total] = await Promise.all([
     prisma.boarding_welfare_events.findMany({

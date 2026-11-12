@@ -74,7 +74,7 @@ function prefill() {
   return renderHook(() => useCohortExportRequestPrefill()).result.current;
 }
 
-let blobSpy: ReturnType<typeof vi.fn>;
+let blobSpy = vi.fn<(parts?: BlobPart[], opts?: BlobPropertyBag) => void>();
 const RealBlob = globalThis.Blob;
 
 beforeEach(() => {
@@ -84,7 +84,7 @@ beforeEach(() => {
   mocks.isEnabled.mockClear();
   mocks.isEnabled.mockResolvedValue(true);
   mocks.book.xlsx.writeBuffer.mockClear();
-  blobSpy = vi.fn();
+  blobSpy = vi.fn<(parts?: BlobPart[], opts?: BlobPropertyBag) => void>();
   globalThis.Blob = class extends RealBlob {
     constructor(parts?: BlobPart[], opts?: BlobPropertyBag) {
       super(parts, opts);

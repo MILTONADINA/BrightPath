@@ -377,7 +377,7 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const consents = new ConsentsService(prismaDouble as any);
-    const consentOf = async (user: string) =>
+    const consentOf = async (user: string): Promise<MentorshipReviewInput['consent']> =>
       (await consents.checkConsent(user, 'tenant-1', 'mentorship')).opted_in ? 'CONFIRMED' : 'MISSING';
 
     // The consenting alumnus' consent is confirmed; an absent learner-side

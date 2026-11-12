@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { fetchStaffById, updateStaff, type Staff } from "@/lib/api/staff";
 import { toast } from "sonner";
+import { EmploymentTabsContainer } from "@/components/staff/employment/EmploymentTabsContainer";
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -158,6 +159,16 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
               </Box>
             </CardContent>
           </Card>
+        )}
+
+        {/* feature-17: renders only a disabled state while the release profile disables hr/* */}
+        {!staffQuery.isError && !staffQuery.isLoading && staff && (
+          <EmploymentTabsContainer
+            staffId={staff.id}
+            userId={staff.user_id}
+            organizationId={staff.organization_id}
+            personName={fullName}
+          />
         )}
       </Box>
     </DashboardLayout>

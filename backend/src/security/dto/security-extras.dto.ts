@@ -85,18 +85,17 @@ export class CheckTrustedDeviceDto {
   fingerprint!: string;
 }
 
-/** Body for POST /security/visitors/check-in. */
+/**
+ * Body for POST /security/visitors/check-in (legacy, retired: the route answers
+ * SECURITY.VISITOR.LEGACY_WRITE_RETIRED). Feature 33 FR-013: only the minimum
+ * entry (name, purpose, host) is accepted; phone, identity-document number,
+ * email and vehicle registration are no longer accepted by this body.
+ */
 export class CheckInVisitorDto {
   @ApiProperty({ description: 'Visitor full name' })
   @IsString()
   @MaxLength(255)
   visitor_name!: string;
-
-  @ApiPropertyOptional({ description: 'Visitor phone number' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  visitor_phone?: string;
 
   @ApiProperty({ description: 'Purpose of the visit' })
   @IsString()
@@ -108,12 +107,6 @@ export class CheckInVisitorDto {
   @IsString()
   @MaxLength(255)
   visiting?: string;
-
-  @ApiPropertyOptional({ description: 'Vehicle registration, if any' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  vehicle_registration?: string;
 }
 
 const INCIDENT_STATUSES = [

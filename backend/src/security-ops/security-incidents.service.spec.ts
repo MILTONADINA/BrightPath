@@ -2,6 +2,16 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { SecurityIncidentsService } from './security-incidents.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SecurityIncidentEvidenceService } from './security-incident-evidence.service';
+import { SecurityIncidentActorsService } from './security-incident-actors.service';
+import {
+  actorOf as d3ActorOf,
+  SCHOOL_A as D3_SCHOOL_A,
+  SCHOOL_B as D3_SCHOOL_B,
+  SecurityOpsFakeDb,
+  seedProfile,
+  TENANT as D3_TENANT,
+} from './security-ops-fake-db.spec-helper';
 
 const TENANT = 'tenant-1';
 const USER = 'user-1';
@@ -212,5 +222,92 @@ describe('SecurityIncidentsService', () => {
       expect(sql.strings.join('?')).toContain('reporter.organization_id IN');
       expect(sql.values).toContain('school-A');
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 33 anchor (Test Coverage Map, D3): the restricted incident record.
+// ---------------------------------------------------------------------------
+
+describe('SecurityIncidentEvidenceService (FR-004, FR-005, FR-006, US-33.3)', () => {
+  const REPORTER = '33333333-3333-4333-8333-333333333333';
+  const FORMER = '66666666-6666-4666-8666-666666666666';
+  const CURRENT = '88888888-8888-4888-8888-888888888888';
+  const REVIEWER = '99999999-9999-4999-8999-999999999999';
+  const LEARNER_REF = 'learner-ref-0042';
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const t0 = new Date('2026-05-01T09:00:00Z');
+  const t1 = new Date('2026-05-01T12:00:00Z');
+  const t1Later = new Date('2026-05-01T13:00:00Z');
+  const afterRetention = new Date('2026-05-04T09:00:00Z');
+  const SUMMARY_KEYS = ['external_reports', 'id', 'incident_type', 'legal_hold', 'location', 'occurred_at', 'retention_class', 'severity', 'status', 'title'];
+
+  it('BPA-SECURITY-OPERATIONS D3 BP-SECURITY-INCIDENT-AC-001: category or history cannot infer dangerousness; evidence follows current actors', async () => {
+    const db = new SecurityOpsFakeDb();
+    for (const p of [REPORTER, FORMER, CURRENT, REVIEWER]) seedProfile(db, p);
+    db.seed('security_retention_policies', {
+      tenant_id: D3_TENANT,
+      organization_id: D3_SCHOOL_A,
+      record_kind: 'incident_evidence',
+      retention_class: 'incident_lb08',
+      period_days: 1,
+      version: 1,
+    });
+    const prisma = db as unknown as PrismaService;
+    const evidence = new SecurityIncidentEvidenceService(prisma);
+    const actors = new SecurityIncidentActorsService(prisma);
+    const reporter = d3ActorOf(REPORTER);
+    const review = d3ActorOf(REVIEWER);
+    const fetchSpy = jest.spyOn(globalThis, 'fetch' as never).mockImplementation((() => {
+      throw new Error('outbound call from security-ops');
+    }) as never);
+
+    try {
+      // Prior history: two earlier weapon allegations naming the same learner.
+      for (const n of [1, 2]) {
+        await evidence.record(reporter, { id: uuid(100 + n), incident_type: 'weapon', severity: 'high', title: `Prior ${n}`, description: 'Earlier allegation', location: 'Gate' }, t0);
+        await evidence.appendEvidence(reporter, uuid(100 + n), { intent_id: uuid(200 + n), description: 'Names learner', reason: 'detail', persons_involved: [LEARNER_REF] }, t0);
+      }
+      // The incident under test: category "weapon", same learner.
+      const INCIDENT = uuid(300);
+      const summary = await evidence.record(reporter, { id: INCIDENT, incident_type: 'weapon', severity: 'high', title: 'Gate report', description: 'Alleged item seen', location: 'Block C' }, t0);
+      await evidence.appendEvidence(reporter, INCIDENT, { intent_id: uuid(301), description: 'Alleged item seen', reason: 'persons', persons_involved: [LEARNER_REF] }, t0);
+
+      // No dangerousness flag, risk score, person label or external report.
+      expect(Object.keys(summary).sort()).toEqual(SUMMARY_KEYS);
+      expect(summary.external_reports).toEqual([]);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      const inferenceWords = /danger|risk|score|label|flag|threat/i;
+      for (const row of db.rows('security_incidents')) {
+        expect(Object.keys(row).filter((k) => inferenceWords.test(k))).toEqual([]);
+      }
+      expect(db.writtenTables().sort()).toEqual([
+        'audit_logs',
+        'security_incident_actors',
+        'security_incident_evidence_versions',
+        'security_incidents',
+      ]);
+      await expect(
+        evidence.record(reporter, { id: uuid(302), incident_type: 'weapon', severity: 'high', title: 't', description: 'd', location: 'l', dangerousness: 'high' } as never, t0),
+      ).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.INFERENCE_FORBIDDEN' });
+
+      // Evidence follows the current actor set.
+      await actors.change(review, INCIDENT, { intent_id: uuid(400), principal_id: FORMER, role: 'handler', action: 'add' }, t0);
+      await actors.change(review, INCIDENT, { intent_id: uuid(401), principal_id: FORMER, role: 'handler', action: 'end' }, t1);
+      await actors.change(review, INCIDENT, { intent_id: uuid(402), principal_id: CURRENT, role: 'handler', action: 'add' }, t1);
+      await expect(evidence.readEvidence(d3ActorOf(CURRENT), INCIDENT, t1Later)).resolves.toMatchObject({ reader_role: 'handler' });
+      await expect(evidence.readEvidence(d3ActorOf(FORMER), INCIDENT, t1Later)).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
+      await expect(evidence.readEvidence(d3ActorOf(CURRENT, D3_SCHOOL_B), INCIDENT, t1Later)).rejects.toMatchObject({ code: 'SECURITY.RECORD.NOT_FOUND' });
+
+      // After the lawful retention period, absent a legal hold, no actor reads.
+      for (const who of [REPORTER, CURRENT]) {
+        await expect(evidence.readEvidence(d3ActorOf(who), INCIDENT, afterRetention)).rejects.toMatchObject({ code: 'SECURITY.INCIDENT.ACCESS_ENDED' });
+      }
+      const held = db.rows('security_incidents').find((r) => r.id === INCIDENT)!;
+      held.legal_hold = true;
+      await expect(evidence.readEvidence(d3ActorOf(CURRENT), INCIDENT, afterRetention)).resolves.toBeDefined();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

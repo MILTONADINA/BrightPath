@@ -37,7 +37,7 @@ import {
 export class LocalePolicySubjectService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(
+  async create(
     actor: LocalePolicyActor,
     dto: LocalePolicyCreateSubjectDto,
   ): Promise<LocalePolicySubjectDto> {
@@ -69,7 +69,7 @@ export class LocalePolicySubjectService {
     );
   }
 
-  supersede(
+  async supersede(
     actor: LocalePolicyActor,
     id: string,
     organizationId: string,
@@ -100,7 +100,7 @@ export class LocalePolicySubjectService {
     );
   }
 
-  archive(
+  async archive(
     actor: LocalePolicyActor,
     id: string,
     organizationId: string,
@@ -129,7 +129,7 @@ export class LocalePolicySubjectService {
     );
   }
 
-  list(
+  async list(
     actor: LocalePolicyActor,
     organizationId: string,
     limit = DEFAULT_PAGE_SIZE,

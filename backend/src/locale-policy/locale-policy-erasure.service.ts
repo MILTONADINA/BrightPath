@@ -32,7 +32,7 @@ export class LocalePolicyErasureService {
     private readonly executor: LocalePolicyErasureExecutorService,
   ) {}
 
-  approve(
+  async approve(
     actor: LocalePolicyActor,
     caseId: string,
     organizationId: string,
@@ -65,7 +65,7 @@ export class LocalePolicyErasureService {
     );
   }
 
-  execute(
+  async execute(
     actor: LocalePolicyActor,
     caseId: string,
     organizationId: string,

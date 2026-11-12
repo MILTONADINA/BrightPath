@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   actorInSchool,
@@ -70,7 +71,7 @@ describe('US-24.1 school grade/level structure as an approved, versioned variant
         actorInSchool(),
         levelBody({ organization_id: '44444444-4444-4444-8444-444444444444' }),
       ),
-    ).rejects.toBeDefined();
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 });

@@ -40,7 +40,7 @@ export interface LocalePolicyActor {
 export class LocalePolicyLevelStructureService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(
+  async create(
     actor: LocalePolicyActor,
     dto: LocalePolicyCreateLevelStructureDto,
   ): Promise<LocalePolicyLevelStructureDto> {
@@ -76,7 +76,7 @@ export class LocalePolicyLevelStructureService {
     );
   }
 
-  supersede(
+  async supersede(
     actor: LocalePolicyActor,
     id: string,
     organizationId: string,
@@ -110,7 +110,7 @@ export class LocalePolicyLevelStructureService {
     );
   }
 
-  list(
+  async list(
     actor: LocalePolicyActor,
     organizationId: string,
     limit = DEFAULT_PAGE_SIZE,
@@ -126,7 +126,7 @@ export class LocalePolicyLevelStructureService {
     );
   }
 
-  get(
+  async get(
     actor: LocalePolicyActor,
     id: string,
     organizationId: string,

@@ -28,6 +28,8 @@ import {
   PlacementAppealPolicySource,
   UnconfiguredPlacementAppealPolicySource,
 } from './tvet-placement-result-policy';
+import { TvetPlacementCaseController } from './tvet-placement-case.controller';
+import { TvetPlacementCaseService } from './tvet-placement-case.service';
 import { TvetLogbookEvidenceController } from './tvet-logbook-evidence.controller';
 import { TvetLogbookEvidenceService } from './tvet-logbook-evidence.service';
 import { TvetLogbookController } from './tvet-logbook.controller';
@@ -68,6 +70,7 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetPlacementOutcomeController,
     TvetPlacementResultController,
     TvetPlacementResultAppealController,
+    TvetPlacementCaseController,
     TvetLogbookEvidenceController,
     TvetLogbookController,
     TvetLogbookEntriesController,
@@ -95,6 +98,7 @@ import { TvetStatsController } from './tvet-stats.controller';
       provide: PlacementAppealPolicySource,
       useClass: UnconfiguredPlacementAppealPolicySource,
     },
+    TvetPlacementCaseService,
     { provide: PlacementGrantSource, useClass: DenyAllPlacementGrantSource },
     TvetLogbookEvidenceService,
     TvetIndustryFacade,

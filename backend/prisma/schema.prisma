@@ -2836,6 +2836,7 @@ model industry_attachments {
   placement_supervisor_assignments placement_supervisor_assignments[]
   placement_assessment_components placement_assessment_components[]
   placement_outcomes          placement_outcomes[]
+  placement_cases             placement_cases[]
   placement_plan_obligations  placement_plan_obligations[]
   placement_starts            placement_starts[]
   industry_partners           industry_partners?          @relation(fields: [site_partner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -5821,6 +5822,7 @@ model placement_outcomes {
   industry_attachments industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   predecessor     placement_outcomes?   @relation("placement_outcome_supersedes", fields: [supersedes], references: [id], onDelete: Restrict, onUpdate: NoAction)
   successors      placement_outcomes[]  @relation("placement_outcome_supersedes")
+  placement_case_routes placement_case_routes[]
 
   @@unique([tenant_id, placement_id, intent_id], map: "placement_outcomes_intent_key")
   @@unique([tenant_id, placement_id, base_version], map: "placement_outcomes_base_version_key")
@@ -9017,5 +9019,55 @@ model placement_result_appeals {
   @@unique([tenant_id, placement_id, intent_id], map: "placement_result_appeals_intent_key")
   @@unique([tenant_id, result_version_id], map: "placement_result_appeals_version_key")
   @@index([tenant_id, organization_id, placement_id, created_at(sort: Desc)], map: "placement_result_appeals_placement_idx")
+  @@schema("public")
+}
+
+model placement_cases {
+  id                       String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String                  @db.Uuid
+  organization_id          String                  @db.Uuid
+  placement_id             String                  @db.Uuid
+  kind                     String                  @db.VarChar(32)
+  state                    String                  @default("open") @db.VarChar(16)
+  case_version             Int                     @default(1)
+  owner_id                 String                  @db.Uuid
+  placement_base_version   Int
+  placement_status_at_open String                  @db.VarChar(50)
+  suspended_placement      Boolean                 @default(false)
+  subject_id               String?                 @db.Uuid
+  declared_unsynced_count  Int?
+  synced_entry_count       Int?
+  reason                   String
+  intent_id                String                  @db.VarChar(128)
+  opened_by                String                  @db.Uuid
+  created_at               DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime                @default(now()) @db.Timestamptz(6)
+  industry_attachments     industry_attachments    @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  routes                   placement_case_routes[]
+
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_cases_intent_key")
+  @@index([tenant_id, organization_id, placement_id, created_at(sort: Desc)], map: "placement_cases_placement_idx")
+  @@schema("public")
+}
+
+model placement_case_routes {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String              @db.Uuid
+  organization_id    String              @db.Uuid
+  case_id            String              @db.Uuid
+  route              String              @db.VarChar(32)
+  base_case_version  Int
+  outcome_id         String?             @db.Uuid
+  closes_case        Boolean             @default(false)
+  reason             String
+  decided_by         String              @db.Uuid
+  intent_id          String              @db.VarChar(128)
+  created_at         DateTime            @default(now()) @db.Timestamptz(6)
+  placement_cases    placement_cases     @relation(fields: [case_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  placement_outcomes placement_outcomes? @relation(fields: [outcome_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, case_id, intent_id], map: "placement_case_routes_intent_key")
+  @@unique([tenant_id, case_id, base_case_version], map: "placement_case_routes_version_key")
+  @@index([tenant_id, case_id, created_at], map: "placement_case_routes_case_idx")
   @@schema("public")
 }

@@ -8,16 +8,16 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateProtectiveMeasureDto } from '../dto/conduct-protective-measure.dto';
 import { assertSafetyAuthority } from './conduct-safety-authority.helper';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
-import {
-  assertProtectiveMeasure,
-  protectiveMeasuresNeedingEscalation,
-} from './conduct-protective-measure.policy';
+import { assertProtectiveMeasure } from './conduct-protective-measure.policy';
 import {
   MeasureRow,
   ProtectiveMeasureView,
   toMeasureView as toView,
-  toPolicyMeasure as toPolicy,
 } from './conduct-protective-measure-view.helper';
+import {
+  listMeasureEscalations,
+  withReviewState,
+} from './conduct-measure-review.helper';
 
 export type { ProtectiveMeasureView } from './conduct-protective-measure-view.helper';
 
@@ -128,32 +128,28 @@ export class ConductProtectiveMeasureService {
     limit: number,
     now: Date = new Date(),
   ): Promise<ProtectiveMeasureView[]> {
-    await this.incidentSchool(tenantId, incidentId);
+    const school = await this.incidentSchool(tenantId, incidentId);
+    const org = school.organization_id;
     const rows = await this.prisma.conduct_protective_measures.findMany({
-      where: { tenant_id: tenantId, behavior_incident_id: incidentId },
+      where: {
+        tenant_id: tenantId,
+        organization_id: org,
+        behavior_incident_id: incidentId,
+      },
       orderBy: { created_at: 'desc' },
       take: Math.min(Math.max(limit, 1), MAX_MEASURE_PAGE),
     });
-    return rows.map((row) => toView(row, now));
+    // FR-002: the current window and state come from the latest review.
+    return withReviewState(this.prisma, tenantId, org, rows, now);
   }
 
-  /** Measures in this tenant whose review is overdue or that have expired. */
+  /** Overdue or expired, not-ended measures in the actor's safety schools. */
   async escalations(
     tenantId: string,
+    actorId: string,
     now: Date = new Date(),
   ): Promise<ProtectiveMeasureView[]> {
-    const rows = await this.prisma.conduct_protective_measures.findMany({
-      where: { tenant_id: tenantId, review_by: { lte: now } },
-      orderBy: { review_by: 'asc' },
-      take: MAX_MEASURE_PAGE,
-    });
-    const views = rows.map((row) => toView(row, now));
-    const due = new Set(
-      protectiveMeasuresNeedingEscalation(rows.map(toPolicy), now).map(
-        (m) => m.id,
-      ),
-    );
-    return views.filter((v) => due.has(v.id));
+    return listMeasureEscalations(this.prisma, tenantId, actorId, now);
   }
 
   /** Tenant- and deletion-scoped incident and student; denies otherwise. */

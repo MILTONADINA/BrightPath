@@ -116,6 +116,7 @@ export class ConductProtectiveMeasureController {
   })
   escalations(@Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.measures.escalations(tenantId);
+    const actorId = requireActorId(req.user?.sub);
+    return this.measures.escalations(tenantId, actorId);
   }
 }

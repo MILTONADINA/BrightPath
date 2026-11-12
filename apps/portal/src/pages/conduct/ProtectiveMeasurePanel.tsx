@@ -1,11 +1,13 @@
 /**
- * FR-002 / US-60.2 (display only): protective measures of one case with a
- * countdown to independent review. A measure is shown as protection, never as
- * a sanction, and its state is written as text (no colour-only meaning).
+ * FR-002 / US-60.2: protective measures of one case with a countdown to
+ * independent review and a 'Record independent review' action (continue,
+ * extend or end). A measure is shown as protection, never as a sanction, and
+ * its state is written as text (no colour-only meaning).
  */
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
@@ -22,6 +24,7 @@ import {
   describeCountdown,
 } from './conduct-copy';
 import { ConductEmpty, ConductLoading, ConductQueryError } from './ConductStates';
+import { ProtectiveMeasureReviewDialog } from './ProtectiveMeasureReviewDialog';
 
 /** Re-render once a minute so the countdown stays current without polling the API. */
 function useMinuteClock(): number {
@@ -37,7 +40,16 @@ function humanAction(action: string): string {
   return action.replace(/_/g, ' ');
 }
 
-function MeasureRow({ measure, now }: { measure: ConductProtectiveMeasure; now: number }) {
+function MeasureRow({
+  measure,
+  now,
+  onReview,
+}: {
+  measure: ConductProtectiveMeasure;
+  now: number;
+  onReview: (id: string) => void;
+}) {
+  const ended = measure.status === 'ended';
   const countdown = describeCountdown(measure.review_by, now);
   const statusText = PROTECTIVE_STATUS_TEXT[measure.status] ?? measure.status;
   return (
@@ -55,12 +67,19 @@ function MeasureRow({ measure, now }: { measure: ConductProtectiveMeasure; now: 
           color={measure.status === 'active' ? 'default' : 'warning'}
         />
       </Box>
-      <Typography variant="body2" data-testid={`review-countdown-${measure.id}`}>
-        Independent review {countdown} ({new Date(measure.review_by).toLocaleString()}).
-      </Typography>
+      {!ended && (
+        <Typography variant="body2" data-testid={`review-countdown-${measure.id}`}>
+          Independent review {countdown} ({new Date(measure.review_by).toLocaleString()}).
+        </Typography>
+      )}
       <Typography variant="body2" color="text.secondary">
         Ends: {new Date(measure.expires_at).toLocaleString()}
       </Typography>
+      {!ended && (
+        <Button size="small" variant="outlined" sx={{ mt: 1, minHeight: 44 }} onClick={() => onReview(measure.id)}>
+          Record independent review
+        </Button>
+      )}
     </ListItem>
   );
 }
@@ -73,6 +92,7 @@ export function ProtectiveMeasurePanel({
   enabled: boolean;
 }) {
   const now = useMinuteClock();
+  const [reviewing, setReviewing] = useState<string | null>(null);
   const query = useQuery({
     queryKey: ['conduct', 'protective-measures', incidentId],
     queryFn: () => fetchProtectiveMeasures(incidentId),
@@ -91,7 +111,7 @@ export function ProtectiveMeasurePanel({
     body = (
       <List disablePadding aria-label="Protective measures">
         {query.data.map((measure) => (
-          <MeasureRow key={measure.id} measure={measure} now={now} />
+          <MeasureRow key={measure.id} measure={measure} now={now} onReview={setReviewing} />
         ))}
       </List>
     );
@@ -114,6 +134,14 @@ export function ProtectiveMeasurePanel({
       </Box>
       <Typography variant="body2" color="text.secondary">{COPY.protectiveNote}</Typography>
       {enabled ? body : null}
+      {enabled && reviewing !== null && (
+        <ProtectiveMeasureReviewDialog
+          measureId={reviewing}
+          incidentId={incidentId}
+          open
+          onClose={() => setReviewing(null)}
+        />
+      )}
     </Paper>
   );
 }

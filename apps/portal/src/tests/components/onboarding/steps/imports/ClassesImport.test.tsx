@@ -93,7 +93,7 @@ describe('ClassesImport', () => {
     queryClient.clear();
   });
 
-  const renderComponent = (hookOverrides = {}) => {
+  const renderComponent = () => {
     // Update the mock inline via module-level override doesn't work directly,
     // but we can pass the correlationId and check the hook was called.
     return render(

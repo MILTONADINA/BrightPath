@@ -121,8 +121,11 @@ describe('useInviteManagement — staff record mapping', () => {
   it('fails closed instead of inventing a hire date when validation is bypassed', async () => {
     const { result } = renderHook(() => useInviteManagement('corr-1'));
 
+    // Simulate a caller that bypassed schema validation and sent no hire date.
+    const bypassed: InviteFormData = { ...baseInvite };
+    Reflect.deleteProperty(bypassed, 'hire_date');
     act(() => {
-      result.current.addInviteFromWizard({ ...baseInvite, hire_date: undefined } as InviteFormData);
+      result.current.addInviteFromWizard(bypassed);
     });
 
     await act(async () => {

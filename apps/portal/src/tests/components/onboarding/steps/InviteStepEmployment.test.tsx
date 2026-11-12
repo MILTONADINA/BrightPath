@@ -75,9 +75,10 @@ const mockDepartments = [
   { id: 'dept-1', name: 'Mathematics' },
   { id: 'dept-2', name: 'Science' },
 ];
+// Mirrors the real STAFF_ROLE_OPTIONS entries (labels come from USER_ROLES).
 const mockRoleOptions = [
-  { value: 'teacher', label: 'Teacher' },
-  { value: 'admin', label: 'Admin' },
+  { value: "teacher", label: "Subject Teacher", description: "Teaching staff" },
+  { value: "admin", label: "Administrator / Secretary", description: "School administrative officer" },
 ] as const;
 
 describe('InviteStepEmployment', () => {
@@ -184,8 +185,8 @@ describe('InviteStepEmployment', () => {
 
   it('renders Teacher and Admin role options', () => {
     renderComponent();
-    expect(screen.getByText('Teacher')).toBeTruthy();
-    expect(screen.getByText('Admin')).toBeTruthy();
+    expect(screen.getByText('Subject Teacher')).toBeTruthy();
+    expect(screen.getByText('Administrator / Secretary')).toBeTruthy();
   });
 
   it('renders department options', () => {

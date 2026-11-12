@@ -26,6 +26,7 @@ import '../../features/offline_attention/offline_attention_routes.dart';
 import '../../features/security/security_routes.dart';
 import 'auth_compliance_routes.dart';
 import '../../features/security_trust/secure_connection_unavailable_view.dart';
+import '../../features/offline_outbox/offline_outbox_screen.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
 import '../offline/profile_unavailable_view.dart';
@@ -180,6 +181,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ...offlineAttentionRoutes,
           // Feature 33: assigned rounds, observations, visitor entry
           ...securityRoundRoutes,
+          // Feature 39: typed outbox, reached from the sync status banner.
+          GoRoute(
+            path: kOfflineOutboxRoute,
+            builder: (context, _) => const OfflineOutboxScreen(),
+          ),
         ],
       ),
     ],

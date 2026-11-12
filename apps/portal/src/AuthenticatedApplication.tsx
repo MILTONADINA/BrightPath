@@ -15,7 +15,7 @@ import { SkipToContent } from '@/components/accessibility/SkipToContent';
 import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
 import { UpdateNotification } from '@/components/pwa/UpdateNotification';
 import { SplashScreen } from '@/components/pwa/SplashScreen';
-import { OfflineIndicator } from '@/components/offline/OfflineIndicator';
+import { OfflineRetirementBanner } from '@/components/offline/OfflineRetirementBanner';
 import { RealtimeToast } from '@/components/common/RealtimeToast';
 import { CohortExportRequestHost } from '@/components/exports/CohortExportRequestHost';
 import { AppWrapper } from '@/components/AppWrapper';
@@ -46,13 +46,14 @@ export default function AuthenticatedApplication() {
                     <AppWrapper>
                       <SplashScreen />
                       <SkipToContent />
+                      {/* Feature 39 FR-002: full-width online-only message (LB-18). */}
+                      <OfflineRetirementBanner />
                       <PortalPrincipalBoundary>
                         <AppRoutes />
                       </PortalPrincipalBoundary>
                       <CohortExportRequestHost />
                       <PWAInstallPrompt />
                       <UpdateNotification />
-                      <OfflineIndicator />
                       <RealtimeToast />
                       <Toaster />
                       <SonnerToaster />

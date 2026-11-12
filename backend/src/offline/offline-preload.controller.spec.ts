@@ -24,6 +24,8 @@ import {
   OfflineRecoveryIssuancePolicy,
 } from './offline-recovery-issuance.helper';
 import { OfflinePreloadController } from './offline-preload.controller';
+import * as boundaries from './offline-boundaries.helper';
+import { OfflineEnvelopeAdmissionHelper } from './offline-envelope-admission.helper';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 
@@ -37,25 +39,39 @@ describe('OfflinePreloadController', () => {
     attendance: [],
     messages: [],
   };
-  const req = (sub: string) => ({ user: { sub } }) as never;
+  const req = (sub: string) => ({ user: { sub, tenant_id: 'tenant-1' } }) as never;
+  const envelope = { journey_id: 'offline.preload' };
+  let envelopes: { requireAdmitted: jest.Mock };
 
   beforeEach(() => {
     service = { preload: jest.fn().mockResolvedValue(bundle) };
-    controller = new OfflinePreloadController(service as never);
+    // Feature 39 FR-001: an admitted envelope stub; denial is covered by
+    // offline-envelope-admission.fr-001.spec.ts.
+    envelopes = { requireAdmitted: jest.fn().mockReturnValue(envelope) };
+    controller = new OfflinePreloadController(service as never, envelopes as never);
   });
 
-  it('FR-010: preload is disabled before any read while no offline journey is admitted', () => {
-    let caught: unknown;
-    try {
-      void controller.preload(req('user-1'));
-    } catch (error) {
-      caught = error;
-    }
-    expect(caught).toMatchObject({
+  it('FR-010: preload is disabled before any read while no offline journey is admitted', async () => {
+    await expect(controller.preload(req('user-1'))).rejects.toMatchObject({
       status: 404,
       response: { code: 'RELEASE.OPERATION.DISABLED' },
     });
     expect(service.preload).not.toHaveBeenCalled();
+    expect(envelopes.requireAdmitted).not.toHaveBeenCalled();
+  });
+
+  it('feature 39 FR-001: delegates preload using the JWT subject once journey and envelope are admitted', async () => {
+    const admitted = jest
+      .spyOn(boundaries, 'assertPreloadAdmitted')
+      .mockImplementation(() => undefined);
+    try {
+      const out = await controller.preload(req('user-1'));
+      expect(service.preload).toHaveBeenCalledWith('user-1');
+      expect(envelopes.requireAdmitted).toHaveBeenCalledWith('offline.preload', 'user-1', 'tenant-1');
+      expect(out).toEqual({ ...bundle, envelope });
+    } finally {
+      admitted.mockRestore();
+    }
   });
 
   describe('RBAC posture (guard metadata)', () => {
@@ -177,6 +193,7 @@ async function preloadApp(
     controllers: [OfflinePreloadController],
     providers: [
       OfflinePreloadService,
+      OfflineEnvelopeAdmissionHelper,
       { provide: PrismaService, useValue: prisma },
       {
         provide: OFFLINE_RECOVERY_ISSUANCE,

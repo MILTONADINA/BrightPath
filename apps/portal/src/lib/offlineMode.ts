@@ -38,8 +38,9 @@ export const enableOfflineMode = () => {
         .catch(() => {
           // logger chunk failed to load; the user-facing toast below still reports the state
         });
-      toast.warning('Working offline', {
-        description: 'You are offline. Nothing is saved on this device.',
+      // Feature 39 FR-002 (LB-18): the portal is online-only; never promise a sync.
+      toast.warning('You are offline', {
+        description: 'Nothing was saved. Unsaved input on this device will be lost.',
       });
       offlineModeNotified = true;
     }

@@ -9,6 +9,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import * as admission from './sync-offline-admission.helper';
 import { FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY } from '../common/graph-offline-boundaries-policy.helper';
+import { OfflineEnvelopeAdmissionHelper } from '../offline/offline-envelope-admission.helper';
 
 describe('SyncOfflineController', () => {
   let admissionSpy: jest.SpyInstance;
@@ -47,7 +48,16 @@ describe('SyncOfflineController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SyncOfflineController],
-      providers: [{ provide: SyncHelperService, useValue: mockHelper }],
+      providers: [
+        { provide: SyncHelperService, useValue: mockHelper },
+        // Feature 39 FR-001: these cases exercise pack assembly for an
+        // ADMITTED envelope; the denial path is covered by
+        // offline/offline-envelope-admission.fr-001.spec.ts.
+        {
+          provide: OfflineEnvelopeAdmissionHelper,
+          useValue: { requireAdmitted: jest.fn().mockReturnValue({ journey_id: 'legacy.sync.offline_pack' }) },
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

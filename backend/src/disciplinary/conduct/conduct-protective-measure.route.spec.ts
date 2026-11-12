@@ -335,9 +335,11 @@ describe('FR-002 emergency protective measure is not punishment (route level)', 
     });
     const controller = await build(prisma);
 
+    // The HTTP pipe refuses limit > 100 (FR-014); the service still clamps a
+    // direct over-limit call to 100.
     const list = await controller.listForIncident(
       INCIDENT_ID,
-      '500',
+      { limit: 500 },
       requestFor('tenant-1', ACTOR),
     );
 

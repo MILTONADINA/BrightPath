@@ -25,7 +25,7 @@ export class CommModerationCaseListQueryDto {
   )
   @IsInt()
   @Min(1)
-  @Max(COMM_MODERATION_CASE_PAGE_MAX)
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({ description: 'Opaque cursor from the previous page' })

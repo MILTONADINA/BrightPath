@@ -48,7 +48,7 @@ export class FinanceCollectionProviderReconcileListQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(PROVIDER_RECONCILE_MAX_LIMIT)
+  @Max(100)
   limit?: number;
 }
 

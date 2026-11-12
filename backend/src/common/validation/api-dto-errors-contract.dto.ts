@@ -39,7 +39,7 @@ export class ApiDtoErrorsContractQueryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(API_DTO_ERRORS_COLLECTION_MAX)
+  @Max(100)
   @Transform(({ value }) => queryInt(value))
   limit?: number;
 

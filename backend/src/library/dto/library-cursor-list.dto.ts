@@ -29,7 +29,7 @@ export class LibraryCursorListQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(LIBRARY_LIST_MAX_LIMIT)
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({

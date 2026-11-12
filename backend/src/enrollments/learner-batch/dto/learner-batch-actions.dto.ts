@@ -40,7 +40,7 @@ export class Feature96LearnerBatchItemsQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(LEARNER_BATCH_PAGE_MAX)
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({

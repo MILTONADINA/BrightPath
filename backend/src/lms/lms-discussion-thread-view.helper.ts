@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import {
   LMS_DISCUSSION_CAPABILITY as CAP,
   type LmsDiscussionCapabilityId,
@@ -382,7 +383,7 @@ export function lmsKeysetBefore(
   q: { after_created_at?: string; after_id?: string },
 ): Prisma.Sql {
   if (!q.after_created_at || !q.after_id) return Prisma.empty;
-  const col = Prisma.raw(alias);
+  const col = Prisma.raw(assertSafeIdentifier(alias, 'lms keyset alias', { allowed: ['f', 'p'] }));
   return Prisma.sql`AND (${col}.created_at, ${col}.id) < (${new Date(q.after_created_at)}, ${q.after_id}::uuid)`;
 }
 

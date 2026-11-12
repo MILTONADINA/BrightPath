@@ -40,6 +40,7 @@ import {
   AlumniEventOpsDispatchDto,
   AlumniEventOpsEventParamDto,
   AlumniEventOpsIntentDto,
+  AlumniEventOpsNoQueryDto,
   AlumniEventOpsVersionParamDto,
 } from './dto/alumni-event-operations.dto';
 
@@ -91,7 +92,7 @@ export class AlumniEventPublicationController {
   async publish(
     @Param() params: AlumniEventOpsVersionParamDto,
     @Body() body: AlumniEventOpsIntentDto,
-    @Query() query: Record<string, unknown>,
+    @Query() query: AlumniEventOpsNoQueryDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventOpsPublicationResponseDto> {
     rejectClientAudienceQuery(query);
@@ -108,7 +109,7 @@ export class AlumniEventPublicationController {
   async dispatch(
     @Param() params: AlumniEventOpsEventParamDto,
     @Body() body: AlumniEventOpsDispatchDto,
-    @Query() query: Record<string, unknown>,
+    @Query() query: AlumniEventOpsNoQueryDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventOpsInvitationDispatchResponseDto> {
     rejectClientAudienceQuery(query);

@@ -25,6 +25,8 @@ export const RAW_SQL_ALLOWLIST: readonly RawSqlAllowlistEntry[] = Object.freeze(
   { file: 'academic/academic-parent-lock.ts', reason: 'parent table identifier passes assertSafeIdentifier with a closed allowlist; values bound as tagged-template parameters' },
   { file: 'academic/subject-delete-guard.helper.ts', reason: 'dependent table identifier passes assertSafeIdentifier with a closed allowlist; values bound as tagged-template parameters' },
   { file: 'academic/live-cascade-children.helper.ts', reason: 'child table, fk column and parent table each identifier passes assertSafeIdentifier with a closed allowlist; values bound as tagged-template parameters' },
+  { file: 'audit/audit-read-scope.helper.ts', reason: 'optional audit_logs alias passes assertSafeIdentifier with a closed allowlist (a, al, audit_logs); fact_class bound as a tagged-template parameter' },
+  { file: 'lms/lms-discussion-thread-view.helper.ts', reason: 'keyset alias (f or p) passes assertSafeIdentifier with a closed allowlist; cursor timestamp and id bound as tagged-template parameters' },
   { file: 'assets/assets-stores-scope.helper.ts', reason: 'store organization column identifier passes assertSafeIdentifier with a closed allowlist; values bound as tagged-template parameters' },
   { file: 'backup/backup-restore-guard.helper.ts', reason: 'qualified restore count table identifier passes assertSafeIdentifier with a closed allowlist; values bound as tagged-template parameters' },
   { file: 'backup/backup-restore-lock.helper.ts', reason: 'qualified restore lock table identifier passes assertSafeIdentifier with a closed allowlist; values bound as tagged-template parameters' },

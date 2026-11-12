@@ -52,17 +52,20 @@ export class IctServiceApprovedReferenceDto {
   @ApiProperty({ enum: ICT_REFERENCE_KINDS_V1, description: 'Kind from the versioned reference vocabulary' })
   @IsString()
   @IsIctReferenceKind()
+  @MaxLength(64)
   kind!: string;
 
   @ApiProperty({ minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9._:-]{1,128}$' })
   @IsString()
   @IsIctOpaqueReference()
+  @MaxLength(128)
   identifier!: string;
 
   @ApiPropertyOptional({ maxLength: 120, nullable: true })
   @IsOptional()
   @IsString()
   @IsIctReferenceLabel()
+  @MaxLength(120)
   label?: string | null;
 }
 

@@ -28,17 +28,17 @@ import { tertiaryActor } from './tertiary-scope.helper';
 import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
 import { TertiaryGraduationReadService } from './tertiary-graduation-read.service';
 import {
-  TertiaryGraduationAwardListQueryDto as AwardQuery,
+  TertiaryGraduationAwardListQueryDto,
   TertiaryGraduationAwardPageDto,
-  TertiaryGraduationCeremonyListQueryDto as CeremonyQuery,
+  TertiaryGraduationCeremonyListQueryDto,
   TertiaryGraduationCeremonyPageDto,
-  TertiaryGraduationCertificateListQueryDto as CertificateQuery,
+  TertiaryGraduationCertificateListQueryDto,
   TertiaryGraduationCertificatePageDto,
-  TertiaryGraduationClearanceListQueryDto as ClearanceQuery,
+  TertiaryGraduationClearanceListQueryDto,
   TertiaryGraduationClearancePageDto,
-  TertiaryGraduationInvitationListQueryDto as InvitationQuery,
+  TertiaryGraduationInvitationListQueryDto,
   TertiaryGraduationInvitationPageDto,
-  TertiaryGraduationRegistrationListQueryDto as RegistrationQuery,
+  TertiaryGraduationRegistrationListQueryDto,
   TertiaryGraduationRegistrationPageDto,
 } from './dto/tertiary-graduation-read.dto';
 
@@ -81,7 +81,7 @@ export class TertiaryGraduationReadController {
     'tertiary.award.record',
     'tertiary.award.classify',
   )
-  awards(@Req() req: RoleScopedRequest, @Query() query: AwardQuery) {
+  awards(@Req() req: RoleScopedRequest, @Query() query: TertiaryGraduationAwardListQueryDto) {
     return this.reads.awards(tertiaryActor(req), query);
   }
 
@@ -92,7 +92,7 @@ export class TertiaryGraduationReadController {
     'tertiary.clearance.record',
     'tertiary.clearance.restrict',
   )
-  clearances(@Req() req: RoleScopedRequest, @Query() query: ClearanceQuery) {
+  clearances(@Req() req: RoleScopedRequest, @Query() query: TertiaryGraduationClearanceListQueryDto) {
     return this.reads.clearances(tertiaryActor(req), query);
   }
 
@@ -103,7 +103,7 @@ export class TertiaryGraduationReadController {
     'tertiary.ceremony.manage',
     'tertiary.ceremony.attendance.record',
   )
-  ceremonies(@Req() req: RoleScopedRequest, @Query() query: CeremonyQuery) {
+  ceremonies(@Req() req: RoleScopedRequest, @Query() query: TertiaryGraduationCeremonyListQueryDto) {
     return this.reads.ceremonies(tertiaryActor(req), query);
   }
 
@@ -117,7 +117,7 @@ export class TertiaryGraduationReadController {
   registrations(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: RegistrationQuery,
+    @Query() query: TertiaryGraduationRegistrationListQueryDto,
   ) {
     return this.reads.registrations(tertiaryActor(req), id, query);
   }
@@ -130,7 +130,7 @@ export class TertiaryGraduationReadController {
   )
   certificates(
     @Req() req: RoleScopedRequest,
-    @Query() query: CertificateQuery,
+    @Query() query: TertiaryGraduationCertificateListQueryDto,
   ) {
     return this.reads.certificates(tertiaryActor(req), query);
   }
@@ -141,7 +141,7 @@ export class TertiaryGraduationReadController {
     TertiaryGraduationInvitationPageDto,
     'tertiary.alumni.invite',
   )
-  invitations(@Req() req: RoleScopedRequest, @Query() query: InvitationQuery) {
+  invitations(@Req() req: RoleScopedRequest, @Query() query: TertiaryGraduationInvitationListQueryDto) {
     return this.reads.invitations(tertiaryActor(req), query);
   }
 }

@@ -9,7 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -23,6 +23,7 @@ import {
   type BoardingRequest,
   boardingRequestScope,
 } from './boarding-request-scope.helper';
+import { CursorListQueryDto } from '../common/dto/cursor-list-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -63,14 +64,11 @@ export class BoardingOccupancyController {
       'Latest physical observation per placed learner; no observation is NOT_RECORDED',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiQuery({ name: 'limit', required: false, description: '1 to 100' })
-  @ApiQuery({ name: 'after', required: false, description: 'Cursor' })
   @ApiResponse({ status: 200, description: 'Occupancy page' })
   @ApiResponse({ status: 404, description: 'Dormitory not in actor scope' })
   occupancy(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query('limit') limit: string | undefined,
-    @Query('after') after: string | undefined,
+    @Query() query: CursorListQueryDto,
     @Req() req: BoardingRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
@@ -78,7 +76,7 @@ export class BoardingOccupancyController {
       this.prisma,
       tenantId,
       id,
-      { limit: limit === undefined ? undefined : Number(limit), after },
+      { limit: query.limit, after: query.after },
       boardingRequestScope(req),
     );
   }

@@ -14,7 +14,6 @@ import {
   ApiForbiddenResponse,
   ApiOperation,
   ApiParam,
-  ApiQuery,
   ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -28,7 +27,10 @@ import {
   DISCIPLINE_MANAGE_ROLES,
   DISCIPLINE_READ_ROLES,
 } from '../disciplinary-access';
-import { CreateProtectiveMeasureDto } from '../dto/conduct-protective-measure.dto';
+import {
+  ConductProtectiveMeasureListQueryDto,
+  CreateProtectiveMeasureDto,
+} from '../dto/conduct-protective-measure.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductProtectiveMeasureService } from './conduct-protective-measure.service';
@@ -87,21 +89,15 @@ export class ConductProtectiveMeasureController {
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'List protective measures for one incident' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiQuery({ name: 'limit', required: false, description: 'Max 100' })
   @ApiResponse({ status: 200, description: 'Measures with escalation status' })
   @ApiResponse({ status: 404, description: 'Incident not found' })
   listForIncident(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query('limit') limit: string | undefined,
+    @Query() query: ConductProtectiveMeasureListQueryDto,
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const parsed = Number.parseInt(limit ?? '50', 10);
-    return this.measures.listForIncident(
-      tenantId,
-      id,
-      Number.isNaN(parsed) ? 50 : parsed,
-    );
+    return this.measures.listForIncident(tenantId, id, query.limit ?? 50);
   }
 
   @Get('protective-measures/escalations')

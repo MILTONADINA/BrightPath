@@ -148,6 +148,7 @@ export class CountryProfileUpsertDto {
 
   @ApiProperty({ enum: COUNTRY_PROFILE_STATUSES, description: 'ENABLED is never accepted.' })
   @IsString()
+  @MaxLength(32)
   status!: string;
 
   @ApiProperty({ type: [String] })

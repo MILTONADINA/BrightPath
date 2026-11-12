@@ -35,7 +35,7 @@ class TertiaryAttendancePageQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(TERTIARY_ATTENDANCE_PAGE_MAX)
+  @Max(100)
   limit?: number;
 }
 

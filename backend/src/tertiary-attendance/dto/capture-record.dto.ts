@@ -77,6 +77,7 @@ export class TertiaryAttendanceCaptureRecordDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   received_at?: string;
 
   @ApiProperty({ pattern: TERTIARY_ATTENDANCE_INTENT_ID.source })

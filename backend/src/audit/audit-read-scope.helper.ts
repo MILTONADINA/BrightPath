@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { auditCorrelationId, type AuditRequestLike } from './audit-disclosure.helper';
 
 /**
@@ -43,10 +44,15 @@ export function authoritativeAuditLogWhere(
   return { ...where, fact_class: AUTHORITATIVE_AUDIT_FACT_CLASS };
 }
 
+/** Closed set of `audit_logs` aliases a raw statement may qualify with. */
+export const AUDIT_LOG_SQL_ALIASES: readonly string[] = Object.freeze(['a', 'al', 'audit_logs']);
+
 /** Raw-SQL form of the same predicate for `audit_logs` aliased or bare. */
 export function authoritativeAuditLogSql(alias?: string): Prisma.Sql {
   return alias
-    ? Prisma.sql`${Prisma.raw(`${alias}.`)}fact_class = ${AUTHORITATIVE_AUDIT_FACT_CLASS}`
+    ? Prisma.sql`${Prisma.raw(
+        `${assertSafeIdentifier(alias, 'audit_logs alias', { allowed: AUDIT_LOG_SQL_ALIASES })}.`,
+      )}fact_class = ${AUTHORITATIVE_AUDIT_FACT_CLASS}`
     : Prisma.sql`fact_class = ${AUTHORITATIVE_AUDIT_FACT_CLASS}`;
 }
 

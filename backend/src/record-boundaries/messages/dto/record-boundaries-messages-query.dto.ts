@@ -18,6 +18,6 @@ export class RecordBoundariesMessagePageQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(RECORD_BOUNDARY_PAGE_MAX)
+  @Max(100)
   limit?: number;
 }

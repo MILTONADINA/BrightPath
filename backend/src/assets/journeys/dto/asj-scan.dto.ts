@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsDateString,
@@ -81,5 +82,6 @@ export class AssetJourneyScanBatchDto {
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => AssetJourneyScanItemDto)
+  @ArrayMaxSize(100)
   items!: AssetJourneyScanItemDto[];
 }

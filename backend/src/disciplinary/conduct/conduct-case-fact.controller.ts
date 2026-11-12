@@ -15,7 +15,6 @@ import {
   ApiForbiddenResponse,
   ApiOperation,
   ApiParam,
-  ApiQuery,
   ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -31,6 +30,7 @@ import {
 } from '../disciplinary-access';
 import {
   CASE_FACT_KINDS,
+  ConductCaseFactListQueryDto,
   CreateCaseFactDto,
 } from '../dto/conduct-case-fact.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
@@ -78,26 +78,17 @@ export class ConductCaseFactController {
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'List one kind of case fact, newest version first' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiQuery({ name: 'fact_kind', enum: CASE_FACT_KINDS, required: true })
-  @ApiQuery({ name: 'limit', required: false, description: 'Max 100' })
   @ApiResponse({ status: 200, description: 'Facts of the requested kind' })
   @ApiResponse({ status: 404, description: 'Incident not found' })
   listFacts(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query('fact_kind') factKind: string,
-    @Query('limit') limit: string | undefined,
+    @Query() query: ConductCaseFactListQueryDto,
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    if (!(CASE_FACT_KINDS as readonly string[]).includes(factKind)) {
+    if (!(CASE_FACT_KINDS as readonly string[]).includes(query.fact_kind)) {
       throw new BadRequestException('fact_kind is not a known case fact kind');
     }
-    const parsed = Number.parseInt(limit ?? '50', 10);
-    return this.facts.listFacts(
-      tenantId,
-      id,
-      factKind as (typeof CASE_FACT_KINDS)[number],
-      Number.isNaN(parsed) ? 50 : parsed,
-    );
+    return this.facts.listFacts(tenantId, id, query.fact_kind, query.limit ?? 50);
   }
 }

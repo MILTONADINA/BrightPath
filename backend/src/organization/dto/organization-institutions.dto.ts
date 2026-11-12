@@ -98,7 +98,7 @@ export class InstitutionModelKeysetQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(MAX_PAGE)
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({ description: 'Return versions below this version_no.', minimum: 1 })

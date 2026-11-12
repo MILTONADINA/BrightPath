@@ -1,12 +1,17 @@
+import { Type } from 'class-transformer';
 import {
   IsDateString,
   IsIn,
+  IsInt,
+  IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PROTECTIVE_ACTIONS } from '../conduct/conduct-protective-measure.policy';
 
 /**
@@ -55,4 +60,15 @@ export class CreateProtectiveMeasureDto {
   })
   @IsDateString()
   expires_at!: string;
+}
+
+/** GET incidents/:id/protective-measures query: a page of at most 100. */
+export class ConductProtectiveMeasureListQueryDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 100, default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }

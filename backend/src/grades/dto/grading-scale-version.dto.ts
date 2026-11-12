@@ -9,6 +9,7 @@ import {
   IsUUID,
   Matches,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -21,6 +22,7 @@ const DECIMAL = /^-?(0|[1-9][0-9]*)(\.[0-9]{1,4})?$/;
 export class GradingScaleBandDto {
   @ApiProperty({ example: 'A' })
   @IsString()
+  @MaxLength(64)
   label!: string;
 
   @ApiProperty({ example: '70', description: 'Exact decimal lower endpoint' })
@@ -78,6 +80,7 @@ export class ActivateGradingScaleDto {
 
   @ApiProperty({ example: 'percent', description: 'Declared input unit' })
   @IsString()
+  @MaxLength(32)
   input_unit!: string;
 
   @ApiProperty({
@@ -123,5 +126,6 @@ export class GradingScaleBandQueryDto {
 
   @ApiProperty({ example: 'percent', description: 'Must equal the scale unit' })
   @IsString()
+  @MaxLength(32)
   unit!: string;
 }

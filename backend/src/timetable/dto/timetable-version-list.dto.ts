@@ -41,7 +41,7 @@ export class TimetableVersionListPageQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(TIMETABLE_VERSION_LIST_MAX_LIMIT)
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({

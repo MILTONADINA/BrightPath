@@ -197,3 +197,13 @@ export class AlumniEventOpsThanksDto extends AlumniEventOpsIntentDto {
   @Matches(/^[A-Z_]{2,32}$/)
   channel?: string;
 }
+
+/**
+ * Publish and dispatch accept no query parameter: the audience is derived by
+ * the server (feature 81). Declaring no property lets the global validation
+ * pipe (forbidNonWhitelisted) refuse any query key before the handler, and the
+ * handler still re-checks the bound object.
+ */
+export class AlumniEventOpsNoQueryDto {
+  [key: string]: unknown;
+}

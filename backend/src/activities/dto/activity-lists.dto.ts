@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -20,13 +21,15 @@ import {
 class ActivityListPageQueryDto {
   @ApiPropertyOptional({
     minimum: 1,
+    maximum: 100,
     default: 25,
-    description: 'Page size; values above 100 are clamped to 100',
+    description: 'Page size; at most 100 (feature 79 FR-014)',
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({

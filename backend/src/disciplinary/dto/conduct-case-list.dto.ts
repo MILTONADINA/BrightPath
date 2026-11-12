@@ -39,7 +39,7 @@ export class ConductKeysetQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(CONDUCT_MAX_PAGE)
+  @Max(100)
   limit?: number;
 }
 

@@ -7,6 +7,10 @@ import {
 } from '@nestjs/common';
 import { UsersRolesAdminService } from './users-roles-admin.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  authorityAwareQueryRaw,
+  roleRemovalTxModels,
+} from './users-assurance.spec-helper';
 
 describe('UsersRolesAdminService', () => {
   let service: UsersRolesAdminService;
@@ -30,6 +34,9 @@ describe('UsersRolesAdminService', () => {
 
   const transactionClient = (overrides: Record<string, any> = {}) => ({
     ...mockPrisma,
+    // A role removal ends the principal's assurance (F42 FR-016) and bumps
+    // its authority generation (F36) inside this transaction.
+    ...roleRemovalTxModels(),
     ...overrides,
     profiles: { ...mockPrisma.profiles, ...(overrides.profiles ?? {}) },
     user_roles: { ...mockPrisma.user_roles, ...(overrides.user_roles ?? {}) },
@@ -307,11 +314,9 @@ describe('UsersRolesAdminService', () => {
       mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'owner' }]);
       const tx = transactionClient({
         $executeRaw: jest.fn().mockResolvedValue(1),
-        $queryRaw: jest
-          .fn()
-          .mockResolvedValue([
-            { target_is_owner: true, owner_would_remain: false },
-          ]),
+        $queryRaw: authorityAwareQueryRaw([
+          { target_is_owner: true, owner_would_remain: false },
+        ]),
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -334,11 +339,9 @@ describe('UsersRolesAdminService', () => {
       ]);
       const tx = transactionClient({
         $executeRaw: jest.fn().mockResolvedValue(1),
-        $queryRaw: jest
-          .fn()
-          .mockResolvedValue([
-            { target_is_owner: true, owner_would_remain: true },
-          ]),
+        $queryRaw: authorityAwareQueryRaw([
+          { target_is_owner: true, owner_would_remain: true },
+        ]),
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -538,11 +541,9 @@ describe('UsersRolesAdminService', () => {
       );
       const tx = transactionClient({
         $executeRaw: jest.fn().mockResolvedValue(1),
-        $queryRaw: jest
-          .fn()
-          .mockResolvedValue([
-            { target_is_owner: true, owner_would_remain: true },
-          ]),
+        $queryRaw: authorityAwareQueryRaw([
+          { target_is_owner: true, owner_would_remain: true },
+        ]),
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 0 }),

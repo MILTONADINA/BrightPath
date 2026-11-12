@@ -11,6 +11,8 @@ import {
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { UsersAdminController } from './users-admin.controller';
 import { UsersDeprovisionController } from './users-deprovision.controller';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * Every handler below derives tenant and/or actor from the verified JWT. A
@@ -22,7 +24,6 @@ const CONTROLLERS: ReadonlyArray<readonly [Type<object>, readonly Row[]]> = [
   [
     UsersAdminController,
     [
-      ['create', true, false],
       ['findAll', true, false],
       ['findOne', true, false],
       ['update', true, false],
@@ -139,4 +140,29 @@ describe('users request identity fails closed', () => {
       }
     });
   }
+});
+
+/**
+ * F21 O-21-2 (DECIDED 2026-10-09): POST /users no longer derives identity at
+ * all - it is a disabled operation refused for EVERY request (with or without
+ * tenant/actor) before any dependency is reached.
+ */
+describe('UsersAdminController.create is a disabled operation', () => {
+  it('is still a routed handler (so the refusal is observable)', () => {
+    const handler = UsersAdminController.prototype.create;
+    expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBeDefined();
+    expect(Reflect.getMetadata(PATH_METADATA, handler)).toBeDefined();
+  });
+
+  it('refuses unconditionally with RELEASE.OPERATION.DISABLED and reaches nothing', async () => {
+    // The handler takes no request at all, so no identity can admit it; every
+    // dependency is untouchable, proving nothing is read or written first.
+    const controller = build(UsersAdminController) as UsersAdminController;
+    expect(UsersAdminController.prototype.create.length).toBe(0);
+    const refusal = await refusalOf(() => controller.create());
+    expect(refusal).toBeInstanceOf(DomainException);
+    expect((refusal as DomainException).code).toBe(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+    );
+  });
 });

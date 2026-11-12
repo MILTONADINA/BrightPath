@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { replaceUserRoleSet } from './user-role-set-replacement.helper';
+import { roleRemovalTxModels } from './users-assurance.spec-helper';
 
 /**
  * INV-TENANCY-002 — PUT /user-roles/:id replaces a user's role SET.
@@ -30,6 +31,8 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       }));
     });
     const tx = {
+      // Removal ends assurance (F42 FR-016) and bumps authority (F36).
+      ...roleRemovalTxModels(),
       $executeRaw: jest.fn().mockResolvedValue(1),
       profiles: {
         findFirst: jest.fn().mockResolvedValue({ id: 'target-1' }),

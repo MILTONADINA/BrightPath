@@ -264,7 +264,7 @@ describe('TVET API', () => {
         reason: 'ok',
         evidenceVersions: { 'site.insurance': 2 },
       });
-      const body = mockPost.mock.calls.at(-1)?.[1] as Record<string, unknown>;
+      const body = mockPost.mock.lastCall?.[1] as Record<string, unknown>;
       expect(body.intent_id).toEqual(expect.any(String));
       expect((body.intent_id as string).length).toBeGreaterThan(0);
       expect(body.evidence_versions).toEqual({ 'site.insurance': 2 });

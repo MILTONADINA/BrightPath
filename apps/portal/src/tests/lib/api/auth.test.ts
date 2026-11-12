@@ -34,6 +34,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 import { supabase } from '@/lib/auth/supabase-client';
+import { AUTH_OPERATION_DISABLED } from '@/lib/auth/authService';
 import {
   getCurrentUser,
   fetchUserProfile,
@@ -120,33 +121,25 @@ describe('auth API', () => {
   });
 
   describe('signUpWithEmail', () => {
-    it('returns signup result', async () => {
-      vi.mocked(supabase.auth.signUp).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: { access_token: 'tok' } },
-        error: null,
-      } as never);
-
-      const result = await signUpWithEmail('a@b.com', 'pass', 'John Doe', 'John', 'Doe', 'standalone', 'School', 'secondary', 'KE');
-      expect(result.id).toBe('u1');
-      expect(result.needsEmailConfirmation).toBe(false);
+    // Self-service sign-up is off (OWNER-IDENTITY-001): no success path and
+    // no provider call, whatever setup type is requested.
+    it('throws the generic disabled error for a standalone sign-up', async () => {
+      await expect(
+        signUpWithEmail('a@b.com', 'pass', 'John Doe', 'John', 'Doe', 'standalone', 'School', 'secondary', 'KE'),
+      ).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(supabase.auth.signUp).not.toHaveBeenCalled();
     });
 
-    it('returns needsEmailConfirmation=true when no session', async () => {
-      vi.mocked(supabase.auth.signUp).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: null },
-        error: null,
-      } as never);
-
-      const result = await signUpWithEmail('a@b.com', 'pass', 'John Doe', 'John', 'Doe', null);
-      expect(result.needsEmailConfirmation).toBe(true);
+    it('throws the generic disabled error when no setup type is given', async () => {
+      await expect(signUpWithEmail('a@b.com', 'pass', 'John Doe', 'John', 'Doe', null)).rejects.toThrow(
+        AUTH_OPERATION_DISABLED,
+      );
+      expect(supabase.auth.signUp).not.toHaveBeenCalled();
     });
 
-    it('throws on error', async () => {
-      vi.mocked(supabase.auth.signUp).mockResolvedValue({
-        data: { user: null, session: null },
-        error: new Error('Email invalid'),
-      } as never);
+    it('throws for invalid input as well', async () => {
       await expect(signUpWithEmail('bad', 'pass', 'J', 'J', '', null)).rejects.toThrow();
+      expect(supabase.auth.signUp).not.toHaveBeenCalled();
     });
   });
 

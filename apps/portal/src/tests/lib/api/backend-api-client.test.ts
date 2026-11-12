@@ -606,7 +606,6 @@ describe('api/backend-api-client', () => {
 
     it('returns true when health check endpoint responds ok', async () => {
       // Simulate env vars being set
-      const originalEnv = import.meta.env;
       vi.stubEnv('VITE_SUPABASE_URL', 'https://myproject.supabase.co');
       vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'anon-key-123');
 

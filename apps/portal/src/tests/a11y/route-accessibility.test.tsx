@@ -27,6 +27,8 @@ expect.extend(toHaveNoViolations);
 interface AxeViolation {
   id: string;
   impact?: 'minor' | 'moderate' | 'serious' | 'critical';
+  description?: string;
+  nodes: unknown[];
 }
 
 // Render with full app providers (no mocks) for production-ready testing
@@ -83,7 +85,7 @@ describe('Route Accessibility Tests', () => {
       });
 
       // Filter out known acceptable violations
-      const criticalViolations = results.violations.filter(
+      const criticalViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical' || v.impact === 'serious'
       );
 
@@ -132,7 +134,7 @@ describe('Route Accessibility Tests', () => {
         },
       });
 
-      const keyboardViolations = results.violations.filter(
+      const keyboardViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.id === 'focus-order-semantics' || v.id === 'tabindex' || v.id === 'button-name' || v.id === 'link-name'
       );
 
@@ -163,7 +165,7 @@ describe('Route Accessibility Tests', () => {
         tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
       });
 
-      const criticalViolations = results.violations.filter(
+      const criticalViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);
@@ -201,7 +203,7 @@ describe('Route Accessibility Tests', () => {
         tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
       });
 
-      const criticalViolations = results.violations.filter(
+      const criticalViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);
@@ -240,7 +242,7 @@ describe('Route Accessibility Tests', () => {
       });
 
       // Only fail on critical violations - serious/moderate can be false positives in jsdom
-      const criticalViolations = results.violations.filter(
+      const criticalViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical'
       );
       expect(criticalViolations.length).toBe(0);
@@ -260,7 +262,7 @@ describe('Route Accessibility Tests', () => {
       });
 
       // Only fail on critical violations - serious/moderate can be false positives in jsdom
-      const criticalViolations = results.violations.filter(
+      const criticalViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical'
       );
       expect(criticalViolations.length).toBe(0);
@@ -297,7 +299,7 @@ describe('Route Accessibility Tests', () => {
         tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
       });
 
-      const criticalViolations = results.violations.filter(
+      const criticalViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);
@@ -365,7 +367,7 @@ describe('Route Accessibility Tests', () => {
   describe('Onboarding Steps', () => {
     it('should have no accessibility violations on BrandingStep', async () => {
       const BrandingStepModule = await import('@/components/onboarding/steps/BrandingStep');
-      const BrandingStep = BrandingStepModule.default || BrandingStepModule.BrandingStep;
+      const BrandingStep = BrandingStepModule.BrandingStep;
       const mockProps = {
         onNext: vi.fn(),
         onSkip: vi.fn(),
@@ -382,7 +384,7 @@ describe('Route Accessibility Tests', () => {
         tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
       });
 
-      const criticalViolations = results.violations.filter(
+      const criticalViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);
@@ -390,7 +392,7 @@ describe('Route Accessibility Tests', () => {
 
     it('should have accessible form controls in onboarding steps', async () => {
       const BrandingStepModule = await import('@/components/onboarding/steps/BrandingStep');
-      const BrandingStep = BrandingStepModule.default || BrandingStepModule.BrandingStep;
+      const BrandingStep = BrandingStepModule.BrandingStep;
       const mockProps = {
         onNext: vi.fn(),
         onSkip: vi.fn(),
@@ -415,7 +417,7 @@ describe('Route Accessibility Tests', () => {
 
     it('should have keyboard accessible navigation in onboarding', async () => {
       const BrandingStepModule = await import('@/components/onboarding/steps/BrandingStep');
-      const BrandingStep = BrandingStepModule.default || BrandingStepModule.BrandingStep;
+      const BrandingStep = BrandingStepModule.BrandingStep;
       const mockProps = {
         onNext: vi.fn(),
         onSkip: vi.fn(),
@@ -433,7 +435,7 @@ describe('Route Accessibility Tests', () => {
         },
       });
 
-      const keyboardViolations = results.violations.filter(
+      const keyboardViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.id === 'focus-order-semantics' || v.id === 'tabindex'
       );
       expect(keyboardViolations.length).toBe(0);
@@ -443,7 +445,7 @@ describe('Route Accessibility Tests', () => {
   describe('Payment Dialogs', () => {
     it('should have no accessibility violations on MpesaPaymentDialog', async () => {
       const MpesaPaymentDialogModule = await import('@/components/fees/MpesaPaymentDialog');
-      const MpesaPaymentDialog = MpesaPaymentDialogModule.MpesaPaymentDialog || MpesaPaymentDialogModule.default;
+      const MpesaPaymentDialog = MpesaPaymentDialogModule.MpesaPaymentDialog;
       const mockInvoice = {
         id: 'test-invoice-1',
         invoice_number: 'INV-001',
@@ -457,7 +459,7 @@ describe('Route Accessibility Tests', () => {
         open: true,
         onOpenChange: vi.fn(),
         invoice: mockInvoice,
-        balance: 1000,
+        balance: "1000.00",
       };
       const { baseElement } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
       expect(baseElement.querySelector('[role="dialog"]')).not.toBeNull();
@@ -471,7 +473,7 @@ describe('Route Accessibility Tests', () => {
         tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
       });
 
-      const criticalViolations = results.violations.filter(
+      const criticalViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical' || v.impact === 'serious'
       );
       // Note: Some violations may occur due to mocked MUI components
@@ -481,7 +483,7 @@ describe('Route Accessibility Tests', () => {
 
     it('should have accessible form controls in payment dialogs', async () => {
       const MpesaPaymentDialogModule = await import('@/components/fees/MpesaPaymentDialog');
-      const MpesaPaymentDialog = MpesaPaymentDialogModule.MpesaPaymentDialog || MpesaPaymentDialogModule.default;
+      const MpesaPaymentDialog = MpesaPaymentDialogModule.MpesaPaymentDialog;
       const mockInvoice = {
         id: 'test-invoice-1',
         invoice_number: 'INV-001',
@@ -495,7 +497,7 @@ describe('Route Accessibility Tests', () => {
         open: true,
         onOpenChange: vi.fn(),
         invoice: mockInvoice,
-        balance: 1000,
+        balance: "1000.00",
       };
       const { baseElement } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
       expect(baseElement.querySelector('[role="dialog"]')).not.toBeNull();
@@ -515,7 +517,7 @@ describe('Route Accessibility Tests', () => {
 
     it('should have proper ARIA labels on payment dialog buttons', async () => {
       const MpesaPaymentDialogModule = await import('@/components/fees/MpesaPaymentDialog');
-      const MpesaPaymentDialog = MpesaPaymentDialogModule.MpesaPaymentDialog || MpesaPaymentDialogModule.default;
+      const MpesaPaymentDialog = MpesaPaymentDialogModule.MpesaPaymentDialog;
       const mockInvoice = {
         id: 'test-invoice-1',
         invoice_number: 'INV-001',
@@ -529,7 +531,7 @@ describe('Route Accessibility Tests', () => {
         open: true,
         onOpenChange: vi.fn(),
         invoice: mockInvoice,
-        balance: 1000,
+        balance: "1000.00",
       };
       const { baseElement } = renderWithProviders(<MpesaPaymentDialog {...mockProps} />);
       expect(baseElement.querySelector('[role="dialog"]')).not.toBeNull();
@@ -561,7 +563,7 @@ describe('Route Accessibility Tests', () => {
         tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
       });
 
-      const criticalViolations = results.violations.filter(
+      const criticalViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);
@@ -579,7 +581,7 @@ describe('Route Accessibility Tests', () => {
         tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
       });
 
-      const criticalViolations = results.violations.filter(
+      const criticalViolations: AxeViolation[] = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);

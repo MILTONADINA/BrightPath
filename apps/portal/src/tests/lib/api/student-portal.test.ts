@@ -158,7 +158,7 @@ describe('api/student-portal - studentPortalService', () => {
 
     expect(invoices).toHaveLength(250);
     expect(invoices.length).toBeGreaterThan(100);
-    expect(invoices.at(-1)?.id).toBe('invoice-250');
+    expect(invoices[invoices.length - 1]?.id).toBe('invoice-250');
   });
 
   it('loads more than 100 invoices for the parent fee history', async () => {
@@ -189,7 +189,7 @@ describe('api/student-portal - studentPortalService', () => {
 
     expect(invoices).toHaveLength(250);
     expect(invoices.length).toBeGreaterThan(100);
-    expect(invoices.at(-1)?.id).toBe('invoice-250');
+    expect(invoices[invoices.length - 1]?.id).toBe('invoice-250');
   });
 
   it('getChildInvoices maps the real wire columns (amount_paid -> paid_amount) so Paid is not 0 (R25-02)', async () => {
@@ -327,7 +327,8 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result[0].student_id).toBe('s1');
     expect(result[0].return_date).toBeNull();
     expect(result[0].fine_amount).toBe('5.50');
-    expect((result[0] as Record<string, unknown>).borrowed_date).toBeUndefined();
+    const firstRow: Record<string, unknown> = { ...result[0] };
+    expect(firstRow.borrowed_date).toBeUndefined();
   });
 
   it('getBorrowedBooks coerces a missing fine_amount to 0', async () => {

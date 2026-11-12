@@ -57,7 +57,7 @@ describe('mapInvoiceRow', () => {
       invoiceItems: [
         {
           id: 'item-1', tenant_id: 't1', invoice_id: 'inv-1', description: 'Tuition',
-          quantity: 1, unit_price: '100.10', amount: '100.10', created_at: '2026-01-01',
+          quantity: 1, unit_price: '100.10', amount: '100.10', created_at: '2026-01-01', updated_at: '2026-01-01',
         },
       ],
     });

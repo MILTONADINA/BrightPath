@@ -17,7 +17,7 @@ describe('platform audit search pagination', () => {
     mockGet.mockImplementation(
       (_path: string, config: { params: { after?: string } }) => {
         const start = config.params.after
-          ? Number(config.params.after.split('-').at(-1))
+          ? Number(config.params.after.split('-').pop())
           : 0;
         const count = Math.min(100, 201 - start);
         return Promise.resolve({

@@ -75,7 +75,6 @@ import {
 
 const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
-const mockPut = vi.mocked(backendApi.put);
 const mockPatch = vi.mocked(backendApi.patch);
 
 describe('Settings API', () => {

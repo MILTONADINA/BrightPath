@@ -12,7 +12,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => {
   const mockRow = { font: {} as Record<string, unknown>, fill: {} as Record<string, unknown> };
   const mockWorksheet = {
-    addRow: vi.fn(() => mockRow),
+    addRow: vi.fn((_values?: unknown) => mockRow),
     getRow: vi.fn(() => mockRow),
     columns: [{ width: 15 }, { width: 15 }, { width: 15 }, { width: 15 }, { width: 15 }],
   };

@@ -8849,3 +8849,61 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+// Feature 15 FR-007/FR-009/FR-011/FR-012 file objects
+model file_objects {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String               @db.Uuid
+  organization_id    String               @db.Uuid
+  state              String               @default("RESERVED")
+  server_path        String               @unique(map: "file_objects_server_path_key")
+  purpose            String
+  bytes              BigInt
+  checksum           String
+  content_type       String
+  policy_version     String?
+  legal_hold         Boolean              @default(false)
+  created_by         String               @db.Uuid
+  created_at         DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime             @default(now()) @db.Timestamptz(6)
+  file_reservations  file_reservations[]
+  file_scan_evidence file_scan_evidence[]
+
+  @@unique([id, tenant_id, organization_id], map: "file_objects_scope_key")
+  @@index([tenant_id, state], map: "idx_file_objects_tenant_state")
+  @@schema("public")
+}
+
+model file_reservations {
+  ref                 String       @id
+  object_id           String       @db.Uuid
+  tenant_id           String       @db.Uuid
+  organization_id     String       @db.Uuid
+  caller              String       @db.Uuid
+  expires_at          DateTime     @db.Timestamptz(6)
+  acknowledged_offset BigInt       @default(0)
+  intent_id           String       @db.Uuid
+  created_at          DateTime     @default(now()) @db.Timestamptz(6)
+  file_objects        file_objects @relation(fields: [object_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], map: "file_reservations_object_fk", onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, caller, intent_id], map: "file_reservations_intent_key")
+  @@index([tenant_id, expires_at], map: "idx_file_reservations_tenant_expiry")
+  @@index([object_id], map: "idx_file_reservations_object")
+  @@schema("public")
+}
+
+model file_scan_evidence {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  object_id       String       @db.Uuid
+  tenant_id       String       @db.Uuid
+  organization_id String       @db.Uuid
+  policy_version  String
+  outcome         String
+  evidence_ref    String
+  created_at      DateTime     @default(now()) @db.Timestamptz(6)
+  file_objects    file_objects @relation(fields: [object_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], map: "file_scan_evidence_object_fk", onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([object_id, evidence_ref], map: "file_scan_evidence_ref_key")
+  @@index([object_id, policy_version, created_at], map: "idx_file_scan_evidence_object_policy")
+  @@schema("public")
+}

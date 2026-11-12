@@ -1,119 +1,30 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { randomUUID } from 'crypto';
-import { SupabaseService } from '../supabase/supabase.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
-import { PrismaService } from '../prisma/prisma.service';
-import {
-  RequestUploadUrlDto,
-  FILE_SIZE_LIMITS,
-  isMimeTypeAllowed,
-} from './dto';
-import {
-  PENDING_MIGRATION,
-  requireAppliedSchema,
-} from '../common/pending-schema.helper';
-
-const STORAGE_BUCKET = 'uploads';
-const UPLOAD_URL_EXPIRY_SECONDS = 600;
+import { Injectable } from '@nestjs/common';
+import { RequestUploadUrlDto } from './dto';
+import { refuseLegacyFileRoute } from './lifecycle/file-lifecycle-admission';
+import { FILE_LIFECYCLE_OPERATIONS } from './lifecycle/file-lifecycle-policy';
 
 /**
- * FilesUploadService — presigned-upload-URL generation split from
- * FilesStorageService.
+ * FilesUploadService — legacy presigned-upload-URL issuance, migrated onto the
+ * feature 15 durable reservation contract (current-state delta item 2: no
+ * parallel second file API).
+ *
+ * The legacy path minted a writable signed URL into the PUBLIC `uploads`
+ * bucket for a caller-described file and let confirmation register it as an
+ * immediately usable record. That shape cannot satisfy FR-007/FR-009/FR-011
+ * (no intent, no school scope, no checksum, no quarantine), so it never issues
+ * authority again. Every caller is answered by the lifecycle admission check:
+ * RELEASE.OPERATION.DISABLED while OWNER-FILE-001 holds, otherwise
+ * FILE.LIFECYCLE.REQUIRED pointing at POST /files/reservations.
  */
 @Injectable()
 export class FilesUploadService {
-  private readonly logger = new Logger(FilesUploadService.name);
-
-  constructor(
-    private readonly supabase: SupabaseService,
-    private readonly prisma: PrismaService,
-  ) {}
-
-  async requestUploadUrl(
-    dto: RequestUploadUrlDto,
-    tenantId: string,
-    userId: string,
+  requestUploadUrl(
+    _dto: RequestUploadUrlDto,
+    _tenantId: string,
+    _userId: string,
   ): Promise<{ uploadUrl: string; path: string; expiresIn: number }> {
-    const maxSize = FILE_SIZE_LIMITS[dto.category];
-    if (dto.fileSize > maxSize) {
-      throw new DomainException(
-        ErrorCode.FILE_SIZE_EXCEEDED,
-        `File size ${dto.fileSize} bytes exceeds the ${dto.category} limit of ${maxSize} bytes`,
-        { maxSize, actual: dto.fileSize, category: dto.category },
-      );
-    }
-
-    if (!isMimeTypeAllowed(dto.mimeType, dto.category)) {
-      throw new DomainException(
-        ErrorCode.FILE_TYPE_NOT_ALLOWED,
-        `MIME type "${dto.mimeType}" is not allowed for category "${dto.category}"`,
-        { mimeType: dto.mimeType, category: dto.category },
-      );
-    }
-
-    const ext = this.extractExtension(dto.filename);
-    const year = new Date().getFullYear();
-    const fileUuid = randomUUID();
-    const path = `${tenantId}/${dto.category}/${year}/${fileUuid}${ext ? '.' + ext : ''}`;
-
-    // Record the server-issued claim BEFORE the URL exists.
-    //
-    // INV-CONTRACT-008: `file_upload_intents` ships only in the unapplied
-    // 20260817011000_file_upload_path_claims.sql, so this write raises P2021
-    // here. Minting the signed URL first meant the failure landed AFTER a live,
-    // writable storage URL had been handed out that the confirm path could then
-    // never accept ("No active upload intent exists for this storage path") —
-    // an unclaimable object in the bucket for every attempt. The intent is the
-    // durable half of the handshake, so it is created first and its failure
-    // fails the request closed, before anything is issued. An orphaned intent
-    // (URL minting fails afterwards) is inert: it expires in
-    // UPLOAD_URL_EXPIRY_SECONDS and confirmation still requires a real object.
-    await requireAppliedSchema(
-      'File upload',
-      PENDING_MIGRATION.FILE_UPLOAD_PATH_CLAIMS,
-      () =>
-        this.prisma.file_upload_intents.create({
-          data: {
-            tenant_id: tenantId,
-            path,
-            requested_by: userId,
-            category: dto.category,
-            file_name: dto.filename,
-            mime_type: dto.mimeType,
-            size_bytes: BigInt(dto.fileSize),
-            expires_at: new Date(Date.now() + UPLOAD_URL_EXPIRY_SECONDS * 1000),
-          },
-        }),
+    return Promise.resolve().then(() =>
+      refuseLegacyFileRoute(FILE_LIFECYCLE_OPERATIONS.LEGACY_UPLOAD_URL),
     );
-
-    const client = this.supabase.getClient();
-    const { data, error } = await client.storage
-      .from(STORAGE_BUCKET)
-      .createSignedUploadUrl(path, { upsert: false });
-
-    if (error || !data) {
-      this.logger.error(
-        `Failed to create signed upload URL: ${error?.message}`,
-        error,
-      );
-      throw new DomainException(
-        ErrorCode.INTERNAL_ERROR,
-        'Failed to generate upload URL. Please try again.',
-        { storageError: error?.message },
-      );
-    }
-
-    return {
-      uploadUrl: data.signedUrl,
-      path,
-      expiresIn: UPLOAD_URL_EXPIRY_SECONDS,
-    };
-  }
-
-  private extractExtension(filename: string): string {
-    const dotIndex = filename.lastIndexOf('.');
-    if (dotIndex === -1 || dotIndex === filename.length - 1) return '';
-    return filename.substring(dotIndex + 1).toLowerCase();
   }
 }

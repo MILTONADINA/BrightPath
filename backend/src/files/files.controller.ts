@@ -16,7 +16,6 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -29,6 +28,8 @@ import {
 } from './dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { refuseLegacyFileRoute } from './lifecycle/file-lifecycle-admission';
+import { FILE_LIFECYCLE_OPERATIONS } from './lifecycle/file-lifecycle-policy';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
@@ -37,8 +38,6 @@ import { requireActorId } from '../common/require-actor-id';
 @Controller('files')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FilesController {
-  constructor(private readonly filesService: FilesService) {}
-
   // ──────────────────────────────────────────────
   // POST /api/v1/files/upload-url
   // ──────────────────────────────────────────────
@@ -61,25 +60,28 @@ export class FilesController {
     UserRole.LECTURER,
   )
   @ApiOperation({
-    summary: 'Request a presigned upload URL',
+    summary: 'Legacy upload URL (migrated; refused)',
     description:
-      'Validates file constraints (size, MIME type) for the given category and returns a presigned URL the client should PUT the file to.',
+      'Superseded by POST /files/reservations. Answers RELEASE.OPERATION.DISABLED while files are disabled (OWNER-FILE-001), otherwise FILE.LIFECYCLE.REQUIRED. No URL is ever issued.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Presigned upload URL generated successfully',
+    description:
+      'Legacy success shape only; the migrated route refuses every call',
     type: UploadUrlResponseDto,
   })
-  @ApiResponse({ status: 400, description: 'File size or type not allowed' })
+  @ApiResponse({ status: 400, description: 'FILE.LIFECYCLE.REQUIRED' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 500, description: 'Storage service error' })
-  async requestUploadUrl(
-    @Body() dto: RequestUploadUrlDto,
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
+  requestUploadUrl(
+    @Body() _dto: RequestUploadUrlDto,
     @Req() req: Request,
-  ): Promise<UploadUrlResponseDto> {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const userId = requireActorId(req.user?.sub);
-    return this.filesService.requestUploadUrl(dto, tenantId, userId);
+  ): UploadUrlResponseDto {
+    requireTenantId(req.user?.tenant_id);
+    requireActorId(req.user?.sub);
+    // Migrated onto the durable reservation contract (feature 15 delta 2):
+    // no presigned URL is minted here. Disabled per OWNER-FILE-001 / FR-018.
+    return refuseLegacyFileRoute(FILE_LIFECYCLE_OPERATIONS.LEGACY_UPLOAD_URL);
   }
 
   // ──────────────────────────────────────────────
@@ -104,41 +106,29 @@ export class FilesController {
     UserRole.LECTURER,
   )
   @ApiOperation({
-    summary: 'Confirm a completed file upload',
+    summary: 'Legacy upload confirmation (migrated; refused)',
     description:
-      'After the client has uploaded the file to the presigned URL, call this endpoint to verify the file exists in storage and register its metadata.',
+      'Superseded by POST /files/reservations/{ref}/confirm. Answers RELEASE.OPERATION.DISABLED while files are disabled (OWNER-FILE-001), otherwise FILE.LIFECYCLE.REQUIRED.',
   })
   @ApiResponse({
     status: 201,
-    description: 'File upload confirmed and metadata stored',
+    description:
+      'Legacy success shape only; the migrated route refuses every call',
     type: FileResponseDto,
   })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 403, description: 'Path does not belong to tenant' })
   @ApiResponse({
-    status: 404,
-    description: 'File not found in storage — upload may not have completed',
+    status: 400,
+    description: 'Validation failed or FILE.LIFECYCLE.REQUIRED',
   })
-  async confirmUpload(
-    @Body() dto: ConfirmUploadDto,
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
+  confirmUpload(
+    @Body() _dto: ConfirmUploadDto,
     @Req() req: Request,
-  ): Promise<FileResponseDto> {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const userId = requireActorId(req.user?.sub);
-
-    // The client sends the real file name / MIME / size in ConfirmUploadDto;
-    // fall back to deriving the name from the path. The service additionally
-    // reconciles MIME/size against the actual storage object metadata.
-    const pathParts = dto.path.split('/');
-    const filenameFromPath = pathParts[pathParts.length - 1] ?? 'unknown';
-
-    return this.filesService.confirmUpload(
-      dto,
-      tenantId,
-      userId,
-      dto.fileName ?? filenameFromPath,
-      dto.mimeType ?? 'application/octet-stream',
-      dto.sizeBytes ?? 0,
-    );
+  ): FileResponseDto {
+    requireTenantId(req.user?.tenant_id);
+    requireActorId(req.user?.sub);
+    // A caller-supplied path can never be confirmed (BP-BLUEPRINT-0327-R01):
+    // confirmation exists only as POST /files/reservations/{ref}/confirm.
+    return refuseLegacyFileRoute(FILE_LIFECYCLE_OPERATIONS.LEGACY_CONFIRM);
   }
 }

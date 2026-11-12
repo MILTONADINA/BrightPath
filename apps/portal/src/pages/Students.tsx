@@ -75,7 +75,7 @@ const Students = () => {
           status: s.current_status, full_name: `${s.first_name} ${s.last_name}`,
           date_of_birth: s.date_of_birth, gender: s.gender,
           guardian_name: g ? `${g.first_name} ${g.last_name}` : '',
-          guardian_phone: g?.phone_primary || '', guardian_email: g?.email || '',
+          guardian_phone: g?.phone_primary || '', guardian_email: '', // list select has no guardian email
           created_at: s.created_at, updated_at: s.updated_at,
         };
       });

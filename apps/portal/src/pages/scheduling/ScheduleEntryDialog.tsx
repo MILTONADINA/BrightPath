@@ -26,7 +26,7 @@ interface ScheduleEntryDialogProps {
   setFormData: React.Dispatch<React.SetStateAction<ScheduleFormData>>;
   timetableName: string;
   classes: Array<{ id: string; name: string }> | undefined;
-  subjects: Array<{ id: string; code: string; name: string }> | undefined;
+  subjects: Array<{ id: string; code?: string; name: string }> | undefined;
   teachers: Array<{ id: string; profiles?: { full_name?: string } }> | undefined;
   onSubmit: (e: React.FormEvent) => void;
   isPending: boolean;

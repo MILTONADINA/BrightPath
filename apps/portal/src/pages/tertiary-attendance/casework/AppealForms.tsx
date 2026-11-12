@@ -56,7 +56,7 @@ export function FileAppealForm({ onDone }: { onDone: (a: CaseworkAppealView) => 
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!valid || action.pending || kind === '') return;
+    if (!valid || action.pending) return;
     const result = await action.run(() =>
       caseworkApi.fileAppeal(intent.current(), { target_kind: kind, target_id: targetId.trim(), base_version: version, reasons: reasons.trim() }),
     );
@@ -95,7 +95,7 @@ export function DecideAppealForm({ appeal, onDone }: { appeal?: CaseworkAppealVi
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!valid || action.pending || outcome === '') return;
+    if (!valid || action.pending) return;
     const result = await action.run(() =>
       caseworkApi.decideAppeal(intent.current(), appealId.trim(), { outcome, base_version: version, reasons: reasons.trim() }),
     );

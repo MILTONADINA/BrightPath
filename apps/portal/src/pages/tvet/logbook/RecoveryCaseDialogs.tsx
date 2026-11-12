@@ -68,7 +68,7 @@ export function OpenCaseDialog({ open, placementId, placementVersion, ownerId, o
     !!ownerId;
 
   const submit = () => {
-    if (!valid || kind === '' || placementVersion === null || !ownerId) return;
+    if (!valid || placementVersion === null || !ownerId) return;
     openCase.mutate(
       {
         placementId,
@@ -165,7 +165,7 @@ export function RouteCaseDialog({ open, caseRow, allowedRoutes, onClose }: Route
   const valid = route !== '' && reason.trim().length > 0 && (!needsOutcome || UUID.test(outcomeId.trim()));
 
   const submit = () => {
-    if (!valid || route === '') return;
+    if (!valid) return;
     routeCase.mutate(
       {
         caseId: caseRow.id,

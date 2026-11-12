@@ -171,7 +171,7 @@ export default function TenantManagement() {
               <AlertDialogDescription>This will permanently delete the tenant "{selectedTenant?.name}". This action cannot be undone.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)} sx={{ minHeight: { sm: '44px' } }}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)} style={{ minHeight: 44 }}>Cancel</AlertDialogCancel>
               <AlertDialogAction onClick={() => { void handleDelete(); /* handleDelete catches its own errors */ }} color="error" style={{ minHeight: 44 }}>
                 {deleteTenant.isPending && <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />}
                 Delete

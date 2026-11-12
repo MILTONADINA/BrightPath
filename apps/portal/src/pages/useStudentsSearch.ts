@@ -12,7 +12,7 @@ import { filterStudentsBySearch } from './studentsSearchFilter';
 export function useStudentsSearch(searchQuery: string): {
   students: Student[];
   isLoading: boolean;
-  error: unknown;
+  error: Error | null;
 } {
   const debouncedSearch = useDebounce(searchQuery.trim(), 400);
   const {

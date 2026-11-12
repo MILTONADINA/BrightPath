@@ -17,7 +17,7 @@ const activityIconMap: Record<string, typeof AutoAwesomeIcon> = {
   language: TimelineIcon,
 };
 
-function getEngagementColor(level: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" {
+function getEngagementColor(level: string | undefined): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" {
   switch (level) {
     case 'high': return 'success';
     case 'moderate': return 'warning';
@@ -71,7 +71,7 @@ export function ActivityCards({ assessments, isLoading }: ActivityCardsProps) {
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {activity.skill_demonstrated?.length > 0 && (
+              {activity.skill_demonstrated && activity.skill_demonstrated.length > 0 && (
                 <div>
                   <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Skills Demonstrated</Box>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>

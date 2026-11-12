@@ -193,7 +193,7 @@ const PrefectBoard: React.FC = () => {
                           <Badge variant={getCategoryColor(prefect.category)}>{prefect.category}</Badge>
                           {prefect.house_name && <Badge variant="outline">{prefect.house_name}</Badge>}
                         </Box>
-                        {prefect.responsibilities?.length > 0 && (
+                        {prefect.responsibilities && prefect.responsibilities.length > 0 && (
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
                             {prefect.responsibilities.slice(0, 2).map((resp: string) => (
                               <Badge key={resp} variant="secondary" sx={{ fontSize: '0.75rem' }}>{resp}</Badge>

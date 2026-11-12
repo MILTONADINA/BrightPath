@@ -139,7 +139,6 @@ export function ClassesAndActivity({
                 error={activityError}
                 title="Failed to load activity"
                 message="Unable to load recent activity."
-                sx={{ minHeight: '100px' }}
               />
             ) : recentActivity && recentActivity.length > 0 ? (
               recentActivity.map((activity) => (
@@ -172,7 +171,6 @@ export function ClassesAndActivity({
                 error={classPerformanceError}
                 title="Failed to load performance data"
                 message="Unable to load class performance overview."
-                sx={{ minHeight: '100px' }}
               />
             ) : classPerformance && classPerformance.length > 0 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

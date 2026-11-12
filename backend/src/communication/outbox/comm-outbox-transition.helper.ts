@@ -30,6 +30,7 @@ export async function claimOutboxRows(
     WITH picked AS (
       SELECT id FROM public.comm_outbox
        WHERE state = ${OUTBOX_QUEUED}
+         AND (not_before IS NULL OR not_before <= ${now})
        ORDER BY created_at ASC
        LIMIT ${limit}
        FOR UPDATE SKIP LOCKED
@@ -96,11 +97,22 @@ export async function reclaimExpiredLeases(
   return { requeued: requeued.length, indeterminate: unknown };
 }
 
-/** Marks the effect: leased to dispatching, extending the lease. False if CAS lost. */
+/** Provider and account the effect is about to use (FR-013 account provenance). */
+export interface OutboxEffectProvenance {
+  provider: string;
+  accountRef: string | null;
+}
+
+/**
+ * Marks the effect: leased to dispatching, extending the lease and recording the
+ * provider and account before the call, so an indeterminate row always names the
+ * account whose authenticated status alone may resolve it. Null if CAS lost.
+ */
 export async function markDispatching(
   prisma: Pick<PrismaService, 'comm_outbox'>,
   row: ClaimedOutboxRow,
   now: Date,
+  provenance?: OutboxEffectProvenance,
 ): Promise<number | null> {
   const result = await prisma.comm_outbox.updateMany({
     where: {
@@ -114,9 +126,67 @@ export async function markDispatching(
       generation: { increment: 1 },
       lease_expires_at: new Date(now.getTime() + OUTBOX_LEASE_MS),
       updated_at: now,
+      ...(provenance
+        ? {
+            provider: provenance.provider,
+            provider_account_ref: provenance.accountRef,
+            attempt: { increment: 1 },
+          }
+        : {}),
     },
   });
   return result.count === 1 ? row.generation + 1 : null;
+}
+
+/**
+ * FR-026 AC-006 quiet-hours deferral: leased back to queued with not_before at the
+ * window end, by CAS on generation, with its audit row in the same transaction. The
+ * reservation is held; the claim skips the row until not_before, and the next claim
+ * rechecks every gate again. Returns false when the CAS lost.
+ */
+export async function deferOutboxRow(
+  prisma: Pick<PrismaService, '$transaction'>,
+  row: ClaimedOutboxRow,
+  generation: number,
+  notBefore: Date,
+  reason: string,
+  now: Date,
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const result = await tx.comm_outbox.updateMany({
+      where: {
+        id: row.id,
+        tenant_id: row.tenant_id,
+        organization_id: row.organization_id,
+        state: OUTBOX_LEASED,
+        generation,
+      },
+      data: {
+        state: OUTBOX_QUEUED,
+        not_before: notBefore,
+        lease_expires_at: null,
+        generation: { increment: 1 },
+        updated_at: now,
+      },
+    });
+    if (result.count !== 1) return false;
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: row.tenant_id,
+        user_id: null,
+        action: 'UPDATE',
+        resource_type: 'comm_outbox',
+        resource_id: row.id,
+        changes: {
+          state: OUTBOX_QUEUED,
+          reason,
+          not_before: notBefore.toISOString(),
+        },
+        status: 'success',
+      },
+    });
+    return true;
+  });
 }
 
 /**
@@ -132,6 +202,8 @@ export async function finishOutboxRow(
     state: OutboxTerminalState;
     reason?: string;
     providerReference?: string;
+    /** Exact cost in minor units with currency; null when unverified. */
+    cost?: { minor: Prisma.Decimal; currency: string } | null;
     releases: boolean;
   },
   now: Date,
@@ -149,6 +221,12 @@ export async function finishOutboxRow(
         suppression_reason: to.reason ?? null,
         provider_reference: to.providerReference ?? null,
         released_at: to.releases ? now : null,
+        ...(to.cost !== undefined
+          ? {
+              cost_minor: to.cost?.minor ?? null,
+              cost_currency: to.cost?.currency ?? null,
+            }
+          : {}),
         lease_expires_at: null,
         generation: { increment: 1 },
         updated_at: now,

@@ -16,7 +16,7 @@ async function bootstrap() {
   // SentryService degrades gracefully when @sentry/node is not installed or DSN is absent.
   await new SentryService().init();
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true }); // FR-013: provider callback signatures cover raw bytes
 
   // SIGTERM/SIGINT (container stop, systemd, redeploy): enableShutdownHooks runs
   // app.close(), which fires every onModuleDestroy — PrismaService disconnects

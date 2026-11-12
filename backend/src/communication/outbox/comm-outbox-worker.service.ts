@@ -1,42 +1,38 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import {
-  dispatchThroughAdapter,
-  type SmsProviderAdapter,
-} from '../sms/sms-provider-adapter';
+import type { SmsProviderAdapter } from '../sms/sms-provider-adapter';
 import {
   recheckOutboxRow,
   type ClaimedOutboxRow,
 } from './comm-outbox-recheck.helper';
-import {
-  FAIL_PROVIDER_REFUSED,
-  INDETERMINATE_UNKNOWN,
-  INDETERMINATE_UNRECORDED,
-  OUTBOX_ACCEPTED,
-  OUTBOX_DISPATCHING,
-  OUTBOX_FAILED,
-  OUTBOX_INDETERMINATE,
-  OUTBOX_LEASED,
-  OUTBOX_SUPPRESSED,
-} from './comm-outbox-rules.helper';
+import { OUTBOX_LEASED, OUTBOX_SUPPRESSED } from './comm-outbox-rules.helper';
 import {
   claimOutboxRows,
+  deferOutboxRow,
   finishOutboxRow,
   markDispatching,
   reclaimExpiredLeases,
 } from './comm-outbox-transition.helper';
+import { runOutboxEffect } from './comm-outbox-effect.helper';
 
 export const COMM_SMS_OUTBOX_ADAPTER = Symbol('COMM_SMS_OUTBOX_ADAPTER');
 
 /** Resolves the provider adapter at run time; null when no provider is configured. */
 export interface CommSmsOutboxAdapterSource {
   current(): SmsProviderAdapter | null;
+  /**
+   * FR-013 account provenance: the provider account the adapter sends from. Absent or
+   * null records no account, so no authenticated status can resolve that row by
+   * callback: it stays indeterminate for operator triage (fail closed).
+   */
+  accountRef?(): string | null;
 }
 
 export interface OutboxDrainResult {
   claimed: number;
   accepted: number;
   suppressed: number;
+  deferred: number;
   failed: number;
   indeterminate: number;
   lostLease: number;
@@ -47,19 +43,23 @@ const EMPTY: OutboxDrainResult = {
   claimed: 0,
   accepted: 0,
   suppressed: 0,
+  deferred: 0,
   failed: 0,
   indeterminate: 0,
   lostLease: 0,
   providerConfigured: false,
 };
 
+type RowOutcome = Exclude<keyof OutboxDrainResult, 'claimed' | 'providerConfigured'>;
+
 /**
- * features/feature-09 FR-023 (BP-COMMS-PROVIDER-CHANNEL-001). The dispatch worker.
- * It claims with a lease, rechecks every mutable gate, marks the effect, calls the
- * provider adapter and completes by compare-and-set. With no provider configured it
- * claims nothing, so no row changes state and nothing is simulated. A thrown provider
- * call or an accepted response whose evidence could not be committed leaves the row
- * indeterminate with its reservation held: it is never resent blind.
+ * features/feature-09 FR-013 + FR-023 (BP-COMMS-PROVIDER-CHANNEL-001). The dispatch
+ * worker. It claims with a lease, rechecks every mutable gate, marks the effect with
+ * the provider and account, calls the provider adapter once and completes by
+ * compare-and-set. With no provider configured it claims nothing, so no row changes
+ * state and nothing is simulated. Every retry is a new claim of the same row and
+ * reaches the effect only through the full recheck; an indeterminate row is never
+ * claimed again, so a lost response is never resent blind.
  */
 @Injectable()
 export class CommOutboxWorkerService {
@@ -92,12 +92,21 @@ export class CommOutboxWorkerService {
   private async process(
     adapter: SmsProviderAdapter,
     row: ClaimedOutboxRow,
-  ): Promise<
-    'accepted' | 'suppressed' | 'failed' | 'indeterminate' | 'lostLease'
-  > {
+  ): Promise<RowOutcome> {
     const leased = { state: OUTBOX_LEASED, generation: row.generation };
     try {
       const check = await recheckOutboxRow(this.prisma, row, new Date());
+      if (!check.ok && check.deferUntil) {
+        const moved = await deferOutboxRow(
+          this.prisma,
+          row,
+          row.generation,
+          check.deferUntil,
+          check.reason,
+          new Date(),
+        );
+        return moved ? 'deferred' : 'lostLease';
+      }
       if (!check.ok) {
         const done = await finishOutboxRow(
           this.prisma,
@@ -108,69 +117,33 @@ export class CommOutboxWorkerService {
         );
         return done ? 'suppressed' : 'lostLease';
       }
-      const generation = await markDispatching(this.prisma, row, new Date());
+      const generation = await markDispatching(this.prisma, row, new Date(), {
+        provider: adapter.provider,
+        accountRef: this.accountRef(),
+      });
       if (generation === null) return 'lostLease';
-      return await this.effect(adapter, row, check.phone, generation);
+      return await runOutboxEffect(
+        this.prisma,
+        adapter,
+        row,
+        check.phone,
+        generation,
+      );
     } catch {
       // A gate or store error before the effect marker leaves the lease to expire
-      // and be requeued; nothing was sent.
+      // and be requeued; nothing was sent. After the marker, runOutboxEffect owns
+      // every outcome and an expired dispatching lease becomes indeterminate.
       this.logger.warn('Outbox row not dispatched; lease left to expire');
       return 'lostLease';
     }
   }
 
-  private async effect(
-    adapter: SmsProviderAdapter,
-    row: ClaimedOutboxRow,
-    phone: string,
-    generation: number,
-  ): Promise<'accepted' | 'failed' | 'indeterminate' | 'lostLease'> {
-    const dispatching = { state: OUTBOX_DISPATCHING, generation };
-    let outcome: Awaited<ReturnType<typeof dispatchThroughAdapter>>;
+  private accountRef(): string | null {
     try {
-      outcome = await dispatchThroughAdapter(this.prisma, adapter, {
-        tenantId: row.tenant_id,
-        phone,
-        message: row.body,
-      });
+      const ref = this.adapters.accountRef?.() ?? null;
+      return typeof ref === 'string' && ref.length > 0 ? ref : null;
     } catch {
-      const kept = await this.finish(row, dispatching, {
-        state: OUTBOX_INDETERMINATE,
-        reason: INDETERMINATE_UNKNOWN,
-        releases: false,
-      });
-      return kept ? 'indeterminate' : 'lostLease';
+      return null;
     }
-    if (outcome.accepted && outcome.recorded) {
-      const done = await this.finish(row, dispatching, {
-        state: OUTBOX_ACCEPTED,
-        providerReference: outcome.providerReference,
-        releases: false,
-      });
-      return done ? 'accepted' : 'lostLease';
-    }
-    if (outcome.accepted) {
-      const kept = await this.finish(row, dispatching, {
-        state: OUTBOX_INDETERMINATE,
-        reason: INDETERMINATE_UNRECORDED,
-        providerReference: outcome.providerReference,
-        releases: false,
-      });
-      return kept ? 'indeterminate' : 'lostLease';
-    }
-    const failed = await this.finish(row, dispatching, {
-      state: OUTBOX_FAILED,
-      reason: FAIL_PROVIDER_REFUSED,
-      releases: true,
-    });
-    return failed ? 'failed' : 'lostLease';
-  }
-
-  private finish(
-    row: ClaimedOutboxRow,
-    from: { state: string; generation: number },
-    to: Parameters<typeof finishOutboxRow>[3],
-  ): Promise<boolean> {
-    return finishOutboxRow(this.prisma, row, from, to, new Date());
   }
 }

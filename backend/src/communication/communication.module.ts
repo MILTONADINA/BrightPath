@@ -75,6 +75,15 @@ import {
   COMM_CAPABILITY_GRANTS,
   DenyAllCommCapabilityGrants,
 } from './outbox/comm-capability-grants';
+import { CommDispatchStateService } from './outbox/comm-dispatch-state.service';
+import { CommDispatchStateController } from './outbox/comm-dispatch-state.controller';
+import { CommProviderCallbackService } from './provider-callback/comm-provider-callback.service';
+import { CommProviderCallbackController } from './provider-callback/comm-provider-callback.controller';
+import {
+  COMM_PROVIDER_STATUS_VERIFIERS,
+  NoConfiguredProviderStatusVerifiers,
+} from './provider-callback/comm-provider-status-verifier';
+import { CommSignalsController } from './cross-cutting/comm-signals.controller';
 
 @Module({
   imports: [
@@ -121,10 +130,16 @@ import {
     CommEmergencyService,
     // FR-003 / O-53-4: no release profile admits emergency communication.
     { provide: COMM_EMERGENCY_ADMISSION, useClass: EmergencyWorkflowNotAdmitted },
+    CommDispatchStateService,
+    CommProviderCallbackService,
+    // OWNER-PROVIDER-001: no provider is enabled, so no callback can be verified.
+    { provide: COMM_PROVIDER_STATUS_VERIFIERS, useClass: NoConfiguredProviderStatusVerifiers },
     {
       provide: COMM_SMS_OUTBOX_ADAPTER,
       useFactory: (sender: SmsSenderService) => ({
         current: () => sender.outboundAdapter(),
+        // No provider profile names an account yet; such rows stay indeterminate.
+        accountRef: () => null,
       }),
       inject: [SmsSenderService],
     },
@@ -156,6 +171,9 @@ import {
     CommModerationController,
     CommModerationDecisionsController,
     CommEmergencyController,
+    CommDispatchStateController,
+    CommProviderCallbackController,
+    CommSignalsController,
   ],
   exports: [CommunicationService, EmailModule],
 })

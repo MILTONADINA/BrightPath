@@ -1600,9 +1600,8 @@ model comm_evidence_holds {
   @@schema("public")
 }
 
-/// Durable communication outbox (migration 20261110170449, FR-023). One row per
-/// recipient; the relationship and purpose are fixed at enqueue and rechecked before
-/// any provider effect. A compare-and-set on generation moves every transition.
+/// Durable communication outbox (migration 20261110170449, FR-023), with FR-013 account provenance, quiet-hours
+/// deferral, authenticated delivery state and exact cost (migration 20261112070750_09_comm_moderation_emergency_dispatch.sql).
 model comm_outbox {
   id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                 String    @db.Uuid
@@ -1625,9 +1624,63 @@ model comm_outbox {
   released_at               DateTime? @db.Timestamptz(6)
   created_at                DateTime  @default(now()) @db.Timestamptz(6)
   updated_at                DateTime  @default(now()) @db.Timestamptz(6)
+  provider                  String?   @db.Text
+  provider_account_ref      String?   @db.Text
+  attempt                   Int       @default(0)
+  not_before                DateTime? @db.Timestamptz(6)
+  delivery_state            String?   @db.Text
+  status_resolved_at        DateTime? @db.Timestamptz(6)
+  cost_minor                Decimal?  @db.Decimal(20, 0)
+  cost_currency             String?   @db.Char(3)
 
   @@unique([tenant_id, batch_intent_id, recipient_relationship_id], map: "comm_outbox_batch_recipient_key")
   @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "comm_outbox_school_idx")
+  @@index([tenant_id, organization_id, batch_intent_id, created_at], map: "comm_outbox_dispatch_idx")
+  @@schema("public")
+}
+
+/// Verified provider status events (FR-013). Replay key: (provider, account, event_ref).
+/// Catalogue class 'provider-ingress': tenant/school/outbox are server-derived from the
+/// matched operation and are all NULL only for an event that matched none.
+model comm_provider_status_events {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String?  @db.Uuid
+  organization_id      String?  @db.Uuid
+  outbox_id            String?  @db.Uuid
+  provider             String   @db.Text
+  provider_account_ref String   @db.Text
+  event_ref            String   @db.Text
+  status               String   @db.Text
+  outcome              String   @db.Text
+  reason               String   @db.Text
+  occurred_at          DateTime @db.Timestamptz(6)
+  received_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([provider, provider_account_ref, event_ref], map: "comm_provider_status_events_replay_key")
+  @@index([tenant_id, organization_id, outbox_id, received_at], map: "comm_provider_status_events_outbox_idx")
+  @@schema("public")
+}
+
+/// The school's signed quiet-hours policy per channel (FR-026 AC-006, LB-07 Option A).
+/// window_kind 'none' is an explicit signed value; no row means no signed policy.
+model comm_quiet_hours_policies {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  channel         String    @db.Text
+  version         Int
+  window_kind     String    @db.Text
+  start_minute    Int?
+  end_minute      Int?
+  timezone        String    @db.VarChar(100)
+  signed_off_by   String    @db.Uuid
+  signed_off_at   DateTime  @db.Timestamptz(6)
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, channel, version], map: "comm_quiet_hours_policies_version_key")
+  @@index([tenant_id, organization_id, channel, version(sort: Desc)], map: "comm_quiet_hours_policies_lookup_idx")
   @@schema("public")
 }
 

@@ -21,6 +21,10 @@ import {
   SUPPRESS_RECIPIENT,
   SUPPRESS_RELATIONSHIP,
 } from './comm-outbox-rules.helper';
+import {
+  checkQuietHours,
+  QUIET_HOURS_DEFERRED,
+} from '../cross-cutting/comm-quiet-hours.helper';
 
 export interface ClaimedOutboxRow {
   id: string;
@@ -34,8 +38,13 @@ export interface ClaimedOutboxRow {
   effect_id: string;
 }
 
+/**
+ * A failed recheck suppresses the row, except a quiet-hours deferral (deferUntil set):
+ * the row returns to the queue until the window ends and is rechecked in full again.
+ */
 export type OutboxRecheck =
-  { ok: true; phone: string } | { ok: false; reason: string };
+  | { ok: true; phone: string }
+  | { ok: false; reason: string; deferUntil?: Date };
 
 type RecheckClient = Pick<
   PrismaService,
@@ -50,6 +59,7 @@ type RecheckClient = Pick<
   | '$queryRaw'
   | 'message_opt_ins'
   | 'comm_preferences'
+  | 'comm_quiet_hours_policies'
 >;
 
 /**
@@ -60,7 +70,11 @@ type RecheckClient = Pick<
  * is still an opted-in guardian, no explicit opt-out applies, the sender and recipient
  * do not block each other (per recipient: only this recipient is suppressed), a budget
  * still covers now and still admits the message, and the plan entitlement still admits
- * one send. The first failing gate names the suppression reason; no gate is skipped.
+ * one send. Quiet hours (FR-026 AC-006) are evaluated in the school time zone before
+ * the budget and entitlement gates. The first failing gate names the suppression
+ * reason; no gate is skipped. Every retry (a requeued lease, a quiet-hours deferral)
+ * reaches the effect only through this function, so a retry effect is never sent on
+ * a stale decision.
  */
 export async function recheckOutboxRow(
   prisma: RecheckClient,
@@ -132,6 +146,18 @@ export async function recheckOutboxRow(
     if (blocked.has(guardian.user_id)) {
       return { ok: false, reason: SUPPRESS_BLOCKED };
     }
+  }
+
+  // FR-026 AC-006: quiet hours in the school's own time zone, from its signed policy.
+  // Checked before the entitlement reservation so a deferral consumes nothing.
+  const window = await checkQuietHours(prisma, row, 'sms', now);
+  if (window.kind === 'suppress') return { ok: false, reason: window.reason };
+  if (window.kind === 'defer') {
+    return {
+      ok: false,
+      reason: QUIET_HOURS_DEFERRED,
+      deferUntil: window.resumeAt,
+    };
   }
 
   const policy = await findActiveSmsBudget(prisma, tenantId, now);

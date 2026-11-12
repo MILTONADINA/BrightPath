@@ -57,6 +57,7 @@ export interface Fake {
   consents: Row[];
   preferences: Row[];
   budgets: Row[];
+  quietHours: Row[];
   entitlement: { allowed: boolean };
   failNext: { audit: boolean };
 }
@@ -66,6 +67,7 @@ export interface FakeOptions {
   links?: Row[];
   students?: Row[];
   guardians?: Row[];
+  quietHours?: Row[];
 }
 
 export const BASE_BUDGET = {
@@ -165,6 +167,8 @@ export function buildFake(options: FakeOptions = {}): Fake {
         outbox.push({
           id: `outbox-${String(seq).padStart(3, '0')}`,
           generation: 0,
+          attempt: 0,
+          not_before: null,
           suppression_reason: null,
           released_at: null,
           created_at: new Date(),
@@ -178,6 +182,8 @@ export function buildFake(options: FakeOptions = {}): Fake {
       const target = outbox.find((row) => matches(row, args.where));
       if (!target) return { count: 0 };
       for (const [key, value] of Object.entries(args.data)) {
+        // Prisma leaves a field unchanged when its value is undefined.
+        if (value === undefined) continue;
         if (value && typeof value === 'object' && 'increment' in value) {
           target[key] =
             (target[key] as number) +
@@ -256,8 +262,27 @@ export function buildFake(options: FakeOptions = {}): Fake {
     return expired.map((row) => ({ id: row.id, tenant_id: row.tenant_id }));
   }
 
+  // FR-026 AC-006: the school's signed quiet-hours policy. The default fake school has
+  // signed the explicit value 'none' (no quiet window), so FR-023 cases are unaffected;
+  // a quiet-hours case replaces or empties this list.
+  const quietHours: Row[] = options.quietHours ?? [
+    {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      channel: 'sms',
+      version: 1,
+      window_kind: 'none',
+      start_minute: null,
+      end_minute: null,
+      timezone: 'Africa/Dar_es_Salaam',
+      effective_from: new Date('2000-01-01T00:00:00.000Z'),
+      effective_to: null,
+    },
+  ];
+
   const base: Record<string, unknown> = {
     comm_outbox: outboxTable,
+    comm_quiet_hours_policies: table(quietHours),
     comm_recipient_relationships: table(links),
     students: table(students),
     guardians: table(guardians),
@@ -359,6 +384,7 @@ export function buildFake(options: FakeOptions = {}): Fake {
     consents,
     preferences,
     budgets,
+    quietHours,
     entitlement,
     failNext,
   };

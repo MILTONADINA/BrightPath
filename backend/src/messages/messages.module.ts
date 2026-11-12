@@ -5,6 +5,8 @@ import { ConversationsParentTeacherController } from './conversations-parent-tea
 import { ConversationsCrudController } from './conversations-crud.controller';
 import { ConversationParticipantsController } from './conversation-participants.controller';
 import { MessagesInboxQueryController } from './messages-inbox-query.controller';
+import { MessageVersionsController } from './message-versions/message-versions.controller';
+import { MessageVersionsService } from './message-versions/message-versions.service';
 import { MessagesService } from './messages.service';
 import { MessagesInboxQueryService } from './messages-inbox-query.service';
 import { MessagesConversationsService } from './messages-conversations.service';
@@ -29,6 +31,8 @@ import { ConversationSendPolicyService } from './conversation-send-policy.servic
     ConversationsCrudController,
     ConversationParticipantsController,
     MessagesInboxQueryController,
+    // Last: its ':messageId/versions' must not shadow 'conversations/:id'.
+    MessageVersionsController,
   ],
   providers: [
     MessagesService,
@@ -42,6 +46,7 @@ import { ConversationSendPolicyService } from './conversation-send-policy.servic
     MessagesMarkReadService,
     CommunicationSettingsService,
     ConversationSendPolicyService,
+    MessageVersionsService,
   ],
   exports: [MessagesService],
 })

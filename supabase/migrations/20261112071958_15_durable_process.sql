@@ -211,4 +211,360 @@ GRANT SELECT, INSERT, UPDATE ON public.file_objects TO service_role;
 GRANT SELECT, INSERT, UPDATE ON public.file_reservations TO service_role;
 GRANT SELECT, INSERT ON public.file_scan_evidence TO service_role;
 
+-- ====================================================================
+-- Section: g2-release-comms
+-- ====================================================================
+-- Feature 15 (durable process), group g2-release-comms.
+--   FR-015 / US-15.6  BP-RELEASE-ACTIVATION-001: release_activations + release_receipts
+--   FR-001 / US-15.5  BP-ANNOUNCEMENT-001:       announcement_versions
+--   FR-013            BP-MESSAGE-EDIT-001:       message_versions
+--   FR-014            BP-MESSAGE-RETRACT-001:    message_versions (RETRACTION) + evidence_holds
+--
+-- Catalogue class of release_activations / release_receipts: CONTROL-PLANE (closed
+-- class). They carry no tenant_id because a release profile activation is
+-- platform-wide; scope is the server-validated profile_id, only the backend
+-- (service_role) writes them, only the release-authority capability with signed
+-- identities (LB-10) may transition them, and anon/authenticated are denied below.
+-- Every other table here is tenant-scoped with tenant_id and the ADR-006 leaf
+-- organization_id (evidence_holds.organization_id NULL = tenant-wide hold, which can
+-- only preserve more evidence and never grants access).
+-- ---------------------------------------------------------------------------
+-- Shared static guard functions
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.bp_f15_append_only_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'f15.append_only:%', TG_TABLE_NAME
+    USING ERRCODE = 'check_violation';
+END;
+$$;
+
+-- The exact FR-015 edge table. Keep identical to
+-- backend/src/release-activation/release-activation-states.ts.
+CREATE OR REPLACE FUNCTION public.bp_release_activation_allowed_edge(from_state text, to_state text)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+AS $$
+  SELECT CASE from_state
+    WHEN 'DISABLED'  THEN to_state IN ('STAGED', 'REVOKED', 'EXPIRED', 'SUPERSEDED')
+    WHEN 'STAGED'    THEN to_state IN ('DISABLED', 'REVOKED', 'EXPIRED', 'SUPERSEDED', 'ENABLED')
+    WHEN 'ENABLED'   THEN to_state IN ('SUSPENDED', 'REVOKED', 'EXPIRED', 'SUPERSEDED')
+    WHEN 'SUSPENDED' THEN to_state IN ('ENABLED', 'REVOKED', 'EXPIRED', 'SUPERSEDED')
+    ELSE false
+  END;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- release_receipts (control plane, append-only)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.release_receipts (
+  receipt_id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  profile_id         text NOT NULL CHECK (profile_id ~ '^[A-Z][A-Z0-9_]{2,63}$'),
+  manifest_digest    text NOT NULL CHECK (manifest_digest ~ '^sha256:[0-9a-f]{64}$'),
+  manifest_sequence  bigint CHECK (manifest_sequence IS NULL OR manifest_sequence >= 0),
+  from_state         text NOT NULL CHECK (from_state IN
+                       ('DISABLED', 'STAGED', 'ENABLED', 'SUSPENDED', 'REVOKED', 'EXPIRED', 'SUPERSEDED')),
+  to_state           text NOT NULL CHECK (to_state IN
+                       ('DISABLED', 'STAGED', 'ENABLED', 'SUSPENDED', 'REVOKED', 'EXPIRED', 'SUPERSEDED')),
+  outcome            text NOT NULL CHECK (outcome IN ('COMMITTED', 'REJECTED')),
+  failure_code       text CHECK (failure_code IS NULL OR char_length(failure_code) <= 100),
+  signers            text[] NOT NULL DEFAULT '{}',
+  receipt_ref        text NOT NULL CHECK (char_length(receipt_ref) BETWEEN 1 AND 512),
+  intent_id          uuid NOT NULL,
+  actor_id           uuid NOT NULL,
+  committed_at       timestamptz NOT NULL DEFAULT now(),
+  -- A committed receipt is a real allowed edge with signers; a rejection names its failure.
+  CONSTRAINT release_receipts_outcome_shape CHECK (
+    (outcome = 'COMMITTED'
+       AND failure_code IS NULL
+       AND manifest_sequence IS NOT NULL
+       AND cardinality(signers) > 0
+       AND public.bp_release_activation_allowed_edge(from_state, to_state))
+    OR (outcome = 'REJECTED' AND failure_code IS NOT NULL)
+  )
+);
+
+-- One committed transition per intent: a lost-response retry replays, never reapplies.
+CREATE UNIQUE INDEX IF NOT EXISTS release_receipts_committed_intent_key
+  ON public.release_receipts (profile_id, intent_id) WHERE outcome = 'COMMITTED';
+CREATE INDEX IF NOT EXISTS release_receipts_profile_committed_idx
+  ON public.release_receipts (profile_id, committed_at DESC);
+
+ALTER TABLE public.release_receipts ENABLE ROW LEVEL SECURITY;
+
+DROP TRIGGER IF EXISTS release_receipts_append_only ON public.release_receipts;
+CREATE TRIGGER release_receipts_append_only
+  BEFORE UPDATE OR DELETE ON public.release_receipts
+  FOR EACH ROW EXECUTE FUNCTION public.bp_f15_append_only_guard();
+
+DROP TRIGGER IF EXISTS release_receipts_no_truncate ON public.release_receipts;
+CREATE TRIGGER release_receipts_no_truncate
+  BEFORE TRUNCATE ON public.release_receipts
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_f15_append_only_guard();
+
+DROP POLICY IF EXISTS release_receipts_deny_direct ON public.release_receipts;
+CREATE POLICY release_receipts_deny_direct ON public.release_receipts
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+REVOKE ALL ON public.release_receipts FROM anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- release_activations (control plane; one row per profile x manifest version)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.release_activations (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  profile_id         text NOT NULL CHECK (profile_id ~ '^[A-Z][A-Z0-9_]{2,63}$'),
+  manifest_digest    text NOT NULL CHECK (manifest_digest ~ '^sha256:[0-9a-f]{64}$'),
+  manifest_sequence  bigint NOT NULL CHECK (manifest_sequence >= 0),
+  -- NOT_LISTED is deliberately not a state.
+  state              text NOT NULL CHECK (state IN
+                       ('DISABLED', 'STAGED', 'ENABLED', 'SUSPENDED', 'REVOKED', 'EXPIRED', 'SUPERSEDED')),
+  receipt_id         uuid NOT NULL REFERENCES public.release_receipts (receipt_id) ON DELETE RESTRICT,
+  row_version        integer NOT NULL DEFAULT 1 CHECK (row_version >= 1),
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  updated_at         timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT release_activations_profile_manifest_key UNIQUE (profile_id, manifest_digest)
+);
+
+-- At most one serving (ENABLED or SUSPENDED) manifest version per profile.
+CREATE UNIQUE INDEX IF NOT EXISTS release_activations_one_serving_key
+  ON public.release_activations (profile_id) WHERE state IN ('ENABLED', 'SUSPENDED');
+CREATE INDEX IF NOT EXISTS release_activations_profile_sequence_idx
+  ON public.release_activations (profile_id, manifest_sequence DESC);
+
+-- Allowed edges, immutable identity, and a matching committed receipt for every
+-- insert/update: the receipt must commit in the same transaction as the move.
+CREATE OR REPLACE FUNCTION public.bp_release_activation_edge_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  r public.release_receipts%ROWTYPE;
+  prior_state text;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'release_activation.no_delete' USING ERRCODE = 'check_violation';
+  END IF;
+  IF TG_OP = 'INSERT' THEN
+    prior_state := 'DISABLED';
+    IF NEW.row_version <> 1 THEN
+      RAISE EXCEPTION 'release_activation.bad_row_version' USING ERRCODE = 'check_violation';
+    END IF;
+  ELSE
+    prior_state := OLD.state;
+    IF NEW.profile_id <> OLD.profile_id
+       OR NEW.manifest_digest <> OLD.manifest_digest
+       OR NEW.manifest_sequence <> OLD.manifest_sequence
+       OR NEW.created_at <> OLD.created_at THEN
+      RAISE EXCEPTION 'release_activation.identity_immutable' USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.row_version <> OLD.row_version + 1 OR NEW.receipt_id = OLD.receipt_id THEN
+      RAISE EXCEPTION 'release_activation.receipt_required' USING ERRCODE = 'check_violation';
+    END IF;
+  END IF;
+  IF NOT public.bp_release_activation_allowed_edge(prior_state, NEW.state) THEN
+    RAISE EXCEPTION 'release_activation.forbidden_edge:%->%', prior_state, NEW.state
+      USING ERRCODE = 'check_violation';
+  END IF;
+  SELECT * INTO r FROM public.release_receipts WHERE receipt_id = NEW.receipt_id;
+  IF NOT FOUND
+     OR r.outcome <> 'COMMITTED'
+     OR r.profile_id <> NEW.profile_id
+     OR r.manifest_digest <> NEW.manifest_digest
+     OR r.from_state <> prior_state
+     OR r.to_state <> NEW.state THEN
+    RAISE EXCEPTION 'release_activation.receipt_mismatch' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER TABLE public.release_activations ENABLE ROW LEVEL SECURITY;
+
+DROP TRIGGER IF EXISTS release_activations_edge_guard ON public.release_activations;
+CREATE TRIGGER release_activations_edge_guard
+  BEFORE INSERT OR UPDATE OR DELETE ON public.release_activations
+  FOR EACH ROW EXECUTE FUNCTION public.bp_release_activation_edge_guard();
+
+DROP TRIGGER IF EXISTS release_activations_no_truncate ON public.release_activations;
+CREATE TRIGGER release_activations_no_truncate
+  BEFORE TRUNCATE ON public.release_activations
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_f15_append_only_guard();
+
+DROP POLICY IF EXISTS release_activations_deny_direct ON public.release_activations;
+CREATE POLICY release_activations_deny_direct ON public.release_activations
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+REVOKE ALL ON public.release_activations FROM anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- announcement_versions (tenant + school scoped, append-only)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.announcement_versions (
+  id                        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id                 uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
+  organization_id           uuid NOT NULL REFERENCES public.organizations (id) ON DELETE RESTRICT,
+  announcement_id           uuid NOT NULL REFERENCES public.announcements (id) ON DELETE RESTRICT,
+  version_no                integer NOT NULL CHECK (version_no >= 1),
+  kind                      text NOT NULL CHECK (kind IN ('PUBLISH', 'CORRECTION', 'WITHDRAWAL', 'REPUBLISH')),
+  title                     text NOT NULL CHECK (btrim(title) <> '' AND char_length(title) <= 500),
+  content                   text NOT NULL CHECK (btrim(content) <> '' AND char_length(content) <= 20000),
+  content_digest            text NOT NULL CHECK (content_digest ~ '^sha256:[0-9a-f]{64}$'),
+  audience_ref              text NOT NULL CHECK (audience_ref IN ('all', 'students', 'parents', 'teachers', 'staff', 'class')),
+  target_class_id           uuid,
+  effective_at              timestamptz NOT NULL,
+  expires_at                timestamptz,
+  -- Server estimate (NULL = not estimated), never a caller/CSV count.
+  audience_estimate         integer CHECK (audience_estimate IS NULL OR audience_estimate >= 0),
+  audience_committed        integer NOT NULL DEFAULT 0 CHECK (audience_committed >= 0),
+  audience_excluded         integer NOT NULL DEFAULT 0 CHECK (audience_excluded >= 0),
+  materialization_complete  boolean NOT NULL DEFAULT false,
+  author_id                 uuid NOT NULL,
+  intent_id                 uuid NOT NULL,
+  created_at                timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT announcement_versions_publish_first CHECK ((version_no = 1) = (kind = 'PUBLISH')),
+  CONSTRAINT announcement_versions_window CHECK (expires_at IS NULL OR expires_at > effective_at),
+  CONSTRAINT announcement_versions_class_audience CHECK ((audience_ref = 'class') = (target_class_id IS NOT NULL)),
+  CONSTRAINT announcement_versions_class_fk FOREIGN KEY (tenant_id, organization_id, target_class_id)
+    REFERENCES public.classes (tenant_id, organization_id, id) ON DELETE RESTRICT,
+  CONSTRAINT announcement_versions_version_key UNIQUE (announcement_id, version_no),
+  CONSTRAINT announcement_versions_intent_key UNIQUE (tenant_id, intent_id)
+);
+
+CREATE INDEX IF NOT EXISTS announcement_versions_scope_idx
+  ON public.announcement_versions (tenant_id, organization_id, announcement_id, version_no DESC);
+
+ALTER TABLE public.announcement_versions ENABLE ROW LEVEL SECURITY;
+
+DROP TRIGGER IF EXISTS announcement_versions_append_only ON public.announcement_versions;
+CREATE TRIGGER announcement_versions_append_only
+  BEFORE UPDATE OR DELETE ON public.announcement_versions
+  FOR EACH ROW EXECUTE FUNCTION public.bp_f15_append_only_guard();
+
+DROP TRIGGER IF EXISTS announcement_versions_no_truncate ON public.announcement_versions;
+CREATE TRIGGER announcement_versions_no_truncate
+  BEFORE TRUNCATE ON public.announcement_versions
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_f15_append_only_guard();
+
+DROP POLICY IF EXISTS announcement_versions_deny_direct ON public.announcement_versions;
+CREATE POLICY announcement_versions_deny_direct ON public.announcement_versions
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+REVOKE ALL ON public.announcement_versions FROM anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- message_versions (tenant + school scoped, append-only)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.message_versions (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id          uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
+  organization_id    uuid NOT NULL REFERENCES public.organizations (id) ON DELETE RESTRICT,
+  message_id         uuid NOT NULL REFERENCES public.conversation_messages (id) ON DELETE RESTRICT,
+  conversation_id    uuid NOT NULL,
+  version_no         integer NOT NULL CHECK (version_no >= 1),
+  kind               text NOT NULL CHECK (kind IN ('ORIGINAL', 'EDIT', 'RETRACTION')),
+  content            text CHECK (content IS NULL OR char_length(content) <= 10000),
+  content_digest     text NOT NULL CHECK (content_digest ~ '^sha256:[0-9a-f]{64}$'),
+  attachments        jsonb NOT NULL DEFAULT '[]'::jsonb,
+  audience_user_ids  uuid[] NOT NULL,
+  editor_id          uuid NOT NULL,
+  intent_id          uuid,
+  evidence_held      boolean NOT NULL DEFAULT false,
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT message_versions_original_first CHECK ((version_no = 1) = (kind = 'ORIGINAL')),
+  CONSTRAINT message_versions_retraction_has_no_body CHECK ((kind = 'RETRACTION') = (content IS NULL)),
+  CONSTRAINT message_versions_version_key UNIQUE (message_id, version_no),
+  CONSTRAINT message_versions_intent_key UNIQUE (tenant_id, message_id, intent_id)
+);
+
+-- One retraction per message: a concurrent duplicate loses here.
+CREATE UNIQUE INDEX IF NOT EXISTS message_versions_one_retraction_key
+  ON public.message_versions (message_id) WHERE kind = 'RETRACTION';
+CREATE INDEX IF NOT EXISTS message_versions_scope_idx
+  ON public.message_versions (tenant_id, organization_id, message_id, version_no DESC);
+
+ALTER TABLE public.message_versions ENABLE ROW LEVEL SECURITY;
+
+DROP TRIGGER IF EXISTS message_versions_append_only ON public.message_versions;
+CREATE TRIGGER message_versions_append_only
+  BEFORE UPDATE OR DELETE ON public.message_versions
+  FOR EACH ROW EXECUTE FUNCTION public.bp_f15_append_only_guard();
+
+DROP TRIGGER IF EXISTS message_versions_no_truncate ON public.message_versions;
+CREATE TRIGGER message_versions_no_truncate
+  BEFORE TRUNCATE ON public.message_versions
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_f15_append_only_guard();
+
+DROP POLICY IF EXISTS message_versions_deny_direct ON public.message_versions;
+CREATE POLICY message_versions_deny_direct ON public.message_versions
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+REVOKE ALL ON public.message_versions FROM anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- evidence_holds (tenant scoped; read by g2 message retraction and g4 file cleanup)
+-- Columns are fixed by the cross-group contract:
+--   id, tenant_id, organization_id NULL, target_type, target_id, purpose,
+--   legal_hold, expires_at NULL, created_at
+-- target_type values in use: 'file_object' (g4), 'conversation_message', 'conversation'.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.evidence_holds (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id        uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
+  organization_id  uuid REFERENCES public.organizations (id) ON DELETE RESTRICT,
+  target_type      text NOT NULL CHECK (target_type ~ '^[a-z][a-z_]{1,63}$'),
+  target_id        uuid NOT NULL,
+  purpose          text NOT NULL CHECK (btrim(purpose) <> '' AND char_length(purpose) <= 200),
+  legal_hold       boolean NOT NULL DEFAULT false,
+  expires_at       timestamptz,
+  created_at       timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS evidence_holds_target_idx
+  ON public.evidence_holds (tenant_id, target_type, target_id);
+
+-- A hold is never deleted; only expires_at may change (to release a non-legal hold).
+CREATE OR REPLACE FUNCTION public.bp_evidence_holds_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'evidence_holds.no_delete' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.id <> OLD.id
+     OR NEW.tenant_id <> OLD.tenant_id
+     OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
+     OR NEW.target_type <> OLD.target_type
+     OR NEW.target_id <> OLD.target_id
+     OR NEW.purpose <> OLD.purpose
+     OR NEW.legal_hold <> OLD.legal_hold
+     OR NEW.created_at <> OLD.created_at THEN
+    RAISE EXCEPTION 'evidence_holds.identity_immutable' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER TABLE public.evidence_holds ENABLE ROW LEVEL SECURITY;
+
+DROP TRIGGER IF EXISTS evidence_holds_guard ON public.evidence_holds;
+CREATE TRIGGER evidence_holds_guard
+  BEFORE UPDATE OR DELETE ON public.evidence_holds
+  FOR EACH ROW EXECUTE FUNCTION public.bp_evidence_holds_guard();
+
+DROP TRIGGER IF EXISTS evidence_holds_no_truncate ON public.evidence_holds;
+CREATE TRIGGER evidence_holds_no_truncate
+  BEFORE TRUNCATE ON public.evidence_holds
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_f15_append_only_guard();
+
+DROP POLICY IF EXISTS evidence_holds_deny_direct ON public.evidence_holds;
+CREATE POLICY evidence_holds_deny_direct ON public.evidence_holds
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+REVOKE ALL ON public.evidence_holds FROM anon, authenticated;
+
 COMMIT;

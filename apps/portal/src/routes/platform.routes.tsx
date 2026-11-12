@@ -8,6 +8,7 @@ import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Platform Admin lazy imports
+const ReleaseActivationPage = lazyWithRetry(() => import("@/pages/platform/release-activation/ReleaseActivationPage"), "ReleaseActivationPage");
 const PlatformAdminDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformDashboard"), "PlatformAdminDashboard");
 const Tenants = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "Tenants");
 const Subscriptions = lazyWithRetry(() => import("@/pages/platform/PlatformSubscriptions"), "Subscriptions");
@@ -110,6 +111,9 @@ export const platformRoutes: RouteObject[] = [
   },
 
   // /platform/* routes
+  // Feature 15 US-15.6: release activation (platform operators; backend grants are deny-by-default).
+  rbacRoute("/platform/release-activation", ReleaseActivationPage),
+  rbacRoute("/platform/release-activation/:profileId", ReleaseActivationPage),
   rbacRoute("/platform/plans", SubscriptionPlans),
   rbacRoute("/platform/system-health", SystemHealthDashboard),
   rbacRoute("/platform/pricing", PricingTiersPage),

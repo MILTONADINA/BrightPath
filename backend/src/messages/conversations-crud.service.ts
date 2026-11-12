@@ -1,7 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertOwnConversationMessage } from './conversation-message-guard';
+import { MessageVersionsService } from './message-versions/message-versions.service';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesSendService } from './messages-send.service';
 import { filterParticipantsToTenant } from './participant-tenant-filter';
@@ -28,6 +27,7 @@ export class ConversationsCrudService {
     private readonly conversations: MessagesConversationsService,
     private readonly sendService: MessagesSendService,
     private readonly sendPolicy: ConversationSendPolicyService,
+    private readonly versions: MessageVersionsService,
   ) {}
 
   async createConversation(
@@ -153,47 +153,28 @@ export class ConversationsCrudService {
     return { success: true, readAt: readAt.toISOString() };
   }
 
+  /** Legacy PATCH: routed to the append-only version path (FR-013). */
   async editMessage(
     messageId: string,
-    dto: EditConversationMessageDto,
+    dto: EditConversationMessageDto & { base_version?: number; intent_id?: string },
     userId: string,
     tenantId: string,
   ): Promise<MessageResponseDto> {
-    const msg = await assertOwnConversationMessage(
-      this.prisma,
+    const { message } = await this.versions.edit(
       messageId,
-      userId,
-      tenantId,
+      { body: dto.content, baseVersion: dto.base_version, intentId: dto.intent_id },
+      { id: userId, tenantId },
     );
-    const attachments = (msg.attachments as Prisma.JsonObject | null) ?? {};
-    const updated = await this.prisma.conversation_messages.update({
-      where: { id: messageId, tenant_id: tenantId },
-      data: {
-        content: dto.content,
-        is_edited: true,
-        updated_at: new Date(),
-        attachments,
-      },
-      include: { users: true },
-    });
-    return this.conversations.toMessageResponse(updated, tenantId);
+    return this.conversations.toMessageResponse(message, tenantId);
   }
 
+  /** Legacy DELETE: an idempotent retraction, never a destructive delete (FR-014). */
   async deleteMessage(
     messageId: string,
     userId: string,
     tenantId: string,
   ): Promise<{ success: boolean }> {
-    await assertOwnConversationMessage(
-      this.prisma,
-      messageId,
-      userId,
-      tenantId,
-    );
-    await this.prisma.conversation_messages.update({
-      where: { id: messageId, tenant_id: tenantId },
-      data: { is_deleted: true, updated_at: new Date() },
-    });
+    await this.versions.retract(messageId, undefined, { id: userId, tenantId });
     return { success: true };
   }
 }

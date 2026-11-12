@@ -5,6 +5,7 @@ import {
   lateOverrideColumns,
   type LateOverride,
 } from './university-registration-late-override.helper';
+import type { TransitionLoadConsequence } from './university-registration-transition-checks.helper';
 
 /** Every transition kind the write path can apply. */
 export type WiredTransitionKind = RegistrationTransitionKind;
@@ -33,9 +34,12 @@ export async function writeTransitionEffects(
     targetOfferingId: string | null;
     fromVersion: number;
     lateOverride?: LateOverride | null;
+    /** FR-009: the revalidated load consequence, kept on the audit row. */
+    loadConsequence?: TransitionLoadConsequence[];
   },
 ): Promise<{ id: string }> {
   const { tenantId, kind, offeringId, targetOfferingId } = input;
+  const leaf = { tenant_id: tenantId, organization_id: input.organizationId };
   const transition = await tx.tertiary_registration_transitions.create({
     data: {
       tenant_id: tenantId,
@@ -78,7 +82,7 @@ export async function writeTransitionEffects(
     // A withdrawn seat is kept as withdrawn; any other released seat is dropped.
     await tx.tertiary_course_reservations.updateMany({
       where: {
-        tenant_id: tenantId,
+        ...leaf,
         student_id: input.studentId,
         offering_id: offeringId,
         outcome: 'reserved',
@@ -100,10 +104,10 @@ export async function writeTransitionEffects(
   }
   for (const id of new Set([offeringId, targetOfferingId ?? offeringId])) {
     const enrolled = await tx.tertiary_course_reservations.count({
-      where: { tenant_id: tenantId, offering_id: id, outcome: 'reserved' },
+      where: { ...leaf, offering_id: id, outcome: 'reserved' },
     });
     await tx.course_offerings.updateMany({
-      where: { id, tenant_id: tenantId },
+      where: { ...leaf, id },
       data: { current_enrollment: enrolled },
     });
   }
@@ -122,6 +126,7 @@ export async function writeTransitionEffects(
         from_version: input.fromVersion,
         to_version: input.fromVersion + 1,
         ...lateOverrideColumns(input.lateOverride),
+        load_consequence: (input.loadConsequence ?? []).map((l) => ({ ...l })),
       },
       status: 'success',
     },

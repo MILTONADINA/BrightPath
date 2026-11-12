@@ -14,6 +14,15 @@ import { TertiaryRegistrationTransitionController } from './tertiary-registratio
 import { TertiaryRegistrationSeatController } from './tertiary-registration-seat.controller';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityTestRequest } from './university-test-context.spec-helper';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
+import type { WiredTransitionKind } from './university-registration-transition-write.helper';
+import { loadConsequenceOf } from './university-registration-transition-checks.helper';
+import {
+  isPeriodWindowOpen,
+  localDayIn,
+  resolveRegistrationWindow,
+} from './university-registration-period-window.helper';
+import type { RegistrationSources } from './university-registration-sources.helper';
 
 /*
  * FR-009 / BP-BLUEPRINT-0508-001: distinct idempotent versioned transitions
@@ -31,6 +40,15 @@ interface State {
   transitions: Row[];
   aggregates: Row[];
   audit: Row[];
+  students: Row[];
+  /** tertiary_registration_policies (declared load kinds and bounds). */
+  policies: Row[];
+  courseVersions: Row[];
+  evidence: Row[];
+  waivers: Row[];
+  catalogue: Row[];
+  publications: Row[];
+  periods: Row[];
   seq: number;
 }
 
@@ -40,13 +58,50 @@ const STUDENT = 'student-1';
 const SCHOOL = 'school-a';
 const DAY = 24 * 60 * 60 * 1000;
 
+function cmp(a: unknown, b: unknown): number {
+  const x = a instanceof Date ? a.getTime() : (a as number);
+  const y = b instanceof Date ? b.getTime() : (b as number);
+  return x - y;
+}
+
 function matches(row: Row, where: Record<string, unknown>): boolean {
   return Object.entries(where).every(([key, cond]) => {
-    if (cond && typeof cond === 'object' && 'in' in (cond as object)) {
-      return (cond as { in: unknown[] }).in.includes(row[key]);
+    if (cond instanceof Date) return cmp(row[key], cond) === 0;
+    if (cond && typeof cond === 'object') {
+      const c = cond as Record<string, unknown>;
+      if ('in' in c) return (c.in as unknown[]).includes(row[key]);
+      if ('has' in c) return ((row[key] as unknown[]) ?? []).includes(c.has);
+      if ('lte' in c) return cmp(row[key], c.lte) <= 0;
+      if ('not' in c) return (row[key] ?? null) !== c.not;
     }
-    return row[key] === cond;
+    return (row[key] ?? null) === cond;
   });
+}
+
+function sortBy(rows: Row[], orderBy?: Record<string, 'asc' | 'desc'>): Row[] {
+  if (!orderBy) return rows;
+  const [[key, dir]] = Object.entries(orderBy);
+  return [...rows].sort((a, b) =>
+    dir === 'desc' ? cmp(b[key], a[key]) : cmp(a[key], b[key]),
+  );
+}
+
+type Query = { where: Row; orderBy?: Record<string, 'asc' | 'desc'> };
+
+function readTable(rows: () => Row[]) {
+  return {
+    findFirst: ({ where, orderBy }: Query) =>
+      sortBy(
+        rows().filter((r) => matches(r, where)),
+        orderBy,
+      )[0] ?? null,
+    findMany: ({ where, orderBy }: Query) =>
+      sortBy(
+        rows().filter((r) => matches(r, where)),
+        orderBy,
+      ),
+    count: ({ where }: Query) => rows().filter((r) => matches(r, where)).length,
+  };
 }
 
 function buildPrisma(state: State) {
@@ -55,6 +110,14 @@ function buildPrisma(state: State) {
       findFirst: ({ where }: { where: Row }) =>
         state.semesters.find((s) => matches(s, where)) ?? null,
     },
+    students: readTable(() => state.students),
+    tertiary_registration_policies: readTable(() => state.policies),
+    tertiary_course_versions: readTable(() => state.courseVersions),
+    tertiary_achievement_evidence: readTable(() => state.evidence),
+    tertiary_prerequisite_waivers: readTable(() => state.waivers),
+    tertiary_catalogue_publications: readTable(() => state.catalogue),
+    tertiary_offering_publications: readTable(() => state.publications),
+    tertiary_academic_period_versions: readTable(() => state.periods),
     course_offerings: {
       findMany: ({ where }: { where: Row }) =>
         state.offerings
@@ -64,6 +127,7 @@ function buildPrisma(state: State) {
             organization_id: o.organization_id,
             max_enrollment: o.max_enrollment,
             current_enrollment: o.current_enrollment,
+            courses: { course_code: o.course_code },
           })),
       updateMany: ({ where, data }: { where: Row; data: Row }) => {
         const hit = state.offerings.filter((o) => matches(o, where));
@@ -153,6 +217,20 @@ function offering(id: string, overrides: Row = {}): Row {
     organization_id: SCHOOL,
     max_enrollment: 2,
     current_enrollment: 0,
+    course_code: id === 'off-a' ? 'CS101' : 'CS102',
+    ...overrides,
+  };
+}
+
+function courseVersion(code: string, overrides: Row = {}): Row {
+  return {
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    course_key: code,
+    version: 1,
+    prerequisites: [],
+    corequisites: [],
+    load_units: {},
     ...overrides,
   };
 }
@@ -192,6 +270,7 @@ function freshState(semesterOverrides: Row = {}): State {
       {
         id: 'agg-0',
         tenant_id: TENANT,
+        organization_id: SCHOOL,
         student_id: STUDENT,
         academic_year_id: YEAR,
         semester: 1,
@@ -199,6 +278,31 @@ function freshState(semesterOverrides: Row = {}): State {
       },
     ],
     audit: [],
+    students: [
+      {
+        id: STUDENT,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        deleted_at: null,
+        current_status: 'active',
+      },
+    ],
+    // A configured policy declaring no load kinds: no bound applies until a test declares one.
+    policies: [
+      {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        version: 1,
+        effective_from: new Date(now - 60 * DAY),
+        load_limits: {},
+      },
+    ],
+    courseVersions: [courseVersion('CS101'), courseVersion('CS102')],
+    evidence: [],
+    waivers: [],
+    catalogue: [],
+    publications: [],
+    periods: [],
     seq: 1,
   };
 }
@@ -263,6 +367,7 @@ describe('FR-011 correct transition (BP-BLUEPRINT-0508-CORRECT-001)', () => {
       target_offering_id: 'off-b',
       membership_version: 2,
       late_override: null,
+      load_consequence: [],
     });
     expect(state.transitions).toHaveLength(1);
     expect(state.transitions[0]).toMatchObject({
@@ -297,7 +402,11 @@ describe('FR-011 correct transition (BP-BLUEPRINT-0508-CORRECT-001)', () => {
 
     const retry = await correct();
 
-    expect(retry).toEqual({ ...first, status: 'replayed' });
+    expect(retry).toEqual({
+      ...first,
+      status: 'replayed',
+      load_consequence: null,
+    });
     expect(JSON.stringify(state)).toBe(snapshot);
   });
 
@@ -447,6 +556,7 @@ describe('FR-012 drop transition (BP-BLUEPRINT-0508-DROP-001)', () => {
       target_offering_id: null,
       membership_version: 2,
       late_override: null,
+      load_consequence: [],
     });
     expect(state.reservations).toHaveLength(1);
     expect(state.reservations[0]).toMatchObject({
@@ -473,7 +583,11 @@ describe('FR-012 drop transition (BP-BLUEPRINT-0508-DROP-001)', () => {
 
     const retry = await drop();
 
-    expect(retry).toEqual({ ...first, status: 'replayed' });
+    expect(retry).toEqual({
+      ...first,
+      status: 'replayed',
+      load_consequence: null,
+    });
     expect(JSON.stringify(state)).toBe(snapshot);
   });
 
@@ -587,6 +701,7 @@ describe('FR-014 withdraw transition (BP-BLUEPRINT-0508-WITHDRAW-001)', () => {
       target_offering_id: null,
       membership_version: 2,
       late_override: null,
+      load_consequence: [],
     });
     expect(state.reservations).toHaveLength(1);
     expect(state.reservations[0]).toMatchObject({
@@ -617,7 +732,11 @@ describe('FR-014 withdraw transition (BP-BLUEPRINT-0508-WITHDRAW-001)', () => {
 
     const retry = await withdraw();
 
-    expect(retry).toEqual({ ...first, status: 'replayed' });
+    expect(retry).toEqual({
+      ...first,
+      status: 'replayed',
+      load_consequence: null,
+    });
     expect(JSON.stringify(state)).toBe(snapshot);
   });
 
@@ -731,6 +850,7 @@ describe('FR-010 add transition (BP-BLUEPRINT-0508-ADD-001)', () => {
       target_offering_id: null,
       membership_version: 2,
       late_override: null,
+      load_consequence: [],
     });
     expect(state.reservations.find((r) => r.id === 'res-held')).toMatchObject({
       outcome: 'reserved',
@@ -762,7 +882,11 @@ describe('FR-010 add transition (BP-BLUEPRINT-0508-ADD-001)', () => {
 
     const retry = await add();
 
-    expect(retry).toEqual({ ...first, status: 'replayed' });
+    expect(retry).toEqual({
+      ...first,
+      status: 'replayed',
+      load_consequence: null,
+    });
     expect(JSON.stringify(state)).toBe(snapshot);
   });
 
@@ -892,6 +1016,7 @@ describe('FR-013 swap transition (BP-BLUEPRINT-0508-SWAP-001)', () => {
       target_offering_id: 'off-b',
       membership_version: 2,
       late_override: null,
+      load_consequence: [],
     });
     expect(heldSeats().map((r) => r.offering_id)).toEqual(['off-b']);
     expect(state.reservations.find((r) => r.id === 'res-held')).toMatchObject({
@@ -917,7 +1042,11 @@ describe('FR-013 swap transition (BP-BLUEPRINT-0508-SWAP-001)', () => {
 
     const retry = await swap();
 
-    expect(retry).toEqual({ ...first, status: 'replayed' });
+    expect(retry).toEqual({
+      ...first,
+      status: 'replayed',
+      load_consequence: null,
+    });
     expect(JSON.stringify(state)).toBe(snapshot);
   });
 
@@ -998,5 +1127,460 @@ describe('FR-013 swap transition (BP-BLUEPRINT-0508-SWAP-001)', () => {
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(JSON.stringify(state)).toBe(snapshot);
+  });
+});
+
+/*
+ * FR-009 / FR-010 / FR-011 / FR-012 / FR-013 / FR-014 / US-88.6
+ * (BP-BLUEPRINT-0508-001 and its ADD/CORRECT/DROP/SWAP/WITHDRAW children):
+ * every transition revalidates prerequisite, co-requisite, repeat, load and
+ * timetable consequences of the offering held afterwards, inside the same
+ * Serializable transaction and before any write, under the effective-dated
+ * window. Restoring the exact predicate restores the valid result.
+ */
+describe('FR-009 FR-010 FR-011 FR-012 FR-013 FR-014 US-88.6 transitions revalidate prerequisite, load and timetable under the effective period window', () => {
+  let state: State;
+  let service: UniversityRegistrationTransitionService;
+  const context = () =>
+    universityAuthorizationContext(
+      universityTestRequest(TENANT, 'user-1', 'registrar'),
+    );
+
+  beforeEach(() => {
+    state = freshState();
+    service = new UniversityRegistrationTransitionService(
+      buildPrisma(state) as unknown as PrismaService,
+    );
+  });
+
+  const bodyFor = (
+    kind: WiredTransitionKind,
+    overrides: Record<string, unknown> = {},
+  ) => {
+    const gains = kind === 'add';
+    const moves = kind === 'swap' || kind === 'correct';
+    return body({
+      intent_id: `${kind}-rv-1`,
+      offering_id: gains ? 'off-b' : 'off-a',
+      target_offering_id: moves ? 'off-b' : undefined,
+      // add/swap/correct observe the empty off-b; drop/withdraw observe off-a (1 seat).
+      capacity_version: gains || moves ? 0 : 1,
+      ...overrides,
+    });
+  };
+
+  const run = (
+    kind: WiredTransitionKind,
+    overrides: Record<string, unknown> = {},
+  ) => service.transition(kind, context(), bodyFor(kind, overrides) as never);
+
+  async function refusal(promise: Promise<unknown>): Promise<Row> {
+    try {
+      await promise;
+    } catch (error) {
+      return (error as { getResponse: () => Row }).getResponse();
+    }
+    throw new Error('expected the transition to be refused');
+  }
+
+  const version = (code: string) =>
+    state.courseVersions.find((v) => v.course_key === code) as Row;
+
+  const passed = (code: string): Row => ({
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    student_id: STUDENT,
+    course_key: code,
+    achievement_version: 1,
+    grade_state: 'published',
+    passed: true,
+    transfer_equivalency_id: null,
+    transfer_corrected: false,
+  });
+
+  const heldBy = (offeringId: string) =>
+    state.reservations.filter(
+      (r) =>
+        r.student_id === STUDENT &&
+        r.offering_id === offeringId &&
+        r.outcome === 'reserved',
+    ).length;
+
+  describe.each(['add', 'swap', 'correct'] as const)(
+    'FR-010 FR-011 FR-013 %s revalidates the offering it gains',
+    (kind) => {
+      it(`${kind} refuses an unmet prerequisite before any write, then succeeds once the prerequisite is met`, async () => {
+        version('CS102').prerequisites = ['MA100'];
+        const before = JSON.stringify(state);
+
+        const refused = await refusal(run(kind));
+        expect(refused).toMatchObject({
+          code: 'REGISTRATION_PREDICATE_REFUSED',
+          offering_id: 'off-b',
+        });
+        expect(refused.predicates).toContain('prerequisite');
+        expect(JSON.stringify(state)).toBe(before);
+
+        state.evidence.push(passed('MA100'));
+        const applied = await run(kind);
+        expect(applied.status).toBe('applied');
+        expect(heldBy('off-b')).toBe(1);
+      });
+
+      it(`${kind} refuses an unmet co-requisite and succeeds once it is passed`, async () => {
+        version('CS102').corequisites = ['LAB1'];
+        expect((await refusal(run(kind))).predicates).toContain('corequisite');
+        expect(state.transitions).toHaveLength(0);
+
+        state.evidence.push(passed('LAB1'));
+        expect((await run(kind)).status).toBe('applied');
+      });
+
+      it(`${kind} refuses a declared load bound the gained course would exceed, then succeeds once the bound is restored`, async () => {
+        state.policies[0].load_limits = { credit: 5 };
+        version('CS101').load_units = { credit: 3 };
+        version('CS102').load_units = { credit: 6 };
+        const before = JSON.stringify(state);
+
+        const refused = await refusal(run(kind));
+        expect(refused.predicates).toContain('load');
+        expect(JSON.stringify(state)).toBe(before);
+
+        version('CS102').load_units = { credit: 2 };
+        const applied = await run(kind);
+        expect(applied.status).toBe('applied');
+        // add keeps CS101 (3 + 2); swap/correct release CS101 (0 + 2).
+        expect(applied.load_consequence).toEqual([
+          {
+            kind: 'credit',
+            limit: 5,
+            before: 3,
+            after: kind === 'add' ? 5 : 2,
+            decided: true,
+          },
+        ]);
+      });
+
+      it(`${kind} refuses a gained course with no declared unit for a declared load kind (deny by default)`, async () => {
+        state.policies[0].load_limits = { contact_hours: 20 };
+        version('CS101').load_units = { contact_hours: 4 };
+        expect((await refusal(run(kind))).predicates).toContain('load');
+        expect(state.transitions).toHaveLength(0);
+      });
+
+      it(`${kind} refuses when no registration policy is configured for the school`, async () => {
+        state.policies = [];
+        expect(await refusal(run(kind))).toMatchObject({
+          code: 'REGISTRATION_POLICY_UNCONFIGURED',
+        });
+        expect(state.transitions).toHaveLength(0);
+      });
+
+      it(`${kind} refuses an unauthorised timetable collision with another held seat, then succeeds once the slots no longer overlap`, async () => {
+        const now = Date.now();
+        state.offerings.push(offering('off-c', { course_code: 'CS103' }));
+        state.courseVersions.push(courseVersion('CS103'));
+        state.reservations.push({
+          id: 'res-c',
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          aggregate_id: 'agg-0',
+          transition_id: null,
+          offering_id: 'off-c',
+          student_id: STUDENT,
+          outcome: 'reserved',
+          created_at: 0,
+        });
+        const slot = (offeringId: string, startHour: number): Row => ({
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          offering_id: offeringId,
+          period_key: 'S1-2026',
+          period_version: 1,
+          slot_starts_at: new Date(now + startHour * 3_600_000),
+          slot_ends_at: new Date(now + (startHour + 2) * 3_600_000),
+        });
+        state.publications.push(slot('off-b', 10), slot('off-c', 11));
+        state.periods.push({
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          period_key: 'S1-2026',
+          version: 1,
+          timezone: 'UTC',
+          registration_start: new Date(now - 10 * DAY),
+          registration_end: new Date(now + 10 * DAY),
+          add_drop_end: new Date(now + 10 * DAY),
+        });
+        const before = JSON.stringify(state);
+
+        const refused = await refusal(run(kind));
+        expect(refused.predicates).toContain('timetable_collision');
+        expect(JSON.stringify(state)).toBe(before);
+
+        state.publications[1] = slot('off-c', 20);
+        expect((await run(kind)).status).toBe('applied');
+      });
+    },
+  );
+
+  it('FR-013 swap counts load with the source seat released: a like-for-like swap at the bound applies', async () => {
+    state.policies[0].load_limits = { credit: 3 };
+    version('CS101').load_units = { credit: 3 };
+    version('CS102').load_units = { credit: 3 };
+
+    const result = await run('swap');
+
+    expect(result.status).toBe('applied');
+    expect(result.load_consequence).toEqual([
+      { kind: 'credit', limit: 3, before: 3, after: 3, decided: true },
+    ]);
+    // An add of the same course would exceed the bound (3 + 3 > 3).
+    const addState = freshState();
+    addState.policies[0].load_limits = { credit: 3 };
+    (addState.courseVersions[0] as Row).load_units = { credit: 3 };
+    (addState.courseVersions[1] as Row).load_units = { credit: 3 };
+    const addService = new UniversityRegistrationTransitionService(
+      buildPrisma(addState) as unknown as PrismaService,
+    );
+    await expect(
+      addService.transition('add', context(), bodyFor('add') as never),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+
+  it('FR-013 swap never leaves both or neither seat when a predicate refuses', async () => {
+    version('CS102').prerequisites = ['MA100'];
+    await refusal(run('swap'));
+    expect(heldBy('off-a')).toBe(1);
+    expect(heldBy('off-b')).toBe(0);
+  });
+
+  it('FR-010 add refuses a learner whose membership has ended and succeeds once it is current', async () => {
+    state.students[0].current_status = 'withdrawn';
+    expect((await refusal(run('add'))).predicates).toContain('membership');
+
+    state.students[0].current_status = 'active';
+    expect((await run('add')).status).toBe('applied');
+  });
+
+  it.each(['drop', 'withdraw'] as const)(
+    'FR-012 FR-014 %s refuses a learner who is not in the school of the offering',
+    async (kind) => {
+      state.students[0].organization_id = 'school-other';
+      expect((await refusal(run(kind))).predicates).toContain('authority');
+      expect(state.transitions).toHaveLength(0);
+    },
+  );
+
+  it.each(['drop', 'withdraw'] as const)(
+    'FR-012 FR-014 %s keeps the seat row as history, reports the recomputed load and needs no prerequisite or slot check',
+    async (kind) => {
+      state.policies[0].load_limits = { credit: 6 };
+      version('CS101').load_units = { credit: 3 };
+      version('CS101').prerequisites = ['NEVER-PASSED'];
+      state.students[0].current_status = 'withdrawn';
+
+      const result = await run(kind);
+
+      expect(result.status).toBe('applied');
+      expect(result.load_consequence).toEqual([
+        { kind: 'credit', limit: 6, before: 3, after: 0, decided: true },
+      ]);
+      expect(state.reservations.find((r) => r.id === 'res-held')).toMatchObject(
+        { outcome: kind === 'withdraw' ? 'withdrawn' : 'dropped' },
+      );
+      expect(state.audit[0]).toMatchObject({
+        action: `tertiary.registration.${kind}`,
+        changes: expect.objectContaining({
+          load_consequence: [
+            { kind: 'credit', limit: 6, before: 3, after: 0, decided: true },
+          ],
+        }) as unknown,
+      });
+    },
+  );
+
+  it('FR-012 drop still applies with no configured policy and reports no load kinds', async () => {
+    state.policies = [];
+    const result = await run('drop');
+    expect(result.status).toBe('applied');
+    expect(result.load_consequence).toEqual([]);
+  });
+
+  it('US-88.6 FR-010 retry returns the same transition identity after a revalidated add and writes nothing', async () => {
+    version('CS102').prerequisites = ['MA100'];
+    state.evidence.push(passed('MA100'));
+    const first = await run('add');
+    const snapshot = JSON.stringify(state);
+
+    const retry = await run('add');
+
+    expect(retry.status).toBe('replayed');
+    expect(retry.transition_id).toBe(first.transition_id);
+    expect(retry.load_consequence).toBeNull();
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  describe('FR-009 effective-dated window', () => {
+    const now = Date.now();
+    const publish = (offeringId: string, version = 1) =>
+      state.publications.push({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        offering_id: offeringId,
+        period_key: 'S1-2026',
+        period_version: version,
+        slot_starts_at: null,
+        slot_ends_at: null,
+      });
+    const period = (overrides: Row = {}) =>
+      state.periods.push({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        period_key: 'S1-2026',
+        version: 1,
+        timezone: 'Africa/Nairobi',
+        registration_start: new Date(now - 10 * DAY),
+        registration_end: new Date(now - 5 * DAY),
+        add_drop_end: new Date(now + 5 * DAY),
+        ...overrides,
+      });
+
+    it("FR-010 a published offering is judged by its bound period version's add/drop interval, not the closed semester", async () => {
+      state.semesters[0].add_drop_deadline = new Date(now - 3 * DAY);
+      publish('off-b');
+      period();
+
+      expect((await run('add')).status).toBe('applied');
+    });
+
+    it('FR-010 a published offering whose period add/drop interval ended refuses although the semester is open', async () => {
+      publish('off-b');
+      period({ add_drop_end: new Date(now - 2 * DAY) });
+
+      expect(await refusal(run('add'))).toMatchObject({
+        code: 'REGISTRATION_WINDOW_CLOSED',
+      });
+      expect(state.transitions).toHaveLength(0);
+    });
+
+    it('FR-010 a publication whose bound period version is missing is closed (deny by default)', async () => {
+      publish('off-b', 7);
+      period();
+
+      expect(await refusal(run('add'))).toMatchObject({
+        code: 'REGISTRATION_WINDOW_CLOSED',
+      });
+    });
+
+    it('FR-013 a swap mixing an unpublished and a published offering keeps the window closed (deny by default)', async () => {
+      state.semesters[0].add_drop_deadline = new Date(now - 3 * DAY);
+      publish('off-b');
+      period();
+
+      expect(await refusal(run('swap'))).toMatchObject({
+        code: 'REGISTRATION_WINDOW_CLOSED',
+      });
+    });
+
+    it('FR-009 reports the deciding source, period key and version', async () => {
+      publish('off-b');
+      period();
+      const tx = buildPrisma(state).tx as never;
+      const at = new Date(now);
+
+      await expect(
+        resolveRegistrationWindow(tx, {
+          tenantId: TENANT,
+          organizationId: SCHOOL,
+          offeringIds: ['off-b'],
+          semester: null,
+          phase: 'add_drop',
+          now: at,
+        }),
+      ).resolves.toEqual({
+        open: true,
+        source: 'period_version',
+        periodKey: 'S1-2026',
+        periodVersion: 1,
+      });
+      await expect(
+        resolveRegistrationWindow(tx, {
+          tenantId: TENANT,
+          organizationId: SCHOOL,
+          offeringIds: ['off-a'],
+          semester: state.semesters[0] as never,
+          phase: 'add_drop',
+          now: at,
+        }),
+      ).resolves.toEqual({
+        open: true,
+        source: 'semester',
+        periodKey: null,
+        periodVersion: null,
+      });
+      // The registration phase ends at registration_end, before add/drop ends.
+      await expect(
+        resolveRegistrationWindow(tx, {
+          tenantId: TENANT,
+          organizationId: SCHOOL,
+          offeringIds: ['off-b'],
+          semester: null,
+          phase: 'registration',
+          now: at,
+        }),
+      ).resolves.toMatchObject({ open: false, source: 'period_version' });
+    });
+
+    it("FR-009 judges the period's last add/drop day in the period's own timezone", () => {
+      const row = {
+        period_key: 'S1-2026',
+        version: 1,
+        timezone: 'Africa/Nairobi',
+        registration_start: new Date('2026-09-01T00:00:00Z'),
+        registration_end: new Date('2026-09-05T00:00:00Z'),
+        add_drop_end: new Date('2026-09-10T00:00:00Z'),
+      };
+      const lateEvening = new Date('2026-09-10T22:00:00Z');
+      expect(localDayIn('Africa/Nairobi', lateEvening)).toBe('2026-09-11');
+      expect(isPeriodWindowOpen(row, 'add_drop', lateEvening)).toBe(false);
+      expect(
+        isPeriodWindowOpen(
+          { ...row, timezone: 'UTC' },
+          'add_drop',
+          lateEvening,
+        ),
+      ).toBe(true);
+      expect(
+        isPeriodWindowOpen(
+          { ...row, timezone: 'Not/AZone' },
+          'add_drop',
+          lateEvening,
+        ),
+      ).toBe(false);
+    });
+  });
+
+  it('FR-009 load consequence marks an undeclared unit as undecided', () => {
+    const sources = {
+      loadLimits: { credit: 6 },
+      held: [{ offeringId: 'off-a', code: 'CS101' }],
+      requested: [{ offeringId: 'off-b', code: 'CS102' }],
+      rules: new Map([
+        [
+          'CS101',
+          {
+            code: 'CS101',
+            version: 1,
+            prerequisites: [],
+            corequisites: [],
+            loadUnits: { credit: 3 },
+          },
+        ],
+      ]),
+    } as unknown as RegistrationSources;
+
+    expect(loadConsequenceOf(sources, null, 'off-b', 'CS102')).toEqual([
+      { kind: 'credit', limit: 6, before: 3, after: 3, decided: false },
+    ]);
   });
 });

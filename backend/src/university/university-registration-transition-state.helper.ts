@@ -1,6 +1,19 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import {
+  intentReused,
+  sameTransitionIntent,
+  seatsFromReservations,
+  transitionRefusalError,
+  transitionResultOf,
+  type RegistrationTransitionResult,
+} from './university-registration-transition.helper';
+import {
+  applyRegistrationTransition,
+  type RegistrationTransitionKind,
+} from '../academic/tertiary-registration.helper';
 import {
   checkOfferingScope,
   registrationScopeError,
@@ -73,9 +86,10 @@ export async function loadTransitionState(
   );
   if (!scope.ok) throw registrationScopeError(scope.refusal);
 
+  const leaf = { tenant_id: tenantId, organization_id: scope.organizationId };
   const seats = await tx.tertiary_course_reservations.findMany({
     where: {
-      tenant_id: tenantId,
+      ...leaf,
       student_id: input.studentId,
       offering_id: { in: ids },
     },
@@ -85,7 +99,7 @@ export async function loadTransitionState(
   const reserved = await tx.tertiary_course_reservations.groupBy({
     by: ['offering_id'],
     where: {
-      tenant_id: tenantId,
+      ...leaf,
       offering_id: { in: ids },
       outcome: 'reserved',
     },
@@ -104,4 +118,101 @@ export async function loadTransitionState(
     seats,
     seatsRemaining,
   };
+}
+
+/**
+ * FR-009..FR-014 retry rule: an intent already applied returns the same
+ * transition identity and writes nothing. The intent key is unique per tenant,
+ * so the lookup is tenant-wide; a prior row outside the caller's school scope
+ * or for a different request is refused as a reused intent without revealing it.
+ */
+export async function replayPriorTransition(
+  tx: Prisma.TransactionClient,
+  context: UniversityAuthorizationContext,
+  kind: string,
+  dto: {
+    intent_id: string;
+    student_id: string;
+    academic_year_id: string;
+    semester: number;
+    offering_id: string;
+    late_permission_id?: string;
+  },
+  targetId: string | null,
+): Promise<RegistrationTransitionResult | null> {
+  const tenantId = context.tenantId;
+  const prior = await tx.tertiary_registration_transitions.findFirst({
+    where: { tenant_id: tenantId, intent_id: dto.intent_id },
+  });
+  if (prior) {
+    if (
+      !scopeCoversOrganization(
+        context.organizationScope,
+        prior.organization_id,
+      ) ||
+      !sameTransitionIntent(prior, kind, dto, targetId)
+    ) {
+      throw intentReused();
+    }
+    return transitionResultOf(prior, 'replayed');
+  }
+  const aggregateReuse = await tx.tertiary_registration_aggregates.count({
+    where: { tenant_id: tenantId, intent_id: dto.intent_id },
+  });
+  if (aggregateReuse > 0) throw intentReused();
+  return null;
+}
+
+/**
+ * FR-009 pure phase: authority (the caller passed the school scope check),
+ * stale base, window, seat held and capacity version/seats, decided by the pure
+ * transition rules. Throws the typed refusal; returns the transition identity.
+ */
+export function decidePureTransition(
+  kind: RegistrationTransitionKind,
+  context: UniversityAuthorizationContext,
+  dto: {
+    intent_id: string;
+    student_id: string;
+    base_version: number;
+    offering_id: string;
+    capacity_version: number;
+  },
+  input: {
+    state: TransitionState;
+    version: number;
+    windowOpen: boolean;
+    targetId: string | undefined;
+  },
+): { transitionId: string } {
+  const actedOn = input.targetId ?? dto.offering_id;
+  const outcome = applyRegistrationTransition(
+    {
+      learnerId: dto.student_id,
+      version: input.version,
+      seats: seatsFromReservations(input.state.seats),
+      history: [],
+    },
+    {
+      kind,
+      intentId: dto.intent_id,
+      actorId: context.userId,
+      // loadTransitionState refuses every caller outside the offerings' school.
+      authorised: true,
+      baseVersion: dto.base_version,
+      windowOpen: input.windowOpen,
+      offeringId: dto.offering_id,
+      targetOfferingId: input.targetId,
+      capacityVersion: dto.capacity_version,
+      liveCapacityVersion:
+        input.state.offerings.find((o) => o.id === actedOn)
+          ?.current_enrollment ?? 0,
+      seatsRemaining: input.state.seatsRemaining,
+    },
+  );
+  if (outcome.status === 'refused') {
+    throw transitionRefusalError(outcome.reason);
+  }
+  if (outcome.status === 'replayed') throw intentReused();
+  return { transitionId: outcome.transitionId };
 }

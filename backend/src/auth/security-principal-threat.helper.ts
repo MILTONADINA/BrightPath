@@ -7,7 +7,21 @@
  * DomainExceptions and bounded, identifier-free operational signals. It adds no
  * route and enables no operation.
  */
-import { Logger } from '@nestjs/common';
+import {
+  applyDecorators,
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  Logger,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiHeader,
+} from '@nestjs/swagger';
+import type { Request } from 'express';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SUPPORT_ELEVATION_MAX_MINUTES } from '../common/graph-security-principal-threat-policy-helper';
@@ -93,5 +107,68 @@ export function reauthRequiredException(): DomainException {
     ErrorCode.AUTH_REAUTH_REQUIRED,
     'Recent re-authentication required',
     { stepUp: 'REAUTH_REQUIRED' },
+  );
+}
+
+// ------------------------------------------- FR-011 idempotent support mutations
+
+/** Bounded Idempotency-Key value accepted on support-elevation mutations. */
+export const SUPPORT_ELEVATION_IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,255}$/;
+
+/** The single Idempotency-Key value on the request, or null. */
+export function requestIdempotencyKey(
+  req: Pick<Request, 'headers'>,
+): string | null {
+  const raw = req.headers?.['idempotency-key'] ?? req.headers?.['x-idempotency-key'];
+  const value = Array.isArray(raw) ? (raw.length === 1 ? raw[0] : null) : raw;
+  return typeof value === 'string' &&
+    SUPPORT_ELEVATION_IDEMPOTENCY_KEY_PATTERN.test(value)
+    ? value
+    : null;
+}
+
+export function idempotencyKeyRequiredException(): DomainException {
+  return new DomainException(
+    ErrorCode.AUTH_IDEMPOTENCY_KEY_REQUIRED,
+    'A valid Idempotency-Key header is required for this operation',
+    { header: 'Idempotency-Key' },
+  );
+}
+
+/**
+ * FR-011: start and end of a support elevation are sensitive mutations, so the
+ * Idempotency-Key is MANDATORY (the global IdempotencyInterceptor only dedups
+ * when a key is present). A missing or malformed key fails closed before any
+ * effect; the interceptor then replays a duplicate and answers
+ * IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST for a changed body.
+ */
+@Injectable()
+export class RequireIdempotencyKeyGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const req = context.switchToHttp().getRequest<Request>();
+    if (requestIdempotencyKey(req) === null) {
+      throw idempotencyKeyRequiredException();
+    }
+    return true;
+  }
+}
+
+/** Mandatory Idempotency-Key + its documented 2xx/400/409 contract. */
+export function SupportElevationIdempotentMutation(created: string) {
+  return applyDecorators(
+    UseGuards(RequireIdempotencyKeyGuard),
+    ApiHeader({
+      name: 'Idempotency-Key',
+      required: true,
+      description: 'Opaque client key (8-255 chars) binding one effect',
+    }),
+    ApiCreatedResponse({ description: created }),
+    ApiBadRequestResponse({
+      description: 'AUTH.IDEMPOTENCY_KEY.REQUIRED - key missing or malformed',
+    }),
+    ApiConflictResponse({
+      description:
+        'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST, or a request with this key is in progress',
+    }),
   );
 }

@@ -8,6 +8,7 @@ import {
 import { SecurityService } from '../security/security.service';
 import { callbackContractSatisfied } from '../common/graph-security-principal-threat-policy-helper';
 import { assertSupportElevationNotExpired } from './security-principal-threat.helper';
+import { AuthHookCallbackContractGuard } from './auth-hook-callback-contract.helper';
 
 /**
  * Account lockout needs an ATTESTED failure signal. The backend never sees a
@@ -187,5 +188,77 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
       status: 403,
       response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
     });
+  });
+});
+
+/**
+ * US-82.5 (BP-BLUEPRINT-0421-AC-001): the login-attempt callback evaluates the
+ * full FR-010 contract per request after the secret check, and a callback that
+ * fails either check is refused with its own contract, never served publicly.
+ */
+describe('US-82.5 provider callback carries no wildcard authority', () => {
+  const ORIGINAL = process.env[AUTH_HOOK_SECRET_ENV];
+  afterEach(() => {
+    if (ORIGINAL === undefined) delete process.env[AUTH_HOOK_SECRET_ENV];
+    else process.env[AUTH_HOOK_SECRET_ENV] = ORIGINAL;
+  });
+
+  const ctx = (headers: Record<string, string>, body: unknown) =>
+    ({
+      switchToHttp: () => ({ getRequest: () => ({ headers, body }) }),
+    }) as unknown as ExecutionContext;
+
+  it('US-82.5 an unauthenticated callback fails its own contract and a correlated one passes', () => {
+    const guards = Reflect.getMetadata('__guards__', AuthHookController) as unknown[];
+    expect(guards).toEqual([AuthHookSecretGuard, AuthHookCallbackContractGuard]);
+
+    process.env[AUTH_HOOK_SECRET_ENV] = 'us-82-5-secret';
+    const body = {
+      user_id: '7d0f5c1e-4b8a-4f3e-9c2d-1a2b3c4d5e6f',
+      success: false,
+    };
+    const fresh = String(Math.floor(Date.now() / 1000));
+    const unauthenticated = ctx(
+      { 'webhook-id': 'msg_1', 'webhook-timestamp': fresh },
+      body,
+    );
+    expect(() => new AuthHookSecretGuard().canActivate(unauthenticated)).toThrow(
+      UnauthorizedException,
+    );
+    let contractError: unknown;
+    try {
+      new AuthHookCallbackContractGuard().canActivate(unauthenticated);
+    } catch (error) {
+      contractError = error;
+    }
+    expect(contractError).toMatchObject({
+      status: 401,
+      response: {
+        code: 'AUTH.CALLBACK.UNAUTHENTICATED',
+        details: { publicFallback: false },
+      },
+    });
+
+    const uncorrelated = ctx(
+      { authorization: 'Bearer us-82-5-secret', 'webhook-timestamp': fresh },
+      body,
+    );
+    expect(() => new AuthHookCallbackContractGuard().canActivate(uncorrelated)).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({
+          code: 'AUTH.CALLBACK.CORRELATION_MISSING',
+        }),
+      }),
+    );
+
+    const ok = ctx(
+      {
+        authorization: 'Bearer us-82-5-secret',
+        'webhook-id': 'msg_1',
+        'webhook-timestamp': fresh,
+      },
+      body,
+    );
+    expect(new AuthHookCallbackContractGuard().canActivate(ok)).toBe(true);
   });
 });

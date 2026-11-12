@@ -11,12 +11,10 @@ import {
 import {
   ApiBearerAuth,
   ApiOperation,
-  ApiPropertyOptional,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
@@ -30,16 +28,11 @@ import {
   ImpersonationLogsQueryDto,
   ImpersonationStatsQueryDto,
 } from './dto/auth.dto';
+import { EndImpersonationDto } from './dto/impersonation-end.dto';
+import { SupportElevationIdempotentMutation } from './security-principal-threat.helper';
 import type { RoleScopedRequest } from './roles.guard';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
-
-class EndImpersonationDto {
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  notes?: string;
-}
 
 const actorId = (req: RoleScopedRequest) =>
   requireActorId(req.user.actorSub ?? req.user.sub);
@@ -97,6 +90,7 @@ export class AuthImpersonationController {
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @Post('impersonation/start')
   @ApiOperation({ summary: 'Start impersonation session' })
+  @SupportElevationIdempotentMutation('Time-bound support elevation started')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   async startImpersonation(
@@ -113,6 +107,7 @@ export class AuthImpersonationController {
 
   @Post('impersonation/:sessionId/end')
   @ApiOperation({ summary: 'End impersonation session' })
+  @SupportElevationIdempotentMutation('Support elevation ended')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   async endImpersonation(

@@ -1,6 +1,8 @@
 /**
  * Competency Units Management
- * CRUD for TVET competency-based curriculum units
+ * CRUD for TVET competency-based curriculum units. Feature 62 FR-006: every
+ * unit shows the exact accreditor vocabulary version it is bound to; two
+ * accreditors keep two vocabularies and no universal pass label is shown.
  */
 
 import { useState } from "react";
@@ -17,23 +19,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { CompetencyUnitDialog } from "./CompetencyUnitDialog";
 import {
@@ -45,8 +34,16 @@ import {
 import { usePrograms } from "@/hooks/useAcademicData";
 import { useDebounce } from "@/hooks/useDebounce";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  AccreditorVocabulariesPanel, UnitVocabularyCell, useVocabularyVersions,
+} from "./competency-vocabulary-binding";
 
 import Box from "@mui/material/Box";
+
+const EMPTY_FORM = {
+  program_id: "", code: "", title: "", description: "", level: "", theory_hours: 0, practical_hours: 0,
+};
 
 export default function CompetencyUnits() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -54,15 +51,9 @@ export default function CompetencyUnits() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [deleteUnitId, setDeleteUnitId] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
-    program_id: "",
-    code: "",
-    title: "",
-    description: "",
-    level: "",
-    theory_hours: 0,
-    practical_hours: 0,
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const organizationId = useAuth().getCurrentOrganizationId();
+  const vocabularies = useVocabularyVersions(organizationId);
 
   const { data: units, isLoading, error, } = useCompetencyUnits(
     debouncedSearch ? { search: debouncedSearch } : undefined,
@@ -118,15 +109,7 @@ export default function CompetencyUnits() {
 
   const resetForm = () => {
     setEditingUnitId(null);
-    setFormData({
-      program_id: "",
-      code: "",
-      title: "",
-      description: "",
-      level: "",
-      theory_hours: 0,
-      practical_hours: 0,
-    });
+    setFormData(EMPTY_FORM);
   };
 
   if (isLoading) {
@@ -136,7 +119,6 @@ export default function CompetencyUnits() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {
@@ -185,6 +167,7 @@ export default function CompetencyUnits() {
                   <TableHead>Code</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead>Level</TableHead>
+                  <TableHead>Accreditor vocabulary</TableHead>
                   <TableHead sx={{ textAlign: 'center' }}>Theory (hrs)</TableHead>
                   <TableHead sx={{ textAlign: 'center' }}>Practical (hrs)</TableHead>
                   <TableHead sx={{ textAlign: 'center' }}>Total</TableHead>
@@ -198,6 +181,13 @@ export default function CompetencyUnits() {
                     <TableCell sx={{ fontWeight: 500 }}>{unit.title}</TableCell>
                     <TableCell>
                       <Badge variant="outline">Level {unit.level || "N/A"}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <UnitVocabularyCell
+                        unit={unit}
+                        versions={vocabularies.data?.items}
+                        loading={vocabularies.isLoading}
+                      />
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{unit.theory_hours || 0}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{unit.practical_hours || 0}</TableCell>
@@ -251,6 +241,15 @@ export default function CompetencyUnits() {
               onAction={() => { resetForm(); setIsCreateDialogOpen(true); }}
             />
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Accreditor vocabularies</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <AccreditorVocabulariesPanel organizationId={organizationId} />
         </CardContent>
       </Card>
 

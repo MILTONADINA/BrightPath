@@ -1,6 +1,10 @@
 /**
  * Competency Assessments
- * Record and manage student competency assessments
+ * Record and manage student competency assessments. Feature 62 FR-007: the
+ * certification decision is bound to the selected regulator authority version
+ * and programme rule; no regulator is pre-selected, no composition is assumed
+ * and the page shows AUTHORITY_REQUIRED until an exact authority rule governs.
+ * FR-006: missing evidence is shown as missing, never as a pass/fail label.
  */
 
 import { useState } from "react";
@@ -8,13 +12,10 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { EmptyState } from "@/components/shared/EmptyState";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CancelIcon from "@mui/icons-material/Cancel";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -32,6 +33,12 @@ import {
 import type { CompetencyAssessment } from "@/hooks/useTvet/types";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { CompetencyAssessmentDialog } from "./CompetencyAssessmentDialog";
+import { useAuth } from "@/contexts/AuthContext";
+import { usePrograms } from "@/hooks/useAcademicData";
+import {
+  CertificationAuthorityPanel, CertificationText, EvidenceText, useCertificationBinding,
+  type CertificationSelection,
+} from "./competency-certification-panel";
 
 import Box from "@mui/material/Box";
 
@@ -58,6 +65,11 @@ export default function CompetencyAssessments() {
     remarks: "",
   });
 
+  const organizationId = useAuth().getCurrentOrganizationId();
+  const { data: programs } = usePrograms();
+  // No programme or regulator is pre-selected (FR-007).
+  const [selection, setSelection] = useState<CertificationSelection>({ programmeId: null, regulator: null });
+  const binding = useCertificationBinding(organizationId, selection);
   const { data: assessments, isLoading, error } = useCompetencyAssessments();
   const { data: units, error: unitsError } = useCompetencyUnits();
   const createMutation = useCreateCompetencyAssessment();
@@ -111,7 +123,6 @@ export default function CompetencyAssessments() {
     );
   }
 
-
   // Error state
   if (error || unitsError) {
     return (
@@ -147,7 +158,7 @@ export default function CompetencyAssessments() {
       </Box>
 
       {/* Summary Cards */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+      <Box sx={{ gridTemplateColumns: { md: '1fr 2fr' }, display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Assessments</CardTitle>
@@ -158,22 +169,16 @@ export default function CompetencyAssessments() {
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Competent</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Certification authority</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {assessments?.filter((a) => a.overall_result === "competent").length || 0}
-            </Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Not Yet Competent</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
-              {assessments?.filter((a) => a.overall_result === "not_yet_competent").length || 0}
-            </Box>
+            <CertificationAuthorityPanel
+              organizationId={organizationId}
+              programmes={programs?.map((p) => ({ id: p.id, name: p.name })) ?? []}
+              selection={selection}
+              onSelectionChange={setSelection}
+              binding={binding}
+            />
           </CardContent>
         </Card>
       </Box>
@@ -192,7 +197,7 @@ export default function CompetencyAssessments() {
                   <TableHead>Competency Unit</TableHead>
                   <TableHead sx={{ textAlign: 'center' }}>Theory</TableHead>
                   <TableHead sx={{ textAlign: 'center' }}>Practical</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Overall</TableHead>
+                  <TableHead>Certification</TableHead>
                   <TableHead>Date</TableHead>
                 </TableRow>
               </TableHeader>
@@ -204,27 +209,13 @@ export default function CompetencyAssessments() {
                     </TableCell>
                     <TableCell>{unitTitle(assessment) || "Unknown"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      {assessment.theory_result === "competent" ? (
-                        <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', mx: 'auto' }} />
-                      ) : (
-                        <CancelIcon sx={{ height: 20, width: 20, color: 'warning.main', mx: 'auto' }} />
-                      )}
+                      <EvidenceText value={assessment.theory_result} />
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      {assessment.practical_result === "competent" ? (
-                        <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', mx: 'auto' }} />
-                      ) : (
-                        <CancelIcon sx={{ height: 20, width: 20, color: 'warning.main', mx: 'auto' }} />
-                      )}
+                      <EvidenceText value={assessment.practical_result} />
                     </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge
-                        variant={
-                          assessment.overall_result === "competent" ? "default" : "secondary"
-                        }
-                      >
-                        {assessment.overall_result === "competent" ? "C" : "NYC"}
-                      </Badge>
+                    <TableCell>
+                      <CertificationText binding={binding} />
                     </TableCell>
                     <TableCell>
                       {assessment.assessment_date

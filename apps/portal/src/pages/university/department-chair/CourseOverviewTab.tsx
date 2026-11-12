@@ -1,6 +1,11 @@
 /**
  * Course Overview Tab
- * Displays courses and sections for the department chair dashboard
+ * Displays courses and sections for the department chair dashboard.
+ * Feature 62 FR-008: also shows the programme's own versioned curriculum rule
+ * (duration, credit, grading, practical, attachment) with no example fallback.
+ * The programme comes from the `programmeId` prop or the
+ * `?universityProgramme=<id>` link parameter (same convention as the
+ * authority-rules screen).
  */
 
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
@@ -12,6 +17,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import Box from "@mui/material/Box";
+import { useSearchParams } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { ProgrammeCurriculumRulePanel } from "./ProgrammeCurriculumRulePanel";
 
 interface Section {
   id: string;
@@ -26,10 +34,25 @@ interface CourseOverviewTabProps {
   courses: Course[] | undefined;
   coursesLoading?: boolean;
   onCreateSection: (courseId: string, sectionNumber: string) => void;
+  /** University programme whose curriculum rule governs; never defaulted. */
+  programmeId?: string | null;
 }
 
-export function CourseOverviewTab({ courses, coursesLoading, onCreateSection }: CourseOverviewTabProps) {
+export function CourseOverviewTab({ courses, coursesLoading, onCreateSection, programmeId }: CourseOverviewTabProps) {
+  const organizationId = useAuth().getCurrentOrganizationId();
+  const [searchParams] = useSearchParams();
+  const programme = programmeId ?? searchParams.get("universityProgramme");
   return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Card>
+      <CardHeader>
+        <CardTitle>Programme curriculum rule</CardTitle>
+        <CardDescription>Duration, credit and grading come only from the programme&apos;s own rule version</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ProgrammeCurriculumRulePanel organizationId={organizationId} programmeId={programme} />
+      </CardContent>
+    </Card>
     <Card>
       <CardHeader>
         <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -119,5 +142,6 @@ export function CourseOverviewTab({ courses, coursesLoading, onCreateSection }: 
         )}
       </CardContent>
     </Card>
+    </Box>
   );
 }

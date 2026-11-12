@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
@@ -13,6 +13,7 @@ import { resolveInvitationOrganization } from './onboarding-invitation-organizat
 import { persistCustomInvitation } from './onboarding-invitation-persistence.helper';
 import { assertCustomInvitationRoleSupported } from './custom-invitation-role.policy';
 import { normalizeRole } from '../auth/app-roles';
+import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
 import {
   INVITATION_EXPIRY_HOURS,
   INVITATION_EXPIRY_MS,
@@ -27,6 +28,7 @@ export class OnboardingService {
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
     private readonly otpService: OnboardingOtpService,
+    @Optional() private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
   ) {}
 
   async createInvitation(
@@ -101,6 +103,12 @@ export class OnboardingService {
       displayName: display_name || username,
       tokenHash: hashInvitationToken(token),
       expiresAt,
+    });
+    // FR-003: single-use setup link instead of a browser-created password.
+    await this.setupLinks?.issueForInvitation({
+      tenantId,
+      email: lowerEmail,
+      actorUserId: invitedByUserId,
     });
 
     const frontendUrl =

@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable, ForbiddenException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
@@ -20,6 +20,7 @@ import {
   hashInvitationToken,
   issueInvitationToken,
 } from './invitation-token.helper';
+import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
 
 /** Capability rows that authorize the invitation-management routes. */
 const INVITATION_MANAGEMENT_ROLES = [
@@ -41,6 +42,7 @@ export class InvitationsManagementService {
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
+    @Optional() private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
   ) {}
 
   private assertTenant(tenantId?: string): string {
@@ -108,6 +110,15 @@ export class InvitationsManagementService {
       invitation.role,
       token,
     );
+    // FR-003: the reissued invitee gets a fresh single-use setup link instead
+    // of a browser-created provider password. Absent wiring is fail-closed.
+    if (this.setupLinks && invitation.email) {
+      await this.setupLinks.issueForInvitation({
+        tenantId: tenant,
+        email: invitation.email,
+        actorUserId,
+      });
+    }
     const error =
       result.error ??
       (result.success ? null : 'Invitation email was not delivered');

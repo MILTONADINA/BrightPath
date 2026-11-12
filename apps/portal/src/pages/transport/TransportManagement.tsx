@@ -13,12 +13,14 @@ import { fetchTransportRoutes, createTransportRoute, type TransportRoute } from 
 import { fetchMyOrganizationId } from "@/lib/api/profile";
 import { useAuth } from "@/contexts/AuthContext";
 import Box from "@mui/material/Box";
+import { AssignLearnerDialog } from "./custody/AssignLearnerDialog";
 
 export default function TransportManagement() {
   const { toast } = useToast();
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [assignOpen, setAssignOpen] = useState(false);
   const [newRoute, setNewRoute] = useState({
     route_name: "",
     driver_name: "",
@@ -91,6 +93,10 @@ export default function TransportManagement() {
           </Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Manage school transport routes and assignments</Box>
         </div>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+        {/* US-38.3: trip-seat assignment; the server decides capacity and consent. */}
+        <Button variant="outline" onClick={() => setAssignOpen(true)}>Assign learner</Button>
+        <AssignLearnerDialog open={assignOpen} onClose={() => setAssignOpen(false)} />
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -155,6 +161,7 @@ export default function TransportManagement() {
             </Box>
           </DialogContent>
         </Dialog>
+        </Box>
       </Box>
 
       <Card>

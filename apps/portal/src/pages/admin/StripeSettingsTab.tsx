@@ -12,7 +12,7 @@ interface StripeSettingsTabProps {
   onSave: () => void;
   onTest: () => void;
   isSaving: boolean;
-  isTesting: "mpesa" | "stripe" | null;
+  isTesting: string | false;
   stripeConfigured: boolean;
 }
 

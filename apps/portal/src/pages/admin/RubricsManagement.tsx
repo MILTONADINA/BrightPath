@@ -30,7 +30,7 @@ import { useRubrics, useCreateRubric, useUpdateRubric, useDeleteRubric } from "@
 
 import Box from "@mui/material/Box";
 
-const isRubricActive = (rubric: { is_active?: boolean | null }) => rubric.is_active === true; // no grading_rubrics.is_active column yet
+const isRubricActive = (rubric: object) => Reflect.get(rubric, "is_active") === true; // no grading_rubrics.is_active column yet
 export default function RubricsManagement() {
 
   const [searchQuery, setSearchQuery] = useState("");

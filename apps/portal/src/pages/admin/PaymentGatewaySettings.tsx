@@ -232,7 +232,7 @@ export default function PaymentGatewaySettings() {
             onSave={() => { void handleSaveStripe(); /* saveStripeSettings catches its own errors */ }}
             onTest={() => { void testStripeConnection(); /* testStripeConnection catches its own errors */ }}
             isSaving={isSaving}
-            isTesting={isTesting}
+            isTesting={isTesting ?? false}
             stripeConfigured={stripeConfigured}
           />
         </TabsContent>

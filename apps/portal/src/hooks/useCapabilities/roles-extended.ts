@@ -139,7 +139,7 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
     ],
   },
   deputy_vice_chancellor: {
-    routes: ['/dashboard', '/university/dvc/dashboard', '/university/vc/dashboard', '/university/dean/dashboard', '/reports', '/analytics'],
+    routes: ['/dashboard', '/university/dvc/dashboard', '/university/vc/dashboard', '/university/dean/dashboard', '/reports', '/analytics', '/tertiary/offerings/publish', '/tertiary/catalogue'],
     features: ['view_all_academic_data', 'manage_research', 'manage_thesis', 'view_quality_metrics'],
     actions: ['approve_thesis', 'review_research', 'generate_academic_reports', 'set_quality_standards'],
   },
@@ -162,7 +162,7 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
     actions: ['approve_courses', 'manage_lecturers', 'view_faculty_reports'],
   },
   program_coordinator: {
-    routes: ['/dashboard', '/university/department-chair/dashboard'],
+    routes: ['/dashboard', '/university/department-chair/dashboard', '/tertiary/offerings/publish'],
     features: ['manage_program', 'assign_courses', 'view_program_analytics'],
     actions: ['assign_instructor', 'manage_curriculum', 'view_course_reports'],
   },

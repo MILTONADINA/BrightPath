@@ -25,6 +25,9 @@ const AcademicStanding = lazyWithRetry(() => import("@/pages/tertiary/AcademicSt
 const TranscriptRequests = lazyWithRetry(() => import("@/pages/tertiary/TranscriptRequests"), "TranscriptRequests");
 const CourseOfferingsPage = lazyWithRetry(() => import("@/pages/tertiary/CourseOfferingsPage"), "CourseOfferingsPage");
 const ProgramCatalog = lazyWithRetry(() => import("@/pages/tertiary/ProgramCatalog"), "ProgramCatalog");
+// Feature 88 staff screens (US-88.8 offerings, US-88.9 catalogue); backend capability grants decide every action
+const TertiaryOfferingPublicationPage = lazyWithRetry(() => import("@/pages/tertiary/staff/OfferingPublicationPage"), "TertiaryOfferingPublicationPage");
+const TertiaryCatalogueAuthoringPage = lazyWithRetry(() => import("@/pages/tertiary/staff/CatalogueAuthoringPage"), "TertiaryCatalogueAuthoringPage");
 
 // University Admin Dashboards
 const VCDashboard = lazyWithRetry(() => import("@/pages/university/vc/Dashboard"), "VCDashboard");
@@ -75,6 +78,8 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tertiary/transcripts", TranscriptRequests),
   rbacRoute("/tertiary/course-offerings", CourseOfferingsPage),
   rbacRoute("/tertiary/programs", ProgramCatalog),
+  rbacRoute("/tertiary/offerings/publish", TertiaryOfferingPublicationPage),
+  rbacRoute("/tertiary/catalogue", TertiaryCatalogueAuthoringPage),
 
   // University Admin Routes
   rbacRoute("/university/vc/dashboard", VCDashboard),

@@ -31,10 +31,9 @@ interface AssessmentItem {
   id: string;
   name: string;
   status: string;
-  date?: string;
-  subjects?: { name?: string };
-  classes?: { name?: string };
-  [key: string]: unknown;
+  date?: string | null;
+  subjects?: { name?: string } | null;
+  classes?: { name?: string } | null;
 }
 
 function getStatusBadge(status: string | null, releasedAt: string | null) {

@@ -26,7 +26,7 @@ import { format } from 'date-fns';
 import Box from "@mui/material/Box";
 const JSSPrincipalDashboard: React.FC = () => {
   const { profile } = useAuth();
-  const tenantId = profile?.tenant_id;
+  const tenantId = profile?.tenant_id ?? undefined;
 
   // Use existing hooks instead of inline queries — all values are real,
   // tenant-scoped backend data (no fabricated figures or student names).

@@ -114,7 +114,7 @@ describe('US-58.5 ReportsPanel', () => {
     fireEvent.change(screen.getByLabelText(/^Currency/i), { target: { value: 'usd' } });
     fireEvent.change(screen.getByLabelText(/^As of/i), { target: { value: '2026-10-31' } });
     await waitFor(() =>
-      expect(callsTo('/assets/reports/valuation').at(-1)?.[1].params).toMatchObject({
+      expect(callsTo('/assets/reports/valuation').slice(-1)[0]?.[1].params).toMatchObject({
         currency: 'USD',
         asOf: '2026-10-31T23:59:59.999Z',
       }),
@@ -124,7 +124,7 @@ describe('US-58.5 ReportsPanel', () => {
       expect(config.params.organizationId).toBe(ORG);
       expect(config.params.limit).toBeLessThanOrEqual(100);
     }
-    expect(callsTo('/assets/reports/valuation').at(-1)?.[1].params).not.toHaveProperty('cursor');
+    expect(callsTo('/assets/reports/valuation').slice(-1)[0]?.[1].params).not.toHaveProperty('cursor');
   });
 
   it('shows the denied state for the disabled-operation code only', async () => {

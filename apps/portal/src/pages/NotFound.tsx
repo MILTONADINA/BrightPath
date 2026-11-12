@@ -3,7 +3,7 @@
  * Branded error page for routes that don't exist
  */
 
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import HomeIcon from "@mui/icons-material/Home";
 import SearchIcon from "@mui/icons-material/Search";
@@ -14,7 +14,6 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export default function NotFound() {
   const navigate = useNavigate();
-  const _location = useLocation();
   const { profile, hasRole } = useAuth();
 
   const getHomeRoute = () => {

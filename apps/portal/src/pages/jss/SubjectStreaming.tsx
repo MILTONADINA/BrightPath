@@ -21,7 +21,7 @@ import { ErrorState } from '@/components/shared/ErrorState';
 
 const SubjectStreaming: React.FC = () => {
   const { profile } = useAuth();
-  const tenantId = profile?.tenant_id;
+  const tenantId = profile?.tenant_id ?? undefined;
 
   // Real tenant-configured pathways from the backend.
   const { data: pathways, isLoading, error, refetch } = useSubjectPathways(tenantId);

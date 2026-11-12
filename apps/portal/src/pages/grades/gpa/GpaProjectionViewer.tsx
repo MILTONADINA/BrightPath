@@ -124,7 +124,7 @@ export function GpaProjectionViewer() {
           GPA cannot be calculated: {notReady.missing.map((m) => AUTHORITY_LABELS[m] ?? m).join(' and ')} not configured.
         </Alert>
       )}
-      {readiness.error && classifyConfigError(readiness.error).kind === 'denied' && (
+      {!!readiness.error && classifyConfigError(readiness.error).kind === 'denied' && (
         <ConfigErrorAlert error={classifyConfigError(readiness.error)} />
       )}
       <Box component="form" onSubmit={(e) => { e.preventDefault(); select(); }} sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>

@@ -63,7 +63,6 @@ export default function NetworkAnalyticsDashboard() {
     );
   }
   const typedTenants = (tenants || []) as Tenant[];
-  const _activeSchools = typedTenants.filter(t => t.plan_instances?.some(p => p.status === "active"));
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

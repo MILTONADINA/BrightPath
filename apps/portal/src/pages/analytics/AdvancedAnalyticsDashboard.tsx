@@ -21,7 +21,6 @@ import { useReviewCues, useStudentEngagement, useClassComparison } from "@/hooks
 import Box from "@mui/material/Box";
 
 interface Engagement { id: string; name: string; engagementScore: number; attendanceRate: number; }
-interface ClassPerf { id: string; name: string; averageScore: number; studentCount: number; }
 
 export default function AdvancedAnalyticsDashboard() {
   const { data: cueRows, isLoading: riskLoading, error: riskError, refetch: refetchRisk } = useReviewCues();
@@ -49,7 +48,7 @@ export default function AdvancedAnalyticsDashboard() {
   }
   const reviewCues = cueRows ?? [];
   const typedEngagement = (engagement || []) as Engagement[];
-  const typedClasses = (classComparison || []) as ClassPerf[];
+  const typedClasses = classComparison || [];
 
   const avgEngagement = typedEngagement.length > 0 ? (typedEngagement.reduce((s, e) => s + e.engagementScore, 0) / typedEngagement.length).toFixed(1) : "0";
   const avgClassScore = typedClasses.length > 0 ? (typedClasses.reduce((s, c) => s + c.averageScore, 0) / typedClasses.length).toFixed(1) : "0";
@@ -143,8 +142,8 @@ export default function AdvancedAnalyticsDashboard() {
                   <TableHeader><TableRow><TableHead>Class</TableHead><TableHead sx={{ textAlign: 'center' }}>Students</TableHead><TableHead sx={{ textAlign: 'center' }}>Avg Score</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedClasses.slice(0, 15).map((c) => (
-                      <TableRow key={c.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{c.name}</TableCell>
+                      <TableRow key={c.classId}>
+                        <TableCell sx={{ fontWeight: 500 }}>{c.className}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{c.studentCount}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge className={c.averageScore >= 70 ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}>{c.averageScore}%</Badge></TableCell>
                       </TableRow>

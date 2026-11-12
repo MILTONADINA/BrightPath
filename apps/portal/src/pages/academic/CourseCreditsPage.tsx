@@ -26,7 +26,7 @@ interface CourseEnrollment { id: string; enrollment_status?: string; letter_grad
 interface GPARecord { id: string; gpa_type?: string; gpa?: number; credits_earned?: number; credits_attempted?: number }
 
 export default function CourseCreditsPage() {
-  const { user, error: authError } = useAuth(); // Renamed error to authError to avoid conflict
+  const { user } = useAuth();
   const { data: enrollments, isLoading: enrLoading, error: enrError, hasNextPage: enrHasNext, isFetchingNextPage: enrFetchingNext, fetchNextPage: enrFetchNext, total: enrTotal, complete: enrComplete } = useStudentEnrollments(user?.id);
   const { data: gpaRecords, isLoading: gpaLoading, error: gpaError } = useStudentGPA(user?.id);
   const { data: transcripts, isLoading: transcriptLoading, error: transcriptError } = useTranscriptRequests(user?.id);
@@ -38,10 +38,10 @@ export default function CourseCreditsPage() {
   }
 
   // Error state
-  if (authError || enrError || gpaError || transcriptError) {
+  if (enrError || gpaError || transcriptError) {
     return (
       <ErrorState
-        error={authError || enrError || gpaError || transcriptError}
+        error={enrError || gpaError || transcriptError}
         title="Failed to load"
         message="Please try again or contact support."
       />

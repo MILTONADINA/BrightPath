@@ -35,7 +35,7 @@ import {
   useMarkAllNotificationsAsRead,
   useDeleteNotification,
 } from "@/hooks/useNotifications";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 
 import Box from "@mui/material/Box";
 
@@ -215,11 +215,6 @@ export default function NotificationCenter() {
                           <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                             {notification.channel}
                           </Badge>
-                          {notification.sent_at && (
-                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                              Sent: {format(new Date(notification.sent_at), "MMM d, yyyy h:mm a")}
-                            </Box>
-                          )}
                         </Box>
                       </Box>
                     </Box>
@@ -250,7 +245,7 @@ export default function NotificationCenter() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+              color="error"
               onClick={handleDelete}
             >
               Delete

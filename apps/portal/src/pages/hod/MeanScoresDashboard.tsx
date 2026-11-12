@@ -19,12 +19,9 @@ import { Label } from "@/components/ui/label";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import { useMeanScores, useComputeMeanScores, useAssessmentCoverage } from "@/hooks/useMeanScores";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface MeanScore { id: string; subject_code?: string; mean_value?: number; computed_at?: string; scope?: string }
-interface Coverage { id: string; subject_code?: string; planned_assessments?: number; completed_assessments?: number; coverage_percentage?: number }
 
 // Build-decision: the mean-scores backend (GET /grades/mean-scores,
 // GET /grades/assessment-coverage, POST /grades/mean-scores/compute) is not yet
@@ -46,11 +43,11 @@ export default function MeanScoresDashboard() {
   const computeScores = useComputeMeanScores();
 
   const isLoading = scoresLoading || coverageLoading;
-  const typedScores = (meanScores || []) as MeanScore[];
-  const typedCoverage = (coverage || []) as Coverage[];
+  const typedScores = meanScores || [];
+  const typedCoverage = coverage || [];
 
-  const avgMean = typedScores.length > 0 ? typedScores.reduce((s, m) => s + (m.mean_value || 0), 0) / typedScores.length : 0;
-  const avgCoverage = typedCoverage.length > 0 ? typedCoverage.reduce((s, c) => s + (c.coverage_percentage || 0), 0) / typedCoverage.length : 0;
+  const avgMean = typedScores.length > 0 ? typedScores.reduce((s, m) => s + (m.mean_score || 0), 0) / typedScores.length : 0;
+  const avgCoverage = typedCoverage.length > 0 ? typedCoverage.reduce((s, c) => s + (c.coverage_rate || 0), 0) / typedCoverage.length : 0;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -120,13 +117,13 @@ export default function MeanScoresDashboard() {
             <CardContent>
               {isLoading ? (<Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>) : typedScores.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Subject</TableHead><TableHead sx={{ textAlign: 'right' }}>Mean</TableHead><TableHead>Computed</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Subject</TableHead><TableHead sx={{ textAlign: 'right' }}>Mean</TableHead><TableHead>Class</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedScores.slice(0, 15).map((s) => (
-                      <TableRow key={s.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{s.subject_code}</TableCell>
-                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{s.mean_value?.toFixed(1)}%</TableCell>
-                        <TableCell>{s.computed_at ? format(new Date(s.computed_at), "MMM d, h:mm a") : "-"}</TableCell>
+                      <TableRow key={`${s.subject_id}-${s.class_id}`}>
+                        <TableCell sx={{ fontWeight: 500 }}>{s.subject_name}</TableCell>
+                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{s.mean_score?.toFixed(1)}%</TableCell>
+                        <TableCell>{s.class_name || "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -143,11 +140,11 @@ export default function MeanScoresDashboard() {
                   <TableHeader><TableRow><TableHead>Subject</TableHead><TableHead sx={{ textAlign: 'center' }}>Planned</TableHead><TableHead sx={{ textAlign: 'center' }}>Completed</TableHead><TableHead sx={{ textAlign: 'right' }}>Coverage</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedCoverage.slice(0, 15).map((c) => (
-                      <TableRow key={c.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{c.subject_code}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{c.planned_assessments || 0}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{c.completed_assessments || 0}</TableCell>
-                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{c.coverage_percentage?.toFixed(1)}%</TableCell>
+                      <TableRow key={c.subject_id}>
+                        <TableCell sx={{ fontWeight: 500 }}>{c.subject_name}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{c.total_assessments || 0}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{c.graded_count || 0}</TableCell>
+                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{c.coverage_rate?.toFixed(1)}%</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

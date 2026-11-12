@@ -212,8 +212,6 @@ const BECEPrep: React.FC = () => {
         <TabsContent value="modules" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {isLoading ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>Loading modules...</Box>
-          ) : modulesError ? (
-            <ErrorState error={modulesError} retry={() => refetchModules()} />
           ) : modules?.length === 0 ? (
             <Card>
               <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>

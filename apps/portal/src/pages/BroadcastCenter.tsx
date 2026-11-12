@@ -9,7 +9,7 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import HistoryIcon from "@mui/icons-material/History";
 import SendIcon from "@mui/icons-material/Send";
-import { useBroadcastLogs } from "@/hooks/useBroadcastLogs";
+import { useBroadcastLogs, type BroadcastLog } from "@/hooks/useBroadcastLogs";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ export default function BroadcastCenter() {
   const { templates, isLoading: templatesLoading, error: templatesError, refetch: refetchTemplates } = useCommunicationTemplates();
   const [selectedTab, setSelectedTab] = useState("compose");
   const [formData, setFormData] = useState({
-    broadcast_type: "single_tenant" as const,
+    broadcast_type: "single_tenant" as BroadcastLog["broadcast_type"],
     template_id: "",
     subject: "",
     content: "",
@@ -57,7 +57,7 @@ export default function BroadcastCenter() {
     });
   };
 
-  const getStatusIcon = (log: unknown) => {
+  const getStatusIcon = (log: BroadcastLog) => {
     if (log.sent_at) {
       const successRate = log.delivered_count / log.sent_count;
       if (successRate > 0.9) return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
@@ -107,7 +107,7 @@ export default function BroadcastCenter() {
                   <Label htmlFor="broadcast_type">Broadcast Scope</Label>
                   <Select
                     value={formData.broadcast_type}
-                    onValueChange={(value: unknown) => setFormData({ ...formData, broadcast_type: value })}
+                    onValueChange={(value) => setFormData({ ...formData, broadcast_type: value as BroadcastLog["broadcast_type"] })}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -131,7 +131,7 @@ export default function BroadcastCenter() {
                           setFormData({
                             ...formData,
                             template_id: value,
-                            subject: template.subject_template,
+                            subject: template.subject_template ?? "",
                             content: template.body_template,
                             channels: template.default_channels,
                           });

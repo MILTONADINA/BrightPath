@@ -279,7 +279,7 @@ const Calendar = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}>
+            <AlertDialogAction onClick={handleDelete} color="error">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

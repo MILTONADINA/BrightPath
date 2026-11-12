@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
-import { END_USER_ONBOARDING_STEPS } from "@/types/onboarding";
+import { END_USER_ONBOARDING_STEPS, type OnboardingStepConfig } from "@/types/onboarding";
 import { ActivationStep } from "@/components/onboarding/steps/user/ActivationStep";
 import { IdentityStep } from "@/components/onboarding/steps/user/IdentityStep";
 import { ProfileStep } from "@/components/onboarding/steps/user/ProfileStep";
@@ -13,24 +13,18 @@ import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { fetchOnboardingState } from "@/lib/api/analytics";
 import Box from "@mui/material/Box";
 
-// Configure steps with actual components
-const configuredSteps = END_USER_ONBOARDING_STEPS.map((step) => {
-    switch (step.id) {
-        case "activation":
-            return { ...step, component: ActivationStep };
-        case "identity":
-            return { ...step, component: IdentityStep };
-        case "profile":
-            return { ...step, component: ProfileStep };
-        case "consent":
-            return { ...step, component: ConsentStep };
-        case "preferences":
-            return { ...step, component: PreferencesStep };
-        case "tour":
-            return { ...step, component: TourStep };
-        default:
-            return step;
-    }
+// Configure steps with actual components; a step with no component cannot render.
+const STEP_COMPONENTS: Partial<Record<string, OnboardingStepConfig["component"]>> = {
+    activation: ActivationStep,
+    identity: IdentityStep,
+    profile: ProfileStep,
+    consent: ConsentStep,
+    preferences: PreferencesStep,
+    tour: TourStep,
+};
+const configuredSteps: OnboardingStepConfig[] = END_USER_ONBOARDING_STEPS.flatMap((step) => {
+    const component = STEP_COMPONENTS[step.id];
+    return component ? [{ ...step, component }] : [];
 });
 
 export default function EndUserOnboarding() {

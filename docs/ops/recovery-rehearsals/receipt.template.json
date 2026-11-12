@@ -1,0 +1,21 @@
+{
+  "template": true,
+  "schema": "brightpath.recovery-rehearsal-receipt.v1",
+  "artifactDigest": "",
+  "recoveryClass": "BACKUP_RESTORE",
+  "scenario": "",
+  "failureAt": "",
+  "lastRecoverablePointAt": "",
+  "serviceRestoredAt": "",
+  "recordedAt": "",
+  "measuredRtoSeconds": null,
+  "measuredRpoSeconds": null,
+  "effectsReconciled": null,
+  "effectsReissued": null,
+  "evidenceRef": "",
+  "backupArchiveDigest": "",
+  "realArtifact": null,
+  "signalRef": "",
+  "runbookRef": "docs/ops/SELFHOST_RUNBOOK.md#33-restore-drill-monthly-u",
+  "heartbeatAt": null
+}

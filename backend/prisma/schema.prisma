@@ -19546,3 +19546,237 @@ model alumni_event_thanks_dispatches {
   @@index([tenant_id, organization_id], map: "idx_alumni_event_thanks_dispatches_scope")
   @@schema("public")
 }
+
+/// Feature 49 (BPB-ALUMNI-OUTCOMES-INTERNATIONAL). Tenant + ADR-006 leaf scoped;
+/// non-activating (FR-016). No person identifiers in values or projections.
+model alumni_metric_definitions {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  name                  String    @db.VarChar(200)
+  event_inventory_ref   String?   @db.VarChar(200)
+  purpose               String?   @db.VarChar(500)
+  legal_basis_ref       String?   @db.VarChar(200)
+  population            String?   @db.VarChar(500)
+  denominator_rule      String?   @db.VarChar(500)
+  nonresponse_rule      String?   @db.VarChar(500)
+  window                String?   @map("effective_window") @db.VarChar(200)
+  retention             String?   @db.VarChar(200)
+  min_cohort            Int?
+  access_rule           String?   @db.VarChar(500)
+  correction_route      String?   @db.VarChar(200)
+  kill_switch_owner_ref String?   @db.VarChar(200)
+  kill_switch_engaged   Boolean   @default(false)
+  state                 String    @db.VarChar(20)
+  version               Int       @default(1)
+  withdrawn_at          DateTime? @db.Timestamptz(6)
+  withdrawal_reason     String?   @db.VarChar(50)
+  correction_ref        String?   @db.VarChar(200)
+  intent_id             String    @db.Uuid
+  request_digest        String    @db.VarChar(64)
+  created_by            String    @db.Uuid
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "alumni_metric_definitions_intent_key")
+  @@index([tenant_id, organization_id], map: "idx_alumni_metric_definitions_leaf")
+  @@schema("public")
+}
+
+model alumni_metric_values {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  metric_id                String   @db.Uuid
+  as_of                    DateTime @db.Timestamptz(6)
+  cohort_digest            String   @db.VarChar(64)
+  numerator                Decimal? @db.Decimal(20, 4)
+  denominator              Decimal? @db.Decimal(20, 4)
+  nonresponse_count        Int?
+  cohort_size              Int
+  completeness             String   @db.VarChar(20)
+  suppressed               Boolean  @default(true)
+  source_evidence_ref      String?  @db.VarChar(200)
+  nonresponse_evidence_ref String?  @db.VarChar(200)
+  provenance               String?  @db.VarChar(500)
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, metric_id, as_of(sort: Desc)], map: "idx_alumni_metric_values_latest")
+  @@schema("public")
+}
+
+model alumni_outcome_cohorts {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  purpose              String   @db.VarChar(20)
+  period_start         DateTime @db.Date
+  period_end           DateTime @db.Date
+  graduation_year_from Int
+  graduation_year_to   Int
+  provenance_ref       String   @db.VarChar(200)
+  selection_bias_note  String   @db.VarChar(1000)
+  row_count            Int
+  member_digest        String   @db.VarChar(64)
+  intent_id            String   @db.Uuid
+  request_digest       String   @db.VarChar(64)
+  created_by           String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "alumni_outcome_cohorts_intent_key")
+  @@index([tenant_id, organization_id], map: "idx_alumni_outcome_cohorts_leaf")
+  @@schema("public")
+}
+
+model alumni_geography_projection {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  level           String   @db.VarChar(10)
+  consent_level   String   @db.VarChar(10)
+  region_code     String   @db.VarChar(20)
+  filter_key      String   @default("") @db.VarChar(100)
+  count           Int
+  as_of           DateTime @db.Timestamptz(6)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, level, filter_key, region_code, as_of], map: "alumni_geography_projection_cell_key")
+  @@schema("public")
+}
+
+model alumni_chapters {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  name              String    @db.VarChar(200)
+  region_level      String    @db.VarChar(10)
+  region_code       String    @db.VarChar(20)
+  international     Boolean   @default(false)
+  purpose_grant_ref String    @db.VarChar(200)
+  cohort_grant_ref  String    @db.VarChar(200)
+  approval_ref      String?   @db.VarChar(200)
+  approved_by       String?   @db.Uuid
+  approved_at       DateTime? @db.Timestamptz(6)
+  state             String    @db.VarChar(20)
+  intent_id         String    @db.Uuid
+  request_digest    String    @db.VarChar(64)
+  created_by        String    @db.Uuid
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "alumni_chapters_intent_key")
+  @@index([tenant_id, organization_id, id], map: "idx_alumni_chapters_leaf")
+  @@schema("public")
+}
+
+model alumni_regulator_submissions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  regulator       String   @db.VarChar(50)
+  schema_version  String   @db.VarChar(50)
+  authority_ref   String   @db.VarChar(200)
+  cohort_id       String   @db.Uuid
+  dataset_digest  String   @db.VarChar(64)
+  state           String   @db.VarChar(20)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  submitted_by    String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "alumni_regulator_submissions_intent_key")
+  @@unique([tenant_id, organization_id, regulator, schema_version, dataset_digest], map: "alumni_regulator_submissions_dataset_key")
+  @@schema("public")
+}
+
+model alumni_regulator_correction_receipts {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  submission_id     String   @db.Uuid
+  reason_code       String   @db.VarChar(50)
+  receipt_ref       String   @db.VarChar(200)
+  correction_digest String   @db.VarChar(64)
+  intent_id         String   @db.Uuid
+  request_digest    String   @db.VarChar(64)
+  created_by        String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "alumni_regulator_correction_receipts_intent_key")
+  @@index([tenant_id, organization_id, submission_id], map: "idx_alumni_regulator_corrections_submission")
+  @@schema("public")
+}
+
+model alumni_journey_evidence {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  journey                String   @db.VarChar(50)
+  surface                String   @db.VarChar(20)
+  mode                   String   @db.VarChar(20)
+  admitted_in_profile    String?  @db.VarChar(100)
+  provider_evidence_refs String[] @default([]) @db.VarChar(200)
+  merchant_evidence_ref  String?  @db.VarChar(200)
+  consent_evidence_ref   String?  @db.VarChar(200)
+  privacy_evidence_ref   String?  @db.VarChar(200)
+  recovery_evidence_ref  String?  @db.VarChar(200)
+  cache_max_age_seconds  Int?
+  cache_signature_ref    String?  @db.VarChar(200)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, id], map: "idx_alumni_journey_evidence_leaf")
+  @@schema("public")
+}
+
+model alumni_wire_prerequisites {
+  id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String    @db.Uuid
+  organization_id             String    @db.Uuid
+  country_code                String    @db.VarChar(2)
+  currency                    String    @db.VarChar(3)
+  account_ownership_ref       String?   @db.VarChar(200)
+  compliance_ref              String?   @db.VarChar(200)
+  fees_fx_ref                 String?   @db.VarChar(200)
+  callback_reconciliation_ref String?   @db.VarChar(200)
+  refund_recovery_ref         String?   @db.VarChar(200)
+  verified_at                 DateTime? @db.Timestamptz(6)
+  valid_until                 DateTime? @db.Timestamptz(6)
+  created_at                  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, country_code, currency], map: "idx_alumni_wire_prerequisites_lookup")
+  @@schema("public")
+}
+
+model alumni_wire_attempts {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  intent_id          String   @db.Uuid
+  request_digest     String   @db.VarChar(64)
+  country_code       String   @db.VarChar(8)
+  currency           String   @db.VarChar(8)
+  amount_minor       Decimal  @db.Decimal(20, 0)
+  state              String   @db.VarChar(20)
+  denial_reasons     String[] @default([]) @db.VarChar(80)
+  reconciliation_ref String?  @db.VarChar(200)
+  created_by         String   @db.Uuid
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "alumni_wire_attempts_intent_key")
+  @@schema("public")
+}
+
+model alumni_report_reads {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  principal_id    String   @db.Uuid
+  report_class    String   @db.VarChar(20)
+  base_digest     String   @db.VarChar(64)
+  filter_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, principal_id, report_class, base_digest, created_at(sort: Desc)], map: "idx_alumni_report_reads_principal_window")
+  @@schema("public")
+}

@@ -1,3 +1,8 @@
+import {
+  assertPrecisionAllowed as f49AssertPrecisionAllowed,
+  projectGeography as f49ProjectGeography,
+} from '../alumni-outcomes/alumni-geography.helper';
+import { totalDisclosable as f49TotalDisclosable } from '../alumni-outcomes/alumni-outcome-suppression.helper';
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { listAlumniPage } from './alumni-list.helper';
@@ -125,5 +130,38 @@ describe('listAlumniPage', () => {
     const where = findMany.mock.calls[0][0].where;
     expect(JSON.stringify(where)).not.toContain('current_email');
     expect(JSON.stringify(where)).not.toContain('current_phone');
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
+  it('BP-BLUEPRINT-0728-AC-001 refuses a precise person map from consented country data and applies minimum cohort controls including intersecting filters', () => {
+    // A precise person map, a city map or a region answer from country-only consent is refused.
+    for (const [level, consent] of [
+      ['PRECISE', 'COUNTRY'],
+      ['PRECISE', 'PRECISE'],
+      ['CITY', 'CITY'],
+      ['REGION', 'COUNTRY'],
+    ] as const) {
+      expect(() => f49AssertPrecisionAllowed(level, consent)).toThrow(
+        expect.objectContaining({ code: 'ALUMNI.GEOGRAPHY.PRECISION_REFUSED' }),
+      );
+    }
+    expect(() => f49AssertPrecisionAllowed('COUNTRY', 'COUNTRY')).not.toThrow();
+    expect(() => f49AssertPrecisionAllowed('COUNTRY', null)).toThrow();
+
+    // Each single filter is large, but the intersection (country x industry) is small.
+    expect(f49TotalDisclosable(40)).toBe(true);
+    const intersected = f49ProjectGeography('COUNTRY', null, [
+      { region_code: 'KE', count: 5 },
+      { region_code: 'UG', count: 2 },
+    ]);
+    expect(intersected).toEqual({ level: 'COUNTRY', as_of: null, regions: [], total: null, person_markers: [] });
+    const partial = f49ProjectGeography('COUNTRY', null, [
+      { region_code: 'KE', count: 25 },
+      { region_code: 'RW', count: 1 },
+      { region_code: 'UG', count: 12 },
+    ]);
+    expect(partial.regions.filter((r) => r.suppressed).map((r) => r.key).sort()).toEqual(['RW', 'UG']);
+    expect(partial.person_markers).toEqual([]);
   });
 });

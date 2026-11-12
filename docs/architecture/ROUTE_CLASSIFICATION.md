@@ -339,6 +339,10 @@ accepted product and architecture contract before they may be published.
 | `/support/librarian` | LibrarianDashboard.tsx | **APP** | either | Library operations |
 | `/support/bursar` | BursarDashboard.tsx | **PRT** | desktop-heavy | Finance operations |
 | `/support/alumni` | AlumniDashboard.tsx | **PRT** | desktop-heavy | Alumni management |
+| `/alumni/outcomes/employment` | EmploymentOutcomesReport.tsx | **PRT** | desktop-heavy | Employment outcomes report (feature 49) |
+| `/alumni/outcomes/geography` | GeographyView.tsx | **PRT** | desktop-heavy | Coarse alumni geography and chapters (feature 49) |
+| `/alumni/journeys` | JourneyEvidence.tsx | **PRT** | desktop-heavy | Journey evidence for reviewers (feature 49) |
+| `/alumni/international` | InternationalTransfers.tsx | **PRT** | desktop-heavy | International transfers disabled state (feature 49) |
 | `/support/sports` | SportsCoachDashboard.tsx | **APP** | mobile-first | Sports/activities |
 | `/support/lab` | LabTechnicianDashboard.tsx | **APP** | either | Lab operations |
 | `/support/transport` | TransportOfficerDashboard.tsx | **APP** | mobile-first | Transport tracking |

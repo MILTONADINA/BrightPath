@@ -1,3 +1,7 @@
+import {
+  evaluateWirePrerequisites as f49EvaluateWirePrerequisites,
+  reconciliationOpen as f49ReconciliationOpen,
+} from '../alumni-outcomes/alumni-wire-prerequisite.helper';
 import { Test } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { createCipheriv, pbkdf2Sync, randomBytes } from 'crypto';
@@ -258,5 +262,24 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
       }),
     });
     expect(prisma.payment_gateway_settings.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
+  it('BP-BLUEPRINT-0730-AC-001 chapter or abroad location consent supplies no wire authority and a possible prior effect stays reconcilable', () => {
+    const request = { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1' };
+    for (const basis of ['chapter:ch-uk', 'location_consent:abroad', 'consent:country']) {
+      expect(f49EvaluateWirePrerequisites({ ...request, authority_basis: [basis] }, null)).toEqual(
+        expect.arrayContaining(['WIRE_SETTLEMENT_DISABLED', 'CHAPTER_OR_LOCATION_CONSENT_IS_NOT_WIRE_AUTHORITY']),
+      );
+    }
+    // Stored gateway credentials are not a wire prerequisite either.
+    expect(f49EvaluateWirePrerequisites({ ...request, authority_basis: ['gateway-credentials'] }, null)).toContain(
+      'UNKNOWN_ACCOUNT',
+    );
+    expect(f49ReconciliationOpen('INDETERMINATE')).toBe(true);
+    for (const state of ['DENIED', 'SETTLED', 'FAILED'] as const) {
+      expect(f49ReconciliationOpen(state)).toBe(false);
+    }
   });
 });

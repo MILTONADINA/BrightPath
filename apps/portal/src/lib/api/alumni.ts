@@ -272,22 +272,24 @@ export async function fetchAlumniEvents(
 // Statistics
 // ============================================
 
-export async function getAlumniStatistics(): Promise<{
+/**
+ * Administrative record counts ("Records", not outcomes). Attributes that
+ * are not modelled are listed in `notMeasured` instead of being sent as 0
+ * (feature 49 FR-002), so the UI shows "Not measured", never a zero.
+ */
+export interface AlumniRecordStatistics {
+  label: 'RECORDS';
   total: number;
   recentGraduates: number;
   /** null: not collected without an approved inventory (feature 45 FR-007). */
-  mentors: number | null;
-  publicProfiles: number | null;
+  mentors?: number | null;
+  publicProfiles?: number | null;
   notCollected?: string[];
   byDecade: Record<string, number>;
-}> {
-  const { data } = await backendApi.get<{
-    total: number;
-    recentGraduates: number;
-    mentors: number | null;
-    publicProfiles: number | null;
-    notCollected?: string[];
-    byDecade: Record<string, number>;
-  }>('/alumni/statistics');
+  notMeasured: string[];
+}
+
+export async function getAlumniStatistics(): Promise<AlumniRecordStatistics> {
+  const { data } = await backendApi.get<AlumniRecordStatistics>('/alumni/statistics');
   return data;
 }

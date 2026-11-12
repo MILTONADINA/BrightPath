@@ -24,6 +24,7 @@ import { Box } from "@mui/material";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { AlumniOutcomeTilesSection } from "@/pages/alumni/outcomes/AlumniOutcomeTilesSection";
 
 export default function AlumniDashboard() {
   const [activeTab, setActiveTab] = useState("directory");
@@ -52,17 +53,24 @@ export default function AlumniDashboard() {
         .join(" + ");
     }
     if (stats.totalContributionAmount == null) return "Amount unavailable";
+    // Never stamp a currency the backend did not report (feature 49 FR-002).
+    if (!stats.contributionCurrency) return "Currency not reported";
     return formatMoneyByCode(
       stats.totalContributionAmount,
-      stats.contributionCurrency ?? "KES",
+      stats.contributionCurrency,
     );
   };
 
+  // Feature 49 FR-002: these are administrative record counts, labelled
+  // "Records" (never "Outcomes"), and an absent count is "Not reported",
+  // never a zero placeholder.
+  const recordCount = (n: number | null | undefined): number | string =>
+    typeof n === "number" && Number.isFinite(n) ? n : "Not reported";
   const statCards = [
-    { label: "Registered Alumni", value: stats?.totalAlumni || 0, icon: SchoolIcon, color: "info.main" },
-    { label: "Graduation Classes", value: stats?.graduationYearBreakdown?.length || 0, icon: CalendarTodayIcon, color: "success.main" },
-    { label: "Upcoming Events", value: stats?.upcomingEvents || 0, icon: PeopleIcon, color: "secondary.main" },
-    { label: "Total Donations", value: donationTotal(), icon: FavoriteIcon, color: "error.main" },
+    { label: "Alumni records", value: recordCount(stats?.totalAlumni), icon: SchoolIcon, color: "info.main" },
+    { label: "Graduation class records", value: recordCount(stats?.graduationYearBreakdown?.length), icon: CalendarTodayIcon, color: "success.main" },
+    { label: "Upcoming event records", value: recordCount(stats?.upcomingEvents), icon: PeopleIcon, color: "secondary.main" },
+    { label: "Donation records (total)", value: donationTotal(), icon: FavoriteIcon, color: "error.main" },
   ];
 
   return (
@@ -73,6 +81,8 @@ export default function AlumniDashboard() {
       </Box>
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>{statCards.map((stat) => (<Card key={stat.label}><CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle><stat.icon sx={{ fontSize: 16, color: stat.color }} /></CardHeader><CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isLoading ? "..." : typeof stat.value === "number" ? stat.value : stat.value}</Box></CardContent></Card>))}</Box>
+
+      <AlumniOutcomeTilesSection />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList><TabsTrigger value="directory">Directory</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="donations">Donations</TabsTrigger><TabsTrigger value="outreach">Outreach</TabsTrigger></TabsList>

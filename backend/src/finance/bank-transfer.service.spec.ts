@@ -208,10 +208,8 @@ describe('BankTransferService', () => {
       expect(args.where).toEqual({
         tenant_id: T,
         is_active: true,
-        OR: [
-          { currency: { equals: 'KES', mode: 'insensitive' } },
-          { currency: null },
-        ],
+        // FR-009: exactly the invoice currency; a NULL-currency account never matches.
+        currency: { equals: 'KES', mode: 'insensitive' },
       });
       expect(args.orderBy).toEqual([
         { is_primary: 'desc' },
@@ -228,7 +226,7 @@ describe('BankTransferService', () => {
       });
     });
 
-    it('defaults a null currency to KES', async () => {
+    it('FR-009: refuses a legacy account with no currency instead of defaulting it to KES', async () => {
       prisma.bank_accounts.findMany.mockResolvedValueOnce([
         {
           id: 'acc-2',
@@ -239,8 +237,12 @@ describe('BankTransferService', () => {
           is_primary: false,
         },
       ]);
-      const res = await service.listPayableAccounts(U, 'inv-1');
-      expect(res[0].currency).toBe('KES');
+      await expect(
+        service.listPayableAccounts(U, 'inv-1'),
+      ).rejects.toMatchObject({
+        code: 'FINANCE.CURRENCY.UNRESOLVED',
+        status: 422,
+      });
     });
 
     it('fails closed when legacy rows expose competing primary destinations', async () => {
@@ -310,10 +312,8 @@ describe('BankTransferService', () => {
         id: 'acc-1',
         tenant_id: T,
         is_active: true,
-        OR: [
-          { currency: { equals: 'KES', mode: 'insensitive' } },
-          { currency: null },
-        ],
+        // FR-009: exactly the invoice currency; a NULL-currency account never matches.
+        currency: { equals: 'KES', mode: 'insensitive' },
       },
       select: { id: true },
     });

@@ -15,6 +15,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import { requireExplicitCurrency } from './currency-default';
 import { minorUnitsFromMoney } from './exact-decimal.helper';
 
 export interface ChargeContext {
@@ -80,7 +81,9 @@ export async function resolveChargeContext(
     studentId: inv.student_id,
     organizationId: inv.organization_id ?? null,
     balance,
-    currency: (inv.currency || 'KES').toLowerCase(),
+    // FR-009: the charge is denominated in the invoice's own recorded
+    // currency; a missing one is refused (422), never assumed to be KES.
+    currency: requireExplicitCurrency(inv.currency, 'invoice').toLowerCase(),
     invoiceId,
   };
 }
@@ -125,7 +128,9 @@ export async function resolveLockedChargeContext(
       new Prisma.Decimal(inv.total_amount ?? 0).minus(inv.amount_paid ?? 0),
       0,
     ),
-    currency: (inv.currency || 'KES').toLowerCase(),
+    // FR-009: the charge is denominated in the invoice's own recorded
+    // currency; a missing one is refused (422), never assumed to be KES.
+    currency: requireExplicitCurrency(inv.currency, 'invoice').toLowerCase(),
     invoiceId,
   };
 }

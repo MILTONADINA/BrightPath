@@ -7,6 +7,7 @@ import {
   lockAndAssertPaymentRelations,
 } from './finance-exact-relation-guard.helper';
 import { isValidChargeAmount } from './finance-gateway-invoice.helper';
+import { requireExplicitCurrency } from './currency-default';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { currentPaymentDateForWrite } from './payment-date-guard';
 import {
@@ -78,7 +79,8 @@ export async function createBankPendingPayment(
         student_id: invoice.student_id,
         organization_id: invoice.organization_id,
         amount: args.amount,
-        currency: (invoice.currency || 'KES').toUpperCase(),
+        // FR-009: the invoice's own recorded currency; never a KES default.
+        currency: requireExplicitCurrency(invoice.currency, 'invoice'),
         payment_method: 'bank_transfer',
         payment_reference: reference,
         receipt_number: reference,

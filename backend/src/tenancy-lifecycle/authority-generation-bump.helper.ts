@@ -7,6 +7,7 @@ import {
   countAuthorityMetric,
   TENANT_WIDE_REASONS,
 } from './authority-generation.helper';
+import { revocationCustodyAuditFact } from './revocation-custody.policy';
 
 /**
  * Feature 36 FR-003 (BP-REVOCATION-001): the one-line call every authority
@@ -126,7 +127,13 @@ async function bumpAndAudit(
     action: 'AUTHORITY_GENERATION_BUMP',
     resourceType: 'authority_generation',
     resourceId: subjectId,
-    changes: { subject_kind: kind, reason, generation: generation.toString() },
+    changes: {
+      subject_kind: kind,
+      reason,
+      generation: generation.toString(),
+      // FR-005: the custody decision is recorded with the revocation itself.
+      ...(kind === 'principal' ? { custody: revocationCustodyAuditFact(tenantId, subjectId) } : {}),
+    },
   });
   countAuthorityMetric('authority_generation_bump_total');
   return generation;

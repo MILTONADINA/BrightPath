@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import type { Response } from 'express';
@@ -96,27 +96,21 @@ describe('AssignmentSubmissionsController', () => {
     });
   });
 
-  it('submit delegates intent + Idempotency-Key with the JWT tenant + student, never the body', async () => {
-    const outcome = { replayed: false, body: { attemptId: 'att-1', state: 'COMMITTED' } };
-    service.create.mockResolvedValue(outcome);
-    const r = res();
+  // DC-1 (stage3 merge a39639c17): the deprecated submit route keeps the fenced
+  // legacy single-row path; intent replay and Idempotency-Key belong to feature
+  // 65's POST /lms/assignments/:id/submit.
+  it('submit delegates with the JWT tenant + student, never the body', async () => {
+    const saved = { id: 'sub-1', status: 'submitted' };
+    service.create.mockResolvedValue(saved);
     const dto = { intent_id: INTENT_ID, text_content: 'My answer', submission_notes: 'note' };
-    const result = await controller.submit('asg-1', dto, req, r);
-    expect(service.create).toHaveBeenCalledWith('asg-1', 't1', dto, 'u1', 'idem-key-1234');
-    expect(result).toEqual(outcome.body);
-    expect(r.status).toHaveBeenCalledWith(201);
-  });
-
-  it('a replay of the same intent answers 200 with the same body', async () => {
-    service.create.mockResolvedValue({ replayed: true, body: { attemptId: 'att-1' } });
-    const r = res();
-    await controller.submit('asg-1', { intent_id: INTENT_ID }, req, r);
-    expect(r.status).toHaveBeenCalledWith(200);
+    const result = await controller.submit('asg-1', dto, req);
+    expect(service.create).toHaveBeenCalledWith('asg-1', 't1', dto, 'u1');
+    expect(result).toBe(saved);
   });
 
   it('submit rejects with 403 and never calls the service when req.user is absent', async () => {
     await expect(async () =>
-      controller.submit('asg-1', { intent_id: INTENT_ID }, {} as AuthenticatedRequest, res()),
+      controller.submit('asg-1', { intent_id: INTENT_ID }, {} as AuthenticatedRequest),
     ).rejects.toThrow(ForbiddenException);
     expect(service.create).not.toHaveBeenCalled();
   });
@@ -225,23 +219,15 @@ describe('BP-BLUEPRINT-0654-001', () => {
     expect(await validate(withIntent)).toEqual([]);
     expect(Object.keys(withIntent)).not.toContain('file_urls');
 
-    const service = {
-      create: jest.fn().mockResolvedValue({
-        replayed: false,
-        body: { attemptId: null, attemptNo: null, state: 'PENDING', submitted: false, lateness: null },
-      }),
-    };
+    // DC-1: the legacy route writes its single row only after every check passes; a refused
+    // or unfinished write surfaces as the error, never as a submitted body.
+    const refusal = new ConflictException('This submission changed while it was being edited');
+    const service = { create: jest.fn().mockRejectedValue(refusal) };
     const controller = new AssignmentSubmissionsController(
       service as unknown as AssignmentSubmissionsService,
     );
     const req = { user: { sub: 'u1', tenant_id: 't1' }, headers: {} } as unknown as AuthenticatedRequest;
-    const body = (await controller.submit(
-      'asg-1',
-      { intent_id: INTENT_ID },
-      req,
-      responseDouble() as unknown as Response,
-    )) as { state: string; submitted: boolean };
-    expect(body).toMatchObject({ state: 'PENDING', submitted: false });
+    await expect(controller.submit('asg-1', { intent_id: INTENT_ID }, req)).rejects.toBe(refusal);
   });
 });
 

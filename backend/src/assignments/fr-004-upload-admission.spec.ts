@@ -17,6 +17,16 @@ jest.mock('./assignment-grade-authz', () => ({
 jest.mock('./assignment-submission-access.helper', () => ({
   assertSubmissionFileMutationAllowed: jest.fn().mockResolvedValue(undefined),
 }));
+// Feature 65 FR-003 reservation (D3-FILE dormant ceilings) runs BEFORE this
+// admission and, under the unactivated dormant policy, refuses every byte
+// (FILE.TYPE_NOT_ALLOWED); that composition is proven in
+// assignment-file-uploads.service.spec.ts and
+// lms-assignment-file-reservation.helper.spec.ts. This spec isolates the
+// feature 79 admission that stands behind an admitted reservation.
+jest.mock('./assignment-file-upload-guards.helper', () => ({
+  ...jest.requireActual('./assignment-file-upload-guards.helper'),
+  assertUploadReservation: jest.fn(),
+}));
 jest.mock('./assignment-file-create.helper', () => ({
   createAssignmentFileLocked: jest.fn(
     async (
@@ -59,7 +69,9 @@ function setup() {
         subject_id: 's1',
       }),
     },
+    assignment_files: { count: jest.fn().mockResolvedValue(0) },
     submission_files: {
+      count: jest.fn().mockResolvedValue(0),
       create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
         id: 'sf-1',
         file_name: data.file_name,

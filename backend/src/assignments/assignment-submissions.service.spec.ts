@@ -79,8 +79,7 @@ describe('AssignmentSubmissionsService', () => {
 
   // Feature 64 cutover: grade and return delegate to the journey result service.
   // DC-1 (stage3 merge a39639c17): the journey attempt service was dropped in
-  // favour of feature 65's attempt model, so `attempts` is no longer injected.
-  const attempts = { submit: jest.fn() };
+  // favour of feature 65's attempt model, so no attempt service is injected.
   const results = { record: jest.fn() };
 
   const editableSubmission = (status: string) => ({
@@ -108,73 +107,72 @@ describe('AssignmentSubmissionsService', () => {
     });
   });
 
-  describe('create (student submit, Feature 64 cutover)', () => {
+  // DC-1 (stage3 merge a39639c17): the attempt contract is feature 65's
+  // POST /lms/assignments/:id/submit; this deprecated route keeps the fenced
+  // legacy single-row path for legacy-anchored assignments only.
+  describe('create (student submit, legacy single-row path)', () => {
     const ASG_ID = 'asg-1';
     const STUDENT_USER = 'student-user';
     beforeEach(() => {
+      prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+      prisma.student_enrollments.findFirst.mockResolvedValue({ id: 'enr-1' });
       prisma.lms_assignments.findFirst.mockResolvedValue({
         id: ASG_ID,
         class_id: 'class-1',
-        subject_id: null,
-        title: 'Essay',
-        description: 'd',
-        instructions: null,
-        max_score: new Prisma.Decimal(20),
         due_date: null,
-        classes: { tenant_id: TENANT, organization_id: 'school-1' },
+        is_published: true,
+        allow_late_submission: false,
+        anchor_kind: 'legacy',
       });
     });
 
-    it('delegates to the one attempt service with the JWT tenant + learner and the intent', async () => {
-      attempts.submit.mockResolvedValue({
-        replayed: false,
-        body: { attemptId: null, attemptNo: null, state: 'INDETERMINATE', submitted: false, lateness: null, receiptAt: null },
-      });
-      const out = await service.create(
+    it('writes the legacy row with the JWT tenant + learner, never the body', async () => {
+      await service.create(
         ASG_ID,
         TENANT,
         { intent_id: INTENT_ID, text_content: 'answer' },
         STUDENT_USER,
-        'idem-key-1234',
       );
-      expect(attempts.submit).toHaveBeenCalledWith(
-        TENANT,
-        STUDENT_USER,
-        ASG_ID,
-        { intent_id: INTENT_ID, text: 'answer' },
-        'idem-key-1234',
-      );
-      expect(out.body).toMatchObject({ state: 'INDETERMINATE', submitted: false, review: 'NONE' });
-      // Nothing but a COMMITTED attempt is projected onto the legacy row.
-      expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
-      expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: { profile_id: STUDENT_USER, tenant_id: TENANT, deleted_at: null },
+        select: { id: true },
+      });
+      const data = prisma.assignment_submissions.create.mock.calls[0][0].data;
+      expect(data).toMatchObject({
+        tenant_id: TENANT,
+        assignment_id: ASG_ID,
+        student_id: 'student-1',
+        submission_text: 'answer',
+        status: 'submitted',
+      });
+      // FR-007: the free-form file_urls column is never written.
+      expect(data.file_urls).toBeUndefined();
     });
 
-    it('no longer refuses late work when allow_late_submission is false', async () => {
-      attempts.submit.mockResolvedValue({
-        replayed: false,
-        body: { attemptId: 'att-1', attemptNo: 1, state: 'COMMITTED', submitted: true, lateness: 'LATE', receiptAt: '2026-11-02T08:00:00.000Z' },
+    it('no longer refuses late work when allow_late_submission is false (FR-012)', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: ASG_ID,
+        class_id: 'class-1',
+        due_date: new Date('2000-01-01T00:00:00Z'),
+        is_published: true,
+        allow_late_submission: false,
+        anchor_kind: 'legacy',
       });
-      prisma.assignment_submissions.findFirst.mockResolvedValue(null);
-      (prisma as unknown as Record<string, unknown>).assignment_attempts = {
-        findFirst: jest.fn().mockResolvedValue({ student_id: 'student-1', text_body: 'answer', receipt_at: new Date() }),
-      };
-      (prisma as unknown as Record<string, unknown>).assignment_lateness_facts = {
-        findFirst: jest.fn().mockResolvedValue({ classification: 'LATE' }),
-      };
-      const out = await service.create(ASG_ID, TENANT, { intent_id: INTENT_ID, text_content: 'answer' }, STUDENT_USER);
-      expect(out.body).toMatchObject({ state: 'COMMITTED', review: 'REVIEW_REQUIRED', lateTreatment: 'none' });
-      expect(prisma.assignment_submissions.create.mock.calls[0][0].data).toMatchObject({
-        status: 'late',
-        file_urls: [],
-      });
+      await expect(
+        service.create(ASG_ID, TENANT, { intent_id: INTENT_ID, text_content: 'answer' }, STUDENT_USER),
+      ).resolves.toBeDefined();
+      const data = prisma.assignment_submissions.create.mock.calls[0][0].data;
+      expect(data).toMatchObject({ status: 'late' });
+      expect(data.file_urls).toBeUndefined();
+      // No penalty: nothing on the legacy row carries a mark.
+      expect(data.score).toBeUndefined();
     });
 
-    it('403s when no authenticated student id is present, before any attempt', async () => {
+    it('403s when no authenticated student id is present, before any write', async () => {
       await expect(
         service.create(ASG_ID, TENANT, { intent_id: INTENT_ID }, undefined),
       ).rejects.toThrow(ForbiddenException);
-      expect(attempts.submit).not.toHaveBeenCalled();
+      expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
     });
   });
 

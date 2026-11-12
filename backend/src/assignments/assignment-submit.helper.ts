@@ -127,7 +127,6 @@ async function resolveStudentAndAssignment(
       class_id: true,
       due_date: true,
       is_published: true,
-      allow_late_submission: true,
       anchor_kind: true,
     },
   });
@@ -154,8 +153,8 @@ async function resolveStudentAndAssignment(
  *
  * The assignment must exist in-tenant and be published, and the student must be
  * enrolled in its class (all enforced by resolveStudentAndAssignment). Late
- * submissions are flagged 'late' vs 'submitted' against due_date and rejected
- * once the window has passed unless the assignment allows late work. The write
+ * submissions are flagged 'late' vs 'submitted' against due_date and never
+ * refused (feature 64 FR-012). The write
  * Creates on the natural key or compare-and-sets the sampled row, so a replay
  * remains idempotent without allowing a concurrent grade to be overwritten.
  */
@@ -176,10 +175,9 @@ export async function submitStudentAssignment(
   });
 
   const now = new Date();
+  // Feature 64 FR-012 / LB-07-VALUES: late work is never refused or penalised. It is
+  // recorded as the fact 'late'; allow_late_submission is not read (feature 65 rule).
   const isLate = assignment.due_date != null && now > assignment.due_date;
-  if (isLate && !assignment.allow_late_submission) {
-    throw new BadRequestException('This assignment is past its due date');
-  }
 
   // Grade-integrity lock: a graded row can't be edited; a returned row clears
   // its stale grade as it goes back to submitted for re-grading.

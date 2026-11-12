@@ -8947,7 +8947,10 @@ model audit_exceptional_grants {
 
 model audit_disclosure_receipts {
   id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id             String    @db.Uuid
+  /// Null only for a PLATFORM-scope receipt (cross-tenant platform audit read).
+  tenant_id             String?   @db.Uuid
+  /// 'TENANT' (tenant_id set) or 'PLATFORM' (tenant_id null); CHECK-enforced.
+  disclosure_scope      String    @default("TENANT")
   organization_id       String?   @db.Uuid
   actor_id              String    @db.Uuid
   actor_kind            String
@@ -8962,6 +8965,7 @@ model audit_disclosure_receipts {
   granted_at            DateTime  @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, kind, granted_at(sort: Desc)], map: "idx_audit_disclosure_receipts_tenant_kind")
+  @@index([disclosure_scope, kind, granted_at(sort: Desc)], map: "idx_audit_disclosure_receipts_scope_kind")
   @@schema("public")
 }
 
@@ -8976,6 +8980,18 @@ model audit_tombstones {
   policy_ref    String
   signature     String
   created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Feature 78 FR-008 scheduled-pass lease. Closed catalogue class
+/// CONTROL_PLANE_JOB_LEASE: no tenant data, one row per platform job key.
+/// Written only through raw SQL in audit-integrity-pass.helper.ts.
+model audit_integrity_leases {
+  lease_key   String   @id
+  holder      String
+  acquired_at DateTime @default(now()) @db.Timestamptz(6)
+  expires_at  DateTime @db.Timestamptz(6)
 
   @@schema("public")
 }

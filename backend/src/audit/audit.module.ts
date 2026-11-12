@@ -6,6 +6,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { SecurityAuditController } from './security-audit.controller';
 import { AuditVerifyController } from './audit-verify.controller';
 import { AuditAccessGrantsController } from './audit-access-grants.controller';
+import { AuditIntegrityCronController } from './audit-integrity-cron.controller';
 import { AuditExportService } from './audit-export.service';
 import { AuditVerifyService } from './audit-verify.service';
 import { AuditAccessGrantService } from './audit-access-grant.service';
@@ -30,6 +31,8 @@ import {
     SecurityAuditController,
     AuditVerifyController,
     AuditAccessGrantsController,
+    // FR-008 scheduled integrity pass (Vercel Cron, CRON_SECRET).
+    AuditIntegrityCronController,
   ],
   providers: [
     AuditService,

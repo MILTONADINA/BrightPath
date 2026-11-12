@@ -77,7 +77,8 @@ async function saveChainHead(tx: Tx, tenantId: string, sequence: number, hash: s
   });
 }
 
-function chainFields(row: RawAuditFactRow, sequence: number, prevHash: string) {
+/** Chain columns for one fact; shared with the platform chain helper. */
+export function chainFields(row: RawAuditFactRow, sequence: number, prevHash: string) {
   const input = auditFactHashInput(row, sequence);
   return {
     chain_scope: input.chain_scope,

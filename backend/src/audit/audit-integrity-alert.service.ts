@@ -20,8 +20,12 @@ export class AuditIntegrityAlertService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * `tenantId` null records a run of the platform chain (chain_scope
+   * 'platform', tenant_id NULL), matching the table's scope check.
+   */
   async recordRun(
-    tenantId: string,
+    tenantId: string | null,
     mode: AuditVerificationMode,
     range: { from: number; through: number },
     result: AuditVerification,
@@ -42,13 +46,19 @@ export class AuditIntegrityAlertService {
       );
     } else {
       this.logger.log(
-        JSON.stringify({ event: 'audit.verify.run', metric: 'audit_verify_total', result: 'VERIFIED', mode }),
+        JSON.stringify({
+          event: 'audit.verify.run',
+          metric: 'audit_verify_total',
+          result: 'VERIFIED',
+          chain_scope: auditChainScope(tenantId),
+          mode,
+        }),
       );
     }
     return this.prisma.audit_verification_runs.create({
       data: {
         chain_scope: auditChainScope(tenantId),
-        tenant_id: tenantId,
+        tenant_id: tenantId ?? null,
         mode,
         from_sequence: BigInt(range.from),
         through_sequence: BigInt(range.through),

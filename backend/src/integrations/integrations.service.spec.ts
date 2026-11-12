@@ -9,6 +9,22 @@ import { HttpService } from '@nestjs/axios';
 import { EncryptionService } from '../common/encryption.service';
 import { promises as dns } from 'node:dns';
 import * as nodemailer from 'nodemailer';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  JOIN_GRANT_MAX_TTL_SECONDS,
+  evaluateScheduleAuthority,
+  providerCorrelationKey,
+} from '../common/graph-lms-video-provider-policy-helper';
+import { SandboxVideoProviderAdapter } from './video-adapters/sandbox-video-provider.adapter';
+import {
+  driveProviderEffect,
+  scheduleRefusal,
+  type ProviderSessionRow,
+} from '../lms/video/lms-video-lessons.helper';
+import { joinExpiry, participantKey, requestHandoff } from '../lms/video/lms-video-join.helper';
+import { LmsVideoWebhookService } from './lms-video-webhook.service';
+import { sandboxCallbackMac, type LmsVideoCallbackAccount } from './lms-video-webhook.helper';
 
 // Deterministic SMTP: the custom_smtp testConnection path calls
 // nodemailer.createTransport(...).verify() against the real host:port. On a
@@ -1019,5 +1035,303 @@ describe('IntegrationsService', () => {
         /* guard */
       }
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 72 (BPB-LMS-VIDEO-PROVIDER) D3 anchors, FR-002 / US-72.2 and
+// FR-003 / US-72.3: the durable provider effect, participant handoffs and the
+// authenticated callback service. Written, not run (owner order 2026-11-10).
+// ---------------------------------------------------------------------------
+
+const V72_TENANT = '11111111-1111-4111-8111-111111111111';
+const V72_ORG = '22222222-2222-4222-8222-222222222222';
+const V72_LESSON = '33333333-3333-4333-8333-333333333333';
+const V72_OTHER_LESSON = '44444444-4444-4444-8444-444444444444';
+const V72_SESSION = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const V72_LEARNER_A = '77777777-7777-4777-8777-777777777777';
+const V72_LEARNER_B = '88888888-8888-4888-8888-888888888888';
+const V72_ACCOUNT = 'acct_sandbox_0001';
+const V72_SECRET = 'current-webhook-secret';
+
+type V72Row = Record<string, unknown>;
+const v72Matches = (row: V72Row, where: V72Row = {}) =>
+  Object.entries(where).every(([k, v]) => row[k] === v);
+
+function v72SessionStore(initial: V72Row) {
+  const rows: V72Row[] = [{ ...initial }];
+  const prisma = {
+    rows,
+    lms_provider_sessions: {
+      updateMany: jest.fn(async ({ where, data }: { where: V72Row; data: V72Row }) => {
+        const hit = rows.filter((r) => v72Matches(r, where));
+        hit.forEach((r) => Object.assign(r, data));
+        return { count: hit.length };
+      }),
+      findFirst: jest.fn(async ({ where }: { where: V72Row }) =>
+        rows.find((r) => v72Matches(r, where)) ?? null,
+      ),
+    },
+  };
+  return prisma;
+}
+
+function v72CallbackDb() {
+  const evidence: V72Row[] = [];
+  const holds: V72Row[] = [];
+  const sessions: V72Row[] = [
+    {
+      id: V72_SESSION,
+      tenant_id: V72_TENANT,
+      organization_id: V72_ORG,
+      lesson_id: V72_LESSON,
+      provider_account_ref: V72_ACCOUNT,
+      provider_session_ref: 'room-1',
+      reconciliation_state: 'reconciled',
+    },
+  ];
+  const grants: V72Row[] = [
+    { tenant_id: V72_TENANT, organization_id: V72_ORG, session_id: V72_SESSION, participant_user_id: V72_LEARNER_A },
+  ];
+  const attendance = {
+    create: jest.fn(),
+    createMany: jest.fn(),
+    update: jest.fn(),
+    updateMany: jest.fn(),
+    upsert: jest.fn(),
+  };
+  const unique = (rows: V72Row[], data: V72Row) => {
+    if (rows.some((r) => r.provider_event_id === data.provider_event_id)) {
+      throw Object.assign(new Error('unique'), { code: 'P2002' });
+    }
+  };
+  const client = {
+    lms_participation_evidence: {
+      findFirst: jest.fn(async ({ where }: { where: V72Row }) => evidence.find((r) => v72Matches(r, where)) ?? null),
+      create: jest.fn(async ({ data }: { data: V72Row }) => {
+        unique(evidence, data);
+        const row = { id: `ev-${evidence.length + 1}`, ...data };
+        evidence.push(row);
+        return { id: row.id };
+      }),
+    },
+    lms_video_callback_holds: {
+      findFirst: jest.fn(async ({ where }: { where: V72Row }) => holds.find((r) => v72Matches(r, where)) ?? null),
+      create: jest.fn(async ({ data }: { data: V72Row }) => {
+        unique(holds, data);
+        const row = { id: `hold-${holds.length + 1}`, ...data };
+        holds.push(row);
+        return { id: row.id };
+      }),
+    },
+    lms_provider_sessions: {
+      findFirst: jest.fn(async ({ where }: { where: V72Row }) => sessions.find((r) => v72Matches(r, where)) ?? null),
+    },
+    lms_join_grants: {
+      findMany: jest.fn(async ({ where }: { where: V72Row }) => grants.filter((r) => v72Matches(r, where))),
+    },
+    attendance_records: attendance,
+    attendance,
+  };
+  const prisma = {
+    ...client,
+    $transaction: jest.fn(async (fn: (tx: typeof client) => Promise<unknown>) => fn(client)),
+  };
+  return { prisma, evidence, holds, attendance };
+}
+
+function v72Delivery(body: V72Row, secret = V72_SECRET, ts = Math.floor(Date.now() / 1000)) {
+  const rawBody = Buffer.from(JSON.stringify(body));
+  return {
+    accountRef: V72_ACCOUNT,
+    rawBody,
+    signature: sandboxCallbackMac(secret, rawBody, ts),
+    timestampSeconds: ts,
+  };
+}
+
+function v72Event(over: V72Row = {}): V72Row {
+  return {
+    event_id: 'evt-join-1',
+    event_type: 'participant.joined',
+    provider_session_ref: 'room-1',
+    lesson_ref: V72_LESSON,
+    participant_ref: participantKey(V72_SESSION, V72_LEARNER_A),
+    occurred_at: '2026-11-20T06:05:00.000Z',
+    ...over,
+  };
+}
+
+async function v72Rejected(run: () => Promise<unknown>): Promise<string | undefined> {
+  try {
+    await run();
+  } catch (error) {
+    if (error instanceof DomainException) return error.code;
+    throw error;
+  }
+  return undefined;
+}
+
+describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
+  it('BP-BLUEPRINT-0664-AC-001: Lose the provider room-creation response and repeat scheduling', async () => {
+    const interval = {
+      startsAt: new Date('2026-11-20T06:00:00.000Z'),
+      endsAt: new Date('2026-11-20T06:40:00.000Z'),
+    };
+    const initial: ProviderSessionRow = {
+      id: V72_SESSION,
+      tenant_id: V72_TENANT,
+      organization_id: V72_ORG,
+      idempotency_key: providerCorrelationKey(V72_LESSON, 1),
+      provider_account_ref: V72_ACCOUNT,
+      reconciliation_state: 'pending',
+      provider_session_ref: null,
+    };
+    const prisma = v72SessionStore(initial as unknown as V72Row);
+    const adapter = new SandboxVideoProviderAdapter();
+    const createRoom = jest.spyOn(adapter, 'createRoom');
+
+    // (continued) a stale teacher is denied before any provider call.
+    const refusal = evaluateScheduleAuthority({
+      operationEnabled: true,
+      hasCapability: true,
+      assignmentCurrent: false,
+      ...interval,
+    });
+    expect(refusal).toBe('assignment_not_current');
+    expect(scheduleRefusal(refusal as 'assignment_not_current').code).toBe(
+      ErrorCode.AUTH_ROLE_INSUFFICIENT,
+    );
+    expect(createRoom).not.toHaveBeenCalled();
+
+    // Given the provider created a room but the response was lost.
+    adapter.scriptFault('create', 'timeout_after_create');
+    const first = await driveProviderEffect(prisma as never, adapter, { ...initial }, interval);
+    expect(first).toBe('indeterminate'); // a timeout is never success
+    expect(prisma.rows[0]).toMatchObject({ reconciliation_state: 'indeterminate', provider_session_ref: null });
+    expect(adapter.roomCount()).toBe(1);
+
+    // A concurrent duplicate holding the stale 'pending' snapshot cannot create.
+    const duplicate = await driveProviderEffect(prisma as never, adapter, { ...initial }, interval);
+    expect(duplicate).toBe('indeterminate');
+    expect(createRoom).toHaveBeenCalledTimes(1);
+
+    // When I repeat scheduling, the room is reconciled by the correlation key.
+    const repeat = await driveProviderEffect(
+      prisma as never,
+      adapter,
+      { ...(prisma.rows[0] as unknown as ProviderSessionRow) },
+      interval,
+    );
+    expect(repeat).toBe('reconciled');
+    expect(createRoom).toHaveBeenCalledTimes(1);
+    expect(adapter.createEffects).toBe(1);
+    expect(adapter.roomCount()).toBe(1);
+    const reconciled = prisma.rows[0] as unknown as ProviderSessionRow;
+    expect(reconciled.provider_session_ref).toMatch(/^sbx_room_/);
+    // Every session write is predicated by tenant and school.
+    for (const call of prisma.lms_provider_sessions.updateMany.mock.calls) {
+      expect(call[0].where).toMatchObject({ tenant_id: V72_TENANT, organization_id: V72_ORG });
+    }
+    // A reconciled session takes no further provider action.
+    await driveProviderEffect(prisma as never, adapter, { ...reconciled }, interval);
+    expect(createRoom).toHaveBeenCalledTimes(1);
+
+    // Each permitted participant receives a participant-specific short-lived
+    // handoff, never a URL or password.
+    const now = new Date('2026-11-20T06:01:00.000Z');
+    const expiresAt = joinExpiry(now);
+    expect(expiresAt.getTime() - now.getTime()).toBeLessThanOrEqual(JOIN_GRANT_MAX_TTL_SECONDS * 1000);
+    const handoff = jest.spyOn(adapter, 'issueParticipantHandoff');
+    const session = { ...reconciled, provider_session_ref: reconciled.provider_session_ref as string };
+    const tokenA = await requestHandoff(adapter, session, V72_LEARNER_A, expiresAt);
+    const tokenB = await requestHandoff(adapter, session, V72_LEARNER_B, expiresAt);
+    expect(tokenA).not.toBe(tokenB);
+    for (const token of [tokenA, tokenB]) {
+      expect(token).not.toMatch(/^https?:\/\//);
+      expect(token).not.toMatch(/pwd=|password|passcode/i);
+    }
+    const keys = handoff.mock.calls.map((call) => call[0].participantKey);
+    expect(keys[0]).not.toBe(keys[1]);
+    expect(keys[0]).not.toContain(V72_LEARNER_A); // opaque, non-identifying
+    expect(handoff.mock.calls.every((call) => call[0].expiresAt === expiresAt)).toBe(true);
+
+    // A delivery failure to one recipient creates no room and claims nothing.
+    adapter.scriptFault('handoff', 'error');
+    expect(await v72Rejected(() => requestHandoff(adapter, session, V72_LEARNER_A, expiresAt))).toBe(
+      ErrorCode.NOTIFICATION_DELIVERY_FAILED,
+    );
+    expect(adapter.createEffects).toBe(1);
+    expect(prisma.rows[0].reconciliation_state).toBe('reconciled');
+  });
+
+  it('BP-BLUEPRINT-0665-AC-001: Receive signed join and leave callbacks for a participant whose academic roster changed', async () => {
+    const db = v72CallbackDb();
+    const audit = { logAwait: jest.fn(async () => undefined) };
+    const account: LmsVideoCallbackAccount = {
+      tenantId: V72_TENANT,
+      organizationId: V72_ORG,
+      accountRef: V72_ACCOUNT,
+      enabled: true,
+      secrets: { current: V72_SECRET, previous: null },
+    };
+    const accounts = { resolve: jest.fn(async () => account) };
+    // Given the participant was removed from the class roster during the lesson.
+    const roster = { isCurrentParticipant: jest.fn(async () => false) };
+    const service = new LmsVideoWebhookService(db.prisma as never, audit as never, accounts, roster);
+
+    // When signed join and leave callbacks arrive ...
+    const joined = await service.receive(v72Delivery(v72Event()));
+    const left = await service.receive(
+      v72Delivery(v72Event({ event_id: 'evt-leave-1', event_type: 'participant.left', occurred_at: '2026-11-20T06:30:00.000Z' })),
+    );
+    // ... authentic evidence is reconciled and retained in minimized form ...
+    expect(joined).toEqual({ outcome: 'accepted', attendance_effect: 'none' });
+    expect(left).toEqual({ outcome: 'accepted', attendance_effect: 'none' });
+    expect(db.evidence).toHaveLength(2);
+    for (const row of db.evidence) {
+      expect(row).toMatchObject({
+        tenant_id: V72_TENANT,
+        organization_id: V72_ORG,
+        session_id: V72_SESSION,
+        participant_user_id: V72_LEARNER_A,
+        correlation_state: 'participant_not_in_roster',
+      });
+      expect(Object.keys(row).sort()).toEqual(
+        ['correlation_state', 'event_kind', 'id', 'occurred_at', 'organization_id', 'participant_user_id', 'provider_event_id', 'session_id', 'tenant_id'].sort(),
+      );
+    }
+    expect(db.evidence.map((r) => r.event_kind)).toEqual(['join', 'leave']);
+    expect(roster.isCurrentParticipant).toHaveBeenCalledWith(V72_TENANT, V72_ORG, V72_LESSON, V72_LEARNER_A);
+
+    // ... and the forged, replayed and wrongly correlated callbacks are rejected.
+    expect(await v72Rejected(() => service.receive(v72Delivery(v72Event({ event_id: 'evt-forged' }), 'attacker-secret')))).toBe(
+      ErrorCode.LMS_VIDEO_CALLBACK_REJECTED,
+    );
+    const replay = await service.receive(v72Delivery(v72Event()));
+    expect(replay.outcome).toBe('replay');
+    expect(await v72Rejected(() => service.receive(v72Delivery(v72Event({ event_id: 'evt-wrong', lesson_ref: V72_OTHER_LESSON })))))
+      .toBe(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED);
+    expect(
+      await v72Rejected(() =>
+        service.receive(v72Delivery(v72Event({ event_id: 'evt-wrong-2', participant_ref: participantKey(V72_SESSION, V72_LEARNER_B) }))),
+      ),
+    ).toBe(ErrorCode.LMS_VIDEO_CALLBACK_REJECTED);
+    expect(db.evidence).toHaveLength(2);
+
+    // An unknown provider session is held, never applied.
+    const held = await service.receive(v72Delivery(v72Event({ event_id: 'evt-held', provider_session_ref: 'room-unknown' })));
+    expect(held.outcome).toBe('held');
+    expect(db.evidence).toHaveLength(2);
+    expect(db.holds).toHaveLength(1);
+
+    // Attendance is not marked automatically: nothing touches it.
+    for (const fn of Object.values(db.attendance)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+    for (const call of audit.logAwait.mock.calls as unknown as [{ changes?: V72Row }][]) {
+      const changes = call[0].changes ?? {};
+      if (changes.outcome === 'accepted') expect(changes.attendance_effect).toBe('none');
+    }
   });
 });

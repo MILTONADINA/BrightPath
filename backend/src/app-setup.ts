@@ -14,6 +14,7 @@ import { BFF_COOKIE } from './auth/bff-http-policy.helper';
 import { BFF_SESSION_SECURITY } from './auth/bff-web-session.swagger';
 import { resolveTrustProxyHops } from './server-runtime.helper';
 import { isExplicitDevelopmentOrTest } from './common/runtime-environment';
+import { LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES } from './integrations/lms-video-webhook.helper';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -172,6 +173,12 @@ export function configureApp(
       req.path.startsWith('/receipts/')
         ? next()
         : rawCallbackBody(req, res, next),
+  );
+  // Feature 72 FR-003: the video provider webhook must see the exact signed
+  // bytes, so its path gets a capped raw parser before the global JSON parser.
+  app.use(
+    '/api/v1/integrations/video/webhooks',
+    express.raw({ type: () => true, limit: LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES }),
   );
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));

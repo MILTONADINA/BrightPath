@@ -165,6 +165,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/admin/academic-structure` | AcademicStructure.tsx | **PRT** | desktop-heavy | Academic setup |
 | `/admin/enrollment` | Enrollment.tsx | **PRT** | desktop-heavy | Enrollment management |
 | `/admin/integrations` | Integrations.tsx | **PRT** | desktop-heavy | Third-party integrations |
+| `/admin/integrations/video` | VideoProviderProfile.tsx | **PRT** | desktop-heavy | Feature 72 video provider approval profile (read-only; no enable control) |
 | `/admin/communications` | CommunicationsPolicies.tsx | **PRT** | desktop-heavy | Communication policies |
 | `/admin/data-tools` | DataTools.tsx | **PRT** | desktop-heavy | Data import/export |
 | `/admin/transport` | TransportManagement.tsx | **PRT** | desktop-heavy | Transport routes/fleet |

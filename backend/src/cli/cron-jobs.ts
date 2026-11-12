@@ -8,6 +8,7 @@ import { CommOutboxDrainController } from '../communication/outbox/comm-outbox-d
 import { PrincipalExitFenceCronController } from '../auth/principal-exit-fence-cron.controller';
 import { CohortExportCronController } from '../export/cohort-export-cron.controller';
 import { EvidenceHoldExpiryController } from '../communication/evidence-hold-expiry.controller';
+import { TertiaryNoticeDispatchCronController } from '../attendance/tertiary-notice-dispatch-cron.controller';
 
 /**
  * Host-cron registry: every Vercel cron in backend/vercel.json maps to one
@@ -71,6 +72,12 @@ export const CRON_JOBS: readonly CronJobDefinition[] = [
     name: 'comm-evidence-expiry',
     vercelPath: '/api/v1/internal/cron/comm-evidence-expiry',
     run: (context) => context.get(EvidenceHoldExpiryController).run(),
+  },
+  {
+    name: 'tertiary-notice-dispatch',
+    vercelPath: '/api/v1/internal/cron/tertiary-notice-dispatch',
+    run: (context) =>
+      context.get(TertiaryNoticeDispatchCronController).run(),
   },
 ];
 

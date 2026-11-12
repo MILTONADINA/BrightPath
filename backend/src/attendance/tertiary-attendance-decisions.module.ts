@@ -16,12 +16,16 @@ import { TertiaryNoticesService } from './tertiary-notices.service';
 import { TertiaryExcusesService } from './tertiary-excuses.service';
 import { TertiaryFeaturePhoneService } from './tertiary-feature-phone.service';
 import { FEATURE_PHONE_PROVIDER_ADAPTERS } from './tertiary-feature-phone.adapter';
+import { TertiaryNoticeDispatchService } from './tertiary-notice-dispatch.service';
+import { TertiaryNoticeDispatchCronController } from './tertiary-notice-dispatch-cron.controller';
+import { NOTICE_DISPATCH_ADAPTERS } from './tertiary-notice-dispatch.adapter';
 
 /**
  * BPB-TERTIARY-ATTENDANCE-DECISIONS (feature 86). Lives beside the school
  * AttendanceModule and the configured-session layer and shares none of their
  * write paths. No operation is in the FIRST_SCHOOL_PORTAL_V1 manifest; grants
- * are deny-by-default and no SMS/USSD provider adapter is registered.
+ * are deny-by-default and no SMS/USSD or notice-dispatch provider adapter is
+ * registered.
  */
 @Module({
   controllers: [
@@ -31,6 +35,7 @@ import { FEATURE_PHONE_PROVIDER_ADAPTERS } from './tertiary-feature-phone.adapte
     TertiaryAttendanceExceptionsController,
     TertiaryAttendanceNoticesController,
     TertiaryFeaturePhoneController,
+    TertiaryNoticeDispatchCronController,
   ],
   providers: [
     TertiaryEligibilityService,
@@ -44,6 +49,8 @@ import { FEATURE_PHONE_PROVIDER_ADAPTERS } from './tertiary-feature-phone.adapte
     TertiaryExcusesService,
     TertiaryFeaturePhoneService,
     { provide: FEATURE_PHONE_PROVIDER_ADAPTERS, useValue: [] },
+    TertiaryNoticeDispatchService,
+    { provide: NOTICE_DISPATCH_ADAPTERS, useValue: [] },
   ],
 })
 export class TertiaryAttendanceDecisionsModule {}

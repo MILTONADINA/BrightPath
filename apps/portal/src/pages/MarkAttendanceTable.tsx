@@ -40,6 +40,8 @@ interface AttendanceTableProps {
   attendance: AttendanceDraft;
   onStatusChange: (studentId: string, status: AttendanceDraftStatus) => void;
   onRemarksChange: (studentId: string, remarks: string) => void;
+  /** FR-002: only the policy's enabled statuses are offered; "Not marked" is always the revert. */
+  enabledStatuses?: readonly AttendanceDraftStatus[];
 }
 
 const statusSelectOptions = [
@@ -50,7 +52,10 @@ const statusSelectOptions = [
   { value: "excused", label: "Excused", icon: <CheckCircleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} /> },
 ];
 
-export function AttendanceTable({ enrollments, attendance, onStatusChange, onRemarksChange }: AttendanceTableProps) {
+export function AttendanceTable({ enrollments, attendance, onStatusChange, onRemarksChange, enabledStatuses }: AttendanceTableProps) {
+  const options = statusSelectOptions.filter(
+    (opt) => opt.value === "unmarked" || !enabledStatuses || enabledStatuses.includes(opt.value as AttendanceDraftStatus),
+  );
   return (
     <Card>
       <CardHeader>
@@ -82,11 +87,11 @@ export function AttendanceTable({ enrollments, attendance, onStatusChange, onRem
                     <TableCell>{enrollment.students?.admission_number}</TableCell>
                     <TableCell>
                       <Select value={attendanceData.status} onValueChange={(value) => onStatusChange(studentId, value as AttendanceDraftStatus)}>
-                        <SelectTrigger sx={{ minHeight: '44px' }}>
+                        <SelectTrigger sx={{ minHeight: '44px' }} aria-label={`Attendance status for ${enrollment.students?.profiles?.full_name || "student"}`}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {statusSelectOptions.map((opt) => (
+                          {options.map((opt) => (
                             <SelectItem key={opt.value} value={opt.value}>
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 {opt.icon} {opt.label}
@@ -129,9 +134,9 @@ export function AttendanceTable({ enrollments, attendance, onStatusChange, onRem
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label sx={{ fontSize: '0.875rem' }}>Status</Label>
                     <Select value={ad.status} onValueChange={(v) => onStatusChange(studentId, v as AttendanceDraftStatus)}>
-                      <SelectTrigger sx={{ minHeight: '48px', width: '100%' }}><SelectValue /></SelectTrigger>
+                      <SelectTrigger sx={{ minHeight: '48px', width: '100%' }} aria-label={`Attendance status for ${enrollment.students?.profiles?.full_name || "student"}`}><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {statusSelectOptions.map((opt) => (
+                        {options.map((opt) => (
                           <SelectItem key={opt.value} value={opt.value}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{opt.icon} {opt.label}</Box>
                           </SelectItem>

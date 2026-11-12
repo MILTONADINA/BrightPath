@@ -165,14 +165,17 @@ async function build(prisma: object) {
   // run per tenant and no per-tenant single-run guard exists yet, so the route
   // is denied by default (asserted below). The executor behaviour is exercised
   // through the same server-derived identity the route would pass.
-  return Object.assign(Object.create(controller) as ConductRetentionController, {
-    runPlan: (dto: ExecuteRetentionPlanDto, req: Request) =>
-      runs.execute(
-        requireTenantId(req.user?.tenant_id),
-        requireActorId(req.user?.sub),
-        dto,
-      ),
-  });
+  return Object.assign(
+    Object.create(controller) as ConductRetentionController,
+    {
+      runPlan: (dto: ExecuteRetentionPlanDto, req: Request) =>
+        runs.execute(
+          requireTenantId(req.user?.tenant_id),
+          requireActorId(req.user?.sub),
+          dto,
+        ),
+    },
+  );
 }
 
 function requestFor(sub: string): Request {
@@ -323,10 +326,7 @@ describe('FR-014 retention executor (route level)', () => {
       ],
     });
     await expect(
-      (await build(elsewhere.prisma)).runPlan(
-        planDto(),
-        requestFor(OPERATOR),
-      ),
+      (await build(elsewhere.prisma)).runPlan(planDto(), requestFor(OPERATOR)),
     ).rejects.toThrow('School not found');
     expect(elsewhere.runs).toHaveLength(0);
 

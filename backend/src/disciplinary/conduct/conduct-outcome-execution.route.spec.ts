@@ -110,8 +110,8 @@ function prismaWith(
     },
     $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation(
-    (fn: (tx: typeof prisma) => unknown) => fn(prisma),
+  prisma.$transaction.mockImplementation((fn: (tx: typeof prisma) => unknown) =>
+    fn(prisma),
   );
   return prisma;
 }
@@ -287,7 +287,11 @@ describe('FR-012 execution applies only the approved outcome of a valid finding'
 
     expect(prisma.disciplinary_sanctions.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: SANCTION, tenant_id: TENANT, status: { not: 'completed' } },
+        where: {
+          id: SANCTION,
+          tenant_id: TENANT,
+          status: { not: 'completed' },
+        },
       }),
     );
     const calls = prisma.disciplinary_hearings.findFirst.mock.calls;

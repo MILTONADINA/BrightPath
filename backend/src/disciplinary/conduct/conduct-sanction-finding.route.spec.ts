@@ -207,9 +207,7 @@ describe('US-60.5 / FR-012 sanction applies only to a valid, unstayed finding', 
     prisma.disciplinary_hearings.findFirst.mockResolvedValueOnce(null);
     const service = await build(prisma);
 
-    await expect(createSanction(service)).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(createSanction(service)).rejects.toThrow(NotFoundException);
     expect(prisma.conduct_appeals.findMany).not.toHaveBeenCalled();
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
   });
@@ -231,9 +229,9 @@ describe('US-60.5 / FR-007 fail closed: a sanction needs a finding', () => {
     const prisma = prismaWith({});
     const service = await build(prisma);
 
-    await expect(
-      createSanction(service, { hearing_id: '  ' }),
-    ).rejects.toThrow(UnprocessableEntityException);
+    await expect(createSanction(service, { hearing_id: '  ' })).rejects.toThrow(
+      UnprocessableEntityException,
+    );
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
   });
 });

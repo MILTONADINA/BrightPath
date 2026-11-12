@@ -39,7 +39,9 @@ const sanctionDto = (over: Partial<SanctionInput> = {}): SanctionInput => ({
   start_date: '2026-03-02',
   ...over,
 });
-const hearingDto = (over: Partial<CreateHearingDto> = {}): CreateHearingDto => ({
+const hearingDto = (
+  over: Partial<CreateHearingDto> = {},
+): CreateHearingDto => ({
   incident_id: 'incident-1',
   hearing_date: '2026-03-02',
   panel_members: ['Principal'],

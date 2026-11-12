@@ -85,7 +85,10 @@ describe('DisciplinaryStatsService', () => {
         .mockResolvedValueOnce([{ incident_type: 'Late', _count: 5 }])
         .mockResolvedValueOnce([{ severity: 'low', _count: 3 }]);
 
-      const result = await service.getStudentBehaviorSummary('s-1', actor('tenant-1'));
+      const result = await service.getStudentBehaviorSummary(
+        's-1',
+        actor('tenant-1'),
+      );
 
       expect(result.totalIncidents).toBe(15);
       expect(result.recentIncidents).toHaveLength(2);

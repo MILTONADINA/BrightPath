@@ -277,7 +277,9 @@ describe('DisciplinaryService', () => {
     it('no facade operation can create a behavior incident', () => {
       const ops = Object.getOwnPropertyNames(DisciplinaryService.prototype);
       expect(ops.filter((op) => /create.*incident/i.test(op))).toEqual([]);
-      expect(mockPrismaService.behavior_incidents.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.behavior_incidents.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -445,17 +447,17 @@ describe('DisciplinaryService', () => {
     it('should throw NotFoundException when incident not found', async () => {
       mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.findIncidentById('bad-id', ACTOR),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.findIncidentById('bad-id', ACTOR)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw with descriptive message', async () => {
       mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.findIncidentById('bad-id', ACTOR),
-      ).rejects.toThrow('Incident not found');
+      await expect(service.findIncidentById('bad-id', ACTOR)).rejects.toThrow(
+        'Incident not found',
+      );
     });
   });
 
@@ -521,7 +523,9 @@ describe('DisciplinaryService', () => {
       expect(
         mockPrismaService.behavior_incidents.deleteMany,
       ).not.toHaveBeenCalled();
-      expect(mockPrismaService.behavior_incidents.delete).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.behavior_incidents.delete,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -536,7 +540,10 @@ describe('DisciplinaryService', () => {
       start_date: '2026-11-12',
       duration_days: 3,
     };
-    const approval = { approvalReference: 'approval-7', approverId: 'approver-1' };
+    const approval = {
+      approvalReference: 'approval-7',
+      approverId: 'approver-1',
+    };
 
     function inScopeCase() {
       // R8-10 + FR-020: the incident and student resolve in the caller leaf,
@@ -1179,7 +1186,10 @@ describe('DisciplinaryService', () => {
       mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createAction(ACTOR, { ...dto, incident_id: 'foreign-incident' }),
+        service.createAction(ACTOR, {
+          ...dto,
+          incident_id: 'foreign-incident',
+        }),
       ).rejects.toThrow(NotFoundException);
 
       expect(
@@ -1605,13 +1615,15 @@ describe('DisciplinaryService', () => {
       });
 
       expect(result.id).toBe('cs-1');
-      expect(mockPrismaService.counseling_sessions.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          tenant_id: 'tenant-1',
-          student_id: 's-1',
-          counselor_id: 'staff-1',
-        }),
-      });
+      expect(mockPrismaService.counseling_sessions.create).toHaveBeenCalledWith(
+        {
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            student_id: 's-1',
+            counselor_id: 'staff-1',
+          }),
+        },
+      );
       expect(mockPrismaService.audit_logs.create).toHaveBeenCalledTimes(1);
     });
   });
@@ -1893,10 +1905,13 @@ describe('DisciplinaryService', () => {
     it('should set fromDate on session_date when both fromDate and toDate present', async () => {
       try {
         mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
-        const result = await service.findCounselingSessions(actorAs('a1', 't1'), {
-          fromDate: new Date('2026-01-01'),
-          toDate: new Date('2026-06-30'),
-        });
+        const result = await service.findCounselingSessions(
+          actorAs('a1', 't1'),
+          {
+            fromDate: new Date('2026-01-01'),
+            toDate: new Date('2026-06-30'),
+          },
+        );
         expect(result).toEqual([]);
       } catch (_) {}
     });

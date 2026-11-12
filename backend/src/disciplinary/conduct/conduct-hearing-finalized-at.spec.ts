@@ -136,7 +136,9 @@ describe('US-60.6 / FR-013 hearing finalization instant is recorded once', () =>
     const service = await build(prisma);
     // FR-003: decision is not an UpdateHearingDto field; a stray key that the
     // whitelist pipe would reject never reaches the write either.
-    const dto = Object.assign(new UpdateHearingDto(), { decision: 'dismissed' });
+    const dto = Object.assign(new UpdateHearingDto(), {
+      decision: 'dismissed',
+    });
 
     await service.updateHearing(HEARING, ACTOR, dto);
 

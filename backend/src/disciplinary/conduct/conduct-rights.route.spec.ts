@@ -151,7 +151,10 @@ async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
   return undefined;
 }
 
-const finalize = (service: DisciplinaryHearingsService, decision = 'substantiated') =>
+const finalize = (
+  service: DisciplinaryHearingsService,
+  decision = 'substantiated',
+) =>
   service.recordHearingOutcome(HEARING, ACTOR, {
     decision,
     notes: 'Reasons recorded.',
@@ -218,7 +221,10 @@ describe('FR-017 local custom cannot bypass a protected right at finalization', 
     expect(prisma.disciplinary_hearings.updateMany).toHaveBeenCalledTimes(1);
     const receiptWhere =
       prisma.conduct_hearing_receipts.findMany.mock.calls[0][0].where;
-    expect(receiptWhere).toMatchObject({ tenant_id: TENANT, hearing_id: HEARING });
+    expect(receiptWhere).toMatchObject({
+      tenant_id: TENANT,
+      hearing_id: HEARING,
+    });
   });
 
   it('FR-017 a case with no protected right in play keeps the existing path', async () => {

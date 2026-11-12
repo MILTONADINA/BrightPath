@@ -22,6 +22,9 @@ import { AlumniEventCheckInController } from './alumni-event-checkin.controller'
 import { AlumniEventMediaController } from './alumni-event-media.controller';
 import { AlumniEventFeedbackController } from './alumni-event-feedback.controller';
 import { AlumniEventThanksController } from './alumni-event-thanks.controller';
+import { AlumniEligibilityAwardHook, ALUMNI_ONBOARDING_PORTS } from './alumni-eligibility-award.hook';
+import { AlumniInvitationExpiryCronController, AlumniInvitationExpiryJob } from './alumni-invitation-expiry.job';
+import { UNCONFIGURED_ONBOARDING_PORTS } from './alumni-onboarding-invitation.helper';
 
 @Module({
   imports: [PrismaModule],
@@ -41,6 +44,8 @@ import { AlumniEventThanksController } from './alumni-event-thanks.controller';
     AlumniEventMediaController,
     AlumniEventFeedbackController,
     AlumniEventThanksController,
+    // FR-002 invitation expiry job route (internal/cron); flag-gated, disabled.
+    AlumniInvitationExpiryCronController,
     AlumniContributionsController,
     AlumniContributionModelController,
     AlumniContributionIndexController,
@@ -51,12 +56,18 @@ import { AlumniEventThanksController } from './alumni-event-thanks.controller';
   ],
   providers: [
     ...ALUMNI_OEC_PROVIDERS,
+    // FR-001 / FR-002: onboarding ports stay unconfigured (deny by default)
+    // until BPA-ACADEMIC-PUBLICATION and the LB-08 purpose row exist.
+    { provide: ALUMNI_ONBOARDING_PORTS, useValue: UNCONFIGURED_ONBOARDING_PORTS },
+    AlumniEligibilityAwardHook,
+    AlumniInvitationExpiryJob,
     AlumniService,
     AlumniStatsService,
     AlumniRecordsService,
     AlumniEventsService,
     AlumniCollectionPagesService,
   ],
-  exports: [AlumniService],
+  // The award-publication module injects AlumniEligibilityAwardHook (FR-001).
+  exports: [AlumniService, AlumniEligibilityAwardHook],
 })
 export class AlumniModule {}

@@ -44,16 +44,18 @@ import { legacyRouteDisabled } from './alumni-onboarding-events-contribution.hel
 export class AlumniController {
   constructor(private readonly alumniService: AlumniService) {}
 
+  /**
+   * FR-002 / BPB-ALUMNI-PROFILE-CONSENT: a profile may only result from the
+   * invitation and identity-binding flow, so this direct writer is disposed.
+   */
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create an alumni record' })
-  @ApiResponse({ status: 201, description: 'Alumni record created' })
-  createAlumni(@Body() data: CreateAlumniDto, @Req() req: RoleScopedRequest) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.createAlumni(
-      { ...data, tenant_id: tenantId },
-      ...alumniRouteScopeArgs(req),
-    );
+  @ApiOperation({
+    summary: 'Disabled (FR-002): profiles only via invitation and binding; RELEASE.OPERATION.DISABLED',
+  })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
+  createAlumni(@Body() _data: CreateAlumniDto): never {
+    throw legacyRouteDisabled();
   }
 
   @Get()

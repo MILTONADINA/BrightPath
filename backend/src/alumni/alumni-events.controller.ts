@@ -12,7 +12,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -36,13 +36,10 @@ export class AlumniEventsController {
   constructor(private readonly alumniService: AlumniService) {}
   @Post('events')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create an alumni event' })
-  createEvent(@Body() data: CreateEventDto, @Req() req: RoleScopedRequest) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.createEvent(
-      { ...data, tenant_id: tenantId },
-      ...alumniRouteScopeArgs(req),
-    );
+  @ApiOperation({ summary: 'Disabled (FR-008): replaced by versioned event publication' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
+  createEvent(@Body() _data: CreateEventDto): never {
+    throw legacyRouteDisabled();
   }
   @Get('events')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
@@ -74,63 +71,39 @@ export class AlumniEventsController {
   }
   @Patch('events/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update an event' })
+  @ApiOperation({ summary: 'Disabled (FR-008): a published version is superseded, never edited' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
   updateEvent(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateEventDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.updateEvent(
-      id,
-      tenantId,
-      data,
-      ...alumniRouteScopeArgs(req),
-    );
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Body() _data: UpdateEventDto,
+  ): never {
+    throw legacyRouteDisabled();
   }
   @Delete('events/:id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete an event' })
-  deleteEvent(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: RoleScopedRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.deleteEvent(
-      id,
-      tenantId,
-      ...alumniRouteScopeArgs(req),
-    );
+  @ApiOperation({ summary: 'Disabled (FR-008): a published version is superseded, never deleted' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
+  deleteEvent(@Param('id', ParseUUIDPipe) _id: string): never {
+    throw legacyRouteDisabled();
   }
+  // O-48-6: no BPB-ALUMNI-EVENT-MODEL reservation contract exists to delegate
+  // to, so registration and cancellation answer the disabled response.
   @Post('events/:eventId/register')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Register alumni for event' })
+  @ApiOperation({ summary: 'Disabled (FR-008): awaits the event reservation contract' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
   registerForEvent(
-    @Param('eventId', ParseUUIDPipe) eventId: string,
-    @Body() data: RegisterForEventDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.registerForEvent(
-      data.alumniId,
-      eventId,
-      tenantId,
-      ...alumniRouteScopeArgs(req),
-    );
+    @Param('eventId', ParseUUIDPipe) _eventId: string,
+    @Body() _data: RegisterForEventDto,
+  ): never {
+    throw legacyRouteDisabled();
   }
   @Post('registrations/:id/cancel')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Cancel event registration' })
-  cancelRegistration(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: RoleScopedRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.cancelEventRegistration(
-      id,
-      tenantId,
-      ...alumniRouteScopeArgs(req),
-    );
+  @ApiOperation({ summary: 'Disabled (FR-008): awaits the event reservation contract' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
+  cancelRegistration(@Param('id', ParseUUIDPipe) _id: string): never {
+    throw legacyRouteDisabled();
   }
 
   @Post('registrations/:id/attend')
@@ -138,6 +111,7 @@ export class AlumniEventsController {
   @ApiOperation({
     summary: 'Disabled (FR-011): use check-ins and attendance-decisions',
   })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
   markAttendance(@Param('id', ParseUUIDPipe) _id: string): never {
     throw legacyRouteDisabled();
   }

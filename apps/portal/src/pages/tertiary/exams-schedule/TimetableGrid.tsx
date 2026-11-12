@@ -100,7 +100,7 @@ export function TimetableGrid({ slots, components, venues, conflicts, selected, 
                     key={c}
                     role="gridcell"
                     tabIndex={focus[0] === r && focus[1] === c ? 0 : -1}
-                    ref={(el) => {
+                    ref={(el: HTMLTableCellElement | null) => {
                       if (el) cells.current.set(`${r}:${c}`, el);
                     }}
                     onKeyDown={(e) => onKeyDown(e, r, c, slot)}

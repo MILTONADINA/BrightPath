@@ -2,7 +2,9 @@ import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { BFF_CEREMONY_UNAVAILABLE_MESSAGE, ceremonyUnavailable } from "@/lib/bff/web-session/provider-ceremony";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,6 +42,13 @@ export default function ResetPassword() {
         void navigate("/auth"); // void: navigate does not reject
       }, 0);
     };
+    // FR-005: password recovery has no BFF ceremony yet. BFF mode never reads
+    // a provider recovery session and rejects the link (fail closed).
+    if (isBffSessionMode()) {
+      toast({ title: "Invalid Reset Link", description: BFF_CEREMONY_UNAVAILABLE_MESSAGE, variant: "destructive" });
+      void navigate("/auth"); // void: navigate does not reject
+      return;
+    }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY" && session) {
         recoveryAuthorized = true;
@@ -83,9 +92,9 @@ export default function ResetPassword() {
       }
 
       // Update password
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword
-      });
+      const { error } = isBffSessionMode()
+        ? ceremonyUnavailable("password-update")
+        : await supabase.auth.updateUser({ password: newPassword });
 
       if (error) throw error;
 

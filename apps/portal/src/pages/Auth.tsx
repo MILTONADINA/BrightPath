@@ -12,7 +12,9 @@ import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { ceremonyUnavailable } from "@/lib/bff/web-session/provider-ceremony";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
@@ -94,9 +96,12 @@ function Auth() {
         return;
       }
 
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
+      // FR-005: no BFF password-reset ceremony yet; BFF mode fails closed.
+      const { error } = isBffSessionMode()
+        ? ceremonyUnavailable("password-reset")
+        : await supabase.auth.resetPasswordForEmail(resetEmail, {
+            redirectTo: `${window.location.origin}/reset-password`,
+          });
 
       if (error) {
         if (error.message.includes("email") || error.message.includes("Email")) {

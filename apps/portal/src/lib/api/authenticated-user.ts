@@ -1,8 +1,9 @@
 /**
- * The signed-in user's id, read from the Supabase auth session.
+ * The signed-in user's id.
  *
- * This is an AUTH operation, not a business-data read — the only thing the
- * Supabase client is allowed to do from a portal surface (CLAUDE.md rule 3).
+ * FR-005: in BFF mode it comes from the same-origin web-session status (no
+ * provider SDK, no provider token); only the dev/test supabase-direct
+ * transitional path reads the Supabase auth session.
  * It exists so an API module can address a `/:userId` backend route for "my own
  * …" reads without every caller having to thread the id down from a React
  * context.
@@ -13,8 +14,11 @@
  * a URL with `undefined` in it.
  */
 import { supabase } from '@/lib/auth/supabase-client';
+import { getPortalAuthUserId } from '@/lib/bff/web-session/principal-identity';
+import { isBffSessionMode } from '@/lib/bff/web-session/session-mode.config';
 
 export async function getAuthenticatedUserId(): Promise<string | null> {
+  if (isBffSessionMode()) return getPortalAuthUserId();
   const { data, error } = await supabase.auth.getSession();
   if (error) return null;
   return data.session?.user?.id ?? null;

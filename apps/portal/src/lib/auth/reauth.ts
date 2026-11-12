@@ -3,7 +3,9 @@
  * Phase 1: Step-up re-auth for sensitive actions
  */
 
-import { supabase } from "@/lib/auth/supabase-client"; // auth only
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { BFF_CEREMONY_UNAVAILABLE_MESSAGE } from "@/lib/bff/web-session/provider-ceremony";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { backendApi } from "@/lib/api/backendApi";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
 
@@ -44,6 +46,12 @@ export async function checkReauthRequired(
 export async function performReauth(
   password: string
 ): Promise<ReauthResult> {
+  // FR-005: step-up needs a provider-signed fresh proof and no BFF ceremony
+  // issues one yet. Fail closed; never re-sign-in through the provider SDK.
+  if (isBffSessionMode()) {
+    void password;
+    return { required: true, success: false, error: BFF_CEREMONY_UNAVAILABLE_MESSAGE };
+  }
   try {
     const { data: { user }, error } = await supabase.auth.getUser();
 

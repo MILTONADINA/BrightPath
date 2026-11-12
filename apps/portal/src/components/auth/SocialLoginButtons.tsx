@@ -3,6 +3,9 @@
  * for this deployment (via VITE_OAUTH_PROVIDERS → getEnabledOAuthProviders).
  * When none are configured it renders nothing, so users never see a button that
  * cannot work. Pure MUI.
+ *
+ * FR-005 (ADR-005): OAuth has no BFF ceremony yet, so in BFF mode no provider
+ * is offered and supabase-js is never called.
  */
 
 import { useState } from "react";
@@ -14,7 +17,8 @@ import Divider from "@mui/material/Divider";
 import { useToast } from "@/hooks/useToast";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import type { User } from "@supabase/supabase-js";
 import {
   getEnabledOAuthProviders,
@@ -36,7 +40,7 @@ const ICONS: Record<OAuthProvider, JSX.Element> = {
 export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
   const { toast } = useToast();
   const [socialLoginLoading, setSocialLoginLoading] = useState<string | null>(null);
-  const providers = getEnabledOAuthProviders();
+  const providers = isBffSessionMode() ? [] : getEnabledOAuthProviders();
 
   // Honest UI: no configured providers → render nothing (email auth only).
   if (providers.length === 0) return null;

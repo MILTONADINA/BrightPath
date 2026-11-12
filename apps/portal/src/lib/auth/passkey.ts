@@ -4,7 +4,9 @@
  */
 
 import { backendApi } from '@/lib/api/backendApi';
-import { supabase } from '@/lib/auth/supabase-client';
+import { supabase } from '@/lib/auth/supabase-client'; // transitional path only
+import { BFF_CEREMONY_UNAVAILABLE_MESSAGE } from '@/lib/bff/web-session/provider-ceremony';
+import { isBffSessionMode } from '@/lib/bff/web-session/session-mode.config';
 import {
   base64UrlToBuffer,
   bufferToBase64Url,
@@ -151,6 +153,11 @@ export async function registerPasskey(
 export async function authenticateWithPasskey(
   userId?: string,
 ): Promise<{ success: boolean; userId?: string; error?: string }> {
+  // FR-005: passkey sign-in ends in a provider session exchange, which has no
+  // BFF route yet. Fail closed before any WebAuthn ceremony starts.
+  if (isBffSessionMode()) {
+    return { success: false, error: BFF_CEREMONY_UNAVAILABLE_MESSAGE };
+  }
   if (!isWebAuthnSupported()) {
     return {
       success: false,

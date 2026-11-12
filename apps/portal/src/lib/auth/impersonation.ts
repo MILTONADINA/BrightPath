@@ -5,7 +5,7 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
-import { supabase } from "@/lib/auth/supabase-client";
+import { getPortalAuthUser } from "@/lib/bff/web-session/principal-identity"; // FR-005
 import { notifyFinanceAuthorityChanged } from "@/lib/finance-authority-cache";
 
 export interface ImpersonationSession {
@@ -29,8 +29,8 @@ export async function startImpersonation(
   reason: string,
   metadata?: Record<string, unknown>
 ): Promise<{ session: ImpersonationSession; token: string }> {
-  // Get current admin user (auth stays with Supabase)
-  const { data: { user: adminUser }, error: authError } = await supabase.auth.getUser();
+  // Current admin identity (FR-005: BFF principal in BFF mode)
+  const { user: adminUser, error: authError } = await getPortalAuthUser();
   if (authError) throw authError;
   if (!adminUser) {
     throw new Error("Not authenticated");
@@ -64,7 +64,7 @@ export async function startImpersonation(
  * End an impersonation session
  */
 export async function endImpersonation(sessionId: string): Promise<void> {
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { user, error: authError } = await getPortalAuthUser();
   if (authError) throw authError;
   if (!user) throw new Error("Not authenticated");
 

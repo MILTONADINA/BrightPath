@@ -6,7 +6,7 @@
  * Profile data is fetched from backend API.
  */
 
-import { supabase } from '@/lib/auth/supabase-client';
+import { getPortalAuthUser } from '@/lib/bff/web-session/principal-identity';
 import { backendApi } from './backendApi';
 
 export interface UserProfile {
@@ -26,14 +26,11 @@ export interface UserProfile {
 }
 
 /**
- * Get current user from Supabase Auth
- * NOTE: This must use Supabase client directly for auth security
+ * Get the signed-in user (FR-005: BFF principal projection in BFF mode, id
+ * only; supabase.auth only on the dev/test transitional path).
  */
 export async function getCurrentUser() {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const { user, error } = await getPortalAuthUser();
   if (error) throw error;
   return user;
 }
@@ -42,11 +39,7 @@ export async function getCurrentUser() {
  * Get current user's profile with tenant context
  */
 export async function getCurrentUserProfile() {
-  // Get auth user from Supabase (client-side auth)
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+  const { user, error: userError } = await getPortalAuthUser();
   if (userError || !user) return null;
 
   // Get profile from backend API

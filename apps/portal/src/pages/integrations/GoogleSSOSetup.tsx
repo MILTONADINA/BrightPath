@@ -4,7 +4,9 @@ import ErrorIcon from "@mui/icons-material/Error";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { ceremonyUnavailable } from "@/lib/bff/web-session/provider-ceremony";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { useToast } from "@/hooks/useToast";
 import Box from "@mui/material/Box";
 
@@ -13,16 +15,19 @@ export default function GoogleSSOSetup() {
 
   const handleGoogleSignIn = async () => {
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/dashboard`,
-          queryParams: {
-            access_type: "offline",
-            prompt: "consent",
-          },
-        },
-      });
+      // FR-005: no BFF OAuth ceremony yet; BFF mode fails closed.
+      const { error } = isBffSessionMode()
+        ? ceremonyUnavailable("oauth")
+        : await supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+              redirectTo: `${window.location.origin}/dashboard`,
+              queryParams: {
+                access_type: "offline",
+                prompt: "consent",
+              },
+            },
+          });
 
       if (error) throw error;
     } catch (error) {

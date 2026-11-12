@@ -3,7 +3,7 @@
  * Provides authorization checks and audit logging for mutations
  */
 
-import { supabase } from "@/lib/auth/supabase-client"; // auth only
+import { getPortalAuthUser } from "@/lib/bff/web-session/principal-identity"; // FR-005
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
@@ -19,8 +19,8 @@ export interface MutationContext {
  * Get mutation context from authenticated user
  */
 export async function getMutationContext(): Promise<MutationContext> {
-  // auth call - allowed
-  const { data: { user }, error } = await supabase.auth.getUser();
+  // FR-005: BFF principal in BFF mode; supabase.auth only on the transitional path.
+  const { user, error } = await getPortalAuthUser();
   if (error) throw error;
   if (!user) throw new Error("Not authenticated");
 

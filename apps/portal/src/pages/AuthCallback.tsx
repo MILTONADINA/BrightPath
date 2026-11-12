@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { ceremonyUnavailable } from "@/lib/bff/web-session/provider-ceremony";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { fetchUserProfile, getUserRolesForOAuthCallback } from "@/lib/api/auth";
 import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/logging/prod-console";
@@ -27,6 +29,9 @@ export default function AuthCallback() {
   useEffect(() => {
     const handleOAuthCallback = async () => {
       try {
+        // FR-005: the OAuth callback needs a provider session; BFF mode has
+        // no OAuth ceremony yet, so it fails closed instead of reading one.
+        if (isBffSessionMode()) throw ceremonyUnavailable("oauth").error;
         // Get the current session
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
 

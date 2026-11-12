@@ -1,12 +1,30 @@
 /**
  * Backend API Client
  *
- * Uses Supabase JWT tokens for authentication with the NestJS backend.
- * All requests automatically include the current user's session token.
+ * FR-005 (feature 82, ADR-005, CLAUDE.md rule 3):
+ * - BFF mode (the only production mode): same-origin `/api/v1`, the opaque
+ *   HttpOnly session cookie (`withCredentials`) and the session-bound
+ *   `X-BP-CSRF` header on unsafe methods. No `Authorization` header is ever
+ *   sent and supabase-js is never touched.
+ * - supabase-direct mode: the documented dev/test-only transitional path that
+ *   attaches the browser provider session's Bearer token (release blocker).
  */
 import { createAuthenticatedApiClient } from '@brightpath/shared/api';
+import type { InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/auth/supabase-client';
+import { emitStepUpRequired, emitSupportElevationExpired } from '@/lib/api/step-up-signal';
+import {
+    applyBffSessionCredentials,
+    BFF_SAME_ORIGIN_API_BASE,
+    BFF_SESSION_RETRY_FLAG,
+    isBffUnauthorized,
+    isUnsafeMethod,
+    stepUpFromError,
+    supportElevationExpiryFromError,
+} from '@/lib/bff/bff-transport';
+import { getBffAuthAdapter } from '@/lib/bff/web-session/auth-adapter';
+import { isBffSessionMode } from '@/lib/bff/web-session/session-mode.config';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
 
@@ -23,8 +41,30 @@ if (!baseURL && isProd) {
   prodConsole.warn('VITE_API_URL not set, defaulting to relative path /api');
 }
 
-// Fallback to relative path to allow proxying or same-origin in production if var is missing
-const finalBaseURL = baseURL;
+// Fallback to relative path to allow proxying or same-origin in production if var is missing.
+// BFF mode is same-origin only: the session cookie is never sent cross-origin.
+const BFF_MODE = isBffSessionMode();
+const finalBaseURL = BFF_MODE ? BFF_SAME_ORIGIN_API_BASE : baseURL;
+
+/** BFF mode: the browser holds no provider token, so none is ever attached. */
+async function noProviderToken(): Promise<null> {
+    return null;
+}
+
+/** In-memory CSRF value; after a reload GET status re-derives it. */
+async function bffCsrfToken(method: string | undefined): Promise<string | null> {
+    if (!isUnsafeMethod(method)) return null;
+    const adapter = getBffAuthAdapter();
+    const known = adapter.csrfToken();
+    if (known !== null) return known;
+    try {
+        await adapter.currentPrincipal();
+    } catch {
+        // Fail closed: send no CSRF value; the backend refuses the request.
+        return null;
+    }
+    return adapter.csrfToken();
+}
 
 async function getSupabaseAccessToken(requestConfig: { url?: string }) {
     const {
@@ -105,8 +145,10 @@ function isSubscriptionInactive(error: unknown): boolean {
 export const backendApi = createAuthenticatedApiClient({
     baseURL: finalBaseURL,
     timeout: config.api.timeout,
-    getAccessToken: getSupabaseAccessToken,
-    refreshAccessToken: refreshSupabaseAccessToken,
+    getAccessToken: BFF_MODE ? noProviderToken : getSupabaseAccessToken,
+    // BFF mode never retries with a token: the 401 replay below rotates the
+    // cookie session through the web-session refresh endpoint instead.
+    refreshAccessToken: BFF_MODE ? noProviderToken : refreshSupabaseAccessToken,
     events: {
         accessTokenError: (error) => {
             prodConsole.warn('[BackendAPI] Failed to get session:', error);
@@ -142,8 +184,11 @@ const NETWORK_RETRYABLE_READ_METHODS = new Set(['get', 'head', 'options']);
 // The shared transport's cold-start retry uses __coldStartRetry as its replay
 // marker. Pre-mark mutations so an ambiguous network failure is returned to the
 // caller instead of replaying a payment, message, or other side effect.
-backendApi.interceptors.request.use((requestConfig) => {
+backendApi.interceptors.request.use(async (requestConfig) => {
     const method = (requestConfig.method ?? 'get').toLowerCase();
+    if (BFF_MODE) {
+        applyBffSessionCredentials(requestConfig, await bffCsrfToken(method));
+    }
     if (!NETWORK_RETRYABLE_READ_METHODS.has(method)) {
         requestConfig.__coldStartRetry = true;
     }
@@ -160,23 +205,72 @@ backendApi.interceptors.request.use((requestConfig) => {
     return requestConfig;
 });
 
+type BffRetryConfig = InternalAxiosRequestConfig & { [BFF_SESSION_RETRY_FLAG]?: boolean };
+
+/** BFF mode: one cookie-session refresh, then one replay of the 401'd request. */
+async function replayAfterBffRefresh(error: unknown): Promise<unknown> {
+    const config = (error as { config?: BffRetryConfig }).config;
+    if (!config || config.skipAuthentication || config[BFF_SESSION_RETRY_FLAG]) {
+        return Promise.reject(error);
+    }
+    config[BFF_SESSION_RETRY_FLAG] = true;
+    try {
+        await getBffAuthAdapter().refresh();
+    } catch {
+        prodConsole.warn('[BackendAPI] BFF session refresh failed');
+        return Promise.reject(error);
+    }
+    return backendApi(config);
+}
+
 // The shared transport also accepts older error shapes. The NestJS exception
 // filter's canonical envelope is { error: { code } }, so keep this portal-side
 // compatibility interceptor until all generated/shared clients consume it.
 backendApi.interceptors.response.use(
     (response) => response,
     (error: unknown) => {
+        const stepUp = stepUpFromError(error);
+        if (stepUp) {
+            emitStepUpRequired({ code: stepUp.code, correlationId: stepUp.correlationId });
+            return Promise.reject(error);
+        }
+        const expiry = supportElevationExpiryFromError(error);
+        if (expiry) {
+            emitSupportElevationExpired(expiry);
+            return Promise.reject(error);
+        }
         if (hasCanonicalMfaError(error)) redirectToMfa();
         if (isSubscriptionInactive(error)) redirectToSubscriptionRequired();
+        if (BFF_MODE && isBffUnauthorized(error)) return replayAfterBffRefresh(error);
         return Promise.reject(error);
     },
 );
 
+/** BFF mode: same-origin NestJS liveness; no provider endpoint or key. */
+async function checkBffBackendHealth(timeoutMs: number): Promise<boolean> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        const response = await fetch(`${BFF_SAME_ORIGIN_API_BASE}/health`, {
+            method: 'GET',
+            credentials: 'omit',
+            cache: 'no-store',
+            signal: controller.signal,
+        });
+        return response.ok;
+    } catch {
+        return false;
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
 /**
- * Checks the health of the Supabase backend.
- * Used by EnvironmentSetupBanner.
+ * Checks backend health. Used by EnvironmentSetupBanner. BFF mode asks NestJS;
+ * the transitional path keeps the provider Auth health probe.
  */
 export async function checkBackendHealth(timeoutMs = 3000): Promise<boolean> {
+    if (BFF_MODE) return checkBffBackendHealth(timeoutMs);
     const url = import.meta.env.VITE_SUPABASE_URL ??
           (import.meta.env.VITE_SUPABASE_PROJECT_ID
             ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`

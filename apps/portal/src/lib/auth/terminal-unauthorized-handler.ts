@@ -1,5 +1,6 @@
 import { backendApi } from "@/lib/api/backendApi";
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { prodConsole } from "@/lib/production-logger";
 
 type RetriedUnauthorizedError = {
@@ -25,6 +26,19 @@ function isTerminalUnauthorized(
   );
 }
 
+async function signOutTransitionalProviderSession(): Promise<void> {
+  try {
+    // A server-side device-session revocation applies to this browser session,
+    // not every device on the account. Supabase resolves with { error }.
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) {
+      prodConsole.error("[BackendAPI] Local revoked-session sign-out failed:", error);
+    }
+  } catch (error) {
+    prodConsole.error("[BackendAPI] Local revoked-session sign-out failed:", error);
+  }
+}
+
 async function purgeRevokedSession(): Promise<void> {
   try {
     // Dynamic import avoids auth-helpers -> backendApi -> this interceptor
@@ -38,16 +52,9 @@ async function purgeRevokedSession(): Promise<void> {
     );
   }
 
-  try {
-    // A server-side device-session revocation applies to this browser session,
-    // not every device on the account. Supabase resolves with { error }.
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    if (error) {
-      prodConsole.error("[BackendAPI] Local revoked-session sign-out failed:", error);
-    }
-  } catch (error) {
-    prodConsole.error("[BackendAPI] Local revoked-session sign-out failed:", error);
-  }
+  // FR-005: in BFF mode the server already refused the cookie session and
+  // there is no provider session in the browser to sign out of.
+  if (!isBffSessionMode()) await signOutTransitionalProviderSession();
 
   resetOnNextSignIn = true;
   if (typeof window !== "undefined" && window.location.pathname !== "/auth") {
@@ -59,15 +66,24 @@ async function purgeRevokedSession(): Promise<void> {
   }
 }
 
-// A hard redirect normally reloads this module. Reset explicitly after a later
-// real sign-in as well, so SPA/test environments can handle another revocation.
-supabase.auth.onAuthStateChange((event) => {
-  if (event === "SIGNED_IN" && resetOnNextSignIn) {
-    handledErrors = new WeakSet<object>();
-    terminalCleanup = null;
-    resetOnNextSignIn = false;
-  }
-});
+/**
+ * A hard redirect normally reloads this module. Reset explicitly after a later
+ * real sign-in as well, so SPA/test environments can handle another revocation.
+ * BFF mode calls this from its sign-in path (FR-005); the transitional path
+ * listens to provider auth events.
+ */
+export function noteSignedInAfterRevocation(): void {
+  if (!resetOnNextSignIn) return;
+  handledErrors = new WeakSet<object>();
+  terminalCleanup = null;
+  resetOnNextSignIn = false;
+}
+
+if (!isBffSessionMode()) {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_IN") noteSignedInAfterRevocation();
+  });
+}
 
 // Register after the transport's refresh interceptor. A retried 401 therefore
 // means refresh/recovery was exhausted, while an ordinary expired token still

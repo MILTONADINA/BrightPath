@@ -1,4 +1,6 @@
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
+import { assertBffPrincipalIs, fetchBffRoles } from "./bff/bff-roles-fetch";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { normalizeRoles } from "./auth-utils";
@@ -106,9 +108,19 @@ export async function fetchRolesWithRetry(
   // and accept it ONLY if its user matches userId. If we cannot get a matching
   // token we refuse to fetch (return no roles, do NOT cache) so the next auth
   // event re-fetches with the correct token rather than poisoning the cache.
-  let resolvedToken: string | undefined = accessToken;
+  // FR-005: BFF mode has no provider token; the live web-session principal
+  // must match userId instead (see ./bff/bff-roles-fetch).
+  const bffMode = isBffSessionMode();
+  let resolvedToken: string | undefined = bffMode ? undefined : accessToken;
   let sessionLookupError: Error | null = null;
-  if (!resolvedToken) {
+  if (bffMode) {
+    try {
+      await assertBffPrincipalIs(userId);
+    } catch (error) {
+      prodConsole.warn('[AuthContext] No web session matching user; skipping role fetch:', userId);
+      return { data: [], error: error instanceof Error ? error : new Error(String(error)), authorityVersion: null };
+    }
+  } else if (!resolvedToken) {
     try {
       const { data: sess, error } = await supabase.auth.getSession();
       if (error) throw error;
@@ -119,7 +131,7 @@ export async function fetchRolesWithRetry(
       sessionLookupError = error instanceof Error ? error : new Error(String(error));
     }
   }
-  if (!resolvedToken) {
+  if (!bffMode && !resolvedToken) {
     prodConsole.warn(
       '[AuthContext] No session token matching user; skipping role fetch to avoid cross-user cache poisoning:',
       userId,
@@ -143,7 +155,7 @@ export async function fetchRolesWithRetry(
       // which would resolve against the portal origin and hit the SPA
       // index.html rewrite instead of the API (audit F-013).
       const apiBase = (backendApi.defaults.baseURL ?? '/api/v1').replace(/\/$/, '');
-      const rolePromise = fetch(`${apiBase}/auth/roles`, {
+      const rolePromise = bffMode ? fetchBffRoles() : fetch(`${apiBase}/auth/roles`, {
         headers: { Authorization: `Bearer ${resolvedToken}` },
       }).then(async (r) => {
         if (!r.ok) throw new Error(`/auth/roles ${r.status}`);

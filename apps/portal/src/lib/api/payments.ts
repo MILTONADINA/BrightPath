@@ -5,7 +5,7 @@
  * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
-import { supabase } from '@/lib/auth/supabase-client';
+import { getPortalAuthUser } from '@/lib/bff/web-session/principal-identity';
 import { backendApi } from './backendApi';
 
 // ============================================================================
@@ -42,14 +42,11 @@ export async function getPlatformStripeSettings(): Promise<PlatformStripeSetting
 // ============================================================================
 
 /**
- * Get current user's profile for payment operations
- * NOTE: Auth must use Supabase client directly for security
+ * Get current user's profile for payment operations (FR-005: the signed-in
+ * check uses the BFF principal in BFF mode; the profile comes from NestJS).
  */
 export async function getCurrentProfile(): Promise<CurrentProfile | null> {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const { user, error } = await getPortalAuthUser();
   if (error) throw error;
   if (!user) return null;
 

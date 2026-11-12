@@ -124,6 +124,10 @@ export function useBffAuthSession(options: BffAuthSessionOptions) {
       const result = await adapter.signIn(email, password);
       if (result.error || !result.principal) return { error: result.error ?? new Error("Sign-in failed") };
       await acceptPrincipal(result.principal);
+      // Lets a later server-side revocation be handled again in this tab.
+      void import("@/lib/auth/terminal-unauthorized-handler")
+        .then((handler) => handler.noteSignedInAfterRevocation())
+        .catch(() => undefined);
       return { error: null };
     },
     [acceptPrincipal, adapter],

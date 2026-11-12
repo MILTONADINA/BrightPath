@@ -3,7 +3,9 @@
  * Phase 1: Username + Temp Password + Dual Login Support
  */
 
-import { supabase } from "@/lib/auth/supabase-client"; // Only for auth operations
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { getBffAuthAdapter } from "@/lib/bff/web-session/auth-adapter";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { backendApi } from "@/lib/api/backendApi";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 
@@ -195,7 +197,18 @@ export async function loginWithUsernameOrEmail(
       return { success: false, error: "Please sign in with your email address" };
     }
 
-    // Attempt login with email (Supabase Auth - appropriate use)
+    // FR-005: BFF mode signs in through the same-origin web session; the
+    // backend creates and tracks the session, so no provider call is made.
+    if (isBffSessionMode()) {
+      const result = await getBffAuthAdapter().signIn(email, password);
+      if (result.error || !result.principal) {
+        return { success: false, error: result.error?.message ?? GENERIC_LOGIN_FAILURE };
+      }
+      await updateLastReauth(result.principal.userId);
+      return { success: true, requiresPasswordChange: result.principal.mustChangePassword };
+    }
+
+    // Transitional dev/test path only (supabase-direct).
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,

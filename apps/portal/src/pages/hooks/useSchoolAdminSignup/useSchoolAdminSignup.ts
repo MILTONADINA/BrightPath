@@ -3,7 +3,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInitializeTenant, useInitializeGroupTenant } from "@/hooks/useSetup";
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { BFF_CEREMONY_UNAVAILABLE_MESSAGE } from "@/lib/bff/web-session/provider-ceremony";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { getCurrencyForCountry } from "@/lib/constants/countryMappings";
 import { recordConsents } from "@/lib/api/userConsents";
 import { CONSENT_DEFINITIONS } from "@/lib/constants/consents";
@@ -54,6 +56,11 @@ export function useSchoolAdminSignup() {
   const handleSocialSignup = async (
     provider: "google" | "azure" | "facebook" | "twitter"
   ) => {
+    // FR-005: no BFF OAuth/signup ceremony yet; BFF mode fails closed.
+    if (isBffSessionMode()) {
+      toast({ title: "Social Signup Unavailable", description: BFF_CEREMONY_UNAVAILABLE_MESSAGE, variant: "destructive" });
+      return;
+    }
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider,
@@ -73,6 +80,11 @@ export function useSchoolAdminSignup() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    // FR-005: no BFF signup ceremony yet; never create a provider account here.
+    if (isBffSessionMode()) {
+      toast({ title: "Signup Unavailable", description: BFF_CEREMONY_UNAVAILABLE_MESSAGE, variant: "destructive" });
+      return;
+    }
     setIsLoading(true);
     setErrors({});
 

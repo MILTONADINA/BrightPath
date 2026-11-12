@@ -1,10 +1,18 @@
 /**
  * Auth helpers — extracted signUp / signIn / signOut implementations
  * for AuthContext. Keeps the provider component lean.
+ *
+ * FR-005: signUpUser / signInUser / signOutUser are the supabase-direct
+ * transitional (dev/test-only) implementations. AuthContext routes BFF mode
+ * to ./bff/useBffAuthSession; as defence in depth each one refuses to touch
+ * supabase-js in BFF mode. flushClientSessionData is mode-neutral.
  */
 
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { getBffAuthAdapter } from "@/lib/bff/web-session/auth-adapter";
+import { BffCeremonyUnavailableError } from "@/lib/bff/web-session/provider-ceremony";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
 import {
@@ -23,6 +31,7 @@ export async function signUpUser(
   fullName: string,
   tenantData: TenantSetupData
 ): Promise<{ error: Error | null }> {
+  if (isBffSessionMode()) return { error: new BffCeremonyUnavailableError("signup") };
   try {
     // Sign up user
     const { data: _authData, error: authError } = await supabase.auth.signUp({
@@ -107,6 +116,11 @@ export async function signInUser(
   password: string,
   loginRateLimiter: RateLimiter
 ): Promise<{ error: Error | null }> {
+  if (isBffSessionMode()) {
+    // The backend rate-limits and audits the BFF login ceremony itself.
+    const result = await getBffAuthAdapter().signIn(identifier, password);
+    return { error: result.error };
+  }
   const identifierKey = identifier.toLowerCase();
 
   // Check rate limit
@@ -245,6 +259,14 @@ export async function signOutUser(userId: string | null | undefined): Promise<vo
   // Log logout before signing out
   if (userId) {
     await logLogout(userId, "User initiated logout");
+  }
+
+  if (isBffSessionMode()) {
+    // Throws when the server session could not be revoked: the HttpOnly
+    // cookie cannot be cleared from script, so signed-out is never claimed.
+    await getBffAuthAdapter().signOut();
+    await flushClientSessionData();
+    return;
   }
 
   // supabase-js resolves auth failures in `{ error }`; it does not throw them.

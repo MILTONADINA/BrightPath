@@ -3,7 +3,11 @@
  * Part of the service layer pattern: Component → Hook → API → Service → Supabase
  */
 
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
+import { getBffAuthAdapter } from "@/lib/bff/web-session/auth-adapter";
+import { getPortalAuthUser, principalAsUser } from "@/lib/bff/web-session/principal-identity";
+import { BffCeremonyUnavailableError } from "@/lib/bff/web-session/provider-ceremony";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backend-api-client";
 
@@ -12,7 +16,8 @@ import { backendApi } from "@/lib/api/backend-api-client";
  * @returns User object or null if not authenticated
  */
 export async function getCurrentUser() {
-  const { data: { user }, error } = await supabase.auth.getUser();
+  // FR-005: BFF principal (id only) in BFF mode; supabase.auth only on the transitional path.
+  const { user, error } = await getPortalAuthUser();
   if (error) {
     prodConsole.error("Error getting current user:", error);
     return null;
@@ -36,6 +41,8 @@ export async function requireCurrentUser() {
  * Get the current session
  */
 export async function getCurrentSession() {
+  // FR-005: the browser holds no provider session in BFF mode.
+  if (isBffSessionMode()) return null;
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) {
     prodConsole.error("Error getting session:", error);
@@ -55,6 +62,7 @@ export async function signUp(params: {
     emailRedirectTo?: string;
   };
 }) {
+  if (isBffSessionMode()) throw new BffCeremonyUnavailableError("signup");
   const { data, error } = await supabase.auth.signUp({
     email: params.email,
     password: params.password,
@@ -77,6 +85,7 @@ export async function signUpWithPhone(params: {
   phone: string;
   phoneVerified?: boolean;
 }) {
+  if (isBffSessionMode()) throw new BffCeremonyUnavailableError("signup");
   const { data, error } = await supabase.auth.signUp({
     email: params.email,
     password: params.password,
@@ -98,6 +107,7 @@ export async function signUpWithPhone(params: {
  * Update user password
  */
 export async function updatePassword(newPassword: string) {
+  if (isBffSessionMode()) throw new BffCeremonyUnavailableError("password-update");
   const { data, error } = await supabase.auth.updateUser({
     password: newPassword,
   });
@@ -115,6 +125,8 @@ export async function changePassword(
   if (!currentPassword) {
     throw new Error("Current password is required");
   }
+  // No BFF password-change ceremony exists yet; never verify via the provider.
+  if (isBffSessionMode()) throw new BffCeremonyUnavailableError("password-update");
 
   const user = await requireCurrentUser();
   if (!user.email) {
@@ -149,6 +161,7 @@ export async function signInWithOAuth(
   provider: "google" | "azure",
   options?: { redirectTo?: string }
 ) {
+  if (isBffSessionMode()) throw new BffCeremonyUnavailableError("oauth");
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
     options: {
@@ -166,6 +179,11 @@ export async function signInWithOAuth(
  * Refresh the current session
  */
 export async function refreshSession() {
+  if (isBffSessionMode()) {
+    // Rotates the opaque cookie session; no provider token reaches the browser.
+    const principal = await getBffAuthAdapter().refresh();
+    return { user: principalAsUser(principal), session: null };
+  }
   const { data, error } = await supabase.auth.refreshSession();
   if (error) {
     throw error;

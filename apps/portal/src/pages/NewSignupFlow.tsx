@@ -3,7 +3,9 @@ import CircularProgress from "@mui/material/CircularProgress";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { useNavigate } from "react-router-dom";
 import { EmailVerificationStep } from "@/components/auth/EmailVerificationStep";
-import { supabase } from "@/lib/auth/supabase-client";
+import { supabase } from "@/lib/auth/supabase-client"; // transitional path only (FR-005)
+import { ceremonyUnavailable } from "@/lib/bff/web-session/provider-ceremony";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { useToast } from "@/hooks/useToast";
 import {
     Card,
@@ -83,7 +85,9 @@ export default function NewSignupFlow() {
         try {
             const fullName = `${formData.firstName} ${formData.lastName}`.trim();
             const normalizedEmail = formData.email.trim().toLowerCase();
-            const { data: authData, error: signUpError } = await supabase.auth.signUp({
+            const { data: authData, error: signUpError } = isBffSessionMode()
+                ? ceremonyUnavailable("signup")
+                : await supabase.auth.signUp({
                 email: normalizedEmail,
                 password: crypto.randomUUID(), // Temporary random password
                 options: {
@@ -96,7 +100,7 @@ export default function NewSignupFlow() {
             });
 
             if (signUpError) throw signUpError;
-            if (!authData.user) throw new Error("Failed to create account");
+            if (!authData?.user) throw new Error("Failed to create account");
             setUserId(authData.user.id);
             setCurrentStep("email_verification");
             toast({
@@ -140,12 +144,10 @@ export default function NewSignupFlow() {
         try {
             if (!userId) throw new Error("No user ID found");
 
-            // Update user password via Supabase Auth Admin API
-            // Note: This requires a backend endpoint or edge function
-            // For now, we'll update via auth.updateUser()
-            const { error: updateError } = await supabase.auth.updateUser({
-                password: password,
-            });
+            // FR-005: provider password update on the transitional path only.
+            const { error: updateError } = isBffSessionMode()
+                ? ceremonyUnavailable("password-update")
+                : await supabase.auth.updateUser({ password: password });
 
             if (updateError) throw updateError;
 

@@ -121,3 +121,34 @@ export async function codeOf(promise: Promise<unknown>): Promise<string | undefi
     return (body as { code?: string } | undefined)?.code;
   }
 }
+
+/**
+ * DC-1 (stage3 merge of feature 65): the journey reads feature 65's attempt
+ * row (`lms_assignment_attempts`), bound to a policy VERSION number rather
+ * than an assignment_versions id. `maxScore` is that policy version's bound;
+ * null leaves the policy unpublished so the assignment's own max_score bounds.
+ */
+export function withScopedAttempt(
+  mock: JourneyPrismaMock,
+  overrides: Partial<{
+    org: string;
+    studentId: string;
+    state: string;
+    policyVersion: number;
+    maxScore: Prisma.Decimal | null;
+  }> = {},
+): void {
+  mock.lms_assignment_attempts.findFirst.mockResolvedValue({
+    id: ATTEMPT,
+    assignment_id: ASSIGNMENT,
+    student_id: overrides.studentId ?? STUDENT,
+    organization_id: overrides.org ?? ORG,
+    policy_version: overrides.policyVersion ?? 1,
+    state: overrides.state ?? 'submitted',
+  });
+  const maxScore =
+    'maxScore' in overrides ? overrides.maxScore : new Prisma.Decimal(20);
+  mock.lms_assignment_policy_versions.findFirst.mockResolvedValue(
+    maxScore === null ? null : { id: VERSION, max_score: maxScore },
+  );
+}

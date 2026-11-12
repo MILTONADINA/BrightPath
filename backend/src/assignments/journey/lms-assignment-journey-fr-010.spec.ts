@@ -1,8 +1,8 @@
 import { LmsAssignmentResultService } from './lms-assignment-result.service';
 import { recordResultDeliveryEvent } from './lms-assignment-result.helper';
 import {
-  ASSIGNMENT, ATTEMPT, LEARNER, ORG, RESULT, STUDENT, TENANT, VERSION,
-  asPrisma, codeOf, journeyPrismaMock, withAssignment,
+  ATTEMPT, LEARNER, ORG, RESULT, STUDENT, TENANT,
+  asPrisma, codeOf, journeyPrismaMock, withAssignment, withScopedAttempt,
 } from './lms-assignment-journey.spec-helper';
 
 describe('FR-010 delivery state and learner read state are separate', () => {
@@ -21,9 +21,7 @@ describe('FR-010 delivery state and learner read state are separate', () => {
     const prisma = journeyPrismaMock();
     withAssignment(prisma);
     prisma.assignment_results.findFirst.mockResolvedValue({ id: RESULT, attempt_id: ATTEMPT, organization_id: ORG });
-    prisma.assignment_attempts.findFirst.mockResolvedValue({
-      id: ATTEMPT, assignment_id: ASSIGNMENT, version_id: VERSION, student_id: STUDENT, organization_id: ORG,
-    });
+    withScopedAttempt(prisma); // DC-1: feature 65 attempt of STUDENT in ORG
     prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
     await new LmsAssignmentResultService(asPrisma(prisma)).markRead(TENANT, LEARNER, RESULT);
     expect(prisma.assignment_result_reads.createMany.mock.calls[0][0]).toMatchObject({
@@ -37,9 +35,7 @@ describe('FR-010 delivery state and learner read state are separate', () => {
     const prisma = journeyPrismaMock();
     withAssignment(prisma);
     prisma.assignment_results.findFirst.mockResolvedValue({ id: RESULT, attempt_id: ATTEMPT, organization_id: ORG });
-    prisma.assignment_attempts.findFirst.mockResolvedValue({
-      id: ATTEMPT, assignment_id: ASSIGNMENT, version_id: VERSION, student_id: 'someone-else', organization_id: ORG,
-    });
+    withScopedAttempt(prisma, { studentId: 'someone-else' });
     prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
     expect(await codeOf(new LmsAssignmentResultService(asPrisma(prisma)).markRead(TENANT, LEARNER, RESULT))).toBe(
       'LMS.ASSIGNMENT.NOT_FOUND',

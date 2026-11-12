@@ -1,7 +1,7 @@
 import { LmsAssignmentLatenessFacts } from './lms-assignment-lateness-facts.helper';
 import {
-  ASSIGNMENT, ATTEMPT, ORG, OTHER_ORG, STUDENT, TEACHER, TENANT, VERSION,
-  asPrisma, codeOf, journeyPrismaMock, withAssignment, withStaffAssignment,
+  ATTEMPT, ORG, OTHER_ORG, TEACHER, TENANT, VERSION,
+  asPrisma, codeOf, journeyPrismaMock, withAssignment, withScopedAttempt, withStaffAssignment,
 } from './lms-assignment-journey.spec-helper';
 
 let mockGranted = true;
@@ -33,9 +33,7 @@ function setup(org = ORG) {
   const prisma = journeyPrismaMock();
   withAssignment(prisma);
   withStaffAssignment(prisma);
-  prisma.assignment_attempts.findFirst.mockResolvedValue({
-    id: ATTEMPT, assignment_id: ASSIGNMENT, version_id: VERSION, student_id: STUDENT, organization_id: org,
-  });
+  withScopedAttempt(prisma, { org }); // DC-1: feature 65 attempt row
   prisma.assignment_lateness_facts.findMany.mockResolvedValue([fact(2, 'REVIEWED', 'ACCEPT'), fact(1, 'OPEN', null)]);
   prisma.assignment_versions.findMany.mockResolvedValue([{ id: VERSION, version_no: 1 }]);
   return { prisma, facts: new LmsAssignmentLatenessFacts(asPrisma(prisma)) };

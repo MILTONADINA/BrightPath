@@ -2,8 +2,8 @@ import { Prisma } from '@prisma/client';
 import { LmsAssignmentResultService } from './lms-assignment-result.service';
 import { boundedScore } from './lms-assignment-result.helper';
 import {
-  ASSIGNMENT, ATTEMPT, INTENT, ORG, RESULT, STUDENT, TEACHER, TENANT, VERSION,
-  asPrisma, codeOf, journeyPrismaMock, withAssignment, withStaffAssignment,
+  ATTEMPT, INTENT, RESULT, TEACHER, TENANT,
+  asPrisma, codeOf, journeyPrismaMock, withAssignment, withScopedAttempt, withStaffAssignment,
 } from './lms-assignment-journey.spec-helper';
 
 jest.mock('../../common/capabilities/lms-assignment-journey.capabilities', () => {
@@ -15,10 +15,8 @@ function setup() {
   const prisma = journeyPrismaMock();
   withAssignment(prisma);
   withStaffAssignment(prisma);
-  prisma.assignment_attempts.findFirst.mockResolvedValue({
-    id: ATTEMPT, assignment_id: ASSIGNMENT, version_id: VERSION, student_id: STUDENT, organization_id: ORG,
-  });
-  prisma.assignment_versions.findFirst.mockResolvedValue({ max_score: new Prisma.Decimal(20) });
+  // DC-1: a feature 65 attempt bound to policy version 1 whose maximum is 20.
+  withScopedAttempt(prisma, { maxScore: new Prisma.Decimal(20) });
   prisma.assignment_results.create.mockResolvedValue({ id: 'r2', result_version: 2, state: 'DRAFT' });
   return { prisma, service: new LmsAssignmentResultService(asPrisma(prisma)) };
 }

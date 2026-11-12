@@ -30,6 +30,7 @@ import { useRubrics, useCreateRubric, useUpdateRubric, useDeleteRubric } from "@
 
 import Box from "@mui/material/Box";
 
+const isRubricActive = (rubric: { is_active?: boolean | null }) => rubric.is_active === true; // no grading_rubrics.is_active column yet
 export default function RubricsManagement() {
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -144,7 +145,7 @@ export default function RubricsManagement() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {rubrics?.filter((r) => r.is_active).length || 0}
+              {rubrics?.filter(isRubricActive).length || 0}
             </Box>
           </CardContent>
         </Card>
@@ -207,9 +208,9 @@ export default function RubricsManagement() {
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Badge
-                        variant={rubric.is_active ? "default" : "secondary"}
+                        variant={isRubricActive(rubric) ? "default" : "secondary"}
                       >
-                        {rubric.is_active ? "Active" : "Inactive"}
+                        {isRubricActive(rubric) ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
@@ -219,7 +220,7 @@ export default function RubricsManagement() {
                             name: rubric.name,
                             description: rubric.description || "",
                             max_points: rubric.max_points,
-                            is_template: rubric.is_template,
+                            is_template: rubric.is_template ?? false,
                           });
                           setEditRubricId(rubric.id);
                           setIsCreateDialogOpen(true);
@@ -233,7 +234,7 @@ export default function RubricsManagement() {
                             name: `${rubric.name} (Copy)`,
                             description: rubric.description || "",
                             max_points: rubric.max_points,
-                            is_template: rubric.is_template,
+                            is_template: rubric.is_template ?? false,
                             toastMessages: {
                               success: `Duplicated "${rubric.name}"`,
                               error: `Failed to duplicate "${rubric.name}"`,

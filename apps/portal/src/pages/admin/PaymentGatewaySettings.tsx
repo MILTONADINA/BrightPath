@@ -118,7 +118,7 @@ export default function PaymentGatewaySettings() {
 
       {/* Configuration Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
+        <TabsList>
           <TabsTrigger value="mpesa">M-Pesa</TabsTrigger>
           <TabsTrigger value="stripe">Stripe</TabsTrigger>
         </TabsList>

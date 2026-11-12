@@ -27,30 +27,30 @@ const AcademicStructure = () => {
       />
 
       <Tabs defaultValue="years" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(6, 1fr)', height: 'auto' }}>
-          <TabsTrigger value="years" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <TabsList>
+          <TabsTrigger value="years">
             <CalendarTodayIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
             <Box component="span" sx={{ display: { md: 'inline' } }}>Academic Years</Box>
             <Box component="span" sx={{ display: { md: 'none' } }}>Years</Box>
           </TabsTrigger>
-          <TabsTrigger value="terms" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TabsTrigger value="terms">
             <CalendarTodayIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
             <span>Terms</span>
           </TabsTrigger>
-          <TabsTrigger value="programs" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TabsTrigger value="programs">
             <SchoolIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
             <Box component="span" sx={{ display: { md: 'inline' } }}>Programs</Box>
             <Box component="span" sx={{ display: { md: 'none' } }}>Prog</Box>
           </TabsTrigger>
-          <TabsTrigger value="classes" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TabsTrigger value="classes">
             <PeopleIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
             <span>Classes</span>
           </TabsTrigger>
-          <TabsTrigger value="courses" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TabsTrigger value="courses">
             <LocalLibraryIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
             <span>Courses</span>
           </TabsTrigger>
-          <TabsTrigger value="subjects" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TabsTrigger value="subjects">
             <MenuBookIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
             <span>Subjects</span>
           </TabsTrigger>

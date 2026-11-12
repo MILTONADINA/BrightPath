@@ -13,7 +13,7 @@ export default function BoardingManagementPage() {
             />
 
             <Tabs defaultValue="k12" sx={{ width: '100%' }}>
-                <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
+                <TabsList>
                     <TabsTrigger value="k12">K-12 Boarding</TabsTrigger>
                     <TabsTrigger value="tertiary">University Hostels</TabsTrigger>
                 </TabsList>

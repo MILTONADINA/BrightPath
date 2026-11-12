@@ -40,12 +40,13 @@ export interface Incident {
   student_id: string;
   incident_date: string;
   category: string;
-  severity: string;
+  /** behavior_incidents.severity is nullable on the wire (BehaviorIncident). */
+  severity?: string;
   description: string;
   location?: string;
   witnesses?: string;
   status: string;
-  students?: { first_name?: string; last_name?: string };
+  students?: { first_name?: string; last_name?: string } | null;
 }
 
 export function getDefaultFormData(incidentDate = ''): IncidentFormData {

@@ -16,11 +16,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
-import { getTenantEntitlements } from "@/lib/entitlements/entitlementsService";
+import { getTenantEntitlements, type Entitlement } from "@/lib/entitlements/entitlementsService";
 
 import Box from "@mui/material/Box";
-
-interface Entitlement { id: string; feature_key?: string; is_granted?: boolean; limit_value?: number }
 
 /** Rendered wherever an outage means the true value is unknown (INV-TRUTH-001). */
 const UNKNOWN = "\u2014";
@@ -61,14 +59,14 @@ export default function EntitlementsPage() {
       />
     );
   }
-  const typedEntitlements = (entitlements || []) as Entitlement[];
+  const typedEntitlements: Entitlement[] = entitlements ?? [];
   // `subscription` is null both for "no subscription" and for a swallowed read
   // failure (planService.getTenantSubscription catches and returns null), so the
   // plan and status are UNKNOWN rather than "Free" / "Active" — an outage must
   // not print an Enterprise tenant a free plan it would then act on.
   const planUnconfirmed = !planCatalog?.tier_name;
   const statusUnconfirmed = !subscription?.status;
-  const granted = typedEntitlements.filter(e => e.is_granted);
+  const granted = typedEntitlements.filter(e => e.is_enabled);
   const limited = typedEntitlements.filter(e => e.limit_value !== null && e.limit_value !== undefined);
 
 
@@ -123,9 +121,9 @@ export default function EntitlementsPage() {
               <TableHeader><TableRow><TableHead>Feature</TableHead><TableHead sx={{ textAlign: 'center' }}>Access</TableHead><TableHead sx={{ textAlign: 'center' }}>Limit</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedEntitlements.slice(0, 20).map((e) => (
-                  <TableRow key={e.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{e.feature_key?.replace(/_/g, " ") || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{e.is_granted ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', display: 'inline' }} /> : <LockIcon sx={{ height: 20, width: 20, color: 'text.disabled', display: 'inline' }} />}</TableCell>
+                  <TableRow key={e.feature_key}>
+                    <TableCell sx={{ fontWeight: 500 }}>{e.feature_key.replace(/_/g, " ") || "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{e.is_enabled ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', display: 'inline' }} /> : <LockIcon sx={{ height: 20, width: 20, color: 'text.disabled', display: 'inline' }} />}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{e.limit_value !== null && e.limit_value !== undefined ? e.limit_value.toLocaleString() : "∞"}</TableCell>
                   </TableRow>
                 ))}

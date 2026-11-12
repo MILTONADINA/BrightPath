@@ -134,7 +134,7 @@ export default function DisciplinaryManagement() {
             <PageHeader
                 title="Disciplinary Management"
                 description="Manage student behavior incidents, hearings, and sanctions"
-                action={
+                actions={
                     <Button onClick={handleOpenCreateDialog} disabled={configLoading}>
                         <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Report Incident

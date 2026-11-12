@@ -1,12 +1,13 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ImportWizard } from "@/components/import/ImportWizard";
+import type { ImportWizardProps } from "@/components/import/ImportWizard.types";
 import Box from "@mui/material/Box";
 
 interface StaffImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onImport: (data: Record<string, unknown>[]) => Promise<unknown>;
+  onImport: ImportWizardProps["onImport"];
   onComplete: () => void;
 }
 
@@ -43,8 +44,8 @@ export function StaffImportDialog({ open, onOpenChange, onImport, onComplete }: 
             },
           ]}
           dataCleaners={{
-            email: (value) => value.toLowerCase().trim(),
-            role: (value) => value.toLowerCase().trim(),
+            email: (value) => typeof value === 'string' ? value.toLowerCase().trim() : value,
+            role: (value) => typeof value === 'string' ? value.toLowerCase().trim() : value,
             department_name: (value) => typeof value === 'string' ? value.trim() : value,
           }}
           onImport={onImport}
@@ -58,7 +59,7 @@ export function StaffImportDialog({ open, onOpenChange, onImport, onComplete }: 
 interface StudentsImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onImport: (data: Record<string, unknown>[]) => Promise<unknown>;
+  onImport: ImportWizardProps["onImport"];
   onComplete: () => void;
 }
 
@@ -104,9 +105,9 @@ export function StudentsImportDialog({ open, onOpenChange, onImport, onComplete 
             },
           ]}
           dataCleaners={{
-            email: (value) => value.toLowerCase().trim(),
-            guardian_email: (value) => value.toLowerCase().trim(),
-            gender: (value) => value.toLowerCase().trim(),
+            email: (value) => typeof value === 'string' ? value.toLowerCase().trim() : value,
+            guardian_email: (value) => typeof value === 'string' ? value.toLowerCase().trim() : value,
+            gender: (value) => typeof value === 'string' ? value.toLowerCase().trim() : value,
           }}
           onImport={onImport}
           onComplete={onComplete}

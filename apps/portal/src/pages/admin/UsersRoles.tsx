@@ -55,7 +55,7 @@ export default function UsersRoles() {
     isError,
     error,
     refetch,
-  } = useTenantUsers(profile?.tenant_id, searchTerm.trim());
+  } = useTenantUsers(profile?.tenant_id ?? undefined, searchTerm.trim());
   const canCreateStaff = hasRole('admin') || hasRole('school_admin');
 
   return (

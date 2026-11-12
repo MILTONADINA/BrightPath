@@ -50,7 +50,7 @@ interface IncidentTableProps {
   onViewClick: (incidentId: string) => void;
 }
 
-function getSeverityBadge(severity: string) {
+function getSeverityBadge(severity: string | undefined) {
   const level = SEVERITY_LEVELS.find((s) => s.value === severity);
   if (!level) return <Badge variant="secondary">{severity}</Badge>;
   return (

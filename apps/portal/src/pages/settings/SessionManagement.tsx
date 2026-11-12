@@ -41,6 +41,8 @@ import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import { SecuritySettingsTab } from "./SecuritySettingsTab";
+import { isBffSessionMode } from "@/lib/web-session/session-mode";
+import { BffSessionsPanel } from "@/components/web-session/sessions/BffSessionsPanel";
 
 const deviceIcons: Record<string, React.ElementType> = {
   desktop: MonitorIcon,
@@ -60,8 +62,9 @@ const DEFAULT_SESSION_SETTINGS: SessionSettings = {
 };
 
 export default function SessionManagementPage() {
-  const inventory = useCompleteSessionInventory();
-  const sessions = inventory.data?.sessions;
+  // Feature 42 FR-011: in BFF mode only the privacy-safe panel is shown; the
+  // legacy rows (IP address, user agent, raw ids) are never fetched.
+  const bffMode = isBffSessionMode();
   const settingsQuery = useQuery<SessionSettings>({
     queryKey: ["authoritative-session-settings"],
     queryFn: async () => {
@@ -76,8 +79,6 @@ export default function SessionManagementPage() {
     },
   });
   const updateSettings = useUpdateSessionSettings();
-  const revokeSession = useRevokeSession();
-  const logoutAll = useLogoutAllDevices();
 
   const [localSettings, setLocalSettings] = useState<Partial<SessionSettings>>(
     {}
@@ -92,14 +93,6 @@ export default function SessionManagementPage() {
         toast.success("Settings saved");
       },
     });
-  };
-
-  const handleRevokeSession = (sessionId: string) => {
-    revokeSession.mutate(sessionId);
-  };
-
-  const handleLogoutAll = () => {
-    logoutAll.mutate({ keepCurrent: false });
   };
 
   return (
@@ -119,118 +112,7 @@ export default function SessionManagementPage() {
 
         {/* Active Sessions Tab */}
         <TabsContent value="sessions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <CardTitle>Your Devices</CardTitle>
-                <CardDescription>
-                  {inventory.data?.complete ? "You're currently signed in on" : "At least"}{" "}
-                  {sessions?.length ?? 0} device(s)
-                </CardDescription>
-              </div>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" size="sm">
-                    <LogoutIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                    Logout All Devices
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      Logout from all devices?
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This will immediately sign you out from all devices and
-                      sessions. You'll need to sign in again.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleLogoutAll}>
-                      Logout All
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </CardHeader>
-            <CardContent>
-              {inventory.isLoading ? (
-                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                  Loading sessions...
-                </Box>
-              ) : inventory.error ? (
-                <ErrorState error={inventory.error} title="Sessions unavailable" retry={() => void inventory.refetch()} />
-              ) : (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  {inventory.data && !inventory.data.complete && !inventory.data.verificationPending && (
-                    <Alert severity="error">
-                      <AlertTitle>Session inventory is incomplete</AlertTitle>
-                      Other active devices could not be enumerated. Retry before treating this as a complete device list.
-                      <Box sx={{ mt: 1 }}>
-                        <Button variant="outline" size="sm" onClick={() => void inventory.refetch()}>Retry inventory</Button>
-                      </Box>
-                    </Alert>
-                  )}
-                  {sessions?.map((session) => {
-                    const DeviceIcon =
-                      deviceIcons[session.device_type || "unknown"];
-                    return (
-                      <Box
-                        key={session.id}
-                        sx={{
-                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                          p: 2, border: 1, borderRadius: 2,
-                          borderColor: session.is_current ? 'primary.main' : 'divider',
-                          bgcolor: session.is_current ? 'action.selected' : 'transparent',
-                        }}
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                          <Box sx={{ p: 1, bgcolor: 'action.hover', borderRadius: '8px' }}>
-                            <DeviceIcon sx={{ height: 24, width: 24 }} />
-                          </Box>
-                          <div>
-                            <Box sx={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
-                              {session.browser} on {session.os}
-                              {session.is_current && (
-                                <Badge variant="default" sx={{ fontSize: '0.75rem' }}>
-                                  Current
-                                </Badge>
-                              )}
-                            </Box>
-                            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                              {session.ip_address && `${session.ip_address} • `}
-                              Last active{" "}
-                              {formatDistanceToNow(
-                                new Date(session.last_active_at),
-                                { addSuffix: true }
-                              )}
-                            </Box>
-                          </div>
-                        </Box>
-                        {!session.is_current && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label="Revoke session"
-                            onClick={() => handleRevokeSession(session.id)}
-                            disabled={revokeSession.isPending}
-                          >
-                            <DeleteIcon sx={{ height: 16, width: 16 }} />
-                          </Button>
-                        )}
-                      </Box>
-                    );
-                  })}
-                  {inventory.data?.complete && sessions?.length === 0 && (
-                    <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                      No active sessions found
-                    </Box>
-                  )}
-                </Box>
-              )}
-            </CardContent>
-          </Card>
+          {bffMode ? <BffSessionsPanel /> : <LegacySessionsCard />}
         </TabsContent>
 
         {/* Security Settings Tab */}
@@ -252,5 +134,130 @@ export default function SessionManagementPage() {
         </TabsContent>
       </Tabs>
     </Box>
+  );
+}
+
+/** Transitional legacy rows (non-BFF builds only; removed at rollout step 6). */
+function LegacySessionsCard() {
+  const inventory = useCompleteSessionInventory();
+  const sessions = inventory.data?.sessions;
+  const revokeSession = useRevokeSession();
+  const logoutAll = useLogoutAllDevices();
+  const handleRevokeSession = (sessionId: string) => revokeSession.mutate(sessionId);
+  const handleLogoutAll = () => logoutAll.mutate({ keepCurrent: false });
+
+  return (
+    <Card>
+      <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <CardTitle>Your Devices</CardTitle>
+          <CardDescription>
+            {inventory.data?.complete ? "You're currently signed in on" : "At least"}{" "}
+            {sessions?.length ?? 0} device(s)
+          </CardDescription>
+        </div>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="destructive" size="sm">
+              <LogoutIcon sx={{ height: 16, width: 16, mr: 1 }} />
+              Logout All Devices
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Logout from all devices?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                This will immediately sign you out from all devices and
+                sessions. You'll need to sign in again.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleLogoutAll}>
+                Logout All
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </CardHeader>
+      <CardContent>
+        {inventory.isLoading ? (
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+            Loading sessions...
+          </Box>
+        ) : inventory.error ? (
+          <ErrorState error={inventory.error} title="Sessions unavailable" retry={() => void inventory.refetch()} />
+        ) : (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {inventory.data && !inventory.data.complete && !inventory.data.verificationPending && (
+              <Alert severity="error">
+                <AlertTitle>Session inventory is incomplete</AlertTitle>
+                Other active devices could not be enumerated. Retry before treating this as a complete device list.
+                <Box sx={{ mt: 1 }}>
+                  <Button variant="outline" size="sm" onClick={() => void inventory.refetch()}>Retry inventory</Button>
+                </Box>
+              </Alert>
+            )}
+            {sessions?.map((session) => {
+              const DeviceIcon =
+                deviceIcons[session.device_type || "unknown"];
+              return (
+                <Box
+                  key={session.id}
+                  sx={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    p: 2, border: 1, borderRadius: 2,
+                    borderColor: session.is_current ? 'primary.main' : 'divider',
+                    bgcolor: session.is_current ? 'action.selected' : 'transparent',
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Box sx={{ p: 1, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                      <DeviceIcon sx={{ height: 24, width: 24 }} />
+                    </Box>
+                    <div>
+                      <Box sx={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
+                        {session.browser} on {session.os}
+                        {session.is_current && (
+                          <Badge variant="default" sx={{ fontSize: '0.75rem' }}>
+                            Current
+                          </Badge>
+                        )}
+                      </Box>
+                      <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                        {session.ip_address && `${session.ip_address} • `}
+                        Last active{" "}
+                        {formatDistanceToNow(
+                          new Date(session.last_active_at),
+                          { addSuffix: true }
+                        )}
+                      </Box>
+                    </div>
+                  </Box>
+                  {!session.is_current && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label="Revoke session"
+                      onClick={() => handleRevokeSession(session.id)}
+                      disabled={revokeSession.isPending}
+                    >
+                      <DeleteIcon sx={{ height: 16, width: 16 }} />
+                    </Button>
+                  )}
+                </Box>
+              );
+            })}
+            {inventory.data?.complete && sessions?.length === 0 && (
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                No active sessions found
+              </Box>
+            )}
+          </Box>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -18,10 +18,29 @@ import { useSessionManagement, useSessionSettings } from "@/hooks/useSessionMana
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { isBffSessionMode } from "@/lib/web-session/session-mode";
+import { BffSessionsPanel } from "@/components/web-session/sessions/BffSessionsPanel";
 
 interface Session { id: string; device_type?: string; browser?: string; os?: string; ip_address?: string; last_active_at: string; is_current: boolean }
 
+/**
+ * Feature 42 FR-011: in BFF mode only the privacy-safe sessions panel renders;
+ * the legacy rows (IP address, user agent, raw ids) are never fetched.
+ */
 export default function SessionManagementDashboard() {
+  if (isBffSessionMode()) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Session Management" description="View and sign out your active sessions" />
+        <BffSessionsPanel />
+      </Box>
+    );
+  }
+  return <LegacySessionManagementDashboard />;
+}
+
+/** Transitional legacy view (non-BFF builds only; removed at rollout step 6). */
+function LegacySessionManagementDashboard() {
   const { sessions, isLoading, revokeSession, revokeAllOtherSessions, error } = useSessionManagement();
   const { data: settings } = useSessionSettings();
 

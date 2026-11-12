@@ -4,6 +4,11 @@ import {
   scanAtRiskStudents,
 } from './advanced-engagement-risk.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { findForbiddenFields } from './lms-analytics-recognition.helper';
+import {
+  LEGACY_CUE_LIMITS,
+  toReviewRequiredCueRow,
+} from './legacy-risk-cue.helper';
 
 /**
  * Regression battery for the "at-risk detection only ever looked at an
@@ -255,4 +260,99 @@ describe('scanAtRiskStudents', () => {
       reasons: ['Low academic performance'],
     });
   });
+});
+
+/**
+ * Feature 63 D3 anchor (FR-005, FR-006, FR-007, US-63.2): the legacy scan runs
+ * over a learner whose activity trace is incomplete (no graded work at all,
+ * only attendance). Its output reaches callers only as a review-required cue:
+ * SUGGESTED, with reason codes, the sources used and a limits statement, and
+ * no risk score, risk level or at-risk label. The scan is read-only, so no
+ * at-risk, suspension, grade, placement or notification state is written.
+ */
+it('BP-BLUEPRINT-0670-001 BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a reviewable cue, never an automatic at-risk state', async () => {
+  const incomplete = {
+    id: 's0001',
+    admission_number: 'ADM1',
+    profiles: { full_name: 'Learner One' },
+  };
+  const noData = {
+    id: 's0002',
+    admission_number: 'ADM2',
+    profiles: { full_name: 'Learner Two' },
+  };
+  const writes = {
+    risk_alerts: { create: jest.fn(), createMany: jest.fn(), upsert: jest.fn() },
+    student_risk_scores: { create: jest.fn(), upsert: jest.fn() },
+    students: { update: jest.fn(), updateMany: jest.fn() },
+    grades: { update: jest.fn(), updateMany: jest.fn() },
+    notifications: { create: jest.fn(), createMany: jest.fn() },
+    support_cues: { create: jest.fn() },
+  };
+  const prisma = {
+    ...writes,
+    students: {
+      ...writes.students,
+      findMany: jest.fn().mockResolvedValueOnce([incomplete, noData]),
+    },
+    grades: {
+      ...writes.grades,
+      // The grades source is missing for both learners.
+      groupBy: jest.fn().mockResolvedValue([]),
+    },
+    attendance_entries: {
+      groupBy: jest.fn().mockResolvedValue([
+        { student_id: incomplete.id, status: 'present', _count: { _all: 3 } },
+        { student_id: incomplete.id, status: 'absent', _count: { _all: 7 } },
+      ]),
+    },
+  };
+
+  const scanned = await scanAtRiskStudents(
+    prisma as unknown as PrismaService,
+    'tenant-1',
+    AT_RISK_RESULT_LIMIT,
+    AT_RISK_SCAN_PAGE_SIZE,
+    { tenantWide: false, organizationIds: ['school-a'] },
+  );
+
+  // A learner with no activity at all is never turned into a cue.
+  expect(scanned.map((row) => row.id)).toEqual([incomplete.id]);
+  // Missing grades are not scored as low grades.
+  expect(scanned[0].reasons).toEqual(['Poor attendance']);
+
+  const cues = scanned.map(toReviewRequiredCueRow);
+  expect(cues).toHaveLength(1);
+  const [row] = cues;
+  expect(row.studentId).toBe(incomplete.id);
+  expect(row.cue.state).toBe('SUGGESTED');
+  expect(row.cue.reasonCodes).toEqual(['LOW_ATTENDANCE_SIGNAL']);
+  // Only the source actually used is listed; the missing grades source is not claimed.
+  expect(row.cue.sources).toEqual(['attendance']);
+  expect(row.cue.sources).not.toContain('grades');
+  expect(row.cue.limits).toBe(LEGACY_CUE_LIMITS);
+  expect(row.cue.limits).toMatch(/prompt for human review, not a finding/);
+
+  // No automatic at-risk output: no score, level or at-risk key survives.
+  expect(findForbiddenFields(cues)).toEqual([]);
+  expect(JSON.stringify(cues)).not.toMatch(/riskScore|riskLevel|at[-_ ]?risk/i);
+  expect(row.cue.state).not.toBe('CONFIRMED_BY_HUMAN');
+
+  // Read-only: no alert, score, suspension, grade, placement or notification write.
+  for (const table of Object.values(writes)) {
+    for (const write of Object.values(table)) {
+      expect(write).not.toHaveBeenCalled();
+    }
+  }
+  // Every read carried the tenant and the school predicate.
+  expect(prisma.students.findMany.mock.calls[0][0].where).toMatchObject({
+    tenant_id: 'tenant-1',
+    organization_id: { in: ['school-a'] },
+  });
+  expect(prisma.grades.groupBy.mock.calls[0][0].where.tenant_id).toBe(
+    'tenant-1',
+  );
+  expect(
+    prisma.attendance_entries.groupBy.mock.calls[0][0].where.tenant_id,
+  ).toBe('tenant-1');
 });

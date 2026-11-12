@@ -1,11 +1,20 @@
-import { Injectable, ConflictException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { INACTIVE_TENANT_STATUSES } from '../auth/tenant-active.guard';
-import { decommissionTenant } from './platform-tenant-decommission.helper';
-import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  assertNoRetiredTenantFields,
+  LEGACY_REPLACEMENTS,
+  legacyOperationRetired,
+  type PlatformTenantUpdateInput,
+} from './platform-legacy-bypass.helper';
 import { listPlatformTenantsPage } from './platform-tenants-pagination.helper';
-import { buildReactivationUpdateData } from './subscription-period.util';
-import { assertNoUpsertReactivation } from './platform-subscription-transition.guard-helper';
+import { SlugClaimService } from './tenant-lifecycle/slug-claim.service';
+import { slugConflict } from './tenant-lifecycle/slug-claim.helper';
+import { TENANT_SLUG_PATTERN } from './tenant-lifecycle/dto/slug-claim.dto';
+import { isReservedSlug } from './tenant-lifecycle/slug-reserved-words.catalogue';
+import { isUniqueViolation } from '../tenancy-lifecycle/tenancy-lifecycle-intent.helper';
 
 interface CreateTenantInput {
   name: string;
@@ -24,7 +33,7 @@ interface CreateTenantInput {
 export class PlatformTenantsService {
   constructor(
     private prisma: PrismaService,
-    private readonly subscriptionCache: SubscriptionCacheService,
+    private readonly slugClaims: SlugClaimService,
   ) {}
 
   private slugify(value: string): string {
@@ -35,36 +44,78 @@ export class PlatformTenantsService {
       .replace(/^-+|-+$/g, '');
   }
 
-  async createTenant(input: CreateTenantInput) {
-    const baseSlug = this.slugify(input.slug || input.name) || 'tenant';
-    // Guarantee slug uniqueness (model has @unique on slug) without racing.
-    let slug = baseSlug;
-    let suffix = 1;
-    while (await this.prisma.tenants.findUnique({ where: { slug } })) {
-      slug = `${baseSlug}-${suffix++}`;
-      if (suffix > 50) {
-        throw new ConflictException('Unable to derive a unique tenant slug');
-      }
+  /**
+   * BP-TENANT-SLUG-CLAIM-001 (FR-024): the slug is reserved and confirmed in
+   * the claim namespace inside the same transaction as the tenant insert, so
+   * the database (tenants.slug unique + live-claim partial index) arbitrates
+   * concurrent creates. A taken slug is a uniform 409; there is no
+   * find-then-suffix loop and no silently different slug. A custom domain is
+   * never written here (FR-021): it binds only through a verified domain claim.
+   * The tier column keeps its schema default; no client tier is accepted.
+   */
+  async createTenant(input: CreateTenantInput, actorUserId: string, now = new Date()) {
+    if (input.custom_domain) {
+      throw legacyOperationRetired('custom_domain at tenant create', [
+        LEGACY_REPLACEMENTS.domain,
+      ]);
     }
-
-    return this.prisma.tenants.create({
-      data: {
-        name: input.name,
-        type: input.type || input.institution_level || 'k12',
-        slug,
-        country_code: input.country_code.toUpperCase(),
-        currency: input.currency || 'KES',
-        subscription_tier: input.tier || 'trial',
-        domain: input.custom_domain || null,
-        status: 'active',
-        is_active: input.active ?? true,
-      },
-    });
-  }
-
-  /** See platform-tenant-decommission.helper.ts for why this is not a delete. */
-  async deleteTenant(id: string) {
-    return decommissionTenant(this.prisma, id);
+    // FR-022: an inactive tenant is a catalogued restriction, not a create flag.
+    if (input.active === false) {
+      throw legacyOperationRetired('inactive tenant at create', [LEGACY_REPLACEMENTS.restrict]);
+    }
+    // FR-006/FR-012: a client-chosen tier is plan text; it grants nothing.
+    if (input.tier) {
+      throw legacyOperationRetired('tier at tenant create', [
+        LEGACY_REPLACEMENTS.subscription,
+        LEGACY_REPLACEMENTS.trial,
+      ]);
+    }
+    const slug = this.slugify(input.slug || input.name);
+    if (!TENANT_SLUG_PATTERN.test(slug)) {
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'Slug must be a 3-63 character DNS label (a-z, 0-9, inner hyphens)',
+        { field: 'slug' },
+      );
+    }
+    // Reserved words answer exactly like a held slug, before any write.
+    if (isReservedSlug(slug)) throw slugConflict();
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const tenant = await tx.tenants.create({
+          data: {
+            name: input.name,
+            type: input.type || input.institution_level || 'k12',
+            slug,
+            country_code: input.country_code.toUpperCase(),
+            currency: input.currency || 'KES',
+            domain: null,
+            status: 'active',
+            is_active: true,
+          },
+        });
+        const claim = await this.slugClaims.reserveInTx(
+          tx,
+          tenant.id,
+          actorUserId,
+          { slug, intent_id: `tenant-create:${randomUUID()}` },
+          now,
+        );
+        await this.slugClaims.transitionInTx(
+          tx,
+          'confirm',
+          tenant.id,
+          claim.id,
+          actorUserId,
+          { intent_id: `tenant-create-confirm:${randomUUID()}` },
+          now,
+        );
+        return tenant;
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) throw slugConflict();
+      throw error;
+    }
   }
 
   async getTenants(limit = 100, search?: string, after?: string) {
@@ -77,36 +128,18 @@ export class PlatformTenantsService {
     });
   }
 
-  async updateTenant(
-    id: string,
-    data: {
-      name?: string;
-      domain?: string;
-      status?: string;
-      subscription_tier?: string;
-      country_code?: string;
-    },
-    _actorId?: string,
-  ) {
-    // Explicit allowlist — only real tenants columns reach Prisma. No spread,
-    // so a phantom DTO field (e.g. the old `country`) can never 500.
+  /**
+   * Name, tier and country only. `domain` (FR-021) and `status` (FR-022) are
+   * no longer accepted: the DTO omits them (forbidNonWhitelisted answers 400)
+   * and this guard refuses any caller that bypasses the DTO, so domain binding
+   * happens only through a verified domain claim and status changes only
+   * through the catalogued restrict/lift transitions.
+   */
+  async updateTenant(id: string, data: PlatformTenantUpdateInput, _actorId?: string) {
+    assertNoRetiredTenantFields(data as Record<string, unknown>);
+    // Explicit allowlist — only real tenants columns reach Prisma. No spread.
     const update: Record<string, unknown> = {};
     if (data.name !== undefined) update.name = data.name;
-    if (data.domain !== undefined) update.domain = data.domain;
-    if (data.status !== undefined) {
-      update.status = data.status;
-      // is_active must track status, or the decommission is a one-way door.
-      // assertTenantActive refuses on EITHER signal, the decommission write
-      // sets both, and PATCH was the only reversal route — but it wrote status
-      // alone and UpdateTenantDto has no is_active field, so nothing could
-      // ever clear the flag again. Reactivating a school left every one of its
-      // users at 401 permanently, recoverable only by direct SQL.
-      update.is_active = !INACTIVE_TENANT_STATUSES.includes(
-        String(data.status).toLowerCase(),
-      );
-    }
-    if (data.subscription_tier !== undefined)
-      update.subscription_tier = data.subscription_tier;
     if (data.country_code !== undefined)
       update.country_code = data.country_code;
     return this.prisma.tenants.update({
@@ -144,48 +177,5 @@ export class PlatformTenantsService {
         },
       },
     });
-  }
-
-  async upsertTenantSubscription(
-    tenantId: string,
-    data: {
-      plan_id: string;
-      status?: string;
-    },
-  ) {
-    const existing = await this.getTenantSubscription(tenantId);
-    const status = data.status || 'active';
-    assertNoUpsertReactivation(existing?.status, status); // FR-013/FR-014
-    // 'trial'/'trialing' MUST carry trial_ends_at or the cron (exits trial only via trial_ends_at < now) wedges permanent free access.
-    const isTrial = status === 'trial' || status === 'trialing';
-    const now = new Date();
-    const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-    const trialEndsAt = isTrial ? periodEnd : null;
-
-    const result = existing
-      ? await this.prisma.tenant_subscription.update({
-          where: { tenant_id: tenantId },
-          data: buildReactivationUpdateData(
-            data.plan_id,
-            status,
-            trialEndsAt,
-            now,
-            periodEnd,
-            existing.current_period_end,
-          ),
-        })
-      : await this.prisma.tenant_subscription.create({
-          data: {
-            tenant_id: tenantId,
-            plan_id: data.plan_id,
-            status,
-            current_period_start: now,
-            current_period_end: periodEnd,
-            trial_ends_at: trialEndsAt,
-          },
-        });
-    // Guard caches status for 60s — clear it so the admin change takes effect now.
-    await this.subscriptionCache.invalidateTenantCache(tenantId);
-    return result;
   }
 }

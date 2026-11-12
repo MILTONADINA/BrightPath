@@ -1,18 +1,17 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { SeatQuotaKey } from '../entitlements/quota-counter-key';
 import {
-  lockSeatLimit,
+  assertPositiveUnits,
+  commitHeldSeatsInTransaction,
+  holdSeatsInTransaction,
   nextReservationState,
   type ReservationOutcome,
-  seatsInUse,
+  type SeatDenial,
 } from './quota-reservation.helper';
-import {
-  lifecycleRequestDigest,
-  replayOrRefuse,
-} from './tenancy-lifecycle-intent.helper';
 
 /**
  * BP-QUOTA-RESERVATION-001 (feature 36 FR-002). A reservation holds seat units
@@ -20,7 +19,8 @@ import {
  * different instances serialize and exactly one wins. A held reservation is
  * counted until an outcome proof commits it (the effect happened, the live row
  * now counts) or releases it (proof the effect did not happen). An ambiguous
- * external effect keeps the hold.
+ * external effect keeps the hold. The canonical student and staff creation
+ * sinks hold and commit through the same code inside their own transaction.
  */
 @Injectable()
 export class QuotaReservationService {
@@ -31,43 +31,43 @@ export class QuotaReservationService {
     key: SeatQuotaKey,
     units: number,
     intentId: string,
+    deny?: SeatDenial,
   ) {
-    if (!Number.isInteger(units) || units < 1) {
-      throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'units must be a positive integer');
-    }
-    const digest = lifecycleRequestDigest('QUOTA_RESERVE', {
-      tenant_id: tenantId,
-      counter_key: key,
-      units,
-    });
-    return this.prisma.$transaction(async (tx) => {
-      const limit = await lockSeatLimit(tx, tenantId, key);
-      const replay = replayOrRefuse(
-        await tx.quota_reservations.findUnique({
-          where: { tenant_id_intent_id: { tenant_id: tenantId, intent_id: intentId } },
-        }),
-        digest,
-      );
-      if (replay) return replay;
-      if (limit !== null) {
-        const inUse = await seatsInUse(tx, tenantId, key);
-        if (inUse + units > limit) {
-          throw new DomainException(ErrorCode.QUOTA_EXCEEDED, 'No quota unit is available', {
-            counterKey: key,
-          });
-        }
-      }
-      return tx.quota_reservations.create({
-        data: {
-          tenant_id: tenantId,
-          counter_key: key,
-          units,
-          state: 'held',
-          intent_id: intentId,
-          request_digest: digest,
-        },
-      });
-    });
+    assertPositiveUnits(units);
+    return this.prisma.$transaction((tx) =>
+      holdSeatsInTransaction(tx, tenantId, key, units, intentId, deny),
+    );
+  }
+
+  /** Hold inside a sink's transaction; the tenant lock lasts until it ends. */
+  reserveInTransaction(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    key: SeatQuotaKey,
+    units: number,
+    intentId: string,
+    deny?: SeatDenial,
+  ) {
+    return holdSeatsInTransaction(tx, tenantId, key, units, intentId, deny);
+  }
+
+  /** Commit a held reservation in the transaction that INSERTs its row. */
+  commitInTransaction(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    key: SeatQuotaKey,
+    reservationId: string,
+    proofRef: string,
+    options: { tenantLocked?: boolean } = {},
+  ): Promise<void> {
+    return commitHeldSeatsInTransaction(
+      tx,
+      tenantId,
+      key,
+      reservationId,
+      proofRef,
+      options,
+    );
   }
 
   /** Apply outcome proof; without proof the reservation stays held. */

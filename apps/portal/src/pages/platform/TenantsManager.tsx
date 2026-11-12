@@ -5,7 +5,7 @@
 
 import { IconButton, Tooltip } from "@mui/material";
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import BusinessIcon from "@mui/icons-material/Business";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { backendApi } from "@/lib/api/backendApi";
+import { tenantRestrictionPath } from "./tenantLifecycleLinks";
 
 import { useTenants } from "@/hooks/useTenants";
 import { format } from "date-fns";
@@ -33,17 +33,14 @@ export default function TenantsManager() {
   const { tenants, isLoading, error } = useTenants();
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null);
   const [confirmationName, setConfirmationName] = useState("");
-  const queryClient = useQueryClient();
-  const decommissionTenant = useMutation({
-    mutationFn: async (tenantId: string) => {
-      await backendApi.patch(`/platform/tenants/${tenantId}`, { status: "suspended" });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["tenants"] });
-      setSelectedTenant(null);
-      setConfirmationName("");
-    },
-  });
+  const navigate = useNavigate();
+  // FR-022: decommission is a catalogued restriction (reason, effective time,
+  // audit fact) on the restriction screen, never a status PATCH from here.
+  const openRestriction = (tenantId: string) => {
+    setSelectedTenant(null);
+    setConfirmationName("");
+    void navigate(tenantRestrictionPath(tenantId));
+  };
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -142,7 +139,7 @@ export default function TenantsManager() {
           <DialogHeader>
             <DialogTitle>Decommission tenant</DialogTitle>
             <DialogDescription>
-              This suspends access without deleting tenant data. Type <strong>{selectedTenant?.name}</strong> to confirm.
+              Decommissioning restricts access without deleting tenant data. It is recorded as a restriction with a reason and an effective time on the next screen. Type <strong>{selectedTenant?.name}</strong> to continue.
             </DialogDescription>
           </DialogHeader>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -154,19 +151,14 @@ export default function TenantsManager() {
               autoComplete="off"
             />
           </Box>
-          {decommissionTenant.error && (
-            <Box role="alert" sx={{ color: "error.main", fontSize: "0.875rem" }}>
-              Failed to decommission tenant. Please retry.
-            </Box>
-          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelectedTenant(null)}>Cancel</Button>
             <Button
               variant="destructive"
-              disabled={confirmationName !== selectedTenant?.name || decommissionTenant.isPending}
-              onClick={() => selectedTenant && decommissionTenant.mutate(selectedTenant.id)}
+              disabled={confirmationName !== selectedTenant?.name}
+              onClick={() => selectedTenant && openRestriction(selectedTenant.id)}
             >
-              Decommission
+              Continue to restriction
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -42,6 +42,7 @@ import {
   DenyAllCustodyExceptionGrants,
   NoCustodyPolicy,
 } from './revocation-custody.policy';
+import { RevocationCustodyService } from './revocation-custody.service';
 import { EntitlementSuspensionController } from './entitlement-suspension.controller';
 import { EntitlementSuspensionService } from './entitlement-suspension.service';
 import { TenantCancellationController } from './tenant-cancellation.controller';
@@ -95,6 +96,7 @@ import { StaffTransferService } from './staff-transfer.service';
     { provide: RETAINED_PATH_GRANTS, useClass: DenyAllRetainedPathGrants },
     { provide: CUSTODY_POLICY_SOURCE, useClass: NoCustodyPolicy },
     { provide: CUSTODY_EXCEPTION_GRANTS, useClass: DenyAllCustodyExceptionGrants },
+    RevocationCustodyService,
     { provide: TENANT_BILLING_STOP, useClass: UnconfiguredTenantBillingStop },
     EntitlementSuspensionService,
     TenantCancellationService,
@@ -111,6 +113,7 @@ import { StaffTransferService } from './staff-transfer.service';
     RETAINED_PATH_GRANTS,
     CUSTODY_POLICY_SOURCE,
     CUSTODY_EXCEPTION_GRANTS,
+    RevocationCustodyService,
     LifecycleBoundaryGuard,
   ],
 })

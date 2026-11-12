@@ -128,6 +128,8 @@ import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { TenancyLifecycleModule } from './tenancy-lifecycle/tenancy-lifecycle.module';
+import { AuthorityGenerationGuard } from './tenancy-lifecycle/authority-generation.guard';
+import { LifecycleBoundaryGuard } from './tenancy-lifecycle/lifecycle-boundary.guard';
 import { PlatformTenantLifecycleModule } from './platform/tenant-lifecycle/platform-tenant-lifecycle.module';
 import { LmsModule } from './lms/lms.module';
 import { LmsOfflineExperienceModule } from './lms/lms-offline-experience.module';
@@ -459,6 +461,17 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // @Public() and @AllowWithoutMfa() (MFA status/enable/verify, own profile)
     // — that allowlist is why a blocked user can still become compliant.
     { provide: APP_GUARD, useClass: MfaPolicyGuard },
+    // Feature 36 FR-003: durable authority generation, re-read on every
+    // authenticated tenant request (no TTL). Runs after every guard that
+    // resolves or polices the principal; a generation committed on another
+    // instance since this one last admitted the principal denies the request
+    // and drops this instance's tenant caches. @Public(), release probes and
+    // bearer-less requests pass through unchanged.
+    { provide: APP_GUARD, useClass: AuthorityGenerationGuard },
+    // Feature 36 FR-023 / FR-010: restricted, suspended or cancelled tenants
+    // authenticate (tenant-active.guard.ts) but reach only retained paths that
+    // RETAINED_PATH_POLICY and RETAINED_PATH_GRANTS authorize (deny by default).
+    { provide: APP_GUARD, useClass: LifecycleBoundaryGuard },
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).

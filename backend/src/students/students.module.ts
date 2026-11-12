@@ -27,9 +27,14 @@ import { StudentsProvisionedAccountService } from './students-provisioned-accoun
 import { StudentsProvisionedAccountController } from './students-provisioned-account.controller';
 import { StudentsImportRowService } from './students-import-row.service';
 import { StudentsImportRowController } from './students-import-row.controller';
+import { StudentSeatReservation } from './student-seat-reservation.helper';
+import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
 
 @Module({
-  imports: [GuardiansModule, EntitlementsModule],
+  // FR-002: the canonical student sink holds seats through
+  // QuotaReservationService, exported by TenancyLifecycleModule (which imports
+  // neither students nor staff, so no forwardRef is needed).
+  imports: [GuardiansModule, EntitlementsModule, TenancyLifecycleModule],
   providers: [
     StudentsService,
     StudentsCreateWithProfileService,
@@ -43,6 +48,7 @@ import { StudentsImportRowController } from './students-import-row.controller';
     ChildConsentPolicyService,
     StudentsProvisionedAccountService,
     StudentsImportRowService,
+    StudentSeatReservation,
     MedicalRecordsEncryptionService,
   ],
   controllers: [

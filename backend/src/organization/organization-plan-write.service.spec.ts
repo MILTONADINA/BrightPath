@@ -74,170 +74,29 @@ describe('OrganizationPlanWriteService', () => {
     );
   });
 
-  it('404s when the plan is unknown', async () => {
-    prisma.plan_catalog.findUnique.mockResolvedValue(null);
-    await expect(service.changePlan('t1', 'missing')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-  });
-
-  it('moves an existing good-standing subscription onto a cheaper plan (plan only)', async () => {
-    prisma.plan_catalog.findUnique.mockResolvedValue({
-      id: 'p1',
-      is_active: true,
-      monthly_price_cents: 0,
-    });
-    prisma.tenant_subscription.findUnique.mockResolvedValue({
-      status: 'active',
-      plan_catalog: { monthly_price_cents: 1000 },
-    });
-    prisma.tenant_subscription.update.mockResolvedValue({ id: 'sub1' });
-    const res = await service.changePlan('t1', 'p1', 'yearly');
-    const arg = prisma.tenant_subscription.update.mock.calls[0][0];
-    expect(arg.where).toEqual({ tenant_id: 't1' });
-    expect(arg.data.plan_id).toBe('p1');
-    expect(res).toEqual({ id: 'sub1' });
-  });
-
-  // Locking test for FINDING [13]: the SubscriptionGuard caches
-  // `sub:status:${tenantId}` for 60s, so an interactive plan change MUST
-  // invalidate that cache or the guard serves the stale status for up to a minute.
-  it('invalidates the guard status cache after a plan change', async () => {
-    prisma.plan_catalog.findUnique.mockResolvedValue({
-      id: 'p1',
-      is_active: true,
-      monthly_price_cents: 0,
-    });
-    prisma.tenant_subscription.findUnique.mockResolvedValue({
-      status: 'active',
-      plan_catalog: { monthly_price_cents: 1000 },
-    });
-    prisma.tenant_subscription.update.mockResolvedValue({ id: 'sub1' });
-    await service.changePlan('t1', 'p1');
-    expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith('t1');
-  });
-
   // ---------------------------------------------------------------------
-  // R78 (HIGH — paywall bypass + self-clearing dunning). POST
-  // /organization/plan/upgrade is gated on tenant roles only, so none of these
-  // may activate a paid tier or rewrite the billing state.
+  // Feature 36 FR-006 / US-36.2 (supersedes R78's same-or-cheaper rule): a
+  // tenant-initiated plan move is refused before any read or write, for
+  // every target price and every billing state. See
+  // plan-change-refused.US-36.2.spec.ts for the full matrix.
   // ---------------------------------------------------------------------
-  describe('paywall (tenant-initiated plan changes)', () => {
-    const paidPlan = {
-      id: 'ent',
-      is_active: true,
-      monthly_price_cents: 90000,
-    };
-
-    it('refuses to self-activate a paid plan when there is no subscription', async () => {
-      prisma.plan_catalog.findUnique.mockResolvedValue(paidPlan);
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      await expect(service.changePlan('t1', 'ent')).rejects.toMatchObject({
-        code: 'SAAS.OFFER.UNAVAILABLE',
-      });
-      expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
-      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
-    });
-
-    it('refuses an upgrade to a higher-priced plan', async () => {
-      prisma.plan_catalog.findUnique.mockResolvedValue(paidPlan);
+  describe('tenant-initiated plan changes are refused (no approved offer)', () => {
+    it.each([
+      ['a cheaper plan in good standing', 'active'],
+      ['an equal-priced plan in trial', 'trial'],
+      ['any plan while delinquent', 'past_due'],
+    ])('refuses %s with OFFER_UNAVAILABLE and touches nothing', async (_label, status) => {
       prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'active',
+        status,
         plan_catalog: { monthly_price_cents: 1000 },
       });
-      await expect(
-        service.changePlan('t1', 'ent', 'yearly'),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
-    });
-
-    it('refuses any change while the subscription is delinquent (no self-clearing dunning)', async () => {
-      prisma.plan_catalog.findUnique.mockResolvedValue({
-        id: 'free',
-        is_active: true,
-        monthly_price_cents: 0,
-      });
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'past_due',
-        plan_catalog: { monthly_price_cents: 90000 },
-      });
-      await expect(service.changePlan('t1', 'free')).rejects.toBeInstanceOf(
-        ForbiddenException,
-      );
-      expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
-    });
-
-    it('refuses a plan that is no longer offered', async () => {
-      prisma.plan_catalog.findUnique.mockResolvedValue({
-        id: 'legacy',
-        is_active: false,
-        monthly_price_cents: 0,
-      });
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      await expect(service.changePlan('t1', 'legacy')).rejects.toBeInstanceOf(
-        ForbiddenException,
-      );
-    });
-
-    it('allows a genuine downgrade but never rewrites the billing state', async () => {
-      prisma.plan_catalog.findUnique.mockResolvedValue({
-        id: 'basic',
-        is_active: true,
-        monthly_price_cents: 1000,
-      });
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'trial',
-        plan_catalog: { monthly_price_cents: 90000 },
-      });
-      prisma.tenant_subscription.update.mockResolvedValue({ id: 'sub1' });
-      await service.changePlan('t1', 'basic');
-      const arg = prisma.tenant_subscription.update.mock.calls[0][0];
-      expect(arg.data.plan_id).toBe('basic');
-      expect(Object.keys(arg.data).sort()).toEqual(['plan_id', 'updated_at']);
-    });
-
-    it('has no caller-supplied verification channel that can activate a paid plan', async () => {
-      prisma.plan_catalog.findUnique.mockResolvedValue(paidPlan);
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'suspended',
-        plan_catalog: { monthly_price_cents: 0 },
-      });
-      await expect(
-        service.changePlan('t1', 'ent', 'yearly'),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
-    });
-
-    // Feature 36 FR-009: a null-priced plan is unavailable, never free, and no
-    // plan (even a zero-cost one) is activated by a client request alone.
-    it('refuses a null-priced plan as unavailable, never free', async () => {
-      prisma.plan_catalog.findUnique.mockResolvedValue({
-        id: 'p1',
-        is_active: true,
-        monthly_price_cents: null,
-      });
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'active',
-        plan_catalog: null,
-      });
-      await expect(service.changePlan('t1', 'p1')).rejects.toMatchObject({
+      await expect(service.changePlan('t1', 'p1', 'yearly')).rejects.toMatchObject({
         code: 'SAAS.OFFER.UNAVAILABLE',
       });
+      expect(prisma.plan_catalog.findUnique).not.toHaveBeenCalled();
       expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
-    });
-
-    it('refuses to activate a zero-cost plan on first subscription', async () => {
-      prisma.plan_catalog.findUnique.mockResolvedValue({
-        id: 'p1',
-        is_active: true,
-        monthly_price_cents: 0,
-      });
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      await expect(service.changePlan('t1', 'p1')).rejects.toMatchObject({
-        code: 'SAAS.OFFER.UNAVAILABLE',
-      });
       expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
-      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
+      expect(subscriptionCache.invalidateTenantCache).not.toHaveBeenCalled();
     });
   });
 

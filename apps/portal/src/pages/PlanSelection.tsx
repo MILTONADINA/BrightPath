@@ -1,31 +1,34 @@
 /**
  * Plan Selection Page
- * Choose and upgrade subscription plans
+ *
+ * Feature 36 FR-006 / US-36.2 (BP-BLUEPRINT-0468-R03-AC-001): selecting a plan
+ * in the UI grants no entitlement. POST /organization/plan/{upgrade,downgrade}
+ * refuses every tenant-initiated move with OFFER_UNAVAILABLE, so this page
+ * shows the catalogue for information only and the unavailable state instead
+ * of offering a change. Terms change only through an approved offer.
  */
 
 import { useState } from "react";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import CheckIcon from "@mui/icons-material/Check";
 import CircularProgress from "@mui/material/CircularProgress";
+import Alert from "@mui/material/Alert";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenantPlan } from "@/hooks/usePlanGating";
-import { usePlanDefinitions, useUpgradePlan } from "@/hooks/usePlanSelection";
+import { usePlanDefinitions } from "@/hooks/usePlanSelection";
 import { formatMoneyWithCurrencySymbol } from "@/lib/currency-code-display";
 import { divideExactMoneyByInteger } from "@/lib/exact-money";
 import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
-import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import { StripeProvider } from "@/components/payments/StripeProvider";
-import { StripeCardForm } from "@/components/payments/StripeCardForm";
-import { toast } from "sonner";
 
 type BillingCycle = "monthly" | "yearly";
+
+/** Spec 36 empty state for the absence of an approved offer. */
+export const NO_APPROVED_OFFER_MESSAGE = "No approved offer is available for this tenant.";
 
 export default function PlanSelection() {
   const navigate = useNavigate();
@@ -35,9 +38,6 @@ export default function PlanSelection() {
 
   // Use hooks instead of inline Supabase calls
   const { data: plans, isLoading: plansLoading, error: plansError, refetch: refetchPlans } = usePlanDefinitions();
-  const upgradeMutation = useUpgradePlan(currentPlan?.id);
-  const checkout =
-    upgradeMutation.data?.kind === "checkout" ? upgradeMutation.data : null;
 
   if (currentPlanLoading || plansLoading) {
     return (
@@ -58,8 +58,11 @@ export default function PlanSelection() {
       <Box sx={{ textAlign: 'center', mb: { xs: 5, sm: 4 } }}>
         <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, mb: { sm: 1 } }}>Choose Your Plan</Box>
         <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mb: { sm: 3 } }}>
-          Select the plan that best fits your school's needs
+          Compare the plans BrightPath offers
         </Box>
+        <Alert severity="info" role="status" sx={{ mb: 3, textAlign: 'left', maxWidth: '40rem', mx: 'auto' }}>
+          {NO_APPROVED_OFFER_MESSAGE} Plan changes are arranged with BrightPath; contact us to discuss terms.
+        </Alert>
 
         {/* Billing Toggle */}
         <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, p: { xs: 1, sm: 0.5 }, bgcolor: 'action.hover', borderRadius: '8px' }}>
@@ -144,14 +147,11 @@ export default function PlanSelection() {
 
                 <Button
                   sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}
-                  variant={isCurrent ? "outline" : "default"}
-                  disabled={isCurrent || upgradeMutation.isPending}
-                  onClick={() => upgradeMutation.mutate({ planId: plan.id, planTier: plan.tier, billingCycle })}
+                  variant="outline"
+                  disabled
+                  aria-label={isCurrent ? "Current plan" : `${plan.name}: ${NO_APPROVED_OFFER_MESSAGE}`}
                 >
-                  {upgradeMutation.isPending && (
-                    <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />
-                  )}
-                  {isCurrent ? "Current Plan" : plan.tier === "free" ? "Start Free" : "Upgrade"}
+                  {isCurrent ? "Current Plan" : "Unavailable"}
                 </Button>
               </CardContent>
             </Card>
@@ -168,34 +168,6 @@ export default function PlanSelection() {
         </Button>
       </Box>
 
-      <Dialog
-        open={checkout !== null}
-        onClose={() => upgradeMutation.reset()}
-        fullWidth
-        maxWidth="sm"
-      >
-        <DialogTitle>Complete plan payment</DialogTitle>
-        <DialogContent>
-          {checkout && (
-            <StripeProvider
-              clientSecret={checkout.client_secret}
-              publishableKey={checkout.publishable_key}
-            >
-              <StripeCardForm
-                amount={checkout.amount}
-                currency={checkout.currency}
-                onSuccess={() => {
-                  toast.success(
-                    "Payment received. Your plan activates after server verification.",
-                  );
-                  void navigate("/owner/billing"); // void: router navigation does not reject unhandled
-                }}
-                onError={(message) => toast.error(message)}
-              />
-            </StripeProvider>
-          )}
-        </DialogContent>
-      </Dialog>
     </Box>
   );
 }

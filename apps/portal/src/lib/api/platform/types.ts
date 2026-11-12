@@ -190,8 +190,3 @@ export interface TenantSubscription {
     updated_at?: string;
     plan_catalog?: SubscriptionPlan | null;
 }
-
-export interface UpsertTenantSubscriptionPayload {
-    plan_id: string;
-    status?: string;
-}

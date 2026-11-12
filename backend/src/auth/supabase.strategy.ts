@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   assertSnapshotTenantActive,
   assertTenantActive,
+  type TenantLifecycleState,
 } from './tenant-active.guard';
 import {
   recordUserSession,
@@ -128,6 +129,9 @@ export class SupabaseStrategy extends PassportStrategy(
       iat: typeof payload.iat === 'number' ? payload.iat : undefined,
     };
     let tenant_id: string | null = null;
+    // Feature 36 FR-023: a restricted or suspended tenant still authenticates
+    // and carries its state; LifecycleBoundaryGuard confines it to retained paths.
+    let tenant_lifecycle: TenantLifecycleState | undefined;
     let mustChangePassword = false;
     let snapshot: RequestAuthorizationSnapshot | null = null;
     try {
@@ -198,10 +202,12 @@ export class SupabaseStrategy extends PassportStrategy(
         );
       }
 
-      // A decommissioned tenant must not authenticate. Without this the
-      // platform's "remove this school" button set a flag nothing read — see
-      // tenant-active.guard.ts.
-      assertSnapshotTenantActive(snapshot);
+      // A decommissioned or missing tenant must not authenticate. Without this
+      // the platform's "remove this school" button set a flag nothing read —
+      // see tenant-active.guard.ts. FR-014: decided from the request snapshot.
+      // Restricted/suspended tenants authenticate with their lifecycle state
+      // (feature 36 FR-023).
+      tenant_lifecycle = assertSnapshotTenantActive(snapshot)?.lifecycle;
 
       // Device-session revocation. "Sign out everywhere", the lockout path and
       // staff offboarding all deactivate user_sessions rows; without this check
@@ -254,7 +260,8 @@ export class SupabaseStrategy extends PassportStrategy(
           impersonationToken,
           request,
         );
-        await assertTenantActive(this.prisma, context.tenantId);
+        tenant_lifecycle = (await assertTenantActive(this.prisma, context.tenantId))
+          ?.lifecycle;
         effectiveUserId = context.effectiveUserId;
         effectiveEmail = context.email ?? effectiveEmail;
         tenant_id = context.tenantId;
@@ -278,6 +285,7 @@ export class SupabaseStrategy extends PassportStrategy(
       email: effectiveEmail,
       role: payload.role as string,
       tenant_id,
+      tenant_lifecycle,
       mustChangePassword,
       // Supabase's required session_id claim — lets the login hook record this
       // device session and lets revocation target one device.

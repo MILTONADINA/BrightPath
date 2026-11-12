@@ -95,8 +95,12 @@ import {
 } from './payroll/payroll-principal-limit';
 import { PostgresThrottlerStorage } from '../cache/postgres-throttler.storage';
 import { PrismaService } from '../prisma/prisma.service';
+import { StaffSeatReservation } from './staff-seat-reservation.helper';
+import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
 
 @Module({
+  // FR-002: staff seats are held through QuotaReservationService.
+  imports: [TenancyLifecycleModule],
   providers: [
     StaffService,
     StaffCoreService,
@@ -160,6 +164,7 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollRunReadService,
     PayrollPayslipIssueService,
     PayrollIdempotencyKeyGuard,
+    StaffSeatReservation,
   ],
   controllers: [
     // EmploymentComplaintController's static GET /staff/employment-complaints must

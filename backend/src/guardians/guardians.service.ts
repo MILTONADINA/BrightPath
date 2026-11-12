@@ -25,6 +25,7 @@ import {
   guardianUpdateData,
   requireGuardianScope,
 } from './guardians-access.helper';
+import { bumpGuardianRelationshipEnd } from './guardian-authority-bump.helper';
 
 @Injectable()
 export class GuardiansService {
@@ -141,6 +142,7 @@ export class GuardiansService {
       await tx.student_guardians.deleteMany({
         where: { guardian_id: id, tenant_id: tenantId },
       });
+      await bumpGuardianRelationshipEnd(tx, tenantId, id);
       return tx.guardians.deleteMany({ where: { id, tenant_id: tenantId } });
     });
   }

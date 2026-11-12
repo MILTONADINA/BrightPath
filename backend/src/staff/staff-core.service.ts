@@ -24,6 +24,7 @@ import {
   type StaffRecordUpdateArgs,
   updateStaffRecord,
 } from './staff-update.helper';
+import { StaffSeatReservation } from './staff-seat-reservation.helper';
 import { resolveStaffProvisioningContext } from './staff-provisioning-context.helper';
 import {
   BackendProvisioningPending,
@@ -40,6 +41,7 @@ export class StaffCoreService {
     @Inject('SUPABASE_CLIENT') private supabase: SupabaseClient,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
     private crudService: StaffCoreCrudService,
+    private seats: StaffSeatReservation,
   ) {}
 
   async create(
@@ -57,8 +59,7 @@ export class StaffCoreService {
     );
     tenantId = context.tenantId;
 
-    // Authorization is deterministic and tenant-scoped, so reject an excessive
-    // role before Supabase sends any invitation that would need compensation.
+    // Reject an excessive role before any invitation needs compensation.
     await assertInviterCanGrant(
       this.prisma,
       tenantId,
@@ -93,14 +94,13 @@ export class StaffCoreService {
       throw new ConflictException('Completed staff provisioning is incomplete');
     }
     const saga = begun.saga;
-    const identity = await inviteProvisionedIdentity(
-      this.prisma,
-      this.supabase,
-      saga,
-      {
+    // FR-002: hold the seat before the provider effect; a denial sends no invite.
+    const seatReservationId = await this.seats.holdOrCloseSaga(context.tenantId, saga);
+    const identity = await this.seats.guardEffect(context.tenantId, seatReservationId, saga.id, () =>
+      inviteProvisionedIdentity(this.prisma, this.supabase, saga, {
         full_name: createStaffDto.fullName,
-        tenant_id: tenantId,
-      },
+        tenant_id: context.tenantId,
+      }),
     );
     const userId = identity.user.id;
     // Completion mutates the in-memory saga after its UPDATE succeeds inside
@@ -125,6 +125,7 @@ export class StaffCoreService {
           organizationId: context.organizationId,
           userId,
           staffNumber,
+          seatReservationId,
         });
         const completion = await completeBackendProvisioningSaga(
           tx,
@@ -146,6 +147,9 @@ export class StaffCoreService {
         throw new InternalServerErrorException(
           'Failed to create staff records and auth rollback could not be confirmed',
         );
+      } finally {
+        // FR-002: release only on saga proof of 'failed'; ambiguity keeps the hold.
+        await this.seats.settleQuietly(context.tenantId, seatReservationId, saga.id);
       }
       // A deliberately-thrown HttpException (e.g. NotFound 'Tenant has no
       // organization defined', or a validation 400) already carries the correct

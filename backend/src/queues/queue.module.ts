@@ -40,6 +40,8 @@ import { JobSchedulePolicyService } from './job-schedule-policy.service';
 import { JobScheduleTickService } from './job-schedule-tick.service';
 import { JobRetentionPurgeService } from './job-retention-purge.service';
 import { JobEffectReconcileService } from './job-effect-reconcile.service';
+import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
+import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
 
 /**
  * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
@@ -59,6 +61,10 @@ import { JobEffectReconcileService } from './job-effect-reconcile.service';
     forwardRef(() => ReportCardsModule),
     ImportModule,
     SecurityContentModule,
+    // FR-003: AuthorityGenerationService (exported by TenancyLifecycleModule)
+    // stamps and re-checks queued principal intents. forwardRef keeps the
+    // graph acyclic-safe; tenancy-lifecycle never imports QueueModule.
+    forwardRef(() => TenancyLifecycleModule),
   ],
   controllers: [
     JobQueueController,
@@ -98,6 +104,7 @@ import { JobEffectReconcileService } from './job-effect-reconcile.service';
     ProviderSandboxRecorderService,
     WebhookAdmissionGuard,
     WebhookCapabilityGuard,
+    QueuedIntentAuthorityGate,
   ],
   exports: [
     QueueService,

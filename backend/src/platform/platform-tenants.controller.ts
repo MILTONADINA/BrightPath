@@ -1,25 +1,11 @@
 import {
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
-  Body,
-  Param,
-  Req,
-  HttpCode,
-  HttpStatus,
-  UseGuards,
-  ParseUUIDPipe,
-  Query,
+  Controller, Get, Post, Patch, Delete, Body, Param, Req, HttpCode, HttpStatus,
+  UseGuards, ParseUUIDPipe, Query,
 } from '@nestjs/common';
 import { Request } from 'express';
 import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
+  ApiTags, ApiOperation, ApiBearerAuth, ApiUnauthorizedResponse,
+  ApiForbiddenResponse, ApiGoneResponse, ApiConflictResponse, ApiResponse,
 } from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
@@ -35,6 +21,7 @@ import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { PlatformTenantsQueryDto } from './dto/platform-tenants-query.dto';
 import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 import { requireActorId } from '../common/require-actor-id';
+import { LEGACY_REPLACEMENTS, legacyOperationRetired } from './platform-legacy-bypass.helper';
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -74,16 +61,23 @@ export class PlatformTenantsController {
   }
   @Post('tenants')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create a new tenant (platform admin)' })
+  @ApiOperation({ summary: 'Create a tenant; its slug is reserved and confirmed as a slug claim (FR-024)' })
+  @ApiResponse({ status: 201, description: 'Tenant created with a confirmed slug claim' })
+  @ApiConflictResponse({ description: 'TENANT.SLUG.CONFLICT (uniform; no suffixing)' })
+  @ApiGoneResponse({ description: 'PLATFORM.OPERATION.RETIRED: custom_domain binds only via domain claims' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async createTenant(@Body() dto: CreateTenantDto) {
-    return this.tenantsService.createTenant(dto);
+  async createTenant(@Req() req: Request, @Body() dto: CreateTenantDto) {
+    return this.tenantsService.createTenant(dto, requireActorId(req.user?.sub));
   }
   @Delete('tenants/:id')
-  @ApiOperation({ summary: 'Delete a tenant (platform admin)' })
+  @ApiOperation({ summary: 'Retired: decommission is a restriction (FR-022) or a deletion plan (FR-019/FR-020)' })
+  @ApiGoneResponse({ description: 'PLATFORM.OPERATION.RETIRED; details.replacements names the operations' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async deleteTenant(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tenantsService.deleteTenant(id);
+  deleteTenant(@Param('id', ParseUUIDPipe) _id: string): never {
+    throw legacyOperationRetired('DELETE tenant (status decommission)', [
+      LEGACY_REPLACEMENTS.restrict,
+      'POST /platform/tenants/:tenantId/deletion-plans',
+    ]);
   }
   @Get('tenants/:id')
   @ApiOperation({ summary: 'Get tenant by ID' })
@@ -92,7 +86,8 @@ export class PlatformTenantsController {
     return this.platformService.getTenantById(id);
   }
   @Patch('tenants/:id')
-  @ApiOperation({ summary: 'Update a tenant' })
+  @ApiOperation({ summary: 'Update tenant name, tier or country (domain/status/slug are separate operations)' })
+  @ApiResponse({ status: 200, description: 'Updated tenant row' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async updateTenant(
     @Req() req: Request,

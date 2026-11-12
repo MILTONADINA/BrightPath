@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -15,13 +11,6 @@ import { cancelTenantPlanGuarded } from './organization-plan-cancel.helper';
  * tenant_id is always supplied by the controller from the JWT, never the body.
  * No new tables are introduced.
  */
-/**
- * Billing states a tenant may self-service from. Anything else (past_due,
- * suspended, expired, cancelled, …) has to go through billing — letting it
- * change plan here would silently clear the dunning ladder.
- */
-const GOOD_STANDING_STATUSES = new Set(['active', 'trial', 'trialing']);
-
 @Injectable()
 export class OrganizationPlanWriteService {
   constructor(
@@ -30,87 +19,34 @@ export class OrganizationPlanWriteService {
   ) {}
 
   /**
-   * Move the tenant onto a new plan (upgrade or downgrade share the same
-   * mechanics). The target plan must exist in plan_catalog so the FK holds.
+   * Feature 36 FR-006 / FR-008 / US-36.2 (BP-SAAS-ACTIVATE-001,
+   * BP-BLUEPRINT-0106-R01-AC-001): POST /organization/plan/{upgrade,downgrade}
+   * can no longer change terms or grant an entitlement. A client plan request
+   * alone never becomes terms, whatever the target's price (cheaper, equal,
+   * free or unpriced) and whatever the tenant's standing; only an approved
+   * commercial offer activated through the operator subscription-activation
+   * path in backend/src/tenancy-lifecycle does. Refused before any read or
+   * write, consistent with EntitlementsPlansService.subscribeToPlan.
    *
-   * R78 (HIGH — paywall bypass): this used to upsert whatever plan the caller
-   * asked for with `status:'active'`, `cancelled_at:null` and a fresh period.
-   * POST /organization/plan/upgrade is guarded only by tenant roles
-   * (ADMIN/PRINCIPAL/OWNER), so a school admin could self-grant the enterprise
-   * tier for a year with no invoice, and a tenant in dunning could reset
-   * past_due/suspended/cancelled back to active — unlimited free reactivation.
-   * Same class of hole as the entitlements `subscribeToPlan` one (see
-   * entitlements-plans.service.ts).
-   *
-   * Tenant-initiated changes are therefore limited to what costs nothing:
-   *  - the tenant must be in good standing (active/trial) — delinquent and
-   *    terminal states go through billing, never self-clear;
-   *  - the target plan must not be more expensive than the current one (a
-   *    genuine downgrade, or a free plan when there is no subscription yet);
-   *  - the billing state itself (status, cancelled_at, cancel_at_period_end,
-   *    the current period) is never rewritten — only `plan_id` moves.
-   * Paid activation is intentionally absent from this API. The canonical
-   * Stripe settlement transaction activates the plan only after full invoice
-   * coverage; no application caller can manufacture a verification boolean.
+   * History: R78 (paywall bypass) first limited this to same-or-cheaper moves
+   * in good standing; that residual path still moved plan_id with no approved
+   * offer, so it is now closed entirely.
    */
-  async changePlan(
+  changePlan(
     tenantId: string,
-    planId: string,
+    _planId: string,
     _billingCycle?: 'monthly' | 'yearly',
-  ) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-
-    const plan = await this.prisma.plan_catalog.findUnique({
-      where: { id: planId },
-      select: { id: true, is_active: true, monthly_price_cents: true },
-    });
-    if (!plan) throw new NotFoundException('Plan not found');
-
-    const existing = await this.prisma.tenant_subscription.findUnique({
-      where: { tenant_id: tenantId },
-      select: {
-        status: true,
-        plan_catalog: { select: { monthly_price_cents: true } },
-      },
-    });
-
-    if (plan.is_active === false) {
-      throw new ForbiddenException('Plan is not available');
+  ): Promise<never> {
+    if (!tenantId) {
+      return Promise.reject(new ForbiddenException('Tenant context required'));
     }
-    // Feature 36 FR-007/FR-009: a client plan request never activates a plan
-    // (not even a zero-cost one), and a null-priced plan is unavailable, never
-    // free. Activation comes only from approved terms (tenancy-lifecycle).
-    if (!existing || plan.monthly_price_cents === null) {
-      throw new DomainException(
+    return Promise.reject(
+      new DomainException(
         ErrorCode.OFFER_UNAVAILABLE,
-        'This plan is unavailable through self-service; no approved offer applies',
-        { reason: existing ? 'unpriced' : 'client_request' },
-      );
-    } else {
-      if (!GOOD_STANDING_STATUSES.has(existing.status)) {
-        throw new ForbiddenException(
-          `Subscription is ${existing.status}; contact billing to reactivate.`,
-        );
-      }
-      const currentPrice = existing.plan_catalog?.monthly_price_cents ?? 0;
-      if ((plan.monthly_price_cents ?? 0) > currentPrice) {
-        throw new ForbiddenException(
-          'Upgrading to a higher-priced plan requires a completed payment; start checkout in billing.',
-        );
-      }
-    }
-
-    // Tenant-initiated: move the plan only (an existing subscription in good
-    // standing, never more expensive) — status, cancellation flags and the
-    // billing period stay exactly as billing left them.
-    const subscription = await this.prisma.tenant_subscription.update({
-      where: { tenant_id: tenantId },
-      data: { plan_id: planId, updated_at: new Date() },
-    });
-
-    // Guard caches status for 60s — clear it so the upgrade takes effect now.
-    await this.subscriptionCache.invalidateTenantCache(tenantId);
-    return subscription;
+        'No approved offer is available for this tenant.',
+        { reason: 'client_request' },
+      ),
+    );
   }
 
   /**

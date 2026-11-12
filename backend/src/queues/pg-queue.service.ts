@@ -10,6 +10,7 @@ import {
   type QueueStatus,
   type QueueTransactionClient,
 } from './pg-queue-enqueue.helper';
+import { QueuedIntentAuthorityGate, toUuidOrNull } from './queued-intent-authority.helper';
 
 export type { JobHandle, QueueStatus, QueueTransactionClient };
 
@@ -26,7 +27,10 @@ export type { JobHandle, QueueStatus, QueueTransactionClient };
 @Injectable()
 export class PgQueueService {
   private readonly logger = new Logger(PgQueueService.name);
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly intentAuthority: QueuedIntentAuthorityGate,
+  ) {}
 
   // ==================== Email Queue ====================
 
@@ -120,7 +124,8 @@ export class PgQueueService {
 
   // ==================== Internal ====================
 
-  private enqueue(
+  /** FR-003: principal-bearing payloads are stamped with the authority generation. */
+  private async enqueue(
     queue: string,
     name: string,
     payload: unknown,
@@ -128,6 +133,9 @@ export class PgQueueService {
     tenantId?: string,
     tx?: QueueTransactionClient,
   ): Promise<JobHandle> {
-    return enqueueJob(this.prisma, { queue, name, payload, maxAttempts, tenantId }, tx);
+    // FR-003 (feature 36): stamp principal-bearing payloads with the committed
+    // authority generation; FR-001: insert inside the caller's tx when given.
+    const stamped = await this.intentAuthority.stampPayload(payload, toUuidOrNull(tenantId));
+    return enqueueJob(this.prisma, { queue, name, payload: stamped, maxAttempts, tenantId }, tx);
   }
 }

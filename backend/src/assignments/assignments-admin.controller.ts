@@ -27,6 +27,8 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_MANAGER_ROLES } from './assignment-route-roles';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { LMS_JOURNEY_OPERATION } from './journey/lms-assignment-journey.operations';
+import { LmsLegacyCutoverRoute } from './journey/legacy/lms-assignment-legacy-route.decorator';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -83,25 +85,16 @@ export class AssignmentsAdminController {
 
   @Patch(':id/publish')
   @Roles(...ASSIGNMENT_MANAGER_ROLES)
-  @ApiOperation({ summary: 'Publish an assignment' })
-  @ApiResponse({
-    status: 200,
-    description: 'Assignment published successfully',
+  @LmsLegacyCutoverRoute({
+    operation: LMS_JOURNEY_OPERATION.PUBLISH,
+    summary: 'Publish an assignment (retired flag flip)',
+    replacement: 'POST /assignments/:id/publications',
   })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  @ApiResponse({ status: 404, description: 'Assignment not found' })
-  publish(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
-  ) {
+  @ApiResponse({ status: 200, description: 'Never returned: the unversioned flag flip is retired' })
+  @ApiResponse({ status: 403, description: 'LMS.ASSIGNMENT.LEGACY_PATH_DENIED' })
+  publish(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.assignmentsService.publish(
-      id,
-      tenantId,
-      requireActorId(req.user?.sub),
-      req.authorizedRoles ?? req.userRoles ?? [],
-    );
+    return this.assignmentsService.publish(id, tenantId, requireActorId(req.user?.sub));
   }
 
   @Patch(':id/close')

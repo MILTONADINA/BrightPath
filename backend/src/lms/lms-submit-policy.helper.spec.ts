@@ -4,7 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertLmsSubmitAllowed } from './lms-submit-policy.helper';
+import {
+  LMS_LATE_TREATMENT,
+  assertLmsSubmitAllowed,
+  legacyLatenessProjection,
+} from './lms-submit-policy.helper';
+import { classifyLateness } from '../assignments/journey/lms-assignment-lateness.policy';
 
 /**
  * Locks the four submit-time rules the /lms path previously skipped, plus the
@@ -157,24 +162,31 @@ describe('assertLmsSubmitAllowed', () => {
     );
   });
 
-  it('400s past the due date when late submission is not allowed', async () => {
+  // Feature 64 FR-012 / LB-07-VALUES: refusing late work was a penalty applied without an
+  // approved assessment policy. Late work is now a recorded fact routed to review.
+  it('accepts late work even when late submission is not allowed, routing it to review', async () => {
     prisma.lms_assignments.findFirst.mockResolvedValue(
       assignment({
         due_date: new Date('2026-05-31T23:59:59.000Z'),
         allow_late_submission: false,
       }),
     );
-    await expect(call()).rejects.toBeInstanceOf(BadRequestException);
+    await expect(call()).resolves.toMatchObject({
+      isLate: true,
+      status: 'late',
+      review: 'REVIEW_REQUIRED',
+      lateTreatment: 'none',
+    });
   });
 
-  it('treats a null allow_late_submission as "late not allowed"', async () => {
+  it('treats a null allow_late_submission the same way (never a refusal)', async () => {
     prisma.lms_assignments.findFirst.mockResolvedValue(
       assignment({
         due_date: new Date('2026-05-31T23:59:59.000Z'),
         allow_late_submission: null,
       }),
     );
-    await expect(call()).rejects.toBeInstanceOf(BadRequestException);
+    await expect(call()).resolves.toMatchObject({ isLate: true, review: 'REVIEW_REQUIRED' });
   });
 
   it("returns status 'late' past the due date when late work is allowed", async () => {
@@ -214,5 +226,75 @@ describe('assertLmsSubmitAllowed', () => {
       assignment({ due_date: new Date(NOW.getTime()) }),
     );
     await expect(call()).resolves.toMatchObject({ status: 'submitted' });
+  });
+});
+
+describe('legacyLatenessProjection', () => {
+  it.each([
+    ['ON_TIME', 'submitted', 'NONE'],
+    ['WITHIN_EXTENSION', 'submitted', 'NONE'],
+    ['LATE', 'late', 'REVIEW_REQUIRED'],
+    ['REVIEW_REQUIRED', 'late', 'REVIEW_REQUIRED'],
+    [null, 'submitted', 'NONE'],
+  ])('maps %s to legacy status %s and review %s, treatment none', (fact, status, review) => {
+    expect(legacyLatenessProjection(fact)).toEqual({ status, review, lateTreatment: 'none' });
+  });
+
+  it('never reads late_penalty_percent (no mark input exists on the projection)', () => {
+    expect(legacyLatenessProjection.length).toBe(1);
+    expect(LMS_LATE_TREATMENT).toBe('none');
+  });
+});
+
+/**
+ * Feature 64 D3 anchor: a late receipt whose transfer started before the deadline (network
+ * delay) is classified REVIEW_REQUIRED, plain late work with no approved policy is LATE with
+ * an open review, and neither is refused nor penalised on either legacy submit route.
+ */
+describe('BP-BLUEPRINT-0656-001', () => {
+  it('BP-BLUEPRINT-0656-AC-001: Indeterminate delay routes to review instead of a penalty', async () => {
+    const due = new Date('2026-06-01T12:00:00.000Z');
+    const receiptAt = new Date('2026-06-01T12:07:00.000Z');
+    const delayed = classifyLateness({
+      receiptAt,
+      dueAt: due,
+      extensionDueAt: null,
+      transferStartedAt: new Date('2026-06-01T11:58:00.000Z'),
+    });
+    expect(delayed).toEqual({ classification: 'REVIEW_REQUIRED', reviewState: 'OPEN' });
+    expect(legacyLatenessProjection(delayed.classification)).toEqual({
+      status: 'late',
+      review: 'REVIEW_REQUIRED',
+      lateTreatment: 'none',
+    });
+
+    const plainLate = classifyLateness({ receiptAt, dueAt: due, extensionDueAt: null, transferStartedAt: null });
+    expect(plainLate).toEqual({ classification: 'LATE', reviewState: 'OPEN' });
+    expect(legacyLatenessProjection(plainLate.classification).review).toBe('REVIEW_REQUIRED');
+
+    // The legacy policy no longer refuses the late receipt, whatever the flag says.
+    const prisma = {
+      lms_assignments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'a1',
+          class_id: null,
+          course_id: null,
+          course_offering_id: null,
+          due_date: due,
+          is_published: true,
+          allow_late_submission: false,
+        }),
+      },
+    };
+    const policy = await assertLmsSubmitAllowed(prisma as unknown as PrismaService, {
+      assignmentId: 'a1',
+      tenantId: 't1',
+      studentId: 's1',
+      now: receiptAt,
+    });
+    expect(policy).toMatchObject({ isLate: true, review: 'REVIEW_REQUIRED', lateTreatment: 'none' });
+    expect(policy).not.toHaveProperty('penalty');
+    const select = prisma.lms_assignments.findFirst.mock.calls[0][0].select;
+    expect(select).not.toHaveProperty('late_penalty_percent');
   });
 });

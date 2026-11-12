@@ -16,10 +16,11 @@ import { LmsSubmissionsService } from './lms-submissions.service';
 import { LmsForumsController } from './lms-forums.controller';
 import { LmsForumsService } from './lms-forums.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { AssignmentsModule } from '../assignments/assignments.module';
 import { FilesStorageService } from '../files/files-storage.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, AssignmentsModule],
   controllers: [
     LmsController,
     LmsMaterialsController,

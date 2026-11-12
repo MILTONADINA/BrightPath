@@ -65,6 +65,11 @@ import {
     { provide: LMS_JOURNEY_PROFILE_RESOLVER, useValue: () => undefined },
     { provide: LMS_JOURNEY_FILE_STATE_PORT, useClass: DisabledJourneyFileStatePort },
   ],
-  exports: [AssignmentsService],
+  exports: [
+    AssignmentsService,
+    LmsAssignmentAttemptService,
+    LmsJourneyAdmissionGuard,
+    LMS_JOURNEY_PROFILE_RESOLVER,
+  ],
 })
 export class AssignmentsModule {}

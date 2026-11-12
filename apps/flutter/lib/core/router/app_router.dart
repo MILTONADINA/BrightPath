@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../auth/auth_service.dart';
-import '../responsive/desktop_shell.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/identity_unavailable_screen.dart';
-import '../../features/dashboard/screens/role_home.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
 import '../../features/attendance/screens/attendance_detail_panels.dart';
 import '../../features/grades/screens/grades_screen.dart';
@@ -24,6 +22,12 @@ import 'auth_compliance_routes.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
 import '../monitoring/sentry_service.dart';
+import '../capabilities/capability_admission.dart';
+import '../capabilities/capability_app_shell.dart';
+import '../capabilities/capability_destination_rules.dart';
+import '../capabilities/capability_home_gate.dart';
+import '../capabilities/capability_providers.dart';
+import '../capabilities/capability_unavailable_screen.dart';
 export 'app_router_redirect.dart'
     show matchesRoute, redirectForAuthState, roleGuards;
 
@@ -37,6 +41,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
   ref.listen(authProvider, (_, __) => refresh.value++);
+  // Feature 41 FR-009: re-evaluate admission whenever the projection changes.
+  ref.listen(capabilityProjectionProvider, (_, __) => refresh.value++);
 
   return GoRouter(
     initialLocation: '/login',
@@ -46,7 +52,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       // Read the CURRENT auth state at redirect time (the router is stable).
       final authState = ref.read(authProvider);
-      return redirectForAuthState(authState, state.matchedLocation);
+      final auth = redirectForAuthState(authState, state.matchedLocation);
+      if (auth != null || state.matchedLocation == '/login') return auth;
+      // Only the capability projection admits a gated route or deep link.
+      final cap = readCapabilitySnapshot(ref);
+      return capabilityRedirect(state.uri, cap.projection, cap.context);
     },
     routes: [
       GoRoute(path: '/login', builder: (context, _) => const LoginScreen()),
@@ -55,12 +65,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, _) => const IdentityUnavailableScreen(),
       ),
       ...authComplianceRoutes,
+      GoRoute(
+        path: capabilityUnavailableRoute,
+        builder: (context, state) => CapabilityUnavailableScreen(
+          reason: state.uri.queryParameters['reason'],
+        ),
+      ),
 
       // Responsive shell: bottom nav on mobile, side rail on tablet/desktop
       ShellRoute(
-        builder: (context, _, child) => AppShell(child: child),
+        builder: (context, _, child) => CapabilityAppShell(child: child),
         routes: [
-          GoRoute(path: '/home', builder: (context, _) => const RoleHome()),
+          GoRoute(
+            path: '/home',
+            builder: (context, _) => const CapabilityGatedHome(),
+          ),
           GoRoute(
             path: '/attendance',
             builder: (context, _) => const AttendanceListScreen(),

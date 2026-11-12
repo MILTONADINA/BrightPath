@@ -91,6 +91,7 @@ import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
+import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { BffIntakeGate } from './auth/bff-intake.gate';
@@ -274,6 +275,10 @@ import { ImportModule } from './import/import.module';
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).
     { provide: APP_GUARD, useClass: AppThrottlerGuard },
+    // FR-006 (feature 34): per-submitted-identifier login/ceremony budgets on
+    // the same durable PostgresThrottlerStorage; env-configured, fails closed
+    // when unbound, address ceiling report-only until the LB-34 measurement.
+    { provide: APP_GUARD, useClass: LoginBudgetGuard },
     // Global subscription enforcement guard (SG-3)
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
     { provide: APP_GUARD, useClass: SubscriptionGuard },

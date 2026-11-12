@@ -146,6 +146,7 @@ import { DomainPersistenceModule } from './domain-persistence/domain-persistence
 import { ReleaseActivationModule } from './release-activation/release-activation.module';
 import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
 import { IdentityModule } from './identity/identity.module';
+import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
 
 @Module({
   imports: [
@@ -258,6 +259,7 @@ import { IdentityModule } from './identity/identity.module';
     AssignmentsModule,
     ExamsModule,
     UniversityModule,
+    LearnerMembershipModule,
     TimetableModule,
     LabModule,
     SettingsModule,

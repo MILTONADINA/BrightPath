@@ -92,7 +92,7 @@ describe('useManualPolling', () => {
       .fn()
       .mockResolvedValue({ data: { ready: true }, error: null });
     const { result } = renderHook(() =>
-      useManualPolling(queryFn, (d) => !!d?.ready, { maxRetries: 5, retryDelay: 0 })
+      useManualPolling<{ ready: boolean }>(queryFn, (d) => !!d?.ready, { maxRetries: 5, retryDelay: 0 })
     );
     let outcome: { success: boolean; data: unknown } | undefined;
     await act(async () => {
@@ -105,7 +105,7 @@ describe('useManualPolling', () => {
   it('startPolling sets data to the resolved value', async () => {
     const queryFn = vi.fn().mockResolvedValue({ data: { id: 'x1' }, error: null });
     const { result } = renderHook(() =>
-      useManualPolling(queryFn, (d) => !!d?.id, { maxRetries: 5, retryDelay: 0 })
+      useManualPolling<{ id: string }>(queryFn, (d) => !!d?.id, { maxRetries: 5, retryDelay: 0 })
     );
     await act(async () => { await result.current.startPolling(); });
     expect(result.current.data).toEqual({ id: 'x1' });
@@ -156,7 +156,7 @@ describe('useManualPolling', () => {
   it('isPolling becomes false after startPolling completes', async () => {
     const queryFn = vi.fn().mockResolvedValue({ data: { done: true }, error: null });
     const { result } = renderHook(() =>
-      useManualPolling(queryFn, (d) => !!d?.done, { maxRetries: 5, retryDelay: 0 })
+      useManualPolling<{ done: boolean }>(queryFn, (d) => !!d?.done, { maxRetries: 5, retryDelay: 0 })
     );
     await act(async () => { await result.current.startPolling(); });
     expect(result.current.isPolling).toBe(false);

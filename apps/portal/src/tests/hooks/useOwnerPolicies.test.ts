@@ -88,18 +88,22 @@ describe('useOwnerPolicies', () => {
 
       await act(async () => {
         result.current.createTemplate({
-          title: 'New Policy',
-          content: 'Policy content',
           organization_id: 'org-1',
+          template_type: 'academic',
+          name: 'New Policy',
+          description: 'Policy content',
+          template_data: {},
         });
       });
 
       await waitFor(() => expect(mockCreatePolicyTemplate).toHaveBeenCalled());
 
       expect(mockCreatePolicyTemplate).toHaveBeenCalledWith({
-        title: 'New Policy',
-        content: 'Policy content',
         organization_id: 'org-1',
+        template_type: 'academic',
+        name: 'New Policy',
+        description: 'Policy content',
+        template_data: {},
       });
       expect(mockToast).toHaveBeenCalledWith({ title: 'Template created successfully' });
     });
@@ -114,7 +118,13 @@ describe('useOwnerPolicies', () => {
       );
 
       await act(async () => {
-        result.current.createTemplate({ title: 'Bad', content: '', organization_id: 'org-1' });
+        result.current.createTemplate({
+          organization_id: 'org-1',
+          template_type: 'academic',
+          name: 'Bad',
+          description: '',
+          template_data: {},
+        });
       });
 
       await waitFor(() =>

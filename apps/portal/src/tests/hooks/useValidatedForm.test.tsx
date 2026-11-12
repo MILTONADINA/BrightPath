@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
+import { z } from 'zod';
 
 // Mock useToast
 const mockToast = vi.fn();
@@ -23,16 +24,15 @@ vi.mock('@/lib/validations', () => ({
 
 import { useValidatedForm, FieldError, getValidatedInputProps } from '@/hooks/useValidatedForm';
 
-// Simple schema-like object for tests
-const testSchema = {
-  parse: (data: unknown) => data,
-};
+// Real schema for the hook's ZodSchema<T> contract; validation itself is
+// driven by the mocked validateWithErrors above.
+const testSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+  age: z.number().optional(),
+});
 
-interface TestForm {
-  name: string;
-  email: string;
-  age?: number;
-}
+type TestForm = z.infer<typeof testSchema>;
 
 describe('useValidatedForm', () => {
   beforeEach(() => {

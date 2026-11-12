@@ -65,6 +65,10 @@ const sampleReport = {
   columns: ['name', 'country'],
   filters: [],
   schedule: null,
+  query_type: 'src-1',
+  parameters: {},
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
 };
 
 const dataSources = [

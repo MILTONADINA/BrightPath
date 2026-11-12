@@ -16,7 +16,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 const supportMocks = vi.hoisted(() => ({
-  useTickets: vi.fn(() => ({
+  useTickets: vi.fn((..._args: unknown[]) => ({
     data: [{
       id: 'ticket-1',
       tenant_id: 'tenant-1',

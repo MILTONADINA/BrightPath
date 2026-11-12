@@ -86,7 +86,7 @@ describe('FR-005 coarse, consented geography', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply filter' }));
     await waitFor(() => {
       const calls = get.mock.calls.filter(([u]) => u === '/alumni/outcomes/geography');
-      expect(calls.at(-1)?.[1].params.filter_key).toBe('industry:mining');
+      expect(calls.slice(-1)[0]?.[1].params.filter_key).toBe('industry:mining');
     });
   });
 

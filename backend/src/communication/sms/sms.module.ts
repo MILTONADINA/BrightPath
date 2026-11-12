@@ -12,6 +12,7 @@ import { EntitlementsModule } from '../../entitlements/entitlements.module';
 import { CommSendPermissionGuard } from '../comm-send-permission.guard';
 import { IntegrationsModule } from '../../integrations/integrations.module';
 import { SmsProviderGate } from './sms-provider-decision-gate.helper';
+import { CommunicationProviderAdmissionService } from '../communication-provider-admission.service';
 
 @Module({
   // Feature 73 FR-017: provider decisions gate every real SMS dispatch.
@@ -25,6 +26,7 @@ import { SmsProviderGate } from './sms-provider-decision-gate.helper';
     SmsBudgetService,
     CommSendPermissionGuard,
     SmsProviderGate,
+    CommunicationProviderAdmissionService,
   ],
   exports: [SmsService, SmsSenderService],
 })

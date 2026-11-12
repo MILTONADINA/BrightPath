@@ -3,6 +3,33 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
+import type { AuthFactorAdmissionService } from './auth-factor-admission.service';
+import { transactionalEmailIdentity } from './auth-factor-admission.helper';
+
+/** challengeId is absent only when no challenge was minted (factor denied). */
+export interface GenerateCodeResult {
+  success: boolean;
+  challengeId?: string;
+  code?: string;
+  error?: string;
+  message?: string;
+}
+
+export interface ResendCodeResult {
+  success: boolean;
+  challengeId?: string;
+  code?: string;
+  error?: string;
+  message?: string;
+  retry_after_seconds?: number;
+}
+
+export interface VerifyCodeResult {
+  success: boolean;
+  error?: string;
+  message?: string;
+  attempts_remaining?: number;
+}
 
 export interface MintedVerificationChallenge {
   challengeId: string;
@@ -85,4 +112,31 @@ export async function mintVerificationChallenge(
     select: { id: true },
   });
   return { challengeId: created.id, code };
+}
+
+/**
+ * FR-015 / US-75.5: the email code is a provider-backed factor ("email_otp",
+ * BLUEPRINT 4.8: SMS/email codes need an explicit decision before
+ * activation). Ask for admission at the provider effect point, BEFORE a
+ * challenge is minted, and only when a real provider send would happen
+ * (`emailService.resend` set); simulated development delivery has no provider
+ * effect. This signup flow is pre-tenant, so no tenant-scoped decision can
+ * match and a real send is denied until the pre-tenant scoping question is
+ * answered (deny by default). Password sign-in never passes through here.
+ */
+export async function verificationDeliveryDenied(
+  admission: AuthFactorAdmissionService,
+  emailService: EmailService,
+): Promise<boolean> {
+  if (!emailService.resend) return false;
+  const outcome = await admission.admitFactorEffect({
+    factor: 'email_otp',
+    tenantId: null,
+    organizationId: null,
+    actorId: null,
+    ...transactionalEmailIdentity(
+      process.env.MAIL_FROM || process.env.EMAIL_FROM,
+    ),
+  });
+  return !outcome.admitted;
 }

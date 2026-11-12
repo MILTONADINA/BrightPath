@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EntitlementsService } from '../../entitlements/entitlements.service';
 import { SmsRecipient } from './sms-recipients.service';
@@ -15,6 +15,8 @@ import type {
 } from './sms-provider-adapter';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 import { admitSms, SmsProviderGate } from './sms-provider-decision-gate.helper';
+import { CommunicationProviderAdmissionService } from '../communication-provider-admission.service';
+import { refuseUnadmittedSmsChannel } from './sms-channel-admission.helper';
 export interface SendSmsResult {
   success: boolean;
   messageId?: string;
@@ -26,11 +28,15 @@ export interface SendSmsResult {
 export class SmsSenderService {
   private readonly logger = new Logger(SmsSenderService.name);
   africastalking: AfricasTalkingClient | null = null;
+  private readonly admission: CommunicationProviderAdmissionService;
   constructor(
     private prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
     private readonly gate?: SmsProviderGate,
+    @Optional() admission?: CommunicationProviderAdmissionService,
   ) {
+    // FR-015: fail-closed even where a module has not registered the service.
+    this.admission = admission ?? new CommunicationProviderAdmissionService(prisma);
     if (
       process.env.AFRICASTALKING_API_KEY &&
       process.env.AFRICASTALKING_USERNAME
@@ -58,9 +64,18 @@ export class SmsSenderService {
     senderId?: string,
     tenantId?: string,
     dispatchContext?: SmsDispatchContext,
+    organizationId?: string | null,
   ): Promise<SendSmsResult[]> {
     // FR-022: an installed provider SDK must not open an ungoverned send path.
     await admitSms(this.gate, this.africastalking, tenantId, dispatchContext);
+    // FR-015 / US-75.5: exact-channel provider-operation admission.
+    const refused = await refuseUnadmittedSmsChannel(
+      this.admission,
+      Boolean(this.africastalking),
+      recipients.length,
+      { tenantId, organizationId, actorId: dispatchContext?.actorId },
+    );
+    if (refused) return refused;
     const authorization = await authorizeSmsDispatch(
       this.prisma,
       tenantId,
@@ -122,15 +137,7 @@ export class SmsSenderService {
             'SMS provider not configured — refusing to simulate delivery in production',
           );
           results.push({ success: false, error: 'SMS_NOT_CONFIGURED' });
-          if (tenantId) {
-            await this.logSms(
-              tenantId,
-              recipient.phone,
-              message,
-              'failed',
-              'SMS_NOT_CONFIGURED',
-            );
-          }
+          if (tenantId) await this.logSms(tenantId, recipient.phone, message, 'failed');
           continue;
         }
 
@@ -140,23 +147,13 @@ export class SmsSenderService {
           messageId: `mock-${Date.now()}`,
           error: undefined,
         });
-        if (tenantId) {
-          await this.logSms(tenantId, recipient.phone, message, 'sent');
-        }
+        if (tenantId) await this.logSms(tenantId, recipient.phone, message, 'sent');
       } catch {
         const errorMessage = 'SMS delivery failed';
         this.logger.error('SMS delivery failed; provider detail suppressed');
         results.push({ success: false, error: errorMessage });
 
-        if (tenantId) {
-          await this.logSms(
-            tenantId,
-            recipient.phone,
-            message,
-            'failed',
-            errorMessage,
-          );
-        }
+        if (tenantId) await this.logSms(tenantId, recipient.phone, message, 'failed');
       }
     }
 

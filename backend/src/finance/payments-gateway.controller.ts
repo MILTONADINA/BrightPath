@@ -28,7 +28,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
-import { RequireMobileMoney } from './mobile-money-entitlement.guard';
+import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';
 import { PaymentByReferenceResponseDto } from './dto/payment-by-reference-response.dto';
 
 // Payer-capable roles (mirrors FinanceGatewayPaymentsController). A student/
@@ -87,7 +87,7 @@ export class PaymentsGatewayController {
   }
 
   @Post('airtel/initiate')
-  @RequireMobileMoney()
+  @MobileMoneyPrompt('airtel')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
   airtel(@Body() dto: AirtelInitiateDto, @Req() req: RoleScopedRequest) {

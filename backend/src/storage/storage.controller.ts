@@ -30,6 +30,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
 
 const SIGN_ROLES = [
   UserRole.ADMIN,
@@ -59,6 +60,7 @@ export class StorageController {
    * contract change is explicit; uploads use the server-issued reservation.
    */
   @Post('upload')
+  @LegacyFilePath()
   @Roles(...SIGN_ROLES)
   @ApiConsumes('multipart/form-data')
   @ApiExtraModels(UploadBodyDto, NativeSessionCustodyStorageTransferErrorDto)
@@ -88,6 +90,7 @@ export class StorageController {
   }
 
   @Get('download')
+  @LegacyFilePath()
   @Roles(...SIGN_ROLES)
   @Header('Cache-Control', 'private, no-store')
   // SECURITY: never let a (user-controlled) stored object render inline on our
@@ -113,6 +116,7 @@ export class StorageController {
   }
 
   @Post('signed-url')
+  @LegacyFilePath()
   @HttpCode(HttpStatus.OK)
   @Roles(...SIGN_ROLES)
   @ApiOperation({

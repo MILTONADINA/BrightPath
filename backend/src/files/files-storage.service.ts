@@ -151,11 +151,12 @@ export class FilesStorageService {
     path: string,
     fileName?: string,
     category?: string | null,
+    bucket: string = STORAGE_BUCKET,
   ): Promise<string | undefined> {
     try {
       const client = this.supabase.getClient();
       const { data, error } = await client.storage
-        .from(STORAGE_BUCKET)
+        .from(bucket)
         .createSignedUrl(
           path,
           SIGNED_DOWNLOAD_TTL_SECONDS,

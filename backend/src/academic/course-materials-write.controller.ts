@@ -40,6 +40,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
 import type { MaterialUploadFile } from '../lms/lms-material-upload.helper';
+import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
 
 /**
  * CourseMaterialsWriteController — create/delete course materials.
@@ -61,6 +62,7 @@ export class CourseMaterialsWriteController {
   constructor(private readonly service: CourseMaterialsService) {}
 
   @Post()
+  @LegacyFilePath()
   @Roles(...ACADEMIC_COURSE_MATERIAL_WRITE_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data', 'application/json')

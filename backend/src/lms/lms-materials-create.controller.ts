@@ -39,6 +39,7 @@ import {
   LMS_MATERIAL_CREATE_THROTTLE,
   LMS_RATE_LIMITED_DESCRIPTION,
 } from './lms-rate-limits';
+import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
 
 /**
  * LmsMaterialsCreateController — create course-material metadata rows (rate
@@ -56,6 +57,7 @@ export class LmsMaterialsCreateController {
   constructor(private readonly service: LmsMaterialsCreateService) {}
 
   @Post('materials')
+  @LegacyFilePath()
   @HttpCode(HttpStatus.CREATED)
   @Throttle(LMS_MATERIAL_CREATE_THROTTLE)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
@@ -68,6 +70,7 @@ export class LmsMaterialsCreateController {
 
   @Post('materials/upload')
   @LmsFilesDisabled()
+  @LegacyFilePath()
   @HttpCode(HttpStatus.OK)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))

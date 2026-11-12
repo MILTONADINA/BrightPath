@@ -7,6 +7,7 @@ import { AuthenticatedRequest } from './authenticated-request.interface';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
+import { stampCredentialChannel } from './web-credentials/credential-channel';
 
 @Injectable()
 export class SupabaseGuard extends AuthGuard('jwt') {
@@ -21,6 +22,7 @@ export class SupabaseGuard extends AuthGuard('jwt') {
     // Not a caller-controlled flag or merely request.user. Only the preceding
     // BFF intake can register this exact request/principal pair.
     if (hasValidatedBffPrincipal(request)) {
+      stampCredentialChannel(request); // Feature 42 FR-004: 'BFF_SESSION'.
       this.assertSyncReplayIdentity(context);
       return true;
     }
@@ -48,7 +50,10 @@ export class SupabaseGuard extends AuthGuard('jwt') {
     // supplied a token also arrive here so the token is validated instead of
     // silently being treated as anonymous.
     const authenticated = (await super.canActivate(context)) as boolean;
-    if (authenticated) this.assertSyncReplayIdentity(context);
+    if (authenticated) {
+      stampCredentialChannel(context.switchToHttp().getRequest()); // FR-004: 'BEARER'.
+      this.assertSyncReplayIdentity(context);
+    }
     return authenticated;
   }
 

@@ -14,6 +14,7 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
   assertCredentialChannelManifest,
+  catalogueOperationIdFor,
   decideCredentialChannel,
   deriveCredentialChannel,
   FIRST_SCHOOL_PORTAL_V1_CHANNEL_MANIFEST,
@@ -26,8 +27,16 @@ export const CREDENTIAL_CHANNEL_MANIFEST = 'CREDENTIAL_CHANNEL_MANIFEST';
 /**
  * Feature 42 FR-004 stage-two credential-channel admission.
  *
- * Must run AFTER the route's authentication guard (it reads the authenticated
- * principal the auth layer placed on the request). Behaviour:
+ * Registered as a global APP_GUARD directly after BffIntakeGate (the global
+ * authentication stage) and before the throttler, subscription, password and
+ * MFA guards, so it runs before every route guard and handler. At that point
+ * only the BFF intake can have established a principal; a native Bearer token
+ * is validated later by the route's SupabaseGuard. For an enabled operation
+ * that serves BFF_SESSION only, a request the BFF intake did not authenticate
+ * (Bearer or anonymous) is therefore refused here with the registered 503
+ * before any Bearer validation, tenant resolution or handler work. The
+ * `@CredentialChannelOperation` route decorator re-applies the same guard
+ * after route authentication (idempotent). Behaviour:
  *   - operation not in the manifest: no opinion here (stage one,
  *     ReleaseAdmissionGuard, owns admission of unlisted operations);
  *   - enabled operation, channel not served (e.g. BEARER on a BFF_SESSION-only
@@ -51,12 +60,18 @@ export class CredentialChannelGuard implements CanActivate {
   }
 
   canActivate(context: ExecutionContext): boolean {
-    const operationId = this.reflector.getAllAndOverride<string | undefined>(
-      CREDENTIAL_CHANNEL_OPERATION_KEY,
-      [context.getHandler(), context.getClass()],
-    );
+    const request = context.switchToHttp().getRequest<{
+      user?: unknown;
+      method?: unknown;
+      baseUrl?: unknown;
+      route?: { path?: unknown };
+    }>();
+    const operationId =
+      this.reflector.getAllAndOverride<string | undefined>(
+        CREDENTIAL_CHANNEL_OPERATION_KEY,
+        [context.getHandler(), context.getClass()],
+      ) ?? catalogueOperationIdFor(request);
     if (!operationId) return true;
-    const request = context.switchToHttp().getRequest<{ user?: unknown }>();
     const decision = decideCredentialChannel(
       this.manifest,
       operationId,

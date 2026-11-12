@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -766,22 +765,17 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String timetableSlotSemantics(
-    String subject,
-    String room,
-    String start,
-    String end,
-  ) {
+      String subject, String room, String start, String end) {
     return '$subject, $room, $start to $end';
   }
 
   @override
   String timetableSlotSemanticsNoRoom(
-    String subject,
-    String start,
-    String end,
-  ) {
+      String subject, String start, String end) {
     return '$subject, $start to $end';
   }
+
+  @override
   String get offlineSectionTitle => 'Works offline';
 
   @override
@@ -876,6 +870,8 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get timetableRoomFallback => 'Room';
+
+  @override
   String get syncStatusSynchronized => 'All changes synced';
 
   @override

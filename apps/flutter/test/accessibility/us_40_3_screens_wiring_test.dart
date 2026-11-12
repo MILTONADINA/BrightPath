@@ -28,9 +28,9 @@ import 'native_a11y_harness.dart';
 Widget _row(AttendanceStudent s, {String status = 'present'}) =>
     AttendanceStudentRow(
       student: s,
-      isPresent: status == 'present',
       status: status,
-      onToggle: () {},
+      enabledStatuses: const ['present', 'absent'],
+      onStatusSelected: (_) {},
     );
 
 void main() {
@@ -69,7 +69,7 @@ void main() {
                   id: 's2',
                   name: 'فاطمة الزهراء',
                   // A stored value carrying a bidi override must not escape.
-                  admissionNumber: 'ADM-‮0043',
+                  admissionNumber: 'ADM-\u202E0043',
                 ),
                 status: 'absent',
               ),
@@ -78,7 +78,7 @@ void main() {
         );
         expect(find.text('فاطمة الزهراء'), findsOneWidget);
         expect(find.text(isolatedInline('ADM-0043')), findsOneWidget);
-        expect(find.textContaining('‮'), findsNothing);
+        expect(find.textContaining('\u202E'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

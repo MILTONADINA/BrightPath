@@ -1011,7 +1011,11 @@ class _PartialAttendanceReplayApi extends ApiClient {
       );
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     final payload = Map<String, dynamic>.from(data as Map);
     if (path != '/sync/record/attendance_records' ||
         payload['id'] != stateMachineAttendanceRecord ||
@@ -1188,7 +1192,11 @@ class _StateMachineConnectivityApi extends ApiClient {
   int requests = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     requests++;
     if (offline) {
       throw DioException(

@@ -5,6 +5,7 @@
 // primary save action in the bottom one-hand reach zone. Native report;
 // web results are produced and reported separately.
 import 'package:brightpath/core/ux/motion_and_targets.dart';
+import 'package:brightpath/core/ux/semantic_status_badge.dart';
 import 'package:brightpath/features/attendance/screens/attendance_header.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_bar.dart';
@@ -33,7 +34,11 @@ class _MarkScreen extends StatefulWidget {
 }
 
 class _MarkScreenState extends State<_MarkScreen> {
-  final Map<String, String> marks = {};
+  /// Every learner is marked deliberately up front so save is enabled; the
+  /// production screen starts them unmarked (feature 01 FR-002).
+  final Map<String, String> marks = {
+    for (final s in _learners) s.id: 'present',
+  };
   int saves = 0;
 
   @override
@@ -57,14 +62,10 @@ class _MarkScreenState extends State<_MarkScreen> {
                   AttendanceStudentRow(
                     key: Key('row-${s.id}'),
                     student: s,
-                    isPresent: (marks[s.id] ?? 'present') == 'present',
-                    status: marks[s.id] ?? 'present',
-                    onToggle: () => setState(
-                      () =>
-                          marks[s.id] = (marks[s.id] ?? 'present') == 'present'
-                          ? 'absent'
-                          : 'present',
-                    ),
+                    status: marks[s.id] ?? attendanceUnmarked,
+                    enabledStatuses: const ['present', 'absent'],
+                    onStatusSelected: (status) =>
+                        setState(() => marks[s.id] = status),
                   ),
               ],
             ),
@@ -72,6 +73,7 @@ class _MarkScreenState extends State<_MarkScreen> {
           AttendanceSaveBar(
             presentCount: _learners.length - absent,
             absentCount: absent,
+            unmarkedCount: _learners.length - marks.length,
             isSaving: false,
             onSave: () => setState(() => saves++),
             useSafeArea: true,
@@ -152,25 +154,30 @@ void main() {
       final badge = tester.getRect(
         find.descendant(
           of: find.byKey(const Key('row-s1')),
-          matching: find.text('Present'),
+          matching: find.byType(SemanticStatusBadge),
         ),
       );
       expect(name.center.dx, greaterThan(row.center.dx));
       expect(badge.center.dx, lessThan(name.center.dx));
     });
 
-    testWidgets('FR-002: toggling a row is announced as status text', (
+    testWidgets('FR-002: marking a learner is announced as status text', (
       tester,
     ) async {
       usePhoneSurface(tester);
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(a11yHarness(child: const _MarkScreen()));
-      await tester.tap(find.byKey(const Key('row-s1')));
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('row-s1')),
+          matching: find.widgetWithText(ChoiceChip, 'Absent'),
+        ),
+      );
       await tester.pump();
       expect(
         find.descendant(
           of: find.byKey(const Key('row-s1')),
-          matching: find.text('Absent'),
+          matching: find.widgetWithText(SemanticStatusBadge, 'Absent'),
         ),
         findsOneWidget,
       );

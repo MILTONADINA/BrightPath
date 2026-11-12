@@ -84,7 +84,11 @@ class _OfflineMessagesApiClient extends ApiClient {
   }
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) {
     throw DioException(
       requestOptions: RequestOptions(path: path),
       type: DioExceptionType.connectionError,

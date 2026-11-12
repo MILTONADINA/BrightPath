@@ -39,7 +39,11 @@ class FakeApiClient extends ApiClient {
   }
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     final responseData = _postResponses[path];
     return Response<T>(
       data: responseData as T,

@@ -3,6 +3,7 @@
 // deliberately; saving stays blocked until every learner is marked.
 import 'dart:io';
 
+import 'package:brightpath/features/attendance/data/attendance_configured_roster.dart';
 import 'package:brightpath/features/attendance/screens/attendance_marks.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_bar.dart';
@@ -98,41 +99,55 @@ void main() {
     testWidgets('an unmarked row shows UNMARKED, not a present tick', (
       tester,
     ) async {
+      final selected = <String>[];
       await tester.pumpWidget(
         _app(
           AttendanceStudentRow(
             student: _a,
-            isPresent: false,
-            status: null,
-            onToggle: () {},
+            status: attendanceUnmarked,
+            enabledStatuses: const ['present', 'absent'],
+            onStatusSelected: selected.add,
           ),
         ),
       );
-      expect(find.byKey(Key('attendance-unmarked-${_a.id}')), findsOneWidget);
+      expect(find.text(attendanceNotMarkedLabel), findsOneWidget);
+      final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
+      expect(chips.where((chip) => chip.selected), isEmpty);
       expect(find.byIcon(Icons.check_circle), findsNothing);
-      expect(find.byIcon(Icons.cancel), findsNothing);
+      expect(selected, isEmpty);
     });
 
-    test('the save service refuses a roster with an unmarked learner and sends nothing', () async {
+    test(
+        'the save service refuses a roster with an unmarked learner and sends nothing',
+        () async {
       var posted = 0;
-      var queued = 0;
       final service = AttendanceSaveService.withDeps(
-        apiPost: (_, __) async => posted++,
+        post: (_, __) async {
+          posted++;
+          return null;
+        },
         isOnline: () => true,
-        enqueueSync: (_) async => queued++,
-        tenantIdProvider: () => '33333333-3333-4333-8333-333333333333',
-        userIdProvider: () => '44444444-4444-4444-8444-444444444444',
-        loadedCalendarDay: '2026-11-12',
       );
       final result = await service.save(
-        classId: '55555555-5555-4555-8555-555555555555',
-        students: const [_a, _b],
+        roster: ConfiguredAttendanceRoster(
+          session: const ConfiguredAttendanceSession(
+            id: '55555555-5555-4555-8555-555555555555',
+            rosterVersion: 1,
+            policyVersionId: 'policy-1',
+            status: 'open',
+          ),
+          entries: [
+            ConfiguredRosterEntry(learnerId: _a.id, status: 'UNMARKED'),
+            ConfiguredRosterEntry(learnerId: _b.id, status: 'UNMARKED'),
+          ],
+          enabledStatuses: const ['present', 'absent'],
+        ),
         attendance: {_a.id: 'present'},
+        intentId: '66666666-6666-4666-8666-666666666666',
       );
       expect(result.success, isFalse);
-      expect(result.errorMessage, contains('not marked'));
+      expect(result.errorMessage, contains('Mark every learner'));
       expect(posted, 0);
-      expect(queued, 0);
     });
   });
 }

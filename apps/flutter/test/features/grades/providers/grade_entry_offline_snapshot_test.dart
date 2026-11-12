@@ -135,7 +135,11 @@ class _SnapshotApi extends ApiClient {
   }
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     if (offline) {
       throw DioException(
         requestOptions: RequestOptions(path: path),

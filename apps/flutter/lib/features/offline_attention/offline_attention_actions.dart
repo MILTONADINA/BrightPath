@@ -7,6 +7,7 @@ import '../../core/auth/auth_service.dart';
 import '../../core/auth/sync_session_fence.dart';
 import '../../core/offline/native_side_states.dart';
 import '../../core/offline/sync_attention_state.dart';
+import '../../core/offline/sync_queue.dart';
 import '../../core/offline/sync_queue_conflict_ops.dart';
 import '../../core/offline/sync_service.dart';
 import 'attention_export.dart';

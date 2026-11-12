@@ -19,7 +19,11 @@ class _DropSecondApi extends ApiClient {
   final posts = <Map<String, dynamic>>[];
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add(Map<String, dynamic>.from(data as Map));
     if (posts.length == 2) {
       throw DioException(

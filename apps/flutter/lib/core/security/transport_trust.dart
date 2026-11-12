@@ -81,6 +81,7 @@ TransportTrustResult classifyTransportError(DioException error) {
       );
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
+    case DioExceptionType.transformTimeout:
     case DioExceptionType.cancel:
     case DioExceptionType.unknown:
       return const TransportTrustResult(TransportOutcome.indeterminate);

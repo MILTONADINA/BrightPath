@@ -25,7 +25,11 @@ class _ThrowingApiClient extends ApiClient {
   _ThrowingApiClient(this.makeError) : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls++;
     throw makeError(path);
   }
@@ -38,7 +42,11 @@ class _FlappingApiClient extends ApiClient {
   int calls = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls++;
     if (offline) throw _connectionError(path);
     return Response<T>(

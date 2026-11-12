@@ -15,7 +15,11 @@ class _ClinicReplayApi extends ApiClient {
   final List<({String path, Map<String, dynamic> body})> posts = [];
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     final body = Map<String, dynamic>.from(data as Map);
     posts.add((path: path, body: body));
     final id = body['id'] as String;

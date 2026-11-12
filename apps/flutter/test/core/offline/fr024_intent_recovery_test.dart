@@ -17,7 +17,11 @@ import 'sync_service_test_helpers.dart';
 
 class _TimeoutApiClient extends RecordingApiClient {
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls.add('POST $path');
     throw DioException(
       requestOptions: RequestOptions(path: path),

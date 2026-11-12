@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../data/asset_custody_snapshot.dart';
 import '../data/asset_journeys_repository.dart';
 import '../data/asset_scan_batch_bounds.dart';
+import '../domain/asset_release_admission.dart' show assetNotYetApplied;
 import '../models/asset_scan_intent.dart';
 import 'asset_providers.dart';
 

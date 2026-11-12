@@ -32,7 +32,11 @@ class _IndeterminateOnceApi extends ApiClient {
   int calls = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls++;
     if (calls == 1) throw _indeterminate(path);
     return Response<T>(requestOptions: RequestOptions(path: path));

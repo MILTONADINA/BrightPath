@@ -242,6 +242,6 @@ void main() {
         'updated_at',
       ]),
     );
-    expect(db.schemaVersion, 7);
+    expect(db.schemaVersion, 8);
   });
 }

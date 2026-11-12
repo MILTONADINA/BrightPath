@@ -15,6 +15,7 @@
 import 'package:brightpath/core/offline/intent/intent_record.dart';
 import 'package:brightpath/core/offline/intent/intent_release_gate.dart';
 import 'package:brightpath/core/offline/intent/intent_retry_policy.dart';
+import 'package:brightpath/core/offline/intent/intent_store.dart';
 import 'package:brightpath/core/offline/intent/intent_transport.dart';
 import 'package:brightpath/core/offline/intent/intent_wire_results.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';

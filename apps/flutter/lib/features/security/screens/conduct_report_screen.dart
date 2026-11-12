@@ -6,6 +6,7 @@ import '../conduct_draft_store.dart';
 import '../conduct_draft_submission.dart';
 import '../conduct_report_draft_types.dart';
 import 'conduct_report_form_fields.dart';
+import 'conduct_save_draft_action.dart';
 
 export '../conduct_draft_store.dart' show conductDraftPartitionProvider;
 
@@ -61,6 +62,13 @@ class _ConductReportScreenState extends ConsumerState<ConductReportScreen> {
     if (at != null && mounted) setState(() => _occurredAt = at);
   }
 
+  /// Ends a save or send; [routed] updates the manual-response notice.
+  void _settle(ConductReportStatus status, {bool? routed}) => setState(() {
+        _busy = false;
+        _status = status;
+        if (routed != null) _routedToManualResponse = routed;
+      });
+
   Future<void> _saveDraft(DraftPartition partition) async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _busy = true);
@@ -80,8 +88,7 @@ class _ConductReportScreenState extends ConsumerState<ConductReportScreen> {
     if (!mounted) return;
     ref.invalidate(conductDraftsProvider);
     // Danger routes manual response whether or not the save succeeded.
-    setState(() => (_busy, _status, _routedToManualResponse) =
-        (false, status, _immediateDanger));
+    _settle(status, routed: _immediateDanger);
   }
 
   Future<void> _send(DraftPartition partition) async {
@@ -90,7 +97,7 @@ class _ConductReportScreenState extends ConsumerState<ConductReportScreen> {
     final status = await sendConductReportDraft(submitter, partition, _draftId);
     if (!mounted) return;
     ref.invalidate(conductDraftsProvider);
-    setState(() => (_busy, _status) = (false, status));
+    _settle(status);
   }
 
   Future<void> _discard(DraftPartition partition, String draftId) async {
@@ -166,18 +173,12 @@ class _ConductReportScreenState extends ConsumerState<ConductReportScreen> {
                 onChanged: _locked ? null : _setDanger,
               ),
               ConductDraftStatusLine(status: _status),
-              FilledButton.icon(
-                key: const Key('conduct-save-draft'),
-                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                onPressed: (partition == null || _locked || _busy)
+              ConductSaveDraftAction(
+                signedIn: partition != null,
+                onSave: (partition == null || _locked || _busy)
                     ? null
                     : () => _saveDraft(partition),
-                icon: const Icon(Icons.lock_outline),
-                label: const Text('Save draft on this device'),
               ),
-              if (partition == null)
-                const Text('Saving needs a signed-in school account. '
-                    'Nothing was saved.'),
               ConductSendAction(
                 available: ref.watch(conductIntakeGatewayProvider) != null,
                 onSend: (partition == null || _busy || !_sendable)

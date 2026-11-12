@@ -3,7 +3,7 @@
 // never a URL, token, header or path (the table has no such column).
 import 'package:drift/drift.dart';
 
-import '../../../core/database/app_database.dart';
+import '../../../core/database/app_database.dart' hide FileUploadCheckpoint;
 import 'file_upload_checkpoint.dart';
 
 class DriftFileUploadCheckpointStore implements FileUploadCheckpointStore {

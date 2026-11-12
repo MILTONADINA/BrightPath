@@ -124,9 +124,9 @@ class _HandoverAckBodyState extends ConsumerState<_HandoverAckBody> {
                   ),
                   onPressed: enabled ? _session.acknowledge : null,
                   child: status == HandoverAckStatus.submitting
-                      ? const Semantics(
+                      ? Semantics(
                           label: 'Sending acknowledgement',
-                          child: SizedBox.square(
+                          child: const SizedBox.square(
                             dimension: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           ),

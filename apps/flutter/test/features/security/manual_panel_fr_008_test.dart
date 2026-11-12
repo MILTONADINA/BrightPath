@@ -14,10 +14,11 @@ import 'package:brightpath/features/security/widgets/security_outage_panel.dart'
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _host(List overrides) => ProviderScope(
-  overrides: [...overrides],
+Widget _host(List<Override> overrides) => ProviderScope(
+  overrides: overrides,
   child: const MaterialApp(home: Scaffold(body: SecurityOutagePanel())),
 );
 

@@ -46,7 +46,11 @@ class _FakeApi extends ApiClient {
   }
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     paths.add(path);
     bodies.add(data);
     if (failWith != null) throw failWith!;

@@ -17,7 +17,11 @@ class _NoNetworkApiClient extends ApiClient {
   _NoNetworkApiClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) {
     throw StateError('replay reached the upload protocol');
   }
 }

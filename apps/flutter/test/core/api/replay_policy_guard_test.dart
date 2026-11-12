@@ -66,7 +66,10 @@ class _SpyErrorHandler extends ErrorInterceptorHandler {
   }
 
   @override
-  void reject(DioException error) {
+  void reject(
+    DioException error, [
+    bool callFollowingErrorInterceptor = false,
+  ]) {
     nextError = error;
     if (!_done.isCompleted) _done.complete();
   }

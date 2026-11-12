@@ -6,6 +6,7 @@
 import 'package:brightpath/features/tvet_placement/application/placement_log_custody.dart';
 import 'package:brightpath/features/tvet_placement/application/placement_log_service.dart';
 import 'package:brightpath/features/tvet_placement/data/placement_log_memory_store.dart';
+import 'package:brightpath/features/tvet_placement/data/placement_log_store.dart';
 import 'package:brightpath/features/tvet_placement/data/placement_log_sync_port.dart';
 import 'package:brightpath/features/tvet_placement/domain/placement_log_draft.dart';
 import 'package:brightpath/features/tvet_placement/domain/placement_log_operation.dart';
@@ -42,13 +43,69 @@ final class _ScriptedSync implements PlacementLogSyncPort {
   }
 }
 
-final class _FullDiskStore extends InMemoryPlacementLogStore {
+/// A store whose disk is full: every write of a new entry fails; all other
+/// reads and writes behave as the in-memory store.
+final class _FullDiskStore implements PlacementLogStore {
+  final _inner = InMemoryPlacementLogStore();
+
   @override
   Future<void> insert(PlacementLogDraft draft) async =>
       throw StateError('disk full');
+
+  @override
+  Future<String> deviceId(String Function() newId) => _inner.deviceId(newId);
+
+  @override
+  Future<int> nextSequence(String deviceId) => _inner.nextSequence(deviceId);
+
+  @override
+  Future<bool> transition({
+    required PlacementLogOwner owner,
+    required String clientEntryId,
+    required PlacementLogState expected,
+    required PlacementLogDraft next,
+  }) =>
+      _inner.transition(
+        owner: owner,
+        clientEntryId: clientEntryId,
+        expected: expected,
+        next: next,
+      );
+
+  @override
+  Future<List<PlacementLogDraft>> list(
+    PlacementLogOwner owner, {
+    required String placementId,
+    int limit = 100,
+  }) =>
+      _inner.list(owner, placementId: placementId, limit: limit);
+
+  @override
+  Future<List<PlacementLogDraft>> inState(
+    PlacementLogOwner owner,
+    PlacementLogState state, {
+    int limit = 100,
+  }) =>
+      _inner.inState(owner, state, limit: limit);
+
+  @override
+  Future<int> countUnsynced(PlacementLogOwner owner) =>
+      _inner.countUnsynced(owner);
+
+  @override
+  Future<int> lockOwner(PlacementLogOwner owner) => _inner.lockOwner(owner);
+
+  @override
+  Future<int> unlockOwner(PlacementLogOwner owner) => _inner.unlockOwner(owner);
+
+  @override
+  Future<int> purgeOwner(PlacementLogOwner owner) => _inner.purgeOwner(owner);
+
+  @override
+  Future<int> purgeAll() => _inner.purgeAll();
 }
 
-PlacementLogService _svc(InMemoryPlacementLogStore s, PlacementLogSyncPort p) =>
+PlacementLogService _svc(PlacementLogStore s, PlacementLogSyncPort p) =>
     PlacementLogService(
       store: s,
       sync: p,

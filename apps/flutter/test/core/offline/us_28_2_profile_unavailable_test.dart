@@ -29,7 +29,11 @@ class _CodedErrorApiClient extends ApiClient {
   int calls = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls++;
     final request = RequestOptions(path: path);
     throw DioException(

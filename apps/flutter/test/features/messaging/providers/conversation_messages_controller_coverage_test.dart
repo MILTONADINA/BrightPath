@@ -36,7 +36,11 @@ class _StubApiClient extends ApiClient {
   final List<String> postPaths = [];
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     postPaths.add(path);
     if (postError != null) throw postError!;
     return Response<T>(
@@ -336,7 +340,11 @@ class _CapturingApiClient extends ApiClient {
   final List<dynamic> patchData = [];
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     postPaths.add(path);
     final req = (data as Map<String, dynamic>?) ?? const {};
     final clientId = req['clientMessageId'] as String? ?? 'unknown';
@@ -389,7 +397,11 @@ class _NeverResolvingApiClient extends ApiClient {
   int patchCount = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) =>
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) =>
       Completer<Response<T>>().future; // never resolves
 
   @override

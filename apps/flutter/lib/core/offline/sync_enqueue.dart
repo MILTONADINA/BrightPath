@@ -8,6 +8,13 @@ import '../../offline/legacy_replay_gate.dart' show isLockedLegacyOperation;
 import '../../offline/offline_copy.dart' show kExplicitOfflineMessage;
 import '../../offline/typed_outbox_author.dart' show TypedEnqueueRefused;
 
+// Catalogue mutations (attendance, grades, clinic, rounds, removals) are
+// authored as typed intents, never as SyncOperation table envelopes (FR-008).
+// The stamped legacy enqueue below remains only for file-upload and chat
+// replay, which have their own typed endpoints.
+export 'intent/intent_providers.dart'
+    show IntentSaveContext, intentSaveContextProvider;
+
 /// Feature 39 FR-003: legacy generic table writes the admitted profile
 /// enables. None: no profile enables a generic write (FR-010, LB-18).
 const Set<String> kEnabledLegacyGenericWrites = <String>{};
@@ -20,13 +27,6 @@ void refuseGenericTableWrite(SyncOperation op) {
     throw const TypedEnqueueRefused(kExplicitOfflineMessage);
   }
 }
-
-// Catalogue mutations (attendance, grades, clinic, rounds, removals) are
-// authored as typed intents, never as SyncOperation table envelopes (FR-008).
-// The stamped legacy enqueue below remains only for file-upload and chat
-// replay, which have their own typed endpoints.
-export 'intent/intent_providers.dart'
-    show IntentSaveContext, intentSaveContextProvider;
 
 /// Resolves the signed-in user id. Save services read this ONCE at the start
 /// of a save, so the queued op records who actually did the work rather than

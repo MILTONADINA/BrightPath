@@ -42,7 +42,11 @@ class _ScriptedApiClient extends ApiClient {
       : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls.add(MapEntry(path, data));
 
     final err = errors[path];

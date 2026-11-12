@@ -50,7 +50,11 @@ SyncOperation _uploadOp({String id = 'upload_1', int retries = 0}) =>
 
 class _ConversationApi extends RecordingApiClient {
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls.add('POST $path');
     return Response<T>(
       requestOptions: RequestOptions(path: path),

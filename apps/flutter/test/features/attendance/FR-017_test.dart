@@ -5,7 +5,11 @@
 // is guessed when the policy has none or several sessions, and the roster is
 // read completely through its cursor.
 import 'package:brightpath/features/attendance/data/attendance_configured_session.dart';
-import 'package:brightpath/features/attendance/screens/attendance_models.dart';
+import 'package:brightpath/features/attendance/data/attendance_configured_roster.dart'
+    show
+        ConfiguredAttendanceRoster,
+        ConfiguredAttendanceSession,
+        ConfiguredRosterEntry;
 import 'package:brightpath/features/attendance/screens/attendance_save_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -209,26 +213,29 @@ void main() {
     () async {
       var requests = 0;
       final service = AttendanceSaveService.withDeps(
-        apiPost: (_, __) async => requests++,
-        apiGet: (_, __) async {
+        post: (_, __) async {
           requests++;
           return null;
         },
         isOnline: () => false,
-        enqueueSync: (_) async => requests++,
-        tenantIdProvider: () => '11111111-1111-4111-8111-111111111111',
-        userIdProvider: () => '44444444-4444-4444-8444-444444444444',
-        loadedCalendarDay: '2026-11-12',
       );
       final result = await service.save(
-        classId: _class,
-        students: const [
-          AttendanceStudent(id: _a, name: 'A', admissionNumber: '1'),
-        ],
+        roster: const ConfiguredAttendanceRoster(
+          session: ConfiguredAttendanceSession(
+            id: _am,
+            rosterVersion: 2,
+            policyVersionId: _policy,
+            status: 'open',
+          ),
+          entries: [ConfiguredRosterEntry(learnerId: _a, status: 'UNMARKED')],
+          enabledStatuses: ['present', 'absent'],
+        ),
         attendance: {_a: 'present'},
+        intentId: '66666666-6666-4666-8666-666666666666',
       );
       expect(result.success, isFalse);
-      expect(result.errorMessage, contains('Nothing was saved'));
+      expect(result.savedOffline, isFalse);
+      expect(result.errorMessage, attendanceOfflineSaveRefusedMessage);
       expect(requests, 0);
     },
   );

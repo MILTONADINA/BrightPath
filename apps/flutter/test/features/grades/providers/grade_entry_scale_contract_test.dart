@@ -104,7 +104,11 @@ class _VersionedApi extends ApiClient {
   final List<Map<String, dynamic>> posts = [];
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add(Map<String, dynamic>.from(data as Map));
     return Response<T>(
       requestOptions: RequestOptions(path: path),

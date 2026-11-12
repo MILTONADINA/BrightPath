@@ -5,7 +5,6 @@
 import 'package:brightpath/core/offline/intent/intent_providers.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
 import 'package:brightpath/core/offline/intent/intent_refusal.dart';
-import 'package:brightpath/features/clinic/screens/clinic_visit_save_service.dart';
 import 'package:brightpath/features/security/screens/round_save_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,32 +59,26 @@ void main() {
     await second.db.close();
   });
 
-  test('a clinic correction keeps its base version across a restart', () async {
-    final file = tempDbFile();
-    final first = Harness(db: fileDb(file));
-    final saved = await ClinicVisitSaveService.withDeps(
-      apiPost: (_, __) async => fail('a correction never posts directly'),
-      intents: _context(first),
-    ).saveCorrection(
-      visitId: _visitId,
-      baseUpdatedAt: '2026-11-12T07:45:00.000Z',
-      draft: ClinicVisitDraft(
-        studentId: studentA,
-        complaint: 'Fever',
-        occurrence: ClinicVisitOccurrence.from(DateTime(2026, 11, 12, 7)),
+  // Feature 07: every clinical operation is online-only, so the stage-3 s57
+  // merge removed clinic intents from the catalogue. A clinic correction is
+  // therefore refused as an intent and nothing is retained.
+  test('a clinic correction is never retained as an offline intent', () async {
+    final h = Harness();
+    final refusal = await _refusal(
+      () => h.author.author(
+        partition: partitionA,
+        operationId: 'clinic_visits.upsert',
+        recordId: _visitId,
+        payload: const {
+          'student_id': studentA,
+          'complaint': 'Fever',
+          'visit_date': '2026-11-12',
+        },
+        baseVersion: '2026-11-12T07:45:00.000Z',
       ),
     );
-    expect(saved.success, isTrue);
-    final before = (await first.store.load(partitionA)).intents.single;
-    await first.db.close();
-
-    final second = Harness(db: fileDb(file));
-    final after = (await second.store.load(partitionA)).intents.single;
-    expect(after.intentId, before.intentId);
-    expect(after.idempotencyKey, before.idempotencyKey);
-    expect(after.operation.wireId, 'clinic_visits.upsert');
-    expect(after.baseVersion, '2026-11-12T07:45:00.000Z');
-    await second.db.close();
+    expect(refusal?.reason, IntentRefusalReason.unknownOperation);
+    expect(await h.rowCount(), 0);
   });
 
   test('a bare table name is refused, never queued', () async {
@@ -124,12 +117,10 @@ void main() {
     final unsupported = await _refusal(
       () => h.author.author(
         partition: partitionA,
-        operationId: 'clinic_visits.upsert',
-        recordId: _visitId,
+        operationId: 'security_rounds.upsert',
+        recordId: _roundId,
         payload: const {
-          'student_id': studentA,
-          'complaint': 'Fever',
-          'visit_date': '2026-11-12',
+          'checkpoint': 'Gate',
           'medical_history': 'not allowlisted',
         },
       ),

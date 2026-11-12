@@ -18,7 +18,11 @@ class _PresignFailureApiClient extends ApiClient {
   _PresignFailureApiClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) {
     throw DioException(
       requestOptions: RequestOptions(path: path),
       type: DioExceptionType.connectionError,
@@ -38,7 +42,11 @@ class _CommittedDropApiClient extends ApiClient {
   int confirmCalls = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     if (path == '/files/upload-url') {
       return Response<T>(
         requestOptions: RequestOptions(path: path),

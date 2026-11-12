@@ -26,18 +26,19 @@ function fakeDb(opts: {
   };
   const db = {
     assets: {
-      findFirst: jest.fn(({ where }: { where: Record<string, any> }) =>
-        Promise.resolve(
-          where.id === ASSET &&
-            where.tenant_id === TENANT &&
-            (where.organization_id.in as string[]).includes(SCHOOL)
-            ? {
-                id: ASSET,
-                organization_id: SCHOOL,
-                asset_category_id: CATEGORY,
-              }
-            : null,
-        ),
+      findFirst: jest.fn(
+        ({ where }: { where: Record<string, any>; select?: object }) =>
+          Promise.resolve(
+            where.id === ASSET &&
+              where.tenant_id === TENANT &&
+              (where.organization_id.in as string[]).includes(SCHOOL)
+              ? {
+                  id: ASSET,
+                  organization_id: SCHOOL,
+                  asset_category_id: CATEGORY,
+                }
+              : null,
+          ),
       ),
     },
     asset_categories: { findFirst: jest.fn().mockResolvedValue(category) },

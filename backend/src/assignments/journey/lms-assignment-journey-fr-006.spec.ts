@@ -84,3 +84,28 @@ describe('FR-006 numbered, version-bound, intent-keyed attempts', () => {
     expect(tables.lms_submission_receipts.rows).toHaveLength(0);
   });
 });
+
+// Feature 64 FR-006 / US-64.2 / API table: the learner sees one attempt in an explicit state
+// (committed, rejected, pending, conflicted or indeterminate), with 409 CONFLICTED. After DC-1
+// the feature 65 submit contract has no such outcome set; these stay failing as a recorded
+// cross-area / owner-decision gap (feature 64 outcome contract vs feature 65 lifecycle).
+describe('FR-006 explicit outcome states (feature 64 contract, unimplemented after DC-1)', () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date('2026-11-20T10:30:00Z'), doNotFake: ['nextTick', 'setImmediate'] }));
+  afterEach(() => jest.useRealTimers());
+
+  it('a second distinct attempt is CONFLICTED while redo is undecided', async () => {
+    const { service } = setup({ attempts_allowed: 1 });
+    await service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' } as never, 'idem-1');
+    const error = await errorOf(service.submit(LEARNER, ASSIGNMENT, { intent_id: OTHER_INTENT, text: 'y' } as never, 'idem-2'));
+    expect(error).toMatchObject({ code: 'LMS.ASSIGNMENT.ATTEMPT_CONFLICTED' });
+  });
+
+  it('a lost commit answer is INDETERMINATE, never submitted', async () => {
+    const { tables, service } = setup();
+    tables.audit_logs.create.mockRejectedValueOnce(new Error('connection lost'));
+    const out = await service
+      .submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' } as never, 'idem-1')
+      .catch((e: unknown) => ({ thrown: e }));
+    expect(out).toMatchObject({ attempt: { state: 'INDETERMINATE' } });
+  });
+});

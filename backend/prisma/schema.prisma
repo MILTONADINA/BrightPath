@@ -8877,8 +8877,26 @@ model custody_evidence_receipts {
   evidence_ids    String[] @default([])
   evidence_digest String   @db.VarChar(80)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
+  audit_events    session_custody_audit_events[]
 
   @@unique([claim, evidence_digest], map: "custody_evidence_receipts_claim_digest_key")
   @@index([claim, created_at(sort: Desc)], map: "idx_custody_evidence_receipts_claim_created")
+  @@schema("public")
+}
+
+/// Feature 34 (BPA-SESSION-CUSTODY) control-plane audit events; actor, time, receipt digest and counts only. PLATFORM_CONTROL_PLANE; append-only (DB trigger).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model session_custody_audit_events {
+  id             String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  event_type     String                    @db.VarChar(40)
+  actor_id       String                    @db.Uuid
+  receipt_id     String                    @db.Uuid
+  receipt_digest String                    @db.VarChar(80)
+  facts          Json                      @default("{}")
+  created_at     DateTime                  @default(now()) @db.Timestamptz(6)
+  receipt        custody_evidence_receipts @relation(fields: [receipt_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([receipt_id, event_type], map: "session_custody_audit_events_receipt_event_key")
+  @@index([event_type, created_at(sort: Desc)], map: "idx_session_custody_audit_events_type_created")
   @@schema("public")
 }

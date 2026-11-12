@@ -176,6 +176,11 @@
       "reason": "Feature 34 approved, versioned security profile (algorithms, lifetimes, abuse limits) for one provider project and environment; platform-level, append-only, never tenant-keyed."
     },
     {
+      "table": "session_custody_audit_events",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 34 control-plane audit events (custody verdict, parameter comparison, legacy inventory, rehearsal): actor, time, receipt digest and counts only; written in the receipt's transaction by the backend operator path; append-only."
+    },
+    {
       "table": "signup_intents",
       "class": "IDENTITY_CONTROL_PLANE",
       "reason": "Pre-tenant signup funnel keyed by email and token before any tenant exists; provisioning surface."

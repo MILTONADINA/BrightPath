@@ -30,7 +30,7 @@ vi.mock('@/lib/api/analytics', () => ({
     id: 'rs1', student_id: 'stu1', risk_level: 'high', overall_score: 65,
   }),
   fetchRiskAlerts: vi.fn().mockResolvedValue([
-    { id: 'al1', student_id: 'stu1', status: 'active', severity: 'high' },
+    { alertId: 'al1', studentId: 'stu1', state: 'SUGGESTED', reasonCodes: ['LEGACY_SIGNAL'], limits: 'Not a finding.', reviewRequired: true, createdAt: null },
   ]),
   fetchRiskDashboardStats: vi.fn().mockResolvedValue({
     total_at_risk: 12, critical: 3, high: 4, moderate: 5, low: 0,
@@ -53,10 +53,10 @@ function makeWrapper() {
 import * as analyticsApi from '@/lib/api/analytics';
 
 describe('useRiskAnalytics alert query contract', () => {
-  it('asks for open alerts by backend status, never by tenant id', async () => {
+  it('asks for open alert cues by cue state, never by tenant id (FR-007)', async () => {
     renderHook(() => useRiskAnalytics(), { wrapper: makeWrapper() });
     await vi.waitFor(() => expect(analyticsApi.fetchRiskAlerts).toHaveBeenCalled());
-    expect(analyticsApi.fetchRiskAlerts).toHaveBeenCalledWith({ status: ['new', 'acknowledged'] });
+    expect(analyticsApi.fetchRiskAlerts).toHaveBeenCalledWith({ state: ['SUGGESTED', 'UNDER_REVIEW'] });
   });
 });
 
@@ -178,7 +178,7 @@ describe('useRiskAnalytics', () => {
         wrapper: makeWrapper(),
       });
 
-      const mockAlert = { id: 'al1', status: 'active' } as never;
+      const mockAlert = { alertId: 'al1', state: 'SUGGESTED' } as never;
 
       act(() => {
         result.current.setSelectedAlert(mockAlert);
@@ -221,7 +221,7 @@ describe('useRiskAnalytics', () => {
       });
 
       act(() => {
-        result.current.setSelectedAlert({ id: 'al1', status: 'active' } as never);
+        result.current.setSelectedAlert({ alertId: 'al1', state: 'SUGGESTED' } as never);
         result.current.setResolutionNotes('Intervention done.');
       });
 

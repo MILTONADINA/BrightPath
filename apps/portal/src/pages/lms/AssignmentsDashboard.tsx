@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useTeacherAssignments } from "@/hooks/useAssignments";
+import { ParticipationPanel } from "./ParticipationPanel";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -94,6 +95,11 @@ export default function AssignmentsDashboard() {
             </Table>
           ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><AssignmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No assignments</p></Box>)}
         </CardContent>
+      </Card>
+
+      {/* Feature 63 US-63.1: transparent, contestable participation indicators (teacher). */}
+      <Card>
+        <CardContent><ParticipationPanel /></CardContent>
       </Card>
     </Box>
   );

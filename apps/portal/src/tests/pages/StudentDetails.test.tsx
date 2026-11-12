@@ -27,6 +27,11 @@ vi.mock('@/components/DashboardLayout', () => ({
   DashboardLayout: ({ children }: any) => <div data-testid="dashboard-layout">{children}</div>,
 }));
 
+// Feature 63 US-63.3 recognition section has its own test (us-63-3-recognition-tile).
+vi.mock('@/components/recognition/StudentRecognitionSection', () => ({
+  StudentRecognitionSection: () => <div data-testid="student-recognition-section" />,
+}));
+
 // Mock the real students API module the page now depends on.
 const mockFetchStudentById = vi.fn();
 const mockFetchGrades = vi.fn();

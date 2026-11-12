@@ -777,11 +777,11 @@ describe('Analytics API', () => {
   });
 
   describe('fetchRiskAlerts', () => {
-    it('should fetch risk alerts with filters', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'a1', alert_type: 'attendance' }] } as never);
-      const result = await fetchRiskAlerts({ status: 'new', severity: 'high' });
+    it('should fetch alert cues by cue state, never by severity (FR-007)', async () => {
+      mockGet.mockResolvedValue({ data: [{ alertId: 'a1', state: 'SUGGESTED' }] } as never);
+      const result = await fetchRiskAlerts({ state: 'SUGGESTED' });
       expect(mockGet).toHaveBeenCalledWith('/analytics/risk/alerts', {
-        params: { status: 'new', severity: 'high' },
+        params: { state: 'SUGGESTED' },
       });
       expect(result).toHaveLength(1);
     });

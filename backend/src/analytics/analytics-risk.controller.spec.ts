@@ -46,23 +46,31 @@ describe('AnalyticsRiskController', () => {
       data: [],
       meta: { limit: 10, hasMore: false, nextCursor: null },
     });
-    await controller.listAlerts(
-      { status: 'new', severity: 'high', limit: 10, after: 'c1' },
-      req,
-    );
-    expect(service.listAlerts).toHaveBeenCalledWith(
-      'u1',
-      'new',
-      'high',
-      context,
-      { limit: 10, after: 'c1' },
-    );
+    await controller.listAlerts({ status: 'new', limit: 10, after: 'c1' }, req);
+    expect(service.listAlerts).toHaveBeenCalledWith('u1', 'new', context, {
+      limit: 10,
+      after: 'c1',
+    });
   });
 
-  it('calculate delegates with caller sub + studentId', async () => {
-    service.calculate.mockResolvedValue({ student_id: 's1' });
-    expect(await controller.calculate('s1', req)).toEqual({ student_id: 's1' });
+  it('calculate delegates with caller sub + studentId and returns a review cue, not a risk level', async () => {
+    service.calculate.mockResolvedValue({
+      student_id: 's1',
+      risk_score: 50,
+      risk_level: 'high',
+      factors: [
+        {
+          factor: 'attendance',
+          weight: 0.5,
+          description: 'Attendance rate 40%',
+        },
+      ],
+      calculated_at: '2026-11-10T00:00:00.000Z',
+    });
+    const out = await controller.calculate('s1', req);
     expect(service.calculate).toHaveBeenCalledWith('u1', 's1', context);
+    expect(out).toMatchObject({ student_id: 's1' });
+    expect(JSON.stringify(out)).not.toMatch(/risk_score|risk_level/);
   });
 
   it('calculateBulk delegates with caller sub + studentIds', async () => {

@@ -67,7 +67,7 @@ const PrincipalReports = () => {
           </CardHeader>
           <CardContent>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-              Monitor attendance trends and at-risk indicators
+              Monitor attendance trends and support cues for review
             </Box>
           </CardContent>
         </Card>

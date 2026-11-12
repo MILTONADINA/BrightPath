@@ -1,10 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  computeRiskScore,
-  deriveStatus,
-  type RiskFactor,
-} from './analytics-risk.util';
+import { computeRiskScore, type RiskFactor } from './analytics-risk.util';
 import {
   type AnalyticsAccessContext,
   assertAnalyticsStudentAccess,
@@ -14,6 +10,10 @@ import {
   type KeysetPage,
 } from './analytics-keyset-page.helper';
 import { listScopedRiskAlertWindow } from './analytics-risk-alerts-page.helper';
+import {
+  toRiskAlertCueRow,
+  type RiskAlertCueRow,
+} from './legacy-risk-alert-cue.helper';
 
 export interface StudentRiskScore {
   student_id: string;
@@ -23,21 +23,6 @@ export interface StudentRiskScore {
   factors: RiskFactor[];
   calculated_at: string;
 }
-
-export interface RiskAlertItem {
-  id: string;
-  student_id: string;
-  student_name?: string;
-  alert_type: string;
-  severity: string;
-  description: string;
-  status: 'new' | 'acknowledged' | 'resolved' | 'dismissed';
-  created_at: string;
-  acknowledged_at?: string;
-  resolved_at?: string;
-}
-
-const iso = (d: Date | null): string => (d ?? new Date()).toISOString();
 
 /**
  * Risk-analytics reads/computes: lists risk_alerts and derives per-student risk
@@ -56,39 +41,27 @@ export class AnalyticsRiskService {
     return u?.tenant_id ?? null;
   }
 
+  /**
+   * FR-007: legacy risk_alerts rows listed as review-required cues. No
+   * severity, score or level is read into the response; the state comes from
+   * the legacy acknowledge/resolve flags and is never CONFIRMED_BY_HUMAN.
+   */
   async listAlerts(
     userId: string,
     status?: string,
-    severity?: string,
     context?: AnalyticsAccessContext,
     paging?: { limit?: number; after?: string },
-  ): Promise<KeysetPage<RiskAlertItem>> {
+  ): Promise<KeysetPage<RiskAlertCueRow>> {
     const tenantId = context?.tenantId ?? (await this.tenant(userId));
     if (!tenantId) return emptyKeysetPage(paging);
-    const { rows, names, meta } = await listScopedRiskAlertWindow(
+    const { rows, meta } = await listScopedRiskAlertWindow(
       this.prisma,
       tenantId,
-      { status, severity },
+      { status },
       context,
       paging,
     );
-    return {
-      data: rows.map((r) => ({
-        id: r.id,
-        student_id: r.student_id,
-        student_name: names.get(r.student_id),
-        alert_type: r.alert_type,
-        severity: r.severity,
-        description: r.description ?? '',
-        status: deriveStatus(r),
-        created_at: iso(r.created_at),
-        ...(r.acknowledged_at
-          ? { acknowledged_at: iso(r.acknowledged_at) }
-          : {}),
-        ...(r.resolved_at ? { resolved_at: iso(r.resolved_at) } : {}),
-      })),
-      meta,
-    };
+    return { data: rows.map(toRiskAlertCueRow), meta };
   }
 
   private async signals(

@@ -17,17 +17,21 @@ export interface StudentRiskScore {
   calculated_at: string;
 }
 
+/**
+ * Feature 63 FR-007: a legacy risk alert is a review-required cue, not an
+ * at-risk finding. There is no severity, score or level. A cue is never
+ * CONFIRMED_BY_HUMAN from a legacy flag.
+ */
+export type RiskAlertCueState = 'SUGGESTED' | 'UNDER_REVIEW' | 'DISMISSED';
+
 export interface RiskAlert {
-  id: string;
-  student_id: string;
-  student_name?: string;
-  alert_type: string;
-  severity: 'low' | 'medium' | 'high' | 'critical';
-  description: string;
-  status: 'new' | 'acknowledged' | 'resolved' | 'dismissed';
-  created_at: string;
-  acknowledged_at?: string;
-  resolved_at?: string;
+  alertId: string;
+  studentId: string;
+  state: RiskAlertCueState;
+  reasonCodes: string[];
+  limits: string;
+  reviewRequired: true;
+  createdAt: string | null;
 }
 
 export interface GradeTrend {
@@ -95,13 +99,12 @@ export async function bulkCalculateRiskScores(studentIds: string[]): Promise<Stu
 }
 
 /**
- * Risk alert list filters. `status` takes one backend status or several; the
- * backend query (RiskAlertsQueryDto) accepts a single `status` string, so a
- * multi-status filter is applied to the fetched rows.
+ * Alert cue filters. `state` takes one cue state or several; the backend query
+ * (RiskAlertsQueryDto) accepts a single `state`, so a multi-state filter is
+ * applied to the fetched rows. There is no severity filter (FR-007).
  */
 export interface RiskAlertFilters {
-  status?: RiskAlert['status'] | readonly RiskAlert['status'][];
-  severity?: string;
+  state?: RiskAlertCueState | readonly RiskAlertCueState[];
 }
 
 /** Backend page body; a bare array is the legacy unpaged shape. */
@@ -110,7 +113,7 @@ type RiskAlertPageBody =
   | { data: RiskAlert[]; meta?: { hasMore?: boolean; nextCursor?: string | null } };
 
 /**
- * Lists every risk alert for the filters by following the backend's keyset
+ * Lists every alert cue for the filters by following the backend's keyset
  * cursor, so the caller still receives the full list across backend pages.
  * INV-TRUTH-006: the accumulated list is capped (default
  * DEFAULT_MATERIALIZATION_LIMIT); exceeding it throws
@@ -121,14 +124,11 @@ export async function fetchRiskAlerts(
   options: MaterializationOptions = {},
 ): Promise<RiskAlert[]> {
   const limits = { resource: 'Risk alerts', ...options };
-  const statuses = filters?.status === undefined ? undefined : new Set([filters.status].flat());
-  // The backend filters one status per request; several are narrowed here.
-  const query = {
-    ...(statuses?.size === 1 ? { status: [...statuses][0] } : {}),
-    ...(filters?.severity ? { severity: filters.severity } : {}),
-  };
+  const states = filters?.state === undefined ? undefined : new Set<RiskAlertCueState>([filters.state].flat());
+  // The backend filters one state per request; several are narrowed here.
+  const query = states?.size === 1 ? { state: [...states][0] } : {};
   const keep = (rows: RiskAlert[]) =>
-    statuses && statuses.size > 1 ? rows.filter((row) => statuses.has(row.status)) : rows;
+    states && states.size > 1 ? rows.filter((row) => states.has(row.state)) : rows;
   const alerts: RiskAlert[] = [];
   let after: string | undefined;
   for (;;) {

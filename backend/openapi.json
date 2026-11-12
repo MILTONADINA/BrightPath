@@ -34848,6 +34848,679 @@
         ]
       }
     },
+    "/api/v1/recognition/awards": {
+      "post": {
+        "operationId": "RecognitionController_publishAward",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRecognitionAwardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Award published or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Learner not found in scope"
+          },
+          "409": {
+            "description": "Consent stale or intent reused"
+          },
+          "422": {
+            "description": "Definition not approved"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Award a learner under an approved recognition definition",
+        "tags": [
+          "Recognition"
+        ]
+      }
+    },
+    "/api/v1/recognition/awards/{awardId}/corrections": {
+      "post": {
+        "operationId": "RecognitionController_correctAward",
+        "parameters": [
+          {
+            "name": "awardId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectRecognitionAwardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Corrected version appended"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Award not found in scope"
+          },
+          "409": {
+            "description": "Stale version or reused intent"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a corrected recognition award version (prior versions kept)",
+        "tags": [
+          "Recognition"
+        ]
+      }
+    },
+    "/api/v1/recognition/students/{studentId}": {
+      "get": {
+        "operationId": "RecognitionAudienceController_listStudentAwards",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response `nextCursor` (forward only)",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audience-filtered awards; withdrawn audiences excluded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Staff not assigned to the learner"
+          },
+          "404": {
+            "description": "Learner not visible to caller"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List recognition visible to the learner or authorized staff",
+        "tags": [
+          "Recognition"
+        ]
+      }
+    },
+    "/api/v1/recognition/definitions": {
+      "post": {
+        "operationId": "RecognitionDefinitionsController_createDefinition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecognitionDefinitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Unapproved definition created"
+          },
+          "400": {
+            "description": "Activation flags (for example is_public) are refused"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller has no single school leaf for the definition"
+          },
+          "409": {
+            "description": "Definition code already in use"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create an unapproved recognition definition in the caller school",
+        "tags": [
+          "Recognition"
+        ]
+      }
+    },
+    "/api/v1/analytics/support-cues/indicator-values/{valueId}/cues": {
+      "post": {
+        "operationId": "SupportCuesController_generateFromValue",
+        "parameters": [
+          {
+            "name": "valueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateSupportCueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "SUGGESTED cue created or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Indicator value not found in scope"
+          },
+          "409": {
+            "description": "Intent reused for another value"
+          },
+          "422": {
+            "description": "Value is complete or has no data; no cue is generated"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Generate a SUGGESTED support cue from a partial indicator value",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/support-cues/review-queue": {
+      "get": {
+        "operationId": "SupportCuesReviewController_reviewQueue",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "School leaf the queue is read for",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Review queue page"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open support cues awaiting human review (<= 100)",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/support-cues/{cueId}/review": {
+      "post": {
+        "operationId": "SupportCuesReviewController_reviewCue",
+        "parameters": [
+          {
+            "name": "cueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewSupportCueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Cue not found in scope"
+          },
+          "409": {
+            "description": "Cue already closed by another review"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a human review outcome for a support cue",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/participation/collection-policy/versions": {
+      "post": {
+        "operationId": "AnalyticsCollectionPolicyController_configure",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureCollectionPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ACTIVE version recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No single school leaf for the caller"
+          },
+          "409": {
+            "description": "Collection already active or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Configure the participation collection under a signed policy version",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/participation/collection-policy/withdrawals": {
+      "post": {
+        "operationId": "AnalyticsCollectionPolicyController_withdraw",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawCollectionPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "WITHDRAWN version recorded with purge counts"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No single school leaf for the caller"
+          },
+          "409": {
+            "description": "No active collection or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw the participation collection: stop, delete indicator copies, reconcile recognition audience",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/participation/indicators": {
+      "get": {
+        "operationId": "ParticipationIndicatorsController_readIndicators",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": true,
+            "in": "query",
+            "description": "Class section id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "definitionId",
+            "required": true,
+            "in": "query",
+            "description": "Approved indicator definition id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Keyset cursor (last learner id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fields",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated response fields. Only raw-count indicator fields are returned; a quality, score or rank field is refused and counted as a denied field.",
+            "schema": {
+              "maxLength": 500,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of indicator values (<= 100 rows)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Class not found or not assigned"
+          },
+          "409": {
+            "description": "Collection withdrawn or not configured"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read versioned participation indicator values with a completeness block (raw counts only)",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/participation/contests": {
+      "post": {
+        "operationId": "ParticipationContestsController_raise",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseParticipationContestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Contest recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Value not found or not raisable by caller"
+          },
+          "409": {
+            "description": "Open contest exists or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Contest an indicator value (human-reviewed, idempotent)",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/participation/contests/{contestId}/review": {
+      "post": {
+        "operationId": "ParticipationContestsController_review",
+        "parameters": [
+          {
+            "name": "contestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewParticipationContestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Contest not found in scope"
+          },
+          "409": {
+            "description": "Contest already closed"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a human review outcome for an open contest",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
     "/api/v1/medical-records": {
       "get": {
         "operationId": "MedicalRecordsReadController_findAll",
@@ -112606,6 +113279,219 @@
           "grades",
           "students",
           "profileMap"
+        ]
+      },
+      "PublishRecognitionAwardDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentRef": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "definitionId",
+          "studentRef"
+        ]
+      },
+      "CorrectRecognitionAwardDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
+        ]
+      },
+      "CreateRecognitionDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "criteria": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "criteriaKind": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "learner_and_authorised_staff"
+            ]
+          },
+          "altText": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "correctionRule": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "consentRef": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "criteria",
+          "criteriaKind",
+          "audience",
+          "altText",
+          "correctionRule",
+          "consentRef",
+          "effectiveFrom"
+        ]
+      },
+      "GenerateSupportCueDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key for this generation"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "ReviewSupportCueDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "CONFIRM",
+              "DISMISS",
+              "NEEDS_INFO"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "ConfigureCollectionPolicyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key for this version"
+          },
+          "collection_code": {
+            "type": "string",
+            "enum": [
+              "participation.indicators"
+            ]
+          },
+          "policy_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Reference to the signed school policy version"
+          }
+        },
+        "required": [
+          "intent_id",
+          "collection_code",
+          "policy_ref"
+        ]
+      },
+      "WithdrawCollectionPolicyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key for this withdrawal"
+          },
+          "collection_code": {
+            "type": "string",
+            "enum": [
+              "participation.indicators"
+            ]
+          },
+          "policy_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Reference to the signed withdrawal record"
+          }
+        },
+        "required": [
+          "intent_id",
+          "collection_code",
+          "policy_ref"
+        ]
+      },
+      "RaiseParticipationContestDto": {
+        "type": "object",
+        "properties": {
+          "value_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Indicator value being contested"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key for this contest"
+          }
+        },
+        "required": [
+          "value_id",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "ReviewParticipationContestDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "UPHELD",
+              "REJECTED",
+              "NEEDS_INFO"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
         ]
       },
       "ImmunizationRecord": {

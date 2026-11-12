@@ -17,28 +17,6 @@ export function useStudentRiskScores(filters?: analyticsApi.RiskScoreFilters, en
   return useQuery({ queryKey: ["student-risk-scores", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchStudentRiskScores(profile.tenant_id, filters); }, enabled: enabled && !!profile?.tenant_id });
 }
 
-export function useStudentRiskScore(studentId?: string) {
-  const { profile } = useAuth();
-  return useQuery({ queryKey: ["student-risk-score", studentId], queryFn: async () => { if (!studentId) throw new Error("Student ID required"); return analyticsApi.fetchStudentRiskScore(studentId); }, enabled: !!studentId && !!profile?.tenant_id });
-}
-
-export function useCalculateRiskScore() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async ({ studentId, termId }: { studentId: string; termId?: string }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "update", "risk_scores");
-      const result = await analyticsApi.calculateRiskScore(studentId, termId);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_score.calculated", entityType: "risk_score", details: { studentId, termId } });
-      return result;
-    },
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["student-risk-scores"] }); void queryClient.invalidateQueries({ queryKey: ["student-risk-score"] }); void queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); toast.success("Risk score calculated"); },
-    onError: (error: Error) => { toast.error(`Failed to calculate risk: ${error.message}`); },
-  });
-}
-
 export function useBulkCalculateRiskScores() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();

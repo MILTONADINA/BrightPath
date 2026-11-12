@@ -41,7 +41,7 @@ describe('listScopedRiskAlertWindow', () => {
   const run = (
     context?: AnalyticsAccessContext,
     query?: { limit?: number; after?: string },
-    filters: { status?: string; severity?: string } = {},
+    filters: { status?: string } = {},
   ) =>
     listScopedRiskAlertWindow(
       prisma as unknown as PrismaService,
@@ -85,9 +85,6 @@ describe('listScopedRiskAlertWindow', () => {
       alert('a1', 's1'),
       alert('a2', 's2'),
     ]);
-    prisma.students.findMany.mockResolvedValue([
-      { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
-    ]);
     const window = await run(schoolScope(['school-a']), { limit: 1 });
     expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 2 }),
@@ -95,11 +92,8 @@ describe('listScopedRiskAlertWindow', () => {
     expect(window.rows.map((r) => r.id)).toEqual(['a1']);
     expect(window.meta.hasMore).toBe(true);
     expect(decodeCursorId(window.meta.nextCursor)).toBe('a1');
-    expect(prisma.students.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ id: { in: ['s1'] } }),
-      }),
-    );
+    // FR-007: no learner name lookup; the cue row carries the student id only.
+    expect(prisma.students.findMany).not.toHaveBeenCalled();
   });
 
   it('rejects an out-of-scope anchor like a malformed one', async () => {
@@ -129,7 +123,7 @@ describe('listScopedRiskAlertWindow', () => {
     await run(
       schoolScope(['school-a']),
       { after },
-      { status: 'new', severity: 'high' },
+      { status: 'new' },
     );
     const anchorWhere = prisma.risk_alerts.findFirst.mock.calls[0][0].where;
     expect(anchorWhere).toEqual({
@@ -141,7 +135,6 @@ describe('listScopedRiskAlertWindow', () => {
       expect.objectContaining({
         where: expect.objectContaining({
           is_acknowledged: { not: true },
-          severity: 'high',
           students: { organization_id: { in: ['school-a'] } },
         }),
       }),

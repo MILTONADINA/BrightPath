@@ -28,9 +28,9 @@ export function useRiskAnalytics() {
   const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores({
     riskLevel: selectedRiskLevel === "all" ? undefined : selectedRiskLevel,
   });
-  // Open alerts: the backend statuses are new | acknowledged | resolved | dismissed.
+  // Open alert cues (FR-007): suggested or under review, never a risk finding.
   const { data: alerts, isLoading: alertsLoading } = useRiskAlerts({
-    status: ["new", "acknowledged"],
+    state: ["SUGGESTED", "UNDER_REVIEW"],
   });
 
   // Mutations
@@ -42,7 +42,7 @@ export function useRiskAnalytics() {
   const handleResolve = () => {
     if (!selectedAlert) return;
     resolveAlert.mutate(
-      { alertId: selectedAlert.id, notes: resolutionNotes },
+      { alertId: selectedAlert.alertId, notes: resolutionNotes },
       {
         onSuccess: () => {
           setResolveDialogOpen(false);

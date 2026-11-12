@@ -44,6 +44,50 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { ReportDatasetsController } from './report-datasets.controller';
 import { ReportDatasetsService } from './report-datasets.service';
+import { RecognitionController } from './recognition.controller';
+import { RecognitionAwardsService } from './recognition-awards.service';
+import { RecognitionPrismaStore } from './recognition-prisma.store';
+import { RecognitionAudienceController } from './recognition-audience.controller';
+import {
+  RECOGNITION_AUDIENCE_STORE,
+  RecognitionAudienceService,
+} from './recognition-audience.service';
+import { RecognitionAudiencePrismaStore } from './recognition-audience-prisma.store';
+import { RecognitionDefinitionsController } from './recognition-definitions.controller';
+import {
+  RECOGNITION_DEFINITION_STORE,
+  RecognitionDefinitionsService,
+} from './recognition-definitions.service';
+import { RecognitionDefinitionPrismaStore } from './recognition-definition-prisma.store';
+import { RECOGNITION_STORE } from './lms-analytics-recognition.helper';
+import { SupportCuesController } from './support-cues.controller';
+import { SupportCuesReviewController } from './support-cues-review.controller';
+import { SupportCuesService, SUPPORT_CUE_STORE } from './support-cues.service';
+import { SupportCueGenerationService } from './support-cue-generation.service';
+import { SupportCuesPrismaStore } from './support-cues-prisma.store';
+import { AnalyticsCollectionPolicyController } from './analytics-collection-policy.controller';
+import {
+  AnalyticsCollectionPolicyService,
+  COLLECTION_POLICY_STORE,
+} from './analytics-collection-policy.service';
+import { AnalyticsCollectionPolicyPrismaStore } from './analytics-collection-policy-prisma.store';
+import { ParticipationIndicatorsController } from './participation-indicators.controller';
+import {
+  ParticipationIndicatorsService,
+  PARTICIPATION_INDICATOR_STORE,
+} from './participation-indicators.service';
+import { ParticipationIndicatorPrismaStore } from './participation-indicator-prisma.store';
+import { ParticipationContestsController } from './participation-contests.controller';
+import { ParticipationIndicatorContestsController } from './participation-indicator-contests.controller';
+import {
+  AnalyticsCapabilityGrantSource,
+  DenyAllAnalyticsCapabilityGrantSource,
+} from './analytics-capability.guard';
+import {
+  ParticipationContestsService,
+  PARTICIPATION_CONTEST_STORE,
+} from './participation-contests.service';
+import { ParticipationContestPrismaStore } from './participation-contest-prisma.store';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
@@ -63,6 +107,15 @@ import { ReportDatasetsService } from './report-datasets.service';
     AnalyticsRiskController,
     AnalyticsPredictiveController,
     ReportDatasetsController,
+    RecognitionController,
+    RecognitionAudienceController,
+    RecognitionDefinitionsController,
+    SupportCuesController,
+    SupportCuesReviewController,
+    AnalyticsCollectionPolicyController,
+    ParticipationIndicatorsController,
+    ParticipationContestsController,
+    ParticipationIndicatorContestsController,
   ],
   providers: [
     ActivityFeedService,
@@ -93,6 +146,42 @@ import { ReportDatasetsService } from './report-datasets.service';
     AnalyticsPredictiveService,
     AnalyticsListsService,
     ReportDatasetsService,
+    RecognitionAwardsService,
+    { provide: RECOGNITION_STORE, useClass: RecognitionPrismaStore },
+    RecognitionAudienceService,
+    {
+      provide: RECOGNITION_AUDIENCE_STORE,
+      useClass: RecognitionAudiencePrismaStore,
+    },
+    RecognitionDefinitionsService,
+    {
+      provide: RECOGNITION_DEFINITION_STORE,
+      useClass: RecognitionDefinitionPrismaStore,
+    },
+    SupportCuesService,
+    SupportCueGenerationService,
+    { provide: SUPPORT_CUE_STORE, useClass: SupportCuesPrismaStore },
+    AnalyticsCollectionPolicyService,
+    {
+      provide: COLLECTION_POLICY_STORE,
+      useClass: AnalyticsCollectionPolicyPrismaStore,
+    },
+    ParticipationIndicatorsService,
+    {
+      provide: PARTICIPATION_INDICATOR_STORE,
+      useClass: ParticipationIndicatorPrismaStore,
+    },
+    ParticipationContestsService,
+    {
+      provide: PARTICIPATION_CONTEST_STORE,
+      useClass: ParticipationContestPrismaStore,
+    },
+    // OWNER-GRANT-001: no grant source exists yet, so every capability-gated
+    // route refuses. Bind the real source to this token when it lands.
+    {
+      provide: AnalyticsCapabilityGrantSource,
+      useClass: DenyAllAnalyticsCapabilityGrantSource,
+    },
   ],
 })
 export class AnalyticsModule {}

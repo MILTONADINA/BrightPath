@@ -2,7 +2,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { createdAtCursorArgs } from '../common/keyset-pagination.helper';
 import { assertScopedUuidPaginationAnchor } from '../common/scoped-pagination-anchor.helper';
 import type { AnalyticsAccessContext } from './analytics-access-scope.helper';
-import { scopedRiskStudentNames } from './analytics-risk-scope.helper';
 import { statusWhere } from './analytics-risk.util';
 import {
   keysetPage,
@@ -16,7 +15,6 @@ type RiskAlertRow = Awaited<
 
 export interface RiskAlertWindow {
   rows: RiskAlertRow[];
-  names: Map<string, string>;
   meta: KeysetPageMeta;
 }
 
@@ -24,7 +22,7 @@ export interface RiskAlertWindow {
  * The authority predicate for risk alerts: tenant and, for a school-scoped
  * actor, the student's organization. The cursor-anchor lookup uses exactly
  * this, so an out-of-scope cursor fails like a malformed one. It omits the
- * status/severity filters on purpose: Prisma positions a cursor by its row
+ * status filter on purpose: Prisma positions a cursor by its row
  * whatever the page filter, so an alert acknowledged while the caller pages the
  * "new" list must still resume the walk rather than fail.
  */
@@ -48,12 +46,13 @@ function riskAlertAuthorityWhere(
  * One keyset page of tenant risk alerts whose student the actor may see (same
  * tenant; a school-scoped actor is limited to their organizations). Scope is
  * part of the single page query, so every returned row is visible and the
- * cursor names the last returned row. Names are resolved for returned rows only.
+ * cursor names the last returned row. FR-007: there is no severity filter and
+ * no name lookup; rows are projected as review-required cues by the caller.
  */
 export async function listScopedRiskAlertWindow(
   prisma: PrismaService,
   tenantId: string,
-  filters: { status?: string; severity?: string },
+  filters: { status?: string },
   context?: AnalyticsAccessContext,
   query?: { limit?: number; after?: string },
 ): Promise<RiskAlertWindow> {
@@ -62,7 +61,6 @@ export async function listScopedRiskAlertWindow(
   const where = {
     ...authority,
     ...statusWhere(filters.status),
-    ...(filters.severity ? { severity: filters.severity } : {}),
   };
   await assertScopedUuidPaginationAnchor(cursor, (id) =>
     prisma.risk_alerts.findFirst({
@@ -77,11 +75,5 @@ export async function listScopedRiskAlertWindow(
     ...createdAtCursorArgs(cursor),
   });
   const page = keysetPage(batch, limit, (row) => row);
-  const names = await scopedRiskStudentNames(
-    prisma,
-    tenantId,
-    page.data.map((r) => r.student_id),
-    context,
-  );
-  return { rows: page.data, names, meta: page.meta };
+  return { rows: page.data, meta: page.meta };
 }

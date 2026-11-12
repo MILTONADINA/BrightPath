@@ -18,6 +18,10 @@ import {
 import { isInNotificationQuietHours } from './notification-quiet-hours.helper';
 import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+import {
+  enqueueChannelJobs,
+  resolveChannelContacts,
+} from './notification-delivery-outbox.helper';
 
 export type NotificationDeliveryOutcome = 'sent' | 'failed' | 'suppressed';
 
@@ -82,46 +86,46 @@ export class NotificationDeliveryService {
     const primaryChannel = notification.channels.includes('push')
       ? 'in_app'
       : notification.channels[0] || 'in_app';
-    const savedNotification = await this.prisma.notifications.create({
-      data: {
-        tenant_id: notification.tenantId,
-        recipient_id: notification.userId,
-        subject: notification.title,
-        body: notification.message,
-        type: notification.type,
-        channel: primaryChannel,
-        // 'pending' until channels are attempted — reconciled below so a
-        // delivery loss is never recorded as a successful send (R7-18).
-        status: 'pending',
-        metadata: {
-          ...notification.data,
-          original_channels: notification.channels,
+    const contacts = await resolveChannelContacts(this.prisma, notification);
+    // FR-001: the notification row (the owning domain transition) and its
+    // email/SMS delivery jobs are written in ONE transaction.
+    const { saved, queued } = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.notifications.create({
+        data: {
+          tenant_id: notification.tenantId,
+          recipient_id: notification.userId,
+          subject: notification.title,
+          body: notification.message,
+          type: notification.type,
+          channel: primaryChannel,
+          // 'pending' until channels are attempted — reconciled below so a
+          // delivery loss is never recorded as a successful send (R7-18).
+          status: 'pending',
+          metadata: {
+            ...notification.data,
+            original_channels: notification.channels,
+          },
         },
-      },
+      });
+      const full: Notification = {
+        ...notification,
+        id: row.id,
+        read: false,
+        createdAt: row.created_at,
+      };
+      const outcomes = await enqueueChannelJobs(this.queueService, tx, full, contacts);
+      return { saved: full, queued: outcomes };
     });
 
-    const fullNotification: Notification = {
-      ...notification,
-      id: savedNotification.id,
-      read: false,
-      createdAt: savedNotification.created_at,
-    };
     const channels = notification.channels;
     const results = await Promise.allSettled(
       channels.map((channel) => {
-        if (channel === 'email')
-          return this.sendEmailNotification(fullNotification);
-        if (channel === 'sms')
-          return this.sendSMSNotification(fullNotification);
-        return this.pushService.sendPushNotification(fullNotification);
+        const q = queued.get(channel);
+        if (q) return q.ok ? Promise.resolve() : Promise.reject(q.reason);
+        return this.pushService.sendPushNotification(saved);
       }),
     );
-    const outcome = await this.reconcile(
-      savedNotification.id,
-      channels,
-      results,
-    );
-    return outcome;
+    return this.reconcile(saved.id, channels, results);
   }
 
   // R7-18: reconcile to the real outcome AFTER channels run — 'sent' if any
@@ -152,47 +156,5 @@ export class NotificationDeliveryService {
     else if (failures.length) this.logger.warn(`Partial delivery: ${detail}`);
     else this.logger.log(`Notification sent: ${detail}`);
     return sent ? 'sent' : 'failed';
-  }
-
-  private async sendEmailNotification(n: Notification): Promise<void> {
-    // Defense-in-depth: lookup scoped to the notification's tenant (R45-01).
-    const user = await this.prisma.profiles.findFirst({
-      where: { id: n.userId, tenant_id: n.tenantId },
-      select: { email: true },
-    });
-    if (!user?.email) throw new Error(`No email on file for user ${n.userId}`);
-    await this.queueService.sendEmail({
-      to: user.email,
-      subject: n.title,
-      template: 'notification',
-      context: { title: n.title, message: n.message, type: n.type },
-      tenantId: n.tenantId,
-    });
-  }
-
-  private async sendSMSNotification(n: Notification): Promise<void> {
-    const user = await this.prisma.profiles.findFirst({
-      where: { id: n.userId, tenant_id: n.tenantId },
-      select: { phone: true },
-    });
-    if (!user?.phone) throw new Error(`No phone on file for user ${n.userId}`);
-    await this.queueService.sendSMS({
-      to: user.phone,
-      message: `${n.title}: ${n.message}`,
-      tenantId: n.tenantId,
-      // Attendance/fee notification fan-out is a system alias of the paid SMS
-      // channel. Carry an explicit, stable governance identity through the
-      // durable job so the worker reaches the same pre-provider entitlement
-      // and reservation boundary as the dedicated SMS routes.
-      governance: {
-        reservationKey: `notification:${n.id}`,
-        channel: 'sms',
-        audience: 'send',
-        actorId: 'system:notifications',
-        actorKind: 'system_notification',
-        permissionVerified: true,
-        throttleClaimed: false,
-      } satisfies SmsDispatchContext,
-    });
   }
 }

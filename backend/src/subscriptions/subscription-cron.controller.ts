@@ -9,6 +9,10 @@ import {
   ACTIVE_RELEASE_PROFILE,
   admitOperation,
 } from './release/release-operation-catalogue';
+import {
+  CronOperation,
+  CronOperationAdmissionGuard,
+} from '../common/guards/cron-operation-admission.guard';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service';
 
 export const SUBSCRIPTION_LIFECYCLE_CRON_OPERATION =
@@ -26,7 +30,8 @@ export const SUBSCRIPTION_LIFECYCLE_CRON_OPERATION =
  * learns nothing about the profile), then ReleaseOperationGuard denies it in
  * every profile that does not admit the operation. Because the CLI bypasses
  * HTTP guards, run() re-checks the same admission before doing anything, so
- * no transport can fire a disabled job.
+ * no transport can fire a disabled job. Feature 95 FR-006 adds
+ * CronOperationAdmissionGuard on top: both admissions must hold.
  *
  * The trigger never creates a subscription term or collection intent: renewal
  * happens only through SaasRenewalService, idempotent on
@@ -34,12 +39,14 @@ export const SUBSCRIPTION_LIFECYCLE_CRON_OPERATION =
  */
 @ApiExcludeController()
 @Controller('internal/cron')
-@UseGuards(CronSecretGuard, ReleaseOperationGuard)
+@UseGuards(CronSecretGuard, ReleaseOperationGuard, CronOperationAdmissionGuard)
 export class SubscriptionCronController {
   constructor(private readonly lifecycle: SubscriptionLifecycleService) {}
 
   @Get('subscription-lifecycle')
   @CatalogueOperation(SUBSCRIPTION_LIFECYCLE_CRON_OPERATION)
+  // Feature 95 FR-006: denied unless the active profile admits it.
+  @CronOperation('subscription-lifecycle')
   async run(): Promise<{ ok: true }> {
     const decision = admitOperation(
       SUBSCRIPTION_LIFECYCLE_CRON_OPERATION,

@@ -457,3 +457,44 @@ describe('JobDrainService', () => {
     });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Feature 95 D3 anchor (BP-BLUEPRINT-0485-AC-001): lease-fenced drain.
+// ---------------------------------------------------------------------------
+describe('JobDrainService', () => {
+  it('BP-BLUEPRINT-0485-AC-001 gives one durable CAS lease owner per operation and recovers expired claims without a process-local queue', async () => {
+    const leased = {
+      id: 'j95', queue: 'report', name: 'generate-bulk-reports', payload: { classId: 'c1' },
+      attempts: 0, max_attempts: 3, tenant_id: 't1', organization_id: null, actor_user_id: null,
+      effect_id: 'e1', schedule_run_id: null, lease_token: 'L1', lease_expires_at: new Date(Date.now() + 60_000),
+    };
+    const txUpdate = jest.fn();
+    const tx = {
+      // claim: select due ids, then lease them; complete: CAS check finds NO live lease.
+      $queryRaw: jest.fn()
+        .mockResolvedValueOnce([{ id: 'j95', tenant_id: 't1' }])
+        .mockResolvedValueOnce([leased])
+        .mockResolvedValue([]),
+      job_queue: { update: txUpdate },
+    };
+    const prisma95 = {
+      $transaction: jest.fn(async (fn: (t: unknown) => Promise<unknown>) => fn(tx)),
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      job_queue: { count: jest.fn().mockResolvedValue(0), findFirst: jest.fn().mockResolvedValue(null) },
+      job_schedule_policies: { findFirst: jest.fn().mockResolvedValue(null) },
+      tenants: { findFirst: jest.fn().mockResolvedValue({ id: 't1' }) },
+      tenant_subscription: { findUnique: jest.fn().mockResolvedValue({ status: 'active', current_period_end: null }) },
+    };
+    const reaper95 = { reclaimOrphaned: jest.fn().mockResolvedValue(1) };
+    const report95 = { process: jest.fn().mockResolvedValue({}) };
+    const svc = new JobDrainService(
+      prisma95 as never, reaper95 as never, {} as never, {} as never,
+      report95 as never, {} as never, { captureException: jest.fn() } as never,
+    );
+    await svc.drain(10);
+    // Expired claims are recovered first, by the database, not by this instance.
+    expect(reaper95.reclaimOrphaned).toHaveBeenCalledTimes(1);
+    // The lease was lost before completion: nothing is persisted by the stale holder.
+    expect(txUpdate).not.toHaveBeenCalled();
+  });
+});

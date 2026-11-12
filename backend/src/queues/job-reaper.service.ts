@@ -7,81 +7,113 @@ import {
   type FailedJobInfo,
 } from './job-failure-reporter';
 
+interface ReclaimedRow {
+  id: string;
+  queue: string;
+  name: string;
+  payload: unknown;
+  attempts: number;
+  tenant_id: string | null;
+  last_error: string | null;
+  status: string;
+  effect_state: string | null;
+}
+
 /**
- * Self-healing recovery for the durable job queue. A job left in 'processing'
- * longer than STALE_LOCK_MS belongs to a drain worker that died mid-job (e.g. a
- * Vercel function killed at its maxDuration). The threshold is far larger than
- * the 300s function ceiling, so a genuinely in-flight job is never reclaimed
- * out from under a live worker.
+ * FR-003: bounded, instance-independent recovery of expired leases.
+ *
+ * A job whose lease expired (database clock) is reclaimed in ONE set-based
+ * UPDATE: the lost attempt is counted, the idempotent `effect_id` is kept, a
+ * job whose schedule run was cancelled (disable) ends `cancelled` instead of
+ * being re-queued, an exhausted job ends `failed` with the per-job alert, and
+ * a job that had already passed its pre-send marker (`dispatching`) is never
+ * re-run: it is marked `effect_state = 'indeterminate'` for reconciliation.
+ *
+ * Rows written before the lease columns existed (lease_expires_at IS NULL)
+ * are recovered by the previous `locked_at` cutoff during expand/contract.
  */
 @Injectable()
 export class JobReaperService {
   private readonly logger = new Logger(JobReaperService.name);
 
-  private static readonly STALE_LOCK_MS = 15 * 60 * 1000;
-
-  private static readonly ORPHAN_ERROR =
-    'orphaned: drain worker died mid-processing';
+  /** Legacy cutoff for unleased rows only (carried over, not a new value). */
+  private static readonly LEGACY_STALE_LOCK_MS = 15 * 60 * 1000;
+  private static readonly RECLAIM_BATCH = 100;
+  private static readonly ORPHAN_ERROR = 'JOB.LEASE.EXPIRED';
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly sentry: SentryService,
   ) {}
 
-  /**
-   * Reset stale 'processing' jobs so they are retried — or fail them outright
-   * when their attempts are already exhausted — in one set-based UPDATE.
-   * Returns the number of rows reclaimed.
-   */
   async reclaimOrphaned(): Promise<number> {
-    const cutoff = new Date(Date.now() - JobReaperService.STALE_LOCK_MS);
-    // UPDATE ... RETURNING is atomic (no SELECT-then-UPDATE race): it both
-    // reclaims and hands back each affected row with its post-update status.
-    const reclaimed = await this.prisma.$queryRaw<
-      Array<{
-        id: string;
-        queue: string;
-        name: string;
-        payload: unknown;
-        attempts: number;
-        tenant_id: string | null;
-        last_error: string | null;
-        status: string;
-      }>
-    >(Prisma.sql`
-      UPDATE public.job_queue
-      SET status = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'pending' END,
-          last_error = COALESCE(last_error, ${JobReaperService.ORPHAN_ERROR}),
+    const legacyCutoff = new Date(
+      Date.now() - JobReaperService.LEGACY_STALE_LOCK_MS,
+    );
+    const reclaimed = await this.prisma.$queryRaw<ReclaimedRow[]>(Prisma.sql`
+      WITH expired AS (
+        SELECT id FROM public.job_queue
+        WHERE status IN ('processing', 'dispatching')
+          AND (
+            lease_expires_at < now()
+            OR (lease_expires_at IS NULL AND status = 'processing' AND locked_at < ${legacyCutoff})
+          )
+        ORDER BY lease_expires_at ASC NULLS FIRST
+        LIMIT ${JobReaperService.RECLAIM_BATCH}
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE public.job_queue j
+      SET attempts = j.attempts + 1,
+          status = CASE
+            WHEN j.status = 'dispatching' THEN 'dispatching'
+            WHEN EXISTS (
+              SELECT 1 FROM public.job_schedule_runs r
+              WHERE r.id = j.schedule_run_id AND r.status = 'cancelled'
+            ) THEN 'cancelled'
+            WHEN j.attempts + 1 >= j.max_attempts THEN 'failed'
+            ELSE 'pending'
+          END,
+          effect_state = CASE
+            WHEN j.status = 'dispatching' THEN 'indeterminate'
+            ELSE j.effect_state
+          END,
+          effect_id = COALESCE(j.effect_id, gen_random_uuid()),
+          last_error = ${JobReaperService.ORPHAN_ERROR},
+          lease_token = NULL,
+          lease_expires_at = NULL,
+          claimed_by = NULL,
           locked_at = NULL,
-          run_after = now(),
+          run_after = CASE WHEN j.status = 'processing' THEN now() ELSE j.run_after END,
           updated_at = now()
-      WHERE status = 'processing' AND locked_at < ${cutoff}
-      RETURNING id, queue, name, payload, attempts, tenant_id, last_error, status
+      FROM expired
+      WHERE j.id = expired.id
+      RETURNING j.id, j.queue, j.name, j.payload, j.attempts, j.tenant_id,
+                j.last_error, j.status, j.effect_state
     `);
     if (reclaimed.length > 0) {
-      this.logger.warn(`Reclaimed ${reclaimed.length} orphaned job(s)`);
-    }
-    // A job whose worker died on its FINAL attempt is permanently failed here;
-    // raise the same Sentry alert + structured ERROR log the inline drain-failure
-    // path fires, so a reaper-terminated import/report/receipt never vanishes
-    // silently (the aggregate warn above carries no per-job context).
-    for (const job of reclaimed) {
-      if (job.status !== 'failed') continue;
-      const info: FailedJobInfo = {
-        id: job.id,
-        queue: job.queue,
-        name: job.name,
-        payload: job.payload,
-        attempts: job.attempts,
-        tenant_id: job.tenant_id,
-      };
-      reportPermanentFailure(
-        this.logger,
-        this.sentry,
-        info,
-        job.last_error ?? JobReaperService.ORPHAN_ERROR,
+      this.logger.warn(
+        `metric=job_reclaimed_total count=${reclaimed.length} batch=${JobReaperService.RECLAIM_BATCH}`,
       );
     }
+    for (const job of reclaimed) this.alert(job);
     return reclaimed.length;
+  }
+
+  /** Per-job alert for exhausted and indeterminate outcomes (ids only). */
+  private alert(job: ReclaimedRow): void {
+    if (job.status !== 'failed' && job.effect_state !== 'indeterminate') return;
+    const info: FailedJobInfo = {
+      id: job.id,
+      queue: job.queue,
+      name: job.name,
+      payload: job.payload,
+      attempts: job.attempts,
+      tenant_id: job.tenant_id,
+    };
+    const reason =
+      job.status === 'failed'
+        ? (job.last_error ?? JobReaperService.ORPHAN_ERROR)
+        : 'JOB.EFFECT.INDETERMINATE';
+    reportPermanentFailure(this.logger, this.sentry, info, reason);
   }
 }

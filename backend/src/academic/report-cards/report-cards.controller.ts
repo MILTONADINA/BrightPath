@@ -135,16 +135,14 @@ export class ReportCardsController {
       termId,
     );
 
+    // FR-001: no domain write owns this job (a read-only GET that only starts
+    // generation), so there is no transaction to share; standalone enqueue.
     const job = await this.queueService.generateBulkReportCards({
       classId,
       termId,
       tenantId,
       userId,
     });
-
-    return {
-      message: 'Bulk report generation started',
-      jobId: job.id,
-    };
+    return { message: 'Bulk report generation started', jobId: job.id };
   }
 }

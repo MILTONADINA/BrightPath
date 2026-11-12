@@ -16,6 +16,7 @@ import {
   dispatchExternalDeliveryOnce,
   isExternalDelivery,
 } from './job-external-effect.helper';
+import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
 
 interface ClaimedJob {
   id: string;
@@ -46,8 +47,8 @@ export class JobDrainService {
     private readonly reportProcessor: ReportProcessor,
     private readonly importProcessor: ImportProcessor,
     private readonly sentry: SentryService,
+    private readonly intentAuthority: QueuedIntentAuthorityGate,
   ) {}
-
   private static readonly CONCURRENCY = 6;
 
   /**
@@ -62,7 +63,6 @@ export class JobDrainService {
     const deadline = opts?.budgetMs ? Date.now() + opts.budgetMs : 0;
     const conc = Math.max(1, opts?.concurrency ?? JobDrainService.CONCURRENCY);
     await this.reaper.reclaimOrphaned();
-
     let processed = 0;
     let failed = 0;
     let total = 0;
@@ -94,6 +94,8 @@ export class JobDrainService {
 
   private async runJob(job: ClaimedJob): Promise<'done' | 'failed' | 'retry'> {
     try {
+      // FR-003: re-check queued authority before any effect (system jobs pass).
+      if ((await this.intentAuthority.admit(job)) !== 'execute') return 'failed';
       if (isExternalDelivery(job)) {
         return dispatchExternalDeliveryOnce(
           this.prisma,

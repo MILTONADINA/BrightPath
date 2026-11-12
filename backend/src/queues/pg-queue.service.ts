@@ -1,8 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { QUEUE_NAMES } from './queue.constants';
 import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
+import {
+  enqueueStampedJob,
+  QueuedIntentAuthorityGate,
+} from './queued-intent-authority.helper';
 /** Lightweight handle returned by every enqueue method (NOT a BullMQ Job). */
 export interface JobHandle {
   id: string;
@@ -24,7 +27,10 @@ export interface QueueStatus {
 @Injectable()
 export class PgQueueService {
   private readonly logger = new Logger(PgQueueService.name);
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly intentAuthority: QueuedIntentAuthorityGate,
+  ) {}
 
   // ==================== Email Queue ====================
 
@@ -169,6 +175,7 @@ export class PgQueueService {
 
   // ==================== Internal ====================
 
+  /** FR-003: principal-bearing payloads are stamped with the authority generation. */
   private async enqueue(
     queue: string,
     name: string,
@@ -176,24 +183,12 @@ export class PgQueueService {
     maxAttempts: number,
     tenantId?: string,
   ): Promise<JobHandle> {
-    const row = await this.prisma.job_queue.create({
-      data: {
-        queue,
-        name,
-        payload: payload as Prisma.InputJsonValue,
-        max_attempts: maxAttempts,
-        tenant_id: this.toUuidOrNull(tenantId),
-      },
-      select: { id: true },
+    return enqueueStampedJob(this.prisma, this.intentAuthority, {
+      queue,
+      name,
+      payload,
+      maxAttempts,
+      tenantId,
     });
-    return { id: row.id };
-  }
-
-  /** tenant_id is a uuid column; coerce empty/invalid strings to null. */
-  private toUuidOrNull(value?: string): string | null {
-    if (!value) return null;
-    const uuid =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    return uuid.test(value) ? value : null;
   }
 }

@@ -21,6 +21,8 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { ProvisioningCleanupService } from './provisioning-cleanup.service';
 import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
 import { ImportModule } from '../import/import.module';
+import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
+import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
 
 /**
  * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
@@ -39,6 +41,10 @@ import { ImportModule } from '../import/import.module';
     SmsModule,
     forwardRef(() => ReportCardsModule),
     ImportModule,
+    // FR-003: AuthorityGenerationService (exported by TenancyLifecycleModule)
+    // stamps and re-checks queued principal intents. forwardRef keeps the
+    // graph acyclic-safe; tenancy-lifecycle never imports QueueModule.
+    forwardRef(() => TenancyLifecycleModule),
   ],
   controllers: [JobQueueController, QueueStatusController, JobResultController],
   providers: [
@@ -55,6 +61,7 @@ import { ImportModule } from '../import/import.module';
     ImportProcessor,
     ProvisioningCleanupService,
     ProvisioningAttemptReconciliationService,
+    QueuedIntentAuthorityGate,
   ],
   exports: [QueueService, PgQueueService, JobDrainService],
 })

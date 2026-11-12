@@ -6,11 +6,13 @@
  */
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
+import Link from '@mui/material/Link';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
+import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchLocalePolicyView } from '@/lib/api/locale-policy';
 import {
@@ -20,6 +22,13 @@ import {
   OfflineBanner,
   useOnline,
 } from './LocalePolicyScreenState';
+
+const RELATED_SCREENS = [
+  { to: '/settings/locale-policy/level-structures', label: 'Level structure' },
+  { to: '/settings/locale-policy/subjects', label: 'Subjects' },
+  { to: '/settings/locale-policy/privacy-rights', label: 'Privacy requests' },
+  { to: '/settings/locale-policy/safeguarding', label: 'Safeguarding' },
+] as const;
 
 export default function LocalePolicyPage() {
   const { getCurrentOrganizationId } = useAuth();
@@ -37,6 +46,17 @@ export default function LocalePolicyPage() {
       <Typography id="locale-policy-title" variant="h4" component="h1" gutterBottom>
         Locale and jurisdiction
       </Typography>
+      <Box component="nav" aria-label="Locale policy screens" sx={{ mb: 2 }}>
+        <List sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, p: 0 }}>
+          {RELATED_SCREENS.map((screen) => (
+            <ListItem key={screen.to} sx={{ width: 'auto', p: 0 }}>
+              <Link component={RouterLink} to={screen.to}>
+                {screen.label}
+              </Link>
+            </ListItem>
+          ))}
+        </List>
+      </Box>
       <OfflineBanner online={online} />
       {view.isLoading && <LoadingState label="Loading locale settings" />}
       {view.isError && <FailureState error={view.error} />}

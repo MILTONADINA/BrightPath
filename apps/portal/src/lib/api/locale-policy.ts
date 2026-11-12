@@ -140,6 +140,41 @@ export async function fetchLocalePolicyView(organizationId: string) {
   return data;
 }
 
+export interface LocalePolicyErasureWorkItem {
+  id: string;
+  copy_kind: 'primary' | 'search' | 'cache' | 'device' | 'provider' | 'backup' | 'tombstone';
+  copy_ref: string;
+  state: 'pending' | 'completed' | 'failed' | 'lawfully_excepted';
+  exception_ground: string | null;
+  failure_class: string | null;
+  attempts: number;
+}
+
+export interface LocalePolicyRightsCase {
+  id: string;
+  organization_id: string;
+  right_kind: string;
+  state: string;
+  clock_origin: string;
+  deadline_policy_ref: string | null;
+  matrix_version: string | null;
+  request_count: number;
+  work_items: LocalePolicyErasureWorkItem[];
+}
+
+/**
+ * Read-only case receipt (GET /privacy/rights-cases/:id). Disabled in V1
+ * (LB-08-RIGHTS-INCIDENT): the server answers RELEASE.OPERATION.DISABLED.
+ * The portal exposes no intake, approve or execute call (FR-005).
+ */
+export async function fetchRightsCase(organizationId: string, caseId: string) {
+  const { data } = await backendApi.get<LocalePolicyRightsCase>(
+    `/privacy/rights-cases/${encodeURIComponent(caseId)}`,
+    { params: { organization_id: organizationId } },
+  );
+  return data;
+}
+
 /** Discriminates by the registered code, never by HTTP status alone. */
 export function localePolicyErrorKind(error: unknown): 'denied' | 'disabled' | 'conflict' | 'error' {
   const response = (error as { response?: { status?: number; data?: { code?: string } } })?.response;

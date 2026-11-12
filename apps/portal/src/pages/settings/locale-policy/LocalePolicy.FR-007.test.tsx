@@ -8,6 +8,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 
 const ORG = '70000000-0000-4000-8000-000000000024';
 const mockGet = vi.fn();
@@ -43,7 +44,11 @@ const EMPTY_PAGE = { data: [], meta: { nextCursor: null, complete: true } };
 
 function renderScreen(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return render(
+    <MemoryRouter>
+      <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+    </MemoryRouter>,
+  );
 }
 
 const httpError = (status: number, code?: string) =>

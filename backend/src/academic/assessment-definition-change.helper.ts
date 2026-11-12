@@ -18,6 +18,10 @@ import {
   writeAcademicAudit,
 } from './academic-structure.helper';
 import { effectDigest } from './academic-effect-intent.helper';
+import {
+  assertResponsibleActorsLive,
+  writeResponsibleActors,
+} from './assessment-definition-actors.helper';
 import { runWithEffectIntent } from './academic-effect-intent-persistence.helper';
 import type {
   ChangeAssessmentDto,
@@ -57,7 +61,12 @@ export async function changeDefinition(
         identity.organization_id,
         dto.cohort_id,
       );
-      const current = await latestDefinitionVersion(tx, id);
+      const current = await latestDefinitionVersion(
+        tx,
+        id,
+        tenantId,
+        identity.organization_id,
+      );
       const policy = await currentPolicyOrRefuse(
         tx,
         tenantId,
@@ -83,6 +92,13 @@ export async function changeDefinition(
           false,
         ),
       );
+      // FR-002: every responsible actor is checked before any write.
+      const actorIds = await assertResponsibleActorsLive(
+        tx,
+        tenantId,
+        identity.organization_id,
+        dto,
+      );
       const row = await insertDefinitionVersion(
         tx,
         actorId,
@@ -90,6 +106,13 @@ export async function changeDefinition(
         identity.organization_id,
         id,
         outcome.next,
+      );
+      await writeResponsibleActors(
+        tx,
+        tenantId,
+        identity.organization_id,
+        row.id,
+        actorIds,
       );
       await writeAcademicAudit(
         tx,
@@ -102,10 +125,11 @@ export async function changeDefinition(
           organization_id: identity.organization_id,
           version: row.version,
           supersedes_version: current.version,
+          responsible_actor_count: actorIds.length,
         },
       );
       return {
-        ...toDefinitionVersionDto(identity, row),
+        ...toDefinitionVersionDto(identity, row, actorIds),
         in_use: outcome.in_use,
         prior_version_retained: true,
       };

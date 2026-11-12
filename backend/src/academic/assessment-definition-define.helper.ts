@@ -19,6 +19,10 @@ import {
   writeAcademicAudit,
 } from './academic-structure.helper';
 import { effectDigest } from './academic-effect-intent.helper';
+import {
+  assertResponsibleActorsLive,
+  writeResponsibleActors,
+} from './assessment-definition-actors.helper';
 import { runWithEffectIntent } from './academic-effect-intent-persistence.helper';
 import type {
   AssessmentDefinitionVersionDto,
@@ -86,6 +90,13 @@ export async function defineDefinition(
           id,
         ),
       );
+      // FR-002: every responsible actor is checked before any write.
+      const actorIds = await assertResponsibleActorsLive(
+        tx,
+        tenantId,
+        dto.organization_id,
+        dto,
+      );
       const identity = await createDefinitionIdentity(
         tx,
         actorId,
@@ -101,6 +112,13 @@ export async function defineDefinition(
         id,
         created,
       );
+      await writeResponsibleActors(
+        tx,
+        tenantId,
+        dto.organization_id,
+        row.id,
+        actorIds,
+      );
       await writeAcademicAudit(
         tx,
         tenantId,
@@ -112,9 +130,10 @@ export async function defineDefinition(
           organization_id: dto.organization_id,
           version: row.version,
           policy_version_id: row.policy_version_id,
+          responsible_actor_count: actorIds.length,
         },
       );
-      return toDefinitionVersionDto(identity, row);
+      return toDefinitionVersionDto(identity, row, actorIds);
     },
   );
 }

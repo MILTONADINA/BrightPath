@@ -8824,9 +8824,29 @@ model assessment_definition_versions {
   assessment_definitions     assessment_definitions     @relation(fields: [definition_id, organization_id], references: [id, organization_id], map: "assessment_definition_versions_definition_fk", onDelete: Restrict, onUpdate: NoAction)
   assessment_policy_versions assessment_policy_versions @relation(fields: [policy_version_id, organization_id], references: [id, organization_id], map: "assessment_definition_versions_policy_fk", onDelete: Restrict, onUpdate: NoAction)
   tenants                    tenants                    @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  assessment_definition_version_actors assessment_definition_version_actors[]
 
   @@unique([definition_id, version], map: "assessment_definition_versions_definition_version_key")
+  @@unique([id, organization_id, tenant_id], map: "assessment_definition_versions_id_org_tenant_key")
   @@index([policy_version_id], map: "idx_assessment_definition_versions_policy")
+  @@schema("public")
+}
+
+/// BPA-ACADEMIC-STRUCTURE (feature 02) FR-002: responsible actors of one definition version.
+/// Mirrors supabase/migrations/20261112081034_02_assessment_definition_version_actors.sql.
+/// Append-only; same-scope composite key to the parent version (tenant + school leaf).
+model assessment_definition_version_actors {
+  id                             String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                      String                         @db.Uuid
+  organization_id                String                         @db.Uuid
+  definition_version_id          String                         @db.Uuid
+  actor_id                       String                         @db.Uuid
+  role_label                     String                         @db.VarChar(50)
+  created_at                     DateTime                       @default(now()) @db.Timestamptz(6)
+  assessment_definition_versions assessment_definition_versions @relation(fields: [definition_version_id, organization_id, tenant_id], references: [id, organization_id, tenant_id], map: "assessment_definition_version_actors_version_fk", onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([definition_version_id, actor_id], map: "assessment_definition_version_actors_version_actor_key")
+  @@index([tenant_id, organization_id, actor_id], map: "idx_assessment_definition_version_actors_scope_actor")
   @@schema("public")
 }
 

@@ -45,7 +45,8 @@ export type AcademicStructureRefusal =
   | 'ASSESSMENT_POLICY_NOT_CONFIGURED'
   | 'STALE_BASE_VERSION'
   | 'IDEMPOTENCY_KEY_REUSED'
-  | 'CORE_SCHOOL_OUTCOME_NOT_ENABLED';
+  | 'CORE_SCHOOL_OUTCOME_NOT_ENABLED'
+  | 'RESPONSIBLE_ACTOR_INVALID';
 
 export type Verdict<T> =
   { ok: true; value: T } | { ok: false; refusal: AcademicStructureRefusal };

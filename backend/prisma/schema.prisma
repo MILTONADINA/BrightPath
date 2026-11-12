@@ -8885,3 +8885,69 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+// Feature 31 message audience boundary (FR-025..FR-029, US-31.6).
+// Migration: supabase/migrations/20261112071509_31_record_boundary_records.sql
+// Append to backend/prisma/schema.prisma. No back-relations are required on
+// tenants/organizations/classes (the composite FKs live in the migration only);
+// if the integrator prefers relation fields, add them on both sides.
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model message_audience_snapshots {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  kind                String
+  purpose             String
+  sender_user_id      String    @db.Uuid
+  target_class_id     String?   @db.Uuid
+  target_user_id      String?   @db.Uuid
+  body                String
+  attachment_file_ids String[]  @default([]) @db.Uuid
+  audience_digest     String
+  estimated_count     Int
+  excluded_count      Int
+  committed_count     Int
+  exclusion_counts    Json      @default("{}")
+  dispatch_state      String    @default("accepted")
+  intent_id           String    @db.Uuid
+  intent_digest       String
+  accepted_at         DateTime  @default(now()) @db.Timestamptz(6)
+  completed_at        DateTime? @db.Timestamptz(6)
+
+  message_recipient_operations message_recipient_operations[]
+
+  @@unique([tenant_id, organization_id, id], map: "message_audience_snapshots_scope_key")
+  @@unique([tenant_id, intent_id], map: "message_audience_snapshots_intent_key")
+  @@index([tenant_id, organization_id, sender_user_id, accepted_at(sort: Desc)], map: "idx_message_audience_snapshots_sender")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model message_recipient_operations {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  snapshot_id           String    @db.Uuid
+  recipient_user_id     String    @db.Uuid
+  channel               String
+  authorization_basis   String
+  authorization_outcome String
+  dispatch_state        String    @default("pending")
+  withheld_reason       String?
+  claim_token           String?   @db.Uuid
+  lease_until           DateTime? @db.Timestamptz(6)
+  dispatch_attempts     Int       @default(0)
+  revalidated_at        DateTime? @db.Timestamptz(6)
+  dispatched_at         DateTime? @db.Timestamptz(6)
+  provider_state        String    @default("not_requested")
+  provider_reference    String?
+  read_state            String    @default("unread")
+  read_at               DateTime? @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  message_audience_snapshots message_audience_snapshots @relation(fields: [tenant_id, organization_id, snapshot_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction, map: "message_recipient_operations_snapshot_fk")
+
+  @@unique([tenant_id, organization_id, snapshot_id, recipient_user_id, channel], map: "message_recipient_operations_recipient_key")
+  @@schema("public")
+}

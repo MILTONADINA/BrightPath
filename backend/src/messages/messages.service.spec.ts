@@ -42,6 +42,10 @@ describe('RealTime MessagesService', () => {
     file_records: {
       findFirst: jest.fn(),
     },
+    // FR-028 reader re-check: no relationship-bound role by default.
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
     $queryRaw: jest.fn().mockResolvedValue([]),
     $executeRaw: jest.fn().mockResolvedValue(1),

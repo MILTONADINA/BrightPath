@@ -32,6 +32,7 @@ describe('ConversationsCrudService', () => {
   };
   let conversations: {
     verifyParticipant: jest.Mock;
+    verifyCurrentReader: jest.Mock;
     getMessageTimestamp: jest.Mock;
     toMessageResponse: jest.Mock;
   };
@@ -69,6 +70,7 @@ describe('ConversationsCrudService', () => {
     };
     conversations = {
       verifyParticipant: jest.fn().mockResolvedValue(undefined),
+      verifyCurrentReader: jest.fn().mockResolvedValue(undefined),
       getMessageTimestamp: jest.fn(),
       toMessageResponse: jest.fn((m: { id: string }) => ({ id: m.id })),
     };
@@ -260,7 +262,8 @@ describe('ConversationsCrudService', () => {
         { id: 'm1' },
       ]);
       const res = await service.listMessages('c-1', 'u-1', 't-1', 50);
-      expect(conversations.verifyParticipant).toHaveBeenCalledWith(
+      // FR-028: history reload re-checks current relationship authority.
+      expect(conversations.verifyCurrentReader).toHaveBeenCalledWith(
         'c-1',
         'u-1',
         't-1',

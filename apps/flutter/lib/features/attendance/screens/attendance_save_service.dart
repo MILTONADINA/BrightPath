@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,12 +6,11 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_owner_capture.dart';
-import '../../../core/offline/sync_queue.dart' show SyncOperation;
-import '../../../core/offline/sync_retry_policy.dart';
-import 'attendance_capture_custody.dart';
+import '../data/attendance_configured_session.dart' show ConfiguredGet;
 import 'attendance_marks.dart';
 import 'attendance_models.dart';
 import 'attendance_offline_save.dart';
+import 'attendance_online_save.dart';
 import 'attendance_save_result.dart';
 import 'attendance_save_guard.dart';
 
@@ -34,13 +32,6 @@ typedef IsOnline = bool Function();
 /// Returns the active tenant id, or null if none.
 typedef TenantIdProvider = String? Function();
 
-const _validAttendanceStatuses = {'present', 'absent', 'late', 'excused'};
-
-String _normalizeAttendanceStatus(Object? value) {
-  if (value is String && _validAttendanceStatuses.contains(value)) return value;
-  return value == true ? 'present' : 'absent';
-}
-
 String _requireLoadedCalendarDay(String value) {
   final parsed = DateTime.tryParse(value);
   if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) || parsed == null) {
@@ -57,6 +48,7 @@ String _requireLoadedCalendarDay(String value) {
 /// widget tree just to verify save logic.
 class AttendanceSaveService {
   final AttendancePostWithResponse _apiPost;
+  final ConfiguredGet _apiGet;
   final IsOnline _isOnline;
   final AttendanceEnqueue _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
@@ -69,6 +61,7 @@ class AttendanceSaveService {
     WidgetRef ref, {
     required String loadedCalendarDay,
   })  : _apiPost = _apiPostFromRef(ref),
+        _apiGet = _apiGetFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueueSync = ref.read(enqueueSyncProvider),
         _tenantIdProvider = (() => ref.read(authProvider).tenantId),
@@ -85,11 +78,13 @@ class AttendanceSaveService {
     required String loadedCalendarDay,
     UserIdProvider? userIdProvider,
     AttendancePostWithResponse? apiPostWithResponse,
+    ConfiguredGet? apiGet,
   })  : _apiPost = apiPostWithResponse ??
             ((path, body) async {
               await apiPost(path, body);
               return null;
             }),
+        _apiGet = apiGet ?? ((path, query) async => null),
         _isOnline = isOnline,
         _enqueueSync = enqueueSync,
         _tenantIdProvider = tenantIdProvider,
@@ -102,16 +97,23 @@ class AttendanceSaveService {
         (await api.post<dynamic>(path, data: body)).data;
   }
 
-  /// Saves attendance for [classId] on the day captured by the roster load.
-  /// Online: bulk endpoint. Offline / on failure: enqueues ONE op matching
-  /// SyncPushAttendanceDto. A pure offline create uses a stable (class,date)
-  /// UUID; a partial online commit reuses the returned server id/version.
-  /// [baseUpdatedAt] enables stale-write detection.
+  static ConfiguredGet _apiGetFromRef(WidgetRef ref) {
+    final api = ref.read(apiClientProvider);
+    return (path, query) async =>
+        (await api.get<dynamic>(path, queryParameters: query)).data;
+  }
+
+  /// Saves the register for [classId] on the day captured by the roster load
+  /// as ONE configured-session commit (FR-006, FR-007, FR-017). The legacy
+  /// per-status bulk path is refused by the backend and is no longer used.
+  /// [baseUpdatedAt] is kept for call-site compatibility; the configured
+  /// session's roster and policy versions are the version fence now.
   Future<AttendanceSaveResult> save({
     required String classId,
     required List<AttendanceStudent> students,
     required Map<String, Object> attendance,
     String? baseUpdatedAt,
+    String? configuredSessionId,
   }) async {
     final rosterError = attendanceSaveRosterError(students.length);
     if (rosterError != null) {
@@ -122,14 +124,8 @@ class AttendanceSaveService {
     if (unmarkedError != null) {
       return AttendanceSaveResult(success: false, errorMessage: unmarkedError);
     }
-    // `attendance_records.date` is a calendar day. It was resolved when the
-    // snapshot was read and must not be re-resolved during this write
-    // (INV-TIME-003).
-    final dateStr = _loadedCalendarDay;
-    // Capture the author BEFORE the network attempt below. The offline
-    // fallback runs after that await, and on a shared device the session can
-    // have changed by then — stamping at enqueue time filed one teacher's
-    // marks under whoever signed in next.
+    // Capture the author BEFORE any network call: on a shared device the
+    // session can change while a slow request is in flight.
     final owner = captureSyncOwner(_tenantIdProvider, _userIdProvider);
     if (owner == null) {
       return const AttendanceSaveResult(
@@ -137,48 +133,21 @@ class AttendanceSaveService {
         errorMessage: syncOwnerUnavailableMessage,
       );
     }
-    final studentStatuses = {
+    final marks = <String, String>{
       for (final student in students)
-        student.id: _normalizeAttendanceStatus(attendance[student.id]),
+        if (attendanceMarkStatuses.contains(attendance[student.id]))
+          student.id: attendance[student.id]! as String,
     };
-    late final SyncOperation operation;
-    try {
-      operation = buildAttendanceOfflineOperation(
-        classId: classId,
-        date: dateStr,
-        statuses: studentStatuses,
-        baseUpdatedAt: baseUpdatedAt,
-        owner: owner,
-      );
-    } on StateError catch (error) {
-      return AttendanceSaveResult(success: false, errorMessage: error.message);
-    }
-    if (_isOnline()) {
-      try {
-        // One server transaction owns the full roster. Status-bucket requests
-        // could interleave and commit a hybrid roster submitted by no teacher.
-        await _apiPost('/sync/record/attendance_records', operation.data);
-        return const AttendanceSaveResult(success: true);
-      } on Object catch (error) {
-        if (!(error is DioException &&
-            SyncRetryPolicy.isConnectivityError(error))) {
-          return AttendanceSaveResult(success: false, errorMessage: '$error');
-        }
-      }
-    }
-    final custodyError =
-        attendanceCaptureCustodyError(AttendanceCaptureKind.classRegister);
-    if (custodyError != null) {
-      return AttendanceSaveResult(success: false, errorMessage: custodyError);
-    }
-    try {
-      await _enqueueSync(operation);
-      return const AttendanceSaveResult(success: true, savedOffline: true);
-    } catch (qe) {
-      return AttendanceSaveResult(
-        success: false,
-        errorMessage: qe is StateError ? qe.message : '$qe',
-      );
-    }
+    return saveConfiguredAttendance(
+      get: _apiGet,
+      post: _apiPost,
+      isOnline: _isOnline,
+      enqueue: _enqueueSync,
+      owner: owner,
+      classId: classId,
+      date: _loadedCalendarDay,
+      marks: marks,
+      configuredSessionId: configuredSessionId,
+    );
   }
 }

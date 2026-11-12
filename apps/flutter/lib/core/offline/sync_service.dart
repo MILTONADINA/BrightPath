@@ -12,6 +12,7 @@ import '../services/file_upload_service.dart'
         FileUploadReplay,
         FileUploadNonRetryableException,
         fileUploadServiceProvider;
+import 'sync_attendance_commit.dart';
 import 'sync_dio_failure_helper.dart';
 import 'sync_create_preflight.dart';
 import 'sync_queue.dart';
@@ -176,6 +177,7 @@ class SyncService {
   Future<void> _executeOperation(SyncOperation op) async {
     if (op.table == 'file_uploads') return _uploadReplay!(op); // R4-05
     if (op.table == 'messages') return _messageReplay!(op); // offline chat send
+    if (isConfiguredCommit(op)) return replayConfiguredCommit(_api, op);
     if (op.table == 'clinic_visits' &&
         op.type == SyncOperationType.create &&
         !op.data.containsKey('_base_updated_at')) {

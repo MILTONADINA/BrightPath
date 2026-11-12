@@ -246,7 +246,7 @@ describe('SyncController', () => {
       expect(original.body).toMatchObject({ id: ROUND_ID, created: true });
 
       // Cleanup is refused at and before retain_until, allowed only after it.
-      const row = db.keys.values().next().value as {
+      const row = db.keys.values().next().value as unknown as {
         retain_until: Date;
         state: string;
       };

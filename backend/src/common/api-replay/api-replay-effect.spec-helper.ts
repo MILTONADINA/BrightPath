@@ -1,5 +1,6 @@
 /** Test-only wiring of the effect boundary with in-memory Prisma doubles. */
 import { ApiReplayEffectBoundaryService } from './api-replay-effect-boundary.service';
+import type { ProviderEffectStatus } from './api-replay-effect.ports';
 
 export const T = '11111111-1111-4111-8111-111111111111';
 export const O = '22222222-2222-4222-8222-222222222222';
@@ -67,7 +68,7 @@ export function effectHarness(
   });
   const provider = {
     initiate: jest.fn(async () => ({ reference: 'sandbox-ref' })),
-    status: jest.fn(async () => 'CONFIRMED' as const),
+    status: jest.fn(async (): Promise<ProviderEffectStatus> => 'CONFIRMED'),
   };
   const headroom = {
     reserve: jest.fn(async () =>

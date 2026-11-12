@@ -1,32 +1,62 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { toDateOnly } from '../counseling/counseling.helpers';
 // prettier-ignore
 import { findDuplicateCompetencyAssessment, COMPETENCY_ASSESSMENT_INCLUDE, queryCompetencyProgressCounts } from './tvet-assessments.helpers';
-// prettier-ignore
-import { assertCallerCanMutateCompetencyAssessment, CompetencyAssessmentCaller } from './tvet-assessment-ownership';
-import {
-  assertCompetencyAssessmentTarget,
-  assertInstructorAssignedToUnit,
-} from './tvet-instructor-scope.helper';
+import { CompetencyAssessmentCaller } from './tvet-assessment-ownership';
+import { assertCompetencyAssessmentTarget } from './tvet-instructor-scope.helper';
 import { loadCompleteCompetencyProgressUnits } from './tvet-competency-progress.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
-import {
-  legacyTvetStoredOverallResult,
-  legacyTvetUnitStatus,
-} from './competency/tvet-competency-legacy-projection';
-import { UserRole } from '../auth/roles.decorator';
-import {
-  CompetencyAssessmentFilters,
-  assertCompetencyProgressTarget,
-  findCompetencyAssessmentTargetForCaller,
-  findCompetencyAssessmentsForCaller,
-} from './tvet-assessment-read-helper';
-import {
-  MISSING_TVET_ACTOR,
-  TVET_ASSESSMENT_WRITE_ROLES,
-} from './tvet-organization-scope.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+// prettier-ignore
+import { legacyTvetUnitStatus, TVET_PENDING_STORED_RESULT, TVET_UNASSESSED_STORED_RESULT } from './competency/tvet-competency-legacy-projection';
+// prettier-ignore
+import { CompetencyAssessmentFilters, assertCompetencyProgressTarget, findCompetencyAssessmentsForCaller } from './tvet-assessment-read-helper';
+import { MISSING_TVET_ACTOR } from './tvet-organization-scope.helper';
+
+/** FR-009 replacement for every legacy competency-assessment write. */
+export const TVET_ATTEMPT_COMPONENT_ROUTE =
+  'POST /tvet/attempts/:attemptId/components';
+
+/**
+ * FR-009: an attempt is never overwritten or deleted in place. The legacy
+ * PATCH/DELETE /tvet/assessments/:id refuse before any domain read or write;
+ * a correction is a new attempt component outcome.
+ */
+export function legacyAssessmentInPlaceRefusal(
+  operation: 'update' | 'delete',
+): DomainException {
+  return new DomainException(
+    ErrorCode.COMPETENCY_OUTCOME_IMMUTABLE,
+    'Competency assessments are never edited or deleted in place; record a new attempt component outcome instead',
+    { operation, replacement: TVET_ATTEMPT_COMPONENT_ROUTE },
+  );
+}
+
+/**
+ * FR-002/FR-008/FR-009 for the legacy POST: the row carries no rule version,
+ * so it is never classified. Nothing recorded stays `unassessed`, one
+ * component stays `pending`; a row carrying both components would need the
+ * rule-based derivation and is refused toward the attempt route (no
+ * hard-coded AND, no failure default).
+ */
+export function legacyAssessmentStoredResult(
+  theory: string | null | undefined,
+  practical: string | null | undefined,
+): string {
+  const present = [theory, practical].filter(
+    (v) => typeof v === 'string' && v !== '',
+  ).length;
+  if (present === 0) return TVET_UNASSESSED_STORED_RESULT;
+  if (present === 1) return TVET_PENDING_STORED_RESULT;
+  throw new DomainException(
+    ErrorCode.COMPETENCY_COMPONENT_NOT_IN_RULE,
+    'The legacy assessment path composes no rule, so no result can be derived; record component outcomes on an attempt instead',
+    { replacement: TVET_ATTEMPT_COMPONENT_ROUTE },
+  );
+}
 
 @Injectable()
 export class TvetAssessmentsService {
@@ -35,11 +65,11 @@ export class TvetAssessmentsService {
     data: Prisma.competency_assessmentsUncheckedCreateInput,
     caller?: CompetencyAssessmentCaller,
   ) {
-    await assertCompetencyAssessmentTarget(this.prisma, data, caller);
-    const overallResult = legacyTvetStoredOverallResult(
+    const overallResult = legacyAssessmentStoredResult(
       data.theory_result,
       data.practical_result,
     );
+    await assertCompetencyAssessmentTarget(this.prisma, data, caller);
     return withNaturalKeyLock(
       this.prisma,
       'competency-assessment',
@@ -81,67 +111,23 @@ export class TvetAssessmentsService {
     );
   }
 
-  async updateCompetencyAssessment(
-    id: string,
-    data: Prisma.competency_assessmentsUncheckedUpdateInput,
-    tenantId: string,
-    caller?: CompetencyAssessmentCaller,
-  ) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await findCompetencyAssessmentTargetForCaller(
-      this.prisma,
-      id,
-      tenantId,
-      caller,
-      TVET_ASSESSMENT_WRITE_ROLES,
-    );
-    assertCallerCanMutateCompetencyAssessment(existing, caller);
-    await assertInstructorAssignedToUnit(
-      this.prisma,
-      tenantId,
-      existing.unit_id,
-      caller,
-    );
-    let overallResult: string | undefined = undefined;
-    if (data.theory_result || data.practical_result) {
-      const theoryResult =
-        (data.theory_result as string) || existing.theory_result;
-      const practicalResult =
-        (data.practical_result as string) || existing.practical_result;
-      overallResult = legacyTvetStoredOverallResult(
-        theoryResult,
-        practicalResult,
-      );
-    }
-    return this.prisma.competency_assessments.update({
-      where: { id, tenant_id: tenantId },
-      data: {
-        ...data,
-        ...(typeof data.assessment_date === 'string' && {
-          assessment_date: toDateOnly(data.assessment_date),
-        }),
-        ...(overallResult && { overall_result: overallResult }),
-        updated_at: new Date(),
-      },
-    });
+  /** FR-009: refused before any read; signature kept for the expand step. */
+  updateCompetencyAssessment(
+    _id: string,
+    _data: Prisma.competency_assessmentsUncheckedUpdateInput,
+    _tenantId: string,
+    _caller?: CompetencyAssessmentCaller,
+  ): Promise<never> {
+    return Promise.reject(legacyAssessmentInPlaceRefusal('update'));
   }
 
-  async deleteCompetencyAssessment(
-    id: string,
-    tenantId: string,
-    caller?: CompetencyAssessmentCaller,
-  ) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    await findCompetencyAssessmentTargetForCaller(
-      this.prisma,
-      id,
-      tenantId,
-      caller,
-      [UserRole.ADMIN],
-    );
-    return this.prisma.competency_assessments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+  /** FR-009: refused before any read; signature kept for the expand step. */
+  deleteCompetencyAssessment(
+    _id: string,
+    _tenantId: string,
+    _caller?: CompetencyAssessmentCaller,
+  ): Promise<never> {
+    return Promise.reject(legacyAssessmentInPlaceRefusal('delete'));
   }
 
   async getStudentCompetencyProgress(

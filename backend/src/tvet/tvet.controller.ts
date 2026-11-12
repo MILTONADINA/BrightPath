@@ -18,6 +18,7 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiConflictResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
@@ -29,6 +30,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateCompetencyUnitDto, UpdateCompetencyUnitDto, CompetencyUnitsQueryDto } from './dto/tvet.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+// prettier-ignore
+import { legacyUnitInPlaceRefusal, LEGACY_UNIT_OPERATION_DOC } from './tvet-competency.service';
 const unitCaller = (req: Request) => ({
   actorUserId: requireActorId(req.user?.sub),
   roles:
@@ -116,35 +119,30 @@ export class TvetController {
     );
   }
 
+  // FR-014: unit versions are immutable; both legacy routes refuse before any
+  // domain read (signatures kept for the expand step).
   @Patch('competency-units/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TVET_PRINCIPAL)
-  @ApiOperation({ summary: 'Update a competency unit' })
+  @ApiOperation(LEGACY_UNIT_OPERATION_DOC)
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiConflictResponse({ description: 'COMPETENCY.UNIT_VERSION_CONFLICT' })
   updateCompetencyUnit(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateCompetencyUnitDto,
-    @Req() req: Request,
-  ) {
-    return this.tvetService.updateCompetencyUnit(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      dto,
-      unitCaller(req),
-    );
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Body() _dto: UpdateCompetencyUnitDto,
+    @Req() _req: Request,
+  ): never {
+    throw legacyUnitInPlaceRefusal('update');
   }
 
   @Delete('competency-units/:id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a competency unit' })
+  @ApiOperation(LEGACY_UNIT_OPERATION_DOC)
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiConflictResponse({ description: 'COMPETENCY.UNIT_VERSION_CONFLICT' })
   deleteCompetencyUnit(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request,
-  ) {
-    return this.tvetService.deleteCompetencyUnit(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      unitCaller(req),
-    );
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Req() _req: Request,
+  ): never {
+    throw legacyUnitInPlaceRefusal('delete');
   }
 }

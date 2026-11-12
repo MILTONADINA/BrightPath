@@ -1,0 +1,155 @@
+/**
+ * FR-005 (feature 82, BP-BLUEPRINT-0418-001, ADR-005): wire contract of the
+ * same-origin BFF web-session endpoints, copied from the backend sources:
+ *
+ * - routes: backend/src/auth/bff-web-session.controller.ts, served under the
+ *   global `api/v1` prefix (backend/src/app-setup.ts) and reached through the
+ *   same-origin `/api` proxy (src/lib/bff/api-proxy.ts keeps the path intact);
+ * - CSRF header: `x-bp-csrf`, a 43-character base64url value, required on every
+ *   cookie-authenticated unsafe request (backend/src/auth/bff-http-policy.helper.ts);
+ * - body: BffSessionStatusDto { principal: BffPrincipalDto, csrfToken }
+ *   (backend/src/auth/dto/bff-web-session.dto.ts). It carries no provider token.
+ *
+ * Plain TypeScript, no MUI and no provider SDK. Nothing here grants authority:
+ * the principal summary is presentation input; NestJS authorizes every request.
+ */
+
+export const BFF_WEB_SESSION_BASE = '/api/v1/auth/web-session' as const;
+
+export const BFF_WEB_SESSION_PATHS = Object.freeze({
+  login: `${BFF_WEB_SESSION_BASE}/login`,
+  status: `${BFF_WEB_SESSION_BASE}/status`,
+  refresh: `${BFF_WEB_SESSION_BASE}/refresh`,
+  logout: `${BFF_WEB_SESSION_BASE}/logout`,
+});
+
+/** Exact header name the backend reads (`headers['x-bp-csrf']`). */
+export const BFF_CSRF_HEADER = 'X-BP-CSRF' as const;
+
+/** Exact CSRF value shape the backend accepts. */
+export const BFF_CSRF_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+export interface BffWebPrincipal {
+  readonly userId: string;
+  readonly tenantId: string | null;
+  /** Display hint only. Role labels never create authority (CLAUDE.md rule 10). */
+  readonly role: string;
+  readonly mustChangePassword: boolean;
+}
+
+export interface BffWebSessionStatus {
+  readonly principal: BffWebPrincipal;
+  readonly csrfToken: string;
+}
+
+export type BffWebSessionErrorKind =
+  /** 400: malformed request body. */
+  | 'bad_request'
+  /** 401: no live portal session, or the credentials were rejected. */
+  | 'unauthenticated'
+  /** 403: origin, fetch metadata, CSRF or Bearer mixing refused. */
+  | 'refused'
+  /** 429: rate limited. */
+  | 'rate_limited'
+  /** 404 (switch off: routes unregistered), 5xx or transport failure. */
+  | 'unavailable'
+  /** The response broke the browser-safe contract (for example it carried a provider token). */
+  | 'contract';
+
+export class BffWebSessionError extends Error {
+  readonly kind: BffWebSessionErrorKind;
+  readonly status: number | null;
+
+  constructor(kind: BffWebSessionErrorKind, status: number | null) {
+    // The message never echoes a response body: it can hold identity detail.
+    super(`BFF web session: ${kind}`);
+    this.name = 'BffWebSessionError';
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+export function errorKindForStatus(status: number): BffWebSessionErrorKind {
+  if (status === 400) return 'bad_request';
+  if (status === 401) return 'unauthenticated';
+  if (status === 403) return 'refused';
+  if (status === 429) return 'rate_limited';
+  return 'unavailable';
+}
+
+/**
+ * Property names that name a provider credential. The backend contract never
+ * sends one; seeing any of them, at any depth, is a contract violation.
+ */
+const PROVIDER_TOKEN_KEYS = new Set([
+  'access_token',
+  'accesstoken',
+  'refresh_token',
+  'refreshtoken',
+  'provider_token',
+  'providertoken',
+  'provider_refresh_token',
+  'providerrefreshtoken',
+  'id_token',
+  'idtoken',
+  'session',
+  'jwt',
+  'bearer',
+  'authorization',
+]);
+
+/** Three base64url segments starting with a JSON header: a JWT, whatever its key. */
+const JWT_SHAPE = /^eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
+
+const MAX_DEPTH = 8;
+
+/** True when the value carries anything shaped like a provider credential. */
+export function carriesProviderToken(value: unknown, depth = 0): boolean {
+  if (depth > MAX_DEPTH) return true; // Unbounded nesting is not the contract.
+  if (typeof value === 'string') return JWT_SHAPE.test(value.trim());
+  if (Array.isArray(value)) return value.some((item) => carriesProviderToken(item, depth + 1));
+  if (typeof value !== 'object' || value === null) return false;
+  for (const [key, inner] of Object.entries(value)) {
+    if (PROVIDER_TOKEN_KEYS.has(key.toLowerCase())) return true;
+    if (carriesProviderToken(inner, depth + 1)) return true;
+  }
+  return false;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Projects a status body onto the browser-safe shape. Unknown fields are
+ * dropped; a provider token anywhere, or a missing/malformed field, throws a
+ * `contract` error so the caller never receives or keeps the offending body.
+ */
+export function parseSessionStatus(body: unknown, status: number): BffWebSessionStatus {
+  if (!isRecord(body) || carriesProviderToken(body)) {
+    throw new BffWebSessionError('contract', status);
+  }
+  const principal = body.principal;
+  const csrfToken = body.csrfToken;
+  if (
+    !isRecord(principal) ||
+    typeof principal.userId !== 'string' ||
+    principal.userId.length === 0 ||
+    !(principal.tenantId === null || typeof principal.tenantId === 'string') ||
+    typeof principal.role !== 'string' ||
+    typeof principal.mustChangePassword !== 'boolean' ||
+    typeof csrfToken !== 'string' ||
+    !BFF_CSRF_PATTERN.test(csrfToken)
+  ) {
+    throw new BffWebSessionError('contract', status);
+  }
+  return Object.freeze({
+    principal: Object.freeze({
+      userId: principal.userId,
+      tenantId: principal.tenantId,
+      role: principal.role,
+      mustChangePassword: principal.mustChangePassword,
+    }),
+    csrfToken,
+  });
+}

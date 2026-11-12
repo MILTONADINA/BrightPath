@@ -12,6 +12,8 @@
  *    supabase.auth.refreshSession() and retries the request once
  * 7. Profile + roles are set in React state, isLoading becomes false
  * 8. ProtectedRoute renders the dashboard
+ * FR-005: in BFF mode (the only production mode) steps 2-6 go to the same-origin
+ * web-session endpoints via ./bff/useBffAuthSession and supabase.auth is unused.
  */
 import {
   createContext,
@@ -35,6 +37,8 @@ import { checkHasRole, checkHasAnyRole, checkHasPermission } from "./auth-utils"
 import { useProfileManager } from "./useProfileManager";
 import { clearRolesCache } from "./useProfileManager.roles";
 import { useSessionManager } from "./useSessionManager";
+import { useBffAuthSession } from "./bff/useBffAuthSession";
+import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
 import { signUpUser, signInUser, signOutUser } from "./auth-helpers";
 import { trackEvent } from "@/lib/posthog";
 import {
@@ -46,6 +50,7 @@ import {
 export type { Profile, UserRole, TenantSetupData, AuthContextType };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const bffMode = isBffSessionMode(); // build-time constant: hook order is stable
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -153,6 +158,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Session events classify credential refresh vs authority refresh before
     // loading. Explicit refreshUserData still uses the wrapper above.
     fetchUserData: loadSessionUserData,
+    enabled: !bffMode,
+  });
+  const bff = useBffAuthSession({
+    enabled: bffMode, setUser, setSession, setProfile, setRoles, setIsLoading,
+    invalidateUserData: invalidateUserDataRequests, resetAuthorityVersion,
+    transitionAuthority, fetchUserData: loadSessionUserData,
   });
 
   // Safety timeout to prevent infinite loading
@@ -173,14 +184,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (identifier: string, password: string) => {
-    const result = await signInUser(identifier, password, loginRateLimiter);
+    const result = bffMode
+      ? await bff.signIn(identifier, password)
+      : await signInUser(identifier, password, loginRateLimiter);
     // SG-8 product funnel: a user authenticated successfully.
     if (!result.error) trackEvent("user_login", { method: "password" });
     return result;
   };
 
   const signOut = async () => {
-    await signOutUser(user?.id);
+    await (bffMode ? bff.signOut() : signOutUser(user?.id));
     // Tenant-isolation (CLAUDE.md Rule 8): logout is SPA navigation, so the
     // QueryClient survives into the next login. Clear it so a different
     // account on the same tab is never served the previous account's
@@ -197,8 +210,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshToken = async () => {
     try {
-      const { error } = await supabase.auth.refreshSession();
-      if (error) throw error;
+      if (bffMode) await bff.refreshToken();
+      else {
+        const { error } = await supabase.auth.refreshSession();
+        if (error) throw error;
+      }
     } catch (error) {
       prodConsole.error("Error refreshing token:", error);
       await signOut();
@@ -209,7 +225,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUserData = async () => {
     let userId = user?.id;
 
-    if (!userId) {
+    if (!userId && bffMode) userId = (await bff.principalUserId()) ?? undefined;
+    else if (!userId) {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       userId = sessionData?.session?.user?.id;

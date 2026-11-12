@@ -1,0 +1,131 @@
+/**
+ * Feature 18 FR-007 / FR-019: prepare and decide one financial correction.
+ *
+ * States shown: waiting for approval, approved, refused by the approver,
+ * refused for lack of remaining value (headroom), and conflict (stale base,
+ * changed state, reused intent). Every send carries an in-memory intent id;
+ * nothing is queued or stored (FR-006).
+ */
+import { useRef, useState, type FormEvent } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { decideCorrection, getSettlement, prepareCorrection } from '@/lib/api/financial/finance-adjustments/client';
+import { offlineFailure, type FinanceAdjustmentsFailure } from '@/lib/api/financial/finance-adjustments/errors';
+import { IntentLedger } from '@/lib/api/financial/finance-adjustments/intent';
+import type { CorrectionRecord, DecideCorrectionInput, SettlementRecord } from '@/lib/api/financial/finance-adjustments/types';
+import { AdjustmentsPageShell, FailureNotice, StatusLabel } from './components/AdjustmentsStatus';
+import { CorrectionPrepareForm } from './components/CorrectionPrepareForm';
+import { CorrectionResultPanel } from './components/CorrectionResultPanel';
+import { CorrectionSourceStep } from './components/CorrectionSourceStep';
+import { isHeadroomRefusal } from './components/failure-text-helper';
+import {
+  correctionRequestKey,
+  EMPTY_CORRECTION,
+  validateCorrection,
+  type CorrectionField,
+  type CorrectionFormErrors,
+  type CorrectionFormValues,
+} from './correction-form-helper';
+
+export default function CorrectionsPage() {
+  const online = useOnlineStatus();
+  const prepareLedger = useRef(new IntentLedger());
+  const decideLedger = useRef(new IntentLedger());
+  const [source, setSource] = useState<SettlementRecord | null>(null);
+  const [loadingSource, setLoadingSource] = useState(false);
+  const [values, setValues] = useState<CorrectionFormValues>({ ...EMPTY_CORRECTION });
+  const [errors, setErrors] = useState<CorrectionFormErrors>({});
+  const [record, setRecord] = useState<CorrectionRecord | null>(null);
+  const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState<FinanceAdjustmentsFailure | null>(null);
+
+  const loadSource = async (id: string) => {
+    if (!online) return setFailure(offlineFailure());
+    setLoadingSource(true);
+    setFailure(null);
+    setSource(null);
+    setRecord(null);
+    const result = await getSettlement(id);
+    setLoadingSource(false);
+    if (result.ok) setSource(result.value);
+    else setFailure(result.failure);
+  };
+
+  const onChange = (field: CorrectionField, value: string) => {
+    setValues((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
+  const prepare = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!source || pending) return;
+    const checked = validateCorrection(values, source);
+    setErrors(checked.errors);
+    if (!checked.input) return;
+    if (!online) return setFailure(offlineFailure());
+    setPending(true);
+    setFailure(null);
+    const intentId = prepareLedger.current.intentFor(correctionRequestKey(checked.input));
+    const result = await prepareCorrection(checked.input, intentId);
+    setPending(false);
+    if (result.ok) {
+      setRecord(result.value);
+      prepareLedger.current.clear();
+    } else setFailure(result.failure);
+  };
+
+  const decide = async (input: DecideCorrectionInput) => {
+    if (!record || pending) return;
+    if (!online) return setFailure(offlineFailure());
+    setPending(true);
+    setFailure(null);
+    const key = JSON.stringify([record.id, input.decision, input.note ?? null]);
+    const result = await decideCorrection(record.id, input, decideLedger.current.intentFor(key));
+    setPending(false);
+    if (result.ok) {
+      setRecord(result.value);
+      decideLedger.current.clear();
+    } else setFailure(result.failure);
+  };
+
+  return (
+    <AdjustmentsPageShell
+      id="corrections-title"
+      title="Financial corrections"
+      description="Correct a recorded settlement by adding a linked correction. The original record is kept unchanged. A correction needs a preparer and a different approver."
+      online={online}
+    >
+      {failure ? (
+        <Box>
+          {isHeadroomRefusal(failure) ? (
+            <StatusLabel tone="stopped" label="Refused: not enough remaining value" />
+          ) : failure.kind === 'conflict' ? (
+            <StatusLabel tone="unknown" label="Conflict" />
+          ) : null}
+          <FailureNotice failure={failure} />
+        </Box>
+      ) : null}
+      <CorrectionSourceStep source={source} loading={loadingSource} online={online} onLoad={loadSource} />
+      {source && !record ? (
+        <CorrectionPrepareForm
+          source={source}
+          values={values}
+          errors={errors}
+          onChange={onChange}
+          onSubmit={prepare}
+          pending={pending}
+          online={online}
+          retryLabel={failure?.kind === 'indeterminate'}
+        />
+      ) : null}
+      {record ? (
+        <CorrectionResultPanel record={record} pending={pending} online={online} onDecide={decide} />
+      ) : null}
+      <Alert severity="info" sx={{ mt: 3 }}>
+        Opening a correction prepared by someone else is not available yet. There is no way to read a
+        single correction, so an approver cannot review one here.
+      </Alert>
+    </AdjustmentsPageShell>
+  );
+}

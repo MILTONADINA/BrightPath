@@ -38,6 +38,15 @@ const InvoiceDetail = lazyWithRetry(() => import("@/pages/InvoiceDetail"), "Invo
 const PaymentHistoryPage = lazyWithRetry(() => import("@/pages/PaymentHistory"), "PaymentHistoryPage");
 const RefundsPage = lazyWithRetry(() => import("@/pages/finance/RefundsPage"), "RefundsPage");
 const BankTransfersPage = lazyWithRetry(() => import("@/pages/BankTransfers"), "BankTransfersPage");
+// Feature 18 finance adjustments (FR-007). Presentation-only route guard: the
+// backend admission guard and capabilities decide every operation (FR-005).
+const RecordSettlementPage = lazyWithRetry(() => import("@/pages/finance/adjustments/RecordSettlementPage"), "RecordSettlementPage");
+const CorrectionsPage = lazyWithRetry(() => import("@/pages/finance/adjustments/CorrectionsPage"), "CorrectionsPage");
+const LedgerReportsPage = lazyWithRetry(() => import("@/pages/finance/adjustments/LedgerReportsPage"), "LedgerReportsPage");
+const ExportsPage = lazyWithRetry(() => import("@/pages/finance/adjustments/ExportsPage"), "ExportsPage");
+const AidDisabledPage = lazyWithRetry(() => import("@/pages/finance/adjustments/AidDisabledPage"), "AidDisabledPage");
+const PaymentPlansDisabledPage = lazyWithRetry(() => import("@/pages/finance/adjustments/PaymentPlansDisabledPage"), "PaymentPlansDisabledPage");
+const CollectionDisabledPage = lazyWithRetry(() => import("@/pages/finance/adjustments/CollectionDisabledPage"), "CollectionDisabledPage");
 
 export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/dashboard", FinanceDashboard),
@@ -70,5 +79,12 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/payment-history", PaymentHistoryPage),
   rbacRoute("/finance/refunds", RefundsPage),
   rbacRoute("/finance/bank-transfers", BankTransfersPage),
+  rbacRoute("/finance/adjustments/settlements/new", RecordSettlementPage),
+  rbacRoute("/finance/adjustments/corrections", CorrectionsPage),
+  rbacRoute("/finance/adjustments/reports", LedgerReportsPage),
+  rbacRoute("/finance/adjustments/exports", ExportsPage),
+  rbacRoute("/finance/adjustments/aid", AidDisabledPage),
+  rbacRoute("/finance/adjustments/plans", PaymentPlansDisabledPage),
+  rbacRoute("/finance/adjustments/collection", CollectionDisabledPage),
   rbacRoute("/invoice/:id", InvoiceDetail),
 ];

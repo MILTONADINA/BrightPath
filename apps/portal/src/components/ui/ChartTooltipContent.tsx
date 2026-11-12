@@ -101,7 +101,7 @@ export const ChartTooltipContent = React.forwardRef<
 
             return (
               <Box
-                key={item.dataKey}
+                key={typeof item.dataKey === "function" ? index : (item.dataKey ?? index)}
                 sx={{
                   display: "flex",
                   width: "100%",

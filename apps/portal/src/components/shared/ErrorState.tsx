@@ -1,5 +1,6 @@
 import React, { ReactNode } from "react";
 import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 import ErrorIcon from "@mui/icons-material/Error";
 import RefreshIcon from "@mui/icons-material/Refresh";
@@ -16,6 +17,8 @@ interface ErrorStateProps {
   retryLabel?: string;
   showDetails?: boolean;
   className?: string;
+  /** Overrides for the outer layout box (e.g. a smaller minHeight in a card). */
+  sx?: SxProps<Theme>;
   children?: ReactNode;
 }
 
@@ -27,6 +30,7 @@ export const ErrorState = React.memo(function ErrorState({
   retryLabel,
   showDetails = false,
   className = "",
+  sx,
   children,
 }: ErrorStateProps) {
   const { t } = useTranslation();
@@ -39,7 +43,13 @@ export const ErrorState = React.memo(function ErrorState({
   const displayRetryLabel = retryLabel || t("common.retry");
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px', p: 3 }} className={className}>
+    <Box
+      sx={[
+        { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px', p: 3 },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+      className={className}
+    >
       <Alert variant="destructive" sx={{ maxWidth: '2xl' }}>
         <ErrorIcon sx={{ height: '1rem', width: '1rem' }} />
         <AlertTitle>{displayTitle}</AlertTitle>

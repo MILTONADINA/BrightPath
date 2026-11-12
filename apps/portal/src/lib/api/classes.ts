@@ -6,6 +6,7 @@
 
 import { backendApi } from './backendApi';
 import { fetchAllNumberedRows, fetchAllRows, type PageMeta } from './pagination';
+import type { Course } from '@/types/database';
 
 // ============================================
 // Types
@@ -172,7 +173,13 @@ export async function fetchClassSections(): Promise<Array<{ id: string; name: st
 // The backend courses row uses the raw columns (course_code/course_name/
 // credit_hours/programs); the table reads code/name/credits/program. Map at the
 // boundary, else every column rendered blank.
-function mapCourseRow(row: Record<string, unknown>): Record<string, unknown> {
+type CourseWireRow = Course & Record<string, unknown> & {
+  code?: string; name?: string; credits?: number; programs?: { id: string; name: string };
+};
+/** A course row carrying both raw and display column names. */
+export type CourseRow = CourseWireRow & { code: string; name: string; credits: number };
+
+function mapCourseRow(row: CourseWireRow): CourseRow {
   return {
     ...row,
     code: row.code ?? row.course_code,
@@ -190,7 +197,7 @@ export interface CoursePageParams {
 }
 
 export interface CoursePage {
-  data: Array<Record<string, unknown>>;
+  data: CourseRow[];
   meta: { total: number; page: number; limit: number; hasMore: boolean };
 }
 
@@ -199,7 +206,7 @@ export async function fetchCoursePageWithRelations(
   params: CoursePageParams = {}
 ): Promise<CoursePage> {
   const response = await backendApi.get<{
-    data?: Array<Record<string, unknown>>;
+    data?: CourseWireRow[];
     meta?: { total?: number; page?: number; limit?: number; hasMore?: boolean };
   }>('/academic/courses', {
     params: {
@@ -234,8 +241,8 @@ export async function fetchCoursePageWithRelations(
 export async function fetchCoursesWithRelations(params?: {
   search?: string;
   programId?: string;
-}): Promise<Array<Record<string, unknown>>> {
-  return fetchAllNumberedRows<Record<string, unknown>>(
+}): Promise<CourseRow[]> {
+  return fetchAllNumberedRows<CourseRow>(
     async (page) => {
       return fetchCoursePageWithRelations({ ...params, page, limit: 100 });
     },
@@ -246,9 +253,9 @@ export async function fetchCoursesWithRelations(params?: {
 /**
  * Fetch a single course by id (with relations)
  */
-export async function fetchCourseById(id: string): Promise<Record<string, unknown> | null> {
-  const { data } = await backendApi.get(`/academic/courses/${id}`);
-  return data ? mapCourseRow(data as Record<string, unknown>) : null;
+export async function fetchCourseById(id: string): Promise<CourseRow | null> {
+  const { data } = await backendApi.get<CourseWireRow | null>(`/academic/courses/${id}`);
+  return data ? mapCourseRow(data) : null;
 }
 
 /**

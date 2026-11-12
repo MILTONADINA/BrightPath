@@ -61,6 +61,8 @@ export interface Staff {
 
 export interface StaffAssignment {
   id: string;
+  /** subject_assignments.teacher_user_id: the teacher's users.id. */
+  teacher_user_id: string;
   staff_id: string;
   subject_id: string;
   class_id: string;

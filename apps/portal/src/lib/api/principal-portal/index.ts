@@ -1,4 +1,2 @@
-export { principalPortalService } from './dashboard';
-
-// Import approvals module for side-effects (extends principalPortalService)
-import './approvals';
+// The approvals module extends the dashboard service; export its typed result.
+export { principalPortalServiceExtended as principalPortalService } from './approvals';

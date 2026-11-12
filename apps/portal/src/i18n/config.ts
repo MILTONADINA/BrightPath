@@ -107,7 +107,7 @@ async function loadNamespace(lng: string, ns: Namespace): Promise<Record<string,
         return null;
     }
   } catch (error) {
-    throw new Error(`Could not load ${lng}/${ns} translations`, { cause: error });
+    throw Object.assign(new Error(`Could not load ${lng}/${ns} translations`), { cause: error });
   }
   return null;
 }

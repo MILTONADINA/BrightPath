@@ -119,7 +119,7 @@ export function ClassSelector({
     queryFn: async () => {
       const params = new URLSearchParams();
       if (academicYearId) params.append('academic_year_id', academicYearId);
-      const response = await backendApi.get<ClassOption[]>(`/classes?${params.toString()}`);
+      const response = await backendApi.get<ClassOption[] | { data?: ClassOption[] }>(`/classes?${params.toString()}`);
       // GET /classes paginates: classesService.findAll returns { data, meta }.
       // The interceptor unwraps only the outer envelope, so unwrap the inner
       // array here — `?.map` over the { data, meta } object would render no
@@ -263,7 +263,8 @@ export function TermSelector({
       const params = new URLSearchParams();
       if (academicYearId) params.append('academic_year_id', academicYearId);
       if (currentOnly) params.append('is_current', 'true');
-      const response = await backendApi.get<PeriodOption[]>(`/academic/terms?${params.toString()}`);
+      // GET /academic/terms is paginated ({ data, ...page }).
+      const response = await backendApi.get<{ data?: PeriodOption[] }>(`/academic/terms?${params.toString()}`);
       return response.data?.data || [];
     },
   });

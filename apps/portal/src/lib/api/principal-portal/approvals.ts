@@ -10,7 +10,8 @@ export const LEAVE_DECISION_MOVED =
   'Leave decisions are made in the manager leave queue (Work and leave > Leave queue).';
 
 // Extend the service with approvals and broadcast methods
-Object.assign(principalPortalService, {
+// Object.assign mutates the dashboard service and returns it typed with these methods.
+const extended = Object.assign(principalPortalService, {
   async getPendingAssessments(_tenantId: string): Promise<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
     // This endpoint applies pending/unpublished predicates before its cap.
@@ -70,4 +71,4 @@ Object.assign(principalPortalService, {
   },
 });
 
-export { principalPortalService as principalPortalServiceExtended };
+export { extended as principalPortalServiceExtended };

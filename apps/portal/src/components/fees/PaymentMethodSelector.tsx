@@ -180,7 +180,13 @@ export function PaymentMethodSelector({
           the methods below are available.
         </Typography>
       )}
-      <Select value={value} onValueChange={onValueChange}>
+      <Select
+        value={value}
+        onValueChange={(next) => {
+          const match = availableMethods.find((m) => m.value === next);
+          if (match) onValueChange(match.value);
+        }}
+      >
         <SelectTrigger id={id}>
           <SelectValue placeholder="Select payment method" />
         </SelectTrigger>

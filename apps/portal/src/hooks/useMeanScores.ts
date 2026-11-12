@@ -15,11 +15,12 @@ export function useComputeMeanScores() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (termId: string) => {
+    // POST /grades/mean-scores/compute is class-scoped: it needs classId + termId.
+    mutationFn: async ({ classId, termId }: { classId: string; termId: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "mean_scores");
-      const result = await gradesApi.computeMeanScoresRPC(termId);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "mean_scores.computed", entityType: "mean_scores", details: { termId } });
+      const result = await gradesApi.computeMeanScoresRPC(classId, termId);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "mean_scores.computed", entityType: "mean_scores", details: { classId, termId } });
       return result;
     },
     onSuccess: () => { toast({ title: 'Mean scores updated', description: 'Department and class means have been recomputed' }); void queryClient.invalidateQueries({ queryKey: ['mean-scores'] }); },

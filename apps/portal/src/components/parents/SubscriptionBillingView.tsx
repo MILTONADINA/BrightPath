@@ -43,11 +43,17 @@ export function SubscriptionBillingView() {
         // forbidNonWhitelisted ValidationPipe, so it must NOT be sent.
         const data = await fetchInvoiceRows({ limit: 100 });
 
-        setInvoices((data || []).map((inv: Record<string, unknown>) => ({
+        const rows: BillingInvoice[] = (data || []).map((inv) => ({
           ...inv,
+          organization_id: inv.organization_id ?? null,
+          plan_instance_id: null,
           billing_period_start: inv.created_at,
-          billing_period_end: inv.due_date
-        })) as BillingInvoice[]);
+          billing_period_end: inv.due_date,
+          total_amount: inv.total_amount ?? "0.00",
+          paid_amount: inv.amount_paid ?? "0.00",
+          paid_at: null,
+        }));
+        setInvoices(rows);
         setLoadError(false);
       } catch {
         // Surface a genuine fetch failure instead of masquerading as "no invoices".

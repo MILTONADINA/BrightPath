@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentStatsCard } from "./StudentStatsCard";
 import { Box } from "@mui/material";
 import { useStudentGradeExport } from "@/hooks/useGradeExportActions";
+import { toStudentGradeRow, type StudentGradeRow } from "./studentGradeRows";
 
 export function StudentGradesView() {
   const { profile } = useAuth();
@@ -37,10 +38,12 @@ export function StudentGradesView() {
     enabled: !!studentData?.id,
   });
 
-  const releasedGrades = (grades || []).filter(g => g?.assessments?.status === "released");
+  const releasedGrades = (grades || [])
+    .map(toStudentGradeRow)
+    .filter((g) => g.assessments?.status === "released");
   const { handleExport, isExporting } = useStudentGradeExport(
     profile?.full_name || "Student",
-    releasedGrades
+    releasedGrades.map((g) => g.raw)
   );
 
   if (studentLoading || gradesLoading) {
@@ -73,7 +76,7 @@ export function StudentGradesView() {
     if (!acc[termName]) acc[termName] = [];
     acc[termName].push(grade);
     return acc;
-  }, {} as Record<string, typeof releasedGrades>);
+  }, {} as Record<string, StudentGradeRow[]>);
 
   return (
     <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>

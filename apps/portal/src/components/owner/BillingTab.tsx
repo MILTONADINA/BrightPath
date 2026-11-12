@@ -28,6 +28,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { normalizeExactMoney } from "@/lib/exact-money";
 import { useCompleteSubscriptionBilling } from "@/hooks/useCompleteSubscriptionBilling";
 import { SubscriptionLedgerPageControls } from "./billing/SubscriptionLedgerPageControls";
+import { invoicePaid } from "./billing/billing-invoice-fields";
 
 export function BillingTab() {
   const {
@@ -108,7 +109,7 @@ export function BillingTab() {
               completeInvoices.map(inv => ({
                 ...inv,
                 due_date: inv.due_date ?? undefined,
-                paid_amount: normalizeExactMoney(inv.paid_amount) ?? '0.00'
+                paid_amount: invoicePaid(inv)
               }))
             )}
           >
@@ -135,7 +136,7 @@ export function BillingTab() {
               ...inv,
               amount: normalizeExactMoney(inv.amount) ?? "0.00",
               due_date: inv.due_date ?? null,
-              paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
+              paid_amount: invoicePaid(inv)
             }))}
           />
           <ChurnAnalyticsCard planInstances={planInstances || []} />
@@ -147,7 +148,7 @@ export function BillingTab() {
               ...inv,
               amount: normalizeExactMoney(inv.amount) ?? "0.00",
               due_date: inv.due_date ?? null,
-              paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
+              paid_amount: invoicePaid(inv)
             }))}
           />
           <SubscriptionLedgerPageControls
@@ -183,7 +184,7 @@ export function BillingTab() {
               ...inv,
               amount: normalizeExactMoney(inv.amount) ?? "0.00",
               due_date: inv.due_date ?? null,
-              paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
+              paid_amount: invoicePaid(inv)
             }))}
           />
           <RevenueForecastCard
@@ -191,7 +192,7 @@ export function BillingTab() {
               ...inv,
               amount: normalizeExactMoney(inv.amount) ?? "0.00",
               due_date: inv.due_date ?? null,
-              paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
+              paid_amount: invoicePaid(inv)
             }))}
           />
           <ChurnAnalyticsCard planInstances={planInstances || []} />

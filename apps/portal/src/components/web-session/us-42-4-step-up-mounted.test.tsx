@@ -30,7 +30,7 @@ vi.mock("@/lib/api/backendApi", () => ({
 
 import { StepUpProvider } from "./useStepUp";
 import { registerStepUpHandler, withStepUp } from "@/lib/web-session/step-up-broker";
-import { platformSuspendTenant } from "@/lib/api/platform/revenue";
+import { suspendTenant } from "@/lib/api/platform/directory-and-reports";
 import { updateRoleContext } from "@/lib/roleContext";
 
 const FACTOR = { ref: "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d", label: "Phone" };
@@ -106,7 +106,7 @@ describe("US-42.4 step-up is mounted for role-grant and tenant-lifecycle calls",
     it("tenant status change and role-context update go through withStepUp", async () => {
       const unregister = registerStepUpHandler(async () => true);
       mocks.patch.mockRejectedValueOnce(elevationRequired()).mockResolvedValueOnce({ data: {} });
-      await platformSuspendTenant("t-1");
+      await suspendTenant("t-1");
       expect(mocks.patch).toHaveBeenCalledTimes(2);
       mocks.patch.mockReset();
       mocks.patch.mockRejectedValueOnce(elevationRequired()).mockResolvedValueOnce({ data: {} });
@@ -118,7 +118,7 @@ describe("US-42.4 step-up is mounted for role-grant and tenant-lifecycle calls",
     it("a handler that is not granted leaves the call failed and unretried", async () => {
       const unregister = registerStepUpHandler(async () => false);
       mocks.patch.mockRejectedValue(elevationRequired());
-      await expect(platformSuspendTenant("t-1")).rejects.toBeDefined();
+      await expect(suspendTenant("t-1")).rejects.toBeDefined();
       expect(mocks.patch).toHaveBeenCalledTimes(1);
       unregister();
     });

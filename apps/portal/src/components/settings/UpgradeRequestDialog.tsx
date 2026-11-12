@@ -37,6 +37,13 @@ function monthlyPriceLabel(pricing: unknown): string | null {
   return `${formatCurrency(amount, currency)}/mo`;
 }
 
+/** Fields of a GET /plan-templates item this dialog reads. */
+interface PlanTemplateOption {
+  id: string;
+  name: string;
+  pricing?: unknown;
+}
+
 type UpgradeRequestDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -57,7 +64,7 @@ export function UpgradeRequestDialog({
   const templatesQuery = useQuery({
     queryKey: ['available-templates'],
     queryFn: async () => {
-      const response = await backendApi.get('/plan-templates', {
+      const response = await backendApi.get<{ items: PlanTemplateOption[] }>('/plan-templates', {
         params: { status: 'active', limit: 20 },
       });
       return response.data.items;

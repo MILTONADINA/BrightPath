@@ -15,6 +15,7 @@ import {
   parseSessionPage,
 } from "@/lib/web-session/bff-sessions-client";
 import { SESSIONS_COPY } from "./use-bff-sessions";
+import type { FetchLike } from "@/lib/web-session/bff-session-http";
 
 const REF_CURRENT = "curRefAAAAAAAAAAAAAAAAAAAAAAAAAA";
 const REF_OTHER = "othRefBBBBBBBBBBBBBBBBBBBBBBBBBB";
@@ -46,7 +47,7 @@ const leakyPage = {
   next_cursor: "cursor_2",
 };
 
-function clientFor(fetch: ReturnType<typeof vi.fn>) {
+function clientFor(fetch: FetchLike) {
   return createBffSessionsClient({
     fetch,
     currentUserId: () => null,
@@ -81,9 +82,9 @@ describe("FR-011 privacy-safe session list", () => {
     }));
     expect(parseSessionPage({ items: many, next_cursor: null })?.items).toHaveLength(BFF_SESSIONS_MAX_LIMIT);
 
-    const fetch = vi.fn(async () => respond(200, { items: [], next_cursor: null }));
+    const fetch = vi.fn<FetchLike>(async () => respond(200, { items: [], next_cursor: null }));
     await clientFor(fetch).list({ limit: 500 });
-    const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+    const [url, init] = fetch.mock.calls[0];
     expect(url).toBe("/api/v1/auth/web-session/sessions?limit=100");
     expect(init.method).toBe("GET");
     expect(init.credentials).toBe("same-origin");

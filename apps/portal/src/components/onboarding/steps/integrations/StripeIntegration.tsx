@@ -157,14 +157,14 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
           <InfoIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Get your API keys from the{' '}
-            <a
+            <Box component="a"
               href="https://dashboard.stripe.com/apikeys"
               target="_blank"
               rel="noopener noreferrer"
               sx={{ fontWeight: 500, textDecoration: 'underline' }}
             >
               Stripe Dashboard
-            </a>
+            </Box>
             . Use test keys for testing (sk_test_..., pk_test_...).
           </AlertDescription>
         </Alert>

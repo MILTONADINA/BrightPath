@@ -8,7 +8,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useProviderMfaCeremony, type MfaTransport } from '@/hooks/useProviderMfaCeremony';
 import { mapMfaError } from './mfa-error-map';
-import { bffMfaTransport, MfaTransportError } from './mfa-transport';
+import { bffMfaTransport, MfaTransportError, type MfaEnrolment } from './mfa-transport';
 
 const CANARY_URI = 'otpauth://totp/BrightPath:canary?secret=CANARYSECRETBASE32&issuer=BrightPath';
 
@@ -104,7 +104,7 @@ describe('BPA-AUTH-CEREMONIES D4', () => {
     const transport = fakeTransport({
       enroll: vi.fn(
         () =>
-          new Promise((resolve) => {
+          new Promise<MfaEnrolment>((resolve) => {
             release = () => resolve({ factor_id: 'factor-1', otpauth_uri: CANARY_URI });
           }),
       ),

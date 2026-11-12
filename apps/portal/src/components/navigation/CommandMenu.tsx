@@ -3,6 +3,7 @@
  * Provides quick access to students, invoices, classes, actions
  */
 
+import type { SvgIconProps } from "@mui/material/SvgIcon";
 import React, { useEffect, useState } from "react";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -27,7 +28,7 @@ import { useCapabilities } from "@/hooks/useCapabilities";
 interface MenuCommand {
   label: string;
   path: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<SvgIconProps>;
   action: () => void;
   keywords?: string[];
 }

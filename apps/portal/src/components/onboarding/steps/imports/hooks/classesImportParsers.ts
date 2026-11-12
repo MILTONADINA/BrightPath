@@ -33,6 +33,11 @@ export function validateRow(row: ParsedClass): ValidationError[] {
   return errors;
 }
 
+const CLASS_TEXT_FIELDS = ["name", "program", "academic_year", "class_teacher_email"] as const;
+type ClassTextField = (typeof CLASS_TEXT_FIELDS)[number];
+const isClassTextField = (header: string): header is ClassTextField =>
+  (CLASS_TEXT_FIELDS as readonly string[]).includes(header);
+
 export function parseCSV(text: string): ParsedClass[] {
   const lines = text.split("\n").filter((line) => line.trim());
   const delimiter = lines[0].includes("\t") ? "\t" : ",";
@@ -56,8 +61,8 @@ export function parseCSV(text: string): ParsedClass[] {
       const value = values[i]?.trim() || "";
       if (header === "capacity" && value) {
         row.capacity = parseInt(value) || undefined;
-      } else if (header in row) {
-        (row as Record<string, string | number | undefined>)[header] = value;
+      } else if (isClassTextField(header)) {
+        row[header] = value;
       }
     });
 

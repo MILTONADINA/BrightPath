@@ -19,6 +19,7 @@ import {
   canPrincipalAccessCustodyStore,
   resetCustodyRegistryForTest,
 } from "@/lib/web-session/custody-quarantine";
+import type { FetchLike } from "@/lib/web-session/bff-session-http";
 
 const USER = "20000000-0000-4000-8000-00000000000a";
 const NEXT = "20000000-0000-4000-8000-00000000000b";
@@ -52,7 +53,7 @@ describe("FR-018 sign out everywhere clears local state and keeps custody", () =
   afterEach(() => clearCsrfProof());
 
   it("revoke-all posts intent + Idempotency-Key + CSRF, purges private state and keeps custody locked", async () => {
-    const fetch = vi.fn(async () => respond(200, { revoked: true }));
+    const fetch = vi.fn<FetchLike>(async () => respond(200, { revoked: true }));
     const purge = realPurge();
     const reconcile = vi.fn(async () => undefined);
     const client = createBffSessionsClient({ fetch, purge, reconcileEndedSession: reconcile, currentUserId: () => USER });
@@ -60,7 +61,7 @@ describe("FR-018 sign out everywhere clears local state and keeps custody", () =
     const result = await client.revokeAll();
 
     expect(result).toEqual({ outcome: "revoked", sessionEnded: true });
-    const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+    const [url, init] = fetch.mock.calls[0];
     expect(url).toBe("/api/v1/auth/web-session/sessions/revoke-all");
     const headers = init.headers as Record<string, string>;
     expect(headers["x-bp-csrf"]).toBe(CSRF);
@@ -79,7 +80,7 @@ describe("FR-018 sign out everywhere clears local state and keeps custody", () =
   });
 
   it("a lost response is retried once with the same intent, then purges as unconfirmed", async () => {
-    const fetch = vi.fn(async () => {
+    const fetch = vi.fn<FetchLike>(async () => {
       throw new TypeError("network");
     });
     const purge = vi.fn(async () => undefined);
@@ -88,7 +89,7 @@ describe("FR-018 sign out everywhere clears local state and keeps custody", () =
 
     expect(await client.revokeAll()).toEqual({ outcome: "unconfirmed", sessionEnded: true });
     expect(fetch).toHaveBeenCalledTimes(2);
-    const keys = fetch.mock.calls.map(([, init]) => (init as RequestInit).headers as Record<string, string>);
+    const keys = fetch.mock.calls.map(([, init]) => init.headers as Record<string, string>);
     expect(keys[0]["Idempotency-Key"]).toBe(keys[1]["Idempotency-Key"]);
     expect(purge).toHaveBeenCalledWith("revoked", USER);
     expect(reconcile).toHaveBeenCalledTimes(1);

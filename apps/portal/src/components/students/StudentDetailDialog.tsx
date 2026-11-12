@@ -63,8 +63,8 @@ export function StudentDetailDialog({
                   <Box component="p" sx={{ color: 'text.secondary' }}>
                     {student.admission_number}
                   </Box>
-                  <Badge sx={{ mt: 1 }} variant={student.status === "active" ? "default" : "secondary"}>
-                    {student.status}
+                  <Badge sx={{ mt: 1 }} variant={student.current_status === "active" ? "default" : "secondary"}>
+                    {student.current_status}
                   </Badge>
                 </Box>
               </Box>
@@ -135,7 +135,7 @@ export function StudentDetailDialog({
                   <Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Current Class</Box>
                     <Box component="p" sx={{ fontWeight: 500, fontSize: '1.125rem' }}>
-                      {student.enrollments?.[0]?.class_sections?.name || "Not Enrolled"}
+                      {student.enrollments?.[0]?.classes?.name || "Not Enrolled"}
                     </Box>
                   </Box>
                   <Box>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea, type ScrollAreaProps } from "@/components/ui/scroll-area";
 
 interface VirtualizedListProps<T> {
   items: T[];
@@ -8,6 +8,7 @@ interface VirtualizedListProps<T> {
   itemHeight: number;
   overscan?: number;
   className?: string;
+  sx?: ScrollAreaProps["sx"];
 }
 
 /**
@@ -20,6 +21,7 @@ export function VirtualizedList<T>({
   itemHeight,
   overscan = 3,
   className,
+  sx,
 }: VirtualizedListProps<T>) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -61,7 +63,7 @@ export function VirtualizedList<T>({
   const visibleItems = items.slice(startIndex, endIndex);
 
   return (
-    <ScrollArea className={className} ref={scrollRef}>
+    <ScrollArea className={className} sx={sx} ref={scrollRef}>
       <Box sx={{ height: totalHeight, position: "relative" }}>
         <Box
           sx={{

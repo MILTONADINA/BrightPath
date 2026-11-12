@@ -70,7 +70,7 @@ export function ActiveSessionsList() {
                       {session.ip_address || "Unknown IP"}
                     </Box>
                     <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                      Last active {formatDistanceToNow(new Date(session.last_activity), { addSuffix: true })}
+                      Last active {formatDistanceToNow(new Date(session.last_active_at), { addSuffix: true })}
                     </Box>
                   </div>
                 </Box>

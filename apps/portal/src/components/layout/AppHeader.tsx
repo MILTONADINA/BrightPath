@@ -7,6 +7,7 @@
  * impersonation token from an earlier build is purged so it is never sent.
  */
 
+import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import LogoutIcon from "@mui/icons-material/Logout";

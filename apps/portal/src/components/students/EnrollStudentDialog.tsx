@@ -23,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { tenantToday } from '@/lib/date/tenant-day';
-import { ClassSectionWithDetails } from '@/types/database';
+import { programLabel } from '@/components/shared/program-label';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { prodConsole } from "@/lib/production-logger";
 
@@ -87,7 +87,7 @@ export function EnrollStudentDialog({
       // @IsUUID). The dialog only collects the class section, so derive the grade
       // level from the chosen section (the classes row carries grade_level_id).
       const selectedSection = classSections?.find(
-        (section: ClassSectionWithDetails) => section.id === formData.class_section_id
+        (section) => section.id === formData.class_section_id
       );
 
       // tenant_id is automatically added by useCreateEnrollment hook
@@ -185,10 +185,10 @@ export function EnrollStudentDialog({
                       <SelectValue placeholder="Select class section" />
                     </SelectTrigger>
                     <SelectContent>
-                      {classSections.map((section: ClassSectionWithDetails) => (
+                      {classSections.map((section) => (
                         <SelectItem key={section.id} value={section.id}>
                           {section.name}{' '}
-                          {section.programs?.name ? `(${section.programs.name})` : ''}
+                          {programLabel(section.programs) ? `(${programLabel(section.programs)})` : ''}
                         </SelectItem>
                       ))}
                     </SelectContent>

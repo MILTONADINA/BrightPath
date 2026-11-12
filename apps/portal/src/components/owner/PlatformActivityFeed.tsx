@@ -14,6 +14,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { formatDistanceToNow } from "date-fns";
 
+/** The audit row's free-form metadata may carry a human-readable description. */
+function activityDescription(metadata: unknown): string | undefined {
+  if (!metadata || typeof metadata !== "object") return undefined;
+  const description = (metadata as Record<string, unknown>).description;
+  return typeof description === "string" && description ? description : undefined;
+}
+
 export function PlatformActivityFeed() {
   const { data: activities, isLoading } = useQuery({
     queryKey: ["platform-audit-logs"],
@@ -112,9 +119,9 @@ export function PlatformActivityFeed() {
                           {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
                         </Box>
                       </Box>
-                      {activity.metadata?.description && typeof activity.metadata.description === 'string' && (
+                      {activityDescription(activity.metadata) && (
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {activity.metadata.description}
+                          {activityDescription(activity.metadata)}
                         </Box>
                       )}
                       {activity.tenant_id && (

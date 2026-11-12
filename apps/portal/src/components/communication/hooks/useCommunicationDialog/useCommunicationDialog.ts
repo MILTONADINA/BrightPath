@@ -1,5 +1,5 @@
 import { prodConsole } from "@/lib/production-logger";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients, useSendCommunication } from "@/hooks/useCommunication";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/queries/useStaff";
@@ -16,6 +16,7 @@ import type {
   CommunicationFormData,
   UseCommunicationDialogOptions,
 } from "./types";
+import { toParentRecipients, toStaffRecipients, toStudentRecipients } from "./recipientRows";
 
 const MAX_RECIPIENTS_PER_COMMUNICATION = 100;
 
@@ -29,9 +30,12 @@ export function useCommunicationDialog({
   const createMutation = useCreateCommunication();
   const addRecipientsMutation = useAddCommunicationRecipients();
   const sendMutation = useSendCommunication();
-  const { data: students } = useStudentsForCommunication();
-  const { data: parents } = useParentsForCommunication();
-  const { data: staff } = useStaffForCommunication();
+  const { data: studentRows } = useStudentsForCommunication();
+  const { data: parentRows } = useParentsForCommunication();
+  const { data: staffRows } = useStaffForCommunication();
+  const students = useMemo(() => toStudentRecipients(studentRows), [studentRows]);
+  const parents = useMemo(() => toParentRecipients(parentRows), [parentRows]);
+  const staff = useMemo(() => toStaffRecipients(staffRows), [staffRows]);
   const { data: classes } = useClassSections();
   const { data: departments } = useDepartments();
 
@@ -209,7 +213,7 @@ export function useCommunicationDialog({
 
   const getFilteredParents = () => {
     if (!parents) return [];
-    return (parents as ParentRecipient[]).filter((p) =>
+    return parents.filter((p) =>
       // Drop guardians with no linked user account: their recipient_id is null,
       // which the backend @IsUUID() rejects (the row would be silently dropped).
       !!p.recipient_id && (
@@ -241,7 +245,7 @@ export function useCommunicationDialog({
       .map((s) => ({ name: s?.full_name, type: "Student" }));
 
     const parentDetails = formData.recipients.parents
-      .map(recipientId => (parents as ParentRecipient[] | undefined)?.find((p) => p.recipient_id === recipientId))
+      .map(recipientId => parents?.find((p) => p.recipient_id === recipientId))
       .filter(Boolean)
       .map((p) => ({ name: p?.full_name, type: "Parent" }));
 

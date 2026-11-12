@@ -109,7 +109,6 @@ export function MPesaIntegration({
         });
       }
     } catch (error: unknown) {
-      const _durationMs = Date.now() - startTime;
       const result: TestResult = {
         success: false,
         message: (error instanceof Error ? error.message : String(error)) || "Test failed",
@@ -179,14 +178,14 @@ export function MPesaIntegration({
             <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Get your M-Pesa credentials from the{" "}
-              <a
+              <Box component="a"
                 href="https://developer.safaricom.co.ke"
                 target="_blank"
                 rel="noopener noreferrer"
                 sx={{ textDecoration: 'underline' }}
               >
                 Safaricom Developer Portal
-              </a>
+              </Box>
             </AlertDescription>
           </Alert>
 

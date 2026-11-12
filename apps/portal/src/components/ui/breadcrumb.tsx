@@ -6,12 +6,15 @@
 import MuiBreadcrumbs from "@mui/material/Breadcrumbs";
 import MuiLink from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import * as React from "react";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 export interface BreadcrumbProps {
   children: React.ReactNode;
   className?: string;
   separator?: React.ReactNode;
+  sx?: SxProps<Theme>;
 }
 
 export const Breadcrumb = ({ children, className, separator = "/", ...props }: BreadcrumbProps) => (
@@ -49,14 +52,14 @@ export const BreadcrumbLink = ({
   );
 };
 
-export const BreadcrumbPage = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <Typography color="text.primary" className={className}>
+export const BreadcrumbPage = ({ children, className, sx }: { children: React.ReactNode; className?: string; sx?: SxProps<Theme> }) => (
+  <Typography color="text.primary" className={className} sx={sx}>
     {children}
   </Typography>
 );
 
 export const BreadcrumbCurrentLink = BreadcrumbPage;
 
-export const BreadcrumbSeparator = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
-  <span className={className}>{children || "/"}</span>
+export const BreadcrumbSeparator = ({ children, className, sx }: { children?: React.ReactNode; className?: string; sx?: SxProps<Theme> }) => (
+  <Box component="span" className={className} sx={sx}>{children || "/"}</Box>
 );

@@ -99,7 +99,7 @@ export function AccordionItem({ value, children, className, disabled, ...props }
       disabled={disabled}
       {...props}
     >
-      {children}
+      <>{children}</>
     </MuiAccordion>
   );
 }

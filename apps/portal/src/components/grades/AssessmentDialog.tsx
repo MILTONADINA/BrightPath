@@ -26,7 +26,7 @@ import {
   useTerms,
   useCourses,
 } from "@/hooks/useAcademicData";
-import type { ClassSectionWithProgram, CourseWithRelations } from "@/types/database";
+import type { ClassSectionWithProgram, CourseWithDetails } from "@/types/database";
 import type { Assessment } from "@/lib/api/grades";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
@@ -195,7 +195,7 @@ export function CreateAssessmentDialog({
                     {!lookupsLoading && !lookupError && courses?.length === 0 && (
                       <SelectItem value="unavailable" disabled>No courses configured</SelectItem>
                     )}
-                    {courses?.map((course: CourseWithRelations) => (
+                    {courses?.map((course: CourseWithDetails) => (
                       <SelectItem key={course.id} value={course.id}>
                         {course.code} - {course.name}
                       </SelectItem>

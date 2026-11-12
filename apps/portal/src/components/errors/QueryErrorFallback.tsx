@@ -62,14 +62,14 @@ export function QueryErrorFallback({ error, resetError, queryKey }: QueryErrorFa
         </Box>
 
         {import.meta.env.DEV && (
-          <details sx={{ fontSize: '0.875rem' }}>
-            <summary sx={{ cursor: 'pointer', fontWeight: 500, mb: 1 }}>
+          <Box component="details" sx={{ fontSize: '0.875rem' }}>
+            <Box component="summary" sx={{ cursor: 'pointer', fontWeight: 500, mb: 1 }}>
               Technical Details (Development Only)
-            </summary>
+            </Box>
             <Box component="pre" sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2, overflow: 'auto', fontSize: '0.75rem' }}>
               {error.stack}
             </Box>
-          </details>
+          </Box>
         )}
       </CardContent>
     </Card>

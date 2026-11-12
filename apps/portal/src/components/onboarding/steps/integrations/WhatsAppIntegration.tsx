@@ -164,14 +164,14 @@ export function WhatsAppIntegration({
             <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Get your WhatsApp Business credentials from the{" "}
-              <a
+              <Box component="a"
                 href="https://business.facebook.com"
                 target="_blank"
                 rel="noopener noreferrer"
                 sx={{ textDecoration: 'underline' }}
               >
                 Meta Business Suite
-              </a>
+              </Box>
             </AlertDescription>
           </Alert>
 

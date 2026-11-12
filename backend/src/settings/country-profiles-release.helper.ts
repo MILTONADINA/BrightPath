@@ -21,7 +21,7 @@
  * domain read"). Every denial is logged without payload.
  */
 import { Logger } from '@nestjs/common';
-import { DomainException, ErrorCode } from '../common/errors';
+import type { DomainException } from '../common/errors';
 import {
   evaluateExecutableOperations,
   isOperationExecutable,
@@ -37,6 +37,13 @@ import {
   type ReleaseControlPlaneObservation,
   type ReleaseRecoveryMetricName,
 } from '../common/release-recovery/release-recovery.types';
+import {
+  recoveryStateRefusal,
+  releaseFailureForRefusal,
+  releaseRefusalException,
+  type CountryProfileRecoveryRefusal,
+  type CountryProfileRecoveryState,
+} from './country-profiles-recovery.helper';
 
 /**
  * Working operation keys for the two feature-11 effectful routes. They equal
@@ -51,8 +58,11 @@ export const COUNTRY_PROFILE_RELEASE_OPERATIONS = Object.freeze({
 export type CountryProfileReleaseOperation =
   (typeof COUNTRY_PROFILE_RELEASE_OPERATIONS)[keyof typeof COUNTRY_PROFILE_RELEASE_OPERATIONS];
 
-/** What the release control plane reports at one instant (all untrusted). */
-export interface ActiveReleaseProfileSnapshot {
+/**
+ * What the release control plane reports at one instant (all untrusted),
+ * including any lost activation response or emergency narrowing (FR-007).
+ */
+export interface ActiveReleaseProfileSnapshot extends CountryProfileRecoveryState {
   /** The active signed profile envelope, or null when none is held. */
   readonly envelope: unknown;
   /** The running artifact's descriptor and build-time catalogue. */
@@ -83,6 +93,7 @@ export const RELEASE_PROFILE_SOURCE_NOT_CONFIGURED: ActiveReleaseProfileSource =
 
 export type CountryProfileReleaseRefusal =
   | ProfileAdmissionRefusal
+  | CountryProfileRecoveryRefusal
   | 'OPERATION_NOT_IN_PROFILE'
   | 'RELEASE_PROFILE_SOURCE_ERROR';
 
@@ -109,6 +120,8 @@ const AUTHORITY_UNAVAILABLE_REFUSALS: ReadonlySet<CountryProfileReleaseRefusal> 
     'VERIFIER_NOT_CONFIGURED',
     'VERIFIER_ERROR',
     'RELEASE_PROFILE_SOURCE_ERROR',
+    'ACTIVATION_RESPONSE_INDETERMINATE',
+    'EMERGENCY_ACTION_UNDECIDABLE',
   ]);
 
 function isAuthorityUnavailable(
@@ -172,6 +185,12 @@ export function evaluateCountryProfileRelease(
   if (!snapshot) {
     return denied(operationId, 'RELEASE_PROFILE_SOURCE_ERROR', null);
   }
+  // Lost activation responses and emergency narrowing are decided first:
+  // neither can ever widen what ordinary admission would allow.
+  const recoveryDenial = recoveryStateRefusal(snapshot, operationId, now);
+  if (recoveryDenial) {
+    return denied(operationId, recoveryDenial.refusal, snapshot);
+  }
   const decision: ProfileAdmissionDecision = evaluateExecutableOperations(
     snapshot.envelope,
     snapshot.artifact,
@@ -196,26 +215,11 @@ export function evaluateCountryProfileRelease(
   });
 }
 
-/** One byte-identical message per registered code (O-53-4). */
-const OPERATION_DISABLED_MESSAGE = 'This operation is not available.';
-const AUTHORITY_UNAVAILABLE_MESSAGE =
-  'Service paused for this school. Please try again later.';
-
 /** Maps a denial to the single registered disabled-operation response. */
 export function countryProfileReleaseException(
   verdict: CountryProfileReleaseVerdict,
 ): DomainException {
-  return verdict.authority_unavailable
-    ? new DomainException(
-        ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
-        AUTHORITY_UNAVAILABLE_MESSAGE,
-        { retryable: true, user_state: SERVICE_PAUSED_USER_STATE },
-      )
-    : new DomainException(
-        ErrorCode.RELEASE_OPERATION_DISABLED,
-        OPERATION_DISABLED_MESSAGE,
-        { retryable: false },
-      );
+  return releaseRefusalException(verdict.authority_unavailable);
 }
 
 /**
@@ -233,7 +237,8 @@ export function assertCountryProfileOperationReleased(
   if (verdict.executable) return;
   logger.warn(
     `release.operation.denied operation=${operationId} refusal=${verdict.refusal} ` +
-      `metric=${verdict.metric} authority_unavailable=${verdict.authority_unavailable}`,
+      `metric=${verdict.metric} authority_unavailable=${verdict.authority_unavailable} ` +
+      `failure=${releaseFailureForRefusal(verdict.refusal).failure}`,
   );
   throw countryProfileReleaseException(verdict);
 }

@@ -1,6 +1,6 @@
 /**
- * Feature 11 repository evidence runner (FR-001, FR-002, FR-003, FR-008,
- * US-11.1, SC-003, SC-004).
+ * Feature 11 repository evidence runner (FR-001, FR-002, FR-003, FR-007,
+ * FR-008, US-11.1, US-11.3, SC-003, SC-004).
  *
  * The spec (API Requirements) says: "No research, journey or device-envelope
  * write endpoint exists: those are repository evidence records validated in
@@ -41,6 +41,10 @@ import {
   validateTargetProfileProposal,
 } from './profile-proposal.validator';
 import { validateResearchRecord } from './research-record.validator';
+import {
+  validateProfileRecoveryExercise,
+  type ProfileRecoveryExercise,
+} from '../release-recovery/recovery-exercise.validator';
 
 export const EVIDENCE_ENVELOPE_SCHEMA = 'bp.country-evidence.v1' as const;
 export const EVIDENCE_DIR_RELATIVE = 'docs/product/country-evidence' as const;
@@ -50,6 +54,9 @@ export const EVIDENCE_RECORD_KINDS = [
   'JOURNEY_STUDY',
   'DEVICE_ENVELOPE',
   'TARGET_PROFILE_PROPOSAL',
+  // FR-007 / BP-RELEASE-AC-010: a compromise or game-day exercise is
+  // repository evidence, never a tenant row (Key Entities).
+  'PROFILE_RECOVERY_EXERCISE',
 ] as const;
 export type EvidenceRecordKind = (typeof EVIDENCE_RECORD_KINDS)[number];
 
@@ -170,6 +177,11 @@ export function validatorRefusals(
       return validateDeviceEnvelope(envelope.record).reasons;
     case 'TARGET_PROFILE_PROPOSAL':
       return validateTargetProfileProposal(envelope.record).reasons;
+    case 'PROFILE_RECOVERY_EXERCISE':
+      // The validator is defensive about shape; an odd record is EXERCISE_MALFORMED.
+      return validateProfileRecoveryExercise(
+        envelope.record as unknown as ProfileRecoveryExercise,
+      ).errors;
   }
 }
 

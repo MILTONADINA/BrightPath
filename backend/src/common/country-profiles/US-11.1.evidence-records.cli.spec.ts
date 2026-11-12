@@ -212,6 +212,7 @@ describe('US-11.1 keep country and journey assumptions falsifiable', () => {
     expect(examples.sort()).toEqual([
       'device-envelope.example.json',
       'journey-study.example.json',
+      'profile-recovery-exercise.example.json',
       'research-record.example.json',
       'target-profile-proposal.example.json',
     ]);

@@ -53,7 +53,7 @@ Every record file is one JSON object:
 | Field | Required | Meaning |
 |-------|----------|---------|
 | `schema` | yes | Always `bp.country-evidence.v1`. |
-| `kind` | yes | `RESEARCH_RECORD`, `JOURNEY_STUDY`, `DEVICE_ENVELOPE` or `TARGET_PROFILE_PROPOSAL`. |
+| `kind` | yes | `RESEARCH_RECORD`, `JOURNEY_STUDY`, `DEVICE_ENVELOPE`, `TARGET_PROFILE_PROPOSAL` or `PROFILE_RECOVERY_EXERCISE`. |
 | `id` | yes | Lower-case kebab id, unique across the directory. |
 | `evidential` | yes | `true` only for a real, complete, approved record. `false` for a template or example. |
 | `status` | yes | `PROPOSAL`, `EVIDENCED` or `RETIRED`. `ENABLED` is always refused. A non-evidential record must be `PROPOSAL`. |
@@ -142,6 +142,23 @@ A budget is frozen only when every dimension was measured.
 
 A proposal needs no built artifact. It **never** satisfies runtime release
 admission.
+
+## Profile recovery exercise (`PROFILE_RECOVERY_EXERCISE`, FR-007)
+
+A compromise or game-day exercise (BP-RELEASE-AC-010) is repository
+evidence, never a tenant row. The runner validates it with
+`backend/src/common/release-recovery/recovery-exercise.validator.ts`.
+
+| Field | Required content |
+|-------|------------------|
+| `exercise_id`, `profile_id` | Opaque identifiers of the exercise and the release profile under test. |
+| `started_at`, `completed_at` | ISO-8601 instants; completion is not before the start. |
+| `failures_introduced[]` | Every release failure: `SUSPENSION`, `EMERGENCY_DISABLE`, `MANIFEST_OR_KEY_COMPROMISE`, `CORRUPT_CATALOGUE`, `PARTIAL_DEPLOYMENT`, `MIGRATION_FAILURE`, `CONFIGURATION_DRIFT`, `LOST_ACTIVATION_RESPONSE`, `CONTROL_PLANE_OUTAGE`. |
+| `phases` | `DETECTION`, `EMERGENCY_SUSPENSION`, `LEAST_PRIVILEGE_RECONCILIATION`, `KEY_CATALOGUE_REPAIR`, `KNOWN_GOOD_RECOVERY`, `USER_OPERATOR_NOTICE`, `RESTORATION`, each `{ completed_at, receipt_id }`, in that order. A phase without a receipt fails. |
+| `approved_operations[]`, `operations_enabled_during[]`, `operations_enabled_after[]` | Nothing outside the approved set may be enabled at any point. |
+| `business_history`, `audit_history` | `{ before, after }` counts; `after` may never be lower. |
+| `user_notice_sent`, `operator_notice_sent` | Both `true`. |
+| `control_plane_observations[]` | At least one non-`REACHABLE` observation, every one reported `UNHEALTHY`. |
 
 ## Privacy
 

@@ -1,0 +1,46 @@
+{
+  "schema": "bp.country-evidence.v1",
+  "kind": "PROFILE_RECOVERY_EXERCISE",
+  "id": "example-profile-recovery-exercise",
+  "evidential": false,
+  "status": "PROPOSAL",
+  "non_evidential_notice": "TEMPLATE ONLY. NOT EVIDENCE. It shows the complete shape of a game-day record; no exercise was run and its receipt ids name nothing. A real exercise record must reference the immutable receipts produced by the run.",
+  "record": {
+    "exercise_id": "example-gameday-exercise",
+    "profile_id": "example-release-profile",
+    "started_at": "2026-11-12T08:00:00Z",
+    "completed_at": "2026-11-12T12:00:00Z",
+    "failures_introduced": [
+      "SUSPENSION",
+      "EMERGENCY_DISABLE",
+      "MANIFEST_OR_KEY_COMPROMISE",
+      "CORRUPT_CATALOGUE",
+      "PARTIAL_DEPLOYMENT",
+      "MIGRATION_FAILURE",
+      "CONFIGURATION_DRIFT",
+      "LOST_ACTIVATION_RESPONSE",
+      "CONTROL_PLANE_OUTAGE"
+    ],
+    "phases": {
+      "DETECTION": { "completed_at": "2026-11-12T08:10:00Z", "receipt_id": "example-receipt-detection" },
+      "EMERGENCY_SUSPENSION": { "completed_at": "2026-11-12T08:20:00Z", "receipt_id": "example-receipt-suspension" },
+      "LEAST_PRIVILEGE_RECONCILIATION": { "completed_at": "2026-11-12T09:00:00Z", "receipt_id": "example-receipt-reconciliation" },
+      "KEY_CATALOGUE_REPAIR": { "completed_at": "2026-11-12T10:00:00Z", "receipt_id": "example-receipt-repair" },
+      "KNOWN_GOOD_RECOVERY": { "completed_at": "2026-11-12T10:30:00Z", "receipt_id": "example-receipt-known-good" },
+      "USER_OPERATOR_NOTICE": { "completed_at": "2026-11-12T11:00:00Z", "receipt_id": "example-receipt-notice" },
+      "RESTORATION": { "completed_at": "2026-11-12T11:30:00Z", "receipt_id": "example-receipt-restoration" }
+    },
+    "approved_operations": ["settings.country_profile.select"],
+    "operations_enabled_during": [],
+    "operations_enabled_after": ["settings.country_profile.select"],
+    "business_history": { "before": 0, "after": 0 },
+    "audit_history": { "before": 0, "after": 0 },
+    "user_notice_sent": true,
+    "operator_notice_sent": true,
+    "control_plane_observations": [
+      { "observed_at": "2026-11-12T08:05:00Z", "status": "REACHABLE", "reported_profile_health": "HEALTHY" },
+      { "observed_at": "2026-11-12T08:40:00Z", "status": "UNREACHABLE", "reported_profile_health": "UNHEALTHY" },
+      { "observed_at": "2026-11-12T08:50:00Z", "status": "UNKNOWN", "reported_profile_health": "UNHEALTHY" }
+    ]
+  }
+}

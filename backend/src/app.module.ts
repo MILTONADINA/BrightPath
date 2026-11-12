@@ -40,6 +40,10 @@ import { SmsModule } from './communication/sms/sms.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { ReportCardsModule } from './academic/report-cards/report-cards.module';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { LmsVideoProviderModule } from './integrations/lms-video-provider.module';
+import { LmsVideoLessonsModule } from './lms/video/lms-video-lessons.module';
+import { LmsVideoCallbacksModule } from './lms/video-participation/lms-video-callbacks.module';
+import { VideoRecordingModule } from './lms/video-recording/video-recording.module';
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
 import { TransportModule } from './transport/transport.module';
@@ -205,6 +209,12 @@ import { ImportModule } from './import/import.module';
     OwnerModule,
     OnboardingModule,
     IntegrationsModule,
+    // Feature 72 (BPB-LMS-VIDEO-PROVIDER): every video operation is disabled
+    // until the signed release profile lists it (OWNER-PROVIDER-001).
+    LmsVideoProviderModule,
+    LmsVideoLessonsModule,
+    LmsVideoCallbacksModule,
+    VideoRecordingModule,
     FinancialModule,
     SecurityModule,
     ParentsModule,

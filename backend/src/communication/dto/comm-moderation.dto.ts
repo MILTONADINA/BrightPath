@@ -183,7 +183,7 @@ export class CommModerationRestoreDto extends CommModerationReasonedStepDto {
   remedies!: CommModerationRemedyDto[];
 }
 
-export class CommModerationRestrictionDto {
+export class CommModerationRestrictionItemDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: COMM_MODERATION_RESTRICTION_SCOPES }) scope!: string;
   @ApiProperty() conditions!: string;
@@ -197,8 +197,8 @@ export class CommModerationRestrictionDto {
 export class CommModerationRestrictionResponseDto {
   @ApiProperty({ type: CommModerationStepResponseDto })
   step!: CommModerationStepResponseDto;
-  @ApiProperty({ type: CommModerationRestrictionDto })
-  restriction!: CommModerationRestrictionDto;
+  @ApiProperty({ type: CommModerationRestrictionItemDto })
+  restriction!: CommModerationRestrictionItemDto;
 }
 
 export class CommModerationRemedyResultDto {

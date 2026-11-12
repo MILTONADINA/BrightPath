@@ -3,7 +3,7 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import type { CommCapabilityGrantSource } from '../outbox/comm-capability-grants';
 import type {
   CommModerationRestrictDto,
-  CommModerationRestrictionDto,
+  CommModerationRestrictionItemDto,
   CommModerationRestrictionResponseDto,
 } from '../dto/comm-moderation.dto';
 import { MODERATION_CASE_UNAVAILABLE } from './comm-moderation-rules.helper';
@@ -130,7 +130,7 @@ interface RestrictionRow {
   appeal_available: boolean;
 }
 
-function toRestriction(row: RestrictionRow): CommModerationRestrictionDto {
+function toRestriction(row: RestrictionRow): CommModerationRestrictionItemDto {
   return {
     id: row.id,
     scope: row.scope,

@@ -16,6 +16,7 @@
  * A positive control per operation proves the matrix is not vacuous: the
  * unchanged baseline request IS admitted.
  */
+import { Prisma } from '@prisma/client';
 import type { HttpException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
@@ -207,8 +208,24 @@ function pureDecisions(op: SeparatedOperation, c: MatrixCase): ProviderOperation
 
 // ------------------------------------------------------------------ layer 2
 
+/**
+ * Feature 75 FR-014: a PROMPT collects a payable invoice of the baseline
+ * tenant and school in KES; only the baseline request can reserve it.
+ */
+const PROMPT_INVOICE = 'd9d9d9d9-d9d9-4d9d-8d9d-d9d9d9d9d9d9';
+
 function setup(op: SeparatedOperation, c: MatrixCase) {
   const db = createProviderOperationFakePrisma();
+  db.invoices.rows.push({
+    id: PROMPT_INVOICE,
+    tenant_id: T,
+    organization_id: S,
+    total_amount: new Prisma.Decimal('5000.00'),
+    amount_paid: new Prisma.Decimal('0.00'),
+    currency: 'KES',
+    status: 'pending',
+    deleted_at: null,
+  });
   for (const enabled of c.enabled ?? [op]) {
     db.provider_operation_decisions.rows.push({
       id: `dec-${enabled}-${uuid()}`,
@@ -261,7 +278,7 @@ function callRoute(
         ...base,
         ...money,
         payer_id: PAYER,
-        obligation_ref: 'inv-0001',
+        obligation_ref: PROMPT_INVOICE,
       });
     case 'TOKENIZE':
       return controller.startTokenization(req, { ...base, payer_id: PAYER });

@@ -17,6 +17,7 @@
  *
  * Drives the real service through the FixtureProvider and the fake prisma.
  */
+import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -263,11 +264,31 @@ async function run(
         ...common(),
         ...money,
         payer_id: PAYER,
-        obligation_ref: 'inv-1',
+        obligation_ref: PROMPT_INVOICE,
       } as never);
     default:
       return service.startTokenization(PREPARER, { ...common(), payer_id: PAYER } as never);
   }
+}
+
+/**
+ * Feature 75 FR-014: a PROMPT always collects a payable invoice of the same
+ * tenant and school, in the intent's exact currency, with enough unreserved
+ * headroom. The invoice owes exactly HUGE minor units, so the exact amount
+ * still fits and any float drift would break the reservation arithmetic.
+ */
+const PROMPT_INVOICE = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+function seedPromptInvoice(db: ProviderOperationFakePrisma): void {
+  db.invoices.rows.push({
+    id: PROMPT_INVOICE,
+    tenant_id: T,
+    organization_id: S,
+    total_amount: new Prisma.Decimal(`${HUGE.slice(0, -2)}.${HUGE.slice(-2)}`),
+    amount_paid: new Prisma.Decimal('0.00'),
+    currency: 'KES',
+    status: 'pending',
+    deleted_at: null,
+  });
 }
 
 /** Every value under an amount-like key, from every stored row. */
@@ -282,6 +303,7 @@ describe('SC-005 no binary float in any of the four operation paths', () => {
     'SC-005 %s keeps the amount exact end to end and names its currency',
     async (operation) => {
       const { db, fixture, service } = setup();
+      if (operation === 'PROMPT') seedPromptInvoice(db);
       const view = await run(service, operation);
       expect(view.state).toBe('SUCCEEDED');
 
@@ -322,9 +344,16 @@ describe('SC-005 no binary float in any of the four operation paths', () => {
       }
       expect(record).toHaveLength(operation === 'MANDATE' || operation === 'PAYOUT' ? 1 : 0);
 
-      // No stored amount is ever a JS number (binary float).
+      // No stored amount is ever a JS number (binary float). The seeded
+      // invoice columns are exact @db.Decimal values, as Prisma returns them.
       for (const value of amountValues(db)) {
-        expect(typeof value === 'bigint' || value === null || typeof value === 'string').toBe(true);
+        expect(typeof value).not.toBe('number');
+        expect(
+          typeof value === 'bigint' ||
+            value === null ||
+            typeof value === 'string' ||
+            Prisma.Decimal.isDecimal(value),
+        ).toBe(true);
       }
       // Every money row with an amount names its currency.
       for (const row of db.allRows()) {

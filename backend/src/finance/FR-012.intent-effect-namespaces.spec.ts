@@ -8,6 +8,7 @@
  *
  * Drives the real service through the FixtureProvider and the fake prisma.
  */
+import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
 import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
@@ -88,8 +89,31 @@ function seedDecision(
   });
 }
 
+/**
+ * Feature 75 FR-014: a PROMPT reserves against a payable invoice of the same
+ * tenant and school in its exact currency, so each PROMPT obligation is a
+ * seeded invoice (a non-invoice obligation_ref is denied before effect).
+ */
+const INV_1 = '1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a1a';
+const INV_2 = '2b2b2b2b-2b2b-4b2b-8b2b-2b2b2b2b2b2b';
+function seedPromptInvoice(db: ProviderOperationFakePrisma, id: string): string {
+  db.invoices.rows.push({
+    id,
+    tenant_id: T,
+    organization_id: S,
+    total_amount: new Prisma.Decimal('1000.00'),
+    amount_paid: new Prisma.Decimal('0.00'),
+    currency: 'KES',
+    status: 'pending',
+    deleted_at: null,
+  });
+  return id;
+}
+
 function setup() {
   const db = createProviderOperationFakePrisma();
+  seedPromptInvoice(db, INV_1);
+  seedPromptInvoice(db, INV_2);
   for (const op of SEPARATED_OPERATIONS) {
     seedDecision(db, op);
     // A second admitted account and currency, so a changed input would be
@@ -126,7 +150,7 @@ function dtoFor(operation: SeparatedOperation, intent_id = uuid()): Dto {
     case 'PAYOUT':
       return { ...common, amount_minor: '50000', currency: 'KES', recipient_ref: 'rcpt-1' };
     case 'PROMPT':
-      return { ...common, amount_minor: '2500', currency: 'KES', payer_id: PAYER, obligation_ref: 'inv-1' };
+      return { ...common, amount_minor: '2500', currency: 'KES', payer_id: PAYER, obligation_ref: INV_1 };
     default:
       return { ...common, payer_id: PAYER };
   }
@@ -188,7 +212,7 @@ const CHANGES: ReadonlyArray<[SeparatedOperation, string, Dto]> = [
   ['PROMPT', 'amount', { amount_minor: '2501' }],
   ['PROMPT', 'currency', { currency: 'UGX' }],
   ['PROMPT', 'payer', { payer_id: OTHER_PAYER }],
-  ['PROMPT', 'invoice', { obligation_ref: 'inv-2' }],
+  ['PROMPT', 'invoice', { obligation_ref: INV_2 }],
   ['PROMPT', 'account', { account_ref: 'acct-2' }],
   ['TOKENIZE', 'payer', { payer_id: OTHER_PAYER }],
   ['TOKENIZE', 'account', { account_ref: 'acct-2' }],
@@ -229,7 +253,11 @@ describe('FR-012 intent, effect and provider-reference namespaces', () => {
       fixture.setScript({ [operation]: 'SUCCEEDED' });
       const first = await submit(service, operation, dtoFor(operation));
       for (const foreign of [first.effect_id, first.id, first.provider_reference] as string[]) {
-        const dto: Dto = { ...dtoFor(operation, foreign), payer_id: OTHER_PAYER, obligation_ref: `obl-${uuid()}` };
+        const dto: Dto = {
+          ...dtoFor(operation, foreign),
+          payer_id: OTHER_PAYER,
+          obligation_ref: operation === 'PROMPT' ? seedPromptInvoice(db, uuid()) : `obl-${uuid()}`,
+        };
         if (operation === 'PAYOUT') {
           delete dto.payer_id;
           delete dto.obligation_ref;

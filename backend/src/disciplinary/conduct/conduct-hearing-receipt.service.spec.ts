@@ -46,6 +46,9 @@ describe('FR-006 hearing receipts wired through the service and finalization', (
     audit_logs: { create: jest.fn() },
   };
   const prisma = {
+    // FR-020: the hearings service resolves the caller's school scope from
+    // its role rows; this caller is a tenant-wide admin.
+    user_roles: { findMany: jest.fn() },
     disciplinary_hearings: {
       findFirst: jest.fn(),
       updateMany: jest.fn(),
@@ -53,7 +56,16 @@ describe('FR-006 hearing receipts wired through the service and finalization', (
     behavior_incidents: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     // FR-011: an incident with no allegations has nothing to decide per allegation.
-    conduct_allegations: { findMany: jest.fn().mockResolvedValue([]) },
+    conduct_allegations: {
+      findMany: jest.fn().mockResolvedValue([]),
+      // FR-017: no safeguarding escalation on this case.
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    // FR-017: a competent policy (named jurisdiction) is in force.
+    conduct_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue({ jurisdiction: 'KE' }),
+    },
+    conduct_protective_measures: { findFirst: jest.fn() },
     conduct_hearing_receipts: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -83,6 +95,9 @@ describe('FR-006 hearing receipts wired through the service and finalization', (
     });
     prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL });
     prisma.conduct_hearing_receipts.findFirst.mockResolvedValue(null);
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     prisma.$transaction.mockImplementation((fn: (t: typeof tx) => unknown) =>
       fn(tx),
     );
@@ -194,15 +209,18 @@ describe('FR-006 hearing receipts wired through the service and finalization', (
     }).compile();
     const outcomes = hearings.get(DisciplinaryHearingsService);
     const outcome = { decision: 'upheld', notes: 'Reasoned decision.' };
+    const actor = { tenantId: TENANT, actorId: ACTOR };
     prisma.disciplinary_hearings.findFirst.mockResolvedValue({
       id: HEARING,
       hearing_date: new Date('2026-11-20T00:00:00Z'),
     });
     prisma.disciplinary_hearings.updateMany.mockResolvedValue({ count: 1 });
 
+    // The FR-017 rights gate re-reads the receipt kinds after the FR-006 gate.
+    prisma.conduct_hearing_receipts.findMany.mockResolvedValue([]);
     prisma.conduct_hearing_receipts.findMany.mockResolvedValueOnce([]);
     const refused = await outcomes
-      .recordHearingOutcome(HEARING, TENANT, outcome)
+      .recordHearingOutcome(HEARING, actor, outcome)
       .catch((e: unknown) => e);
     expect(refused).toBeInstanceOf(UnprocessableEntityException);
     expect(
@@ -225,7 +243,7 @@ describe('FR-006 hearing receipts wired through the service and finalization', (
         delivered_on: null,
       }),
     ]);
-    await outcomes.recordHearingOutcome(HEARING, TENANT, outcome);
+    await outcomes.recordHearingOutcome(HEARING, actor, outcome);
     expect(prisma.disciplinary_hearings.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: HEARING, tenant_id: TENANT, is_final: { not: true } },

@@ -132,6 +132,15 @@ function prismaWith(opts: {
         },
       ]),
     },
+    // FR-017: the rights gate resolves the case school through the incident's
+    // learner; no safeguarding escalation is recorded on this case.
+    behavior_incidents: {
+      findFirst: jest.fn().mockResolvedValue({ student_id: 'student-1' }),
+    },
+    students: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: ORG_ID }),
+    },
+    conduct_protective_measures: { findFirst: jest.fn() },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
   };

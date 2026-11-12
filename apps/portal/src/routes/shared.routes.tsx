@@ -17,7 +17,7 @@ import {
   StudentDetails, Calendar, ClassesManagement,
   LibraryDashboard, OverdueBooks, BorrowingHistory,
   ClassTimetable, TimetableViewer, TimetableGeneratorPage, ScheduleCreator, AdvancedScheduling,
-  AnnouncementsPage, SMSBroadcast,
+  AnnouncementsPage, SMSBroadcast, AnnouncementVersionsPage,
   InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager,
   SMSMessagingCenter, WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage,
   NotificationCenter,
@@ -169,6 +169,7 @@ export const sharedRoutes: RouteObject[] = [
   // Communication
   rbacRoute("/communication/announcements", AnnouncementsPage),
   rbacRoute("/communication/sms-broadcast", SMSBroadcast),
+  rbacRoute("/communication/announcement-versions", AnnouncementVersionsPage),
 
   // Messaging
   rbacRoute("/messaging/inbox", InboxMessages),

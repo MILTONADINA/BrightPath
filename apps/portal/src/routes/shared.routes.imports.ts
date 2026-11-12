@@ -45,6 +45,7 @@ export const AdvancedScheduling = lazyWithRetry(() => import("@/pages/scheduling
 // Communication
 export const AnnouncementsPage = lazyWithRetry(() => import("@/pages/communication/AnnouncementsPage"), "AnnouncementsPage");
 export const SMSBroadcast = lazyWithRetry(() => import("@/pages/communication/SMSBroadcast"), "SMSBroadcast");
+export const AnnouncementVersionsPage = lazyWithRetry(() => import("@/pages/communication/versions/AnnouncementVersionsPage"), "AnnouncementVersionsPage");
 
 // Messaging
 export const InboxMessages = lazyWithRetry(() => import("@/pages/messaging/InboxMessages"), "InboxMessages");

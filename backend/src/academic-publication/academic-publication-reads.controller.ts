@@ -10,6 +10,7 @@ import {
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -26,6 +27,11 @@ import {
   type AcademicPublicationRequest,
 } from './academic-publication-actor.helper';
 import { GradePublishedReadService } from './grade-published-read.service';
+import { GradeReviewQueueService } from './grade-review-queue.service';
+import {
+  AcademicPublicationReviewQueuePageDto,
+  AcademicPublicationReviewQueueQueryDto,
+} from './dto/academic-publication-review-queue.dto';
 import {
   AcademicPublicationHistoryQueryDto,
   AcademicPublicationPublishedQueryDto,
@@ -43,7 +49,26 @@ export class AcademicPublicationReadsController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reads: GradePublishedReadService,
+    private readonly reviewQueue: GradeReviewQueueService,
   ) {}
+
+  @Get('review-queue')
+  @ApiOperation({
+    summary:
+      'Grade versions routed to reviewers for one assessment (staff only; no drafts, no rank fields)',
+  })
+  @ApiOkResponse({ type: AcademicPublicationReviewQueuePageDto })
+  async listReviewQueue(
+    @Req() req: AcademicPublicationRequest,
+    @Query() query: AcademicPublicationReviewQueueQueryDto,
+  ) {
+    const actor = await admitAcademicOperation(
+      this.prisma,
+      req,
+      OPS.GRADE_REVIEW_QUEUE_READ,
+    );
+    return this.reviewQueue.list(actor, query);
+  }
 
   @Get('published')
   @ApiOperation({

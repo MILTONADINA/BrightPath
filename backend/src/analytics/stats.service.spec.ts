@@ -124,6 +124,12 @@ describe('StatsService', () => {
     mockPrismaService.user_roles.findMany.mockResolvedValue([
       { role: 'owner', organization_id: null },
     ]);
+    // F19 FR-009: money is reported only in the tenant's explicitly
+    // configured ISO 4217 currency; there is no compiled-in default.
+    mockPrismaService.tenants.findUnique.mockResolvedValue({
+      timezone: 'UTC',
+      currency: 'KES',
+    });
   });
 
   afterEach(() => {
@@ -575,6 +581,7 @@ describe('StatsService', () => {
       // UTC-10 tenant: 2026-02-01T00:30:00Z is 2026-01-31 14:30 local → Jan.
       mockPrismaService.tenants.findUnique.mockResolvedValue({
         timezone: 'Pacific/Honolulu',
+        currency: 'KES',
       });
       mockPrismaService.invoices.findMany.mockResolvedValue([
         {
@@ -1916,7 +1923,9 @@ describe('StatsService', () => {
 
   describe('error catch branches — non-Error objects', () => {
     it('getNetworkAnalytics with string error (L336)', async () => {
+      // Keep tenants.findUnique: later tests resolve the configured currency.
       (mockPrismaService as any).tenants = {
+        ...mockPrismaService.tenants,
         count: jest.fn().mockRejectedValue('string err'),
       };
       (mockPrismaService as any).schools = {

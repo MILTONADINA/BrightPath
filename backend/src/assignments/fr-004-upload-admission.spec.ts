@@ -71,8 +71,13 @@ function setup() {
   const supabase = {
     getClient: () => ({ storage: { from: () => ({ upload, getPublicUrl, remove }) } }),
   };
-  const service = new AssignmentFileUploadsService(prisma as never, supabase as never);
-  return { service, prisma, upload, getPublicUrl };
+  // F65 FR-003 / OWNER-FILE-001: files are disabled in the first-school
+  // profile; FR-004 admission governs a profile that enables file purposes.
+  const service = new AssignmentFileUploadsService(prisma as never, supabase as never, {
+    filePurposesEnabled: true,
+  });
+  const disabled = new AssignmentFileUploadsService(prisma as never, supabase as never);
+  return { service, disabled, prisma, upload, getPublicUrl };
 }
 
 const uploads = [
@@ -93,6 +98,16 @@ describe('FR-004 assignment upload admission by detected type', () => {
   });
 
   describe.each(uploads)('%s', (_name, run) => {
+    it('is refused as a disabled operation before any read or storage in the default profile (OWNER-FILE-001)', async () => {
+      const { disabled, prisma, upload } = setup();
+      await expect(run(disabled, file('image/png', PNG))).rejects.toMatchObject({
+        status: 404,
+        response: { code: 'RELEASE.OPERATION.DISABLED' },
+      });
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(upload).not.toHaveBeenCalled();
+    });
+
     it.each([
       ['image/png', PE],
       ['image/jpeg', ELF],

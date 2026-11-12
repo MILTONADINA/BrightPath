@@ -310,8 +310,22 @@ async function verdicts(p: World, learner: string) {
   return out;
 }
 
+/**
+ * F66 FR-003: guardian access to LMS objects derives only from a current
+ * relationship AND an exact publication grant, and no guardian actor is
+ * enabled in release 1 - so the LMS material audience never discloses a
+ * learner to a guardian, whatever the relationship state (a guardian is never
+ * a learner on that path).
+ */
+const GUARDIAN_LMS_ENABLED_IN_RELEASE = false;
+
 const every = (v: boolean) =>
-  Object.fromEntries(PATH_NAMES.map((n) => [n, v]));
+  Object.fromEntries(
+    PATH_NAMES.map((n) => [
+      n,
+      n === 'lms' ? v && GUARDIAN_LMS_ENABLED_IN_RELEASE : v,
+    ]),
+  );
 
 describe('FR-012 FR-017 FR-018 FR-022 US-21.8 US-21.10 disclosure paths', () => {
   const saved = process.env[IDENTITY_RELATIONSHIPS_FLAG_ENV];

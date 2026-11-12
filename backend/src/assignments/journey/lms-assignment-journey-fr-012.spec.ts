@@ -1,10 +1,12 @@
 import { Prisma } from '@prisma/client';
-import { LmsAssignmentExtensionService } from './lms-assignment-extension.service';
+// DC-1 (stage3 merge a39639c17): the journey extension service was split; the typed lateness
+// review lives in LmsAssignmentLatenessReviewService (extensions are feature 65 policy versions).
+import { LmsAssignmentLatenessReviewService } from './lms-assignment-lateness-review.service';
 import { LmsAssignmentResultService } from './lms-assignment-result.service';
 import { classifyLateness, resolveEffectiveAssessmentPolicy } from './lms-assignment-lateness.policy';
 import {
-  ASSIGNMENT, ATTEMPT, INTENT, ORG, STUDENT, TEACHER, TENANT, VERSION,
-  asPrisma, codeOf, journeyPrismaMock, withAssignment, withStaffAssignment,
+  ATTEMPT, INTENT, ORG, TEACHER, TENANT, VERSION,
+  asPrisma, codeOf, journeyPrismaMock, withAssignment, withScopedAttempt, withStaffAssignment,
 } from './lms-assignment-journey.spec-helper';
 
 jest.mock('../../common/capabilities/lms-assignment-journey.capabilities', () => {
@@ -21,9 +23,7 @@ function setup() {
   const prisma = journeyPrismaMock();
   withAssignment(prisma);
   withStaffAssignment(prisma);
-  prisma.assignment_attempts.findFirst.mockResolvedValue({
-    id: ATTEMPT, assignment_id: ASSIGNMENT, version_id: VERSION, student_id: STUDENT, organization_id: ORG,
-  });
+  withScopedAttempt(prisma); // DC-1: feature 65 attempt row in ORG
   prisma.assignment_lateness_facts.findFirst.mockResolvedValue(openFact);
   return prisma;
 }
@@ -37,7 +37,7 @@ describe('FR-012 no penalty without policy; typed review keeps original facts', 
 
   it('APPLY_POLICY is refused without an approved policy', async () => {
     const prisma = setup();
-    const service = new LmsAssignmentExtensionService(asPrisma(prisma));
+    const service = new LmsAssignmentLatenessReviewService(asPrisma(prisma));
     expect(await codeOf(service.review(TENANT, TEACHER, ATTEMPT, {
       intent_id: INTENT, outcome: 'APPLY_POLICY', reasonCode: 'LATE_WORK', factVersion: 1,
     }))).toBe('LMS.ASSIGNMENT.POLICY_REQUIRED');
@@ -47,7 +47,7 @@ describe('FR-012 no penalty without policy; typed review keeps original facts', 
   it('a typed review appends version 2 and keeps the original fact', async () => {
     const prisma = setup();
     prisma.assignment_lateness_facts.create.mockResolvedValue({ ...openFact, fact_version: 2, review_state: 'REVIEWED', review_outcome: 'ACCEPT' });
-    const out = await new LmsAssignmentExtensionService(asPrisma(prisma)).review(TENANT, TEACHER, ATTEMPT, {
+    const out = await new LmsAssignmentLatenessReviewService(asPrisma(prisma)).review(TENANT, TEACHER, ATTEMPT, {
       intent_id: INTENT, outcome: 'ACCEPT', reasonCode: 'NETWORK_DELAY', factVersion: 1,
     });
     expect(out.body).toMatchObject({ factVersion: 2, reviewOutcome: 'ACCEPT' });
@@ -61,14 +61,14 @@ describe('FR-012 no penalty without policy; typed review keeps original facts', 
   it('a fact that is not open cannot be reviewed again', async () => {
     const prisma = setup();
     prisma.assignment_lateness_facts.findFirst.mockResolvedValue({ ...openFact, review_state: 'NONE' });
-    expect(await codeOf(new LmsAssignmentExtensionService(asPrisma(prisma)).review(TENANT, TEACHER, ATTEMPT, {
+    expect(await codeOf(new LmsAssignmentLatenessReviewService(asPrisma(prisma)).review(TENANT, TEACHER, ATTEMPT, {
       intent_id: INTENT, outcome: 'ACCEPT', reasonCode: 'OK_CODE', factVersion: 1,
     }))).toBe('LMS.ASSIGNMENT.REVIEW_NOT_OPEN');
   });
 
   it('returning or publishing a result needs the review rule', async () => {
     const prisma = setup();
-    prisma.assignment_versions.findFirst.mockResolvedValue({ max_score: new Prisma.Decimal(20) });
+    withScopedAttempt(prisma, { maxScore: new Prisma.Decimal(20) });
     const service = new LmsAssignmentResultService(asPrisma(prisma));
     for (const action of ['RETURN', 'PUBLISH'] as const) {
       expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, {

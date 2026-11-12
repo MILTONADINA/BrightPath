@@ -71,13 +71,16 @@ describe('FR-012 legacy submit paths never penalise or refuse late work', () => 
 
   it('no cutover source file reads late_penalty_percent', () => {
     const root = join(__dirname, '..', '..', '..');
+    // DC-1 (stage3 merge a39639c17): the journey legacy-submit helper and
+    // lms-submissions.service were dropped; the attempt is written by feature
+    // 65's submit service and write helper, which must not read it either.
     const files = [
       'assignments/assignment-submit.helper.ts',
       'assignments/assignment-submissions.service.ts',
-      'assignments/journey/legacy/lms-assignment-legacy-submit.helper.ts',
       'assignments/journey/legacy/lms-assignment-legacy-dual-write.helper.ts',
       'assignments/journey/legacy/lms-assignment-legacy-result.helper.ts',
-      'lms/lms-submissions.service.ts',
+      'lms/lms-attempt-submit.service.ts',
+      'lms/lms-attempt-write.helper.ts',
     ];
     for (const file of files) {
       expect(readFileSync(join(root, file), 'utf8')).not.toContain('late_penalty_percent');

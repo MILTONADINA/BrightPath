@@ -31,15 +31,21 @@ function grantGrade() {
   mockGrant.held = true;
 }
 
+/**
+ * DC-1: one feature 65 attempt (lms_assignment_attempts) bound to policy version 3, with its
+ * receipt (lms_submission_receipts), current attempt version's file (lms_attempt_versions), the
+ * policy version's bound (lms_assignment_policy_versions) and the journey's reviewed lateness.
+ */
 function withOneAttempt(prisma: ReturnType<typeof journeyPrismaMock>) {
-  prisma.assignment_attempts.findMany.mockResolvedValue([
-    { id: ATTEMPT, attempt_no: 2, version_id: VERSION, student_id: STUDENT, state: 'COMMITTED', receipt_at: new Date('2026-11-02T10:00:00Z') },
+  prisma.lms_assignment_attempts.findMany.mockResolvedValue([
+    { id: ATTEMPT, attempt_no: 2, policy_version: 3, student_id: STUDENT, state: 'submitted' },
   ]);
   prisma.students.findMany.mockResolvedValue([
     { id: STUDENT, first_name: 'Amina', last_name: 'Okoro', preferred_name: null, profile_id: LEARNER },
   ]);
-  prisma.assignment_versions.findMany.mockResolvedValue([{ id: VERSION, version_no: 3, max_score: new Prisma.Decimal(20) }]);
-  prisma.assignment_attempt_files.findMany.mockResolvedValue([{ attempt_id: ATTEMPT, file_id: FILE }]);
+  prisma.lms_assignment_policy_versions.findFirst.mockResolvedValue({ id: VERSION, max_score: new Prisma.Decimal(20) });
+  prisma.lms_submission_receipts.findFirst.mockResolvedValue({ received_at: new Date('2026-11-02T10:00:00Z') });
+  prisma.lms_attempt_versions.findFirst.mockResolvedValue({ file_id: FILE });
   prisma.assignment_lateness_facts.findFirst.mockResolvedValue({ classification: 'WITHIN_EXTENSION' });
   prisma.assignment_results.findFirst.mockResolvedValue({ id: RESULT, result_version: 4 });
 }
@@ -53,14 +59,14 @@ describe('FR-008 / US-64.3 grader attempt list', () => {
     const { prisma, list } = setup();
     grantGrade();
     expect(await codeOf(list.list(TENANT, TEACHER, ASSIGNMENT, {}))).toBe('LMS.ASSIGNMENT.NOT_FOUND');
-    expect(prisma.assignment_attempts.findMany).not.toHaveBeenCalled();
+    expect(prisma.lms_assignment_attempts.findMany).not.toHaveBeenCalled();
   });
 
   it('a revoked grant answers the same 404, never 403', async () => {
     const { prisma, list } = setup();
     withStaffAssignment(prisma);
     expect(await codeOf(list.list(TENANT, TEACHER, ASSIGNMENT, {}))).toBe('LMS.ASSIGNMENT.NOT_FOUND');
-    expect(prisma.assignment_attempts.findMany).not.toHaveBeenCalled();
+    expect(prisma.lms_assignment_attempts.findMany).not.toHaveBeenCalled();
   });
 
   it('another school or tenant assignment answers the same 404', async () => {
@@ -76,7 +82,7 @@ describe('FR-008 / US-64.3 grader attempt list', () => {
     withStaffAssignment(prisma);
     grantGrade();
     await list.list(TENANT, TEACHER, ASSIGNMENT, { limit: 500 });
-    const call = prisma.assignment_attempts.findMany.mock.calls[0][0];
+    const call = prisma.lms_assignment_attempts.findMany.mock.calls[0][0];
     expect(call.where).toMatchObject({ tenant_id: TENANT, organization_id: ORG, assignment_id: ASSIGNMENT });
     expect(call.take).toBe(101);
   });
@@ -94,7 +100,7 @@ describe('FR-008 / US-64.3 grader attempt list', () => {
       versionId: VERSION,
       versionNo: 3,
       maxScore: '20',
-      outcome: 'COMMITTED',
+      outcome: 'submitted',
       receiptAt: '2026-11-02T10:00:00.000Z',
       lateness: 'WITHIN_EXTENSION',
       files: [{ fileId: FILE, state: 'SCANNING' }],
@@ -105,9 +111,12 @@ describe('FR-008 / US-64.3 grader attempt list', () => {
     expect((files.statesFor as jest.Mock).mock.calls[0][0]).toMatchObject({
       tenantId: TENANT, organizationId: ORG, ownerPrincipalId: LEARNER, fileIds: [FILE],
     });
-    for (const model of ['students', 'assignment_versions', 'assignment_attempt_files'] as const) {
-      expect(prisma[model].findMany.mock.calls[0][0].where).toMatchObject({ tenant_id: TENANT, organization_id: ORG });
+    expect(prisma.students.findMany.mock.calls[0][0].where).toMatchObject({ tenant_id: TENANT, organization_id: ORG });
+    for (const model of ['lms_assignment_policy_versions', 'lms_submission_receipts', 'lms_attempt_versions'] as const) {
+      expect(prisma[model].findFirst.mock.calls[0][0].where).toMatchObject({ tenant_id: TENANT, organization_id: ORG });
     }
+    expect(prisma.lms_submission_receipts.findFirst.mock.calls[0][0].where.attempt_id).toBe(ATTEMPT);
+    expect(prisma.lms_attempt_versions.findFirst.mock.calls[0][0].where.attempt_id).toBe(ATTEMPT);
     expect(prisma.assignment_results.findFirst.mock.calls[0][0].where).toMatchObject({
       tenant_id: TENANT, organization_id: ORG, attempt_id: ATTEMPT,
     });

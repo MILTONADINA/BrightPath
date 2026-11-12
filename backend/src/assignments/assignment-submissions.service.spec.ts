@@ -7,11 +7,9 @@ import {
 import { Prisma } from '@prisma/client';
 import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { LmsAssignmentAttemptService } from './journey/lms-assignment-attempt.service';
 import { LmsAssignmentResultService } from './journey/lms-assignment-result.service';
 import {
   ASSIGNMENT,
-  ATTEMPT,
   INTENT,
   ORG,
   RESULT,
@@ -21,6 +19,7 @@ import {
   asPrisma,
   journeyPrismaMock,
   withAssignment,
+  withScopedAttempt,
   withStaffAssignment,
 } from './journey/lms-assignment-journey.spec-helper';
 import { recordLegacyGrade } from './journey/legacy/lms-assignment-legacy-result.helper';
@@ -78,7 +77,9 @@ describe('AssignmentSubmissionsService', () => {
   const SUB_ID = 'sub-1';
   const INTENT_ID = '00000000-0000-4000-8000-0000000000aa';
 
-  // Feature 64 cutover: submit, grade and return delegate to the journey services.
+  // Feature 64 cutover: grade and return delegate to the journey result service.
+  // DC-1 (stage3 merge a39639c17): the journey attempt service was dropped in
+  // favour of feature 65's attempt model, so `attempts` is no longer injected.
   const attempts = { submit: jest.fn() };
   const results = { record: jest.fn() };
 
@@ -95,7 +96,6 @@ describe('AssignmentSubmissionsService', () => {
       providers: [
         AssignmentSubmissionsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: LmsAssignmentAttemptService, useValue: attempts },
         { provide: LmsAssignmentResultService, useValue: results },
       ],
     }).compile();
@@ -411,7 +411,8 @@ describe('AssignmentSubmissionsService', () => {
         due_date: null,
         classes: { tenant_id: TENANT, organization_id: 'school-1' },
       });
-      (prisma as unknown as Record<string, unknown>).assignment_attempts = {
+      // DC-1: the committed attempt is a feature 65 lms_assignment_attempts row.
+      (prisma as unknown as Record<string, unknown>).lms_assignment_attempts = {
         findFirst: jest.fn().mockResolvedValue({ id: 'att-1' }),
       };
       (prisma as unknown as Record<string, unknown>).assignment_results = {
@@ -641,7 +642,8 @@ describe('AssignmentSubmissionsService', () => {
         due_date: null,
         classes: { tenant_id: TENANT, organization_id: 'school-1' },
       });
-      (prisma as unknown as Record<string, unknown>).assignment_attempts = {
+      // DC-1: the committed attempt is a feature 65 lms_assignment_attempts row.
+      (prisma as unknown as Record<string, unknown>).lms_assignment_attempts = {
         findFirst: jest.fn().mockResolvedValue({ id: 'att-1' }),
       };
     });
@@ -742,14 +744,8 @@ describe('BP-BLUEPRINT-0655-001', () => {
       findFirst: jest.fn().mockResolvedValue({ id: 'sub-1', assignment_id: ASSIGNMENT, student_id: STUDENT }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
-    prisma.assignment_attempts.findFirst.mockResolvedValue({
-      id: ATTEMPT,
-      assignment_id: ASSIGNMENT,
-      version_id: 'version-1',
-      student_id: STUDENT,
-      organization_id: ORG,
-    });
-    prisma.assignment_versions.findFirst.mockResolvedValue({ max_score: new Prisma.Decimal(20) });
+    // DC-1: a feature 65 attempt bound to policy version 1 (maximum 20).
+    withScopedAttempt(prisma, { maxScore: new Prisma.Decimal(20) });
     prisma.assignment_results.findFirst
       .mockResolvedValueOnce(null) // no replay of this intent
       .mockResolvedValueOnce({ id: RESULT, result_version: 1 }) // latest before the correction

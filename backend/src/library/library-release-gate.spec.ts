@@ -96,8 +96,8 @@ describe('FR-005 library routes absent without a released profile row', () => {
         'DELETE /library/reservations/:id',
         'GET /library/reservations',
         'GET /library/fines',
-        'POST /library/fines/:id/pay',
-        'POST /library/fines/:id/waive',
+        // FR-021: POST /library/fines/:id/pay and /waive are removed (payment is
+        // a finance-ledger fact; a waiver is an appeal decision).
         'POST /library/return/:borrowingId',
         'GET /library/borrowings/student/:studentId',
         'GET /library/resources',
@@ -135,6 +135,15 @@ describe('FR-005 library routes absent without a released profile row', () => {
         'POST /library/fines',
         'POST /library/fines/:id/appeals',
         'POST /library/fine-appeals/:id/decision',
+        // FR-006: scoped cursor read routes for custody, losses, fines, appeals
+        // and desk lookups, gated like every library route.
+        'GET /library/copies/:id/custody',
+        'GET /library/fine-appeals',
+        'GET /library/fines/obligations',
+        'GET /library/loans',
+        'GET /library/losses',
+        'GET /library/losses/:id',
+        'GET /library/reservations/allocations',
       ].sort(),
     );
   });

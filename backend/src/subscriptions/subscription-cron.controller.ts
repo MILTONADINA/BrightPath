@@ -34,7 +34,7 @@ export const SUBSCRIPTION_LIFECYCLE_CRON_OPERATION =
  * CronOperationAdmissionGuard on top: both admissions must hold.
  *
  * The trigger never creates a subscription term or collection intent: renewal
- * happens only through SaasRenewalService, idempotent on
+ * happens only through the lifecycle renewal service, idempotent on
  * (subscription, term_no) (FR-007).
  */
 @ApiExcludeController()

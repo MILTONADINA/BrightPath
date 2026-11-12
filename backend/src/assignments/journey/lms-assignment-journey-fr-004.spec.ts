@@ -1,12 +1,14 @@
-import { LmsAssignmentAttemptService } from './lms-assignment-attempt.service';
+import { LmsAssignmentLearnerReadService } from './lms-assignment-learner-read.service';
 import { DisabledJourneyFileStatePort } from './lms-assignment-file-state.port';
 import {
   ASSIGNMENT, LEARNER, ORG, OTHER_ORG, TENANT, VERSION,
   asPrisma, codeOf, journeyPrismaMock, withAssignment, withEnrolledLearner,
 } from './lms-assignment-journey.spec-helper';
 
+// DC-1 (stage3 merge a39639c17): the learner reads moved from the dropped journey attempt
+// service to LmsAssignmentLearnerReadService; attempts are written only by feature 65.
 function service(prisma: ReturnType<typeof journeyPrismaMock>) {
-  return new LmsAssignmentAttemptService(asPrisma(prisma), new DisabledJourneyFileStatePort());
+  return new LmsAssignmentLearnerReadService(asPrisma(prisma), new DisabledJourneyFileStatePort());
 }
 
 describe('FR-004 learner reads only the exact published version of their audience', () => {

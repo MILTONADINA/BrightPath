@@ -1,19 +1,33 @@
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { AuditService } from '../../audit/audit.service';
 import { SaasCancellationService } from './saas-cancellation.service';
-import { makeTx, TENANT } from './saas-lifecycle-fixture.spec-helper';
+import {
+  makeSubscription,
+  makeTx,
+  NOW,
+  TENANT,
+} from './saas-lifecycle-fixture.spec-helper';
 
 const actor = { userId: 'admin-1', kind: 'school_admin' as const };
 const dto = (over: Record<string, unknown> = {}) => ({
   intent_id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
   base_version: 3,
-  effective_at: '2027-01-31T00:00:00.000Z',
+  // FR-011: an explicit FUTURE instant (the current period's end). The fixture
+  // clock (NOW, 2027-01-31) is the start of that period: an instant at or
+  // before the database time is immediate/past and is refused unless an
+  // approved policy allows immediate cancellation.
+  effective_at: '2027-02-28T00:00:00.000Z',
   reason: 'Moving to another provider',
   ...over,
 });
 
 function setup() {
-  const f = makeTx();
+  const f = makeTx(
+    makeSubscription({
+      current_period_start: NOW,
+      current_period_end: new Date('2027-02-28T00:00:00Z'),
+    }),
+  );
   const svc = new SaasCancellationService(
     f.prisma as unknown as PrismaService,
     f.audit as unknown as AuditService,

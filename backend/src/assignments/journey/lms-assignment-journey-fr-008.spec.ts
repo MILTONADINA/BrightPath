@@ -1,8 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { LmsAssignmentResultService } from './lms-assignment-result.service';
 import {
-  ASSIGNMENT, ATTEMPT, INTENT, ORG, OTHER_ORG, STUDENT, TEACHER, TENANT, VERSION,
-  asPrisma, codeOf, journeyPrismaMock, withAssignment, withStaffAssignment,
+  ATTEMPT, INTENT, ORG, OTHER_ORG, TEACHER, TENANT,
+  asPrisma, codeOf, journeyPrismaMock, withAssignment, withScopedAttempt, withStaffAssignment,
 } from './lms-assignment-journey.spec-helper';
 
 const dto = { intent_id: INTENT, score: '10', action: 'SAVE' as const, baseResultVersion: 0 };
@@ -10,10 +10,8 @@ const dto = { intent_id: INTENT, score: '10', action: 'SAVE' as const, baseResul
 function setup() {
   const prisma = journeyPrismaMock();
   withAssignment(prisma);
-  prisma.assignment_attempts.findFirst.mockResolvedValue({
-    id: ATTEMPT, assignment_id: ASSIGNMENT, version_id: VERSION, student_id: STUDENT, organization_id: ORG,
-  });
-  prisma.assignment_versions.findFirst.mockResolvedValue({ max_score: new Prisma.Decimal(20) });
+  // DC-1: a feature 65 attempt in leaf ORG bound to policy version 1 (maximum 20).
+  withScopedAttempt(prisma, { maxScore: new Prisma.Decimal(20) });
   return { prisma, service: new LmsAssignmentResultService(asPrisma(prisma)) };
 }
 
@@ -36,16 +34,14 @@ describe('FR-008 exact capability plus current staff assignment', () => {
   it('an other-school attempt answers the same 404', async () => {
     const { prisma, service } = setup();
     withStaffAssignment(prisma);
-    prisma.assignment_attempts.findFirst.mockResolvedValue({
-      id: ATTEMPT, assignment_id: ASSIGNMENT, version_id: VERSION, student_id: STUDENT, organization_id: OTHER_ORG,
-    });
+    withScopedAttempt(prisma, { org: OTHER_ORG });
     expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, dto))).toBe('LMS.ASSIGNMENT.NOT_FOUND');
     expect(await codeOf(service.history(TENANT, TEACHER, ATTEMPT, {}))).toBe('LMS.ASSIGNMENT.NOT_FOUND');
   });
 
   it('a missing attempt answers 404', async () => {
     const { prisma, service } = setup();
-    prisma.assignment_attempts.findFirst.mockResolvedValue(null);
+    prisma.lms_assignment_attempts.findFirst.mockResolvedValue(null);
     expect(await codeOf(service.record(TENANT, TEACHER, ATTEMPT, dto))).toBe('LMS.ASSIGNMENT.NOT_FOUND');
   });
 });

@@ -3,6 +3,10 @@ import {
   assertActorCanDeprovision,
   deprovisionProfile,
 } from './users-deprovision.helper';
+import {
+  assuranceTxModels,
+  authorityAwareQueryRaw,
+} from './users-assurance.spec-helper';
 
 /**
  * INV-TENANCY-002 — DELETE /users/:id drops every role the target holds in the
@@ -35,12 +39,11 @@ describe('user de-provisioning — organization scope', () => {
         upsert: jest.fn().mockResolvedValue({}),
         create: jest.fn().mockResolvedValue({}),
       },
+      ...assuranceTxModels(),
       $executeRaw: jest.fn().mockResolvedValue(1),
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValue([
-          { target_is_owner: false, owner_would_remain: true },
-        ]),
+      $queryRaw: authorityAwareQueryRaw([
+        { target_is_owner: false, owner_would_remain: true },
+      ]),
     };
     client.$transaction = jest.fn(
       (work: (tx: unknown) => unknown) => work(client) as unknown,

@@ -2,8 +2,8 @@ import { Prisma } from '@prisma/client';
 import { LmsAssignmentResultService } from '../lms-assignment-result.service';
 import { recordLegacyGrade, recordLegacyReturn } from './lms-assignment-legacy-result.helper';
 import {
-  ASSIGNMENT, ATTEMPT, INTENT, ORG, RESULT, STUDENT, TEACHER, TENANT, VERSION,
-  asPrisma, codeOf, journeyPrismaMock, withAssignment, withStaffAssignment,
+  ASSIGNMENT, INTENT, RESULT, STUDENT, TEACHER, TENANT,
+  asPrisma, codeOf, journeyPrismaMock, withAssignment, withScopedAttempt, withStaffAssignment,
 } from '../lms-assignment-journey.spec-helper';
 
 jest.mock('../../../common/capabilities/lms-assignment-journey.capabilities', () => {
@@ -26,14 +26,8 @@ function setup() {
     findFirst: jest.fn().mockResolvedValue({ id: 'sub-1', assignment_id: ASSIGNMENT, student_id: STUDENT }),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
   };
-  prisma.assignment_attempts.findFirst.mockResolvedValue({
-    id: ATTEMPT,
-    assignment_id: ASSIGNMENT,
-    version_id: VERSION,
-    student_id: STUDENT,
-    organization_id: ORG,
-  });
-  prisma.assignment_versions.findFirst.mockResolvedValue({ max_score: new Prisma.Decimal(20) });
+  // DC-1: the committed attempt is feature 65's row, bound to a policy version (max 20).
+  withScopedAttempt(prisma, { maxScore: new Prisma.Decimal(20) });
   return { prisma, results: new LmsAssignmentResultService(asPrisma(prisma)) };
 }
 
@@ -117,7 +111,7 @@ describe('FR-009 legacy grade/return create superseding result versions', () => 
 
   it('a submission with no committed attempt answers 404 without confirming it exists', async () => {
     const { prisma, results } = setup();
-    prisma.assignment_attempts.findFirst.mockResolvedValue(null);
+    prisma.lms_assignment_attempts.findFirst.mockResolvedValue(null);
     expect(
       await codeOf(
         recordLegacyGrade(asPrisma(prisma), results, {

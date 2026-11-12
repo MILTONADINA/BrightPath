@@ -123,7 +123,7 @@ export function FieldError({ error, id }: { error?: string; id?: string }) {
 /**
  * Helper to get input props for validated fields
  */
-export function getValidatedInputProps<T>(
+export function getValidatedInputProps<T extends Record<string, unknown>>(
   field: keyof T,
   form: ReturnType<typeof useValidatedForm<T>>
 ) {

@@ -107,7 +107,7 @@ export function useFeatureConfigurationPrompt() {
           }
           break;
         case "airtel": {
-          if (!airtelConfig.configured) {
+          if (!airtelConfig?.configured) {
             config = {
               feature: "airtel",
               configured: false,

@@ -16,13 +16,9 @@ import type {
 
 export class AirtelMoneyProvider implements PaymentProvider {
   name = "airtel_money";
-  private _clientId: string;
-  private _clientSecret: string;
 
-  constructor(config: { clientId: string; clientSecret: string }) {
-    this._clientId = config.clientId;
-    this._clientSecret = config.clientSecret;
-  }
+  // Credentials stay server-side; the backend initiates the collection.
+  constructor(_config: { clientId: string; clientSecret: string }) {}
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {

@@ -110,7 +110,7 @@ export class BankProvider implements PaymentProvider {
     metadata?: Record<string, unknown>;
   }): Promise<PaymentInitiateResponse> {
     if (!params.metadata?.tenant_id) {
-       return handlePaymentError(new InitiationError("Tenant ID is required for bank transfers."), this.name, params.reference);
+       return handlePaymentError(new InitiationError("Tenant ID is required for bank transfers.", this.name), this.name, params.reference);
     }
 
     try {

@@ -1,5 +1,5 @@
 
-import { PaymentProvider, PaymentInitiateRequest, PaymentInitiateResponse, PaymentStatusResponse, WebhookPayload } from './PaymentProvider';
+import type { PaymentProvider, PaymentInitiateRequest, PaymentInitiateResponse, PaymentStatusResponse, WebhookPayload } from './types';
 import { InitiationError } from './errors';
 
 export class MockProvider implements PaymentProvider {

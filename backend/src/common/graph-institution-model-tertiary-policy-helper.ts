@@ -458,7 +458,7 @@ export function evaluateRegistrationReadiness(
     return { itemKey: item.itemKey, state, satisfied: itemSatisfied(state, item.requiresVerified) };
   });
   const base = {
-    label: PREPARATION_ONLY_LABEL,
+    label: PREPARATION_ONLY_LABEL as typeof PREPARATION_ONLY_LABEL,
     checklistVersionRef: facts.caseRow.checklistVersionRef,
     items,
     submittedToRegulator: false as const,

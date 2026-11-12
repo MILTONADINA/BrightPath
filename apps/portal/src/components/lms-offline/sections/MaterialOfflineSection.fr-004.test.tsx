@@ -4,7 +4,6 @@
  * approved text alternative is kept. The portal has no approved download
  * transfer in this release, so it never turns the flag into a control.
  */
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { MaterialOfflineSection } from '@/components/lms-offline/sections/MaterialOfflineSection';

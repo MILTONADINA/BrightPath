@@ -4,7 +4,6 @@
  * 48 x 48 CSS px target, wrap instead of clipping at large text, announce
  * changes politely and move focus to a state shown after an action.
  */
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

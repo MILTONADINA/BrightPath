@@ -4,7 +4,6 @@
  * representation is chosen when the probe reports no HEVC decoder, and no
  * (blank) player is ever rendered.
  */
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import { MaterialOfflineSection } from '@/components/lms-offline/sections/MaterialOfflineSection';

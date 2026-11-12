@@ -4,7 +4,6 @@
  * for ONE selected course_materials row, using that row's real server id.
  * Rendering the list spends no feature 69 request (no per-row fan-out).
  */
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';

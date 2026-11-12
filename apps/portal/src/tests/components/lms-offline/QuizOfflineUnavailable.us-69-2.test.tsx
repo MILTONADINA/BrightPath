@@ -3,7 +3,6 @@
  * the quiz is unavailable offline and the screen states how to continue when
  * connected; no timer starts offline and nothing is stored on the device.
  */
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { QuizOfflineUnavailable } from '@/components/lms-offline/QuizOfflineUnavailable';

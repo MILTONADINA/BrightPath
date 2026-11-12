@@ -4,7 +4,6 @@
  * transcript" is always present, there is never a blank player, and a
  * data-cost warning with the actual size precedes any costly transfer.
  */
-import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { MaterialRepresentations } from '@/components/lms-offline/MaterialRepresentations';

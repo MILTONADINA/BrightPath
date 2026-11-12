@@ -3,7 +3,6 @@
  * offline section: each feature 69 state appears only for an id the page
  * really holds; with no id nothing renders and no request is spent.
  */
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AssignmentOfflineSection } from '@/components/lms-offline/sections/AssignmentOfflineSection';

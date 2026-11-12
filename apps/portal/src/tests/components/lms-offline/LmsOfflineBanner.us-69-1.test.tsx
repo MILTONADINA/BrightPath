@@ -4,7 +4,6 @@
  * stores, queues and replays nothing, and the preload/downloads surface is a
  * disabled placeholder only.
  */
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { LmsOfflineBanner } from '@/components/lms-offline/LmsOfflineBanner';

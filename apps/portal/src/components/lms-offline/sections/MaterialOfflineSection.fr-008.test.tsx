@@ -5,7 +5,6 @@
  * reveals whether the record exists. Essential content stays reachable through
  * the text alternative without watching video.
  */
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { MaterialOfflineSection } from '@/components/lms-offline/sections/MaterialOfflineSection';

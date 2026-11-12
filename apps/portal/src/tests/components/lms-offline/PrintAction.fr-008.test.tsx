@@ -3,7 +3,6 @@
  * print action exists only when the backend reports it enabled, the request
  * never asks for private data, and a refusal leaks nothing.
  */
-import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { PrintAction } from '@/components/lms-offline/PrintAction';

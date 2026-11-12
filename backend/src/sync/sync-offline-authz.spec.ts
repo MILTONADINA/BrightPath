@@ -1,4 +1,11 @@
 import {
+  OFFLINE_RECOVERY_UNAVAILABLE,
+  evaluateSupportClaim,
+  type OfflineRecoveryEvidenceCohort,
+  type OfflineRecoveryPolicyInput,
+} from '../common/graph-offline-recovery-policy-helper';
+import { ProfileAdmissionPolicy } from '../offline/offline-recovery.helper';
+import {
   canReadOfflineTable,
   STUDENT_ROSTER_ROLES,
   STAFF_ROSTER_ROLES,
@@ -33,5 +40,123 @@ describe('canReadOfflineTable', () => {
     expect(canReadOfflineTable('staff', ['teacher'])).toBe(false);
     expect(canReadOfflineTable('staff', ['student'])).toBe(false);
     expect(canReadOfflineTable('staff', [])).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 28 D4 journey (features/anchors/BPA-OFFLINE-RECOVERY.json): the
+// server-derived profile admission joined with the offline-pack table gate.
+// Synthetic Kenyan primary-day cohort fixture; no real cohort exists until
+// LB-04-FACTS.
+
+const NOW = new Date('2026-11-10T08:00:00.000Z');
+const PROFILE = 'FIXTURE_KE_PRIMARY_DAY_V1';
+const KENYA_COHORT: OfflineRecoveryEvidenceCohort = {
+  cohortId: 'cohort-ke-primary-day-fixture',
+  countryCode: 'KE',
+  institutionType: 'primary_day',
+  recruitment: 'synthetic fixture school',
+  setting: 'primary day school',
+  device: 'low-end Android fixture',
+  language: 'English',
+  limitations: 'synthetic; not a production cohort',
+};
+
+function kenyaInput(): OfflineRecoveryPolicyInput {
+  const verdict = evaluateSupportClaim(
+    {
+      profileId: PROFILE,
+      countryCode: 'KE',
+      institutionType: 'primary_day',
+      operations: ['sync.offline_pack', 'offline.preload', 'sync.replay'],
+      evidenceCohortId: KENYA_COHORT.cohortId,
+    },
+    [KENYA_COHORT],
+    new Date('2026-11-01T00:00:00.000Z'),
+    3,
+    NOW,
+  );
+  if (!verdict.accepted) throw new Error('fixture claim must be accepted');
+  return {
+    version: 1,
+    profileId: PROFILE,
+    activating: true,
+    profileGeneration: 3,
+    tuples: verdict.tuples,
+    cohorts: [KENYA_COHORT],
+  };
+}
+
+/** One tenant (country) with one leaf school (institution type). */
+function tenantPrisma(countryCode: string, institutionType: string) {
+  return {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ country_code: countryCode }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'teacher', organization_id: 'org-1' }]),
+    },
+    schools: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ organization_id: 'org-1', type: institutionType }]),
+    },
+  };
+}
+
+async function offlinePackJourney(
+  prisma: ReturnType<typeof tenantPrisma>,
+  tenantId: string,
+  roles: string[],
+): Promise<{ code: string } | { tables: string[] }> {
+  try {
+    await new ProfileAdmissionPolicy(
+      prisma as never,
+      kenyaInput(),
+      () => NOW,
+    ).assertForActor(tenantId, 'user-1', 'sync.offline_pack');
+  } catch (error) {
+    return { code: (error as { code: string }).code };
+  }
+  return {
+    tables: ['classes', 'subjects', 'students', 'staff'].filter((table) =>
+      canReadOfflineTable(table, roles as never),
+    ),
+  };
+}
+
+describe('offline pack profile admission journey (feature 28)', () => {
+  it('journey: BP-COUNTRY-PROFILE-EVIDENCE-AC-001: A passing Kenyan school/provider cohort cannot enable another country or institution variant', async () => {
+    // Kenyan primary-day teacher: admitted, and admission narrows only; the
+    // role table gate still withholds the admin-only staff directory.
+    const kenya = tenantPrisma('KE', 'primary_day');
+    await expect(offlinePackJourney(kenya, 't-ke', ['teacher'])).resolves.toEqual({
+      tables: ['classes', 'subjects', 'students'],
+    });
+
+    // Second country and university variant, in separate tenants, with the
+    // same roles: the typed unavailable outcome, whatever role they hold.
+    for (const [prisma, tenantId] of [
+      [tenantPrisma('UG', 'primary_day'), 't-ug'],
+      [tenantPrisma('KE', 'university'), 't-uni'],
+    ] as const) {
+      for (const roles of [['teacher'], ['admin']]) {
+        await expect(
+          offlinePackJourney(prisma, tenantId, roles),
+        ).resolves.toEqual({ code: OFFLINE_RECOVERY_UNAVAILABLE.code });
+      }
+      // The profile was derived from the tenant and school records.
+      expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: tenantId },
+        select: { country_code: true },
+      });
+    }
+
+    // The Kenyan claim stays valid and unchanged after the refusals.
+    await expect(offlinePackJourney(kenya, 't-ke', ['admin'])).resolves.toEqual({
+      tables: ['classes', 'subjects', 'students', 'staff'],
+    });
   });
 });

@@ -106,8 +106,9 @@ function positiveInts(value: unknown): value is number[] {
 function parsePhone(value: unknown): PhoneRuleSet | null {
   const r = obj(value);
   if (!r || !nonEmpty(r.rule_id) || !nonEmpty(r.example)) return null;
-  if (typeof r.calling_code !== 'string' || !DIGITS.test(r.calling_code)) return null;
-  if (r.calling_code.length > 3 || r.calling_code.startsWith('0')) return null;
+  const callingCode = r.calling_code;
+  if (typeof callingCode !== 'string' || !DIGITS.test(callingCode)) return null;
+  if (callingCode.length > 3 || callingCode.startsWith('0')) return null;
   const trunk = r.trunk_prefix ?? null;
   if (trunk !== null && (typeof trunk !== 'string' || !DIGITS.test(trunk))) return null;
   if (!positiveInts(r.national_number_lengths)) return null;
@@ -117,10 +118,10 @@ function parsePhone(value: unknown): PhoneRuleSet | null {
     return null;
   }
   // E.164: calling code + national significant number is at most 15 digits.
-  if (r.national_number_lengths.some((n) => n + r.calling_code.length > 15)) return null;
+  if (r.national_number_lengths.some((n) => n + callingCode.length > 15)) return null;
   return Object.freeze({
     rule_id: r.rule_id,
-    calling_code: r.calling_code,
+    calling_code: callingCode,
     trunk_prefix: trunk,
     national_number_lengths: Object.freeze([...r.national_number_lengths]),
     leading_digits: Object.freeze([...(leading as string[])]),

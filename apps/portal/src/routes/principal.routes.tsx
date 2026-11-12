@@ -20,6 +20,8 @@ const HODAuditTool = lazyWithRetry(() => import("@/pages/principal/HODAuditTool"
 // FEATURE-30 access pages: gated by the server capability decision, never a role label.
 const GrantNotificationState = lazyWithRetry(() => import("@/pages/principal/GrantNotificationState"), "GrantNotificationState");
 const RoleCompositionScope = lazyWithRetry(() => import("@/pages/principal/RoleCompositionScope"), "RoleCompositionScope");
+const AccessGrants = lazyWithRetry(() => import("@/pages/principal/AccessGrants"), "AccessGrants");
+const ExitChecklist = lazyWithRetry(() => import("@/pages/principal/ExitChecklist"), "ExitChecklist");
 
 /** A route whose page renders only when the server allows `operationId` now (FR-018). */
 function capabilityRoute(path: string, operationId: string, Component: ComponentType): RouteObject {
@@ -87,6 +89,8 @@ export const principalRoutes: RouteObject[] = [
   rbacRoute("/principal/hod-audit", HODAuditTool),
   capabilityRoute("/principal/access/grants/:grantId/notifications", "access.grant.read", GrantNotificationState),
   capabilityRoute("/principal/access/custom-roles", "access.custom_role.compose", RoleCompositionScope),
+  capabilityRoute("/principal/access/grants", "access.grant.read", AccessGrants),
+  capabilityRoute("/principal/access/exits/:exitId", "access.exit.read", ExitChecklist),
   rbacRoute("/principal/courses", CoursesManagement),
 
   // Pre-Primary / Kindergarten Routes

@@ -138,7 +138,10 @@ describe('OnboardingService', () => {
         });
 
         const html = mockEmailService.sendEmail.mock.calls[0][0].html;
-        const emailedToken = /token=([0-9a-f]{64})/.exec(html)?.[1] ?? '';
+        // Feature 96 O-96-3: the token travels in the fragment (/accept#t=),
+        // never a query string.
+        expect(html).not.toMatch(/[?&]token=/);
+        const emailedToken = /\/accept#t=([0-9a-f]{64})/.exec(html)?.[1] ?? '';
         expect(emailedToken).toMatch(/^[0-9a-f]{64}$/);
         expect(html).toContain('expires in 72 hours');
 

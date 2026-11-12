@@ -19,6 +19,8 @@ export const COMMUNICATION_CAPABILITIES = [
   'communication.emergency.escalate',
   'communication.emergency.cancel',
   'communication.emergency.close',
+  'communication.voice.call',
+  'communication.voice.record',
 ] as const;
 
 export type CommunicationCapability =

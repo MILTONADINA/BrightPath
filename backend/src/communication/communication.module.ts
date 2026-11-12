@@ -52,6 +52,7 @@ import { CommSendPermissionGuard } from './comm-send-permission.guard';
 import { CommunicationsPagesController } from './communications-pages.controller';
 import { CommunicationsPagesService } from './communications-pages.service';
 import { SmsModule } from './sms/sms.module';
+import { VoiceContactModule } from './voice/voice-contact.module';
 import { SmsSenderService } from './sms/sms-sender.service';
 import { CommModerationService } from './moderation/comm-moderation.service';
 import { CommModerationController } from './moderation/comm-moderation.controller';
@@ -92,6 +93,8 @@ import { CommSignalsController } from './cross-cutting/comm-signals.controller';
     EmailModule,
     PrincipalModule,
     SmsModule,
+    // FR-020: disabled voice boundary (no profile, deny-all grants, disabled adapter).
+    VoiceContactModule,
   ],
   providers: [
     AnnouncementsService,

@@ -4,6 +4,7 @@ import {
   Post,
   Param,
   UseGuards,
+  Header,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -60,8 +61,13 @@ export class OnboardingInvitationsController {
 
   /** O-21-2 / DC-3: plaintext-token lookup is denied; no token is read. */
   @Get('invitation/:token')
-  @ApiOperation({ summary: 'Disabled: legacy invitation lookup (O-21-2)' })
+  @ApiOperation({
+    summary: 'Disabled: legacy invitation lookup (O-21-2)',
+    deprecated: true,
+  })
   @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @Header('Cache-Control', 'no-store')
+  @Header('Referrer-Policy', 'no-referrer')
   @Public()
   getInvitationByToken(@Param('token') _token: string): never {
     throw operationDisabled();
@@ -70,6 +76,7 @@ export class OnboardingInvitationsController {
   /** O-21-2 / DC-3: legacy acceptance is denied; use POST /identity/invitations/accept. */
   @Post('invitation/accept')
   @HttpCode(HttpStatus.OK)
+  @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiBearerAuth('supabase-jwt')
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })

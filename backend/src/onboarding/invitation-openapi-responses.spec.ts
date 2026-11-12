@@ -13,20 +13,31 @@ function documentedStatusCodes(handler: object): string[] {
 }
 
 describe('invitation endpoints OpenAPI responses', () => {
-  it('POST /onboarding/invitations documents 400 for the fixed 72-hour window', () => {
-    expect(
-      documentedStatusCodes(
-        OnboardingInvitationsController.prototype.createInvitation,
-      ),
-    ).toContain('400');
+  // O-21-2 (DECIDED 2026-10-09): legacy plaintext-token issue is server-denied
+  // with the one disabled-operation 404 before any validation or read, so it
+  // can never answer the 400 (72-hour window) or 409 (duplicate) it used to
+  // document. Issue lives on POST /identity/invitations (feature 21).
+  it('POST /onboarding/invitations documents the disabled 404 and no 400/409 it can never answer', () => {
+    const classResponses = Reflect.getMetadata(
+      'swagger/apiResponse',
+      OnboardingInvitationsController,
+    ) as Record<string, unknown> | undefined;
+    expect(Object.keys(classResponses ?? {})).toContain('404');
+    const codes = documentedStatusCodes(
+      OnboardingInvitationsController.prototype.createInvitation,
+    );
+    expect(codes).not.toContain('400');
+    expect(codes).not.toContain('409');
   });
 
-  it('POST /onboarding/invitations documents 409 for a duplicate or conflicting invitation', () => {
-    expect(
-      documentedStatusCodes(
-        OnboardingInvitationsController.prototype.createInvitation,
-      ),
-    ).toContain('409');
+  it('POST /onboarding/invitations refuses with RELEASE.OPERATION.DISABLED before any read', () => {
+    let thrown: unknown;
+    try {
+      OnboardingInvitationsController.prototype.createInvitation.call({});
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
   });
 
   it('POST /invitations/:id/reissue documents 200, 400, 404, 409 and 429', () => {

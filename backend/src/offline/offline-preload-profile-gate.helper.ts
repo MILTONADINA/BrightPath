@@ -1,5 +1,4 @@
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
+import { offlineRecoveryUnavailable } from './offline-recovery.helper';
 import {
   SYNC_OFFLINE_RELEASE_PROFILE,
   type SyncOfflineProfile,
@@ -15,9 +14,14 @@ import {
  * multi-school bundle, and the signed release profile does not list it: the
  * profile's `datasets` holds only PRELOAD_DATASET_ID, which the paginated
  * route serves. FR-029 requires the server to refuse offline operations the
- * profile does not list, so the bundle is refused with SYNC.DATASET.NOT_LISTED
- * (403) before any domain read. Deny by default: listing this id is a
- * profile-review decision, never request input.
+ * profile does not list, so the bundle is refused before any domain read.
+ * Deny by default: listing this id is a profile-review decision, never
+ * request input.
+ *
+ * The refusal is the one registered disabled-operation response (O-53-4 /
+ * DC-5: byte-identical 404 RELEASE.OPERATION.DISABLED, no details), the same
+ * answer an unknown operation gets (feature 28 US-28.2): naming the profile or
+ * the dataset would make an unadmitted operation discoverable.
  */
 export const LEGACY_OFFLINE_PRELOAD_BUNDLE_ID = 'legacy_offline_preload_bundle';
 
@@ -27,15 +31,9 @@ export function isOfflinePreloadBundleListed(
   return isDatasetListed(profile, LEGACY_OFFLINE_PRELOAD_BUNDLE_ID);
 }
 
-/** Throws SYNC.DATASET.NOT_LISTED unless the profile lists the bundle. */
+/** Throws RELEASE.OPERATION.DISABLED unless the profile lists the bundle. */
 export function assertOfflinePreloadBundleListed(
   profile: SyncOfflineProfile = SYNC_OFFLINE_RELEASE_PROFILE,
 ): void {
-  if (!isOfflinePreloadBundleListed(profile)) {
-    throw new DomainException(
-      ErrorCode.SYNC_DATASET_NOT_LISTED,
-      'The offline preload bundle is not listed by the offline release profile; use the named dataset preload',
-      { dataset_id: LEGACY_OFFLINE_PRELOAD_BUNDLE_ID },
-    );
-  }
+  if (!isOfflinePreloadBundleListed(profile)) throw offlineRecoveryUnavailable();
 }

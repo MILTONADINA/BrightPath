@@ -7,7 +7,6 @@ import { OnboardingInvitationsController } from './onboarding-invitations.contro
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
 import { InvitationPreviewBodyService } from './invitation-preview-body.service';
 import {
-  Feature96LegacyInvitationPreviewResponseDto,
   Feature96LegacyInvitationTokenParamDto,
   toInvitationPreview,
   toLegacyMaskedInvitationPreview,
@@ -169,10 +168,16 @@ describe('Feature 96 FR-009 / BR-05 (BP-INVITATION-REVOKE-001): legacy GET previ
     );
   });
 
-  it('documents the masked response DTO in Swagger and marks the route deprecated', () => {
+  // O-21-2 / O-96-3 (DECIDED): the legacy path route is server-denied with the
+  // one disabled-operation 404 before any read, so it documents no 200 body;
+  // the masked DTO is the shape of the body-token preview route.
+  it('documents only the disabled 404 in Swagger and marks the route deprecated', () => {
     const handler = OnboardingInvitationsController.prototype.getInvitationByToken;
-    const responses = Reflect.getMetadata(DECORATORS.API_RESPONSE, handler);
-    expect(responses['200'].type).toBe(Feature96LegacyInvitationPreviewResponseDto);
+    const responses = Reflect.getMetadata(DECORATORS.API_RESPONSE, handler) ?? {};
+    expect(responses).not.toHaveProperty('200');
+    expect(
+      Reflect.getMetadata(DECORATORS.API_RESPONSE, OnboardingInvitationsController),
+    ).toHaveProperty('404');
     expect(Reflect.getMetadata(DECORATORS.API_OPERATION, handler)).toMatchObject({
       deprecated: true,
     });

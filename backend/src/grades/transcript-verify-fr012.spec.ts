@@ -172,6 +172,27 @@ describe('FR-012 (BP-BLUEPRINT-0585-001) official verification over exact bytes'
     });
   });
 
+  it('accepts padded base64 and refuses malformed base64 at the DTO boundary', async () => {
+    const check = async (document_base64: string) =>
+      (
+        await validate(
+          plainToInstance(VerifyTranscriptDto, {
+            issuer_id: ISSUER,
+            key_version: 1,
+            algorithm: 'ed25519',
+            document_base64,
+            signature_base64: Buffer.alloc(64, 1).toString('base64'),
+          }),
+        )
+      ).map((e) => e.property);
+    for (const ok of ['AAAA', 'AA==', 'AAA=', Buffer.from('transcript').toString('base64')]) {
+      expect(await check(ok)).toEqual([]);
+    }
+    for (const bad of ['AAA', '====', 'A===', 'AA=A', 'AA AA', 'AA-_']) {
+      expect(await check(bad)).toContain('document_base64');
+    }
+  });
+
   it('rejects a document above 10 MiB at the DTO boundary', async () => {
     const huge = 'A'.repeat(14_000_000);
     const dto = plainToInstance(VerifyTranscriptDto, {
@@ -181,9 +202,12 @@ describe('FR-012 (BP-BLUEPRINT-0585-001) official verification over exact bytes'
       document_base64: huge,
       signature_base64: 'AAAA',
     });
-    expect((await validate(dto)).map((e) => e.property)).toContain(
-      'document_base64',
-    );
+    const errors = await validate(dto);
+    const documentError = errors.find((e) => e.property === 'document_base64');
+    expect(documentError?.constraints).toHaveProperty('maxLength');
+    // The oversize value never reaches a base64 regex (stack overflow on
+    // multi-megabyte input); the bounded check refuses it on length alone.
+    expect(documentError?.constraints).not.toHaveProperty('isBase64');
   });
 });
 

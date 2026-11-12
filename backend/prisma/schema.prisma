@@ -8907,15 +8907,44 @@ model tertiary_waitlist_offers {
 /// BP-BLUEPRINT-0505-001 (FR-003, FR-004): versioned registration policy with the
 /// school's declared load kinds; no default.
 model tertiary_registration_policies {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String   @db.Uuid
-  organization_id String   @db.Uuid
-  version         Int
-  load_limits     Json
-  effective_from  DateTime @db.Date
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  id                      String                                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String                                 @db.Uuid
+  organization_id         String                                 @db.Uuid
+  version                 Int
+  load_limits             Json
+  /// FR-004: the accommodation authority this policy version names; null = none configured (every claim refuses).
+  accommodation_authority String?                                @db.VarChar(64)
+  effective_from          DateTime                               @db.Date
+  created_at              DateTime                               @default(now()) @db.Timestamptz(6)
+  accommodations          tertiary_registration_accommodations[]
 
   @@unique([tenant_id, organization_id, version], map: "tertiary_registration_policies_version_key")
+  @@schema("public")
+}
+
+/// FR-003 / FR-004 / BP-BLUEPRINT-0505-001: an approved initial-registration accommodation bound
+/// to one tenant, leaf school, learner and offering, approved by the authority the registration
+/// policy version names, unexpired and consumed at most once by the committing aggregate.
+/// Special-category (health) data: only the predicate result leaves this table.
+model tertiary_registration_accommodations {
+  id                    String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                         @db.Uuid
+  organization_id       String                         @db.Uuid
+  student_id            String                         @db.Uuid
+  offering_id           String                         @db.Uuid
+  policy_version        Int
+  authority             String                         @db.VarChar(64)
+  status                String                         @db.VarChar(16)
+  approved_by           String?                        @db.Uuid
+  approved_at           DateTime?                      @db.Timestamptz(6)
+  expires_at            DateTime                       @db.Timestamptz(6)
+  consumed_aggregate_id String?                        @db.Uuid
+  consumed_at           DateTime?                      @db.Timestamptz(6)
+  created_at            DateTime                       @default(now()) @db.Timestamptz(6)
+  policy                tertiary_registration_policies @relation(fields: [tenant_id, organization_id, policy_version], references: [tenant_id, organization_id, version], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([id, tenant_id], map: "tertiary_registration_accommodations_id_tenant_key")
+  @@index([tenant_id, organization_id, student_id, offering_id], map: "tertiary_registration_accommodations_learner_idx")
   @@schema("public")
 }
 

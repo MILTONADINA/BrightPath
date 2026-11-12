@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
-import { QueryClient, QueryClientProvider, matchQuery } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/documents', () => ({
   uploadFileToStorage: vi.fn().mockResolvedValue({}),
@@ -23,7 +23,6 @@ vi.mock('@/lib/api/alumni', () => ({
   fetchAlumniById: vi.fn().mockResolvedValue({}),
   addAlumniEmployment: vi.fn().mockResolvedValue({}),
   updateAlumniEmployment: vi.fn().mockResolvedValue({}),
-  recordAlumniDonation: vi.fn().mockResolvedValue({}),
   fetchAlumniDonations: vi.fn().mockResolvedValue([]),
   getAlumniDonationStats: vi.fn().mockResolvedValue({}),
   createAlumniEvent: vi.fn().mockResolvedValue({}),
@@ -63,7 +62,6 @@ import {
   useCreateAlumni,
   useUpdateAlumni,
   useAddAlumniEmployment,
-  useRecordAlumniDonation,
   useCreateAlumniEvent,
 } from '@/hooks/queries/useDocumentsAlumni';
 import { uploadDocument } from '@/lib/api/documents';
@@ -149,27 +147,22 @@ describe('useDocumentsAlumni hooks', () => {
     const { result } = renderHook(() => useAddAlumniEmployment(), { wrapper });
     expect(result.current).toBeDefined();
   });
-  it('useRecordAlumniDonation returns mutation', () => {
-    const { result } = renderHook(() => useRecordAlumniDonation(), { wrapper });
-    expect(result.current).toBeDefined();
-  });
-  it('useRecordAlumniDonation invalidates donation-stats for a concrete year (R75 stale-card fix)', async () => {
+  it('useAlumniDonationStats reads the live donation-stats key for a concrete year (R75 stale-card fix)', async () => {
+    // useRecordAlumniDonation was removed (US-44.3: legacy donation writes are refused
+    // by the backend); the surviving contract is that the dashboard's totals query
+    // lives under ['alumni', 'donation-stats', <year>] so ledger invalidations reach it.
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
     const yearWrapper = ({ children }: { children: React.ReactNode }) =>
       React.createElement(QueryClientProvider, { client: qc }, children);
-    const { result } = renderHook(() => useRecordAlumniDonation(), { wrapper: yearWrapper });
-    result.current.mutate({ alumni_id: 'a1', amount: 100 } as never);
+    const year = new Date().getFullYear();
+    const { result } = renderHook(() => useAlumniDonationStats(year), { wrapper: yearWrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    // The invalidated prefix must match the live AlumniDashboard key ['alumni','donation-stats', <year>]
-    const liveStatsKey = ['alumni', 'donation-stats', new Date().getFullYear()];
-    const matched = invalidateSpy.mock.calls.some(([filters]) =>
-      filters?.queryKey
-        ? matchQuery({ queryKey: filters.queryKey }, { queryKey: liveStatsKey } as never)
-        : false
-    );
-    expect(matched).toBe(true);
-    invalidateSpy.mockRestore();
+    const liveStatsKey = ['alumni', 'donation-stats', year];
+    const cachedKeys = qc
+      .getQueryCache()
+      .findAll({ queryKey: ['alumni', 'donation-stats'] })
+      .map((query) => query.queryKey);
+    expect(cachedKeys).toContainEqual(liveStatsKey);
   });
   it('useCreateAlumniEvent returns mutation', () => {
     const { result } = renderHook(() => useCreateAlumniEvent(), { wrapper });

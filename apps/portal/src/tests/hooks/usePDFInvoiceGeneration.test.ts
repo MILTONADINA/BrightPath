@@ -132,7 +132,6 @@ describe('usePDFInvoiceGeneration', () => {
       await act(async () => {
         await result.current.generateAndEmailPDF.mutateAsync({
           invoiceId: 'inv-1',
-          email: 'parent@school.com',
           sendOperationId: 'operation-123',
         });
       });
@@ -158,7 +157,6 @@ describe('usePDFInvoiceGeneration', () => {
         try {
           await result.current.generateAndEmailPDF.mutateAsync({
             invoiceId: 'inv-1',
-            email: 'parent@school.com',
             sendOperationId: 'operation-456',
           });
         } catch {
@@ -180,7 +178,6 @@ describe('usePDFInvoiceGeneration', () => {
         try {
           await result.current.generateAndEmailPDF.mutateAsync({
             invoiceId: 'inv-1',
-            email: 'bad@school.com',
             sendOperationId: 'operation-789',
           });
         } catch {

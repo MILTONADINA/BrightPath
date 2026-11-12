@@ -225,6 +225,7 @@ describe('useAcademicData Hooks', () => {
         result.current.mutate({
           academic_year_id: 'ay1',
           name: 'Term 1',
+          number: 1,
           start_date: '2026-01-01',
           end_date: '2026-04-01',
           is_current: true,
@@ -553,19 +554,17 @@ describe('useAcademicData Hooks', () => {
 
       await act(async () => {
         result.current.mutate({
-          school_id: 'school1',
-          name: 'Physics',
-          code: 'PHY',
-          description: 'Physics course',
-          credits: 3,
-          department_id: null,
+          course_name: 'Physics',
+          course_code: 'PHY',
+          credit_hours: 3,
+          level: 1,
         });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(mockPost).toHaveBeenCalledWith('/academic/courses', expect.objectContaining({
-        name: 'Physics',
-        code: 'PHY',
+        course_name: 'Physics',
+        course_code: 'PHY',
       }));
     });
   });
@@ -576,11 +575,11 @@ describe('useAcademicData Hooks', () => {
       const { result } = renderHook(() => useUpdateCourse(), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ id: 'c1', data: { credits: 4 } });
+        result.current.mutate({ id: 'c1', data: { credit_hours: 4 } });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockPatch).toHaveBeenCalledWith('/academic/courses/c1', { credits: 4 });
+      expect(mockPatch).toHaveBeenCalledWith('/academic/courses/c1', { credit_hours: 4 });
     });
   });
 

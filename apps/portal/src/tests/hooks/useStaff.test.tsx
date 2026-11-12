@@ -231,7 +231,13 @@ describe('useStaff Hooks', () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useCreateStaff(), { wrapper });
 
-      const input = { designation: 'Teacher', first_name: 'Test' } as Parameters<typeof createStaff>[0];
+      const input: Parameters<typeof createStaff>[0] = {
+        fullName: 'Test Teacher',
+        email: 'test.teacher@example.com',
+        role: 'teacher',
+        hireDate: '2026-01-05',
+        designation: 'Teacher',
+      };
       await act(async () => {
         await result.current.mutateAsync(input);
       });
@@ -251,11 +257,11 @@ describe('useStaff Hooks', () => {
       const { result } = renderHook(() => useUpdateStaff(), { wrapper });
 
       await act(async () => {
-        await result.current.mutateAsync({ id: 's1', data: { first_name: 'Updated' } });
+        await result.current.mutateAsync({ id: 's1', data: { designation: 'Updated' } });
       });
 
       expect(requirePermission).toHaveBeenCalledWith('user1', 'update', 'staff', 's1');
-      expect(updateStaff).toHaveBeenCalledWith('s1', { first_name: 'Updated' });
+      expect(updateStaff).toHaveBeenCalledWith('s1', { designation: 'Updated' });
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'staff.updated',
         entityId: 's1',
@@ -376,7 +382,13 @@ describe('useStaff Hooks', () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useCreateStaff(), { wrapper });
 
-      const input = { designation: 'Principal', first_name: 'New' } as Parameters<typeof createStaff>[0];
+      const input: Parameters<typeof createStaff>[0] = {
+        fullName: 'New Principal',
+        email: 'new.principal@example.com',
+        role: 'principal',
+        hireDate: '2026-01-05',
+        designation: 'Principal',
+      };
       await act(async () => {
         await result.current.mutateAsync(input);
       });

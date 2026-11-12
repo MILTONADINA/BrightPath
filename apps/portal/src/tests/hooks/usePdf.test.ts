@@ -91,7 +91,7 @@ describe('usePdf hooks', () => {
 
       const { result } = renderHook(() => useGenerateReceiptPDF(), { wrapper: createWrapper() });
 
-      result.current.mutate({ paymentId: 'p1', email: 'a@b.c' });
+      result.current.mutate({ paymentId: 'p1' });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(mockGenerateReceiptPDF).toHaveBeenCalledWith('p1');

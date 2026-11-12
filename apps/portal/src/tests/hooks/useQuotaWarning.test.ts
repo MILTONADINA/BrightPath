@@ -26,18 +26,18 @@ const DEFAULT_STATUS: FakeQuotaStatus = {
 // Mutable so a test can drive the REAL useQuota -> useQuotaWarning chain to a
 // chosen usage level instead of asserting the pre-resolution null branch.
 // vi.mock factories are hoisted above the imports, so this must be too.
-const quotaState = vi.hoisted(() => ({
-  status: {
+const quotaState = vi.hoisted(() => {
+  const status: FakeQuotaStatus = {
     allowed: true,
     unlimited: false,
     current: 40,
-    limit: 100 as number | undefined,
+    limit: 100,
     percentUsed: 40,
-    reason: null as string | null,
-    period_end: undefined as string | undefined,
-  },
-  usage: 40,
-}));
+    reason: null,
+    period_end: undefined,
+  };
+  return { status, usage: 40 };
+});
 
 // Mock the quota service used by useQuota (which useQuotaWarning wraps)
 vi.mock('@/lib/entitlements/quotaService', () => ({

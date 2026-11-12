@@ -88,9 +88,9 @@ describe('useStudents hooks', () => {
     });
 
     it('fetches students with params', async () => {
-      const { result } = renderHook(() => useStudents({ grade_level_id: 'gl1' }), { wrapper });
+      const { result } = renderHook(() => useStudents({ gradeLevel: 'gl1' }), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(studentsApi.fetchStudents).toHaveBeenCalledWith({ grade_level_id: 'gl1' });
+      expect(studentsApi.fetchStudents).toHaveBeenCalledWith({ gradeLevel: 'gl1' });
     });
   });
 

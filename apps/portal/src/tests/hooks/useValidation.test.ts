@@ -48,7 +48,15 @@ describe('useUpdateValidationRules', () => {
 
   it('function returns a promise when called', async () => {
     const { result } = renderHook(() => useUpdateValidationRules(), { wrapper });
-    const rules = { minPasswordLength: 8, requireUppercase: true, requireNumbers: true };
+    const rules = {
+      password_rules: {
+        min_length: 8,
+        require_uppercase: true,
+        require_number: true,
+        require_symbol: false,
+        label: 'Password',
+      },
+    };
     const promise = result.current(rules);
     expect(promise).toBeInstanceOf(Promise);
     await promise;

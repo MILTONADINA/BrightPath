@@ -110,7 +110,7 @@ describe('useSMS', () => {
         wrapper: makeWrapper(),
       });
 
-      const params = { to: '+254700000001', message: 'Hello student!' };
+      const params = { tenant_id: 'tenant-abc', to: '+254700000001', message: 'Hello student!' };
 
       await act(async () => {
         result.current.sendSMS(params);
@@ -126,7 +126,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -139,6 +139,7 @@ describe('useSMS', () => {
 
       await act(async () => {
         await result.current.sendSMSAsync({
+          tenant_id: 'tenant-abc',
           to: ['+254700000001', '+254700000002'],
           message: 'Partial',
         });
@@ -159,7 +160,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -176,7 +177,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -194,7 +195,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -211,7 +212,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -231,6 +232,7 @@ describe('useSMS', () => {
 
       await act(async () => {
         result.current.sendSMS({
+          tenant_id: 'tenant-abc',
           to: ['+254700000001', '+254700000002', '+254700000003'],
           message: 'Bulk test',
         });
@@ -250,7 +252,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -267,7 +269,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -285,7 +287,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});

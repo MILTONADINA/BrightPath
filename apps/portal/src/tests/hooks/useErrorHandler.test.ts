@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useNavigate } from 'react-router-dom';
-import { ErrorHandler } from '@/lib/error-handler';
 
 vi.mock('react-router-dom', () => ({
   useNavigate: vi.fn(),
@@ -38,7 +37,7 @@ vi.mock('@/lib/auth/supabase-client', () => ({
 describe('useErrorHandler', () => {
   it('should handle errors correctly', async () => {
     const navigate = vi.fn();
-    (useNavigate as { mockReturnValue: (fn: () => void) => void }).mockReturnValue(navigate);
+    vi.mocked(useNavigate).mockReturnValue(navigate);
 
     const { result } = renderHook(() => useErrorHandler());
 
@@ -51,7 +50,7 @@ describe('useErrorHandler', () => {
 
   it('should navigate on auth errors', async () => {
     const navigate = vi.fn();
-    (useNavigate as { mockReturnValue: (fn: () => void) => void }).mockReturnValue(navigate);
+    vi.mocked(useNavigate).mockReturnValue(navigate);
 
     const { result } = renderHook(() => useErrorHandler());
 
@@ -64,7 +63,7 @@ describe('useErrorHandler', () => {
 
   it('should navigate on permission errors', async () => {
     const navigate = vi.fn();
-    (useNavigate as { mockReturnValue: (fn: () => void) => void }).mockReturnValue(navigate);
+    vi.mocked(useNavigate).mockReturnValue(navigate);
 
     const { result } = renderHook(() => useErrorHandler());
 

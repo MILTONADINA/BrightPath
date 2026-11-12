@@ -90,6 +90,7 @@ describe('useCreateRequisition', () => {
   it('passes tenant, input, and the active school discriminator', async () => {
     const { result } = renderHook(() => useCreateRequisition(), { wrapper });
     const input = {
+      clientRequestId: 'req-chairs-1',
       title: 'Classroom Chairs',
       category: 'furniture',
       estimatedCost: '8000.00',

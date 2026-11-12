@@ -139,6 +139,8 @@ function createWrapper() {
     React.createElement(QueryClientProvider, { client: qc }, children);
 }
 
+type WebhookItem = { id: string; url: string };
+
 describe('usePlatformSettings Extended Mutations', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -151,10 +153,11 @@ describe('usePlatformSettings Extended Mutations', () => {
         await expect(
           result.current.mutateAsync({
             id: 'cl-new',
+            version: 'v2.0',
             title: 'v2.0',
-            description: 'New features',
+            content: 'New features',
+            type: 'feature',
             is_published: false,
-            published_at: null,
             created_at: '2026-04-01',
           })
         ).rejects.toThrow('Changelog changes are unavailable');
@@ -170,10 +173,11 @@ describe('usePlatformSettings Extended Mutations', () => {
         await expect(
           result.current.mutateAsync({
             id: 'cl1',
+            version: 'v1.0',
             title: 'v1.0 Updated',
-            description: 'Updated desc',
+            content: 'Updated desc',
+            type: 'feature',
             is_published: false,
-            published_at: null,
             created_at: '2026-01-01',
           })
         ).rejects.toThrow('Changelog changes are unavailable');
@@ -289,7 +293,7 @@ describe('usePlatformSettings Extended Mutations', () => {
 
   describe('useSavePlatformSettingsArrayItem', () => {
     it('should save array item', async () => {
-      const { result } = renderHook(() => useSavePlatformSettingsArrayItem(), {
+      const { result } = renderHook(() => useSavePlatformSettingsArrayItem<WebhookItem>(), {
         wrapper: createWrapper(),
       });
 
@@ -308,7 +312,7 @@ describe('usePlatformSettings Extended Mutations', () => {
 
   describe('useDeletePlatformSettingsArrayItem', () => {
     it('should delete array item', async () => {
-      const { result } = renderHook(() => useDeletePlatformSettingsArrayItem(), {
+      const { result } = renderHook(() => useDeletePlatformSettingsArrayItem<WebhookItem>(), {
         wrapper: createWrapper(),
       });
 

@@ -194,8 +194,8 @@ describe('useMedicalRecords hooks', () => {
         result.current.mutate({
           student_id: 's1',
           vaccine_name: 'BCG',
-          date_administered: '2026-01-15',
-        } as Parameters<typeof result.current.mutate>[0]);
+          administration_date: '2026-01-15',
+        });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(healthApi.recordImmunization).toHaveBeenCalled();

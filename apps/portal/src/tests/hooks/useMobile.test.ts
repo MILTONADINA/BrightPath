@@ -4,7 +4,7 @@
  * Tests useIsMobile, useIsPortrait, useIsTouchDevice
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
 import { useIsMobile, useIsPortrait, useIsTouchDevice } from '@/hooks/useMobile';
@@ -128,7 +128,7 @@ describe('useMobile', () => {
       // Ensure ontouchstart is not set
       const desc = Object.getOwnPropertyDescriptor(window, 'ontouchstart');
       if (desc) {
-        delete (window as Record<string, unknown>).ontouchstart;
+        Reflect.deleteProperty(window, 'ontouchstart');
       }
 
       const { result } = renderHook(() => useIsTouchDevice());

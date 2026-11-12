@@ -211,7 +211,7 @@ describe('useFees Hooks', () => {
 
       await result.current.mutateAsync({
         invoice_id: 'inv1',
-        amount: 500,
+        amount: '500.00',
         payment_method: 'mpesa',
         student_id: 'student1',
         receipt_number: 'RCP-1',

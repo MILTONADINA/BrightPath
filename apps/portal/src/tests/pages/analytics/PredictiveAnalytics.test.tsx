@@ -15,17 +15,14 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/lib/production-logger', () => ({ default: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-// PredictiveAnalytics.tsx references undeclared variable scoresLoading.
-// Patch globalThis so it resolves to false.
-Object.defineProperty(globalThis, 'scoresLoading', { value: false, configurable: true, writable: true });
-
 const mockUseRiskAlerts = vi.fn(() => ({ data: [], isLoading: false, error: null }));
 const mockUseStudentRiskScores = vi.fn(() => ({ data: [], isLoading: false }));
+const mockBulkCalculate = vi.fn(() => ({ mutate: vi.fn(), isPending: false }));
 
 vi.mock('@/hooks/usePredictiveAnalytics', () => ({
   useStudentRiskScores: () => mockUseStudentRiskScores(),
   useRiskAlerts: (...args: any[]) => mockUseRiskAlerts(...args),
-  useBulkCalculateRiskScores: () => ({ mutate: vi.fn(), isPending: false }),
+  useBulkCalculateRiskScores: () => mockBulkCalculate(),
   useAcknowledgeAlert: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -105,44 +102,59 @@ function Wrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
-describe('PredictiveAnalytics', () => {
-  beforeEach(() => vi.clearAllMocks());
+const RISK_TEXT = /critical|high risk|moderate|low risk|risk distribution|risk level|severity|at[- ]risk|recalculate/i;
 
-  it('renders page header', () => {
-    render(<PredictiveAnalytics />, { wrapper: Wrapper });
-    expect(screen.getByText('Predictive Analytics')).toBeTruthy();
+const CUE = {
+  alertId: 'a1',
+  studentId: 's1',
+  state: 'SUGGESTED' as const,
+  reasonCodes: ['LOW_ATTENDANCE_SIGNAL'],
+  limits: 'Based only on recorded attendance; other sources were not used.',
+  reviewRequired: true as const,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+describe('PredictiveAnalytics', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseRiskAlerts.mockImplementation(() => ({ data: [], isLoading: false, error: null }));
   });
 
-  it('renders risk distribution cards', () => {
+  it('renders the support-cue review header and the cues-are-not-decisions banner', () => {
     render(<PredictiveAnalytics />, { wrapper: Wrapper });
-    expect(screen.getByText('Total Students')).toBeTruthy();
-    expect(screen.getByText('Critical Risk')).toBeTruthy();
-    expect(screen.getByText('High Risk')).toBeTruthy();
-    expect(screen.getByText('Moderate')).toBeTruthy();
-    expect(screen.getByText('Low Risk')).toBeTruthy();
+    expect(screen.getByText('Support cues for review')).toBeTruthy();
+    expect(screen.getByText(/They are not decisions about a learner/)).toBeTruthy();
+  });
+
+  it('FR-007: shows no risk level, severity count or recalculate action', () => {
+    mockUseRiskAlerts.mockReturnValue({ data: [CUE], isLoading: false, error: null } as any);
+    const { container } = render(<PredictiveAnalytics />, { wrapper: Wrapper });
+    expect(container.textContent ?? '').not.toMatch(RISK_TEXT);
+    expect(screen.queryByText('Total Students')).toBeNull();
+    expect(screen.queryAllByTestId('progress')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: /recalculate/i })).toBeNull();
+  });
+
+  it('FR-007: never reads automatic risk scores or prepares a bulk calculation', () => {
+    render(<PredictiveAnalytics />, { wrapper: Wrapper });
+    expect(mockUseStudentRiskScores).not.toHaveBeenCalled();
+    expect(mockBulkCalculate).not.toHaveBeenCalled();
+    expect(mockUseRiskAlerts).toHaveBeenCalledWith({ state: ['SUGGESTED', 'UNDER_REVIEW'] }, true);
+  });
+
+  it('shows alert cues as suggested and needing review, with reasons and limits', () => {
+    mockUseRiskAlerts.mockReturnValue({ data: [CUE], isLoading: false, error: null } as any);
+    render(<PredictiveAnalytics />, { wrapper: Wrapper });
+    expect(screen.getAllByText('Suggested - needs review').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(CUE.limits).length).toBeGreaterThan(0);
   });
 
   it('renders tabs', () => {
     render(<PredictiveAnalytics />, { wrapper: Wrapper });
     expect(screen.getByText('Overview')).toBeTruthy();
-    expect(screen.getByText('Alerts')).toBeTruthy();
+    expect(screen.getByText('Alert cues')).toBeTruthy();
     expect(screen.getByText('Support Cues')).toBeTruthy();
-  });
-
-  it('renders recalculate button', () => {
-    render(<PredictiveAnalytics />, { wrapper: Wrapper });
-    expect(screen.getByText('Recalculate All')).toBeTruthy();
-  });
-
-  // R85 dead-UI guard: the risk-analytics backend is not built, so the page is
-  // gated behind a Coming-soon alert with Recalculate All disabled — it must
-  // never POST /analytics/risk/calculate-bulk (404).
-  it('shows the Coming-soon guard and disables Recalculate All', () => {
-    render(<PredictiveAnalytics />, { wrapper: Wrapper });
-    expect(screen.getByText('Coming soon')).toBeTruthy();
-    expect(
-      screen.getByText('Recalculate All').closest('button')?.disabled,
-    ).toBe(true);
+    expect(screen.getByTestId('support-cues-tab')).toBeTruthy();
   });
 
   it('shows "No active alerts" when alerts array is empty', () => {

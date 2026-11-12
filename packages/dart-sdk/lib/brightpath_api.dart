@@ -861,8 +861,14 @@ export 'package:brightpath_api/src/model/payment_plan_student_response_dto.dart'
 export 'package:brightpath_api/src/model/payment_plan_summary_response_dto.dart';
 export 'package:brightpath_api/src/model/payment_reversal_response_dto.dart';
 export 'package:brightpath_api/src/model/payments_gateway_controller_by_reference200_response.dart';
+export 'package:brightpath_api/src/model/placement_assessment_outcome_dto.dart';
+export 'package:brightpath_api/src/model/placement_assessment_schema_component_dto.dart';
+export 'package:brightpath_api/src/model/placement_assessment_schema_dto.dart';
+export 'package:brightpath_api/src/model/placement_assessment_submission_dto.dart';
 export 'package:brightpath_api/src/model/placement_log_dispute_dto.dart';
 export 'package:brightpath_api/src/model/placement_log_dispute_resolution_dto.dart';
+export 'package:brightpath_api/src/model/placement_outcome_dto.dart';
+export 'package:brightpath_api/src/model/placement_outcome_evidence_ref_dto.dart';
 export 'package:brightpath_api/src/model/placement_supervisor_assignment_dto.dart';
 export 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
 export 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';

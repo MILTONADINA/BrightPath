@@ -41,6 +41,7 @@ import {
   clearFinanceAuthorityQueries,
   FINANCE_AUTHORITY_CHANGED_EVENT,
 } from "@/lib/finance-authority-cache";
+import { purgeTertiaryExamViewCache } from "@/lib/tertiary-exams-cache/view-cache";
 
 // Re-export types for consumers that import from AuthContext
 export type { Profile, UserRole, TenantSetupData, AuthContextType };
@@ -187,6 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // cached data (staleTime 5min + refetchOnMount:false made this leak
     // deterministic before this flush).
     queryClient.clear();
+    purgeTertiaryExamViewCache("logout");
     setUser(null);
     setSession(null);
     setProfile(null);

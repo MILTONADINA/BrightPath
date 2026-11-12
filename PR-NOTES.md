@@ -215,3 +215,36 @@
   not the relationship check (it would need a per-conversation relationship lookup).
 - Existing mock-based specs of these read paths may need their prisma mocks extended
   (comm_user_blocks, distinct pre-queries). Not run.
+
+### FR-019 mutation and fault-injection suite (backend/src/communication/verification/)
+
+- fr-019-provider-callback.spec.ts: altered raw bytes under the original signature,
+  changed account, malformed signatures, wrong key, wrong provider route, a verifier that
+  lies about the provider or throws, unparseable time; replay storm (applied once, one
+  acceptance, one audit row), replayed event id with a re-signed different status, and
+  the same event id under another account.
+- fr-019-emergency-false-alert.spec.ts: false alert cancelled before and after
+  escalation, reasonless cancel, cancel without its own capability, second cancel,
+  retried cancel, reused cancel intent, cancel naming another school; retried initiate and
+  escalation, and a reused escalation intent that tries to widen the audience.
+- fr-019-custody.spec.ts: WhatsApp refuses no/staff/unofficial-group/claimed accounts and
+  names no number; voice reads the approved profile at each effect (revoked, swapped,
+  blank, failing profile) and a relationship revoked between two calls reveals no number.
+- fr-019-rich-content-file.spec.ts: script/split/nested/mixed-case tags, event handlers,
+  javascript and data schemes, tracking pixel, forms, bidi overrides, placeholder forgery,
+  idempotence and sanitizer version; attachment refusal of public, provider, javascript,
+  data, public-bucket, query-smuggled and relative URLs, tenant/uploader scoping, and the
+  stored record carrying the file id only.
+- fr-019-moderation-conflict.spec.ts: reporter and author refused on view, triage,
+  decision and appeal outcome while holding every capability, with no write; the decider
+  refused as appeal reviewer.
+- Not run (owner order). Partial cohorts and forged audience stay in
+  outbox/comm-fault-injection.spec.ts. "Under each admitted locale and channel": no locale
+  or channel is admitted by any profile, so no per-locale matrix exists to iterate.
+- OPEN (finding, not fixed): SandboxHmacStatusVerifier checks the signature over the raw
+  bytes but takes event, account and status from the parsed DTO. If raw bytes and DTO
+  ever diverge (a body transform before validation), an unsigned status could apply. A
+  real provider verifier should parse the verified raw bytes itself.
+- OPEN QUESTION (owner): "duplicate alert containment" (FR-003) does not define the
+  duplicate key. Two initiates with different intents for the same school and purpose
+  create two incidents today; no merge rule was invented.

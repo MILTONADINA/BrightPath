@@ -32,6 +32,7 @@ describe('SubscriptionService', () => {
         findMany: jest.fn(),
         updateMany: jest.fn(),
         update: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
       },
       tenant_settings: {
         findUnique: jest.fn().mockResolvedValue(null),
@@ -140,24 +141,21 @@ describe('SubscriptionService', () => {
       prisma.tenant_subscription.findMany.mockResolvedValue([]);
     });
 
-    it('should mark active subscriptions past period end as past_due', async () => {
-      prisma.tenant_subscription.updateMany
-        .mockResolvedValueOnce({ count: 2 }) // active -> past_due
-        .mockResolvedValueOnce({ count: 0 }) // trials
-        .mockResolvedValueOnce({ count: 0 }); // cancelled
+    // Feature 93 FR-009: elapsed time alone never enters past-due.
+    it('FR-009 never marks active subscriptions past_due by clock alone', async () => {
+      prisma.tenant_subscription.count.mockResolvedValue(2);
 
       await service.handleExpiration();
 
-      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            status: SubscriptionStatus.ACTIVE,
-          }),
-          data: expect.objectContaining({
-            status: SubscriptionStatus.PAST_DUE,
-          }),
-        }),
-      );
+      const pastDueWrites =
+        prisma.tenant_subscription.updateMany.mock.calls.filter(
+          ([arg]: [{ data?: { status?: string } }]) =>
+            arg.data?.status === SubscriptionStatus.PAST_DUE,
+        );
+      expect(pastDueWrites).toHaveLength(0);
+      expect(prisma.tenant_subscription.count).toHaveBeenCalledWith({
+        where: { status: 'active', current_period_end: { lt: expect.any(Date) } },
+      });
     });
 
     it('should mark expired trials', async () => {
@@ -182,7 +180,8 @@ describe('SubscriptionService', () => {
       );
     });
 
-    it('should suspend tenants past due for 14+ days', async () => {
+    // Feature 93 FR-010: a day threshold never suspends (no policy/evidence).
+    it('FR-010 never suspends tenants past due for 14+ days', async () => {
       const pastDate = new Date(Date.now() - 86400000 * 15); // 15 days ago
       prisma.tenant_subscription.findMany.mockResolvedValue([
         { tenant_id: 'tenant-overdue', current_period_end: pastDate },
@@ -190,18 +189,12 @@ describe('SubscriptionService', () => {
 
       await service.handleExpiration();
 
-      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            tenant_id: 'tenant-overdue',
-            status: SubscriptionStatus.PAST_DUE,
-            current_period_end: pastDate,
-          },
-          data: expect.objectContaining({
-            status: SubscriptionStatus.SUSPENDED,
-          }),
-        }),
-      );
+      const suspendWrites =
+        prisma.tenant_subscription.updateMany.mock.calls.filter(
+          ([arg]: [{ data?: { status?: string } }]) =>
+            arg.data?.status === SubscriptionStatus.SUSPENDED,
+        );
+      expect(suspendWrites).toHaveLength(0);
     });
 
     it('should not suspend tenants past due for less than 14 days', async () => {
@@ -220,7 +213,7 @@ describe('SubscriptionService', () => {
     // reminders and can be auto-suspended with no notice. Two pages (a full 500
     // then a short tail) must all be processed, page two cursoring past page one.
     it('cursor-pages the full past-due set (no take:500 tail starvation)', async () => {
-      const pastDate = new Date(Date.now() - 86400000 * 15); // 15 days → suspend
+      const pastDate = new Date(Date.now() - 86400000 * 15); // 15 days
       const fullPage = Array.from({ length: 500 }, (_, i) => ({
         tenant_id: `t-${String(i).padStart(4, '0')}`,
         current_period_end: pastDate,
@@ -234,12 +227,15 @@ describe('SubscriptionService', () => {
         .mockResolvedValueOnce(tailPage);
       await service.handleExpiration();
 
-      // Every past-due tenant across BOTH pages processed (503 suspends).
+      // Every past-due tenant across BOTH pages processed (503 settings
+      // reads); none suspended (FR-010 denies the day-threshold tier).
+      expect(prisma.tenant_settings.findUnique).toHaveBeenCalledTimes(503);
       const suspendCalls =
         prisma.tenant_subscription.updateMany.mock.calls.filter(
-          ([arg]) => arg.data?.status === SubscriptionStatus.SUSPENDED,
+          ([arg]: [{ data?: { status?: string } }]) =>
+            arg.data?.status === SubscriptionStatus.SUSPENDED,
         );
-      expect(suspendCalls).toHaveLength(503);
+      expect(suspendCalls).toHaveLength(0);
       const calls = prisma.tenant_subscription.findMany.mock.calls;
       expect(calls[calls.length - 1][0]).toEqual(
         expect.objectContaining({
@@ -275,14 +271,14 @@ describe('SubscriptionService', () => {
   describe('handleExpiration — cancelled subscriptions past period end', () => {
     it('should expire cancelled subscriptions past period end', async () => {
       prisma.tenant_subscription.updateMany
-        .mockResolvedValueOnce({ count: 0 }) // active → past_due
         .mockResolvedValueOnce({ count: 0 }) // trial → expired
         .mockResolvedValueOnce({ count: 2 }); // cancelled → expired
       prisma.tenant_subscription.findMany.mockResolvedValue([]); // dunning
 
       await service.handleExpiration();
 
-      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledTimes(3);
+      // FR-009: no active → past_due sweep; only the trial and cancelled ones.
+      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -452,7 +448,7 @@ describe('SubscriptionService', () => {
       expect((prisma as any).user_roles.findMany).not.toHaveBeenCalled();
     });
 
-    it('uses a tenant-customised auto-suspend threshold', async () => {
+    it('FR-010 a tenant-customised auto-suspend threshold still suspends nothing', async () => {
       const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
       prisma.tenant_subscription.updateMany
         .mockResolvedValueOnce({ count: 0 })
@@ -464,7 +460,8 @@ describe('SubscriptionService', () => {
       (prisma as any).user_roles = {
         findMany: jest.fn().mockResolvedValue([]),
       };
-      // Auto-suspend lowered to 9 days => 10 days past due should suspend
+      // Auto-suspend lowered to 9 days => 10 days past due reaches the suspend
+      // tier, which FR-010 denies without an approved policy and evidence.
       (prisma as any).tenant_settings = {
         findUnique: jest.fn().mockResolvedValue({
           settings: {
@@ -482,7 +479,7 @@ describe('SubscriptionService', () => {
 
       await service.handleExpiration();
 
-      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledWith(
+      expect(prisma.tenant_subscription.updateMany).not.toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: 't1',
@@ -703,14 +700,12 @@ describe('SubscriptionService', () => {
 
   // Branch coverage: L109 arm=1 — handleExpiration processes expired active subs
   describe('handleExpiration branch: active subs expire', () => {
-    it('should mark expired active subscriptions as past_due', async () => {
-      prisma.tenant_subscription.updateMany
-        .mockResolvedValueOnce({ count: 2 }) // active → past_due
-        .mockResolvedValueOnce({ count: 0 })
-        .mockResolvedValueOnce({ count: 0 });
+    it('FR-009 counts expired active subscriptions without marking them past_due', async () => {
+      prisma.tenant_subscription.count.mockResolvedValue(2);
+      prisma.tenant_subscription.updateMany.mockResolvedValue({ count: 0 });
       prisma.tenant_subscription.findMany.mockResolvedValue([]);
       await service.handleExpiration();
-      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledTimes(3);
+      expect(prisma.tenant_subscription.updateMany).toHaveBeenCalledTimes(2);
     });
   });
 

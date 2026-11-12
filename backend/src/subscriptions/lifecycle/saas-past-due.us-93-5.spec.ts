@@ -88,4 +88,24 @@ describe('US-93.5 / FR-009 / FR-010 past-due', () => {
     });
     expect(f.state.sub.status).toBe('past_due');
   });
+
+  it('US-93.5 the hourly cron path makes no past-due or suspended write without a policy', async () => {
+    const { reportClockOnlyPastDueRetired, denyLegacyAutoSuspend } =
+      await import('./saas-legacy-clock-retirement.helper');
+    const prisma = {
+      tenant_subscription: {
+        count: jest.fn().mockResolvedValue(1),
+        updateMany: jest.fn(),
+      },
+    };
+    const logger = { log: jest.fn(), warn: jest.fn() };
+    await reportClockOnlyPastDueRetired(
+      prisma as unknown as PrismaService,
+      logger,
+      new Date('2027-02-15T00:00:00Z'),
+    );
+    denyLegacyAutoSuspend(logger, 'tenant-1', 30);
+    expect(prisma.tenant_subscription.updateMany).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledTimes(2);
+  });
 });

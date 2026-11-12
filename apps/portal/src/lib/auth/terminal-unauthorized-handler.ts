@@ -1,5 +1,5 @@
 import { backendApi } from "@/lib/api/backendApi";
-import { supabase } from "@/lib/auth/supabase-client";
+import { onWebSessionChange, webSessionLogout } from "@/lib/api/auth/web-session";
 import { prodConsole } from "@/lib/production-logger";
 
 type RetriedUnauthorizedError = {
@@ -39,12 +39,9 @@ async function purgeRevokedSession(): Promise<void> {
   }
 
   try {
-    // A server-side device-session revocation applies to this browser session,
-    // not every device on the account. Supabase resolves with { error }.
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    if (error) {
-      prodConsole.error("[BackendAPI] Local revoked-session sign-out failed:", error);
-    }
+    // FR-011: revoke THIS portal session through the BFF (clears the cookie
+    // and the in-memory CSRF value); other devices are unaffected.
+    await webSessionLogout();
   } catch (error) {
     prodConsole.error("[BackendAPI] Local revoked-session sign-out failed:", error);
   }
@@ -61,7 +58,7 @@ async function purgeRevokedSession(): Promise<void> {
 
 // A hard redirect normally reloads this module. Reset explicitly after a later
 // real sign-in as well, so SPA/test environments can handle another revocation.
-supabase.auth.onAuthStateChange((event) => {
+onWebSessionChange((event) => {
   if (event === "SIGNED_IN" && resetOnNextSignIn) {
     handledErrors = new WeakSet<object>();
     terminalCleanup = null;

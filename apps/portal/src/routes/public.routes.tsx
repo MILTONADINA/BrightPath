@@ -20,9 +20,8 @@ const Terms = lazyWithRetry(() => import("@/pages/Terms"), "Terms");
 const SecurityPage = lazyWithRetry(() => import("@/pages/Security"), "SecurityPage");
 const Contact = lazyWithRetry(() => import("@/pages/Contact"), "Contact");
 const AcceptInvitation = lazyWithRetry(() => import("@/pages/AcceptInvitation"), "AcceptInvitation");
-const SchoolAdminSignup = lazyWithRetry(() => import("@/pages/SchoolAdminSignup"), "SchoolAdminSignup");
-// NewSignupFlow removed — /signup now redirects to /school-admin/signup
-const ResumeSignup = lazyWithRetry(() => import("@/pages/ResumeSignup"), "ResumeSignup");
+// Self-service sign-up (SchoolAdminSignup, ResumeSignup, NewSignupFlow) is off
+// in release 1 (OWNER-IDENTITY-001): its routes redirect to sign-in below.
 const ResetPassword = lazyWithRetry(() => import("@/pages/ResetPassword"), "ResetPassword");
 const AuthCallback = lazyWithRetry(() => import("@/pages/AuthCallback"), "AuthCallback");
 const SetupRequired = lazyWithRetry(() => import("@/pages/SetupRequired"), "SetupRequired");
@@ -65,8 +64,8 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
         </PublicPageLayout>
       ),
     },
-    { path: "/signup", element: <Navigate to="/school-admin/signup" replace /> },
-    { path: "/verify-email", element: <Navigate to="/school-admin/signup" replace /> },
+    { path: "/signup", element: <Navigate to="/auth" replace /> },
+    { path: "/verify-email", element: <Navigate to="/auth" replace /> },
     { path: "/signin", element: <Navigate to="/auth" replace /> },
     {
       path: "/contact",
@@ -128,26 +127,8 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
         </PublicPageLayout>
       ),
     },
-    {
-      path: "/school-admin/signup",
-      element: (
-        <PublicPageLayout>
-          <Suspense fallback={<LoadingSpinner />}>
-            <SchoolAdminSignup />
-          </Suspense>
-        </PublicPageLayout>
-      ),
-    },
-    {
-      path: "/resume-signup",
-      element: (
-        <PublicPageLayout>
-          <Suspense fallback={<LoadingSpinner />}>
-            <ResumeSignup />
-          </Suspense>
-        </PublicPageLayout>
-      ),
-    },
+    { path: "/school-admin/signup", element: <Navigate to="/auth" replace /> },
+    { path: "/resume-signup", element: <Navigate to="/auth" replace /> },
     {
       path: "/reset-password",
       element: (

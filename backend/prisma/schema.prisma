@@ -9532,3 +9532,118 @@ model admission_lead_conversions {
   @@unique([tenant_id, intent_id])
   @@schema("public")
 }
+
+/// Feature 05: durable cross-instance abuse budgets (closed control-plane class, counters only).
+model auth_abuse_budgets {
+  budget_key   String
+  scope        String
+  window_start DateTime @db.Timestamptz(6)
+  expires_at   DateTime @db.Timestamptz(6)
+  count        Int      @default(1)
+
+  @@id([budget_key, window_start])
+  @@index([expires_at], map: "auth_abuse_budgets_expiry")
+  @@schema("public")
+}
+
+/// Feature 05: single-use, origin-bound ceremony artifacts (keyed token hash only).
+model auth_ceremonies {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  purpose         String
+  subject_user_id String                 @db.Uuid
+  token_hash      String                 @unique
+  origin          String
+  expires_at      DateTime               @db.Timestamptz(6)
+  attempt_count   Int                    @default(0)
+  claimed_at      DateTime?              @db.Timestamptz(6)
+  claim_intent_id String?
+  outcome         String                 @default("pending")
+  created_at      DateTime               @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  events          auth_ceremony_events[]
+
+  @@schema("public")
+}
+
+/// Feature 05: redacted append-only ceremony audit facts.
+model auth_ceremony_events {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ceremony_id     String?          @db.Uuid
+  subject_user_id String?          @db.Uuid
+  kind            String
+  created_at      DateTime         @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  ceremony        auth_ceremonies? @relation(fields: [ceremony_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([subject_user_id, created_at(sort: Desc)], map: "auth_ceremony_events_subject")
+  @@schema("public")
+}
+
+/// Feature 05 FR-015: ZERO_OR_ONE effect ledger.
+model auth_ceremony_effects {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  operation     String
+  actor_id      String   @db.Uuid
+  scope         String
+  intent_id     String
+  effect_digest String
+  cardinality   String   @default("ZERO_OR_ONE")
+  result_ref    String?
+  created_at    DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([operation, actor_id, scope, intent_id], map: "auth_ceremony_effects_once")
+  @@schema("public")
+}
+
+/// Feature 05 FR-006/FR-007 (disabled in release 1): explicit provider-identity links.
+model identity_links {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  principal_id     String    @db.Uuid
+  provider         String
+  provider_subject String
+  state            String    @default("active")
+  intent_id        String
+  linked_at        DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  unlinked_at      DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "identity_links_intent")
+  @@schema("public")
+}
+
+/// Feature 05 FR-008 (disabled in release 1): evidence-reviewed identity split cases.
+model identity_repair_cases {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  source_principal_id   String   @db.Uuid
+  reviewer_principal_id String   @db.Uuid
+  evidence_refs         Json
+  moves                 Json
+  state                 String   @default("recorded")
+  intent_id             String
+  created_at            DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "identity_repair_cases_intent")
+  @@schema("public")
+}
+
+/// Feature 05 FR-005 (disabled in release 1): minimum-data application intake.
+model applications_intake {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  organization_id         String   @db.Uuid
+  intent_id               String
+  intended_period         String   @db.VarChar(32)
+  applicant_given_name    String   @db.VarChar(100)
+  applicant_family_name   String   @db.VarChar(100)
+  applicant_date_of_birth DateTime @db.Date
+  contact_email           String   @db.VarChar(254)
+  contact_digest          String
+  locale                  String?  @db.VarChar(10)
+  duplicate_candidate     Boolean  @default(false)
+  state                   String   @default("submitted")
+  submitted_by            String   @db.Uuid
+  created_at              DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "applications_intake_intent")
+  @@index([tenant_id, organization_id, contact_digest], map: "applications_intake_contact")
+  @@schema("public")
+}

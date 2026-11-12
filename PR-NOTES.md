@@ -93,3 +93,49 @@ beyond the custody fail-closed change under FR-002.
 - Prettier: run with the repo options minus `prettier-plugin-tailwindcss`, which is
   not installed in this worktree (see commit 421085b3e).
 - No openapi, Dart SDK, migration or Prisma change was needed this round.
+
+## US-03.1..US-03.6 (acceptance specs over the FR implementation, 2026-11-12)
+
+Each user story now has a row-named acceptance spec in `backend/src/activities/`.
+Every spec drives the real FR services end to end through
+`testing/activities-us-acceptance.fixtures.ts`: an in-memory Prisma stand-in
+(unique keys copied from schema.prisma, serialized transactions that roll back
+their own writes, a log of every model read or written) plus programmable
+consent/custody/eligibility/scan/corrector facts that are read fresh on every
+call. The existing `activities-behaviour.fixtures.ts` was not edited. Written,
+not run (owner order 2026-11-10: tests run after the whole platform is coded).
+
+| Row | Acceptance spec | Scenario id | FR implementation exercised |
+|---|---|---|---|
+| US-03.1 | activities-us-03-1.acceptance.spec.ts | BP-ACTIVITY-PARTICIPATION-AC-001 | FR-001, FR-002 (activities-records.service.ts), FR-003 (activities-events.service.ts), FR-004 (activities-results.service.ts), FR-005 (activities-recognition.service.ts), FR-006 (activities-media.service.ts) |
+| US-03.2 | activities-us-03-2.acceptance.spec.ts | BP-ACTIVITY-PARTICIPATION-RECORD-AC-001 | FR-002, FR-008, FR-009 (activities-records.service.ts, activities-participation-withdraw.helper.ts) |
+| US-03.3 | activities-us-03-3.acceptance.spec.ts | BP-ACTIVITY-EVENT-SCHEDULE-AC-001 | FR-003, FR-009 (activities-events.service.ts, activities-event-window.helper.ts) |
+| US-03.4 | activities-us-03-4.acceptance.spec.ts | BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001 | FR-004 (activities-results.service.ts, activities-result-correction.service.ts) |
+| US-03.5 | activities-us-03-5.acceptance.spec.ts | BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001 | FR-004, FR-005 (activities-recognition.service.ts) |
+| US-03.6 | activities-us-03-6.acceptance.spec.ts | BP-ACTIVITY-MEDIA-PUBLISH-AC-001 | FR-006 (activities-media.service.ts) |
+
+No acceptance clause was found unmet by the implementation, so no service was
+changed in this round. Notes from writing the specs:
+
+- US-03.3 "notify only through separate admitted delivery": the schedule
+  service emits no notification; the spec proves no notification, transport,
+  consent or publication model is read or written. Delivery stays with
+  BPA-COMMUNICATION-MODERATION.
+- US-03.1 / US-03.5 consent re-read: recognition and media publication read
+  consent at execution, immediately before the commit transaction (the facts
+  port uses its own client, not the transaction client). The specs prove a
+  revocation between review and publication denies. See open questions.
+- Services are exercised directly; the controllers still answer 403
+  ACTIVITY.CAPABILITY.NOT_GRANTED for every caller (OWNER-GRANT-001 open).
+
+Open questions (US rows):
+
+- US-03.1/US-03.5/US-03.6: should the consent re-read move inside the commit
+  transaction (same snapshot as the publication insert), or is a read just
+  before commit enough for "revocation between review and publication"?
+- US-03.4: the feature spec says "correct it from a stale source" before the
+  configured-actor correction, but CorrectResultDto requires base_version >= 1,
+  so the spec proves staleness after a first correction. Confirm the intended
+  order.
+- US-03.3: which admitted delivery notifies affected people of a conflicted
+  schedule change is not specified here; this feature emits nothing.

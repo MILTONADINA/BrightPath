@@ -21,6 +21,13 @@ import { TvetPlacementAssessmentController } from './tvet-placement-assessment.c
 import { TvetPlacementAssessmentService } from './tvet-placement-assessment.service';
 import { TvetPlacementOutcomeController } from './tvet-placement-outcome.controller';
 import { TvetPlacementOutcomeService } from './tvet-placement-outcome.service';
+import { TvetPlacementResultController } from './tvet-placement-result.controller';
+import { TvetPlacementResultAppealController } from './tvet-placement-result-appeal.controller';
+import { TvetPlacementResultService } from './tvet-placement-result.service';
+import {
+  PlacementAppealPolicySource,
+  UnconfiguredPlacementAppealPolicySource,
+} from './tvet-placement-result-policy';
 import { TvetLogbookEvidenceController } from './tvet-logbook-evidence.controller';
 import { TvetLogbookEvidenceService } from './tvet-logbook-evidence.service';
 import { TvetLogbookController } from './tvet-logbook.controller';
@@ -59,6 +66,8 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetPlacementAssessmentSchemaController,
     TvetPlacementAssessmentController,
     TvetPlacementOutcomeController,
+    TvetPlacementResultController,
+    TvetPlacementResultAppealController,
     TvetLogbookEvidenceController,
     TvetLogbookController,
     TvetLogbookEntriesController,
@@ -81,6 +90,11 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetPlacementAssessmentSchemaService,
     TvetPlacementAssessmentService,
     TvetPlacementOutcomeService,
+    TvetPlacementResultService,
+    {
+      provide: PlacementAppealPolicySource,
+      useClass: UnconfiguredPlacementAppealPolicySource,
+    },
     { provide: PlacementGrantSource, useClass: DenyAllPlacementGrantSource },
     TvetLogbookEvidenceService,
     TvetIndustryFacade,

@@ -8965,3 +8965,57 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// feature-92 FR-013: immutable, appealable placement result versions (append-only; RLS deny-direct).
+/// Composite FKs (supersedes, appeal_id, result_version_id scoped by tenant_id + placement_id) live in
+/// supabase/migrations/20261112063034_placement_result_versions.sql; no Prisma relations are declared
+/// so industry_attachments / placement_outcomes need no back-relation edits.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model placement_result_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  placement_id    String   @db.Uuid
+  version_no      Int
+  outcome_id      String   @db.Uuid
+  outcome_kind    String   @db.VarChar(16)
+  basis           String   @db.VarChar(24)
+  appeal_id       String?  @db.Uuid
+  appeal_decision String?  @db.VarChar(16)
+  reason          String
+  rule_snapshot   Json     @default("{}")
+  published_by    String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  supersedes      String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, placement_id, id], map: "placement_result_versions_scope_key")
+  @@unique([tenant_id, placement_id, version_no], map: "placement_result_versions_version_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_result_versions_intent_key")
+  @@unique([tenant_id, supersedes], map: "placement_result_versions_supersedes_key")
+  @@unique([tenant_id, appeal_id], map: "placement_result_versions_appeal_key")
+  @@index([tenant_id, organization_id, placement_id, version_no(sort: Desc)], map: "placement_result_versions_latest_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-013: an appeal against one published result version; open while no version names it.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model placement_result_appeals {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  placement_id      String   @db.Uuid
+  result_version_id String   @db.Uuid
+  grounds           String
+  opened_by         String   @db.Uuid
+  intent_id         String   @db.VarChar(128)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, placement_id, id], map: "placement_result_appeals_scope_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_result_appeals_intent_key")
+  @@unique([tenant_id, result_version_id], map: "placement_result_appeals_version_key")
+  @@index([tenant_id, organization_id, placement_id, created_at(sort: Desc)], map: "placement_result_appeals_placement_idx")
+  @@schema("public")
+}

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import QuizIcon from "@mui/icons-material/Quiz";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import SchoolIcon from "@mui/icons-material/School";
 import SearchIcon from "@mui/icons-material/Search";
@@ -10,9 +12,15 @@ import GradesTable from "@/components/assessments/GradesTable";
 import CreateAssessmentDialog from "@/components/assessments/CreateAssessmentDialog";
 import AssessmentStats from "@/components/assessments/AssessmentStats";
 import Box from "@mui/material/Box";
+import LmsQuizSection from "@/components/assessments/lms-quiz/LmsQuizSection";
+import { useLmsQuizList } from "@/components/assessments/lms-quiz/useLmsQuizList";
 
 export default function AssessmentsManagement() {
   const [searchQuery, setSearchQuery] = useState("");
+  // Feature 70: the Quizzes tab renders only after the server affirmatively returns the list;
+  // a direct ?tab=quizzes visit shows the section's neutral "not available" state otherwise.
+  const [searchParams] = useSearchParams();
+  const { available: quizzesAvailable } = useLmsQuizList();
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -28,7 +36,7 @@ export default function AssessmentsManagement() {
 
       <AssessmentStats />
 
-      <Tabs defaultValue="assessments" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Tabs defaultValue={searchParams.get("tab") === "quizzes" ? "quizzes" : "assessments"} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
           <TabsTrigger value="assessments" sx={{ gap: 1 }}>
             <AssignmentIcon sx={{ height: 16, width: 16 }} />
@@ -38,6 +46,12 @@ export default function AssessmentsManagement() {
             <SchoolIcon sx={{ height: 16, width: 16 }} />
             Grades
           </TabsTrigger>
+          {quizzesAvailable && (
+            <TabsTrigger value="quizzes" sx={{ gap: 1 }}>
+              <QuizIcon sx={{ height: 16, width: 16 }} />
+              Quizzes
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <Card>
@@ -59,6 +73,9 @@ export default function AssessmentsManagement() {
             </TabsContent>
             <TabsContent value="grades" sx={{ mt: 0 }}>
               <GradesTable searchQuery={searchQuery} />
+            </TabsContent>
+            <TabsContent value="quizzes" sx={{ mt: 0 }}>
+              <LmsQuizSection />
             </TabsContent>
           </CardContent>
         </Card>

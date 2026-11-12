@@ -15022,3 +15022,143 @@ model lms_moderation_partitions {
   @@unique([tenant_id, owner_ref, version_no], map: "lms_moderation_partitions_version_key")
   @@schema("public")
 }
+
+/// BPB-LMS-QUIZ-JOURNEY (feature 70): immutable published quiz version (FR-001).
+/// quiz_id and question/policy version ids reference BPB-LMS-QUIZ-MODEL records opaquely.
+model lms_quiz_publications {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  quiz_id             String   @db.Uuid
+  version_no          Int
+  base_version        Int
+  class_section_id    String   @db.Uuid
+  subject_id          String   @db.Uuid
+  question_snapshot   Json
+  policy_snapshot     Json
+  duration_seconds    Int
+  attempt_allowance   Int
+  cap_at_window_close Boolean
+  window_opens_local  String   @db.VarChar(16)
+  window_closes_local String   @db.VarChar(16)
+  timezone            String   @db.VarChar(64)
+  calendar_version_id String   @db.Uuid
+  window_opens_at     DateTime @db.Timestamptz(6)
+  window_closes_at    DateTime @db.Timestamptz(6)
+  cohort_size         Int
+  published_by        String   @db.Uuid
+  assignment_ref      String   @db.Uuid
+  intent_id           String   @db.Uuid
+  request_digest      String   @db.VarChar(64)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "lms_quiz_publications_scope_key")
+  @@unique([tenant_id, quiz_id, version_no], map: "lms_quiz_publications_version_key")
+  @@unique([tenant_id, quiz_id, base_version], map: "lms_quiz_publications_base_key")
+  @@unique([tenant_id, intent_id], map: "lms_quiz_publications_intent_key")
+  @@index([tenant_id, organization_id, class_section_id, id], map: "idx_lms_quiz_publications_section")
+  @@schema("public")
+}
+
+/// Server-derived cohort at publication; append-only (FR-001).
+model lms_quiz_cohort_members {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  publication_id  String   @db.Uuid
+  learner_id      String   @db.Uuid
+  enrolment_ref   String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, publication_id, learner_id], map: "lms_quiz_cohort_members_learner_key")
+  @@schema("public")
+}
+
+/// Attempt authorization decision at start (FR-002).
+model lms_attempt_authorizations {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  attempt_id               String   @unique @db.Uuid
+  publication_id           String   @db.Uuid
+  learner_id               String   @db.Uuid
+  attempt_no               Int
+  relationship_ref         String   @db.Uuid
+  accommodation_version_id String?  @db.Uuid
+  allowance_remaining      Int
+  decided_at               DateTime @db.Timestamptz(6)
+  intent_id                String   @db.Uuid
+  request_digest           String   @db.VarChar(64)
+
+  @@unique([tenant_id, intent_id], map: "lms_attempt_authorizations_intent_key")
+  @@unique([tenant_id, publication_id, learner_id, attempt_no], map: "lms_attempt_authorizations_attempt_no_key")
+  @@schema("public")
+}
+
+/// Attempt identity, server timing and lifecycle state (FR-002). id is the attempt id.
+model lms_attempt_timing {
+  id                        String    @id @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  publication_id            String    @db.Uuid
+  learner_id                String    @db.Uuid
+  attempt_no                Int
+  status                    String    @db.VarChar(20)
+  server_started_at         DateTime  @db.Timestamptz(6)
+  base_deadline_at          DateTime  @db.Timestamptz(6)
+  server_deadline_at        DateTime  @db.Timestamptz(6)
+  extension_seconds_total   Int       @default(0)
+  last_sequence             Int       @default(0)
+  monotonic_samples         Json      @default("[]")
+  final_at                  DateTime? @db.Timestamptz(6)
+  final_source              String?   @db.VarChar(20)
+  submit_intent_id          String?   @db.Uuid
+  client_reported_at        String?   @db.VarChar(40)
+  receipt_id                String?   @unique @db.Uuid
+  row_version               Int       @default(1)
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "lms_attempt_timing_scope_key")
+  @@unique([tenant_id, publication_id, learner_id, attempt_no], map: "lms_attempt_timing_attempt_no_key")
+  @@index([tenant_id, organization_id, publication_id, id], map: "idx_lms_attempt_timing_publication")
+  @@schema("public")
+}
+
+/// Reasoned, actor-attributed deadline change (FR-002). Append-only.
+model lms_attempt_extensions {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  attempt_id               String   @db.Uuid
+  extra_seconds            Int
+  reason                   String   @db.VarChar(500)
+  accommodation_version_id String?  @db.Uuid
+  granted_by               String   @db.Uuid
+  intent_id                String   @db.Uuid
+  request_digest           String   @db.VarChar(64)
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_attempt_extensions_intent_key")
+  @@index([tenant_id, organization_id, attempt_id], map: "idx_lms_attempt_extensions_attempt")
+  @@schema("public")
+}
+
+/// Outcome of an expiry, duplicate, reconnect or indeterminate case (FR-002). Append-only.
+model lms_attempt_reconciliations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  attempt_id      String   @db.Uuid
+  case_kind       String   @db.VarChar(20)
+  outcome         String   @db.VarChar(20)
+  final_status    String   @db.VarChar(20)
+  actor_id        String?  @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_attempt_reconciliations_intent_key")
+  @@index([tenant_id, organization_id, attempt_id], map: "idx_lms_attempt_reconciliations_attempt")
+  @@schema("public")
+}

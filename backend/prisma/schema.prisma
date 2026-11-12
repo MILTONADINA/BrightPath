@@ -2082,6 +2082,229 @@ model conversations {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// BPA-COUNSELING: minimum referral identity; one row per (referrer, intent). learner_id has no FK (see migration 20261110151134).
+model counseling_referrals {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  referrer_principal_id String   @db.Uuid
+  learner_id            String   @db.Uuid
+  category_code         String   @db.VarChar(40)
+  reason_short          String?  @db.VarChar(280)
+  status                String   @default("submitted") @db.VarChar(30)
+  status_at             DateTime @default(now()) @db.Timestamptz(6)
+  intent_id             String   @db.Uuid
+  request_digest        String   @db.VarChar(64)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, referrer_principal_id, intent_id], map: "counseling_referrals_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "counseling_referrals_scope_key")
+  @@index([tenant_id, referrer_principal_id, created_at(sort: Desc), id(sort: Desc)], map: "counseling_referrals_referrer_idx")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: the confidential case opened from one referral.
+model counseling_cases {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  referral_id     String   @db.Uuid
+  lifecycle_state String   @default("open") @db.VarChar(20)
+  intent_id       String?  @db.Uuid
+  request_digest  String?  @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, referral_id], map: "counseling_cases_referral_key")
+  @@unique([tenant_id, intent_id], map: "counseling_cases_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "counseling_cases_scope_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: professional-to-case interval; the resource predicate for case reads and writes.
+model counseling_case_assignments {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  case_id                   String    @db.Uuid
+  professional_principal_id String    @db.Uuid
+  effective_from            DateTime  @default(now()) @db.Timestamptz(6)
+  effective_to              DateTime? @db.Timestamptz(6)
+  assigned_by               String    @db.Uuid
+  intent_id                 String?   @db.Uuid
+  request_digest            String?   @db.VarChar(64)
+
+  @@unique([tenant_id, intent_id], map: "counseling_case_assignments_intent_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: append-only professional note version. Body is encrypted by the application.
+model counseling_case_note_versions {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  case_id                String   @db.Uuid
+  version                Int
+  prev_version_id        String?  @db.Uuid
+  author_principal_id    String   @db.Uuid
+  body_encrypted         String
+  encryption_key_version Int      @default(1)
+  intent_id              String   @db.Uuid
+  request_digest         String   @db.VarChar(64)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, id], map: "counseling_case_note_versions_tenant_id_key")
+  @@unique([tenant_id, case_id, version], map: "counseling_case_note_versions_version_key")
+  @@unique([tenant_id, intent_id], map: "counseling_case_note_versions_intent_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: school counseling policy version (LB-08). No default: absent means disclosure operations are refused.
+model counseling_policy_versions {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  organization_id             String   @db.Uuid
+  version                     Int
+  lawful_bases                String[]
+  separation_of_duty_required Boolean
+  published_by                String   @db.Uuid
+  source_draft_id             String?  @db.Uuid
+  approved_by_ref             String?  @db.VarChar(120)
+  publish_intent_id           String?  @db.Uuid
+  publish_digest              String?  @db.VarChar(64)
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version], map: "counseling_policy_versions_version_key")
+  @@unique([tenant_id, source_draft_id], map: "counseling_policy_versions_draft_key")
+  @@unique([tenant_id, publish_intent_id], map: "counseling_policy_versions_publish_intent_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: immutable staff draft of counseling policy values; published at most once.
+model counseling_policy_drafts {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  organization_id             String   @db.Uuid
+  lawful_bases                String[]
+  separation_of_duty_required Boolean
+  drafted_by                  String   @db.Uuid
+  intent_id                   String   @db.Uuid
+  request_digest              String   @db.VarChar(64)
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "counseling_policy_drafts_scope_key")
+  @@unique([tenant_id, intent_id], map: "counseling_policy_drafts_intent_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: one authorized-disclosure request per intent; immutable once decided.
+model counseling_disclosures {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  case_id                String    @db.Uuid
+  reason                 String
+  recipient              String
+  lawful_basis_code      String    @db.VarChar(40)
+  fields                 String[]
+  urgency                String    @db.VarChar(20)
+  state                  String    @default("PENDING") @db.VarChar(20)
+  policy_version         Int
+  requested_by           String    @db.Uuid
+  intent_id              String    @db.Uuid
+  request_digest         String    @db.VarChar(64)
+  decided_by             String?   @db.Uuid
+  decision_reason_code   String?   @db.VarChar(40)
+  decision_intent_id     String?   @db.Uuid
+  decision_digest        String?   @db.VarChar(64)
+  decided_at             DateTime? @db.Timestamptz(6)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  recipient_principal_id String?   @db.Uuid
+
+  @@unique([tenant_id, organization_id, case_id, id], map: "counseling_disclosures_scope_key")
+  @@unique([tenant_id, intent_id], map: "counseling_disclosures_intent_key")
+  @@unique([tenant_id, decision_intent_id], map: "counseling_disclosures_decision_intent_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: safeguarding evidence hold (FR-005); never deleted, released only by authority reference and never under legal hold.
+model counseling_safeguarding_holds {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String    @db.Uuid
+  organization_id         String    @db.Uuid
+  case_id                 String    @db.Uuid
+  purpose                 String    @db.VarChar(80)
+  retention_authority_ref String    @db.VarChar(120)
+  legal_hold              Boolean
+  state                   String    @default("ACTIVE") @db.VarChar(20)
+  placed_by               String    @db.Uuid
+  intent_id               String    @db.Uuid
+  request_digest          String    @db.VarChar(64)
+  placed_at               DateTime  @default(now()) @db.Timestamptz(6)
+  released_by             String?   @db.Uuid
+  release_authority_ref   String?   @db.VarChar(120)
+  released_at             DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, case_id, id], map: "counseling_safeguarding_holds_scope_key")
+  @@unique([tenant_id, intent_id], map: "counseling_safeguarding_holds_intent_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: one saved support plan version per intent; append-only (FR-006).
+model counseling_support_plans {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  case_id         String   @db.Uuid
+  version         Int
+  goals_encrypted String
+  authored_by     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, case_id, version], map: "counseling_support_plans_version_key")
+  @@unique([tenant_id, intent_id], map: "counseling_support_plans_intent_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: one recipient-specific shared action; withdrawn at most once (FR-006).
+model counseling_support_actions {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  case_id                String    @db.Uuid
+  recipient_principal_id String    @db.Uuid
+  action_text_encrypted  String
+  consent_ref            String    @db.VarChar(120)
+  shared_by              String    @db.Uuid
+  shared_until           DateTime? @db.Timestamptz(6)
+  revoked_at             DateTime? @db.Timestamptz(6)
+  intent_id              String    @db.Uuid
+  request_digest         String    @db.VarChar(64)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, case_id, id], map: "counseling_support_actions_scope_key")
+  @@unique([tenant_id, intent_id], map: "counseling_support_actions_intent_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: authorized safety action; append-only and never suppressed by a share withdrawal (FR-006).
+model counseling_safety_actions {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  case_id                String   @db.Uuid
+  action_code            String   @db.VarChar(40)
+  recipient_principal_id String   @db.Uuid
+  performed_by           String   @db.Uuid
+  intent_id              String   @db.Uuid
+  request_digest         String   @db.VarChar(64)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "counseling_safety_actions_intent_key")
+  @@schema("public")
+}
+
 model counseling_sessions {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid

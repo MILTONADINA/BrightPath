@@ -5,7 +5,8 @@ import { CounselingActionsController } from './counseling-actions.controller';
 import { CounselingSessionActionsService } from './counseling-session-actions.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { CounselingCapabilityGuard } from './counseling-capability.guard';
+import { CounselingLegacyAccessService } from './counseling-legacy-access.service';
 
 const req = (over: Record<string, unknown> = {}) =>
   ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
@@ -14,6 +15,11 @@ describe('CounselingActionsController', () => {
   let controller: CounselingActionsController;
   let service: jest.Mocked<CounselingSessionActionsService>;
   let audit: { log: jest.Mock };
+  let access: {
+    ownCounselor: jest.Mock;
+    requireOwnSession: jest.Mock;
+    requireWelfareInScope: jest.Mock;
+  };
 
   beforeEach(async () => {
     service = {
@@ -22,6 +28,11 @@ describe('CounselingActionsController', () => {
       scheduleFollowUp: jest.fn().mockResolvedValue({ id: 's-1' }),
       addNote: jest.fn().mockResolvedValue({ id: 'note-1' }),
     } as unknown as jest.Mocked<CounselingSessionActionsService>;
+    access = {
+      ownCounselor: jest.fn().mockResolvedValue('staff-1'),
+      requireOwnSession: jest.fn().mockResolvedValue(undefined),
+      requireWelfareInScope: jest.fn().mockResolvedValue(undefined),
+    };
     audit = { log: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -29,11 +40,12 @@ describe('CounselingActionsController', () => {
       providers: [
         { provide: CounselingSessionActionsService, useValue: service },
         { provide: AuditService, useValue: audit },
+        { provide: CounselingLegacyAccessService, useValue: access },
       ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard)
+      .overrideGuard(CounselingCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(CounselingActionsController);
@@ -43,6 +55,12 @@ describe('CounselingActionsController', () => {
 
   it('complete delegates + audits', async () => {
     await controller.complete('s-1', { summary: 'S' }, req());
+    expect(access.requireOwnSession).toHaveBeenCalledWith(
+      't-1',
+      undefined,
+      'u-1',
+      's-1',
+    );
     expect(service.complete).toHaveBeenCalledWith('t-1', 's-1', {
       summary: 'S',
     });

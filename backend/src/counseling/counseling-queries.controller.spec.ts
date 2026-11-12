@@ -5,7 +5,8 @@ import { CounselingQueriesController } from './counseling-queries.controller';
 import { CounselingSessionsService } from './counseling-sessions.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { CounselingCapabilityGuard } from './counseling-capability.guard';
+import { CounselingLegacyAccessService } from './counseling-legacy-access.service';
 
 const SCHOOL_A = { tenantWide: false, organizationIds: ['school-a'] };
 const req = (over: Record<string, unknown> = {}) =>
@@ -19,6 +20,11 @@ describe('CounselingQueriesController', () => {
   let controller: CounselingQueriesController;
   let service: jest.Mocked<CounselingSessionsService>;
   let audit: { log: jest.Mock; logAwait: jest.Mock };
+  let access: {
+    ownCounselor: jest.Mock;
+    requireOwnSession: jest.Mock;
+    requireWelfareInScope: jest.Mock;
+  };
 
   beforeEach(async () => {
     service = {
@@ -26,6 +32,11 @@ describe('CounselingQueriesController', () => {
       findByStudent: jest.fn().mockResolvedValue([]),
       upcomingForCounselor: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<CounselingSessionsService>;
+    access = {
+      ownCounselor: jest.fn().mockResolvedValue('staff-1'),
+      requireOwnSession: jest.fn().mockResolvedValue(undefined),
+      requireWelfareInScope: jest.fn().mockResolvedValue(undefined),
+    };
     audit = {
       log: jest.fn(),
       logAwait: jest.fn().mockResolvedValue(undefined),
@@ -36,11 +47,12 @@ describe('CounselingQueriesController', () => {
       providers: [
         { provide: CounselingSessionsService, useValue: service },
         { provide: AuditService, useValue: audit },
+        { provide: CounselingLegacyAccessService, useValue: access },
       ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard)
+      .overrideGuard(CounselingCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(CounselingQueriesController);
@@ -50,7 +62,20 @@ describe('CounselingQueriesController', () => {
 
   it('statistics delegates with the optional counselor filter', async () => {
     await controller.statistics(req(), 'c-1');
-    expect(service.getStatistics).toHaveBeenCalledWith('t-1', SCHOOL_A, 'c-1');
+    expect(access.ownCounselor).toHaveBeenCalledWith('t-1', 'u-1', 'c-1');
+    expect(service.getStatistics).toHaveBeenCalledWith(
+      't-1',
+      SCHOOL_A,
+      'staff-1',
+    );
+    // FR-008: a statistics read is audited with its scope class only.
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'READ',
+        resourceType: 'CounselingSession',
+        changes: { scope: 'statistics' },
+      }),
+    );
   });
 
   it('statistics throws Forbidden without tenant context', () => {
@@ -66,6 +91,7 @@ describe('CounselingQueriesController', () => {
       SCHOOL_A,
       'stu-1',
       { limit: 25 },
+      'staff-1',
     );
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -83,6 +109,7 @@ describe('CounselingQueriesController', () => {
 
   it('upcoming durably audits the PII read before loading the sessions', async () => {
     await controller.upcoming('c-1', req(), { limit: 25 });
+    expect(access.ownCounselor).toHaveBeenCalledWith('t-1', 'u-1', 'c-1');
     expect(audit.logAwait).toHaveBeenCalledWith({
       tenantId: 't-1',
       userId: 'u-1',

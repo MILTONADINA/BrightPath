@@ -6,6 +6,10 @@ import {
   assertOwnerRemainsAfterRoleRemoval,
   isCanonicalOwnerRole,
 } from './tenant-owner-continuity.guard';
+import {
+  ROLE_CONTEXT_RESPONSE_SELECT,
+  toRoleContextResponseOrNull,
+} from './role-context-response.mapper';
 
 /**
  * Replace role-context metadata while enforcing both grant and revoke ceilings.
@@ -54,6 +58,10 @@ export async function updateRoleContextWithCeiling(
     if (result.count === 0) {
       throw new NotFoundException('Role context not found');
     }
-    return tx.user_roles.findFirst({ where: { id, tenant_id: tenantId } });
+    const updated = await tx.user_roles.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: ROLE_CONTEXT_RESPONSE_SELECT,
+    });
+    return toRoleContextResponseOrNull(updated);
   });
 }

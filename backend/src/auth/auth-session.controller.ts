@@ -1,4 +1,3 @@
-import { ApiForbiddenResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import {
   Controller,
   Patch,
@@ -11,7 +10,14 @@ import {
   ForbiddenException,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
@@ -64,26 +70,19 @@ export class AuthSessionController {
     private readonly security: SecurityService,
   ) {}
   /**
-   * Self-service login audit hook (F-… observability): the portal calls this
-   * once right after a successful Supabase sign-in. Unlike POST /security/events
-   * and POST /security/login-attempts (both admin-gated), every authenticated
-   * user may record their own login, so the lockout window is anchored and the
-   * SG-2 'auth' critical action is captured for ALL roles — not just admins.
-   *
-   * user_id/tenant_id come ONLY from the validated JWT (never the body), so a
-   * caller cannot forge an audit row for another user. Best-effort: a logging
-   * failure is swallowed so it never blocks the user from proceeding.
-   *
-   * @SkipRoles: every role records its OWN login, so it must bypass the now
-   * fail-closed controller-level RolesGuard.
-   * @AllowWithoutMfa: this hook runs immediately after password sign-in, before
-   * a mandatory-MFA user can complete the session-bound challenge.
+   * Self-service login audit hook: the portal calls this once right after a
+   * successful Supabase sign-in, so the lockout window is anchored and the SG-2
+   * 'auth' action is captured for ALL roles. user_id/tenant_id come ONLY from
+   * the validated JWT (never the body); a logging failure is swallowed.
+   * @SkipRoles: every role records its OWN login. @AllowWithoutMfa: runs right
+   * after password sign-in, before a mandatory-MFA user finishes the challenge.
    */
   @Post('session/login')
   @AllowWithoutMfa()
   @SkipRoles()
   @HttpCode(204)
   @ApiOperation({ summary: 'Record a successful login for the current user' })
+  @ApiNoContentResponse({ description: 'Login recorded; no body' })
   async recordLogin(@Request() req: AuthenticatedRequest): Promise<void> {
     const ip = clientIp(req as unknown as ExpressRequest);
     await recordSuccessfulLogin(

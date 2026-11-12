@@ -22,6 +22,8 @@ import {
   ResendVerificationDto,
   VerifyVerificationDto,
 } from './dto/verification.dto';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import * as R from './dto/auth-verification-response.dto';
 
 /**
  * Pre-tenant EMAIL verification-code endpoints (portal EmailVerificationStep).
@@ -41,6 +43,7 @@ export class AuthVerificationController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ short: { limit: 3, ttl: 60000 } })
   @ApiOperation({ summary: 'Generate an email verification code' })
+  @ProjectedResponse(R.ApiDtoErrorsGenerateVerificationResponseDto)
   generate(@Body() dto: GenerateVerificationDto): Promise<GenerateCodeResult> {
     return this.service.generate(dto.email);
   }
@@ -50,6 +53,7 @@ export class AuthVerificationController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ short: { limit: 3, ttl: 60000 } })
   @ApiOperation({ summary: 'Resend an email verification code (60s cooldown)' })
+  @ProjectedResponse(R.ApiDtoErrorsResendVerificationResponseDto)
   resend(@Body() dto: ResendVerificationDto): Promise<ResendCodeResult> {
     return this.service.resend(dto.email, dto.challengeId);
   }
@@ -59,6 +63,7 @@ export class AuthVerificationController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ short: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Verify a submitted email verification code' })
+  @ProjectedResponse(R.ApiDtoErrorsVerifyVerificationResponseDto)
   verify(@Body() dto: VerifyVerificationDto): Promise<VerifyCodeResult> {
     return this.service.verify(dto.email, dto.code, dto.challengeId);
   }

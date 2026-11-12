@@ -9,6 +9,19 @@ import { HttpService } from '@nestjs/axios';
 import { EncryptionService } from '../common/encryption.service';
 import { promises as dns } from 'node:dns';
 import * as nodemailer from 'nodemailer';
+import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  INBOUND_PROVIDER_CALLBACK_ENDPOINTS,
+  InboundProviderCallbackSeparationGuard,
+} from './inbound-provider-callback-separation.guard';
+import {
+  TENANT_WEBHOOK_SECRET_PREFIX,
+  buildSignedHeaders,
+  inboundCallbackSeparation,
+  secretSpacesDisjoint,
+  verifyWebhookSignature,
+} from '../common/graph-provider-webhook-delivery-policy-helper';
+import { PROVIDER_SANDBOX_CASES } from '../queues/provider-sandbox-case.helper';
 
 // Deterministic SMTP: the custom_smtp testConnection path calls
 // nodemailer.createTransport(...).verify() against the real host:port. On a
@@ -1019,5 +1032,72 @@ describe('IntegrationsService', () => {
         /* guard */
       }
     });
+  });
+
+  // Feature 76 US-76.3 (BP-BLUEPRINT-0461-AC-001, D3 anchor): the tenant
+  // outbound-webhook secret space and the inbound provider callback space are
+  // disjoint; a tenant signature is refused before any correlation lookup.
+  it('tenant outbound webhook signature cannot authenticate or correlate an inbound provider callback', () => {
+    const tenantSecret = `${TENANT_WEBHOOK_SECRET_PREFIX}${Buffer.alloc(32, 5).toString('base64')}`;
+    const providerSecret = Buffer.alloc(32, 6).toString('base64');
+    const ts = 1_800_000_000;
+    const body = '{"reference":"MM-REF-1","amount":"100.00","currency":"KES"}';
+    const tenantHeaders = buildSignedHeaders('evt-tenant-1', ts, body, [tenantSecret]);
+
+    // The tenant signature verifies only under the tenant secret, never under
+    // a provider secret, so it cannot authenticate a provider callback.
+    expect(verifyWebhookSignature(tenantSecret, tenantHeaders, body, ts)).toBe(true);
+    expect(verifyWebhookSignature(providerSecret, tenantHeaders, body, ts)).toBe(false);
+
+    // Separation is decided on the presence of tenant signature material,
+    // whatever its header casing, and is refused by reason class only.
+    expect(inboundCallbackSeparation(tenantHeaders)).toEqual({
+      accept: false,
+      reason: 'tenant_webhook_signature_presented',
+    });
+    expect(
+      inboundCallbackSeparation({ 'Webhook-Signature': tenantHeaders['webhook-signature'] }),
+    ).toEqual({ accept: false, reason: 'tenant_webhook_signature_presented' });
+    expect(inboundCallbackSeparation({ 'x-brightpath-signature': 'v1,abc' }).accept).toBe(false);
+    // A genuine provider callback (no tenant material) is not blocked here.
+    expect(
+      inboundCallbackSeparation({ 'content-type': 'application/json', authorization: 'Bearer p' }),
+    ).toEqual({ accept: true });
+
+    // The guard refuses before any correlation: an identity-opaque 401.
+    const correlate = jest.fn();
+    const guard = new InboundProviderCallbackSeparationGuard();
+    const ctx = {
+      switchToHttp: () => ({ getRequest: () => ({ headers: tenantHeaders, body }) }),
+    } as unknown as ExecutionContext;
+    let refused: unknown;
+    try {
+      if (guard.canActivate(ctx)) correlate(body);
+    } catch (err) {
+      refused = err;
+    }
+    expect(refused).toBeInstanceOf(UnauthorizedException);
+    const response = (refused as UnauthorizedException).getResponse();
+    expect(response).toEqual({ statusCode: 401, message: 'Unauthorized' });
+    expect(JSON.stringify(response)).not.toMatch(/evt-tenant-1|MM-REF-1|bpwhsec_/);
+    expect(correlate).not.toHaveBeenCalled();
+
+    // The sandbox matrix records the same refusal as a DENIED outcome.
+    const sandbox = PROVIDER_SANDBOX_CASES.find((c) => c.id === 'tenant_signature_on_inbound');
+    expect(sandbox?.expected).toBe('DENIED');
+    expect(sandbox?.run()).toEqual({ outcome: 'DENIED', reason: 'tenant_webhook_signature_presented' });
+
+    // Secret spaces: no provider secret may be shaped like or equal a tenant one.
+    expect(secretSpacesDisjoint([providerSecret], [tenantSecret])).toBe(true);
+    expect(secretSpacesDisjoint([tenantSecret], [])).toBe(false);
+    expect(secretSpacesDisjoint([providerSecret], [providerSecret])).toBe(false);
+    for (const endpoint of INBOUND_PROVIDER_CALLBACK_ENDPOINTS) {
+      for (const name of endpoint.providerSecrets) {
+        expect(name.startsWith(TENANT_WEBHOOK_SECRET_PREFIX)).toBe(false);
+      }
+    }
+    expect(INBOUND_PROVIDER_CALLBACK_ENDPOINTS.map((e) => e.name)).toContain(
+      'POST /internal/mobile-money/settle',
+    );
   });
 });

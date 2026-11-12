@@ -38,6 +38,7 @@ describe('FinancePdfService', () => {
 
   it('invoicePdf renders a base64 PDF data-url', async () => {
     prisma.invoices.findFirst.mockResolvedValueOnce({
+      currency: 'KES',
       invoice_number: 'INV1',
       status: 'pending',
       due_date: new Date('2026-07-01'),
@@ -58,6 +59,7 @@ describe('FinancePdfService', () => {
 
   it('invoicePdf binds the where-clause to studentId when supplied', async () => {
     prisma.invoices.findFirst.mockResolvedValueOnce({
+      currency: 'KES',
       invoice_number: 'INV3',
       status: 'pending',
       due_date: new Date('2026-07-01'),
@@ -78,6 +80,7 @@ describe('FinancePdfService', () => {
 
   it('invoicePdf omits student_id from the where-clause when not supplied', async () => {
     prisma.invoices.findFirst.mockResolvedValueOnce({
+      currency: 'KES',
       invoice_number: 'INV4',
       status: 'pending',
       due_date: null,
@@ -94,6 +97,7 @@ describe('FinancePdfService', () => {
 
   it('receiptPdf renders a base64 PDF data-url', async () => {
     prisma.payments.findFirst.mockResolvedValueOnce({
+      currency: 'KES',
       receipt_number: 'RCT1',
       amount: 3000,
       payment_method: 'cash',
@@ -141,6 +145,7 @@ describe('FinancePdfService', () => {
 
   it('invoicePdf renders without a student, items, or due date', async () => {
     prisma.invoices.findFirst.mockResolvedValueOnce({
+      currency: 'KES',
       invoice_number: 'INV2',
       status: 'draft',
       due_date: null,
@@ -155,6 +160,7 @@ describe('FinancePdfService', () => {
 
   it('receiptPdf renders without a student or payment date', async () => {
     prisma.payments.findFirst.mockResolvedValueOnce({
+      currency: 'KES',
       receipt_number: 'RCT2',
       amount: null,
       payment_method: 'cash',
@@ -194,7 +200,9 @@ describe('FinancePdfService', () => {
       amount: 0,
       tax_amount: null,
       total_amount: 0,
-      currency: null,
+      // FR-009: the unit is the one thing never defaulted (refusal is pinned
+      // in finance-pdf-currency.spec.ts).
+      currency: 'USD',
       billing_period_start: new Date('2026-07-01'),
       billing_period_end: new Date('2026-07-31'),
       due_date: new Date('2026-08-01'),

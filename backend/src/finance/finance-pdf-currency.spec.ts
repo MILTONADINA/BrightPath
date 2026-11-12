@@ -104,14 +104,15 @@ describe('finance PDFs name the currency', () => {
     expect(bare).toEqual([]);
   });
 
-  it('falls back to the SCHOOL default (KES) on a legacy null currency', async () => {
+  it('FR-009: refuses a legacy null-currency invoice instead of printing a default unit', async () => {
     prisma.invoices.findFirst.mockResolvedValue(invoice(null));
-    await service.invoicePdf(U, 'inv-1');
+    await expect(service.invoicePdf(U, 'inv-1')).rejects.toMatchObject({
+      code: 'FINANCE.CURRENCY.UNRESOLVED',
+      status: 422,
+    });
 
-    // NOT the platform default (USD) — that belongs to subscription_invoices,
-    // and using it here would misstate a Kenyan parent's fees ~130x.
-    expect(lines).toContain('Total: KES 15000.00');
-    expect(lines.join('\n')).not.toContain('USD');
+    // Neither the school (KES) nor the platform (USD) unit is invented.
+    expect(lines.join('\n')).not.toMatch(/KES|USD/);
   });
 
   it('REGRESSION: a receipt PDF states the payment’s own unit', async () => {
@@ -129,7 +130,7 @@ describe('finance PDFs name the currency', () => {
     expect(lines).toContain('Amount: GHS 3000.00');
   });
 
-  it('the platform-billing invoice keeps its own USD default', async () => {
+  it('FR-009: the platform-billing invoice with no currency is refused, not printed in USD', async () => {
     prisma.subscription_invoices.findFirst.mockResolvedValue({
       invoice_number: 'SUB1',
       status: 'open',
@@ -142,11 +143,24 @@ describe('finance PDFs name the currency', () => {
       billing_period_end: new Date('2026-07-31'),
       due_date: new Date('2026-08-15'),
     });
-    await service.subscriptionInvoicePdf(U, 'sub-1');
+    await expect(
+      service.subscriptionInvoicePdf(U, 'sub-1'),
+    ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.UNRESOLVED', status: 422 });
 
-    // Different model, different default: subscription_invoices.currency is
-    // `String? @default("USD")`. Folding it into the school default would
-    // misstate what the tenant owes BrightPath.
+    // A recorded platform currency is stated as-is.
+    prisma.subscription_invoices.findFirst.mockResolvedValue({
+      invoice_number: 'SUB2',
+      status: 'open',
+      currency: 'USD',
+      amount: 100,
+      tax_amount: 0,
+      total_amount: 100,
+      line_items: [],
+      billing_period_start: new Date('2026-07-01'),
+      billing_period_end: new Date('2026-07-31'),
+      due_date: new Date('2026-08-15'),
+    });
+    await service.subscriptionInvoicePdf(U, 'sub-2');
     expect(lines.join('\n')).toContain('USD');
   });
 });

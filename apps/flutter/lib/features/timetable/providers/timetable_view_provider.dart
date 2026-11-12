@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
@@ -7,6 +8,8 @@ import '../../../core/auth/role_implications.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/offline_error.dart';
 import '../data/timetable_cache.dart';
+import '../data/timetable_cache_enforcement.dart';
+import '../timetable_cache_custody.dart';
 import 'timetable_page_loader.dart';
 
 /// Administrative roles that need the tenant-wide entries feed.
@@ -135,11 +138,35 @@ final timetableFeedProvider =
         tenantId,
         feedScope: feedScope,
       );
-      if (cached.cachedAt != null) return cached;
+      // An offline read cannot have observed a remote revocation; it only
+      // enforces the custody boundary the cached copy was stored with.
+      if (cached.cachedAt != null) {
+        return enforceTimetableCustody(
+          dao: dao,
+          tenantId: tenantId,
+          feedScope: feedScope,
+          feed: cached,
+          now: DateTime.now().toUtc(),
+        );
+      }
+    }
+    if (tenantId != null &&
+        feedScope != null &&
+        e is DioException &&
+        isAuthenticatedRevocationObservation(
+          authenticated: true,
+          statusCode: e.response?.statusCode,
+          code: _errorCode(e.response?.data),
+        )) {
+      // An authenticated denial: lock and purge this account's cached scope.
+      await purgeTimetableFeedScope(dao, tenantId, feedScope);
     }
     rethrow;
   }
 });
+
+String? _errorCode(Object? data) =>
+    data is Map<String, dynamic> ? data['code'] as String? : null;
 
 /// Rows-only compatibility view used by the teacher dashboard and existing
 /// consumers that do not render cache-source metadata.

@@ -89,22 +89,17 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
       ),
       body: timetableAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text(context.l10n.failedLoadTimetable),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: () => ref.invalidate(timetableFeedProvider),
-                child: Text(context.l10n.retry),
-              ),
-            ],
-          ),
+        error: (error, _) => _TimetableUnavailable(
+          onRetry: () => ref.invalidate(timetableFeedProvider),
         ),
         data: (feed) {
+          // Past its custody boundary the schedule is not shown at all; the
+          // purged cache can only be refreshed by reconnecting (FR-014).
+          if (feed.custodyExpired) {
+            return _TimetableUnavailable(
+              onRetry: () => ref.invalidate(timetableFeedProvider),
+            );
+          }
           final entries = feed.rows;
           // Group entries by day_of_week. The backend sends a lowercase day
           // NAME string ('monday'..'sunday'), so map it to a 1..7 weekday
@@ -151,6 +146,30 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// No schedule is shown: the load failed or the cached copy outlived its
+/// custody boundary. Retrying reconnects and refreshes the scope.
+class _TimetableUnavailable extends StatelessWidget {
+  const _TimetableUnavailable({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.error_outline, size: 48, color: Colors.red),
+          const SizedBox(height: 16),
+          Text(context.l10n.failedLoadTimetable),
+          const SizedBox(height: 8),
+          FilledButton(onPressed: onRetry, child: Text(context.l10n.retry)),
+        ],
       ),
     );
   }

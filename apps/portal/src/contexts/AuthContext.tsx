@@ -1,17 +1,15 @@
 /**
- * Authentication Flow (audited 2026-03-28)
+ * Authentication Flow (FR-011, ADR-005 web-session BFF)
  *
- * 1. User submits email + password on /auth page
- * 2. Calls supabase.auth.signInWithPassword({ email, password })
- * 3. Supabase returns a Session (JWT stored in Supabase's own managed storage —
- *    NOT raw localStorage. Supabase JS SDK handles token persistence internally.)
- * 4. onAuthStateChange fires → fetchUserData(userId) called
- * 5. fetchUserData calls backendApi.get('/users/me/profile') and backendApi.get('/auth/roles')
- *    — both use the JWT (no userId in URL); interceptor attaches token automatically
- * 6. On 401 response, backend-api-client.ts refreshes the session via
- *    supabase.auth.refreshSession() and retries the request once
- * 7. Profile + roles are set in React state, isLoading becomes false
- * 8. ProtectedRoute renders the dashboard
+ * 1. User submits email + password on /auth
+ * 2. signInUser → POST /api/v1/auth/web-session/login (same-origin, cookie)
+ * 3. NestJS performs the provider password ceremony and sets the opaque
+ *    HttpOnly `__Host-bp_session` cookie; JS receives only the principal and
+ *    the session-bound CSRF value — never a provider token (session is null)
+ * 4. The web-session SIGNED_IN event → fetchUserData(userId) via the cookie
+ * 5. On 401, backendApi rotates the handle (POST /auth/web-session/refresh)
+ *    and retries once; every unsafe request carries X-BP-CSRF, never Bearer
+ * 6. Profile + roles are set in React state, isLoading becomes false
  */
 import {
   createContext,
@@ -23,11 +21,13 @@ import {
   Fragment,
   ReactNode,
 } from "react";
-import { User, Session } from "@supabase/supabase-js";
+import type { User, Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/auth/supabase-client";
-import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
+import {
+  currentWebSessionPrincipal,
+  webSessionRefresh,
+} from "@/lib/api/auth/web-session";
 import { useNavigate } from "react-router-dom";
 
 import type { Profile, UserRole, TenantSetupData, AuthContextType } from "./auth-types";
@@ -67,9 +67,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearFinanceAuthorityQueries(queryClient);
     setAuthorityEpoch((epoch) => epoch + 1);
   }, [queryClient]);
-
-  // Rate limiter for login attempts: 5 attempts per 15 minutes
-  const loginRateLimiter = new RateLimiter("login", 5, 15 * 60 * 1000);
 
   // Stable void-returning adapter: navigate() may return a promise that never rejects.
   const navigateVoid = useCallback(
@@ -173,7 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (identifier: string, password: string) => {
-    const result = await signInUser(identifier, password, loginRateLimiter);
+    const result = await signInUser(identifier, password);
     // SG-8 product funnel: a user authenticated successfully.
     if (!result.error) trackEvent("user_login", { method: "password" });
     return result;
@@ -197,8 +194,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshToken = async () => {
     try {
-      const { error } = await supabase.auth.refreshSession();
-      if (error) throw error;
+      // Rotates the BFF handle; a dead session resolves null and signs out.
+      const principal = await webSessionRefresh();
+      if (!principal) throw new Error("Web session ended");
     } catch (error) {
       prodConsole.error("Error refreshing token:", error);
       await signOut();
@@ -210,9 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let userId = user?.id;
 
     if (!userId) {
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError) throw sessionError;
-      userId = sessionData?.session?.user?.id;
+      userId = currentWebSessionPrincipal()?.userId;
     }
 
     if (userId) {

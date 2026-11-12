@@ -11,8 +11,8 @@ import Link from "@mui/material/Link";
 import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
-import { supabase } from "@/lib/auth/supabase-client";
+import { resetPasswordForEmail } from "@/lib/auth/authService";
+import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
@@ -20,7 +20,7 @@ import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
 import { AuthFooterLinks } from "./AuthFooterLinks";
 
 function Auth() {
-  const { user, showRedirectMessage } = useAuthRedirect();
+  const { showRedirectMessage } = useAuthRedirect();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -66,9 +66,9 @@ function Auth() {
       setTimeout(() => {
         toast({
           title: "Error",
-          description:
-            (error instanceof Error ? error.message : String(error)) ||
-            "An unexpected error occurred",
+          description: error instanceof Error && error.name === "WebSessionError"
+            ? error.message
+            : GENERIC_LOGIN_FAILURE,
           variant: "destructive",
         });
       }, 0);
@@ -94,30 +94,21 @@ function Auth() {
         return;
       }
 
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-
-      if (error) {
-        if (error.message.includes("email") || error.message.includes("Email")) {
-          throw new Error("Please enter a valid email address");
-        }
-        throw error;
-      }
+      // FR-011 / FR-003: NestJS-mediated, identity-opaque recovery request.
+      // The answer is the same whether or not the mailbox has an account.
+      await resetPasswordForEmail(resetEmail);
 
       setTimeout(() => {
         toast({
-          title: "Reset Email Sent",
-          description: "Check your email for a password reset link",
+          title: "Check your email",
+          description: "If an account uses this address, a reset link is on its way",
         });
       }, 0);
       setShowPasswordReset(false);
       setResetEmail("");
     } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Failed to send reset email. Please try again.";
+      void error; // generic: never echo provider or account detail
+      const errorMessage = "This request could not be completed. Please try again.";
       setTimeout(() => {
         toast({ title: "Error", description: errorMessage, variant: "destructive" });
       }, 0);
@@ -192,8 +183,7 @@ function Auth() {
           </Typography>
         </Box>
 
-        {/* Social login */}
-        <SocialLoginButtons user={user} />
+        {/* OAuth and passkey sign-in are off in release 1 (O-05-1). */}
 
         {/* Email/password form */}
         <Box
@@ -260,16 +250,7 @@ function Auth() {
         </Divider>
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-          <Button
-            variant="contained"
-            fullWidth
-            onClick={() => safeNavigate("/school-admin/signup")}
-            startIcon={<SchoolIcon />}
-            sx={{ height: 44, textTransform: "none", fontWeight: 600 }}
-          >
-            Sign up
-          </Button>
-
+          {/* Self-service sign-up is off in release 1 (OWNER-IDENTITY-001). */}
           <Button
             variant="outlined"
             fullWidth

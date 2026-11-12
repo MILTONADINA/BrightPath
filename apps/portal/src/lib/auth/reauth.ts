@@ -3,8 +3,13 @@
  * Phase 1: Step-up re-auth for sensitive actions
  */
 
-import { supabase } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
+import {
+  currentWebSessionPrincipal,
+  webSessionLogin,
+  webSessionLogout,
+} from "@/lib/api/auth/web-session";
+import { getUser } from "./authService";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
 
 export interface ReauthResult {
@@ -39,63 +44,39 @@ export async function checkReauthRequired(
 }
 
 /**
- * Perform re-authentication
+ * Perform re-authentication (FR-011): the fresh password proof goes through
+ * the NestJS BFF login ceremony, never a browser provider call. The rotated
+ * session must belong to the SAME principal; otherwise the new session is
+ * revoked at once and the step-up fails (no identity switch by re-auth).
  */
 export async function performReauth(
   password: string
 ): Promise<ReauthResult> {
+  const failed = (error: string): ReauthResult => ({ required: true, success: false, error });
   try {
-    const { data: { user }, error } = await supabase.auth.getUser();
+    const before = currentWebSessionPrincipal();
+    const user = await getUser();
+    if (!before || !user) return failed('Not authenticated');
+    if (!user.email) return failed('User email not found');
 
-    if (error || !user) {
-      return {
-        required: true,
-        success: false,
-        error: 'Not authenticated'
-      };
+    let after;
+    try {
+      after = await webSessionLogin(user.email, password);
+    } catch {
+      return failed('Invalid password');
+    }
+    if (after.userId !== before.userId) {
+      await webSessionLogout().catch(() => undefined);
+      return failed('Re-authentication failed');
     }
 
-    // Get user email from auth user (email is available on the auth user object)
-    const email = user.email;
-
-    if (!email) {
-      return {
-        required: true,
-        success: false,
-        error: 'User email not found'
-      };
-    }
-
-    // Verify password by attempting sign in (auth call - allowed)
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (signInError) {
-      return {
-        required: true,
-        success: false,
-        error: 'Invalid password'
-      };
-    }
-
-    // Update last reauth timestamp
-    await updateLastReauth(user.id);
-
-    return {
-      required: false,
-      success: true
-    };
+    // Record the fresh proof server-side through the cookie session.
+    await updateLastReauth(after.userId);
+    return { required: false, success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Reauth error:', error);
-    const message = error instanceof Error ? error.message : 'Re-authentication failed';
-    return {
-      required: true,
-      success: false,
-      error: message
-    };
+    prodConsole.error('Reauth error:', error instanceof Error ? error.name : 'unknown');
+    return failed('Re-authentication failed');
   }
 }
 

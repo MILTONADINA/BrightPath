@@ -1,57 +1,33 @@
 /**
  * Backend API Client
  *
- * Uses Supabase JWT tokens for authentication with the NestJS backend.
- * All requests automatically include the current user's session token.
+ * FR-011 / ADR-005: cookie-mediated through the same-origin BFF. The browser
+ * holds only the opaque HttpOnly session cookie; this client never reads a
+ * provider token and never sends an Authorization header (cookie + Bearer is
+ * rejected by the backend). Unsafe requests carry the session-bound CSRF value.
  */
 import { createAuthenticatedApiClient } from '@brightpath/shared/api';
 import { toast } from 'sonner';
-import { supabase } from '@/lib/auth/supabase-client';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
+import { currentCsrfToken, webSessionRefresh } from './auth/web-session';
+import { CSRF_HEADER, WEB_SESSION_BASE } from './auth/web-session-helpers';
 
 const config = getConfig();
 
-// Backend API URL - use Vite proxy path to avoid CORS issues during development
-// In production, this should be configured via VITE_API_URL
-const isProd = import.meta.env.PROD;
-const baseURL = isProd
-  ? (import.meta.env.VITE_API_URL || '/api/v1')
-  : '/api/v1'; // Versioned API via Vite proxy (Batch 6.4)
+// Same-origin only: the BFF cookie is host-bound to the portal origin, so a
+// cross-origin VITE_API_URL would silently drop it (ADR-005 same-origin routing).
+const finalBaseURL = WEB_SESSION_BASE;
 
-if (!baseURL && isProd) {
-  prodConsole.warn('VITE_API_URL not set, defaulting to relative path /api');
+/** No provider token ever reaches JS: the transport attaches no Bearer. */
+async function noProviderToken(): Promise<null> {
+    return null;
 }
 
-// Fallback to relative path to allow proxying or same-origin in production if var is missing
-const finalBaseURL = baseURL;
-
-async function getSupabaseAccessToken(requestConfig: { url?: string }) {
-    const {
-        data: initialSessionData,
-        error: sessionError,
-    } = await supabase.auth.getSession();
-    if (sessionError) throw sessionError;
-    let session = initialSessionData.session;
-
-    // If no session, try refreshing - this handles timing issues during page load
-    if (!session) {
-        prodConsole.warn('[BackendAPI] No session found, attempting refresh...');
-        const refreshResult = await supabase.auth.refreshSession();
-        if (refreshResult.error) throw refreshResult.error;
-        session = refreshResult.data.session;
-    }
-
-    if (!session?.access_token) {
-        prodConsole.warn('[BackendAPI] No access token available for request to:', requestConfig.url);
-    }
-    return session?.access_token;
-}
-
-async function refreshSupabaseAccessToken() {
-    const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
-    if (refreshError) throw refreshError;
-    return session?.access_token ?? null;
+/** 401 retry path: rotate the BFF handle; still no token for JS. */
+async function refreshWebSession(): Promise<null> {
+    await webSessionRefresh();
+    return null;
 }
 
 function redirectToMfa(): void {
@@ -105,8 +81,8 @@ function isSubscriptionInactive(error: unknown): boolean {
 export const backendApi = createAuthenticatedApiClient({
     baseURL: finalBaseURL,
     timeout: config.api.timeout,
-    getAccessToken: getSupabaseAccessToken,
-    refreshAccessToken: refreshSupabaseAccessToken,
+    getAccessToken: noProviderToken,
+    refreshAccessToken: refreshWebSession,
     events: {
         accessTokenError: (error) => {
             prodConsole.warn('[BackendAPI] Failed to get session:', error);
@@ -142,10 +118,26 @@ const NETWORK_RETRYABLE_READ_METHODS = new Set(['get', 'head', 'options']);
 // The shared transport's cold-start retry uses __coldStartRetry as its replay
 // marker. Pre-mark mutations so an ambiguous network failure is returned to the
 // caller instead of replaying a payment, message, or other side effect.
+backendApi.defaults.withCredentials = true;
+
 backendApi.interceptors.request.use((requestConfig) => {
     const method = (requestConfig.method ?? 'get').toLowerCase();
     if (!NETWORK_RETRYABLE_READ_METHODS.has(method)) {
         requestConfig.__coldStartRetry = true;
+        const csrf = currentCsrfToken();
+        if (csrf) {
+            if (typeof requestConfig.headers.set === 'function') {
+                requestConfig.headers.set(CSRF_HEADER, csrf);
+            } else {
+                requestConfig.headers[CSRF_HEADER] = csrf;
+            }
+        }
+    }
+    // FR-011: never combine the session cookie with a Bearer header.
+    if (typeof requestConfig.headers.delete === 'function') {
+        requestConfig.headers.delete('Authorization');
+    } else {
+        delete requestConfig.headers.Authorization;
     }
     const impersonationToken = typeof sessionStorage === 'undefined'
         ? null

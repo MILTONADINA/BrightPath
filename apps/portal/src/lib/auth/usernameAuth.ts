@@ -3,7 +3,7 @@
  * Phase 1: Username + Temp Password + Dual Login Support
  */
 
-import { supabase } from "@/lib/auth/supabase-client"; // Only for auth operations
+import { webSessionLogin, WebSessionError } from "@/lib/api/auth/web-session";
 import { backendApi } from "@/lib/api/backendApi";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 
@@ -195,35 +195,20 @@ export async function loginWithUsernameOrEmail(
       return { success: false, error: "Please sign in with your email address" };
     }
 
-    // Attempt login with email (Supabase Auth - appropriate use)
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) {
-      // INV-SEC-020: provider detail is diagnostic data, not public copy.
-      // Returning `error.message` verbatim lets a provider's "user not found"
-      // wording turn the primary login form into an account-existence oracle.
-      return { success: false, error: GENERIC_LOGIN_FAILURE };
-    }
-
-    if (!data.user) {
+    // FR-011: NestJS-mediated BFF sign-in; the password passes as typed.
+    let userId: string;
+    try {
+      userId = (await webSessionLogin(email, password)).userId;
+    } catch (error) {
+      // INV-SEC-020: one generic message for denial and throttling.
+      if (error instanceof WebSessionError && error.failure === "unavailable") {
+        return { success: false, error: error.message };
+      }
       return { success: false, error: GENERIC_LOGIN_FAILURE };
     }
 
     // Update last reauth
-    await updateLastReauth(data.user.id);
-
-    // Register the authenticated session for the session inventory/revocation
-    // controls. Tracking is deliberately best-effort: Supabase authentication
-    // has already succeeded, so an audit-service failure must not reject login.
-    try {
-      await backendApi.post('/auth/session/login');
-    } catch (trackingError) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.warn("Login session tracking skipped:", trackingError);
-    }
+    await updateLastReauth(userId);
 
     return { success: true };
   } catch {

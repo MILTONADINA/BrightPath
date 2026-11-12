@@ -1,7 +1,12 @@
 import { useEffect, useCallback } from "react";
-import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/lib/auth/supabase-client";
+import type { User, Session } from "@supabase/supabase-js";
 import { prodConsole } from "@/lib/production-logger";
+import {
+  onWebSessionChange,
+  webSessionStatus,
+  type WebSessionPrincipal,
+} from "@/lib/api/auth/web-session";
+import { principalToUser } from "./web-session-user";
 import { flushClientSessionData } from "./auth-helpers";
 import type { Profile, UserRole } from "./auth-types";
 import type {
@@ -27,7 +32,9 @@ interface SessionManagerCallbacks {
 }
 
 /**
- * Manages the Supabase auth session lifecycle:
+ * Manages the BFF web-session lifecycle (FR-011, ADR-005). The browser holds
+ * no provider session; `session` is always null and `user` is derived from
+ * the BFF principal:
  * - Listens for auth state changes
  * - Loads existing session on mount
  * - Triggers user data fetch on session availability
@@ -53,20 +60,19 @@ export function useSessionManager({
     let flushChain = Promise.resolve();
 
     const acceptSession = (
-      session: Session | null,
+      principal: WebSessionPrincipal | null,
       event?: string,
     ): Promise<void> => {
-      const nextUserId = session?.user.id ?? null;
+      const nextUserId = principal?.userId ?? null;
       const identityChanged = nextUserId !== activeUserId;
       const hadIdentity = activeUserId !== null;
       const shouldClearIdentity = identityChanged || event === "SIGNED_OUT";
-      // Supabase emits TOKEN_REFRESHED in the background and can emit SIGNED_IN
-      // again when an already-authenticated tab regains focus. For the same
-      // identity these are authority probes, not transitions by themselves.
+      // REFRESHED (handle rotation) or a repeated SIGNED_IN for the same
+      // identity is an authority probe, not a transition by itself.
       const isSameIdentityAuthorityProbe =
         nextUserId !== null &&
         nextUserId === activeUserId &&
-        (event === "TOKEN_REFRESHED" || event === "SIGNED_IN");
+        (event === "REFRESHED" || event === "SIGNED_IN");
       const authorityChanged =
         identityChanged || (event !== undefined && !isSameIdentityAuthorityProbe);
 
@@ -95,14 +101,14 @@ export function useSessionManager({
       }
 
       activeUserId = nextUserId;
-      setSession(session);
-      setUser(session?.user ?? null);
+      setSession(null);
+      setUser(principal ? principalToUser(principal) : null);
       if (!nextUserId) setIsLoading(false);
       return flushChain;
     };
 
     const scheduleUserData = (
-      session: Session,
+      principal: WebSessionPrincipal,
       flushPromise: Promise<void>,
       revision: number,
       options: UserDataLoadOptions = {},
@@ -117,14 +123,10 @@ export function useSessionManager({
             if (
               !isMounted ||
               authRevision !== revision ||
-              activeUserId !== session.user.id
+              activeUserId !== principal.userId
             ) return;
-            return fetchUserData(
-              session.user.id,
-              session.user.email,
-              session.access_token,
-              options,
-            );
+            // No access token: profile/roles load through the cookie.
+            return fetchUserData(principal.userId, undefined, undefined, options);
           })
           .catch((error) => {
             if (isMounted && authRevision === revision) {
@@ -135,25 +137,19 @@ export function useSessionManager({
       }, 0);
     };
 
-    // Set up auth state listener FIRST
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    // Set up the web-session listener FIRST
+    const unsubscribe = onWebSessionChange((event, principal) => {
       if (!isMounted) return;
       const revision = ++authRevision;
       if (timeoutId) {
         clearTimeout(timeoutId);
         timeoutId = null;
       }
-
       // A fresh sign-in (incl. a different user on a shared device) must NOT
-      // reuse any prior user's cached roles — sweep the authContext_roles_*
-      // caches so roles are re-fetched with the new session token. This
-      // prevents cross-user role-cache poisoning (e.g. a teacher inheriting an
-      // admin's cached roles and landing on the admin dashboard).
+      // reuse any prior user's cached roles (cross-user role-cache poisoning).
       const isSameIdentityAuthorityProbe =
-        session?.user.id === activeUserId &&
-        (event === "TOKEN_REFRESHED" || event === "SIGNED_IN");
+        principal?.userId === activeUserId &&
+        (event === "REFRESHED" || event === "SIGNED_IN");
       if (event === "SIGNED_IN" && !isSameIdentityAuthorityProbe) {
         try {
           for (let i = sessionStorage.length - 1; i >= 0; i--) {
@@ -166,43 +162,31 @@ export function useSessionManager({
           /* sessionStorage unavailable — non-fatal */
         }
       }
-
-      // Clear identity state synchronously. Async storage/cache cleanup runs
-      // before the next identity's profile request, outside this callback.
-      const flushPromise = acceptSession(session, event);
-
-      // Defer Supabase calls with setTimeout to prevent blocking auth refresh
-      if (session?.user) {
-        scheduleUserData(session, flushPromise, revision, {
-          bypassRolesCache: event !== undefined,
+      const flushPromise = acceptSession(principal, event);
+      if (principal) {
+        scheduleUserData(principal, flushPromise, revision, {
+          bypassRolesCache: true,
           compareAuthority: isSameIdentityAuthorityProbe,
         });
       }
     });
 
-    // THEN check for existing session
-    supabase.auth
-      .getSession()
-      .then(({ data: { session }, error }) => {
-        if (error) throw error;
-        // Any auth event observed after getSession started is newer than this
-        // initial snapshot and must win.
-        if (!isMounted || authRevision !== 0) return;
-
-        const flushPromise = acceptSession(session);
-        if (session?.user) {
-          scheduleUserData(session, flushPromise, 0);
-        }
+    // THEN restore an existing portal session (cookie) from the BFF
+    webSessionStatus()
+      .then((principal) => {
+        // Any event observed after status started is newer and must win.
+        if (!isMounted || authRevision > 1) return;
+        if (!principal) acceptSession(null);
       })
       .catch((error) => {
         if (!isMounted) return;
-        prodConsole.error("Error getting session:", error);
+        prodConsole.error("Error restoring web session:", error);
         setIsLoading(false);
       });
 
     return () => {
       isMounted = false;
-      subscription.unsubscribe();
+      unsubscribe();
       if (timeoutId) {
         clearTimeout(timeoutId);
       }

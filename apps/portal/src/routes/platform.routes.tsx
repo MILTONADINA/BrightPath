@@ -57,6 +57,7 @@ const PrincipalTransferPage = lazyWithRetry(() => import("@/pages/platform/Princ
 const NetworkManagement = lazyWithRetry(() => import("@/pages/platform/NetworkManagement"), "NetworkManagement");
 const NetworkWizard = lazyWithRetry(() => import("@/pages/platform/NetworkWizard"), "NetworkWizard");
 const NetworkDetail = lazyWithRetry(() => import("@/pages/platform/NetworkDetail"), "NetworkDetail");
+const PlatformSecurityPosture = lazyWithRetry(() => import("@/pages/platform/security-posture/PlatformSecurityPosture"), "PlatformSecurityPosture");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -121,4 +122,6 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/networks", NetworkManagement),
   rbacRoute("/platform/networks/create", NetworkWizard),
   rbacRoute("/platform/networks/:id", NetworkDetail),
+  // Feature 80: operator security posture (key versions, rotation, release evidence).
+  rbacRoute("/platform/security-posture", PlatformSecurityPosture),
 ];

@@ -69,41 +69,41 @@ export default function OwnerDashboard() {
 
   const schoolColumns = [
     {
-      accessorKey: "name",
+      key: "name",
       header: "School Name",
-      cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
-        <Box component="p" sx={{ fontWeight: 500 }}>{row.original.name}</Box>
+      render: (school: DashboardSchoolItem) => (
+        <Box component="p" sx={{ fontWeight: 500 }}>{school.name}</Box>
       ),
     },
     {
-      accessorKey: "principal_name",
+      key: "principal_name",
       header: "Principal",
-      cell: ({ row }: { row: { original: DashboardSchoolItem } }) =>
-        row.original.principal_name || (
-          <Button variant="link" size="sm" sx={{ height: 'auto', p: 0 }} onClick={() => safeNavigate(`/owner/assign-principals?school=${row.original.id}`)}>
+      render: (school: DashboardSchoolItem) =>
+        school.principal_name || (
+          <Button variant="link" size="sm" sx={{ height: 'auto', p: 0 }} onClick={() => safeNavigate(`/owner/assign-principals?school=${school.id}`)}>
             Assign Principal
           </Button>
         ),
     },
     {
-      accessorKey: "student_count",
+      key: "student_count",
       header: "Students",
-      cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
-        <Box component="span" sx={{ fontWeight: 500 }}>{row.original.student_count}</Box>
+      render: (school: DashboardSchoolItem) => (
+        <Box component="span" sx={{ fontWeight: 500 }}>{school.student_count}</Box>
       ),
     },
     {
-      accessorKey: "staff_count",
+      key: "staff_count",
       header: "Staff",
-      cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
-        <Box component="span" sx={{ fontWeight: 500 }}>{row.original.staff_count}</Box>
+      render: (school: DashboardSchoolItem) => (
+        <Box component="span" sx={{ fontWeight: 500 }}>{school.staff_count}</Box>
       ),
     },
     {
-      accessorKey: "status",
+      key: "status",
       header: "Status",
-      cell: ({ row }: { row: { original: DashboardSchoolItem } }) => {
-        const status = row.original.status;
+      render: (school: DashboardSchoolItem) => {
+        const status = school.status;
         return (
           <Badge variant={status === "active" ? "default" : status === "suspended" ? "destructive" : "secondary"}>
             {status === "active" ? (<><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Active</>) :
@@ -113,17 +113,17 @@ export default function OwnerDashboard() {
       },
     },
     {
-      id: "actions",
+      key: "actions",
       header: "Actions",
-      cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
+      render: (school: DashboardSchoolItem) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="ghost" size="sm" onClick={() => safeNavigate(`/owner/schools/${row.original.id}`)}>View Details</Button>
-          {row.original.status === "active" ? (
-            <Button variant="ghost" size="sm" onClick={() => { setSelectedSchool(row.original); setSuspendDialogOpen(true); }} sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}>
+          <Button variant="ghost" size="sm" onClick={() => safeNavigate(`/owner/schools/${school.id}`)}>View Details</Button>
+          {school.status === "active" ? (
+            <Button variant="ghost" size="sm" onClick={() => { setSelectedSchool(school); setSuspendDialogOpen(true); }} sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}>
               <BlockIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Suspend
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => { setSelectedSchool(row.original); setSuspendDialogOpen(true); }} sx={{ color: 'success.main', '&:hover': { color: 'success.dark' } }}>
+            <Button variant="ghost" size="sm" onClick={() => { setSelectedSchool(school); setSuspendDialogOpen(true); }} sx={{ color: 'success.main', '&:hover': { color: 'success.dark' } }}>
               <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Reactivate
             </Button>
           )}
@@ -200,7 +200,7 @@ export default function OwnerDashboard() {
               onRetry={() => void retrySchools()}
             />
           ) : schoolsList && schoolsList.length > 0 ? (
-            <DataTable columns={schoolColumns} data={schoolsList} searchKey="name" />
+            <DataTable columns={schoolColumns} data={schoolsList} />
           ) : (
             <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
               <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />

@@ -97,7 +97,7 @@ export const IndexPricing = ({
               collapsible
               sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}
               value={openAccordionValue}
-              onValueChange={setOpenAccordionValue}
+              onValueChange={(value) => setOpenAccordionValue(Array.isArray(value) ? value[0] : value)}
             >
               {/* Standalone Plans */}
               <AccordionItem value="standalone" sx={{ border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>

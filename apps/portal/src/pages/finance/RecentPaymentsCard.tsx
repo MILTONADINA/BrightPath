@@ -44,12 +44,13 @@ export function RecentPaymentsCard({ payments, error, onViewAll }: RecentPayment
       </CardHeader>
       <CardContent>
         {error ? (
-          <ErrorState
-            error={error}
-            title="Failed to load payments"
-            message="Unable to load recent payments. Please try again."
-            sx={{ minHeight: '200px' }}
-          />
+          <Box sx={{ minHeight: '200px' }}>
+            <ErrorState
+              error={error}
+              title="Failed to load payments"
+              message="Unable to load recent payments. Please try again."
+            />
+          </Box>
         ) : payments && payments.length > 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {payments.slice(0, 5).map((payment: PaymentRecord) => {

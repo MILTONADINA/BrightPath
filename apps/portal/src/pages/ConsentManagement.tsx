@@ -20,7 +20,7 @@ import { describeFormError } from "@/components/ux/ux-form-errors";
 
 const channelConfig: Record<
   MessageChannel,
-  { label: string; description: string; icon: React.ComponentType<{ className?: string }> }
+  { label: string; description: string; icon: typeof ChatIcon }
 > = {
   in_app: {
     label: "In-App Notifications",

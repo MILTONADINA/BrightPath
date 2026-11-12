@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import { dbDateLabel, formatDbDate } from '@/lib/db-calendar-date';
 import { tenantToday } from '@/lib/date/tenant-day';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
-import { fetchCareerExplorationActivities, createCareerExplorationActivity, type CareerExplorationActivity } from '@/lib/api/institution';
+import { fetchCareerExplorationActivities, createCareerExplorationActivity } from '@/lib/api/institution';
 import Box from "@mui/material/Box";
 import { CareerClusterSelector } from './CareerClusterSelector';
 import { careerClusters } from './career-exploration-options';
@@ -30,7 +30,7 @@ const CareerExploration: React.FC = () => {
   const [selectedCluster, setSelectedCluster] = useState<string | null>(null);
 
   const [newActivity, setNewActivity] = useState<ActivityFormData>({
-    activity_type: '' as CareerExplorationActivity['activity_type'],
+    activity_type: '',
     title: '',
     description: '',
     career_cluster: '',
@@ -77,23 +77,27 @@ const CareerExploration: React.FC = () => {
   );
 
   const createMutation = useMutation({
-    mutationFn: () => createCareerExplorationActivity(tenantId!, {
-      activity_type: newActivity.activity_type,
-      title: newActivity.title,
-      description: newActivity.description,
-      career_cluster: newActivity.career_cluster,
-      date: newActivity.date,
-      facilitator: newActivity.facilitator,
-      max_participants: newActivity.max_participants,
-      is_completed: false,
-      created_by: profile?.id
-    }),
+    mutationFn: () => {
+      const activityType = newActivity.activity_type;
+      if (!activityType) throw new Error('Select an activity type');
+      return createCareerExplorationActivity(tenantId!, {
+        activity_type: activityType,
+        title: newActivity.title,
+        description: newActivity.description,
+        career_cluster: newActivity.career_cluster,
+        date: newActivity.date,
+        facilitator: newActivity.facilitator,
+        max_participants: newActivity.max_participants,
+        is_completed: false,
+        created_by: profile?.id
+      });
+    },
     onSuccess: () => {
      void queryClient.invalidateQueries({ queryKey: ['career-activities'] });
       toast.success('Activity created successfully');
       setIsCreateDialogOpen(false);
       setNewActivity({
-        activity_type: '' as CareerExplorationActivity['activity_type'],
+        activity_type: '',
         title: '',
         description: '',
         career_cluster: '',

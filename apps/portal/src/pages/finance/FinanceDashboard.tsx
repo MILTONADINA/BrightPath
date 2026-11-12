@@ -158,7 +158,7 @@ export default function FinanceDashboard() {
         </CardHeader>
         <CardContent>
           {invoicesError ? (
-            <ErrorState error={invoicesError} title="Failed to load invoices" message="Unable to load recent invoices. Please try again." sx={{ minHeight: '200px' }} />
+            <Box sx={{ minHeight: '200px' }}><ErrorState error={invoicesError} title="Failed to load invoices" message="Unable to load recent invoices. Please try again." /></Box>
           ) : recentInvoices && recentInvoices.length > 0 ? (
             <DataTable columns={invoiceColumns} data={recentInvoices} searchable={false} />
           ) : (

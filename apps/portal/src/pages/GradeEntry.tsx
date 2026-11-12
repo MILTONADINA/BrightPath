@@ -240,7 +240,7 @@ const GradeEntry = () => {
         onOpenChange={setImportDialogOpen}
         assessmentId={assessmentId!}
         totalMarks={assessment?.max_marks || 100}
-        passingMarks={assessment?.passing_marks}
+        passingMarks={assessment?.passing_marks ?? null}
         students={students}
         onImportSuccess={handleImportSuccess}
       />

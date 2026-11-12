@@ -8,9 +8,11 @@ import { useBatchOperations } from "@/hooks/useBatchOperations";
 import { formatDistanceToNow } from "date-fns";
 import { Box } from "@mui/material";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { toBatchOperationRow } from "@/pages/batchOperationRow";
 
 export default function BatchOperations() {
-  const { operations, isLoading, error, refetch, cancelBatchOperation } = useBatchOperations();
+  const { operations: apiOperations, isLoading, error, refetch, cancelBatchOperation } = useBatchOperations();
+  const operations = apiOperations?.map(toBatchOperationRow);
 
   const getStatusBadge = (status: string) => {
     switch (status) {

@@ -42,7 +42,10 @@ export function errorCodeOf(error: unknown): string | undefined {
 /** Draft statuses the published policy enables; "unmarked" is never a mark. */
 export function enabledDraftStatuses(policy: ConfiguredAttendancePolicy | null): MarkedAttendanceStatus[] {
   const enabled = new Set(policy?.configuration?.statuses ?? []);
-  return (Object.keys(TO_WIRE) as MarkedAttendanceStatus[]).filter((s) => enabled.has(TO_WIRE[s] as string));
+  return (Object.keys(TO_WIRE) as MarkedAttendanceStatus[]).filter((s) => {
+    const wire = TO_WIRE[s];
+    return wire !== undefined && enabled.has(wire);
+  });
 }
 
 /** The requested configured session if the policy has it, else the only one; otherwise null (choice required). */

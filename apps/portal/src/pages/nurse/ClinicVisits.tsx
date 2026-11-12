@@ -138,7 +138,7 @@ export default function ClinicVisits() {
                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Label>Student</Label>
-                                    <select
+                                    <Box component="select"
                                         sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewVisit({ ...newVisit, student_id: e.target.value })}
                                     >
@@ -148,7 +148,7 @@ export default function ClinicVisits() {
                                                 {`${s.first_name ?? ''} ${s.last_name ?? ''}`.trim()} ({s.admission_number})
                                             </option>
                                         ))}
-                                    </select>
+                                    </Box>
                                 </Box>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Label>Reason for Visit</Label>
@@ -166,7 +166,7 @@ export default function ClinicVisits() {
                                 </Box>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Label>Status</Label>
-                                    <select
+                                    <Box component="select"
                                         sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewVisit({ ...newVisit, status: e.target.value as VisitStatus })}
                                         defaultValue="observation"
@@ -175,7 +175,7 @@ export default function ClinicVisits() {
                                         <option value="discharged">Discharged to Class</option>
                                         <option value="admitted">Admitted/Sent Home</option>
                                         <option value="referred">Referred to Hospital</option>
-                                    </select>
+                                    </Box>
                                 </Box>
                                 <Button onClick={handleAddVisit} sx={{ width: '100%' }} disabled={createMutation.isPending}>
                                     {createMutation.isPending ? "Logging..." : "Log Visit"}

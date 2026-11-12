@@ -20,7 +20,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface BatchOperation { id: string; operation_type: string; entity_type: string; total_records: number; processed_records?: number; failed_records?: number; status: string; created_at: string; started_at?: string; completed_at?: string }
+import { toBatchOperationRow } from "@/pages/batchOperationRow";
 
 export default function BatchOperationsDashboard() {
 
@@ -41,7 +41,7 @@ export default function BatchOperationsDashboard() {
       />
     );
   }
-  const typedOps = (operations || []) as BatchOperation[];
+  const typedOps = (operations || []).map(toBatchOperationRow);
   const running = typedOps.filter(o => o.status === "processing" || o.status === "pending");
   const completed = typedOps.filter(o => o.status === "completed");
   const failed = typedOps.filter(o => o.status === "failed");

@@ -31,9 +31,9 @@ interface AssessmentItem {
   id: string;
   name: string;
   status: string;
-  date?: string;
-  subjects?: { name?: string };
-  classes?: { name?: string };
+  date?: string | null;
+  subjects?: { name?: string } | null;
+  classes?: { name?: string } | null;
   [key: string]: unknown;
 }
 

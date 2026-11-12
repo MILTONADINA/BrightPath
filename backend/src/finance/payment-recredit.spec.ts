@@ -92,8 +92,11 @@ const makeTx = (overrides: {
         const id = where.id;
         if (present[id]) {
           return Promise.resolve({
+            id,
             amount_paid: paid[id],
             total_amount: new Prisma.Decimal(present[id].total_amount),
+            // FR-009: every invoice in this ledger double records its unit.
+            currency: 'KES',
           });
         }
         // default re-pointed-target lookup falls back to the explicit override
@@ -420,7 +423,12 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // re-pointed to inv-new => exercises the `!== undefined` value branches and
     // the re-point validation + re-apply.
     const tx = makeTx({
-      existing: { amount: 999, status: 'failed', invoice_id: 'inv-old' },
+      existing: {
+        amount: 999,
+        status: 'failed',
+        invoice_id: 'inv-old',
+        currency: 'KES',
+      },
       invoices: {
         'inv-old': { amount_paid: 0, total_amount: 1000 },
         'inv-new': { amount_paid: 0, total_amount: 1000 },
@@ -499,8 +507,13 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // The legitimate counterpart: an in-tenant re-point with a non-crediting
     // status passes validation and writes, but never credits the ledger.
     const tx = makeTx({
-      existing: { amount: 100, status: 'pending', invoice_id: 'inv-old' },
-      target: { id: 'inv-new' }, // in-tenant target
+      existing: {
+        amount: 100,
+        status: 'pending',
+        invoice_id: 'inv-old',
+        currency: 'KES',
+      },
+      target: { id: 'inv-new', currency: 'KES' }, // in-tenant target
     });
     const updated = await applyPaymentUpdate(tx as never, T, 'p-1', {
       invoice_id: 'inv-new',

@@ -65,13 +65,30 @@ describe('payments-invoice-guards (R44 — overpayment TOCTOU)', () => {
     it('passes when student matches and amount is within outstanding', async () => {
       await expect(
         assertInvoicePayable(
-          tx({ student_id: 's1', total_amount: 100, amount_paid: 40 }),
+          tx({
+            student_id: 's1',
+            total_amount: 100,
+            amount_paid: 40,
+            currency: 'KES',
+          }),
           't1',
           'inv1',
           's1',
           60,
         ),
       ).resolves.toBe('KES');
+    });
+
+    it('FR-009: refuses an invoice with no recorded currency instead of returning KES', async () => {
+      await expect(
+        assertInvoicePayable(
+          tx({ student_id: 's1', total_amount: 100, amount_paid: 40, currency: null }),
+          't1',
+          'inv1',
+          's1',
+          60,
+        ),
+      ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.UNRESOLVED', status: 422 });
     });
   });
 

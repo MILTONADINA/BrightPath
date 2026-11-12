@@ -152,7 +152,12 @@ describe('graph-alumni-contribution-model D3 contract', () => {
     // 3. A settlement in another currency: unproved, no received money.
     const otherCurrency = world({
       ...ready,
-      financeSettlement: async () => ({ currency: 'USD', status: 'settled' }),
+      financeSettlement: async () => ({
+        currency: 'USD',
+        status: 'settled',
+        amount: '5000.00',
+        settled_at: new Date('2026-10-01T08:00:00Z'),
+      }),
     });
     await expect(
       linkFinanceContribution(otherCurrency.deps, ctx, link()),
@@ -164,7 +169,14 @@ describe('graph-alumni-contribution-model D3 contract', () => {
     // 4. A restricted allocation that does not resolve to the same ledger.
     const unresolvedAllocation = world({
       ...ready,
-      financeSettlement: async () => ({ currency: 'KES', status: 'settled' }),
+      // FR-007: a settlement is proved only with its exact ledger amount
+      // and settlement instant (read, never stored by alumni).
+      financeSettlement: async () => ({
+        currency: 'KES',
+        status: 'settled',
+        amount: '5000.00',
+        settled_at: new Date('2026-10-01T08:00:00Z'),
+      }),
       financeReference: async () => null,
     });
     await expect(
@@ -182,7 +194,14 @@ describe('graph-alumni-contribution-model D3 contract', () => {
     //    money, and the stored record still carries no typed amount.
     const proved = world({
       ...ready,
-      financeSettlement: async () => ({ currency: 'KES', status: 'settled' }),
+      // FR-007: a settlement is proved only with its exact ledger amount
+      // and settlement instant (read, never stored by alumni).
+      financeSettlement: async () => ({
+        currency: 'KES',
+        status: 'settled',
+        amount: '5000.00',
+        settled_at: new Date('2026-10-01T08:00:00Z'),
+      }),
     });
     await expect(
       linkFinanceContribution(proved.deps, ctx, link()),

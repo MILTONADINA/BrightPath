@@ -4,9 +4,12 @@ import { PaymentsGatewayService } from './payments-gateway.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceMomoService } from './finance-momo.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
+/** Feature-75 FR-014: every provider effect needs an admitting decision; this unit admits. */
+const providerGate = { admit: async () => 'dec-provider-1' };
 
 const U = 'u-1';
 const T = 'tenant-1';
@@ -75,6 +78,7 @@ describe('PaymentsGatewayService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: FinanceGatewaySettingsService, useValue: gateways },
         { provide: FinanceMomoService, useValue: momo },
+        { provide: FinanceProviderGate, useValue: providerGate },
       ],
     }).compile();
     service = module.get(PaymentsGatewayService);
@@ -86,6 +90,7 @@ describe('PaymentsGatewayService', () => {
     id: 'pay-1',
     status: 'completed',
     amount: '5000.00',
+    currency: 'KES',
     payment_reference: 'pi_123',
     updated_at: new Date('2026-01-02T03:04:05.000Z'),
     student_id: 's-1',
@@ -115,6 +120,13 @@ describe('PaymentsGatewayService', () => {
     expect(where.tenant_id).toBe(T);
     expect(where.deleted_at).toBeNull();
     expect(where.student_id).toBeUndefined(); // staff = no family restriction
+  });
+
+  it('FR-009: never substitutes a currency for a row that records none', async () => {
+    prisma.payments.findFirst.mockResolvedValue({ ...payRow, currency: null });
+    await expect(
+      service.findByReference(U, 'pi_123', ['admin']),
+    ).resolves.toMatchObject({ amount: '5000.00', currency: null });
   });
 
   it('preserves a non-default payment currency beside the exact amount', async () => {

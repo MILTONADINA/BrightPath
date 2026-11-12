@@ -4,9 +4,13 @@ import axios from 'axios';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
+import { verifiedMerchantBindings } from './merchant-binding.spec-helper';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
+/** Feature-75 FR-014: every provider effect needs an admitting decision; this unit admits. */
+const providerGate = { admit: async () => 'dec-provider-1' };
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -87,6 +91,15 @@ describe('FinanceGatewayPaymentsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      // FR-014: the invoice's school leaf has a verified M-Pesa merchant.
+      ...verifiedMerchantBindings({
+        tenantId: T,
+        organizationId: 'school-1',
+        bindings: [
+          { gateway: 'mpesa', environment: 'sandbox', accountRef: '174379' },
+          { gateway: 'mpesa', environment: 'production', accountRef: '174379' },
+        ],
+      }),
     };
     prisma.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
       work(prisma),
@@ -99,6 +112,7 @@ describe('FinanceGatewayPaymentsService', () => {
         FinanceGatewayPaymentsService,
         { provide: PrismaService, useValue: prisma },
         { provide: FinanceGatewaySettingsService, useValue: gateways },
+        { provide: FinanceProviderGate, useValue: providerGate },
       ],
     }).compile();
     service = module.get(FinanceGatewayPaymentsService);

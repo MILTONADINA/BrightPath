@@ -25,6 +25,7 @@ import 'package:brightpath_api/src/model/grant_licence_seat_dto.dart';
 import 'package:brightpath_api/src/model/grant_resource_permission_dto.dart';
 import 'package:brightpath_api/src/model/library_circulation_controller_return_book201_response.dart';
 import 'package:brightpath_api/src/model/library_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/library_fine_appeals_controller_assess201_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_find_fines200_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_pay_fine201_response.dart';
 import 'package:brightpath_api/src/model/library_reservation_policy_publish_dto.dart';
@@ -1364,9 +1365,10 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryFineAppealsControllerAssess201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryFineAppealsControllerAssess({
+  Future<Response<LibraryFineAppealsControllerAssess201Response>>
+  libraryFineAppealsControllerAssess({
     required AssessFineDto assessFineDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1412,7 +1414,38 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryFineAppealsControllerAssess201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryFineAppealsControllerAssess201Response,
+              ),
+            ) as LibraryFineAppealsControllerAssess201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryFineAppealsControllerAssess201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Decide an open appeal by a distinct reviewer

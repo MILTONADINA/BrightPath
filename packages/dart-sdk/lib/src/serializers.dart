@@ -662,6 +662,9 @@ import 'package:brightpath_api/src/model/library_book_response_dto.dart';
 import 'package:brightpath_api/src/model/library_borrowing_response_dto.dart';
 import 'package:brightpath_api/src/model/library_circulation_controller_return_book201_response.dart';
 import 'package:brightpath_api/src/model/library_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/library_fine_appeals_controller_assess201_response.dart';
+import 'package:brightpath_api/src/model/library_fine_assessed_response_dto.dart';
+import 'package:brightpath_api/src/model/library_fine_obligation_dto.dart';
 import 'package:brightpath_api/src/model/library_fine_response_dto.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_find_fines200_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_pay_fine201_response.dart';
@@ -1969,6 +1972,9 @@ part 'serializers.g.dart';
   LibraryBorrowingResponseDto,
   LibraryCirculationControllerReturnBook201Response,
   LibraryControllerGetStats200Response,
+  LibraryFineAppealsControllerAssess201Response,
+  LibraryFineAssessedResponseDto,
+  LibraryFineObligationDto,
   LibraryFineResponseDto,
   LibraryFinesControllerFindFines200Response,
   LibraryFinesControllerPayFine201Response,

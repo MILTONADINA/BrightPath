@@ -18,6 +18,9 @@ import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.g
  */
 export const DEPARTMENT_RELEASE_PROFILE_ID = 'FIRST_SCHOOL_PORTAL_V1';
 
+/** Handler metadata key that carries a `/departments` operation id. */
+export const DEPARTMENT_OPERATION_KEY = 'department:operation';
+
 export const DEPARTMENT_OPERATION_IDS = [
   'department.create',
   'department.bulk_create',

@@ -31,15 +31,19 @@ import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-r
 import {
   DepartmentCapabilityGuard,
   DepartmentScopedRequest,
-  RequireDepartmentCapability,
 } from './department-capability.guard';
+import {
+  DepartmentReleaseProfileGuard,
+  DepartmentRoute,
+} from './department-release-profile.guard';
 import { requireDepartmentScope } from './department-scope.helper';
 
 /**
  * Feature 13 FR-002: authorized by an explicit `department.*` capability at the
  * caller's leaf scope (DepartmentCapabilityGuard), never by a class-level role
- * list. `HOD`, `PRINCIPAL` and `ADMIN` are labels, not authority (O-13-3). The
- * module exposes no specialist family route (FR-001, FR-003, FR-004).
+ * list. `HOD`, `PRINCIPAL` and `ADMIN` are labels, not authority (O-13-3).
+ * FR-003: DepartmentReleaseProfileGuard denies an unlisted operation id first.
+ * The module exposes no specialist family route (FR-001, FR-004).
  */
 @ApiTags('Departments')
 @ApiBearerAuth('supabase-jwt')
@@ -47,14 +51,20 @@ import { requireDepartmentScope } from './department-scope.helper';
 @ApiForbiddenResponse({
   description: 'DEPARTMENT_CAPABILITY_REQUIRED: no grant at the caller leaf',
 })
-@ApiNotFoundResponse({ description: 'Not found in the caller scope' })
+@ApiNotFoundResponse({
+  description: 'Not in the caller scope, or RELEASE.OPERATION.DISABLED',
+})
 @Controller('departments')
-@UseGuards(SupabaseGuard, DepartmentCapabilityGuard)
+@UseGuards(
+  DepartmentReleaseProfileGuard,
+  SupabaseGuard,
+  DepartmentCapabilityGuard,
+)
 export class DepartmentsController {
   constructor(private readonly departmentsService: DepartmentsService) {}
 
   @Post()
-  @RequireDepartmentCapability('department.manage')
+  @DepartmentRoute('department.create', 'department.manage')
   @ApiOperation({ summary: 'Create a department' })
   @ApiResponse({ status: 201, description: 'Department created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -66,7 +76,7 @@ export class DepartmentsController {
   }
 
   @Post('bulk')
-  @RequireDepartmentCapability('department.manage')
+  @DepartmentRoute('department.bulk_create', 'department.manage')
   @ApiOperation({ summary: 'Bulk-create departments (presets wizard)' })
   @ApiResponse({ status: 201, description: 'Departments created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -81,7 +91,7 @@ export class DepartmentsController {
   }
 
   @Get()
-  @RequireDepartmentCapability('department.read')
+  @DepartmentRoute('department.list', 'department.read')
   @ApiOperation({ summary: 'List departments in the caller school scope' })
   findAll(
     @Query() query: DepartmentsQueryDto,
@@ -91,7 +101,7 @@ export class DepartmentsController {
   }
 
   @Get(':id')
-  @RequireDepartmentCapability('department.read')
+  @DepartmentRoute('department.read', 'department.read')
   @ApiOperation({ summary: 'Get a department by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findOne(
@@ -102,7 +112,7 @@ export class DepartmentsController {
   }
 
   @Patch(':id')
-  @RequireDepartmentCapability('department.manage')
+  @DepartmentRoute('department.update', 'department.manage')
   @ApiOperation({ summary: 'Update a department' })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(
@@ -114,7 +124,7 @@ export class DepartmentsController {
   }
 
   @Delete(':id')
-  @RequireDepartmentCapability('department.manage')
+  @DepartmentRoute('department.delete', 'department.manage')
   @ApiOperation({ summary: 'Delete a department' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 409, description: 'Department has dependents' })
@@ -126,7 +136,7 @@ export class DepartmentsController {
   }
 
   @Get(':id/stats')
-  @RequireDepartmentCapability('department.read')
+  @DepartmentRoute('department.stats.read', 'department.read')
   @ApiAssessmentReadUnavailable()
   @ApiOperation({ summary: 'Get department statistics' })
   @ApiParam({ name: 'id', format: 'uuid' })

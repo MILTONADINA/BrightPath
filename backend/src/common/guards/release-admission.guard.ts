@@ -35,14 +35,23 @@ export class ReleaseAdmissionGuard implements CanActivate {
     );
     if (isProbe === true) return true;
 
-    throw new ServiceUnavailableException({
-      statusCode: 503,
-      error: 'Service Unavailable',
-      code: 'RELEASE_AUTHORITY_UNAVAILABLE',
-      message:
-        'This BrightPath release is not authorized to serve product traffic.',
-    });
+    throw releaseAuthorityUnavailable();
   }
+}
+
+/**
+ * The single registered disabled-operation response (features/README.md convention 1).
+ * Shared by per-operation catalogue guards so a refused operation is indistinguishable
+ * from this containment boundary.
+ */
+export function releaseAuthorityUnavailable(): ServiceUnavailableException {
+  return new ServiceUnavailableException({
+    statusCode: 503,
+    error: 'Service Unavailable',
+    code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+    message:
+      'This BrightPath release is not authorized to serve product traffic.',
+  });
 }
 
 /** Exported for exhaustive environment-boundary tests. */

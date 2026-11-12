@@ -31,7 +31,8 @@ export interface PolicyDraft {
 
 export const EMPTY_DRAFT: PolicyDraft = {
   effective_from: '',
-  rounding_policy: ROUNDING_POLICY_OPTIONS[0],
+  // FR-007: no platform-default rounding rule; the school's written policy chooses it.
+  rounding_policy: '',
   required_total: '',
   weights: [{ component_key: '', weight: '' }],
   status: { absent: '', exempt: '', accommodated: '', not_assessed: '' },
@@ -41,6 +42,9 @@ export function validatePolicyDraft(draft: PolicyDraft): Record<string, string> 
   const errors: Record<string, string> = {};
   if (!CALENDAR_DATE_PATTERN.test(draft.effective_from)) {
     errors.effective_from = 'Enter the effective date as YYYY-MM-DD.';
+  }
+  if (!(ROUNDING_POLICY_OPTIONS as readonly string[]).includes(draft.rounding_policy)) {
+    errors.rounding_policy = 'Choose a rounding policy from the list.';
   }
   if (!isPositiveDecimal(draft.required_total)) {
     errors.required_total = 'Enter the required weight total as a plain decimal number above zero.';

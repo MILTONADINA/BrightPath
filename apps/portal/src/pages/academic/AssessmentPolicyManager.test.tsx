@@ -49,6 +49,9 @@ async function pickStatuses(user: ReturnType<typeof userEvent.setup>) {
 
 async function fillFirstVersion(user: ReturnType<typeof userEvent.setup>) {
   fireEvent.change(screen.getByLabelText('Effective from'), { target: { value: '2026-01-01' } });
+  // FR-007: no rounding rule is preselected; the school's policy chooses it.
+  await user.click(screen.getByRole('combobox', { name: 'Rounding policy' }));
+  await user.click(screen.getByRole('option', { name: 'HALF_UP_2DP' }));
   fireEvent.change(screen.getByLabelText('Required weight total'), { target: { value: '100' } });
   fireEvent.change(screen.getByLabelText('Component 1'), { target: { value: 'Test' } });
   fireEvent.change(screen.getByLabelText('Weight 1 (percentage points)'), {

@@ -41,7 +41,7 @@ describe('US-79.2 safe URL context', () => {
     ['foo:bar', 'disallowed_scheme'],
     ['java\tscript:alert(1)', 'control_character'],
     ['https://example.org/\nSet-Cookie', 'control_character'],
-    ['https://exa‮mple.org', 'control_character'],
+    ['https://exa\u202emple.org', 'control_character'],
     ['//evil.example/', 'protocol_relative'],
     ['/\\evil.example', 'backslash'],
     ['https://portal.example.org@evil.example/', 'userinfo'],
@@ -90,7 +90,7 @@ describe('US-79.2 plain-text context is not a lossy regex strip', () => {
   });
 
   it('removes control and bidi override characters but keeps line breaks and tabs', () => {
-    expect(normalizePlainText('a\u0000b\u0007c‮d⁦e')).toBe('abcde');
+    expect(normalizePlainText('a\u0000b\u0007c\u202ed\u2066e')).toBe('abcde');
     expect(normalizePlainText('line 1\nline 2\tend')).toBe('line 1\nline 2\tend');
     expect(stripControlCharacters('John ')).toBe('John ');
   });

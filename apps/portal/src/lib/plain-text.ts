@@ -16,7 +16,7 @@
 export const PLAIN_TEXT_POLICY_VERSION = 'f79-plain-text-1';
 
 // eslint-disable-next-line no-control-regex
-const NON_TEXT_CHARACTERS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f‪-‮⁦-⁩]/g;
+const NON_TEXT_CHARACTERS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g;
 
 /** Remove non-text control characters; never trims (safe on every keystroke). */
 export function stripControlCharacters(input: string): string {

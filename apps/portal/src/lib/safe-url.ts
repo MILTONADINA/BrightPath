@@ -31,7 +31,7 @@ export type SafeUrlDecision =
 
 const ALLOWED_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
 // eslint-disable-next-line no-control-regex
-const UNSAFE_CHARACTERS = /[\u0000- \u007f-\u009f​-‏  ‪-‮⁠⁦-⁩﻿]/;
+const UNSAFE_CHARACTERS = /[\u0000-\u0020\u007f-\u009f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
 const SCHEME = /^([a-zA-Z][a-zA-Z0-9+.-]*):/;
 
 function currentOrigin(): string {

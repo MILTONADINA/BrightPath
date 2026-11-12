@@ -4,8 +4,15 @@ import '../../../core/ux/bidi_identifier.dart';
 import '../../../core/ux/person_name_display.dart';
 import '../../../core/ux/scaled_extent.dart';
 import '../../../l10n/l10n_context.dart';
+import '../data/timetable_feed.dart';
 import '../timetable_time.dart';
 
+/// One slot of the current timetable (US-89.6).
+///
+/// Shows the subject and room NAMES from the view (`subject_name`,
+/// `room_name`); when a name is missing it shows a neutral "Subject"/"Room"
+/// label, never the raw id. Times are the school-local wall-clock values the
+/// view publishes, so the device timezone never shifts them.
 class TimetableSlotCard extends StatelessWidget {
   final Map<String, dynamic> slot;
 
@@ -14,31 +21,23 @@ class TimetableSlotCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // start_time arrives as an ISO datetime string ("1970-01-01T08:00:00.000Z")
-    // from the raw Prisma time(6) column — format it to HH:mm for display.
+    final l10n = context.l10n;
+    final names = TimetableSlotNames.fromRow(slot);
+    final subject = names.subjectName ?? l10n.timetableSubjectFallback;
+    // A room code is a Latin identifier: isolate it so it keeps its order
+    // inside a right-to-left line (Feature 40 FR-012 / US-40.3).
+    final roomName = names.roomName;
+    final room = roomName == null
+        ? l10n.timetableRoomFallback
+        : sanitizeIdentifier(roomName);
     final startTime = formatTimetableTime(slot['start_time'] as String?);
-    // The backend nests the subject (subjects.name) and the teacher
-    // (staff.profiles.full_name) — there is NO flat subject_name/teacher_name.
-    // Fall back to any legacy flat keys, then to a sensible default.
-    final subjects = slot['subjects'];
-    final subject = (subjects is Map ? subjects['name'] as String? : null) ??
-        slot['subject_name'] as String? ??
-        slot['subject'] as String? ??
-        context.l10n.classFallback;
+    final endTime = formatTimetableTime(slot['end_time'] as String?);
     final staff = slot['staff'];
     final profiles = staff is Map ? staff['profiles'] : null;
     final teacher =
         (profiles is Map ? profiles['full_name'] as String? : null) ??
-            slot['teacher_name'] as String? ??
-            '';
-    // The current-view projection may carry resolved display names
-    // (`subject_name`, `room_name`); a bare room/subject id is never shown.
-    // A room code is a Latin identifier: isolate it so it keeps its order
-    // inside a right-to-left line (Feature 40 FR-012 / US-40.3).
-    final room = sanitizeIdentifier(
-      slot['room_name'] as String? ?? slot['room'] as String? ?? '',
-    );
-    final endTime = formatTimetableTime(slot['end_time'] as String?);
+        slot['teacher_name'] as String? ??
+        '';
     final semanticsLabel = timetableSlotSemanticsLabel(
       context,
       subject: subject,
@@ -114,8 +113,9 @@ class TimetableSlotCard extends StatelessWidget {
   }
 }
 
-/// Screen-reader label for one slot: "Mathematics, Room 4, 08:00 to 08:40",
-/// or without the room when none is known. Times are school-local.
+/// Screen-reader label for one slot: "Mathematics, Room 4, 08:00 to 08:40".
+/// The room is always present (a neutral "Room" when the view has no name);
+/// times are school-local.
 String timetableSlotSemanticsLabel(
   BuildContext context, {
   required String subject,

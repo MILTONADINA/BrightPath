@@ -843,4 +843,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get offlineOperationOther => 'School task';
+
+  @override
+  String get timetableLoading => 'Loading timetable';
+
+  @override
+  String get timetableSubjectFallback => 'Subject';
+
+  @override
+  String get timetableRoomFallback => 'Room';
 }

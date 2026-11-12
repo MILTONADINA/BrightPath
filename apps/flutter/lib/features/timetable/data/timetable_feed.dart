@@ -146,3 +146,34 @@ class TimetableFeed {
     replacedOn: replacedOn ?? this.replacedOn,
   );
 }
+
+/// Display names of one slot of GET /timetables/current (US-89.6).
+///
+/// The view carries nullable `subject_name` and `room_name` next to the raw
+/// `subject_id`/`room_id`. Only a non-blank name is kept; an id is never
+/// treated as a name, so a missing name leaves the field null and the card
+/// shows a neutral "Subject"/"Room" label instead.
+class TimetableSlotNames {
+  const TimetableSlotNames({this.subjectName, this.roomName});
+
+  factory TimetableSlotNames.fromRow(Map<String, dynamic> row) {
+    // Legacy entry rows nest the subject name (`subjects.name`) and carry the
+    // room as a free-text `room` column; both are names, never ids.
+    final subjects = row['subjects'];
+    return TimetableSlotNames(
+      subjectName:
+          _name(row['subject_name']) ??
+          (subjects is Map ? _name(subjects['name']) : null),
+      roomName: _name(row['room_name']) ?? _name(row['room']),
+    );
+  }
+
+  final String? subjectName;
+  final String? roomName;
+
+  static String? _name(Object? raw) {
+    if (raw is! String) return null;
+    final value = raw.trim();
+    return value.isEmpty ? null : value;
+  }
+}

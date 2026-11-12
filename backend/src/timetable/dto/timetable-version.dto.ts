@@ -408,3 +408,107 @@ export class TimetableVersionPublishedViewDto {
   @ApiProperty() school_timezone!: string;
   @ApiProperty({ type: Object }) provenance!: Record<string, unknown>;
 }
+
+/* ---- GET /timetables/current response (FR-013, FR-015, US-89.6) ---- */
+
+export class TimetableVersionCurrentVersionDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: Number, nullable: true }) version_no!: number | null;
+  @ApiProperty({ enum: ['published'] }) state!: 'published';
+  @ApiProperty({ format: 'uuid' }) period_id!: string;
+  @ApiProperty({ example: 'Africa/Nairobi' }) school_timezone!: string;
+}
+
+export class TimetableVersionWithdrawalNoticeDto {
+  @ApiProperty({ format: 'date-time' }) effective_at!: string;
+  @ApiProperty({ type: String, nullable: true })
+  notice_message!: string | null;
+}
+
+export class TimetableVersionFreshnessDto {
+  @ApiProperty({ enum: ['live', 'withdrawal_scheduled'] })
+  state!: 'live' | 'withdrawal_scheduled';
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Server observation time of the authorization',
+  })
+  observed_at!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  published_at!: string | null;
+  @ApiProperty({ type: Number, nullable: true })
+  custody_minutes!: number | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  custody_expires_at!: string | null;
+  @ApiProperty({
+    description:
+      'True when the caller cache is older than the custody boundary',
+  })
+  cache_expired!: boolean;
+  @ApiProperty({ type: TimetableVersionWithdrawalNoticeDto, nullable: true })
+  withdrawal!: TimetableVersionWithdrawalNoticeDto | null;
+}
+
+export class TimetableVersionResyncDto {
+  @ApiProperty({ description: 'A scoped full resync is required' })
+  required!: boolean;
+  @ApiProperty({ type: String, enum: ['cursor_gap'], nullable: true })
+  reason!: 'cursor_gap' | null;
+  @ApiProperty() pointer_version!: number;
+}
+
+export class TimetableVersionViewLabelsDto {
+  @ApiProperty({ type: [String], example: ['2026-10-25'] })
+  dst_transition_dates!: string[];
+}
+
+/** One school-local slot of the current view, with screen-reader display names. */
+export class TimetableVersionCurrentSlotDto {
+  @ApiProperty() slot_no!: number;
+  @ApiProperty({ format: 'uuid' }) class_section_id!: string;
+  @ApiProperty({ format: 'uuid' }) subject_id!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Subject name; null when it is not resolvable inside the caller school',
+  })
+  subject_name!: string | null;
+  @ApiProperty({ minimum: 1, maximum: 7 }) local_day!: number;
+  @ApiProperty({ example: '08:00' }) local_start!: string;
+  @ApiProperty({ example: '08:40' }) local_end!: string;
+  @ApiProperty({ example: '2026-09-07' }) local_date_from!: string;
+  @ApiProperty({ example: '2026-12-11' }) local_date_to!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  room_id!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Room name; null when there is no room or it is not a room of the caller school',
+  })
+  room_name!: string | null;
+  @ApiProperty({ type: [String], format: 'uuid' }) staff_ids!: string[];
+  @ApiProperty({ description: 'A clock change falls inside the date range' })
+  dst_affected!: boolean;
+}
+
+export class TimetableVersionCurrentMetaDto {
+  @ApiProperty({ minimum: 1, maximum: 100 }) limit!: number;
+  @ApiProperty() hasMore!: boolean;
+  @ApiProperty({ type: Number, nullable: true }) nextCursor!: number | null;
+}
+
+export class TimetableVersionCurrentViewDto {
+  @ApiProperty({ type: TimetableVersionCurrentVersionDto })
+  version!: TimetableVersionCurrentVersionDto;
+  @ApiProperty({ type: TimetableVersionFreshnessDto })
+  freshness!: TimetableVersionFreshnessDto;
+  @ApiProperty({ type: TimetableVersionResyncDto })
+  resync!: TimetableVersionResyncDto;
+  @ApiProperty({ type: TimetableVersionViewLabelsDto })
+  labels!: TimetableVersionViewLabelsDto;
+  @ApiProperty({ type: [TimetableVersionCurrentSlotDto] })
+  slots!: TimetableVersionCurrentSlotDto[];
+  @ApiProperty({ type: TimetableVersionCurrentMetaDto })
+  meta!: TimetableVersionCurrentMetaDto;
+}

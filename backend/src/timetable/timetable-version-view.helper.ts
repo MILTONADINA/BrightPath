@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 
 /** UTC offset in minutes of `timeZone` at the given instant. */
 function offsetMinutes(timeZone: string, at: Date): number {
@@ -149,4 +150,33 @@ export function custodyMinutesOf(snapshot: unknown): number | null {
   const value = (snapshot as { custody_minutes?: unknown } | null)
     ?.custody_minutes;
   return typeof value === 'number' ? value : null;
+}
+
+/** The tenant's current academic period (terms.is_current), or null. */
+export async function currentTimetablePeriod(
+  prisma: PrismaService,
+  tenantId: string,
+): Promise<string | null> {
+  const term = await prisma.terms.findFirst({
+    where: { tenant_id: tenantId, is_current: true },
+    orderBy: { start_date: 'desc' },
+    select: { id: true },
+  });
+  return term?.id ?? null;
+}
+
+/** Daylight-saving transition dates inside the version's period, in the school timezone. */
+export async function periodDstDates(
+  prisma: PrismaService,
+  tenantId: string,
+  periodId: string,
+  timeZone: string,
+): Promise<string[]> {
+  const term = await prisma.terms.findFirst({
+    where: { id: periodId, tenant_id: tenantId },
+    select: { start_date: true, end_date: true },
+  });
+  return term
+    ? dstTransitionDates(timeZone, term.start_date, term.end_date)
+    : [];
 }

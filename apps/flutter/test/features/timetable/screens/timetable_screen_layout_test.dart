@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/timetable/data/timetable_cache.dart';
 import 'package:brightpath/features/timetable/screens/timetable_offline_banner.dart';
+import 'package:brightpath/features/timetable/screens/timetable_loading_skeleton.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
 
 import 'timetable_screen_test_helpers.dart';
@@ -46,7 +47,7 @@ void main() {
       await tester.pumpWidget(buildScreen(completer.future));
       await tester.pump(); // one frame — still loading
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(TimetableLoadingSkeleton), findsOneWidget);
     });
 
     testWidgets('shows error state when provider is in error', (tester) async {

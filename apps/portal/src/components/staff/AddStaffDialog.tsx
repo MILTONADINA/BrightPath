@@ -1,15 +1,11 @@
 import Box from "@mui/material/Box";
-import { useForm } from "react-hook-form";
+import Button from "@mui/material/Button";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogTitle from "@mui/material/DialogTitle";
+import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Form } from "@/components/ui/form";
-import { Button } from "@/components/ui/button";
 import { useDepartments } from "@/hooks/useDepartments";
 import { useCreateStaff } from "@/hooks/queries/useStaff";
 import { useToast } from "@/hooks/useToast";
@@ -104,7 +100,6 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
             toast({
               title: "Staff Created",
               description: staffInvitationSuccessDescription(data.full_name),
-              duration: 10000,
             });
             form.reset();
             onOpenChange(false);
@@ -127,16 +122,24 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
   const submitForm = form.handleSubmit(onSubmit);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sx={{ maxWidth: 'md', maxHeight: '85vh', display: 'flex', flexDirection: 'column', p: 2 }}>
-        <DialogHeader sx={{ pb: 1, flexShrink: 0 }}>
-          <DialogTitle sx={{ fontSize: '1.125rem' }}>Add Staff Member</DialogTitle>
-          <DialogDescription sx={{ fontSize: '0.75rem' }}>
-            Send a secure email link where the staff member creates their password.
-          </DialogDescription>
-        </DialogHeader>
+    <Dialog
+      open={open}
+      onClose={() => onOpenChange(false)}
+      aria-labelledby="add-staff-dialog-title"
+      aria-describedby="add-staff-dialog-description"
+      fullWidth
+      maxWidth="md"
+      slotProps={{ paper: { sx: { maxHeight: '85vh', display: 'flex', flexDirection: 'column' } } }}
+    >
+      <DialogTitle id="add-staff-dialog-title" sx={{ fontSize: '1.125rem', pb: 0.5 }}>
+        Add Staff Member
+      </DialogTitle>
+      <DialogContent sx={{ display: 'flex', flexDirection: 'column', p: 2 }}>
+        <DialogContentText id="add-staff-dialog-description" sx={{ fontSize: '0.875rem', pb: 1 }}>
+          Send a secure email link where the staff member creates their password.
+        </DialogContentText>
 
-        <Form {...form}>
+        <FormProvider {...form}>
           <Box component="form"
             onSubmit={(e) => { void submitForm(e); /* onSubmit catches its own errors */ }}
             sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
@@ -151,18 +154,17 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 1.5, flexShrink: 0 }}>
               <Button
                 type="button"
-                variant="outline"
+                variant="outlined"
                 onClick={() => onOpenChange(false)}
-                size="sm"
-                sx={{ height: 32, fontSize: '0.75rem' }}
+                sx={{ minHeight: 48, minWidth: 48 }}
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
+                variant="contained"
                 disabled={form.formState.isSubmitting || isChecking}
-                size="sm"
-                sx={{ height: 32, fontSize: '0.75rem' }}
+                sx={{ minHeight: 48, minWidth: 48 }}
               >
                 {isChecking
                   ? "Checking..."
@@ -172,7 +174,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               </Button>
             </Box>
           </Box>
-        </Form>
+        </FormProvider>
       </DialogContent>
     </Dialog>
   );

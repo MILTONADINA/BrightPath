@@ -145,6 +145,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
 import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
 import { ReleaseActivationModule } from './release-activation/release-activation.module';
 import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
+import { IdentityModule } from './identity/identity.module';
 
 @Module({
   imports: [
@@ -324,6 +325,7 @@ import { AnnouncementVersionsModule } from './communication/announcement-version
     // Feature 15: release activation state machine + versioned announcements.
     ReleaseActivationModule,
     AnnouncementVersionsModule,
+    IdentityModule,
   ],
   controllers: [AppController],
   providers: [

@@ -1,0 +1,146 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  IdentityLearnerRelationshipDto,
+  IdentityLearnerRelationshipEstablishDto,
+  IdentityLearnerRelationshipListQueryDto,
+  IdentityLearnerRelationshipPageDto,
+  IdentityLearnerRelationshipRevokeDto,
+  IdentityLearnerRelationshipTransitionDto,
+} from './dto/identity-learner-relationship.dto';
+import { LearnerRelationshipsService } from './learner-relationships.service';
+import {
+  assertAnyRelationshipPurposeAdmitted,
+  assertRelationshipPurposeAdmitted,
+  relationshipActorContext,
+} from './learner-relationships-access.helper';
+import {
+  assertIdentityCapability,
+  relationshipWriteCapability,
+} from '../common/capabilities/identity.capabilities';
+import type { RelationshipPurpose } from './learner-relationship.rules';
+
+/**
+ * Feature 21 learner relationships (US-21.8..US-21.10, FR-011, FR-017,
+ * FR-018, FR-021, FR-022, FR-024). Every handler answers the release gate
+ * first (FR-005), then the deny-by-default capability (OWNER-GRANT-001),
+ * before any domain read.
+ */
+@ApiTags('Identity')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiNotFoundResponse({
+  description: 'Operation disabled or not found (uniform)',
+})
+@Controller()
+@UseGuards(SupabaseGuard, RolesGuard)
+export class LearnerRelationshipsController {
+  constructor(private readonly relationships: LearnerRelationshipsService) {}
+
+  @Post('relationships')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary: 'Establish one purpose-specific learner relationship',
+  })
+  @ApiOkResponse({ type: IdentityLearnerRelationshipDto })
+  establish(
+    @Body() body: IdentityLearnerRelationshipEstablishDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    assertRelationshipPurposeAdmitted(body.purpose);
+    assertIdentityCapability(
+      req.authorizedRoles ?? [],
+      relationshipWriteCapability(body.purpose),
+    );
+    return this.relationships.establish(relationshipActorContext(req), body);
+  }
+
+  @Patch('relationships/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary: 'Narrow, dispute or supersede one relationship (versioned)',
+  })
+  @ApiOkResponse({ type: IdentityLearnerRelationshipDto })
+  transition(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: IdentityLearnerRelationshipTransitionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.applyTransition(id, body, req);
+  }
+
+  @Post('relationships/:id/revoke')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Revoke one relationship (versioned, audited)' })
+  @ApiOkResponse({ type: IdentityLearnerRelationshipDto })
+  revoke(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: IdentityLearnerRelationshipRevokeDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.applyTransition(id, { ...body, transition: 'revoke' }, req);
+  }
+
+  private async applyTransition(
+    id: string,
+    body: IdentityLearnerRelationshipTransitionDto,
+    req: RoleScopedRequest,
+  ) {
+    assertAnyRelationshipPurposeAdmitted();
+    const ctx = relationshipActorContext(req);
+    const current = await this.relationships.read(ctx, id);
+    assertRelationshipPurposeAdmitted(current.purpose);
+    assertIdentityCapability(
+      req.authorizedRoles ?? [],
+      relationshipWriteCapability(current.purpose as RelationshipPurpose),
+    );
+    return this.relationships.transition(ctx, id, body);
+  }
+
+  @Get('learners/:learnerId/relationships')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary: 'List one learner relationships (keyset, at most 100)',
+  })
+  @ApiOkResponse({ type: IdentityLearnerRelationshipPageDto })
+  list(
+    @Param('learnerId', ParseUUIDPipe) learnerId: string,
+    @Query() query: IdentityLearnerRelationshipListQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    assertAnyRelationshipPurposeAdmitted();
+    assertIdentityCapability(req.authorizedRoles ?? [], 'relationship.read');
+    return this.relationships.list(
+      relationshipActorContext(req),
+      learnerId,
+      query,
+    );
+  }
+}

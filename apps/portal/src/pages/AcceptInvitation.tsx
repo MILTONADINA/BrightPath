@@ -2,14 +2,15 @@ import { useState } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { toast } from "sonner";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import CardHeader from "@mui/material/CardHeader";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { useInvitation, useAcceptInvitation } from "@/hooks/useSetup";
-import { Box } from "@mui/material";
 import {
   AcceptInvitationLoading,
   AcceptInvitationError,
@@ -57,6 +58,7 @@ export default function AcceptInvitation() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
 
   const handleAccept = async (e: React.FormEvent) => {
@@ -122,7 +124,7 @@ export default function AcceptInvitation() {
         return;
       }
 
-      toast.success("Account created successfully!");
+      setSuccessMessage("Account created successfully!");
 
       // Step 3: Sign in the user
       await signInInvitedUser(invitationEmail, password);
@@ -186,100 +188,90 @@ export default function AcceptInvitation() {
 
   if (!invitation) return null;
 
+  const passwordField = (
+    id: "password" | "confirmPassword",
+    label: string,
+    value: string,
+    setValue: (value: string) => void,
+    placeholder: string,
+  ) => (
+    <TextField
+      id={id}
+      type="password"
+      label={label}
+      value={value}
+      onChange={(e) => {
+        setValue(e.target.value);
+        if (validationErrors[id]) {
+          setValidationErrors({ ...validationErrors, [id]: "" });
+        }
+      }}
+      placeholder={placeholder}
+      required
+      fullWidth
+      variant="filled"
+      autoComplete="new-password"
+      error={!!validationErrors[id]}
+      helperText={validationErrors[id] || undefined}
+      slotProps={{ formHelperText: { id: `${id}-error`, role: validationErrors[id] ? "alert" : undefined } }}
+    />
+  );
+
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
-      <Card sx={{ width: '100%', maxWidth: 'md' }}>
-        <CardHeader>
-          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
-            Complete Your Account Setup
-          </CardTitle>
-          <CardDescription>
-            You've been invited to join as <strong>{invitation.role.replace('_', ' ')}</strong>
-          </CardDescription>
-        </CardHeader>
+      <Card component="main" sx={{ width: '100%', maxWidth: 'md' }}>
+        <CardHeader
+          disableTypography
+          title={
+            <Typography variant="h6" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} aria-hidden="true" />
+              Complete Your Account Setup
+            </Typography>
+          }
+          subheader={
+            <Typography component="p" variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+              You've been invited to join as <strong>{invitation.role.replace('_', ' ')}</strong>
+            </Typography>
+          }
+        />
         <CardContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3, p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+          <Box component="dl" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3, p: 2, bgcolor: 'action.hover', borderRadius: '8px', m: 0 }}>
             <div>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Name</Box>
-              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.display_name}</Box>
+              <Box component="dt" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Name</Box>
+              <Box component="dd" dir="auto" sx={{ fontWeight: 500, m: 0, overflowWrap: 'anywhere' }}>{invitation.display_name}</Box>
             </div>
             <div>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Email</Box>
-              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.email}</Box>
+              <Box component="dt" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Email</Box>
+              <Box component="dd" sx={{ fontWeight: 500, m: 0, overflowWrap: 'anywhere' }}>{invitation.email}</Box>
             </div>
             <div>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Username</Box>
-              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.username}</Box>
+              <Box component="dt" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Username</Box>
+              <Box component="dd" sx={{ fontWeight: 500, m: 0, overflowWrap: 'anywhere' }}>{invitation.username}</Box>
             </div>
           </Box>
 
-          <Box component="form" onSubmit={(e) => { void handleAccept(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void handleAccept(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 3 }}>
             {error && (
-              <Alert variant="destructive" role="alert">
-                <AlertDescription>{error}</AlertDescription>
+              <Alert severity="error" role="alert">
+                {error}
               </Alert>
             )}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="password">
-                Create Password <Box component="span" sx={{ color: 'error.main' }}>*</Box>
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (validationErrors.password) {
-                    setValidationErrors({ ...validationErrors, password: "" });
-                  }
-                }}
-                placeholder="Minimum 12 characters"
-                required
-                aria-invalid={!!validationErrors.password}
-                aria-describedby={validationErrors.password ? "password-error" : undefined}
-              />
-              {validationErrors.password && (
-                <Box component="p" id="password-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
-                  {validationErrors.password}
-                </Box>
-              )}
+            <Box role="status" aria-live="polite">
+              {successMessage ? <Alert severity="success" role="none">{successMessage}</Alert> : null}
             </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="confirmPassword">
-                Confirm Password <Box component="span" sx={{ color: 'error.main' }}>*</Box>
-              </Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  if (validationErrors.confirmPassword) {
-                    setValidationErrors({ ...validationErrors, confirmPassword: "" });
-                  }
-                }}
-                placeholder="Re-enter your password"
-                required
-                aria-invalid={!!validationErrors.confirmPassword}
-                aria-describedby={validationErrors.confirmPassword ? "confirmPassword-error" : undefined}
-              />
-              {validationErrors.confirmPassword && (
-                <Box component="p" id="confirmPassword-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
-                  {validationErrors.confirmPassword}
-                </Box>
-              )}
-            </Box>
+            {passwordField("password", "Create Password", password, setPassword, "Minimum 12 characters")}
+            {passwordField("confirmPassword", "Confirm Password", confirmPassword, setConfirmPassword, "Re-enter your password")}
 
             <Button
               type="submit"
-              sx={{ width: '100%' }}
+              variant="contained"
+              fullWidth
+              sx={{ minHeight: 48 }}
               disabled={submitting}
             >
               {submitting ? (
                 <>
-                  <CircularProgress size={16} sx={{ mr: 1 }} />
+                  <CircularProgress size={16} sx={{ mr: 1 }} aria-hidden="true" />
                   Creating Account...
                 </>
               ) : (

@@ -146,7 +146,14 @@ export function admitProviderOperation(
   if (candidates.length === 0) {
     return { outcome: 'deny', reason: 'operation_not_admitted' };
   }
-  if (request.key.family === 'MONEY' && !request.currency) {
+  // TOKENIZE carries no amount, so its decisions are currency-free (migration
+  // CHECK: family <> 'MONEY' OR operation = 'TOKENIZE' OR currency IS NOT NULL);
+  // the exact comparison below still requires decision.currency === null.
+  if (
+    request.key.family === 'MONEY' &&
+    request.key.operation !== 'TOKENIZE' &&
+    !request.currency
+  ) {
     return { outcome: 'deny', reason: 'currency_mismatch' };
   }
   let worst: OperationDenialReason = 'operation_not_admitted';

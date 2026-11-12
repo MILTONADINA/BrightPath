@@ -6,8 +6,10 @@ import {
 } from '../common/capabilities/provider-money-messages-identity.capabilities';
 import { ProviderMoneyMessagesIdentityController } from './provider-money-messages-identity.controller';
 import { ProviderOperationsReadController } from './provider-operations-read.controller';
+import { ProviderMandateRevokeController } from './provider-mandate-revoke.controller';
 import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
 import { ProviderOperationsReadService } from './provider-operations-read.service';
+import { ProviderMandateRevoker } from './provider-mandate-revoke.helper';
 import {
   NoLiveProviderAdapter,
   PROVIDER_OPERATION_ADAPTER,
@@ -22,10 +24,12 @@ import {
   controllers: [
     ProviderMoneyMessagesIdentityController,
     ProviderOperationsReadController,
+    ProviderMandateRevokeController,
   ],
   providers: [
     ProviderMoneyMessagesIdentityService,
     ProviderOperationsReadService,
+    ProviderMandateRevoker,
     { provide: PROVIDER_OPERATION_ADAPTER, useClass: NoLiveProviderAdapter },
     { provide: PROVIDER_OPERATION_GRANTS, useValue: DEFAULT_PROVIDER_OPERATION_GRANTS },
   ],

@@ -53,7 +53,7 @@ function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation
     account_ref: 'acct-1',
     environment: 'SANDBOX',
     country: 'KE',
-    currency: 'KES',
+    currency: operation === 'TOKENIZE' ? null : 'KES',
     evidence_digest: 'fixture',
     valid_from: new Date('2026-01-01T00:00:00Z'),
     valid_to: new Date('2099-01-01T00:00:00Z'),

@@ -10,6 +10,8 @@
  */
 export const PROVIDER_OPERATION_CAPABILITIES = [
   'finance.mandate.create',
+  /** Revoke a SUCCEEDED mandate (Observability runbook "revoke a mandate"). */
+  'finance.mandate.revoke',
   'finance.payout.create',
   'finance.payout.approve',
   'finance.prompt.send',

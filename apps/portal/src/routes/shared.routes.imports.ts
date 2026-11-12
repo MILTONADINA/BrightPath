@@ -137,6 +137,28 @@ export const EventAttendeesPage = lazyWithRetry(() => import("@/pages/events/Eve
 // Boarding
 export const DormitoryManagement = lazyWithRetry(() => import("@/pages/boarding/DormitoryManagement"), "DormitoryManagement");
 export const BoardingDashboard = lazyWithRetry(() => import("@/pages/boarding/BoardingDashboard"), "BoardingDashboard");
+// Boarding custody (feature 06): dashboard, placement, occupancy, roll call,
+// leave, transitions, reconciliation, welfare. Welfare is its own restricted
+// route; no other boarding screen links to it.
+export const DormitoryCustodyDashboard = lazyWithRetry(() => import("@/pages/boarding/DormitoryCustodyDashboard"), "DormitoryCustodyDashboard");
+export const BoardingPlacementPage = lazyWithRetry(() => import("@/pages/boarding/PlacementPage"), "BoardingPlacementPage");
+export const BoardingOccupancyPage = lazyWithRetry(() => import("@/pages/boarding/OccupancyPage"), "BoardingOccupancyPage");
+export const BoardingRollCallPage = lazyWithRetry(() => import("@/pages/boarding/RollCallPage"), "BoardingRollCallPage");
+export const BoardingLeaveDecisionPage = lazyWithRetry(() => import("@/pages/boarding/LeaveDecisionPage"), "BoardingLeaveDecisionPage");
+export const BoardingCustodyTransitionsPage = lazyWithRetry(() => import("@/pages/boarding/CustodyTransitionsPage"), "BoardingCustodyTransitionsPage");
+export const BoardingReconciliationPage = lazyWithRetry(() => import("@/pages/boarding/ReconciliationPage"), "BoardingReconciliationPage");
+export const BoardingWelfarePage = lazyWithRetry(() => import("@/pages/boarding/WelfarePage"), "BoardingWelfarePage");
+/** [path, page] pairs registered through rbacRoute in shared.routes.tsx. */
+export const BOARDING_CUSTODY_ROUTES = [
+  ["/boarding/dormitories/:id/dashboard", DormitoryCustodyDashboard],
+  ["/boarding/placements", BoardingPlacementPage],
+  ["/boarding/occupancy", BoardingOccupancyPage],
+  ["/boarding/roll-call", BoardingRollCallPage],
+  ["/boarding/leave", BoardingLeaveDecisionPage],
+  ["/boarding/transitions", BoardingCustodyTransitionsPage],
+  ["/boarding/reconciliation", BoardingReconciliationPage],
+  ["/boarding/welfare", BoardingWelfarePage],
+] as const;
 
 // Curriculum
 export const SubjectCatalogManager = lazyWithRetry(() => import("@/pages/curriculum/SubjectCatalogManager"), "SubjectCatalogManager");

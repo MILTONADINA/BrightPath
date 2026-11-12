@@ -37,7 +37,7 @@ import {
   AlumniDonations, AlumniManager,
   AssignmentSubmissions, AssignmentsDashboard, DiscussionForums, ForumDetail,
   EventAttendeesPage,
-  DormitoryManagement, BoardingDashboard,
+  DormitoryManagement, BoardingDashboard, BOARDING_CUSTODY_ROUTES,
   SubjectCatalogManager, CourseMaterialsPage,
   SharedResourcesDashboard,
   StaffLeaveManagement,
@@ -268,6 +268,7 @@ export const sharedRoutes: RouteObject[] = [
   // Boarding
   rbacRoute("/boarding/dormitories", DormitoryManagement),
   rbacRoute("/boarding", BoardingDashboard),
+  ...BOARDING_CUSTODY_ROUTES.map(([path, Component]) => rbacRoute(path, Component)),
 
   // Curriculum
   rbacRoute("/curriculum/subjects", SubjectCatalogManager),

@@ -4,7 +4,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import type { TimetableVersionCurrentQueryDto } from './dto/timetable-version.dto';
+import type {
+  TimetableVersionCurrentQueryDto,
+  TimetableVersionCurrentViewDto,
+} from './dto/timetable-version.dto';
 import {
   TIMETABLE_VERSIONS_FEATURE,
   TIMETABLE_VERSIONS_MIGRATION,
@@ -12,26 +15,26 @@ import {
 import { timetableVersionSchool } from './timetable-version-scope.helper';
 import { recordTimetableSignal } from './timetable-version-signals.helper';
 import {
+  resolveTimetableSlotNames,
+  withTimetableSlotNames,
+} from './timetable-version-slot-names.helper';
+import {
+  currentTimetablePeriod,
   custodyMinutesOf,
-  dstTransitionDates,
+  periodDstDates,
   SLOT_VIEW_SELECT,
   timetableFreshness,
   timetableResync,
   toSlotView,
 } from './timetable-version-view.helper';
 
-const none = () =>
-  new DomainException(
-    ErrorCode.TIMETABLE_NO_PUBLISHED_VERSION,
-    'No timetable is published',
-  );
-
 /**
  * View (FR-013, FR-015): the projection of the ONE currently published version of the
  * caller's own school, read through the publication pointer and only ever with
  * state = 'published'. A draft, a withdrawn or a superseded version is never returned.
  * An unauthorized, foreign or revoked request gets the same generic answer as an empty
- * one, so nothing about another school's schedule is revealed.
+ * one, so nothing about another school's schedule is revealed. Each slot carries
+ * nullable subject and room names resolved inside the caller's tenant and school only.
  */
 @Injectable()
 export class TimetableVersionViewService {
@@ -42,7 +45,7 @@ export class TimetableVersionViewService {
     tenantId: string,
     scope: ActorOrganizationScope,
     query: TimetableVersionCurrentQueryDto,
-  ) {
+  ): Promise<TimetableVersionCurrentViewDto> {
     return requireAppliedSchema(
       TIMETABLE_VERSIONS_FEATURE,
       TIMETABLE_VERSIONS_MIGRATION,
@@ -50,7 +53,8 @@ export class TimetableVersionViewService {
         const org = await this.school(actorId, tenantId, scope);
         const staffId = await this.relationship(actorId, tenantId, org, query);
         const periodId =
-          query.period_id ?? (await this.currentPeriod(tenantId));
+          query.period_id ??
+          (await currentTimetablePeriod(this.prisma, tenantId));
         const pointer = periodId
           ? await this.prisma.timetable_publication_pointer.findFirst({
               where: {
@@ -107,17 +111,18 @@ export class TimetableVersionViewService {
         });
         const more = rows.length > limit;
         const page = more ? rows.slice(0, limit) : rows;
-        const term = await this.prisma.terms.findFirst({
-          where: { id: version.period_id, tenant_id: tenantId },
-          select: { start_date: true, end_date: true },
-        });
-        const dst = term
-          ? dstTransitionDates(
-              version.school_timezone,
-              term.start_date,
-              term.end_date,
-            )
-          : [];
+        const dst = await periodDstDates(
+          this.prisma,
+          tenantId,
+          version.period_id,
+          version.school_timezone,
+        );
+        const names = await resolveTimetableSlotNames(
+          this.prisma,
+          tenantId,
+          org,
+          page,
+        );
         return {
           version: {
             id: version.id,
@@ -138,7 +143,9 @@ export class TimetableVersionViewService {
             pointer.pointer_version,
           ),
           labels: { dst_transition_dates: dst },
-          slots: page.map((row) => toSlotView(row, dst, staffId)),
+          slots: page.map((row) =>
+            withTimetableSlotNames(toSlotView(row, dst, staffId), names),
+          ),
           meta: {
             limit,
             hasMore: more,
@@ -183,17 +190,11 @@ export class TimetableVersionViewService {
     return staff.id;
   }
 
-  private async currentPeriod(tenantId: string) {
-    const term = await this.prisma.terms.findFirst({
-      where: { tenant_id: tenantId, is_current: true },
-      orderBy: { start_date: 'desc' },
-      select: { id: true },
-    });
-    return term?.id ?? null;
-  }
-
   private denied(reason: string) {
     recordTimetableSignal('timetable_view_denied_total', { reason });
-    return none();
+    return new DomainException(
+      ErrorCode.TIMETABLE_NO_PUBLISHED_VERSION,
+      'No timetable is published',
+    );
   }
 }

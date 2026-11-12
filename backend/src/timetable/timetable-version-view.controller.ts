@@ -16,6 +16,7 @@ import {
 import { TIMETABLE_CAPABILITY } from '../common/capabilities/timetable.capabilities';
 import {
   TimetableVersionCurrentQueryDto,
+  TimetableVersionCurrentViewDto,
   TimetableVersionUtilizationQueryDto,
 } from './dto/timetable-version.dto';
 import { RequireTimetableCapability } from './timetable-capability.guard';
@@ -41,8 +42,9 @@ export class TimetableVersionViewController {
       'The one currently published version with its freshness; never a draft',
   })
   @ApiOkResponse({
+    type: TimetableVersionCurrentViewDto,
     description:
-      'Version id, school timezone, observation time, freshness, slots',
+      'Version id, school timezone, observation time, freshness, slots with nullable subject_name/room_name',
   })
   @ApiResponse({
     status: 404,

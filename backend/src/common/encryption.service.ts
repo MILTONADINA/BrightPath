@@ -1,109 +1,66 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { FieldKeyring } from './field-envelope.helper';
 import {
-  createHash,
-  pbkdf2Sync,
-  randomBytes,
-  createCipheriv,
-  createDecipheriv,
-} from 'crypto';
-import { DecryptionFailedError, type FieldKeyring } from './field-envelope.helper';
+  buildFieldEncryptionKeyring,
+  decodeStoredField,
+  deriveLegacyFieldKeys,
+  encodeStoredField,
+  type LegacyFieldKeys,
+} from './encryption-envelope-codec.helper';
 import { encryptedSearchIndex } from './encrypted-search-guard';
 import type { SearchMode } from './graph-security-keys-supply-chain-policy-helper';
+import { validatedSecret } from '../config/validated-secrets';
+
+/** Optional DI token for a pre-built FIELD_ENCRYPTION keyring (tests, future rotation ADR). */
+export const FIELD_ENCRYPTION_KEYRING = Symbol('FIELD_ENCRYPTION_KEYRING');
 
 /**
- * AES-256-GCM Encryption Service for sensitive data at rest.
+ * AES-256-GCM Encryption Service for sensitive data at rest (FR-003, US-80.1).
  * Used for medical records and other PII fields.
  *
- * Ciphertext format: base64(IV + authTag + encrypted)
- *   - IV: 16 bytes
- *   - Auth Tag: 16 bytes
- *   - Encrypted: variable length
+ * Decrypt accepts the versioned `bp1.A256GCM.<key_id>.<payload>` envelope
+ * through the FIELD_ENCRYPTION FieldKeyring (key chosen by key id; unknown or
+ * retired versions fail closed with DecryptionFailedError) and, read-only,
+ * the legacy unversioned base64(IV16 + tag16 + ct) format (PBKDF2 key, then
+ * the pre-upgrade SHA-256 key).
  *
- * Key derivation upgraded from SHA-256 to PBKDF2 (OWASP A02).
- * Decrypt falls back to legacy SHA-256 key for data encrypted before the upgrade.
- * All new encryptions use the PBKDF2-derived key.
+ * Encrypt writes the format chosen by FIELD_ENVELOPE_WRITE_ENABLED in the
+ * codec helper; it stays legacy while Edge readers decode it. There is no
+ * rotation or re-encryption path (OPS-KEYS-001-CUSTODY is open).
+ *
+ * FR-020: the root secret comes from validated-secrets.ts, never process.env.
  */
 @Injectable()
 export class EncryptionService {
-  private readonly algorithm = 'aes-256-gcm';
-  private readonly key: Buffer;
-  private readonly legacyKey: Buffer;
+  private readonly keyring: FieldKeyring;
+  private readonly legacy: LegacyFieldKeys;
 
-  constructor() {
-    const envKey = process.env.ENCRYPTION_KEY;
+  constructor(
+    @Optional()
+    @Inject(FIELD_ENCRYPTION_KEYRING)
+    keyring?: FieldKeyring,
+  ) {
+    const envKey = readEncryptionKey();
     if (!envKey || envKey.length < 32) {
       throw new Error('ENCRYPTION_KEY must be at least 32 characters');
     }
-    // New: PBKDF2 with 100,000 iterations (OWASP A02)
-    this.key = pbkdf2Sync(
-      envKey,
-      'brightpath-aes256-salt',
-      100000,
-      32,
-      'sha256',
-    );
-    // Legacy: SHA-256 hash (for decrypting data encrypted before the upgrade)
-    this.legacyKey = createHash('sha256').update(envKey).digest();
+    if (keyring && keyring.purpose !== 'FIELD_ENCRYPTION')
+      throw new Error('EncryptionService requires the FIELD_ENCRYPTION keyring');
+    this.keyring = keyring ?? buildFieldEncryptionKeyring(envKey);
+    this.legacy = deriveLegacyFieldKeys(envKey);
   }
 
-  /**
-   * Encrypt plaintext using AES-256-GCM with a random IV.
-   * Always uses the PBKDF2-derived key.
-   */
+  /** Encrypt plaintext with AES-256-GCM and a random IV. */
   encrypt(plaintext: string): string {
-    const iv = randomBytes(16);
-    const cipher = createCipheriv(this.algorithm, this.key, iv, {
-      authTagLength: 16,
-    });
-    const encrypted = Buffer.concat([
-      cipher.update(plaintext, 'utf8'),
-      cipher.final(),
-    ]);
-    const authTag = cipher.getAuthTag();
-
-    // Pack: IV (16) + authTag (16) + ciphertext
-    const combined = Buffer.concat([iv, authTag, encrypted]);
-    return combined.toString('base64');
+    return encodeStoredField(plaintext, this.keyring, this.legacy);
   }
 
   /**
-   * Decrypt a base64-encoded ciphertext.
-   * Tries the PBKDF2 key first, falls back to legacy SHA-256 key.
+   * Decrypt a stored value in either format. FR-004: typed, detail-free
+   * DecryptionFailedError; never the stored bytes.
    */
   decrypt(ciphertext: string): string {
-    const combined = Buffer.from(ciphertext, 'base64');
-    const iv = combined.subarray(0, 16);
-    const authTag = combined.subarray(16, 32);
-    const encrypted = combined.subarray(32);
-
-    // Try new key first
-    try {
-      const decipher = createDecipheriv(this.algorithm, this.key, iv, {
-        authTagLength: 16,
-      });
-      decipher.setAuthTag(authTag);
-      const decrypted = Buffer.concat([
-        decipher.update(encrypted),
-        decipher.final(),
-      ]);
-      return decrypted.toString('utf8');
-    } catch {
-      // Fall back to legacy key for data encrypted before the PBKDF2 upgrade
-      try {
-        const decipher = createDecipheriv(this.algorithm, this.legacyKey, iv, {
-          authTagLength: 16,
-        });
-        decipher.setAuthTag(authTag);
-        const decrypted = Buffer.concat([
-          decipher.update(encrypted),
-          decipher.final(),
-        ]);
-        return decrypted.toString('utf8');
-      } catch {
-        // FR-004: typed, detail-free failure; never the stored bytes.
-        throw new DecryptionFailedError('FIELD_ENCRYPTION');
-      }
-    }
+    return decodeStoredField(ciphertext, this.keyring, this.legacy);
   }
 
   /**
@@ -141,5 +98,14 @@ export class EncryptionService {
       normalised,
       keyring: blindIndexKeyring,
     });
+  }
+}
+
+/** Validated ENCRYPTION_KEY, or undefined so the constructor names the rule. */
+function readEncryptionKey(): string | undefined {
+  try {
+    return validatedSecret('ENCRYPTION_KEY');
+  } catch {
+    return undefined;
   }
 }

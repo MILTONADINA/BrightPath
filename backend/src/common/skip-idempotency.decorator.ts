@@ -18,5 +18,10 @@ export const SKIP_IDEMPOTENCY_KEY = 'skipIdempotency';
  *   cached principal and CSRF value. Their replay safety comes from handle
  *   rotation and compare-and-set claims; the exemption is recorded in
  *   docs/architecture/specs/SECURITY_SPEC.md section 1.5.
+ * - feature 72 video routes: the provider webhook (replay safety is the
+ *   provider event id unique keys; the provider sends no Idempotency-Key),
+ *   lesson scheduling (replays current state from lms_lessons.intent_id plus
+ *   request_digest, which binds the required header) and the join handoff
+ *   (a one-time capability must never be cached in plain text).
  */
 export const SkipIdempotency = () => SetMetadata(SKIP_IDEMPOTENCY_KEY, true);

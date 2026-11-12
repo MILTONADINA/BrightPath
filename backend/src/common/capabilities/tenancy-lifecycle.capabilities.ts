@@ -28,6 +28,9 @@ export const TENANCY_LIFECYCLE_CAPABILITIES = [
   'saas.suspend',
   'tenant.cancel',
   'tenant.lifecycle.read',
+  // FR-015 school move, FR-017 staff transfer between sibling schools.
+  'school.move',
+  'staff.school.transfer',
 ] as const;
 
 export type TenancyLifecycleCapability =

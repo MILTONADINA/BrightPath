@@ -9157,3 +9157,65 @@ model lifecycle_indeterminate_effects {
   @@unique([tenant_id, effect_ref], map: "lifecycle_indeterminate_effects_ref_key")
   @@schema("public")
 }
+
+/// Feature 36 FR-015: append-only school move facts (BP-SCHOOL-MOVE-001).
+/// Composite same-tenant FKs to organizations(tenant_id, id) live in the
+/// migration 20261112070854_36_tenancy_lifecycle_controls.sql; no Prisma
+/// relation fields are declared so no shared model needs a back-relation.
+model school_moves {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  from_parent_id  String   @db.Uuid
+  to_parent_id    String   @db.Uuid
+  reason          String
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.VarChar(64)
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "school_moves_intent_key")
+  @@index([tenant_id, organization_id, created_at], map: "idx_school_moves_scope")
+  @@schema("public")
+}
+
+/// Feature 36 FR-017: one attributable staff transfer transition
+/// (BP-STAFF-SCHOOL-TRANSFER-001). Append-only.
+model staff_school_transfers {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  staff_id             String   @db.Uuid
+  from_organization_id String   @db.Uuid
+  to_organization_id   String   @db.Uuid
+  effective_at         DateTime @db.Timestamptz(6)
+  reason               String
+  intent_id            String   @db.VarChar(128)
+  request_digest       String   @db.VarChar(64)
+  actor_id             String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "staff_school_transfers_intent_key")
+  @@index([tenant_id, staff_id, effective_at], map: "idx_staff_school_transfers_staff")
+  @@index([tenant_id, from_organization_id], map: "idx_staff_school_transfers_from")
+  @@index([tenant_id, to_organization_id], map: "idx_staff_school_transfers_to")
+  @@schema("public")
+}
+
+/// Feature 36 FR-017: effective-dated staff-to-school assignment history.
+/// Close-only (DB trigger); at most one open row per (tenant_id, staff_id) via
+/// the partial unique index staff_school_assignments_one_open (not expressible
+/// in Prisma). effective_from NULL = predates recorded history.
+model staff_school_assignments {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  staff_id              String    @db.Uuid
+  organization_id       String    @db.Uuid
+  effective_from        DateTime? @db.Timestamptz(6)
+  effective_to          DateTime? @db.Timestamptz(6)
+  opened_by_transfer_id String?   @db.Uuid
+  closed_by_transfer_id String?   @db.Uuid
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id], map: "idx_staff_school_assignments_scope")
+  @@schema("public")
+}

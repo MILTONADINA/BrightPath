@@ -1,0 +1,71 @@
+import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
+import {
+  TenancyLifecycleStaffTransferDto,
+  TenancyLifecycleStaffTransferResponseDto,
+} from './dto/staff-transfer.dto';
+import { StaffTransferService } from './staff-transfer.service';
+import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+
+/**
+ * BP-STAFF-SCHOOL-TRANSFER-001 (feature 36 FR-017): transfer staff between
+ * sibling schools of the caller's own (server-derived) tenant. Requires the
+ * separately granted `staff.school.transfer` capability (deny-by-default) plus
+ * authority over both schools.
+ */
+@ApiTags('Organization')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({
+  description:
+    'LIFECYCLE.OPERATION.NOT_GRANTED, or authority over the source or destination school is missing',
+})
+@ApiNotFoundResponse({ description: 'Staff member or school not found in the caller tenant' })
+@Controller('organization/staff-transfers')
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
+export class StaffTransferController {
+  constructor(
+    private readonly authority: TenancyLifecycleAuthority,
+    private readonly transfers: StaffTransferService,
+  ) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Transfer a staff member to a sibling school (STAFF_SCHOOL_TRANSFER)' })
+  @ApiResponse({
+    status: 201,
+    type: TenancyLifecycleStaffTransferResponseDto,
+    description: 'Transfer committed (a replay of the same intent returns the same transition)',
+  })
+  @ApiConflictResponse({
+    description:
+      'STAFF.TRANSFER.NOT_SIBLING, STAFF.TRANSFER.SCHOOL_ARCHIVED, STAFF.TRANSFER.CONFLICT, STAFF.TRANSFER.PRINCIPAL_ASSIGNED, SCHOOL.PAIR.CONFLICT or LIFECYCLE.INTENT.CONFLICT',
+  })
+  async transfer(
+    @Body() dto: TenancyLifecycleStaffTransferDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<TenancyLifecycleStaffTransferResponseDto> {
+    const actor = requireActorId(req.user?.sub);
+    await this.authority.assertGranted(actor, 'staff.school.transfer');
+    return this.transfers.transfer(
+      requireTenantId(req.user?.tenant_id),
+      actor,
+      req.organizationScope,
+      dto,
+    );
+  }
+}

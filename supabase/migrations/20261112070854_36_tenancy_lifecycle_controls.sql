@@ -309,3 +309,159 @@ REVOKE ALL ON public.entitlement_operation_maps, public.entitlement_suspensions,
   public.entitlement_suspension_events, public.tenant_cancellation_policies,
   public.tenant_cancellations, public.tenant_cancellation_events,
   public.lifecycle_indeterminate_effects FROM anon, authenticated;
+
+-- ===== Section 3: school moves and staff transfers (FR-015, FR-017) =====
+-- Feature 36 FR-015 (BP-SCHOOL-MOVE-001) and FR-017
+-- (BP-STAFF-SCHOOL-TRANSFER-001): append-only school move facts, attributable
+-- staff transfer transitions and effective-dated staff assignment history.
+-- Every table is tenant-scoped (tenant_id) with same-tenant composite foreign
+-- keys to the ADR-006 leaf organization. RLS is enabled per table with a
+-- static deny-direct policy: these rows are written and read only by the
+-- NestJS backend (service_role, which bypasses RLS and predicates scope
+-- explicitly).
+
+-- Same-scope composite FK targets (idempotent; organizations already carries
+-- this identity in earlier migrations).
+CREATE UNIQUE INDEX IF NOT EXISTS idx_organizations_tenant_org_identity
+  ON public.organizations (tenant_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_tenant_identity
+  ON public.staff (tenant_id, id);
+
+CREATE TABLE IF NOT EXISTS public.school_moves (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  organization_id uuid NOT NULL,
+  from_parent_id uuid NOT NULL,
+  to_parent_id uuid NOT NULL,
+  reason text NOT NULL CHECK (length(reason) BETWEEN 3 AND 500),
+  intent_id varchar(128) NOT NULL,
+  request_digest varchar(64) NOT NULL,
+  actor_id uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT school_moves_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT school_moves_distinct_parents CHECK (from_parent_id <> to_parent_id),
+  CONSTRAINT school_moves_leaf_fkey FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT,
+  CONSTRAINT school_moves_from_parent_fkey FOREIGN KEY (tenant_id, from_parent_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT,
+  CONSTRAINT school_moves_to_parent_fkey FOREIGN KEY (tenant_id, to_parent_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_school_moves_scope
+  ON public.school_moves (tenant_id, organization_id, created_at);
+
+CREATE TABLE IF NOT EXISTS public.staff_school_transfers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  staff_id uuid NOT NULL,
+  from_organization_id uuid NOT NULL,
+  to_organization_id uuid NOT NULL,
+  effective_at timestamptz NOT NULL,
+  reason text NOT NULL CHECK (length(reason) BETWEEN 3 AND 500),
+  intent_id varchar(128) NOT NULL,
+  request_digest varchar(64) NOT NULL,
+  actor_id uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT staff_school_transfers_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT staff_school_transfers_distinct_schools
+    CHECK (from_organization_id <> to_organization_id),
+  CONSTRAINT staff_school_transfers_staff_fkey FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id) ON DELETE RESTRICT,
+  CONSTRAINT staff_school_transfers_from_fkey FOREIGN KEY (tenant_id, from_organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT,
+  CONSTRAINT staff_school_transfers_to_fkey FOREIGN KEY (tenant_id, to_organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_staff_school_transfers_staff
+  ON public.staff_school_transfers (tenant_id, staff_id, effective_at);
+CREATE INDEX IF NOT EXISTS idx_staff_school_transfers_from
+  ON public.staff_school_transfers (tenant_id, from_organization_id);
+CREATE INDEX IF NOT EXISTS idx_staff_school_transfers_to
+  ON public.staff_school_transfers (tenant_id, to_organization_id);
+
+CREATE TABLE IF NOT EXISTS public.staff_school_assignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  staff_id uuid NOT NULL,
+  organization_id uuid NOT NULL,
+  -- NULL start = the assignment predates recorded history (never guessed).
+  effective_from timestamptz,
+  effective_to timestamptz,
+  opened_by_transfer_id uuid REFERENCES public.staff_school_transfers(id) ON DELETE RESTRICT,
+  closed_by_transfer_id uuid REFERENCES public.staff_school_transfers(id) ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT staff_school_assignments_period CHECK (
+    effective_from IS NULL OR effective_to IS NULL OR effective_to >= effective_from
+  ),
+  CONSTRAINT staff_school_assignments_closed_by_transfer CHECK (
+    (effective_to IS NULL) = (closed_by_transfer_id IS NULL)
+  ),
+  CONSTRAINT staff_school_assignments_staff_fkey FOREIGN KEY (tenant_id, staff_id)
+    REFERENCES public.staff (tenant_id, id) ON DELETE RESTRICT,
+  CONSTRAINT staff_school_assignments_org_fkey FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT
+);
+-- At most one open assignment per staff member per tenant.
+CREATE UNIQUE INDEX IF NOT EXISTS staff_school_assignments_one_open
+  ON public.staff_school_assignments (tenant_id, staff_id)
+  WHERE effective_to IS NULL;
+CREATE INDEX IF NOT EXISTS idx_staff_school_assignments_scope
+  ON public.staff_school_assignments (tenant_id, organization_id);
+
+-- Append-only facts (reuses the feature 36 guard from 20261110185732).
+CREATE TRIGGER school_moves_append_only
+  BEFORE UPDATE OR DELETE ON public.school_moves
+  FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_append_only_guard();
+CREATE TRIGGER staff_school_transfers_append_only
+  BEFORE UPDATE OR DELETE ON public.staff_school_transfers
+  FOR EACH ROW EXECUTE FUNCTION public.tenancy_lifecycle_append_only_guard();
+
+-- Assignment history is close-only: the one permitted change sets the end of
+-- an open row; nothing else is ever overwritten and rows are never deleted.
+CREATE OR REPLACE FUNCTION public.staff_school_assignments_close_only_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'staff assignment history is retained'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF OLD.effective_to IS NOT NULL
+     OR NEW.effective_to IS NULL
+     OR NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
+     OR NEW.staff_id IS DISTINCT FROM OLD.staff_id
+     OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
+     OR NEW.effective_from IS DISTINCT FROM OLD.effective_from
+     OR NEW.opened_by_transfer_id IS DISTINCT FROM OLD.opened_by_transfer_id
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'staff assignment history can only be closed'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.staff_school_assignments_close_only_guard() FROM PUBLIC;
+
+CREATE TRIGGER staff_school_assignments_close_only
+  BEFORE UPDATE OR DELETE ON public.staff_school_assignments
+  FOR EACH ROW EXECUTE FUNCTION public.staff_school_assignments_close_only_guard();
+
+-- RLS on, direct client access denied (static, per table).
+ALTER TABLE public.school_moves ENABLE ROW LEVEL SECURITY;
+CREATE POLICY school_moves_deny_direct ON public.school_moves
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.staff_school_transfers ENABLE ROW LEVEL SECURITY;
+CREATE POLICY staff_school_transfers_deny_direct ON public.staff_school_transfers
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.staff_school_assignments ENABLE ROW LEVEL SECURITY;
+CREATE POLICY staff_school_assignments_deny_direct ON public.staff_school_assignments
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+REVOKE ALL ON public.school_moves FROM anon, authenticated;
+REVOKE ALL ON public.staff_school_transfers FROM anon, authenticated;
+REVOKE ALL ON public.staff_school_assignments FROM anon, authenticated;

@@ -46,6 +46,10 @@ import { TENANT_BILLING_STOP, UnconfiguredTenantBillingStop } from './tenant-can
 import { LifecycleTimelineController } from './lifecycle-timeline.controller';
 import { LifecycleTimelineService } from './lifecycle-timeline.service';
 import { LifecycleBoundaryGuard } from './lifecycle-boundary.guard';
+import { SchoolMoveController } from './school-move.controller';
+import { SchoolMoveService } from './school-move.service';
+import { StaffTransferController } from './staff-transfer.controller';
+import { StaffTransferService } from './staff-transfer.service';
 
 /**
  * Feature 36 tenancy lifecycle. Grants, step-up and collection evidence are
@@ -63,6 +67,8 @@ import { LifecycleBoundaryGuard } from './lifecycle-boundary.guard';
     EntitlementSuspensionController,
     TenantCancellationController,
     LifecycleTimelineController,
+    SchoolMoveController,
+    StaffTransferController,
   ],
   providers: [
     { provide: TENANCY_LIFECYCLE_GRANTS, useClass: DenyAllTenancyLifecycleGrants },
@@ -86,6 +92,8 @@ import { LifecycleBoundaryGuard } from './lifecycle-boundary.guard';
     TenantCancellationService,
     LifecycleTimelineService,
     LifecycleBoundaryGuard,
+    SchoolMoveService,
+    StaffTransferService,
   ],
   exports: [
     QuotaReservationService,

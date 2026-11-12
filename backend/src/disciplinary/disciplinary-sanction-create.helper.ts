@@ -13,6 +13,7 @@ import {
 } from './conduct/conduct-sanction-gate';
 import { assertOutcomePermittedByPolicy } from './conduct/conduct-outcome-policy.gate';
 import { assertConflictCleared } from './conduct/conduct-conflict-gate';
+import { assertConductRightsGovern } from './conduct/conduct-rights.gate';
 
 /**
  * Every gate a sanction must pass before it is persisted. Extracted from
@@ -31,6 +32,13 @@ export async function assertSanctionCreatable(
   await assertHearingInTenant(prisma, data.tenant_id, data.hearing_id);
   // US-60.5 / FR-012: a sanction applies only to a valid, unstayed finding.
   await assertSanctionFindingValid(prisma, data.tenant_id, data.hearing_id);
+  // FR-017 / US-60.7: no protected right of the case is bypassed by local
+  // custom or skipped, and a restorative process is never imposed as a sanction.
+  await assertConductRightsGovern(prisma, data.tenant_id, {
+    incidentId: data.incident_id,
+    hearingId: data.hearing_id,
+    outcomes: [data.sanction_type],
+  });
   // FR-007 / FR-015: the sanction type is permitted by the school's conduct policy.
   await assertOutcomePermittedByPolicy(
     prisma,

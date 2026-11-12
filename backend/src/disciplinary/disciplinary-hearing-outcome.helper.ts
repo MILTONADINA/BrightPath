@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertHearingReceiptsBind } from './conduct/conduct-hearing-receipt.gate';
 import { assertEveryAllegationDecided } from './conduct/conduct-allegation-finalize.gate';
+import { assertConductRightsGovern } from './conduct/conduct-rights.gate';
 
 /**
  * Record a hearing's decision. Extracted from DisciplinaryHearingsService to
@@ -26,6 +27,16 @@ export async function recordHearingOutcome(
 
   // FR-011 / US-60.4: each allegation of the incident is decided on its own first.
   await assertEveryAllegationDecided(prisma, tenantId, id, hearing.incident_id);
+
+  // FR-017 / US-60.7: current competent rights and safeguarding policy governs.
+  // A protected right in play (accommodation, advocacy, safeguarding escalation)
+  // cannot be bypassed by local custom or skipped, and no restorative process
+  // can be imposed as the outcome or the recommended sanction.
+  await assertConductRightsGovern(prisma, tenantId, {
+    incidentId: hearing.incident_id,
+    hearingId: id,
+    outcomes: [outcome.decision, outcome.sanctionRecommended],
+  });
 
   // R71: a recorded ruling is FINAL. Without a guard a retry / concurrent
   // panelist / malicious re-POST silently overwrites an already-decided outcome

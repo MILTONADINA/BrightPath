@@ -5,6 +5,7 @@ import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identit
 import { ALUMNI_EMPLOYMENT_ORDER } from './alumni-employment-order';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { alumniStudentScopeWhere } from './alumni-organization-scope.helper';
+import { redactAlumniContactPage } from './alumni-community-capability.helper';
 
 export interface AlumniListQuery {
   graduationYear?: number;
@@ -100,7 +101,8 @@ export async function listAlumniPage(
   const data = rows.slice(0, limit);
   const last = data[data.length - 1];
   return {
-    data,
+    // FR-012: a search/list never projects a phone number.
+    data: redactAlumniContactPage(data),
     meta: {
       limit,
       hasMore,

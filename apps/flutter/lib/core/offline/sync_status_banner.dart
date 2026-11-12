@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import '../auth/auth_service.dart';
 import '../auth/sync_session_fence.dart';
+import 'intent_status/intent_status_panel.dart';
 import 'sync_failed_operations_copy.dart';
 import 'sync_failure_banner_view.dart';
 import 'sync_queue.dart';
@@ -93,6 +94,10 @@ class SyncStatusBanner extends ConsumerWidget {
               ref.read(_bannerDismissedProvider.notifier).dismiss();
             },
           ),
+        IntentStatusPanel(
+          padTop: !showBanner,
+          onRetryFailed: () => _retrySyncOperations(ref),
+        ),
         Expanded(child: child),
       ],
     );

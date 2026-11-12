@@ -13499,3 +13499,46 @@ model school_archives {
   @@index([tenant_id, organization_id, created_at], map: "idx_school_archives_scope")
   @@schema("public")
 }
+
+/// BPA-UX-JOURNEYS (feature 41 FR-013): durable manual-support handoff. Minimum data only (opaque refs, no free-text PII); never posts money, approvals or custody.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model support_handoffs {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  opened_by          String    @db.Uuid
+  subject_kind       String    @db.VarChar(40)
+  subject_ref        String    @db.VarChar(120)
+  minimum_data_ref   String    @db.VarChar(200)
+  state              String    @default("OPEN") @db.VarChar(16)
+  intent_id          String    @db.Uuid
+  request_digest     String    @db.VarChar(64)
+  version            Int       @default(1)
+  opened_at          DateTime  @default(now()) @db.Timestamptz(6)
+  reconciled_at      DateTime? @db.Timestamptz(6)
+  reconciled_by      String?   @db.Uuid
+  reconciliation_ref String?   @db.VarChar(200)
+  updated_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "support_handoffs_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "support_handoffs_scope_key")
+  @@index([tenant_id, organization_id, state, id], map: "support_handoffs_scope_state_idx")
+  @@schema("public")
+}
+
+/// BPA-UX-JOURNEYS (feature 41 FR-013): append-only state transitions of a support handoff.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model support_handoff_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  handoff_id      String   @db.Uuid
+  from_state      String?  @db.VarChar(16)
+  to_state        String   @db.VarChar(16)
+  actor_id        String   @db.Uuid
+  reason          String?  @db.VarChar(200)
+  occurred_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, handoff_id, occurred_at], map: "support_handoff_events_handoff_idx")
+  @@schema("public")
+}

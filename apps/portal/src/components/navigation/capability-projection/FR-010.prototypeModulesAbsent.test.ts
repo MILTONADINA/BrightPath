@@ -1,0 +1,109 @@
+/**
+ * FR-010 (BP-UX-WORKFLOW-SURFACE-001): portal workflows appear only when
+ * their atomic operations are admitted. Finance-payment, health, security,
+ * boarding, LMS, HR and tertiary/TVET prototype entries stay absent; neither
+ * navigation, a binding, a route prefix nor a generic role label enables one.
+ */
+import { describe, expect, it } from 'vitest';
+import type { CapabilityProjection } from './capabilityProjection.types';
+import { filterNavigation, unadmittedNavigationExposures } from './filterNavigation';
+import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import type { NavItem } from '@/hooks/useRoleNavigation';
+import { addAdminNavItems } from '@/hooks/useRoleNavigation/nav-admin';
+import { addAcademicNavItems } from '@/hooks/useRoleNavigation/nav-academic';
+import { addPlatformOwnerNavItems } from '@/hooks/useRoleNavigation/nav-platform-owner';
+import { addSupportNavItems } from '@/hooks/useRoleNavigation/nav-support';
+
+/**
+ * Test fixtures only: hrefs a role-driven menu might offer for each prototype
+ * module named by FR-010. They are not shipped and are never a source of
+ * admission; only the server's admitted operation set is.
+ */
+const PROTOTYPE_ROUTE_PREFIXES: Readonly<Record<string, readonly string[]>> = {
+  finance_payment: ['/finance/payments', '/fees/pay'],
+  health: ['/health', '/clinic'],
+  security: ['/security-guard', '/visitors'],
+  boarding: ['/boarding', '/hostel'],
+  lms: ['/lms', '/courses'],
+  hr: ['/hr', '/payroll'],
+  tertiary_tvet: ['/tertiary', '/tvet'],
+};
+
+function prototypeModuleOf(href: string): string | null {
+  for (const [module, prefixes] of Object.entries(PROTOTYPE_ROUTE_PREFIXES)) {
+    if (prefixes.some((p) => href === p || href.startsWith(`${p}/`))) return module;
+  }
+  return null;
+}
+
+const NOW = 10_000;
+const ready = (ids: string[]): CapabilityProjection => ({ status: 'ready', admitted: new Set(ids), fetchedAtMs: NOW });
+
+/** One candidate per prototype prefix, as a role-driven menu might offer them. */
+const prototypeItems = Object.values(PROTOTYPE_ROUTE_PREFIXES)
+  .flat()
+  .map((href) => ({ href, label: href, role: 'super_admin' }));
+
+describe('FR-010 prototype modules stay absent', () => {
+  it('covers every prototype module named by the requirement', () => {
+    expect(Object.keys(PROTOTYPE_ROUTE_PREFIXES).sort()).toEqual(
+      ['boarding', 'finance_payment', 'health', 'hr', 'lms', 'security', 'tertiary_tvet'].sort(),
+    );
+  });
+
+  it('ships an empty binding registry, so no unbound portal entry is admitted', () => {
+    expect(Object.keys(NAV_OPERATION_BINDINGS)).toHaveLength(0);
+  });
+
+  it('drops every prototype entry for a generic admin role when its operation is not admitted', () => {
+    const items = [...prototypeItems, { href: '/settings/school', operationId: 'school.settings.update' }];
+    const result = filterNavigation(items, ready(['school.settings.update']), { nowMs: NOW });
+    expect(result.items.map((i) => i.href)).toEqual(['/settings/school']);
+    expect(result.items.some((i) => prototypeModuleOf(i.href) !== null)).toBe(false);
+  });
+
+  it('a binding alone is not admission: a bound prototype entry is absent until the server admits it', () => {
+    const bindings = { '/hr': 'hr.staff.list', '/lms': 'lms.course.list', '/health': 'health.visit.list' };
+    const items = [{ href: '/hr' }, { href: '/lms' }, { href: '/health' }];
+    const none = filterNavigation(items, ready(['attendance.mark']), { bindings, nowMs: NOW });
+    expect(none.items).toEqual([]);
+    // Only the server's admitted set can add an entry (the backend surface
+    // policy never admits a prototype module, so this does not happen today).
+    const admitted = filterNavigation(items, ready(['lms.course.list']), { bindings, nowMs: NOW });
+    expect(admitted.items.map((i) => i.href)).toEqual(['/lms']);
+  });
+
+  it('children of a non-admitted parent are removed with it', () => {
+    const items = [
+      {
+        href: '/finance',
+        operationId: 'finance.overview',
+        children: [{ href: '/finance/payments', operationId: 'finance.payment.collect' }],
+      },
+    ];
+    expect(filterNavigation(items, ready(['finance.payment.collect']), { nowMs: NOW }).items).toEqual([]);
+    const parentOnly = filterNavigation(items, ready(['finance.overview']), { nowMs: NOW });
+    expect(parentOnly.items[0].children).toEqual([]);
+  });
+
+  it('reports zero unadmitted exposures for the filtered result', () => {
+    const projection = ready(['school.settings.update']);
+    const items = [...prototypeItems, { href: '/settings/school', operationId: 'school.settings.update' }];
+    const rendered = filterNavigation(items, projection, { nowMs: NOW }).items;
+    expect(unadmittedNavigationExposures(rendered, projection, { nowMs: NOW })).toEqual([]);
+    expect(unadmittedNavigationExposures(prototypeItems, projection, { nowMs: NOW })).toHaveLength(prototypeItems.length);
+  });
+
+  it('the real role-driven menu, with every route allowed, yields nothing without admitted operations', () => {
+    const offered: NavItem[] = [];
+    const add = (item: NavItem) => offered.push(item);
+    const allowAll = () => true;
+    addPlatformOwnerNavItems(add, allowAll);
+    addAdminNavItems(add, allowAll);
+    addAcademicNavItems(add, allowAll);
+    addSupportNavItems(add, allowAll);
+    expect(offered.length).toBeGreaterThan(0);
+    const projection = ready(['school.settings.update', 'attendance.mark']);
+    expect(filterNavigation(offered, projection, { nowMs: NOW }).items).toEqual([]);
+  });
+});

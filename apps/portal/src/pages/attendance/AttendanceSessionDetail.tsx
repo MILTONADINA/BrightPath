@@ -4,15 +4,23 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import Box from '@mui/material/Box';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { fetchAttendanceSession, type AttendanceSession } from '@/lib/api/attendance';
+import { ViewStateBoundary, listQueryViewState } from '@/components/states/view-state';
+import { AttendanceCommittedMarks } from './correction/AttendanceCommittedMarks';
 
 /**
  * /attendance/session/:id — single attendance-session view (the directory
  * "View session" button). Previously a dead-end (audit F-010). Resolves the
  * session directly by id so an older authorized session cannot disappear just
  * because it is outside the recent-session directory page.
+ *
+ * Feature 41 FR-005/FR-006: the register renders through ViewStateBoundary.
+ * A failed read is an error with re-read (or its registered side state, by
+ * code), never "unavailable" or an empty register; a read whose entries array
+ * is missing is not proof of an empty register and renders as error.
+ * FR-008: committed marks that carry correction facts are listed read-only
+ * with "Correct with reason"; nothing here edits or undoes a committed mark.
  */
 export default function AttendanceSessionDetail() {
   const { id } = useParams<{ id: string }>();
@@ -29,6 +37,14 @@ export default function AttendanceSessionDetail() {
 
   const session: AttendanceSession | undefined = sessionQuery.data;
   const records = session?.attendance_records ?? [];
+  const view = listQueryViewState({
+    requested: Boolean(id),
+    pending: sessionQuery.isPending,
+    error: sessionQuery.error,
+    items: session?.attendance_records,
+    // One aggregate read returns all of its entries; a missing array is no proof.
+    complete: session ? Array.isArray(session.attendance_records) : null,
+  });
   const present = records.filter((r) => r.status === 'present').length;
   const absent = records.filter((r) => r.status === 'absent').length;
   const late = records.filter((r) => r.status === 'late').length;
@@ -52,30 +68,15 @@ export default function AttendanceSessionDetail() {
         </Box>
       </Box>
 
-      {sessionQuery.isError && (
-        <Card>
-          <CardContent sx={{ p: 4, textAlign: 'center', color: 'error.main' }}>
-            Could not load this session.{' '}
-            {(sessionQuery.error as Error)?.message || 'Please try again.'}
-            <Box sx={{ mt: 2 }}>
-              <Button variant="outline" onClick={() => { void sessionQuery.refetch(); }}>
-                Retry
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
-      )}
-
-      {sessionQuery.isLoading && <Skeleton sx={{ height: 140, width: '100%' }} />}
-
-      {!sessionQuery.isLoading && !sessionQuery.isError && !session && (
-        <Card>
-          <CardContent sx={{ p: 4, textAlign: 'center', color: 'text.secondary' }}>
-            This attendance session is unavailable.
-          </CardContent>
-        </Card>
-      )}
-
+      <ViewStateBoundary
+        view={view}
+        label="Attendance register"
+        onRetry={() => { void sessionQuery.refetch(); }}
+        empty={{
+          title: 'No marks recorded for this session',
+          description: 'This register has no learner marks yet.',
+        }}
+      >
       {session && (
         <Card>
           <CardHeader>
@@ -140,6 +141,8 @@ export default function AttendanceSessionDetail() {
           </CardContent>
         </Card>
       )}
+      {session && <AttendanceCommittedMarks rows={records} />}
+      </ViewStateBoundary>
     </Box>
   );
 }

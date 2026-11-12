@@ -1,6 +1,10 @@
 /**
  * Attendance Tracker
  * Track and manage student attendance
+ *
+ * Feature 41 FR-005/FR-006: the page renders through ViewStateBoundary, so a
+ * failed read is an error with re-read (or its registered side state, by
+ * code) and never "No attendance records" or zero counts.
  */
 
 import { useState } from "react";
@@ -8,7 +12,6 @@ import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { useAttendance } from "@/hooks/useAttendance";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
-import { ErrorState } from "@/components/shared/ErrorState";
+import { ViewStateBoundary, listQueryViewState } from "@/components/states/view-state";
 
 import Box from "@mui/material/Box";
 interface AttendanceRecord { id: string; date: string; classes?: { name: string }; attendance_entries?: { status: string }[]; }
@@ -30,9 +33,16 @@ export default function AttendanceTracker() {
   const [page, setPage] = useState(1);
   const limit = 25;
 
-  const { attendanceRecords, pagination, isLoading, error } = useAttendance({ classId: classId || undefined, date: date || undefined, page, limit });
+  const { attendanceRecords, pagination, isPending, error, listComplete, refetch } = useAttendance({ classId: classId || undefined, date: date || undefined, page, limit });
 
   const typedRecords = (attendanceRecords || []) as AttendanceRecord[];
+  const view = listQueryViewState({
+    requested: true,
+    pending: isPending,
+    error,
+    items: attendanceRecords,
+    complete: listComplete,
+  });
 
   const countByStatus = (records: AttendanceRecord[], status: string) => {
     return records.reduce((acc, r) => acc + (r.attendance_entries?.filter(e => e.status === status).length || 0), 0);
@@ -60,18 +70,16 @@ export default function AttendanceTracker() {
         </Box>
       </Box>
 
-      {error && (
-        <ErrorState
-          error={error}
-          title="Failed to load attendance"
-          message="Please try again or contact support."
-        />
-      )}
+      <ViewStateBoundary
+        view={view}
+        label="Attendance records"
+        onRetry={() => { void refetch(); }}
+        empty={{
+          title: "No attendance records for these filters",
+          description: "No register has been saved for this class and date.",
+        }}
+      >
 
-      {isLoading && <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>}
-
-      {!isLoading && (
-        <>
           <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -106,7 +114,7 @@ export default function AttendanceTracker() {
           <Card>
             <CardHeader><CardTitle>Attendance Records</CardTitle><CardDescription>Showing {typedRecords.length} of {pagination.total} sessions (page {pagination.page})</CardDescription></CardHeader>
             <CardContent>
-              {typedRecords.length > 0 ? (
+              {typedRecords.length > 0 && (
                 <Table>
                   <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Class</TableHead><TableHead sx={{ textAlign: 'center' }}>Present</TableHead><TableHead sx={{ textAlign: 'center' }}>Absent</TableHead><TableHead sx={{ textAlign: 'center' }}>Late</TableHead></TableRow></TableHeader>
                   <TableBody>
@@ -124,7 +132,7 @@ export default function AttendanceTracker() {
                     })}
                   </TableBody>
                 </Table>
-              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><EventAvailableIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No attendance records</p></Box>)}
+              )}
               {pagination.total > pagination.limit && (
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1, mt: 2 }}>
                   <Button variant="outline" size="sm" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button>
@@ -134,8 +142,7 @@ export default function AttendanceTracker() {
               )}
             </CardContent>
           </Card>
-        </>
-      )}
+      </ViewStateBoundary>
     </Box>
   );
 }

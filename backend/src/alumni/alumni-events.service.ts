@@ -23,6 +23,7 @@ import {
   AlumniContributionFilters,
   findAlumniContributions,
 } from './alumni-events-read.helper';
+import { withoutImplicitRecognition } from './alumni-community-capability.helper';
 
 @Injectable()
 export class AlumniEventsService {
@@ -38,7 +39,11 @@ export class AlumniEventsService {
       String(data.alumni_id),
       scope,
     );
-    return addContributionIdempotently(this.prisma, data);
+    // FR-012: recognition/publication needs its own consent (deny by default).
+    return addContributionIdempotently(
+      this.prisma,
+      withoutImplicitRecognition(data),
+    );
   }
 
   async findContributions(

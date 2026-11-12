@@ -845,3 +845,62 @@ rules:
     # destructured or rawHeaders lookup still needs the quoted name. A regex
     # (not an AST pattern) is used so destructured object keys are covered too.
     pattern-regex: (?i)['"`](forwarded|x-forwarded-for|x-original-forwarded-for|x-real-ip|x-client-ip|true-client-ip|cf-connecting-ip|cf-connecting-ipv6|x-vercel-forwarded-for|x-cluster-client-ip|fastly-client-ip)['"`]
+
+  # INV-SEC-070 (reserved for feature 41 FR-011 / US-41.6,
+  # BP-UX-NATIVE-TOKENS-001): the native app stays native and the two client
+  # surfaces never share credential storage. A "design consistency" change can
+  # neither add a WebView shell to apps/flutter nor make portal web storage and
+  # the native secure-storage adapters address the same key.
+  - id: brightpath-no-flutter-webview-import
+    languages: [dart]
+    severity: ERROR
+    message: >
+      INV-SEC-070: apps/flutter is a native Material 3/Cupertino app. Importing a
+      WebView, Capacitor, Cordova or Electron package (webview_flutter,
+      flutter_inappwebview, ...) turns a screen into a web shell; build the
+      screen with native widgets instead.
+    paths:
+      include: ["apps/flutter/lib"]
+    pattern-regex: >-
+      (?mi)^\s*(?:import|export)\s+['"]package:(?:\w*webview\w*|capacitor\w*|cordova\w*|electron\w*)/
+
+  - id: brightpath-no-flutter-webview-dependency
+    languages: [yaml]
+    severity: ERROR
+    message: >
+      INV-SEC-070: apps/flutter/pubspec.yaml must not depend on a WebView,
+      Capacitor, Cordova or Electron package; the native app is not a web shell.
+    paths:
+      include: ["apps/flutter/pubspec.yaml"]
+    pattern-regex: >-
+      (?mi)^\s+(?:\w*webview\w*|capacitor\w*|cordova\w*|electron\w*)\s*:
+
+  - id: brightpath-no-browser-storage-in-flutter
+    languages: [dart]
+    severity: ERROR
+    message: >
+      INV-SEC-070: the native app keeps credentials in its own platform secure
+      storage adapter. Browser storage APIs (dart:html, package:web,
+      universal_html, window.localStorage/sessionStorage, document.cookie) would
+      share a store with the portal's web session; use the native adapter.
+    paths:
+      include: ["apps/flutter/lib"]
+    pattern-either:
+      - pattern-regex: >-
+          (?m)^\s*(?:import|export)\s+['"](?:dart:html|dart:indexed_db|package:web/|package:universal_html/)
+      - pattern-regex: >-
+          \bwindow\s*\.\s*(?:localStorage|sessionStorage|indexedDB)\b|\bdocument\s*\.\s*cookie\b
+
+  - id: brightpath-no-native-storage-key-in-portal
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-070: this key belongs to a native secure-storage adapter
+      (apps/flutter/lib/core/auth, sync, realtime, update). Portal web storage
+      must use its own keys; the portal session is the opaque HttpOnly BFF
+      cookie (ADR-005), never a key shared with the native Bearer flow.
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    pattern-regex: >-
+      \b(?:localStorage|sessionStorage)\s*(?:\.\s*(?:getItem|setItem|removeItem)\s*\(\s*|\[\s*)['"`](?:access_token|refresh_token|sync_user_id|sync_tenant_id|sync_queue\w*|brightpath_event_cursor\w*|update_checker_\w*|_brightpath_\w*|_attendance_markable|known_absent)['"`]

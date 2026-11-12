@@ -8186,6 +8186,35 @@ directly usable.
 **Enforced by:** `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts` and `backend/src/onboarding/onboarding-otp.service.spec.ts` and `backend/src/auth/auth-verification-code-digest.spec.ts` and `backend/src/auth/auth-verification.service.spec.ts` and `backend/src/misc/misc-auth-otp-code-digest.spec.ts` and `backend/src/misc/misc-auth-otp-challenge.service.spec.ts`
 
 
+### INV-SEC-070 — The native surface MUST NOT embed a web runtime or browser storage, and shared themes MUST NOT touch credentials
+
+**Applies to:** apps/flutter, apps/portal, packages/shared (design tokens and themes)
+
+**Normative:** `apps/flutter` MUST NOT import or depend on a WebView, Capacitor,
+Cordova or Electron package, and MUST NOT use a browser storage API (`dart:html`,
+`package:web`, `universal_html`, `window.localStorage` / `sessionStorage` /
+`indexedDB`, `document.cookie`). Portal web storage MUST NOT address a key owned
+by a native secure-storage adapter; that closed key list is extended in the same
+change that adds a native key. Shared design tokens and themes MUST import no
+storage, auth, session or credential module, and a seeded credential canary MUST
+never appear in a token or theme artifact.
+
+**Falsified by:** a WebView/Capacitor/Cordova/Electron import or pubspec
+dependency in `apps/flutter`, a browser storage call in Flutter code, a portal
+`localStorage`/`sessionStorage` access to a native-owned key, or a token/theme
+output that contains a seeded credential.
+
+**Why:** feature 41 (FR-011, US-41.6) moved both surfaces onto shared semantic
+tokens. A shared theme layer is the easiest place for a web runtime or a
+credential read to cross into the native app unnoticed.
+
+**Enforced by:** Semgrep `brightpath-no-flutter-webview-import`,
+`brightpath-no-flutter-webview-dependency`,
+`brightpath-no-browser-storage-in-flutter`,
+`brightpath-no-native-storage-key-in-portal` (`.claude/semgrep/brightpath-invariants.yml`,
+ratchet gate 8); `apps/portal/src/theme/FR-011.semantic-tokens.test.ts`;
+`apps/flutter/test/core/theme/us_41_6_theme_test.dart`.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

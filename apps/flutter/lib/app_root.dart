@@ -41,6 +41,8 @@ class BrightPathApp extends ConsumerWidget {
       title: 'BrightPath',
       theme: BrightPathTheme.light,
       darkTheme: BrightPathTheme.dark,
+      highContrastTheme: BrightPathTheme.highContrast,
+      highContrastDarkTheme: BrightPathTheme.highContrast,
       themeMode: ThemeMode.system,
       routerConfig: router,
       debugShowCheckedModeBanner: false,

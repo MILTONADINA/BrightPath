@@ -60,6 +60,7 @@ import { AdmissionsAppealModule } from './admissions/admissions-appeal.module';
 import { AdmissionsLeadModule } from './admissions/admissions-lead.module';
 import { AdmissionsExpiryModule } from './admissions/admissions-expiry.module';
 import { TransportModule } from './transport/transport.module';
+import { UxJourneysModule } from './ux-journeys/ux-journeys.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { RecruitmentModule } from './recruitment/recruitment.module';
@@ -225,6 +226,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     AdmissionsLeadModule,
     AdmissionsExpiryModule,
     TransportModule,
+    UxJourneysModule,
     MaintenanceModule,
     AlumniModule,
     RecruitmentModule,

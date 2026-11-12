@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../../../core/time/tenant_clock_provider.dart';
+import '../correction/attendance_committed_marks.dart';
+import '../correction/committed_attendance_mark.dart';
 import 'attendance_marking_body.dart';
 
 /// Empty state shown in the detail pane when no class is selected.
@@ -36,34 +38,50 @@ class AttendanceEmptyDetail extends StatelessWidget {
 }
 
 /// Panel shown in the detail pane when attendance is already marked.
+///
+/// A committed register is not re-marked here. When the screen holds
+/// committed marks with their correction facts ([committedMarks]), each is
+/// listed read-only with "Correct with reason" (feature 41 FR-008).
 class AttendanceAlreadyMarkedPanel extends StatelessWidget {
   final String className;
+  final List<CommittedAttendanceMark> committedMarks;
 
-  const AttendanceAlreadyMarkedPanel({super.key, required this.className});
+  const AttendanceAlreadyMarkedPanel({
+    super.key,
+    required this.className,
+    this.committedMarks = const [],
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.check_circle, size: 56, color: Colors.green),
-          const SizedBox(height: 16),
-          Text(
-            className,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
+    final summary = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(Icons.check_circle, size: 56, color: Colors.green),
+        const SizedBox(height: 16),
+        Text(
+          className,
+          style: theme.textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          context.l10n.attendanceAlreadyMarked,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
-          const SizedBox(height: 4),
-          Text(
-            context.l10n.attendanceAlreadyMarked,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
+    );
+    if (committedMarks.isEmpty) return Center(child: summary);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        summary,
+        const SizedBox(height: 24),
+        AttendanceCommittedMarksList(marks: committedMarks),
+      ],
     );
   }
 }

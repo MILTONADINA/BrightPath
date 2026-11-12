@@ -46,17 +46,11 @@ describe('AnalyticsRiskController', () => {
       data: [],
       meta: { limit: 10, hasMore: false, nextCursor: null },
     });
-    await controller.listAlerts(
-      { status: 'new', severity: 'high', limit: 10, after: 'c1' },
-      req,
-    );
-    expect(service.listAlerts).toHaveBeenCalledWith(
-      'u1',
-      'new',
-      'high',
-      context,
-      { limit: 10, after: 'c1' },
-    );
+    await controller.listAlerts({ status: 'new', limit: 10, after: 'c1' }, req);
+    expect(service.listAlerts).toHaveBeenCalledWith('u1', 'new', context, {
+      limit: 10,
+      after: 'c1',
+    });
   });
 
   it('calculate delegates with caller sub + studentId and returns a review cue, not a risk level', async () => {

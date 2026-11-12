@@ -1,50 +1,45 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { findIncidentPage } from './disciplinary-page.helper';
+import {
+  DISCIPLINE_MANAGE_ROLES,
+  DISCIPLINE_READ_ROLES,
+} from './disciplinary-access';
+import {
+  type DisciplineActor,
+  auditDiscipline,
+  incidentLeafWhere,
+  resolveDisciplineScope,
+} from './disciplinary-sanction-update.helper';
+import {
+  CreateActionDto,
+  UpdateActionDto,
+  UpdateIncidentDto,
+} from './dto/disciplinary.dto';
 
+const STUDENT_SELECT = {
+  select: {
+    id: true,
+    first_name: true,
+    last_name: true,
+    admission_number: true,
+  },
+} as const;
+
+/**
+ * Legacy incident reads/edits and discipline actions. Intake is POST
+ * /disciplinary/allegations (pass-through create and DELETE retired). FR-020:
+ * tenant AND school leaf on every query (foreign school = 404). FR-003: no status.
+ */
 @Injectable()
 export class DisciplinaryIncidentsService {
   constructor(private prisma: PrismaService) {}
 
-  /**
-   * Assert the incident exists, is live (not soft-deleted) and belongs to the
-   * caller's tenant before referencing it from a child row (discipline_action).
-   * Yields a uniform 404 for missing, soft-deleted and foreign ids so there is
-   * no cross-tenant existence oracle.
-   */
-  private async assertIncidentInTenant(id: string, tenantId: string) {
-    const found = await this.prisma.behavior_incidents.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!found) throw new NotFoundException('Incident not found');
-  }
-
-  async createIncident(data: Prisma.behavior_incidentsUncheckedCreateInput) {
-    // R6-31: the body student_id is never trusted — confirm it belongs to the
-    // caller's tenant (the FK alone would accept a cross-tenant student id),
-    // otherwise a teacher could pollute another tenant's referential data.
-    await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
-    return this.prisma.behavior_incidents.create({
-      data,
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-      },
-    });
-  }
-
   async findAllIncidents(
-    tenantId: string,
+    actor: DisciplineActor,
     filters?: {
       studentId?: string;
       severity?: string;
@@ -56,11 +51,8 @@ export class DisciplinaryIncidentsService {
       limit?: number;
     },
   ) {
-    const where: Prisma.behavior_incidentsWhereInput = {
-      tenant_id: tenantId,
-      deleted_at: null,
-    };
-
+    const scope = await this.scope(actor, DISCIPLINE_READ_ROLES);
+    const where = incidentLeafWhere(actor.tenantId, scope);
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.severity) where.severity = filters.severity;
     if (filters?.status) where.status = filters.status;
@@ -70,25 +62,19 @@ export class DisciplinaryIncidentsService {
       if (filters?.fromDate) where.incident_date.gte = filters.fromDate;
       if (filters?.toDate) where.incident_date.lte = filters.toDate;
     }
-
     return findIncidentPage(this.prisma, where, filters?.page, filters?.limit);
   }
 
-  async findIncidentById(id: string, tenantId: string) {
+  async findIncidentById(id: string, actor: DisciplineActor) {
+    const scope = await this.scope(actor, DISCIPLINE_READ_ROLES);
+    const own = { where: { tenant_id: actor.tenantId }, take: 100 };
     const incident = await this.prisma.behavior_incidents.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: { id, ...incidentLeafWhere(actor.tenantId, scope) },
       include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        discipline_actions: true,
-        disciplinary_hearings: true,
-        disciplinary_sanctions: true,
+        students: STUDENT_SELECT,
+        discipline_actions: own,
+        disciplinary_hearings: own,
+        disciplinary_sanctions: own,
       },
     });
     if (!incident) throw new NotFoundException('Incident not found');
@@ -97,65 +83,117 @@ export class DisciplinaryIncidentsService {
 
   async updateIncident(
     id: string,
-    tenantId: string,
-    data: Prisma.behavior_incidentsUncheckedUpdateInput,
+    actor: DisciplineActor,
+    dto: UpdateIncidentDto,
   ) {
-    await this.findIncidentById(id, tenantId);
-    return this.prisma.behavior_incidents.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
+    const scope = await this.scope(actor, DISCIPLINE_MANAGE_ROLES);
+    const where = { id, ...incidentLeafWhere(actor.tenantId, scope) };
+    const toDate = (v?: string) => (v ? new Date(v) : undefined);
+    const data: Prisma.behavior_incidentsUpdateManyMutationInput = {
+      incident_type: dto.incident_type,
+      description: dto.description,
+      severity: dto.severity,
+      location: dto.location,
+      incident_date: toDate(dto.incident_date),
+      witnesses: dto.witnesses,
+      parent_notified: dto.parent_notified,
+      notification_date: toDate(dto.notification_date),
+      updated_at: new Date(),
+    };
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.behavior_incidents.updateMany({ where, data });
+      if (count === 0) throw new NotFoundException('Incident not found');
+      await auditDiscipline(
+        tx,
+        actor,
+        'discipline.incident.updated',
+        'behavior_incident',
+        id,
+      );
+      return tx.behavior_incidents.findFirst({
+        where: { id, tenant_id: actor.tenantId },
+      });
     });
   }
 
-  async deleteIncident(id: string, tenantId: string) {
-    await this.findIncidentById(id, tenantId);
-    // R6-04: a behavior incident is a sensitive academic/legal record and its
-    // hearings/sanctions/discipline_actions FK with onDelete: Cascade. A hard
-    // delete would irreversibly wipe the whole disciplinary audit trail, so
-    // soft-delete instead (deleted_at) — children are preserved and reads
-    // filter deleted_at: null. The updateMany is conditioned on deleted_at:null
-    // so a concurrent double-delete is a no-op rather than re-stamping.
-    return this.prisma.behavior_incidents.updateMany({
-      where: { id, tenant_id: tenantId, deleted_at: null },
-      data: { deleted_at: new Date() },
+  async createAction(actor: DisciplineActor, dto: CreateActionDto) {
+    const scope = await this.scope(actor, DISCIPLINE_READ_ROLES);
+    const incident = await this.prisma.behavior_incidents.findFirst({
+      where: {
+        id: dto.incident_id,
+        ...incidentLeafWhere(actor.tenantId, scope),
+      },
+      select: { id: true },
+    });
+    if (!incident) throw new NotFoundException('Incident not found');
+    return this.prisma.$transaction(async (tx) => {
+      const action = await tx.discipline_actions.create({
+        data: {
+          tenant_id: actor.tenantId,
+          incident_id: incident.id,
+          assigned_by: actor.actorId,
+          action_type: dto.action_type,
+          action_date: new Date(dto.action_date),
+          duration_days: dto.duration_days,
+          description: dto.description,
+          notes: dto.notes,
+        },
+      });
+      await auditDiscipline(
+        tx,
+        actor,
+        'discipline.action.created',
+        'discipline_action',
+        action.id,
+      );
+      return action;
     });
   }
 
-  async createAction(data: Prisma.discipline_actionsUncheckedCreateInput) {
-    // R6-31: validate the body incident_id belongs to the caller's tenant (and
-    // is live) before creating the child action — otherwise a teacher could
-    // attach a discipline_action to another tenant's incident.
-    await this.assertIncidentInTenant(data.incident_id, data.tenant_id);
-    return this.prisma.discipline_actions.create({ data });
+  async updateAction(id: string, actor: DisciplineActor, dto: UpdateActionDto) {
+    const scope = await this.scope(actor, DISCIPLINE_MANAGE_ROLES);
+    return this.writeAction(id, actor, scope, 'discipline.action.updated', {
+      action_type: dto.action_type,
+      description: dto.description,
+      notes: dto.notes,
+      updated_at: new Date(),
+    });
   }
 
-  async updateAction(
+  async completeAction(id: string, actor: DisciplineActor, notes?: string) {
+    const scope = await this.scope(actor, DISCIPLINE_READ_ROLES);
+    // completion_date is @db.Date: write the tenant-local calendar day.
+    const day = await resolveTenantLocalDate(this.prisma, actor.tenantId);
+    return this.writeAction(id, actor, scope, 'discipline.action.completed', {
+      completed: true,
+      completion_date: new Date(day),
+      notes,
+    });
+  }
+
+  private scope(actor: DisciplineActor, roles: readonly string[]) {
+    return resolveDisciplineScope(this.prisma, actor, roles);
+  }
+
+  private writeAction(
     id: string,
-    tenantId: string,
-    data: Prisma.discipline_actionsUncheckedUpdateInput,
+    actor: DisciplineActor,
+    scope: ActorOrganizationScope,
+    action: string,
+    data: Prisma.discipline_actionsUpdateManyMutationInput,
   ) {
-    const action = await this.prisma.discipline_actions.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!action) throw new NotFoundException('Action not found');
-    return this.prisma.discipline_actions.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
-  }
-
-  async completeAction(id: string, tenantId: string, notes?: string) {
-    const action = await this.prisma.discipline_actions.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!action) throw new NotFoundException('Action not found');
-    // completion_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
-    const completionDate = new Date(
-      await resolveTenantLocalDate(this.prisma, tenantId),
-    );
-    return this.prisma.discipline_actions.update({
-      where: { id },
-      data: { completed: true, completion_date: completionDate, notes },
+    const where: Prisma.discipline_actionsWhereInput = {
+      id,
+      tenant_id: actor.tenantId,
+      behavior_incidents: incidentLeafWhere(actor.tenantId, scope),
+    };
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.discipline_actions.updateMany({ where, data });
+      if (count === 0) throw new NotFoundException('Action not found');
+      await auditDiscipline(tx, actor, action, 'discipline_action', id);
+      return tx.discipline_actions.findFirst({
+        where: { id, tenant_id: actor.tenantId },
+      });
     });
   }
 }

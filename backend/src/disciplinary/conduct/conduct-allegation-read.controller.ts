@@ -15,6 +15,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -23,6 +24,7 @@ import { DISCIPLINE_READ_ROLES } from '../disciplinary-access';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductAllegationReadService } from './conduct-allegation-read.service';
+import { CONDUCT_READ_THROTTLE } from './conduct-throttle';
 
 /**
  * FR-021 / FR-008: reads one conduct allegation under minimum disclosure. The
@@ -39,6 +41,7 @@ export class ConductAllegationReadController {
   constructor(private readonly reads: ConductAllegationReadService) {}
 
   @Get(':id')
+  @Throttle(CONDUCT_READ_THROTTLE)
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({
     summary: 'Read a conduct allegation under purpose-grant minimum disclosure',

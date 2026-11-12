@@ -16,6 +16,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -25,6 +26,7 @@ import { AssignInvestigatorDto } from '../dto/conduct-investigation.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductInvestigationService } from './conduct-investigation.service';
+import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
 
 /**
  * FR-009 / FR-020: assigns an investigator to a conduct case. Tenant-scoped; the
@@ -40,6 +42,7 @@ export class ConductInvestigationController {
   constructor(private readonly investigations: ConductInvestigationService) {}
 
   @Post('conduct/cases/:id/investigations')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Assign a conflict-checked investigator to a case' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })

@@ -16,6 +16,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -24,6 +25,7 @@ import { DISCIPLINE_READ_ROLES } from '../disciplinary-access';
 import { CreateDecisionSupportDto } from '../dto/conduct-decision-support.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { ConductDecisionSupportService } from './conduct-decision-support.service';
+import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
 
 /**
  * FR-016: an explainable decision-support proposal for an incident. It is
@@ -40,6 +42,7 @@ export class ConductDecisionSupportController {
   constructor(private readonly support: ConductDecisionSupportService) {}
 
   @Post('incidents/:id/decision-support')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({
     summary: 'Build an explainable decision-support proposal (decides nothing)',

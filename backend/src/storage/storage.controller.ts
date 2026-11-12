@@ -33,6 +33,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 
 const SIGN_ROLES = [
   UserRole.ADMIN,
@@ -56,6 +57,7 @@ export class StorageController {
 
   @Post('upload')
   @Roles(...SIGN_ROLES)
+  @UseGuards(UploadAdmissionGuard)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
   @ApiExtraModels(UploadBodyDto)

@@ -129,8 +129,9 @@ export class ChildConsentPolicyService {
     const assessment = this.assessMinor(data.date_of_birth, policy);
     if (!policy.enabled || !assessment.isMinor) return assessment;
 
+    // FR-016: a single-part guardian name is a name.
     const hasGuardianName = Boolean(
-      data.guardian_first_name && data.guardian_last_name,
+      data.guardian_first_name?.trim() || data.guardian_last_name?.trim(),
     );
     const hasGuardianContact = Boolean(
       data.guardian_email || data.guardian_phone,

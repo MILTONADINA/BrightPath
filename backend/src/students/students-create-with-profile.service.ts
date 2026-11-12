@@ -6,8 +6,9 @@ import { CreateStudentWithProfileDto } from './dto/create-student-with-profile.d
 /** Splits "First Middle Last" into first + last (last token is the surname). */
 function splitName(full: string): { first: string; last: string } {
   const parts = full.trim().split(/\s+/).filter(Boolean);
-  if (parts.length <= 1)
-    return { first: parts[0] ?? full, last: parts[0] ?? '' };
+  // FR-016: a single-part name keeps an empty family part; it is never
+  // duplicated into the family column.
+  if (parts.length <= 1) return { first: parts[0] ?? full, last: '' };
   return { first: parts[0], last: parts[parts.length - 1] };
 }
 
@@ -47,7 +48,7 @@ export class StudentsCreateWithProfileService {
     assertNameFits(name.first, 'First name');
     assertNameFits(name.last, 'Last name');
     assertNameFits(g.first, 'Guardian first name');
-    assertNameFits(g.last || g.first, 'Guardian last name');
+    assertNameFits(g.last, 'Guardian last name');
     const studentDto: CreateStudentDto = {
       first_name: name.first,
       last_name: name.last,
@@ -65,7 +66,7 @@ export class StudentsCreateWithProfileService {
       medical_conditions: dto.p_medical_info ?? undefined,
       // Guardian → resolved + linked atomically inside students.create().
       guardian_first_name: g.first,
-      guardian_last_name: g.last || g.first,
+      guardian_last_name: g.last,
       guardian_phone: dto.p_guardian_phone || undefined,
       guardian_email: dto.p_guardian_email || undefined,
       guardian_relationship: dto.p_guardian_relationship || 'guardian',

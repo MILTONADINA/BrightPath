@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { HasSinglePartName } from '../../common/ux/single-part-name.decorator';
 import {
   IsDateString,
   IsEmail,
@@ -23,7 +24,12 @@ import {
  */
 export class CreateStudentWithProfileDto {
   // Split into first_name/last_name (each @db.VarChar(100)) downstream.
-  @ApiProperty() @IsString() @MaxLength(200) p_full_name!: string;
+  // FR-016: a single-part name is valid (family part persisted as '').
+  @ApiProperty({ description: 'Full name; a single name is valid', maxLength: 200 })
+  @IsString()
+  @MaxLength(200)
+  @HasSinglePartName({ mode: 'full', given: 'p_full_name' })
+  p_full_name!: string;
   @ApiProperty()
   @ValidateIf(
     (o: CreateStudentWithProfileDto) => o.p_email !== '' && o.p_email != null,

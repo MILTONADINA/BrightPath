@@ -139,7 +139,7 @@ describe('passkey authentication ceremony [PENDING MIGRATION — NOT DEPLOYED: w
     }
   });
 
-  it('includes every credential in authentication options beyond a database page', async () => {
+  it('binds the owner from every credential beyond a database page without listing them (FR-009)', async () => {
     const value = harness();
     value.rateLimit.check.mockResolvedValue({ allowed: true });
     value.prisma.profiles.findUnique.mockResolvedValue({
@@ -167,10 +167,8 @@ describe('passkey authentication ceremony [PENDING MIGRATION — NOT DEPLOYED: w
       { userId: USER_ID },
       '203.0.113.10',
     );
-    expect(result.options.publicKey.allowCredentials).toHaveLength(101);
-    expect(result.options.publicKey.allowCredentials?.[100]).toMatchObject({
-      id: credentials[100].credential_id,
-    });
+    // Feature 40 FR-009: credential ids are never disclosed pre-auth.
+    expect(result.options.publicKey.allowCredentials ?? []).toHaveLength(0);
     expect(value.prisma.webauthn_credentials.findMany).toHaveBeenCalledTimes(2);
     expect(
       value.prisma.webauthn_ceremonies.create.mock.calls[0][0].data,

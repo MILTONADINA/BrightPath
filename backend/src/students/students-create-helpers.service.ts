@@ -44,7 +44,8 @@ export class StudentsCreateHelpersService {
       guardian_employer,
       guardian_relationship,
     } = data;
-    if (!data.guardian_id && (!guardian_first_name || !guardian_last_name)) {
+    // FR-016: a single-part guardian name is valid.
+    if (!data.guardian_id && !guardian_first_name && !guardian_last_name) {
       return;
     }
 

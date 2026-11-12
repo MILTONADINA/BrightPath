@@ -28,6 +28,7 @@ import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
+import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 
 /**
@@ -53,6 +54,7 @@ export class LmsMaterialsCreateController {
   }
 
   @Post('materials/upload')
+  @UseGuards(UploadAdmissionGuard)
   @HttpCode(HttpStatus.OK)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))

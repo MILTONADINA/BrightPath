@@ -35,6 +35,7 @@ import { ACADEMIC_COURSE_MATERIAL_WRITE_ROLES } from './academic-course-material
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
+import { MultipartUploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 import type { MaterialUploadFile } from '../lms/lms-material-upload.helper';
 
 /**
@@ -57,6 +58,7 @@ export class CourseMaterialsWriteController {
 
   @Post()
   @Roles(...ACADEMIC_COURSE_MATERIAL_WRITE_ROLES)
+  @UseGuards(MultipartUploadAdmissionGuard)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data', 'application/json')
   @ApiOperation({ summary: 'Create a course material record' })

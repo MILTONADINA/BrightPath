@@ -29,6 +29,7 @@ import {
 } from './dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
@@ -44,6 +45,7 @@ export class FilesController {
   // ──────────────────────────────────────────────
 
   @Post('upload-url')
+  @UseGuards(UploadAdmissionGuard)
   @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.OK)
   @Roles(
@@ -87,6 +89,7 @@ export class FilesController {
   // ──────────────────────────────────────────────
 
   @Post('confirm')
+  @UseGuards(UploadAdmissionGuard)
   @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.CREATED)
   @Roles(

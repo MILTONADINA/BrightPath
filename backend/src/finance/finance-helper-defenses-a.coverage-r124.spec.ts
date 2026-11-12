@@ -20,6 +20,7 @@ import {
   resolveProcurementCreateOrganization,
 } from './procurement-organization-scope.helper';
 import { reserveStripeRefundOperation } from './stripe-refund-reservation.helper';
+import { publishedFeeVersions } from './fee-policy-version.spec-helper';
 
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const PAYMENT = '30000000-0000-4000-8000-000000000003';
@@ -279,6 +280,13 @@ describe('R124 finance helper defensive branches A', () => {
         tenants: {
           findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }),
         },
+        // US-19.2: the run issues from ORG_A's published frozen version.
+        ...publishedFeeVersions({
+          tenantId: TENANT,
+          organizationId: ORG_A,
+          academicYearId: 'year-r124',
+          lines: [{ feeStructureId: 'fee-r124', name: 'Tuition', amount: '10.00' }],
+        }),
       };
     }
 

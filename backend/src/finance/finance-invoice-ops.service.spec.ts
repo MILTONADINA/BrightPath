@@ -58,6 +58,45 @@ describe('FinanceInvoiceOpsService', () => {
         createMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       fee_structures: { findMany: jest.fn().mockResolvedValue([]) },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      // US-19.2: bulk runs issue from a published, frozen fee-policy version.
+      // This one was published from the selected fees as the spec states them
+      // (a fee retired since publication keeps its frozen line).
+      fee_policy_versions: {
+        findMany: jest.fn(
+          async ({
+            where,
+          }: {
+            where: { fee_structure_ids: { hasEvery: string[] } };
+          }) => {
+            const live: Array<{ id: string; name: string; amount: unknown }> =
+              (await prisma.fee_structures.findMany.mock.results.at(-1)
+                ?.value) ?? [];
+            const ids = where.fee_structure_ids.hasEvery;
+            return [
+              {
+                id: 'fpv-1',
+                policy_id: 'policy-1',
+                organization_id: 'school-1',
+                currency: 'KES',
+                cohort_all_grades: true,
+                cohort_grade_level_id: null,
+                fee_structure_ids: ids,
+                lines: ids.map((id) => {
+                  const fee = live.find((row) => row.id === id);
+                  return {
+                    fee_structure_id: id,
+                    name: fee?.name ?? 'Retired fee',
+                    amount: new Prisma.Decimal(
+                      (fee?.amount as Prisma.Decimal.Value) ?? 1,
+                    ).toFixed(2),
+                  };
+                }),
+              },
+            ];
+          },
+        ),
+      },
     };
     prisma.invoices.findFirst.mockImplementation(
       async ({ where }: { where: { id?: string } }) => {
@@ -244,6 +283,9 @@ describe('FinanceInvoiceOpsService', () => {
     ]);
     const candidate = (index: number, feeId: string) => ({
       id: `invoice-${index}`,
+      currency: 'KES',
+      subtotal: 8000,
+      discount_amount: 0,
       total_amount: 8000,
       amount_paid: 0,
       status: 'pending',
@@ -360,7 +402,10 @@ describe('FinanceInvoiceOpsService', () => {
     ]);
   });
 
-  it('amends the original uncollected obligation when a fee price is corrected', async () => {
+  // FR-014 (BP-FEE-ITEM-AC-001) / US-19.2: a corrected fee price never
+  // mutates an issued obligation; it is corrected by a credit or issued from
+  // a new fee-policy version.
+  it('refuses to re-price the original uncollected obligation when a fee price is corrected', async () => {
     prisma.fee_structures.findMany
       .mockResolvedValueOnce([fee('f1', 'Tuition', 8000)])
       .mockResolvedValueOnce([fee('f1', 'Tuition', 9000)]);
@@ -368,12 +413,13 @@ describe('FinanceInvoiceOpsService', () => {
       {
         id: 'existing-bulk',
         tenant_id: T,
+        currency: 'KES',
         subtotal: 8000,
         discount_amount: 0,
         total_amount: 8000,
         amount_paid: 0,
         status: 'pending',
-        invoiceItems: [{ fee_structure_id: 'f1' }],
+        invoiceItems: [{ fee_structure_id: 'f1', amount: 8000 }],
       },
     ]);
     const dto = {
@@ -384,41 +430,33 @@ describe('FinanceInvoiceOpsService', () => {
     };
 
     await service.bulkGenerate(U, dto, 1_700_000_000_000);
-    await service.bulkGenerate(U, dto, 1_700_000_000_001);
+    const second = await service.bulkGenerate(U, dto, 1_700_000_000_001);
 
     expect(invoices.create).toHaveBeenCalledTimes(1);
-    expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: expect.objectContaining({
-        id: 'existing-bulk',
-        tenant_id: T,
-        amount_paid: 0,
-        total_amount: 8000,
-      }),
-      data: expect.objectContaining({
-        subtotal: '9000.00',
-        total_amount: '9000.00',
-        balance: '9000.00',
-      }),
-    });
-    expect(prisma.invoice_items.createMany).toHaveBeenCalledWith({
-      data: [
-        expect.objectContaining({
-          invoice_id: 'existing-bulk',
-          tenant_id: T,
-          fee_structure_id: 'f1',
-          amount: '9000.00',
-        }),
+    expect(second).toEqual({
+      created: 0,
+      failed: 1,
+      errors: [
+        {
+          studentId: 's1',
+          error:
+            'An existing invoice is never re-priced in place; correct it with a credit or a new fee-policy version',
+        },
       ],
     });
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(prisma.invoice_items.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.invoice_items.createMany).not.toHaveBeenCalled();
   });
 
-  it('preserves operator-authored invoice lines when bulk prices are amended', async () => {
+  it('never rewrites operator-authored invoice lines when a bulk price changes', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
       fee('f1', 'Tuition', 9000),
     ]);
     prisma.invoices.findMany.mockResolvedValueOnce([
       {
         id: 'mixed-obligation',
+        currency: 'KES',
         subtotal: 13000,
         discount_amount: 0,
         total_amount: 13000,
@@ -431,7 +469,7 @@ describe('FinanceInvoiceOpsService', () => {
       },
     ]);
 
-    await service.bulkGenerate(
+    const result = await service.bulkGenerate(
       U,
       {
         studentIds: ['s1'],
@@ -442,22 +480,11 @@ describe('FinanceInvoiceOpsService', () => {
       1_700_000_000_001,
     );
 
-    expect(prisma.invoices.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          subtotal: '14000.00',
-          total_amount: '14000.00',
-          balance: '14000.00',
-        }),
-      }),
-    );
-    expect(prisma.invoice_items.deleteMany).toHaveBeenCalledWith({
-      where: {
-        invoice_id: 'mixed-obligation',
-        tenant_id: T,
-        fee_structure_id: { in: ['f1'] },
-      },
-    });
+    expect(result).toMatchObject({ created: 0, failed: 1 });
+    expect(result.errors[0].error).toMatch(/never re-priced in place/);
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(prisma.invoice_items.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.invoice_items.createMany).not.toHaveBeenCalled();
   });
 
   it('does not rewrite or duplicate a bulk obligation after cash was collected', async () => {
@@ -468,6 +495,7 @@ describe('FinanceInvoiceOpsService', () => {
       {
         id: 'part-paid',
         tenant_id: T,
+        currency: 'KES',
         subtotal: 8000,
         discount_amount: 0,
         total_amount: 8000,
@@ -489,7 +517,10 @@ describe('FinanceInvoiceOpsService', () => {
     );
 
     expect(result).toMatchObject({ created: 0, failed: 1 });
-    expect(result.errors[0].error).toContain('adjustment');
+    // FR-014: collected cash never lets the obligation be re-priced in place.
+    expect(result.errors[0].error).toMatch(
+      /never re-priced in place; correct it with a credit/,
+    );
     expect(invoices.create).not.toHaveBeenCalled();
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
@@ -502,6 +533,7 @@ describe('FinanceInvoiceOpsService', () => {
       {
         id: 'same-bulk',
         tenant_id: T,
+        currency: 'KES',
         subtotal: 9000,
         discount_amount: 0,
         total_amount: 9000,
@@ -677,7 +709,8 @@ describe('FinanceInvoiceOpsService', () => {
       1_700_000_000_000,
     );
     expect(result).toMatchObject({ created: 0, failed: 1 });
-    expect(result.errors[0].error).toMatch(/another currency/i);
+    // FR-009: another or a missing currency is refused, never assumed.
+    expect(result.errors[0].error).toMatch(/another or no currency/i);
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
     expect(invoices.create).not.toHaveBeenCalled();
   });
@@ -694,7 +727,6 @@ describe('FinanceInvoiceOpsService', () => {
         total_amount: '8000.00',
         amount_paid: '0.00',
         status: 'draft',
-        currency: 'KES',
         currency: 'KES',
         invoiceItems: [{ fee_structure_id: 'f1', amount: '8000.00' }],
       },
@@ -723,6 +755,8 @@ describe('FinanceInvoiceOpsService', () => {
     );
     expect(prisma.invoice_items.deleteMany).not.toHaveBeenCalled();
     expect(invoices.create).not.toHaveBeenCalled();
+    // FR-004: issuing the draft writes its audit fact in the same transaction.
+    expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
   });
 
   it('bulkGenerate counts failures without aborting', async () => {

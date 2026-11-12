@@ -7,6 +7,7 @@
 import { Suspense } from "react";
 import { RouteObject } from "react-router-dom";
 import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
+import { routesInBuild } from "./release-profile-routes";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 // All lazy-loaded page imports are centralized in shared.routes.imports.ts
@@ -116,7 +117,8 @@ export const sharedRoutes: RouteObject[] = [
     ],
   },
   rbacRoute("/classes", ClassesManagement),
-  rbacRoute("/departments", Departments),
+  // FR-003 / O-13-1: absent from the release build (release-profile-routes.ts).
+  ...routesInBuild([rbacRoute("/departments", Departments)]),
   rbacRoute("/settings", Settings),
   rbacRoute("/reports", Reports),
   rbacRoute("/analytics", Analytics),

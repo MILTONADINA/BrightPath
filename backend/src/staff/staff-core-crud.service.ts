@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { buildStaffUpdateData } from './staff-update.helper';
+import { assertLegacyStaffPatchAllowed } from './staff-legacy-patch-guard.helper';
 import { offboardStaffWithRoleCeiling } from './staff-offboarding-authorization.helper';
 import { STAFF_RECORD_INCLUDE } from './staff-record-include';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -140,6 +141,7 @@ export class StaffCoreCrudService {
         'Terminate staff through DELETE /staff/:id so identity access is revoked',
       );
     }
+    assertLegacyStaffPatchAllowed(dto);
     // Explicit allowlist mapped to REAL `staff` columns — never spread the DTO
     // raw into prisma.staff.update (mirrors ClinicVisitsService.update).
     return updateActiveStaffAtomically(

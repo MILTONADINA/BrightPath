@@ -11,6 +11,30 @@ import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffHodController } from './staff-hod.controller';
 import { StaffByUserController } from './staff-by-user.controller';
 import { StaffHomeroomController } from './staff-homeroom.controller';
+import { EmploymentTransitionService } from './employment-transition.service';
+import { EmploymentPolicyService } from './employment-policy.service';
+import { EmploymentTransitionController } from './employment-transition.controller';
+import { EmploymentAppealService } from './employment-appeal.service';
+import { EmploymentAppealController } from './employment-appeal.controller';
+import { EmploymentExitCustodyService } from './employment-exit-custody.service';
+import { EmploymentExitCustodyController } from './employment-exit-custody.controller';
+import { EmploymentComplaintService } from './employment-complaint.service';
+import { EmploymentComplaintController } from './employment-complaint.controller';
+import { EmploymentFindingService } from './employment-finding.service';
+import { EmploymentFindingController } from './employment-finding.controller';
+import { EmploymentComplaintCaseService } from './employment-complaint-case.service';
+import { EmploymentComplaintCaseController } from './employment-complaint-case.controller';
+import { EmploymentInvestigationService } from './employment-investigation.service';
+import { EmploymentInvestigationController } from './employment-investigation.controller';
+import { EmploymentEvidenceService } from './employment-evidence.service';
+import { EmploymentRedundancyService } from './employment-redundancy.service';
+import { EmploymentRedundancyController } from './employment-redundancy.controller';
+import { EmploymentDecisionService } from './employment-decision.service';
+import { EmploymentDecisionController } from './employment-decision.controller';
+import { EmploymentSafeguardingService } from './employment-safeguarding.service';
+import { EmploymentSafeguardingController } from './employment-safeguarding.controller';
+import { EmploymentTransferService } from './employment-transfer.service';
+import { EmploymentTransferController } from './employment-transfer.controller';
 
 @Module({
   providers: [
@@ -21,8 +45,26 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
     StaffHodService,
     StaffByUserService,
     StaffHomeroomService,
+    EmploymentTransitionService,
+    EmploymentPolicyService,
+    EmploymentAppealService,
+    EmploymentExitCustodyService,
+    EmploymentComplaintService,
+    EmploymentFindingService,
+    EmploymentComplaintCaseService,
+    EmploymentInvestigationService,
+    EmploymentEvidenceService,
+    EmploymentRedundancyService,
+    EmploymentDecisionService,
+    EmploymentSafeguardingService,
+    EmploymentTransferService,
   ],
   controllers: [
+    // EmploymentComplaintController's static GET /staff/employment-complaints must
+    // precede StaffController's catch-all @Get(':id'), as the static routes below do.
+    EmploymentComplaintController,
+    // Same reason: GET /staff/employment-safeguarding-reports/mine is static.
+    EmploymentSafeguardingController,
     // StaffHodController and StaffByUserController are registered first so
     // their static routes (e.g. /staff/hod-assignments, /staff/by-user/:id)
     // resolve before StaffController's catch-all `@Get(':id')`, which would
@@ -32,6 +74,15 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
     StaffController,
     StaffAssignmentsController,
     StaffHomeroomController,
+    EmploymentTransitionController,
+    EmploymentAppealController,
+    EmploymentExitCustodyController,
+    EmploymentFindingController,
+    EmploymentComplaintCaseController,
+    EmploymentInvestigationController,
+    EmploymentRedundancyController,
+    EmploymentDecisionController,
+    EmploymentTransferController,
   ],
   exports: [StaffService],
 })

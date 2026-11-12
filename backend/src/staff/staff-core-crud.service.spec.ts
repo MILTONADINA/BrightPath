@@ -482,7 +482,6 @@ describe('StaffCoreCrudService', () => {
           national_id: '12345678',
           bank_account_number: '0011223344',
           tax_pin: 'A001',
-          employment_status: 'active',
         },
         tenantWideScope,
       );
@@ -496,7 +495,6 @@ describe('StaffCoreCrudService', () => {
         national_id: '12345678',
         bank_account_number: '0011223344',
         tax_pin: 'A001',
-        employment_status: 'active',
       });
       // The old phantom (profile-only) fields must NOT reach the staff table.
       expect(data.first_name).toBeUndefined();

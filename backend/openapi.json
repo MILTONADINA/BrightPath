@@ -4349,6 +4349,97 @@
         ]
       }
     },
+    "/api/v1/staff/employment-complaints": {
+      "post": {
+        "operationId": "EmploymentComplaintController_submit",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentComplaintDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or no staff record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intake intent reuse conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "File a protected complaint as one case per intake intent; creates no finding, sanction or external report",
+        "tags": [
+          "Staff"
+        ]
+      },
+      "get": {
+        "operationId": "EmploymentComplaintController_listForSupervisor",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid pagination"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List complaints in scope for a supervisor: permitted minimum only, at most 100 per page",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/staff/hod-assignments": {
       "get": {
         "operationId": "StaffHodController_listAssignments",
@@ -4912,42 +5003,6 @@
         "tags": [
           "Staff"
         ]
-      },
-      "delete": {
-        "operationId": "StaffController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Staff member not found"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Delete a staff member",
-        "tags": [
-          "Staff"
-        ]
       }
     },
     "/api/v1/staff/assignments": {
@@ -5125,6 +5180,687 @@
           }
         ],
         "summary": "Whether a staff member is the homeroom teacher of a class",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-policies": {
+      "post": {
+        "operationId": "EmploymentTransitionController_publishPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish an append-only employment policy version for a school and jurisdiction",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/employment-transitions": {
+      "post": {
+        "operationId": "EmploymentTransitionController_recordTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown staff"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "Refused by a gate: missing policy, unverified intent or death report, or contract date mismatch"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an attributable employment exit transition (resignation, contract end, retirement, death closure)",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/employment-appeals": {
+      "post": {
+        "operationId": "EmploymentAppealController_openAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Deciding actor may not appeal"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open an appeal against an employment transition; the deciding actor is refused",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-appeals/{appealId}/resolution": {
+      "post": {
+        "operationId": "EmploymentAppealController_resolveAppeal",
+        "parameters": [
+          {
+            "name": "appealId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveEmploymentAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Unknown appeal"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Reviewer is not independent"
+          },
+          "409": {
+            "description": "Conflicting outcome"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the independent reviewer outcome of an employment appeal (once)",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-appeals/{appealId}/restoration": {
+      "post": {
+        "operationId": "EmploymentAppealController_recordRestoration",
+        "parameters": [
+          {
+            "name": "appealId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentRestorationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Deciding actor may not restore"
+          },
+          "409": {
+            "description": "Restoration already recorded"
+          },
+          "422": {
+            "description": "Appeal is not upheld"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a restoration linked to an upheld appeal; does not recreate revoked grants",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/employment-transitions/{transitionId}/custody-items": {
+      "post": {
+        "operationId": "EmploymentExitCustodyController_openItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transitionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExitCustodyItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "The exit is not yet effective"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open one resumable custody work item for an effective exit; record-only, never a wage hold",
+        "tags": [
+          "Staff"
+        ]
+      },
+      "get": {
+        "operationId": "EmploymentExitCustodyController_listItems",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transitionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid pagination or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List one exit's custody items separately with their status, so interrupted items resume (at most 100 per page)",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-exit-items/{itemId}/completion": {
+      "post": {
+        "operationId": "EmploymentExitCustodyController_completeItem",
+        "parameters": [
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Unknown work item"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Concurrent completion"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Complete one custody work item; completion is recorded once",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/employment-findings": {
+      "post": {
+        "operationId": "EmploymentFindingController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentFindingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "Finding officer conflicted or correction lineage not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a finding as a separate human act citing an evidence version and notice; never created by an investigation or score",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-complaints/{id}/routing": {
+      "post": {
+        "operationId": "EmploymentComplaintCaseController_route",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteEmploymentComplaintDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not scoped to the complaint school"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "Case state does not allow routing, or reviewer is conflicted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Route a received complaint to a restricted reviewer; returns confidentiality and retaliation notices and creates no finding or sanction",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-complaints/{id}/investigations": {
+      "post": {
+        "operationId": "EmploymentInvestigationController_open",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenEmploymentInvestigationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not scoped to the complaint school"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "Investigator is conflicted or the case is not routed"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open an investigation on a routed complaint with a conflict-checked investigator; advances the case by one state and records no finding",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-investigations/{id}/evidence": {
+      "post": {
+        "operationId": "EmploymentInvestigationController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordEvidenceItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Actor is not the assigned investigator"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record one attributable evidence, response or accommodation item; only the assigned investigator may record",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/employment-redundancy-proposals": {
+      "post": {
+        "operationId": "EmploymentRedundancyController_propose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRedundancyProposalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "No redundancy selection policy is configured for this school and jurisdiction"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a redundancy proposal only with a published selection policy and all gates attached; never a decision, role label, cost or score",
         "tags": [
           "Staff"
         ]
@@ -40639,437 +41375,6 @@
         "summary": "Approve or reject a pending grade revision (approver other than the requester)",
         "tags": [
           "Grades"
-        ]
-      }
-    },
-    "/api/v1/staff/leave/requests": {
-      "post": {
-        "operationId": "LeaveController_createRequest",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateLeaveRequestDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a leave request",
-        "tags": [
-          "Staff Leave"
-        ]
-      },
-      "get": {
-        "operationId": "LeaveController_findAll",
-        "parameters": [
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Number of items per page",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "pending",
-                "approved",
-                "rejected",
-                "cancelled"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List all leave requests",
-        "tags": [
-          "Staff Leave"
-        ]
-      }
-    },
-    "/api/v1/staff/leave/requests/staff/{staffId}": {
-      "get": {
-        "operationId": "LeaveController_findByStaff",
-        "parameters": [
-          {
-            "name": "staffId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Number of items per page",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get leave requests for a staff member",
-        "tags": [
-          "Staff Leave"
-        ]
-      }
-    },
-    "/api/v1/staff/leave/requests/{id}/approve": {
-      "post": {
-        "operationId": "LeaveController_approve",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Approve a leave request",
-        "tags": [
-          "Staff Leave"
-        ]
-      }
-    },
-    "/api/v1/staff/leave/requests/{id}/reject": {
-      "post": {
-        "operationId": "LeaveController_reject",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RejectLeaveRequestDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Reject a leave request",
-        "tags": [
-          "Staff Leave"
-        ]
-      }
-    },
-    "/api/v1/staff/leave/requests/{id}/deny": {
-      "post": {
-        "operationId": "LeaveController_deny",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DenyLeaveRequestDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Deny a leave request (reason optional)",
-        "tags": [
-          "Staff Leave"
-        ]
-      }
-    },
-    "/api/v1/staff/leave/requests/{id}/cancel": {
-      "post": {
-        "operationId": "LeaveController_cancel",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Cancel a leave request",
-        "tags": [
-          "Staff Leave"
-        ]
-      }
-    },
-    "/api/v1/staff/leave/balance/{staffId}": {
-      "get": {
-        "operationId": "LeaveController_getBalance",
-        "parameters": [
-          {
-            "name": "staffId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get leave balance for a staff member",
-        "tags": [
-          "Staff Leave"
         ]
       }
     },
@@ -95452,6 +95757,32 @@
           }
         }
       },
+      "CreateEmploymentComplaintDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intake intent id; a replay returns the same case"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "workplace_grievance",
+              "conduct_concern"
+            ]
+          },
+          "allegation_ref": {
+            "type": "string",
+            "description": "Opaque reference to the allegation record held elsewhere. Allegation text is never accepted.",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "intent_id",
+          "category",
+          "allegation_ref"
+        ]
+      },
       "CreateStaffDto": {
         "type": "object",
         "properties": {
@@ -95779,6 +96110,333 @@
           "subjectId",
           "classId",
           "academicYearId"
+        ]
+      },
+      "CreateEmploymentPolicyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the policy governs"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Jurisdiction code (e.g. KE, NG-LA)"
+          },
+          "policy_kind": {
+            "type": "string",
+            "enum": [
+              "resignation",
+              "contract_end",
+              "retirement",
+              "death_closure",
+              "redundancy_selection"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective-from date (YYYY-MM-DD)"
+          },
+          "rules": {
+            "type": "object",
+            "description": "Competent-authority rule values as a JSON object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "organization_id",
+          "jurisdiction",
+          "policy_kind",
+          "effective_from",
+          "rules"
+        ]
+      },
+      "CreateEmploymentTransitionDto": {
+        "type": "object",
+        "properties": {
+          "transition_type": {
+            "type": "string",
+            "enum": [
+              "resignation",
+              "contract_end",
+              "retirement",
+              "death_closure"
+            ],
+            "description": "Exit type. Dismissal, redundancy and transfer are not admitted by this endpoint."
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same record"
+          },
+          "effective_date": {
+            "type": "string",
+            "description": "Effective date (YYYY-MM-DD)",
+            "example": "2026-12-31"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Jurisdiction code selecting the policy version (e.g. KE, NG-LA)",
+            "example": "KE"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "description": "Opaque reference to the evidence record. Evidence text is never accepted.",
+            "maxLength": 200
+          },
+          "verified_intent": {
+            "type": "boolean",
+            "description": "Employee intent was verified (required for resignation and retirement)"
+          },
+          "verified_by": {
+            "type": "string",
+            "description": "Second authorized person verifying a death closure (must differ from the recorder)"
+          }
+        },
+        "required": [
+          "transition_type",
+          "intent_id",
+          "effective_date",
+          "jurisdiction",
+          "evidence_ref"
+        ]
+      },
+      "CreateEmploymentAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same appeal"
+          },
+          "appealed_transition_id": {
+            "type": "string",
+            "description": "Employment transition being appealed (must belong to this staff member)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "appealed_transition_id"
+        ]
+      },
+      "ResolveEmploymentAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same resolution"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "dismissed"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "outcome"
+        ]
+      },
+      "CreateEmploymentRestorationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same restoration"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "CreateExitCustodyItemDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same item"
+          },
+          "item_kind": {
+            "type": "string",
+            "enum": [
+              "asset_return",
+              "handover",
+              "retention",
+              "payslip_access",
+              "disputed_debt",
+              "missing_asset"
+            ],
+            "description": "One work item kind. Disputed debt and missing asset are records and never hold wages."
+          },
+          "evidence_ref": {
+            "type": "string",
+            "description": "Opaque reference to the custody record. Evidence text is never accepted.",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "intent_id",
+          "item_kind"
+        ]
+      },
+      "CreateEmploymentFindingDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same finding"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "not_upheld"
+            ]
+          },
+          "evidence_version_ref": {
+            "type": "string",
+            "description": "Reference to the specific evidence version relied on (no evidence text)",
+            "maxLength": 200
+          },
+          "notice_ref": {
+            "type": "string",
+            "description": "Reference to the notice given to the employee before the finding",
+            "maxLength": 200
+          },
+          "complaint_id": {
+            "type": "string",
+            "description": "Complaint case this finding concerns"
+          },
+          "supersedes_finding_id": {
+            "type": "string",
+            "description": "Earlier finding for the same staff member that this correction supersedes"
+          }
+        },
+        "required": [
+          "intent_id",
+          "outcome",
+          "evidence_version_ref",
+          "notice_ref"
+        ]
+      },
+      "RouteEmploymentComplaintDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same routing"
+          },
+          "reviewer_staff_id": {
+            "type": "string",
+            "description": "Staff member of the same school who reviews the case. Must not be the complainant."
+          }
+        },
+        "required": [
+          "intent_id",
+          "reviewer_staff_id"
+        ]
+      },
+      "OpenEmploymentInvestigationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same investigation"
+          },
+          "subject_staff_id": {
+            "type": "string",
+            "description": "Employee whose conduct is investigated"
+          },
+          "investigator_staff_id": {
+            "type": "string",
+            "description": "Conflict-checked investigator; must not be the subject or the complainant"
+          }
+        },
+        "required": [
+          "intent_id",
+          "subject_staff_id",
+          "investigator_staff_id"
+        ]
+      },
+      "RecordEvidenceItemDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same item"
+          },
+          "item_kind": {
+            "type": "string",
+            "enum": [
+              "evidence",
+              "employee_response",
+              "accommodation"
+            ]
+          },
+          "evidence_version_ref": {
+            "type": "string",
+            "description": "Reference to the evidence version",
+            "maxLength": 200
+          },
+          "provenance_ref": {
+            "type": "string",
+            "description": "Reference to where the item came from (provenance)",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "intent_id",
+          "item_kind",
+          "evidence_version_ref",
+          "provenance_ref"
+        ]
+      },
+      "RecordRedundancyProposalDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same proposal"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Jurisdiction of the selection policy, e.g. ZA or NG-LA",
+            "example": "ZA"
+          },
+          "consultation_ref": {
+            "type": "string",
+            "description": "Reference to the lawful consultation record",
+            "maxLength": 200
+          },
+          "evidence_version_ref": {
+            "type": "string",
+            "description": "Reference to the evidence version relied on",
+            "maxLength": 200
+          },
+          "employee_response_ref": {
+            "type": "string",
+            "description": "Reference to the employee's response",
+            "maxLength": 200
+          },
+          "reasons_ref": {
+            "type": "string",
+            "description": "Reference to the written reasons",
+            "maxLength": 200
+          },
+          "appeal_window_ref": {
+            "type": "string",
+            "description": "Reference to the appeal window",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "intent_id",
+          "jurisdiction",
+          "consultation_ref",
+          "evidence_version_ref",
+          "employee_response_ref",
+          "reasons_ref",
+          "appeal_window_ref"
         ]
       },
       "BulkNotificationItemDto": {
@@ -112335,93 +112993,6 @@
         "required": [
           "decision"
         ]
-      },
-      "CreateLeaveRequestDto": {
-        "type": "object",
-        "properties": {
-          "tenant_id": {
-            "type": "string",
-            "description": "Tenant UUID — server-authoritative. The controller stamps this from the verified caller identity AFTER validation, so the client never sends it. @IsOptional() lets the body validate without it; the type stays definite because the controller guarantees it is set before the service runs.",
-            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-          },
-          "staff_id": {
-            "type": "string",
-            "description": "Staff member UUID — server-authoritative. The create endpoint is self-service (@SkipRoles), so the controller resolves the caller's own staff PK from the verified JWT subject and stamps this AFTER validation; the client never sends it. @IsOptional() lets the body validate without it while the type stays definite because the controller guarantees it is set before the service runs.",
-            "example": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
-          },
-          "leave_type": {
-            "type": "string",
-            "description": "Type of leave",
-            "enum": [
-              "annual",
-              "sick",
-              "maternity",
-              "paternity",
-              "bereavement",
-              "study",
-              "unpaid",
-              "other"
-            ],
-            "example": "annual"
-          },
-          "start_date": {
-            "type": "string",
-            "description": "Start date of leave (ISO 8601)",
-            "example": "2025-06-01"
-          },
-          "end_date": {
-            "type": "string",
-            "description": "End date of leave (ISO 8601)",
-            "example": "2025-06-10"
-          },
-          "total_days": {
-            "type": "number",
-            "description": "Total number of leave days",
-            "example": 10,
-            "minimum": 1,
-            "maximum": 366
-          },
-          "reason": {
-            "type": "string",
-            "description": "Reason for leave request",
-            "example": "Family vacation",
-            "maxLength": 2000
-          },
-          "attachment_url": {
-            "type": "string",
-            "description": "URL of supporting document",
-            "example": "https://storage.example.com/docs/medical-cert.pdf",
-            "maxLength": 2048
-          }
-        },
-        "required": [
-          "leave_type",
-          "start_date",
-          "end_date",
-          "total_days",
-          "reason"
-        ]
-      },
-      "RejectLeaveRequestDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "description": "Reason for rejecting the leave request"
-          }
-        },
-        "required": [
-          "reason"
-        ]
-      },
-      "DenyLeaveRequestDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "description": "Optional reason for denying the request"
-          }
-        }
       },
       "CreateBookDto": {
         "type": "object",

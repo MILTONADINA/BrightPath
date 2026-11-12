@@ -29,6 +29,7 @@ import { StaffQueryDto, StaffStatsQueryDto } from './dto/staff-query.dto';
 import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { HrPrototypeContained } from './hr-prototype-containment.guard';
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
@@ -133,7 +134,7 @@ export class StaffController {
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a staff member' })
+  @HrPrototypeContained('staff.record.remove')
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Staff member not found' })
   remove(

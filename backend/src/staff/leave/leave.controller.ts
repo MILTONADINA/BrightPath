@@ -13,7 +13,6 @@ import {
 } from '@nestjs/common';
 import {
   ApiTags,
-  ApiOperation,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -32,6 +31,7 @@ import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { HrPrototypeContained } from '../hr-prototype-containment.guard';
 /** Express request carrying the RolesGuard-attached normalized tenant roles. */
 type LeaveAuthReq = Request & { userRoles?: AppRole[] };
 @ApiTags('Staff Leave')
@@ -47,7 +47,7 @@ export class LeaveController {
   ) {}
   @Post('requests')
   @SkipRoles() // Any authenticated staff member can submit their OWN request
-  @ApiOperation({ summary: 'Create a leave request' })
+  @HrPrototypeContained('staff.leave.request.create')
   async createRequest(@Body() dto: CreateLeaveRequestDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id;
     const callerUserId = req.user?.sub;
@@ -64,14 +64,14 @@ export class LeaveController {
   }
   @Get('requests')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({ summary: 'List all leave requests' })
+  @HrPrototypeContained('staff.leave.request.list')
   findAll(@Query() query: LeaveRequestQueryDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.leaveService.findAll(tenantId, query);
   }
   @Get('requests/staff/:staffId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Get leave requests for a staff member' })
+  @HrPrototypeContained('staff.leave.request.listByStaff')
   async findByStaff(
     @Param('staffId', ParseUUIDPipe) staffId: string,
     @Query() query: PaginationQueryDto,
@@ -84,7 +84,7 @@ export class LeaveController {
   }
   @Post('requests/:id/approve')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({ summary: 'Approve a leave request' })
+  @HrPrototypeContained('staff.leave.request.approve')
   approve(@Param('id', ParseUUIDPipe) id: string, @Req() req: LeaveAuthReq) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const approverId = requireActorId(req.user?.sub);
@@ -94,7 +94,7 @@ export class LeaveController {
 
   @Post('requests/:id/reject')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({ summary: 'Reject a leave request' })
+  @HrPrototypeContained('staff.leave.request.reject')
   reject(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RejectLeaveRequestDto,
@@ -107,7 +107,7 @@ export class LeaveController {
 
   @Post('requests/:id/deny')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({ summary: 'Deny a leave request (reason optional)' })
+  @HrPrototypeContained('staff.leave.request.deny')
   deny(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DenyLeaveRequestDto,
@@ -121,7 +121,7 @@ export class LeaveController {
 
   @Post('requests/:id/cancel')
   @SkipRoles() // Any authenticated staff member can cancel their own request
-  @ApiOperation({ summary: 'Cancel a leave request' })
+  @HrPrototypeContained('staff.leave.request.cancel')
   async cancel(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     // R39-01: the cancel ownership filter is staff_leave_requests.staff_id (the
@@ -137,7 +137,7 @@ export class LeaveController {
 
   @Get('balance/:staffId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Get leave balance for a staff member' })
+  @HrPrototypeContained('staff.leave.balance.read')
   async getBalance(
     @Param('staffId', ParseUUIDPipe) staffId: string,
     @Req() req: Request & { userRoles?: AppRole[] },

@@ -20,7 +20,7 @@ import {
 export const RECIPIENT_VERIFICATION_DAILY_LIMIT = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const RECIPIENT_SELECT = {
+export const RECIPIENT_SELECT = {
   id: true,
   display_name: true,
   channel: true,
@@ -44,7 +44,7 @@ type RecipientRow = {
   created_at: Date;
 };
 
-function toRecipientView(r: RecipientRow) {
+export function toRecipientView(r: RecipientRow) {
   return {
     id: r.id,
     display_name: r.display_name,

@@ -134,7 +134,8 @@ export function isUniqueViolation(error: unknown): boolean {
 
 export interface ExchangeAuditFact {
   tenantId: string;
-  organizationId: string;
+  /** null only when the refusal precedes school resolution (legacy export guard). */
+  organizationId: string | null;
   actorId: string;
   action: string;
   resourceType: string;

@@ -14,6 +14,7 @@ export const PROVIDER_DATA_EXCHANGE_CAPABILITIES = {
   SUBMISSION_CREATE: 'exchange.submission.create',
   SUBMISSION_READ: 'exchange.submission.read',
   RECEIPT_RECORD: 'exchange.receipt.record',
+  IMPORT_CREATE: 'exchange.import.create',
   EXPORT_GENERATE: 'export.generate',
   DIAGNOSTICS_ADMIT: 'diagnostics.profile.admit',
 } as const;
@@ -32,6 +33,7 @@ export const PROVIDER_DATA_EXCHANGE_GRANTS: Readonly<
   'exchange.submission.create': [],
   'exchange.submission.read': [],
   'exchange.receipt.record': [],
+  'exchange.import.create': [],
   'export.generate': [],
   'diagnostics.profile.admit': [],
 };

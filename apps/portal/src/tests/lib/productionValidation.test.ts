@@ -3,6 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Session, User } from '@supabase/supabase-js';
 
 vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
@@ -25,6 +26,21 @@ import { supabase } from '@/lib/auth/supabase-client';
 
 const mockBackendApi = vi.mocked(backendApi);
 const mockSupabase = vi.mocked(supabase, true);
+
+const testUser: User = {
+  id: 'u-001',
+  app_metadata: {},
+  user_metadata: {},
+  aud: 'authenticated',
+  created_at: '2026-01-01T00:00:00.000Z',
+};
+const testSession: Session = {
+  access_token: 'test-access',
+  refresh_token: 'test-refresh',
+  expires_in: 3600,
+  token_type: 'bearer',
+  user: testUser,
+};
 
 describe('ProductionValidator', () => {
   let validator: ProductionValidator;
@@ -221,7 +237,7 @@ describe('ProductionValidator', () => {
         .mockResolvedValueOnce({ data: { slowQueries: 0, totalChecked: 20 } })
         .mockResolvedValueOnce({ data: { passed: 5, total: 5, checks: [] } })
         .mockResolvedValueOnce({ data: { integrations: [], sandboxCount: 0 } });
-      mockSupabase.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'u-001' } } }, error: null });
+      mockSupabase.auth.getSession.mockResolvedValue({ data: { session: testSession }, error: null });
 
       await validator.runAllChecks();
       // Score depends on DOM checks too (accessibility, responsiveness) so just check range

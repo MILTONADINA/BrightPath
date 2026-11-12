@@ -45,7 +45,6 @@ vi.mock('sonner', () => ({
 
 import { backendApi, checkBackendHealth } from '@/lib/api/backend-api-client';
 import { supabase } from '@/lib/auth/supabase-client';
-import { toast } from 'sonner';
 
 describe('backendApi client', () => {
   beforeEach(() => {
@@ -121,7 +120,7 @@ describe('backendApi client', () => {
 
       // The interceptor logic:
       const serverData = serverResponse.data;
-      let unwrapped = serverData;
+      let unwrapped: unknown = serverData;
       if (serverData && typeof serverData === 'object' && 'success' in serverData && 'data' in serverData) {
         unwrapped = serverData.data;
       }
@@ -208,7 +207,6 @@ describe('backendApi client', () => {
 
   describe('checkBackendHealth', () => {
     const originalFetch = globalThis.fetch;
-    const originalEnv = { ...import.meta.env };
 
     beforeEach(() => {
       globalThis.fetch = vi.fn();

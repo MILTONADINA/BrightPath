@@ -25,13 +25,13 @@ import {
   fetchAlumniById,
   addAlumniEmployment,
   updateAlumniEmployment,
-  recordAlumniDonation,
   fetchAlumniDonations,
   getAlumniDonationStats,
   createAlumniEvent,
   fetchAlumniEvents,
   getAlumniStatistics,
 } from '@/lib/api/alumni';
+import * as alumniApi from '@/lib/api/alumni';
 
 describe('api/alumni', () => {
   beforeEach(() => {
@@ -198,131 +198,13 @@ describe('api/alumni', () => {
 
   // ---- Donations ----
 
-  it('recordAlumniDonation posts to POST /alumni/:alumniId/contributions (not /alumni/donations)', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'don1', amount: '5000.00' } });
-    const result = await recordAlumniDonation({
-      tenant_id: 't1',
-      alumni_id: '3f2a6c1e-9b4d-4e8a-9c2f-1a2b3c4d5e6f',
-      amount: '5000.00',
-      currency: 'KES',
-      donation_type: 'monetary',
-      purpose: 'Library fund',
-      payment_method: 'mpesa',
-      donation_date: '2026-01-01',
-      is_anonymous: false,
-    } as never);
-    // Repointed to the registered contributions create route.
-    expect(mockPost).toHaveBeenCalledWith(
-      '/alumni/3f2a6c1e-9b4d-4e8a-9c2f-1a2b3c4d5e6f/contributions',
-      expect.any(Object)
-    );
-    // Must NOT hit the non-existent dead-write route.
-    expect(mockPost).not.toHaveBeenCalledWith('/alumni/donations', expect.anything());
-    expect(result.amount).toBe('5000.00');
-  });
-
-  it('recordAlumniDonation maps the body to the CreateContributionDto whitelist only', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'don1' } });
-    await recordAlumniDonation({
-      tenant_id: 't1',
-      alumni_id: '7c9e6b0a-1d2f-4a3b-8c5d-6e7f8a9b0c1d',
-      amount: '2500.00',
-      currency: 'USD',
-      donation_type: 'scholarship',
-      purpose: 'STEM scholarship',
-      payment_method: 'card',
-      payment_reference: 'ref-123',
-      donation_date: '2026-02-15',
-      is_anonymous: true,
-      receipt_number: 'RCPT-9',
-    } as never);
-    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
-    expect(body).toEqual({
-      contribution_type: 'scholarship',
-      description: 'STEM scholarship',
-      amount: '2500.00',
-      contribution_date: '2026-02-15',
-      currency: 'USD',
-      purpose: 'STEM scholarship',
-      payment_method: 'card',
-    });
-    // Non-whitelisted keys (would 400 under forbidNonWhitelisted) are dropped.
-    expect(body).not.toHaveProperty('donation_type');
-    expect(body).not.toHaveProperty('donation_date');
-    expect(body).not.toHaveProperty('is_anonymous');
-    expect(body).not.toHaveProperty('payment_reference');
-    expect(body).not.toHaveProperty('receipt_number');
-    expect(body).not.toHaveProperty('tenant_id');
-    expect(body).not.toHaveProperty('alumni_id');
-  });
-
-  // INV-MONEY-002: CreateContributionDto.amount is @IsExactMoney — it accepts
-  // ONLY a string matching /^(0|[1-9]\d*)(\.\d{1,2})?$/. Sending the JSON
-  // number the form used to produce (parseFloat) is a hard 400 in production.
-  it('recordAlumniDonation sends amount as an exact decimal STRING, never a number', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'don1' } });
-    await recordAlumniDonation({
-      tenant_id: 't1',
-      alumni_id: '9a8b7c6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d',
-      // The exact text an officer types into the amount field.
-      amount: '1234.50',
-      currency: 'KES',
-      donation_type: 'monetary',
-      purpose: 'Bursary',
-      donation_date: '2026-03-01',
-      is_anonymous: false,
-    } as never);
-    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
-    expect(typeof body.amount).toBe('string');
-    expect(body.amount).toBe('1234.50');
-    expect(body.amount).toMatch(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/);
-  });
-
-  it('recordAlumniDonation refuses an amount that cannot be sent exactly', async () => {
-    await expect(
-      recordAlumniDonation({
-        tenant_id: 't1',
-        alumni_id: '9a8b7c6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d',
-        // A float sum the user never typed — 0.1 + 0.2 === 0.30000000000000004.
-        amount: 0.1 + 0.2,
-        currency: 'KES',
-        donation_type: 'monetary',
-        donation_date: '2026-03-01',
-        is_anonymous: false,
-      } as never)
-    ).rejects.toThrow(/amount/);
-    expect(mockPost).not.toHaveBeenCalled();
-  });
-
-  it('recordAlumniDonation derives a non-empty description when purpose is blank', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'don1' } });
-    await recordAlumniDonation({
-      tenant_id: 't1',
-      alumni_id: 'b1c2d3e4-f5a6-4b7c-8d9e-0a1b2c3d4e5f',
-      amount: 100,
-      currency: 'KES',
-      donation_type: 'monetary',
-      purpose: '   ',
-      donation_date: '2026-03-01',
-      is_anonymous: false,
-    } as never);
-    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
-    // description is @IsNotEmpty in the DTO — must fall back, never empty.
-    expect(body.description).toBe('monetary donation');
-  });
-
-  it('recordAlumniDonation throws when alumni_id is missing (no path target)', async () => {
-    await expect(
-      recordAlumniDonation({
-        tenant_id: 't1',
-        alumni_id: '',
-        amount: 100,
-        currency: 'KES',
-        donation_type: 'monetary',
-        donation_date: '2026-03-01',
-        is_anonymous: false,
-      } as never)
-    ).rejects.toThrow(/alumni_id/);
+  // Feature 44 FR-005: recordAlumniDonation (typed amount -> POST
+  // /alumni/:alumniId/contributions) is removed because the backend refuses
+  // it. Money enters only through a finance settlement link, so no typed
+  // donation amount can be written from this client.
+  it('recordAlumniDonation is no longer exported and no contribution write is possible', () => {
+    expect(alumniApi).not.toHaveProperty('recordAlumniDonation');
+    expect(alumniApi).not.toHaveProperty('markThankYouSent');
     expect(mockPost).not.toHaveBeenCalled();
   });
 
@@ -350,44 +232,75 @@ describe('api/alumni', () => {
   it('getAlumniDonationStats calls GET /alumni/donations/stats', async () => {
     mockGet.mockResolvedValue({
       data: {
+        source: 'finance_ledger',
         totalDonations: 10,
-        totalAmount: 50000,
-        byType: { monetary: 8, inKind: 2, scholarship: 0, infrastructure: 0 },
+        totalAmount: '50000.00',
+        currency: 'KES',
+        mixedCurrency: false,
+        amountsByCurrency: [{ currency: 'KES', amount: '50000.00', count: 10 }],
+        unprovedCount: 2,
+        unreconciledCount: 1,
+        ledgerCorrectedCount: 0,
+        legacyUnverifiedCount: 1,
+        complete: true,
       },
     });
     const result = await getAlumniDonationStats(2026);
     expect(mockGet).toHaveBeenCalledWith('/alumni/donations/stats', { params: { year: 2026 } });
-    expect(result.totalAmount).toBe(50000);
-    expect(result.byType.monetary).toBe(8);
+    // INV-MONEY-002: totals are exact decimal strings, per currency.
+    expect(result.totalAmount).toBe('50000.00');
+    expect(result.amountsByCurrency[0]).toEqual({ currency: 'KES', amount: '50000.00', count: 10 });
   });
 
   // ---- Events ----
 
-  it('createAlumniEvent maps input to CreateEventDto (event_name, no forbidden keys)', async () => {
-    // R54-02: backend column/DTO field is event_name (not title); the route
-    // uses whitelist + forbidNonWhitelisted, so title/tenant_id and other
-    // server-derived keys must be stripped or it 400s. tenant_id is
-    // server-derived from the JWT.
-    mockPost.mockResolvedValue({ data: { id: 'ev1', title: 'Reunion 2026' } });
+  it('createAlumniEvent posts the versioned draft contract (no forbidden keys)', async () => {
+    // Feature 46: POST /alumni/events takes the versioned draft contract
+    // (school-local start/end, location_ref_id); tenant_id and the author are
+    // server-derived, and the route uses forbidNonWhitelisted.
+    mockPost.mockResolvedValue({
+      data: {
+        event_id: 'ev1',
+        organization_id: 'org-1',
+        state: 'DRAFT',
+        current_version: 1,
+        published_version: null,
+        version: { title: 'Reunion 2026', local_start: '2026-12-01T18:00', description: 'Class of 2016' },
+      },
+    });
     const result = await createAlumniEvent({
+      organization_id: 'org-1',
       title: 'Reunion 2026',
-      event_date: '2026-12-01',
-      location: 'Main Hall',
+      event_type: 'reunion',
+      local_start: '2026-12-01T18:00',
+      location_ref_id: 'loc-1',
       description: 'Class of 2016',
+      intent_id: 'intent-1',
     });
-    expect(mockPost).toHaveBeenCalledWith('/alumni/events', {
-      event_name: 'Reunion 2026',
-      event_date: '2026-12-01',
-      description: 'Class of 2016',
-      location: 'Main Hall',
-    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/alumni/events',
+      {
+        organization_id: 'org-1',
+        title: 'Reunion 2026',
+        event_type: 'reunion',
+        description: 'Class of 2016',
+        local_start: '2026-12-01T18:00',
+        location_ref_id: 'loc-1',
+        intent_id: 'intent-1',
+      },
+      { headers: { 'Idempotency-Key': 'intent-1' } },
+    );
     // No forbidden keys leak into the request body.
     const sentBody = mockPost.mock.calls[0][1] as Record<string, unknown>;
-    expect(sentBody).not.toHaveProperty('title');
     expect(sentBody).not.toHaveProperty('tenant_id');
     expect(sentBody).not.toHaveProperty('is_published');
     expect(sentBody).not.toHaveProperty('created_by');
+    expect(sentBody).not.toHaveProperty('location');
+    expect(sentBody).not.toHaveProperty('event_date');
+    expect(result.id).toBe('ev1');
     expect(result.title).toBe('Reunion 2026');
+    expect(result.event_date).toBe('2026-12-01');
+    expect(result.is_published).toBe(false);
   });
 
   it('fetchAlumniEvents pages the canonical collection and maps event_name -> title', async () => {

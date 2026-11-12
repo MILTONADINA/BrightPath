@@ -386,7 +386,7 @@ describe('Disciplinary API', () => {
         { id: 'hear-a', decision: 'suspended', decision_rationale: 'Repeat offence' },
       ]) as any);
 
-      const result = (await fetchHearings()) as Array<Record<string, unknown>>;
+      const result: Array<Record<string, unknown>> = (await fetchHearings()).map((hearing) => ({ ...hearing }));
 
       expect(result[0].status).toBe('suspended');
       expect(result[0].outcome).toBe('Repeat offence');
@@ -432,12 +432,12 @@ describe('Disciplinary API', () => {
 
   describe('updateHearing', () => {
     it('should update a hearing', async () => {
-      const updated = { id: 'hear-1', location: 'Room 202' };
+      const updated = { id: 'hear-1', venue: 'Room 202' };
       mockPatch.mockResolvedValue({ data: updated } as any);
 
-      const result = await updateHearing('hear-1', { location: 'Room 202' });
+      const result = await updateHearing('hear-1', { venue: 'Room 202' });
 
-      expect(mockPatch).toHaveBeenCalledWith('/disciplinary/hearings/hear-1', { location: 'Room 202' });
+      expect(mockPatch).toHaveBeenCalledWith('/disciplinary/hearings/hear-1', { venue: 'Room 202' });
       expect(result).toEqual(updated);
     });
   });

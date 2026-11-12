@@ -121,13 +121,13 @@ describe('api/hod', () => {
       await createDelegationSimple({
         departmentId: 'd1',
         delegateId: 'u1',
-        permission: 'view_reports',
+        permission: 'verify_grades',
         expiresAt: null,
         notes: null,
       });
       expect(mockPost).toHaveBeenCalledWith('/hod/department/d1/delegations', {
         delegate_id: 'u1',
-        permission_scope: { permission: 'view_reports' },
+        permission_scope: { permission: 'verify_grades' },
         end_date: undefined,
         reason: undefined,
       });

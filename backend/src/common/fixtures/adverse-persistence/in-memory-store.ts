@@ -143,11 +143,18 @@ export class InMemoryTable {
 }
 
 /** A Prisma-like client over named tables with rollback-on-throw transactions. */
-export function createInMemoryPrisma<T extends Record<string, InMemoryTable>>(tables: T) {
-  const client = {
+export type InMemoryPrisma<T extends Record<string, InMemoryTable>> = T & {
+  $executeRaw: () => Promise<number>;
+  $transaction: <R>(fn: (tx: InMemoryPrisma<T>) => Promise<R>) => Promise<R>;
+};
+
+export function createInMemoryPrisma<T extends Record<string, InMemoryTable>>(
+  tables: T,
+): InMemoryPrisma<T> {
+  const client: InMemoryPrisma<T> = {
     ...tables,
     $executeRaw: async () => 0,
-    $transaction: async <R>(fn: (tx: typeof client) => Promise<R>): Promise<R> => {
+    $transaction: async <R>(fn: (tx: InMemoryPrisma<T>) => Promise<R>): Promise<R> => {
       const saved = Object.fromEntries(
         Object.entries(tables).map(([name, t]) => [name, t.snapshot()]),
       );

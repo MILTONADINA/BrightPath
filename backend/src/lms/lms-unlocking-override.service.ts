@@ -1,0 +1,98 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import type { LmsUnlockingOverrideDto } from './dto/lms-discussion-unlocking.dto';
+import {
+  type LmsDiscussionActor,
+  assertLmsSchoolInScope,
+  lmsRequestDigest,
+} from './lms-discussion-unlocking.helper';
+import {
+  assertLmsCourseModules,
+  lmsModuleInvalid,
+  lmsUnlockingIntentConflict,
+} from './lms-unlocking-modules.helper';
+
+/**
+ * Accessible override path (FR-014, US-67.6). An override never edits
+ * history: it appends a reasoned record naming the corrected graph version
+ * (prerequisite) or completion-evidence version (completion) and the record it
+ * supersedes. The named version must exist for the course, school and learner.
+ */
+@Injectable()
+export class LmsUnlockingOverrideService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  override(
+    actor: LmsDiscussionActor,
+    courseId: string,
+    dto: LmsUnlockingOverrideDto,
+  ) {
+    const org = assertLmsSchoolInScope(actor, dto.organization_id);
+    const digest = lmsRequestDigest('override', { courseId, ...dto });
+    return this.prisma.$transaction(async (tx) => {
+      const prior = await tx.lms_unlock_overrides.findFirst({
+        where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+      });
+      if (prior) {
+        if (prior.request_digest !== digest) lmsUnlockingIntentConflict();
+        return { override_id: prior.id, supersedes_id: prior.supersedes_id };
+      }
+      await assertLmsCourseModules(
+        tx,
+        actor.tenantId,
+        courseId,
+        new Set([dto.module_id]),
+      );
+      const scope = {
+        tenant_id: actor.tenantId,
+        organization_id: org,
+        course_id: courseId,
+      };
+      if (dto.kind === 'prerequisite') {
+        if (dto.learner_id) lmsModuleInvalid();
+        const graph = await tx.lms_prerequisite_graph_versions.findFirst({
+          where: { ...scope, version: dto.corrected_version },
+          select: { id: true },
+        });
+        if (!graph) lmsModuleInvalid();
+      } else {
+        if (!dto.learner_id) lmsModuleInvalid();
+        const evidence = await tx.lms_completion_evidence.findFirst({
+          where: {
+            ...scope,
+            module_id: dto.module_id,
+            learner_id: dto.learner_id,
+            evidence_version: dto.corrected_version,
+          },
+          select: { id: true },
+        });
+        if (!evidence) lmsModuleInvalid();
+      }
+      const previous = await tx.lms_unlock_overrides.findFirst({
+        where: {
+          ...scope,
+          module_id: dto.module_id,
+          kind: dto.kind,
+          learner_id: dto.learner_id ?? null,
+        },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        select: { id: true },
+      });
+      const row = await tx.lms_unlock_overrides.create({
+        data: {
+          ...scope,
+          module_id: dto.module_id,
+          learner_id: dto.learner_id ?? null,
+          kind: dto.kind,
+          corrected_version: dto.corrected_version,
+          reason: dto.reason,
+          actor_id: actor.actorId,
+          supersedes_id: previous?.id ?? null,
+          intent_id: dto.intent_id,
+          request_digest: digest,
+        },
+      });
+      return { override_id: row.id, supersedes_id: row.supersedes_id };
+    });
+  }
+}

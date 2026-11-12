@@ -7,6 +7,28 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { LmsCapabilityGuard } from './lms-capability.guard';
 import { UnauthorizedException } from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { LmsDiscussionCapabilityGuard } from './lms-discussion-capability.guard';
+import { LmsDiscussionCapabilityService } from './lms-discussion-capability.service';
+import {
+  MemoryDb,
+  SCHOOL as F67_SCHOOL,
+  TENANT as F67_TENANT,
+  codeOf as f67CodeOf,
+  uuid as f67Uuid,
+} from './lms-discussion.spec-helper';
+import {
+  LmsNoApprovedSequentialUnlockingEnablement,
+  LmsUnlockingEnablementGuard,
+} from './lms-unlocking-enablement.guard';
+import { LmsUnlockingGraphService } from './lms-unlocking-graph.service';
+import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
+import { LmsUnlockingReadController } from './lms-unlocking-read.controller';
+import { LmsUnlockingReadService } from './lms-unlocking-read.service';
+import { LmsUnlockingStateService } from './lms-unlocking-state.service';
+import { LmsUnlockingController } from './lms-unlocking.controller';
 
 describe('MaterialProgressController', () => {
   let controller: MaterialProgressController;
@@ -49,5 +71,166 @@ describe('MaterialProgressController', () => {
       ),
     ).rejects.toThrow(UnauthorizedException);
     expect(service.track).not.toHaveBeenCalled();
+  });
+});
+
+describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
+  it('BP-BLUEPRINT-0662-AC-001: Create a prerequisite cycle or stale completion proof and reorder modules', async () => {
+    // Separately enabled: every unlocking route (writes and reads) runs the
+    // enablement guard ahead of the capability guard, and the only bound
+    // enablement source refuses.
+    for (const controller of [LmsUnlockingController, LmsUnlockingReadController]) {
+      expect(Reflect.getMetadata(GUARDS_METADATA, controller)).toEqual([
+        SupabaseGuard,
+        LmsUnlockingEnablementGuard,
+        LmsDiscussionCapabilityGuard,
+      ]);
+    }
+    const teacherId = f67Uuid();
+    const learnerId = f67Uuid();
+    const course = f67Uuid();
+    const disabled = new LmsUnlockingEnablementGuard(
+      new LmsNoApprovedSequentialUnlockingEnablement(),
+    ).canActivate(
+      new ExecutionContextHost([
+        { user: { sub: teacherId, tenant_id: F67_TENANT }, params: { id: course } },
+      ]),
+    );
+    expect(await f67CodeOf(disabled)).toBe('OPERATION.NOT_PERMITTED');
+
+    // The joined journey behind the guards (as if separately enabled and the
+    // capability guard had scoped the caller to one school).
+    const db = new MemoryDb();
+    const states = new LmsUnlockingStateService(db.prisma());
+    const reads = new LmsUnlockingReadService(
+      db.prisma(),
+      states,
+      new LmsDiscussionCapabilityService(),
+    );
+    const writes = new LmsUnlockingController(
+      new LmsUnlockingGraphService(db.prisma()),
+      reads,
+      new LmsUnlockingOverrideService(db.prisma()),
+    );
+    const readRoutes = new LmsUnlockingReadController(reads);
+    const req = (sub: string) =>
+      ({
+        user: { sub, tenant_id: F67_TENANT },
+        organizationScope: { tenantWide: false, organizationIds: [F67_SCHOOL] },
+      }) as unknown as RoleScopedRequest;
+    const A = '00000000-0000-4000-8000-00000000000a';
+    const B = '00000000-0000-4000-8000-00000000000b';
+    db.tables.courses.push({ id: course, tenant_id: F67_TENANT });
+    for (const [id, order] of [
+      [A, 1],
+      [B, 2],
+    ] as const) {
+      db.tables.course_units.push({
+        id,
+        tenant_id: F67_TENANT,
+        course_id: course,
+        deleted_at: null,
+        order_number: order,
+      });
+    }
+    const graph = (base: number, edges: Array<[string, string]>) =>
+      writes.saveGraph(
+        course,
+        {
+          intent_id: f67Uuid(),
+          organization_id: F67_SCHOOL,
+          base_version: base,
+          edges: edges.map(([m, r]) => ({ module_id: m, requires_module_id: r })),
+        },
+        req(teacherId),
+      );
+
+    // The teacher saves a cycle: rejected with the offending edge named.
+    expect(
+      await f67CodeOf(
+        graph(0, [
+          [A, B],
+          [B, A],
+        ]),
+      ),
+    ).toBe('LMS.PREREQUISITE.CYCLE');
+    // The editor starts from the real base version and saves A requires B.
+    const current = await readRoutes.prerequisites(
+      course,
+      { organization_id: F67_SCHOOL },
+      req(teacherId),
+    );
+    expect(current.graph_version).toBe(0);
+    expect(await graph(current.graph_version, [[A, B]])).toEqual({
+      graph_version: 1,
+      course_id: course,
+    });
+
+    // A stale proof (superseded) and a known revocation exist for B.
+    for (const [version, revoked] of [
+      [1, false],
+      [2, true],
+    ] as const) {
+      db.tables.lms_completion_evidence.push({
+        id: f67Uuid(),
+        tenant_id: F67_TENANT,
+        organization_id: F67_SCHOOL,
+        course_id: course,
+        module_id: B,
+        learner_id: learnerId,
+        evidence_version: version,
+        source: 'offline_sync',
+        revoked_at: revoked ? new Date() : null,
+      });
+    }
+    // The layout is reordered; the learner opens A: still locked.
+    db.tables.course_units.reverse();
+    const view = await writes.state(
+      course,
+      { organization_id: F67_SCHOOL },
+      req(learnerId),
+    );
+    expect(view.modules.find((m) => m.module_id === A)).toEqual({
+      module_id: A,
+      unlocked: false,
+      blocked_by: [B],
+    });
+    // No grant source exists, so the viewer is shown no unlocking authority.
+    expect(view.viewer_capabilities).toEqual([]);
+
+    // An authorized override corrects the completion version; history kept.
+    const recorded = await writes.override(
+      course,
+      {
+        intent_id: f67Uuid(),
+        organization_id: F67_SCHOOL,
+        kind: 'completion',
+        module_id: B,
+        learner_id: learnerId,
+        corrected_version: 1,
+        reason: 'Revocation recorded in error',
+      },
+      req(teacherId),
+    );
+    const after = await writes.state(
+      course,
+      { organization_id: F67_SCHOOL },
+      req(learnerId),
+    );
+    expect(after.modules.find((m) => m.module_id === A)?.unlocked).toBe(true);
+    const history = await readRoutes.overrides(
+      course,
+      { organization_id: F67_SCHOOL },
+      req(teacherId),
+    );
+    expect(history.items).toHaveLength(1);
+    expect(history.items[0]).toMatchObject({
+      id: recorded.override_id,
+      actor_id: teacherId,
+      reason: 'Revocation recorded in error',
+      corrected_version: 1,
+      kind: 'completion',
+    });
+    expect(history.next_cursor).toBeNull();
   });
 });

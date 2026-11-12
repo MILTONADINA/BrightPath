@@ -24,6 +24,39 @@ import { LmsMaterialPublicationService } from './lms-material-publication.servic
 import { LmsMaterialDraftService } from './lms-material-draft.service';
 import { LmsContentController } from './lms-content.controller';
 import { LmsContentPolicyService } from './lms-content-policy.service';
+import { LmsDiscussionUnlockingController } from './lms-discussion-unlocking.controller';
+import { LmsDiscussionThreadController } from './lms-discussion-thread.controller';
+import { LmsDiscussionCurationController } from './lms-discussion-curation.controller';
+import { LmsDiscussionTopicsController } from './lms-discussion-topics.controller';
+import { LmsDiscussionTopicsReadService } from './lms-discussion-topics-read.service';
+import { LmsUnlockingController } from './lms-unlocking.controller';
+import { LmsUnlockingReadController } from './lms-unlocking-read.controller';
+import { LmsUnlockingReadService } from './lms-unlocking-read.service';
+import { LmsDiscussionCapabilityService } from './lms-discussion-capability.service';
+import { LmsDiscussionCapabilityGuard } from './lms-discussion-capability.guard';
+import { LmsDiscussionTransitionEngine } from './lms-discussion-transition.engine';
+import { LMS_DISCUSSION_CONTRIBUTIONS } from './lms-discussion-contribution.port';
+import { LmsDiscussionLegacyContributionAdapter } from './lms-discussion-legacy-contribution.adapter';
+import { LmsDiscussionModerationService } from './lms-discussion-moderation.service';
+import { LmsDiscussionSafeguardingService } from './lms-discussion-safeguarding.service';
+import { LmsDiscussionAppealService } from './lms-discussion-appeal.service';
+import { LmsDiscussionCurationService } from './lms-discussion-curation.service';
+import { LmsDiscussionPublishService } from './lms-discussion-publish.service';
+import { LmsDiscussionReplyService } from './lms-discussion-reply.service';
+import { LmsDiscussionReadService } from './lms-discussion-read.service';
+import { LmsDiscussionRetentionService } from './lms-discussion-retention.service';
+import { LmsUnlockingGraphService } from './lms-unlocking-graph.service';
+import { LmsUnlockingStateService } from './lms-unlocking-state.service';
+import { LmsDiscussionBlockService } from './lms-discussion-block.service';
+import { LmsDiscussionCorrectService } from './lms-discussion-correct.service';
+import { LmsDiscussionLockService } from './lms-discussion-lock.service';
+import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
+import { LmsForumsLegacyBridge } from './lms-forums-legacy-bridge.helper';
+import {
+  LMS_SEQUENTIAL_UNLOCKING_ENABLEMENT,
+  LmsNoApprovedSequentialUnlockingEnablement,
+  LmsUnlockingEnablementGuard,
+} from './lms-unlocking-enablement.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AssignmentsModule } from '../assignments/assignments.module';
 import { FilesStorageService } from '../files/files-storage.service';
@@ -44,6 +77,12 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsMaterialPublicationController,
     LmsMaterialContentController,
     LmsContentController,
+    LmsDiscussionUnlockingController,
+    LmsDiscussionThreadController,
+    LmsDiscussionCurationController,
+    LmsDiscussionTopicsController,
+    LmsUnlockingController,
+    LmsUnlockingReadController,
   ],
   providers: [
     MaterialProgressService,
@@ -58,6 +97,35 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsMaterialDraftService,
     LmsMaterialContentService,
     LmsContentPolicyService,
+    LmsDiscussionCapabilityService,
+    LmsDiscussionCapabilityGuard,
+    LmsDiscussionTransitionEngine,
+    {
+      provide: LMS_DISCUSSION_CONTRIBUTIONS,
+      useClass: LmsDiscussionLegacyContributionAdapter,
+    },
+    LmsDiscussionModerationService,
+    LmsDiscussionSafeguardingService,
+    LmsDiscussionAppealService,
+    LmsDiscussionCurationService,
+    LmsDiscussionPublishService,
+    LmsDiscussionReplyService,
+    LmsDiscussionReadService,
+    LmsDiscussionTopicsReadService,
+    LmsDiscussionRetentionService,
+    LmsUnlockingGraphService,
+    LmsUnlockingStateService,
+    LmsUnlockingReadService,
+    LmsDiscussionBlockService,
+    LmsDiscussionCorrectService,
+    LmsDiscussionLockService,
+    LmsUnlockingOverrideService,
+    LmsForumsLegacyBridge,
+    {
+      provide: LMS_SEQUENTIAL_UNLOCKING_ENABLEMENT,
+      useClass: LmsNoApprovedSequentialUnlockingEnablement,
+    },
+    LmsUnlockingEnablementGuard,
     FilesStorageService,
   ],
   exports: [],

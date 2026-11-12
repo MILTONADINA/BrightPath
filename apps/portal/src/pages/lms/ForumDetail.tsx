@@ -1,154 +1,138 @@
 /**
- * Forum Detail
- * Displays a single LMS discussion forum's posts and lets users reply.
- * Wired to the real backend: GET/POST /lms/forums/:forumId/posts.
+ * Forum Detail (feature 67, BPB-LMS-DISCUSSION-UNLOCKING; FR-001, US-67.1,
+ * US-67.2, US-67.3, US-67.4).
+ *
+ * Lists the published topics the server returns from
+ * GET /lms/forums/:forumId/topics (keyset-paged, server-filtered to the
+ * caller's current audience) and shows the selected topic's thread from
+ * GET /lms/topics/:id/contributions. The selection is kept in the `topic`
+ * search parameter so a topic link still opens it. Every reply, moderation and
+ * curation control in the thread renders only when the server grants it.
+ * A malformed id answers the same neutral state as a denied one: no
+ * existence leak.
  */
 
-import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import ForumIcon from "@mui/icons-material/Forum";
-import PersonIcon from "@mui/icons-material/Person";
-import CircularProgress from "@mui/material/CircularProgress";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import Box from "@mui/material/Box";
-import { format } from "date-fns";
-import { ErrorState } from "@/components/shared/ErrorState";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  useForumPosts,
-  useCreateForumPost,
-  useDiscussionForums,
-} from "@/hooks/queries/useLMS";
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { DiscussionOfflineBanner } from '@/components/lms/discussion/DiscussionOfflineBanner';
+import { ThreadView } from '@/components/lms/discussion/ThreadView';
+import { TopicList } from '@/components/lms/topics/TopicList';
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { lmsTopicKeys, useLmsForumTopics } from '@/hooks/queries/useLmsTopics';
+import type { LmsForumPage } from '@/lib/api/lms/topics';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function NotAvailable() {
+  return (
+    <Alert severity="info">
+      <AlertTitle>Discussion not available</AlertTitle>
+      This discussion is not available to you. If you think this is wrong, ask your school administrator.
+    </Alert>
+  );
+}
 
 export default function ForumDetail() {
-  const { forumId } = useParams<{ forumId: string }>();
+  const { forumId = '' } = useParams<{ forumId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [content, setContent] = useState("");
+  const validForum = UUID.test(forumId);
+  const topicParam = searchParams.get('topic') ?? '';
+  const topicId = UUID.test(topicParam) ? topicParam : '';
+  const topics = useLmsForumTopics(validForum ? forumId : '');
+  // The forum's name comes only from the server's forum list already in the
+  // cache (when the user arrived from it); this page issues no extra read.
+  const queryClient = useQueryClient();
+  const forum =
+    queryClient
+      .getQueryData<InfiniteData<LmsForumPage>>(lmsTopicKeys.forums())
+      ?.pages.flatMap((p) => p.items)
+      .find((f) => f.id === forumId) ?? null;
+  const threadHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const focusThread = useRef(false);
 
-  const { data: forums } = useDiscussionForums({});
-  const forum = forums?.find((f) => f.id === forumId);
+  useEffect(() => {
+    // After a selection, move focus to the thread heading so keyboard and
+    // screen-reader users land on the content they chose.
+    if (focusThread.current && topicId) {
+      focusThread.current = false;
+      threadHeadingRef.current?.focus();
+    }
+  }, [topicId]);
 
-  // Forums are not yet built on the backend (no forum tables / controllers —
-  // needs an owner-gated DB migration). Keep the thread UI visible but block the
-  // reply mutation so a click can never fire the 404 post-reply request.
-  const forumsUnavailable = true;
-
-  // Gate the posts read while forums are unavailable: passing an empty id
-  // disables the query (enabled: !!forumId), so it never 404s and the
-  // "Coming soon" thread UI renders instead of the error state.
-  const { data: posts, isLoading, error } = useForumPosts(
-    forumsUnavailable ? "" : forumId ?? ""
-  );
-  const createPost = useCreateForumPost();
-
-  const handlePost = () => {
-    if (forumsUnavailable || !forumId || !content.trim()) return;
-    createPost.mutate(
-      { forumId, input: { content: content.trim() } },
-      { onSuccess: () => setContent("") }
-    );
+  const select = (id: string) => {
+    focusThread.current = true;
+    const next = new URLSearchParams(searchParams);
+    next.set('topic', id);
+    setSearchParams(next);
   };
 
-  if (!forumId) {
-    return (
-      <ErrorState
-        title="Forum not found"
-        message="No forum was specified."
-      />
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "400px" }}>
-        <CircularProgress size={32} sx={{ color: "primary.main" }} />
-      </Box>
-    );
-  }
-
-  if (error && !forumsUnavailable) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load forum"
-        message="Please try again or contact support."
-      />
+  let thread: ReactNode;
+  if (topicParam && !topicId) {
+    thread = <NotAvailable />;
+  } else if (topicId) {
+    thread = <ThreadView topicId={topicId} />;
+  } else {
+    thread = (
+      <Typography color="text.secondary" component="p">
+        Choose a topic to read its discussion.
+      </Typography>
     );
   }
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <Button variant="ghost" size="sm" onClick={() => { void navigate("/lms/forums"); /* navigate result is handled by the router */ }} aria-label="Back to forums">
-          <ArrowBackIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-          Back
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Button
+          variant="text"
+          size="small"
+          startIcon={<ArrowBackIcon />}
+          onClick={() => {
+            void navigate('/lms/forums');
+          }}
+        >
+          Back to forums
         </Button>
-        {forum?.is_locked && <Badge variant="secondary">Locked</Badge>}
       </Box>
 
       <PageHeader
-        title={forum?.title ?? "Discussion Forum"}
-        description={forum?.description ?? "Course discussion thread"}
+        title={forum?.title ?? 'Discussion Forum'}
+        description={forum?.description ?? 'Course discussion topics'}
       />
+      <DiscussionOfflineBanner />
 
-      <Alert severity="info">
-        <AlertTitle>Coming soon</AlertTitle>
-        Discussion replies are not yet available. Posting to forums will be
-        enabled in an upcoming release.
-      </Alert>
-
-      {/* Compose */}
-      {!forum?.is_locked && (
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: "1rem" }}>Add a reply</CardTitle>
-          </CardHeader>
-          <CardContent sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-            <Textarea
-              placeholder="Write your reply…"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              disabled={forumsUnavailable}
-            />
-            <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-              <Button onClick={handlePost} disabled={forumsUnavailable || createPost.isPending || !content.trim()}>
-                {createPost.isPending ? "Posting…" : "Post Reply"}
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Posts */}
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        {posts && posts.length > 0 ? (
-          posts.map((post) => (
-            <Card key={post.id}>
-              <CardContent sx={{ pt: 2 }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1, color: "text.secondary", fontSize: "0.875rem" }}>
-                  <PersonIcon sx={{ height: 16, width: 16 }} />
-                  <span>{post.author_id?.slice(0, 8) ?? "Unknown"}</span>
-                  <span>·</span>
-                  <span>{format(new Date(post.created_at), "MMM d, yyyy HH:mm")}</span>
-                  {post.is_pinned && <Badge variant="outline">Pinned</Badge>}
-                </Box>
-                <Box component="p" sx={{ whiteSpace: "pre-wrap" }}>{post.content}</Box>
-              </CardContent>
-            </Card>
-          ))
-        ) : (
-          <Box sx={{ textAlign: "center", py: 6, color: "text.secondary" }}>
-            <ForumIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.2 }} />
-            <p>No replies yet. Be the first to post.</p>
+      {!validForum ? (
+        <NotAvailable />
+      ) : (
+        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'minmax(240px, 1fr) 2fr' }, alignItems: 'start' }}>
+          <Box component="section" aria-labelledby="forum-topics-heading" sx={{ display: 'grid', gap: 1 }}>
+            <Typography id="forum-topics-heading" component="h2" variant="h6">
+              Topics
+            </Typography>
+            <TopicList query={topics} selectedId={topicId || null} onSelect={select} />
           </Box>
-        )}
-      </Box>
+          <Box component="section" aria-labelledby="forum-thread-heading" sx={{ display: 'grid', gap: 1 }}>
+            <Typography
+              id="forum-thread-heading"
+              ref={threadHeadingRef}
+              tabIndex={-1}
+              component="h2"
+              variant="h6"
+              sx={{ outline: 'none' }}
+            >
+              Discussion
+            </Typography>
+            {thread}
+          </Box>
+        </Box>
+      )}
     </Box>
   );
 }

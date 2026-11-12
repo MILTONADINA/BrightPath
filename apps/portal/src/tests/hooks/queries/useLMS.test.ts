@@ -15,10 +15,6 @@ vi.mock('@/lib/api/lms', () => ({
   submitAssignment: vi.fn().mockResolvedValue({ id: 'sub1' }),
   gradeAssignmentSubmission: vi.fn().mockResolvedValue({ id: 'sub1', score: 90 }),
   fetchAssignmentSubmissions: vi.fn().mockResolvedValue([{ id: 'sub1' }]),
-  createDiscussionForum: vi.fn().mockResolvedValue({ id: 'forum1', title: 'Forum 1' }),
-  fetchDiscussionForums: vi.fn().mockResolvedValue([{ id: 'forum1', title: 'Forum 1' }]),
-  createForumPost: vi.fn().mockResolvedValue({ id: 'post1' }),
-  fetchForumPosts: vi.fn().mockResolvedValue([{ id: 'post1' }]),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -48,14 +44,10 @@ import {
   useCourseMaterials,
   useLMSAssignments,
   useAssignmentSubmissions,
-  useDiscussionForums,
-  useForumPosts,
   useUploadCourseMaterial,
   useCreateLMSAssignment,
   useSubmitAssignment,
   useGradeSubmission,
-  useCreateForum,
-  useCreateForumPost,
 } from '@/hooks/queries/useLMS';
 
 import * as lmsApi from '@/lib/api/lms';
@@ -116,33 +108,6 @@ describe('useLMS hooks', () => {
     });
   });
 
-  describe('useDiscussionForums', () => {
-    it('fetches discussion forums', async () => {
-      const { result } = renderHook(() => useDiscussionForums({ courseId: 'c1' }), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([{ id: 'forum1', title: 'Forum 1' }]);
-    });
-
-    it('is disabled (no fetch) when enabled is false', () => {
-      const { result } = renderHook(() => useDiscussionForums({}, { enabled: false }), { wrapper });
-      expect(result.current.fetchStatus).toBe('idle');
-      expect(lmsApi.fetchDiscussionForums).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('useForumPosts', () => {
-    it('fetches forum posts when forumId is provided', async () => {
-      const { result } = renderHook(() => useForumPosts('forum1'), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(lmsApi.fetchForumPosts).toHaveBeenCalledWith('forum1');
-    });
-
-    it('is disabled when forumId is empty', () => {
-      const { result } = renderHook(() => useForumPosts(''), { wrapper });
-      expect(result.current.fetchStatus).toBe('idle');
-    });
-  });
-
   describe('useUploadCourseMaterial', () => {
     it('uploads a course material', async () => {
       const { result } = renderHook(() => useUploadCourseMaterial(), { wrapper });
@@ -184,28 +149,6 @@ describe('useLMS hooks', () => {
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(lmsApi.gradeAssignmentSubmission).toHaveBeenCalled();
-    });
-  });
-
-  describe('useCreateForum', () => {
-    it('creates a discussion forum', async () => {
-      const { result } = renderHook(() => useCreateForum(), { wrapper });
-      await act(async () => {
-        result.current.mutate({ title: 'Forum 1' } as Parameters<typeof result.current.mutate>[0]);
-      });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(lmsApi.createDiscussionForum).toHaveBeenCalled();
-    });
-  });
-
-  describe('useCreateForumPost', () => {
-    it('creates a forum post', async () => {
-      const { result } = renderHook(() => useCreateForumPost(), { wrapper });
-      await act(async () => {
-        result.current.mutate({ forumId: 'forum1', input: { content: 'Hello' } });
-      });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(lmsApi.createForumPost).toHaveBeenCalled();
     });
   });
 });

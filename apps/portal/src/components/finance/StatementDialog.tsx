@@ -109,7 +109,7 @@ export function StatementDialog({
                 ))}
               </SelectContent>
             </Select>
-            {studentsError && (
+            {!!studentsError && (
               <Alert
                 severity="error"
                 action={
@@ -145,7 +145,7 @@ export function StatementDialog({
             </Box>
           )}
 
-          {!isLoadingStatement && statementError && selectedStudent && (
+          {!isLoadingStatement && !!statementError && selectedStudent && (
             <Alert
               severity="error"
               action={

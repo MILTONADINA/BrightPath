@@ -33,7 +33,8 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
     const [dialogOpen, setDialogOpen] = useState(false);
 
     const generateMutation = useGenerateExamSeating();
-    const { data: seating } = useExamSeating(examTimetableEntryId);
+    const { data: seatingData } = useExamSeating(examTimetableEntryId);
+    const seating: SeatingEntry[] | undefined = Array.isArray(seatingData) ? seatingData : undefined;
 
     const handleGenerate = async () => {
         try {

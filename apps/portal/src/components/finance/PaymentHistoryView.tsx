@@ -202,7 +202,7 @@ export function PaymentHistoryView() {
                         </Box>
                       </TableCell>
                       {/* payments.currency is per-row; every sibling table already passes it. */}
-                      <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(item.amount, item.currency)}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(item.amount, item.currency ?? undefined)}</TableCell>
                       <TableCell>{getStatusBadge(item.status)}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                         {item.transaction_id || item.transaction_ref || '-'}

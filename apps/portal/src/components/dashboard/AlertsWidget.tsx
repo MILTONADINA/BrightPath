@@ -97,14 +97,14 @@ export function AlertsWidget() {
                     onClick={() => handleAlertClick()}
                     sx={{ display: 'flex', alignItems: 'flex-start', gap: { md: 1.5 }, p: { md: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'all 150ms', cursor: 'pointer', minHeight: { md: 'auto' }, '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main', boxShadow: 2, transform: 'translateY(-2px)' } }} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleAlertClick() })}>
                     <ErrorIcon
-                      sx={{ height: { xs: 36, sm: 28, md: 20 }, width: { xs: 36, sm: 28, md: 20 }, mt: { xs: 0.5, sm: 0.25 }, flexShrink: 0, transition: 'transform 300ms', color: alert.severity === 'high' ? 'error.main' : alert.severity === 'medium' ? 'warning.main' : 'info.main' }}
+                      sx={{ height: { xs: 36, sm: 28, md: 20 }, width: { xs: 36, sm: 28, md: 20 }, mt: { xs: 0.5, sm: 0.25 }, flexShrink: 0, transition: 'transform 300ms', color: alert.priority === 'high' ? 'error.main' : alert.priority === 'medium' ? 'warning.main' : 'info.main' }}
                     />
                     <Box sx={{ flex: 1, display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 0.5 }, minWidth: 0 }}>
                       <Badge
                         variant={
-                          alert.severity === "high"
+                          alert.priority === "high"
                             ? "destructive"
-                            : alert.severity === "medium"
+                            : alert.priority === "medium"
                             ? "outline"
                             : "secondary"
                         }

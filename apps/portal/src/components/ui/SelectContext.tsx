@@ -58,17 +58,22 @@ export const SelectContext = React.createContext<SelectContextValue>({
 
 // ─── Select (root) ────────────────────────────────────────────────────────────
 
-interface SelectProps {
+/**
+ * `T` narrows the option vocabulary (e.g. a string-literal union) so a typed
+ * state setter can be passed straight to `onValueChange`. Item values are
+ * authored by the caller from that same vocabulary.
+ */
+interface SelectProps<T extends string = string> {
   children: React.ReactNode;
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
+  value?: T;
+  defaultValue?: T;
+  onValueChange?: (value: T) => void;
   disabled?: boolean;
   required?: boolean;
   className?: string;
 }
 
-export const Select = ({
+export const Select = <T extends string = string>({
   children,
   value,
   defaultValue,
@@ -76,8 +81,8 @@ export const Select = ({
   disabled,
   required,
   className,
-}: SelectProps) => {
-  const [internalValue, setInternalValue] = React.useState(defaultValue ?? '');
+}: SelectProps<T>) => {
+  const [internalValue, setInternalValue] = React.useState<string>(defaultValue ?? '');
   const [items, setItems] = React.useState<SelectItemDef[]>([]);
   const [placeholder, setPlaceholder] = React.useState('');
   const [inputId, setInputId] = React.useState<string | undefined>();
@@ -92,7 +97,7 @@ export const Select = ({
       if (value === undefined) {
         setInternalValue(newValue);
       }
-      onValueChange?.(newValue);
+      onValueChange?.(newValue as T);
     },
     [value, onValueChange]
   );

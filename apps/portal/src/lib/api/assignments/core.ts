@@ -19,6 +19,11 @@ import type {
 // ---- TYPES ----
 
 export interface AssignmentWithDetails extends Assignment {
+  /**
+   * Derived by every backend assignment read (assignment-read.helper,
+   * assignment-parent-read.helper): is_published ? 'published' : 'draft'.
+   */
+  status: AssignmentStatus;
   /** Numeric form alias for the backend's Decimal `max_score` wire field. */
   total_points?: number;
   course?: { id: string; name: string; code: string } | null;

@@ -4,6 +4,7 @@
  */
 
 import DownloadIcon from "@mui/icons-material/Download";
+import type { AssignmentFile } from "@/types/database";
 import DeleteIcon from "@mui/icons-material/Delete";
 import UploadIcon from "@mui/icons-material/Upload";
 import CloseIcon from "@mui/icons-material/Close";
@@ -22,7 +23,7 @@ import { openSafeUrl } from '@/lib/safe-url';
 
 interface CreateAssignmentAttachmentsProps {
   isEditMode: boolean;
-  existingAssignment: { files?: { id: string; file_name: string; file_url?: string; storage_path: string }[] } | undefined;
+  existingAssignment: { files?: AssignmentFile[] } | undefined;
   uploadedFiles: File[];
   getRootProps: () => Record<string, unknown>;
   getInputProps: () => Record<string, unknown>;
@@ -61,16 +62,16 @@ export function CreateAssignmentAttachments({
                   key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Button
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`Download ${file.file_name}`}
+                      aria-label={`Download ${file.name}`}
                       onClick={() =>
-                        openSafeUrl(file.file_url || "")
+                        openSafeUrl(file.url)
                       }
                     >
                       <DownloadIcon sx={{ height: 16, width: 16 }} />
@@ -79,10 +80,11 @@ export function CreateAssignmentAttachments({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`Delete ${file.file_name}`}
+                      aria-label={`Delete ${file.name}`}
                       sx={{ color: 'error.main' }}
                       onClick={() => {
-                        handleDeleteExistingFile(file.id, file.storage_path);
+                        // The wire `url` is the assignment_files.file_path storage path.
+                        handleDeleteExistingFile(file.id, file.url);
                       }}
                     >
                       <DeleteIcon sx={{ height: 16, width: 16 }} />

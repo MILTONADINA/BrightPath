@@ -2,6 +2,11 @@ import { toast } from "sonner";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import {
+  STUDENT_EXPORT_FILENAMES,
+  routeStudentExportToServerJob,
+} from "@/lib/cohort-exports/student-export-route";
+import { cohortExportsBuildEnabled } from "@/lib/cohort-exports/flag";
 
 export interface ExportData {
   [key: string]:
@@ -23,6 +28,10 @@ export function useExport() {
   const { profile } = useAuth();
 
   const exportStudents = async (format: 'csv' | 'excel' | 'pdf') => {
+    // FR-008: with the cohort-export flag ON the student export is a server job
+    // (request dialog), never a synchronous or client-built file. OFF: unchanged and
+    // synchronous (the gate is checked before any await or request).
+    if (cohortExportsBuildEnabled() && (await routeStudentExportToServerJob())) return;
     if (!profile?.tenant_id) {
       toast.error("No tenant ID available");
       return;
@@ -96,6 +105,15 @@ export function useExport() {
     data: Record<string, unknown>[],
     filename: string
   ) => {
+    // FR-008: loaded student rows are never exported client-side once the
+    // cohort-export flag is ON; the server job is requested instead.
+    if (
+      cohortExportsBuildEnabled() &&
+      STUDENT_EXPORT_FILENAMES.has(filename) &&
+      (await routeStudentExportToServerJob())
+    ) {
+      return;
+    }
     if (!data.length) {
       toast.error("No data to export");
       return;

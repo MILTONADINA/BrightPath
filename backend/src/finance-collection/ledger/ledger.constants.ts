@@ -50,7 +50,8 @@ export const LEDGER_CLOSED_OBLIGATION_STATUSES = [
  */
 export const LEDGER_APPROVED_ALLOCATION_POLICY: null = null;
 
-export function assertAutomaticAllocationPolicy(): never {
+// Declared void (not never) so callers keep their code after the gate reachable for the type checker.
+export function assertAutomaticAllocationPolicy(): void {
   throw new DomainException(
     ErrorCode.FINANCE_ALLOCATION_POLICY_ABSENT,
     'No approved allocation policy exists; settled value stays unallocated until an explicit allocation is recorded',

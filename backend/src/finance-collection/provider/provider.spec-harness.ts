@@ -158,8 +158,8 @@ export function harness(opts: HarnessOptions = {}) {
     ]),
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
     // Serialised like the tenant finance writer lock: one transaction at a time.
-    $transaction: jest.fn((fn: (tx: unknown) => Promise<unknown>) => {
-      const run = queue.then(() => fn(db));
+    $transaction: jest.fn((fn: (tx: unknown) => Promise<unknown>): Promise<unknown> => {
+      const run: Promise<unknown> = queue.then(() => fn(db));
       queue = run.catch(() => undefined);
       return run;
     }),

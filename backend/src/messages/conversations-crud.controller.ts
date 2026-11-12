@@ -50,7 +50,7 @@ export class ConversationsCrudController {
   // ── Message-scoped routes first so 'messages' isn't matched as a :id param ──
 
   @Patch('messages/:messageId')
-  @ApiOperation({ summary: 'Edit a message (sender only)' })
+  @ApiOperation({ summary: 'Edit a message as a new version (sender only)' })
   @ApiParam({ name: 'messageId', format: 'uuid' })
   editMessage(
     @Param('messageId', ParseUUIDPipe) messageId: string,
@@ -66,7 +66,7 @@ export class ConversationsCrudController {
   }
 
   @Delete('messages/:messageId')
-  @ApiOperation({ summary: 'Soft-delete a message (sender only)' })
+  @ApiOperation({ summary: 'Retract a message from permitted views (sender only)' })
   @ApiParam({ name: 'messageId', format: 'uuid' })
   deleteMessage(
     @Param('messageId', ParseUUIDPipe) messageId: string,

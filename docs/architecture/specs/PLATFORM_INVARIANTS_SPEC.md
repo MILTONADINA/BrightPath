@@ -2675,6 +2675,30 @@ invitation.
 
 **Enforced by:** `backend/src/users/users-attach-invitation-gate.spec.ts`
 
+### INV-TENANCY-029 — A persistence field MUST be applied in Prisma, the ordered migrations and the API contract before it is called implemented, and every table MUST carry a declared scope
+
+**Applies to:** `backend/prisma/schema.prisma`, `supabase/migrations/` replayed in filename order, backend DTOs and `backend/openapi.json`, and the helpers under `backend/src/common/domain-persistence-contract/` run by `scripts/check-domain-persistence-contract.mjs`.
+
+**Normative:** An intended entity field MUST be reported as a PROPOSAL unless the Prisma model (database column name), the ordered migration replay and the DTO/OpenAPI contract all carry it. Every public table MUST either carry a NOT NULL `tenant_id` (and, when declared school or resource scoped, a NOT NULL leaf `organization_id`) or belong to a closed catalogue class whose authorization contract has been independently reviewed; an absent declaration is never a wildcard. A provider reference MUST be unique only within its tenant and merchant account, and a learner number only within its tenant and leaf school. A JSON column MUST be a registered, versioned extension with an existing validator and index; typed state MUST NOT live in an unregistered JSON column. Existing findings are recorded as exact fingerprints in `scripts/domain-persistence-contract-baseline.json`, which may only shrink.
+
+**Falsified by:** a field reported as implemented while missing from any of the three sources; a public table with no tenant scope and no reviewed closed class; a nullable `tenant_id` or leaf `organization_id` on a scoped table; a unique constraint broader than its authority namespace; an unregistered JSON column holding typed state; a new finding or a stale baseline entry that the gate accepts; an unseeded baseline that the gate accepts.
+
+**Why:** Feature 14 (FR-001, FR-006, FR-008, FR-014) found schema, migration and DTO drift, tenant-less tables and over-broad unique constraints that no check enumerated. Prisma bypasses RLS, so a table without a declared scope is a table whose isolation rests only on review.
+
+**Enforced by:** gate `[72]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-domain-persistence-contract.mjs --selftest` and the gate against the shrink-only baseline; row tests `backend/src/common/domain-persistence-contract/US-14.1.contract-gate.spec.ts`, `FR-001.schema-contract.spec.ts`, `FR-006.namespace.spec.ts`, `FR-008.json-boundary.spec.ts` and `FR-014.scope-class.spec.ts`.
+
+### INV-TENANCY-030 — A table created by a new migration MUST have non-bypassable RLS, a scoped access-path index and a restore path, and a history table MUST be append-only
+
+**Applies to:** every table created in `supabase/migrations/` at or after the review cutoff recorded in `scripts/migration-review-baseline.json`, reviewed by `scripts/check-migration-review.mjs`.
+
+**Normative:** Each such table MUST enable row level security statically (no dynamic DDL), MUST have a USING policy and a WITH CHECK clause on every write policy, MUST have an index leading with its tenant (and, for school tables, organization) access path, MUST declare a restore or forward-recovery path, and MUST carry a valid scope class. A history table (lifecycle transition, exit, membership end event, release label, or a financial, academic, provider, audit or issued-document history) MUST reject UPDATE and DELETE through BEFORE triggers whose function raises an exception, or MUST record change through a superseding-version column. Migrations older than the cutoff are pinned by count and sha256 so a back-dated migration fails the pin; their debt may only be named, never grown.
+
+**Falsified by:** a new table that the gate accepts without RLS, without a USING or WITH CHECK policy, without a scope access-path index, without a restore note, with an invalid scope class, created by dynamic DDL, or (for history) with mutable rows; a later migration disabling RLS that the gate accepts; a changed pre-cutoff migration set that the pin accepts.
+
+**Why:** Feature 14 (FR-007, FR-015) requires that tenant isolation and retained history survive roles that do not bypass RLS. A touch-updated_at trigger or a plain version column was being read as append-only.
+
+**Enforced by:** gate `[73]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-migration-review.mjs --selftest`, the gate itself, `scripts/fixtures/migration-review/FR-007.migration-review.test.mjs` and `scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs` under test-count floors.
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability
@@ -13131,6 +13155,18 @@ ci-local-gates receipt blocks Tier A.
 **Why:** Release containment answered `503` for every specialist route, so a "production denies the route" test passed for every department outcome and could be cited as acceptance evidence although no valid success path had been proved (feature 12, contradiction C1). One instance found means the rest are unchecked; the list and the verdict rule therefore live in one clause, and weakening either requires editing this text.
 
 **Enforced by:** `backend/src/common/graph-department-acceptance-policy-helper.spec.ts` (one fixture per reason code, frozen category list, typed malformed-input errors, determinism under shuffled input, report copy) and `backend/src/common/graph-department-acceptance-acceptance.spec.ts` (register-fixture run producing every reason code plus the complete row; removing any required category re-opens exactly that category), with the departments exemplar anchors in `backend/src/departments/departments.service.spec.ts` and `backend/src/departments/departments.controller.spec.ts`. The CI wrapper that blocks admission on a non-`EVIDENCED` targeted row is not yet written (feature 12, open item C5).
+1=
+### INV-VERIFY-092 — A release label MUST NOT be claimed without verified receipts from a configured receipt source
+
+**Applies to:** the labels RELEASE_READY, PRODUCTION_COMPLETE and ENABLED, and every per-channel label, as decided by `scripts/check-release-label.mjs`.
+
+**Normative:** A guarded label MUST be refused unless verified signing, domain, provider, legal and activation receipts are present. A receipt is verified only when its kind, artifact reference and sha256 digest match, its issue and expiry times are valid, its source is configured and allowed to issue that kind, and its Ed25519 signature verifies. A per-channel label MUST also have a verified profile approval for that exact platform, market and channel covering every distribution control. An architecture-table or document mention, a `.md`/`.txt`/`.log` file, a local path, or a `ci:`/`build:`/`test:`/`file:` reference MUST NOT count as a receipt even when signed. With no configured receipt source, every guarded label MUST be refused. Each refusal MUST name every missing receipt.
+
+**Falsified by:** a guarded label allowed with a missing, placeholder-signed, tampered, expired, future-dated, wrong-artifact, wrong-digest or unauthorised-source receipt; a local green build or document mention accepted as a receipt; a guarded label allowed when no source is configured; a per-channel label allowed without a matching profile approval.
+
+**Why:** Feature 14 (FR-009, US-14.6): a local green run was being described as release-ready. ADR-007 is still proposed and no receipt source exists, so the guard must fail closed.
+
+**Enforced by:** gate `[74]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-release-label.US-14.6.test.mjs` under a test-count floor.
 
 ## Enforcement debt
 

@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../auth/auth_service.dart';
 import '../auth/sync_session_fence.dart';
 import 'intent_status/intent_status_panel.dart';
+import '../router/app_router.dart' show routerProvider;
+import '../../features/offline_attention/offline_attention_routes_paths.dart';
 import 'sync_failed_operations_copy.dart';
 import 'sync_failure_banner_view.dart';
 import 'sync_queue.dart';
@@ -93,6 +95,9 @@ class SyncStatusBanner extends ConsumerWidget {
             onDismiss: () {
               ref.read(_bannerDismissedProvider.notifier).dismiss();
             },
+            // The banner sits above the Navigator (MaterialApp.builder), so it
+            // navigates through the stable router instance.
+            onReview: () => ref.read(routerProvider).push(offlineAttentionPath),
           ),
         IntentStatusPanel(
           padTop: !showBanner,

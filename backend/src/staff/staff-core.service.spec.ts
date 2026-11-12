@@ -532,3 +532,45 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     expect(getStats).toHaveBeenCalledWith('tenant-1', 'school-a');
   });
 });
+
+describe('StaffCoreService reads and update (feature 17 FR-017)', () => {
+  const crud = {
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    update: jest.fn(),
+  };
+
+  it('serves GET /staff and GET /staff/:id from the minimized SELECT, not the whole-row include', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const count = jest.fn().mockResolvedValue(0);
+    const svc = new StaffCoreService(
+      { staff: { findMany, findFirst, count } } as never,
+      {} as never,
+      {} as never,
+      crud as never,
+    );
+    await svc.findAll({ tenantId: 'tenant-1' });
+    await svc.findOne('staff-1', 'tenant-1');
+    expect(crud.findAll).not.toHaveBeenCalled();
+    expect(crud.findOne).not.toHaveBeenCalled();
+    expect(findMany.mock.calls[0][0].include).toBeUndefined();
+    expect(findMany.mock.calls[0][0].select).toBeDefined();
+    expect(findFirst.mock.calls[0][0].select).toBeDefined();
+  });
+
+  it('rejects a V1-excluded PATCH field before opening a transaction', () => {
+    const $transaction = jest.fn();
+    const svc = new StaffCoreService(
+      { $transaction } as never,
+      {} as never,
+      {} as never,
+      crud as never,
+    );
+    expect(() =>
+      svc.update('staff-1', 'tenant-1', { phone: '+254700000000' } as never),
+    ).toThrow();
+    expect($transaction).not.toHaveBeenCalled();
+    expect(crud.update).not.toHaveBeenCalled();
+  });
+});

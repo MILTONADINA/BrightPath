@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import {
   fixedMoneyFromMinorUnits,
@@ -66,16 +66,18 @@ export async function loadSubscriptionBillingHistory(
           }),
         ]);
 
-      const balances = new Map<string, bigint>();
+      // FR-009: running balances are per explicit currency; the unresolved
+      // (null) unit keeps its own balance and is never folded into USD.
+      const balances = new Map<string | null, bigint>();
       for (const group of invoiceTotals as TotalGroup[]) {
-        const currency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
+        const currency = explicitCurrencyOrNull(group.currency);
         balances.set(
           currency,
           (balances.get(currency) ?? 0n) + cents(group._sum.total_amount),
         );
       }
       for (const group of paymentTotals as TotalGroup[]) {
-        const currency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
+        const currency = explicitCurrencyOrNull(group.currency);
         balances.set(
           currency,
           (balances.get(currency) ?? 0n) - cents(group._sum.amount),
@@ -89,7 +91,7 @@ export async function loadSubscriptionBillingHistory(
           type: 'invoice' as const,
           description: `Invoice ${invoice.invoice_number}`,
           signedCents: cents(invoice.total_amount),
-          currency: invoice.currency ?? PLATFORM_DEFAULT_CURRENCY,
+          currency: explicitCurrencyOrNull(invoice.currency),
           created_at: invoice.created_at,
         })),
         ...payments.map((payment) => ({
@@ -98,7 +100,7 @@ export async function loadSubscriptionBillingHistory(
           type: 'payment' as const,
           description: `Payment ${payment.payment_reference ?? ''}`.trim(),
           signedCents: -cents(payment.amount),
-          currency: payment.currency ?? PLATFORM_DEFAULT_CURRENCY,
+          currency: explicitCurrencyOrNull(payment.currency),
           created_at: payment.created_at,
         })),
       ]

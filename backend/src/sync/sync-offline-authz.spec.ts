@@ -1,3 +1,10 @@
+import { DomainException as F25DomainException } from '../common/errors/domain.exception';
+import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
+import {
+  classifyFiltered as f25Classify,
+  filterException as f25Filter,
+} from '../common/filters/error-envelope.fixture';
+import * as f25Policy from '../common/graph-native-offline-journeys-policy-helper';
 import {
   OFFLINE_RECOVERY_UNAVAILABLE,
   evaluateSupportClaim,
@@ -158,5 +165,21 @@ describe('offline pack profile admission journey (feature 28)', () => {
     await expect(offlinePackJourney(kenya, 't-ke', ['admin'])).resolves.toEqual({
       tables: ['classes', 'subjects', 'students', 'staff'],
     });
+  });
+});
+
+describe('feature 25 native offline journeys anchors', () => {
+  it('primitive: BP-BLUEPRINT-0364-R01-AC-001: Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses render', () => {
+    const states = [
+      F25ErrorCode.AUTH_SESSION_EXPIRED,
+      F25ErrorCode.AUTH_ACCESS_REVOKED,
+      F25ErrorCode.RELEASE_OPERATION_DISABLED,
+      F25ErrorCode.APP_VERSION_UNSUPPORTED,
+      F25ErrorCode.PROVIDER_SERVICE_DEGRADED,
+    ].map((code) =>
+      f25Policy.sideStateFor(f25Classify(f25Filter(new F25DomainException(code, 'x')))),
+    );
+    expect(new Set(states).size).toBe(5);
+    expect(states).not.toContain(null);
   });
 });

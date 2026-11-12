@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { leaveEntitlementSourceMissing } from './leave-entitlement-source.helper';
 
 /**
  * LeaveBalanceTxHelper — adjusts a staff leave balance ON a supplied prisma
@@ -11,16 +12,6 @@ import { Prisma } from '@prisma/client';
  */
 @Injectable()
 export class LeaveBalanceTxHelper {
-  private static readonly DEFAULT_DAYS: Record<string, number> = {
-    annual: 21,
-    sick: 14,
-    maternity: 90,
-    paternity: 14,
-    unpaid: 30,
-    bereavement: 5,
-    study: 10,
-    other: 5,
-  };
 
   /**
    * Atomically debit a leave balance for an approval. The create-time check in
@@ -61,6 +52,13 @@ export class LeaveBalanceTxHelper {
     }
   }
 
+  /**
+   * FR-011: adjust ONLY an existing balance row. A balance is created solely
+   * from an employer/jurisdiction/contract entitlement source
+   * (leave-entitlement-source.helper.ts); this helper never upserts a row from
+   * a compiled default. A missing row denies with
+   * LEAVE.ENTITLEMENT.SOURCE_MISSING and rolls back the caller's transaction.
+   */
   async adjust(
     tx: Prisma.TransactionClient,
     staffId: string,
@@ -70,30 +68,16 @@ export class LeaveBalanceTxHelper {
     sign: 1 | -1,
     year: number = new Date().getFullYear(),
   ) {
-    const base = LeaveBalanceTxHelper.DEFAULT_DAYS[leaveType] || 0;
-    const debit = sign === -1 ? days : 0;
-
-    await tx.staff_leave_balances.upsert({
+    const adjusted = await tx.staff_leave_balances.updateMany({
       where: {
-        tenant_id_staff_id_leave_type_year: {
-          tenant_id: tenantId,
-          staff_id: staffId,
-          leave_type: leaveType,
-          year,
-        },
-      },
-      create: {
+        tenant_id: tenantId,
         staff_id: staffId,
         leave_type: leaveType,
-        tenant_id: tenantId,
         year,
-        total_days: base,
-        used_days: debit,
-        remaining_days: base - debit,
       },
       // sign=-1 (approve) debits: used +days / remaining -days.
       // sign=+1 (cancel of approved) refunds: used -days / remaining +days.
-      update:
+      data:
         sign === -1
           ? {
               used_days: { increment: days },
@@ -104,5 +88,6 @@ export class LeaveBalanceTxHelper {
               remaining_days: { increment: days },
             },
     });
+    if (adjusted.count === 0) throw leaveEntitlementSourceMissing();
   }
 }

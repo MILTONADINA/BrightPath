@@ -30,7 +30,7 @@ part 'library_return_response_dto.g.dart';
 /// * [createdAt]
 /// * [updatedAt]
 /// * [libraryBooks]
-/// * [fineAmount] - Exact fine assessed by this return operation
+/// * [conditionDisputed] - Physical condition disputed at return, recorded as a separate fact. Never a fine or money amount (BP-LIBRARY-RETURN-001).
 @BuiltValue()
 abstract class LibraryReturnResponseDto
     implements
@@ -87,9 +87,9 @@ abstract class LibraryReturnResponseDto
   @BuiltValueField(wireName: r'library_books')
   LibraryBookResponseDto? get libraryBooks;
 
-  /// Exact fine assessed by this return operation
-  @BuiltValueField(wireName: r'fineAmount')
-  String get fineAmount;
+  /// Physical condition disputed at return, recorded as a separate fact. Never a fine or money amount (BP-LIBRARY-RETURN-001).
+  @BuiltValueField(wireName: r'conditionDisputed')
+  bool get conditionDisputed;
 
   LibraryReturnResponseDto._();
 
@@ -216,10 +216,10 @@ class _$LibraryReturnResponseDtoSerializer
         specifiedType: const FullType(LibraryBookResponseDto),
       );
     }
-    yield r'fineAmount';
+    yield r'conditionDisputed';
     yield serializers.serialize(
-      object.fineAmount,
-      specifiedType: const FullType(String),
+      object.conditionDisputed,
+      specifiedType: const FullType(bool),
     );
   }
 
@@ -373,12 +373,12 @@ class _$LibraryReturnResponseDtoSerializer
           ) as LibraryBookResponseDto;
           result.libraryBooks.replace(valueDes);
           break;
-        case r'fineAmount':
+        case r'conditionDisputed':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.fineAmount = valueDes;
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.conditionDisputed = valueDes;
           break;
         default:
           unhandled.add(key);

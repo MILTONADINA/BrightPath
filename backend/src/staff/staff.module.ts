@@ -35,6 +35,15 @@ import { EmploymentSafeguardingService } from './employment-safeguarding.service
 import { EmploymentSafeguardingController } from './employment-safeguarding.controller';
 import { EmploymentTransferService } from './employment-transfer.service';
 import { EmploymentTransferController } from './employment-transfer.controller';
+import { EmploymentRelationshipsController } from './employment-relationships.controller';
+import { EmploymentRelationshipsBoundaryController } from './employment-relationships-boundary.controller';
+import { EmploymentRelationshipsTermsService } from './employment-relationships-terms.service';
+import { EmploymentRelationshipsReadService } from './employment-relationships-read.service';
+import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
+import { EmploymentRelationshipsLinkageService } from './employment-relationships-linkage.service';
+import { EmploymentRelationshipsDuplicatesService } from './employment-relationships-duplicates.service';
+import { EmploymentRelationshipsLinkageController } from './employment-relationships-linkage.controller';
+import { StaffV1DataClassProfileBinder } from './staff-v1-data-class.helper';
 
 @Module({
   providers: [
@@ -58,6 +67,15 @@ import { EmploymentTransferController } from './employment-transfer.controller';
     EmploymentDecisionService,
     EmploymentSafeguardingService,
     EmploymentTransferService,
+    EmploymentRelationshipsTermsService,
+    EmploymentRelationshipsReadService,
+    EmploymentRelationshipsExitService,
+    EmploymentRelationshipsLinkageService,
+    EmploymentRelationshipsDuplicatesService,
+    // FR-017: binds the staff data-class profile token for the DTO validator.
+    // No provider for STAFF_DATA_CLASS_PROFILE is registered, so the
+    // allowlist stays at the fail-closed core floor.
+    StaffV1DataClassProfileBinder,
   ],
   controllers: [
     // EmploymentComplaintController's static GET /staff/employment-complaints must
@@ -83,6 +101,9 @@ import { EmploymentTransferController } from './employment-transfer.controller';
     EmploymentRedundancyController,
     EmploymentDecisionController,
     EmploymentTransferController,
+    EmploymentRelationshipsController,
+    EmploymentRelationshipsBoundaryController,
+    EmploymentRelationshipsLinkageController,
   ],
   exports: [StaffService],
 })

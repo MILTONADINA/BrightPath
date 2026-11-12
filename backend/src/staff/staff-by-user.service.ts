@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { staffTenantRelationWhere } from './staff-organization-scope.helper';
+import { STAFF_DIRECTORY_SELECT } from './staff-directory-select';
 
 /**
  * StaffByUserService — resolves the staff record for an authenticated user id.
@@ -23,27 +24,12 @@ export class StaffByUserService {
         ...staffTenantRelationWhere(callerTenantId),
         OR: [{ user_id: userId }, { profile_id: userId }],
       },
-      // PII clamp: never project salary / national_id / bank_* / tax_pin /
-      // nssf / nhif / tsc / date_of_birth / address / emergency_* /
-      // phone_secondary — this endpoint is exposed to TEACHER/HOD (see
-      // StaffByUserController @Roles), so the SELECT (not the role) is the
-      // guarantee that compensation/identity data never leaves. Mirrors the
-      // safe profile projection used by staff-hod.service.eligibleHod.
-      // Consumers (portal teacher-portal / timetable) read only `id`.
-      select: {
-        id: true,
-        user_id: true,
-        profile_id: true,
-        tenant_id: true,
-        organization_id: true,
-        staff_number: true,
-        employee_type: true,
-        designation: true,
-        department: true,
-        employment_status: true,
-        hire_date: true,
-        profiles: { select: { id: true, full_name: true, email: true } },
-      },
+      // FR-017 / FR-014: the shared minimized directory projection. This
+      // endpoint is exposed to TEACHER/HOD, so the SELECT (not the role) is
+      // the guarantee that no personal, employment-terms, compensation or
+      // bank/tax column leaves. Consumers (teacher portal / timetable) read
+      // only `id`.
+      select: STAFF_DIRECTORY_SELECT,
     });
     return staff ?? null;
   }

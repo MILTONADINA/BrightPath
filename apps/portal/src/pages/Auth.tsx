@@ -12,8 +12,13 @@ import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { resetPasswordForEmail } from "@/lib/auth/authService";
-import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
+import {
+  INVALID_EMAIL_COPY,
+  isValidEmailFormat,
+  loginFailureCopy,
+  passwordResetOutcome,
+} from "@/lib/auth/pre-auth-copy";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
 import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
@@ -50,28 +55,21 @@ function Auth() {
     try {
       const result = await loginWithUsernameOrEmail(email, password);
       if (!result.success) {
-        setTimeout(() => {
-          toast({
-            title: "Login failed",
-            description: result.error || "Please check your credentials",
-            variant: "destructive",
-          });
-        }, 0);
+        // FR-008: identity-opaque copy; the entered email is kept.
+        const copy = loginFailureCopy(result.error);
+        setTimeout(() => { toast({ ...copy }); }, 0);
         return;
       }
       setTimeout(() => {
         toast({ title: "Welcome back!", description: "Logged in successfully" });
       }, 0);
     } catch (error: unknown) {
-      setTimeout(() => {
-        toast({
-          title: "Error",
-          description: error instanceof Error && error.name === "WebSessionError"
-            ? error.message
-            : GENERIC_LOGIN_FAILURE,
-          variant: "destructive",
-        });
-      }, 0);
+      // ADR-005: a WebSessionError carries BFF-authored, identity-opaque copy;
+      // everything else maps through the feature-25 pre-auth copy (FR-008).
+      const copy = error instanceof Error && error.name === "WebSessionError"
+        ? { title: "Error", description: error.message, variant: "destructive" as const }
+        : loginFailureCopy(error);
+      setTimeout(() => { toast({ ...copy }); }, 0);
     } finally {
       setIsSubmitting(false);
     }
@@ -82,36 +80,29 @@ function Auth() {
     setIsResettingPassword(true);
 
     try {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!resetEmail || !emailRegex.test(resetEmail)) {
-        setTimeout(() => {
-          toast({
-            title: "Invalid Email",
-            description: "Please enter a valid email address",
-            variant: "destructive",
-          });
-        }, 0);
+      if (!resetEmail || !isValidEmailFormat(resetEmail)) {
+        setTimeout(() => { toast({ ...INVALID_EMAIL_COPY }); }, 0);
         return;
       }
 
       // FR-011 / FR-003: NestJS-mediated, identity-opaque recovery request.
-      // The answer is the same whether or not the mailbox has an account.
+      // FR-008: the same confirmation for known and unknown accounts; only a
+      // network or throttling failure keeps the form open with the address.
       await resetPasswordForEmail(resetEmail);
-
-      setTimeout(() => {
-        toast({
-          title: "Check your email",
-          description: "If an account uses this address, a reset link is on its way",
-        });
-      }, 0);
-      setShowPasswordReset(false);
-      setResetEmail("");
+      const outcome = passwordResetOutcome(null);
+      setTimeout(() => { toast({ ...outcome.copy }); }, 0);
+      if (outcome.confirmed) {
+        setShowPasswordReset(false);
+        setResetEmail("");
+      }
     } catch (error: unknown) {
-      void error; // generic: never echo provider or account detail
-      const errorMessage = "This request could not be completed. Please try again.";
-      setTimeout(() => {
-        toast({ title: "Error", description: errorMessage, variant: "destructive" });
-      }, 0);
+      // generic: never echo provider or account detail
+      const outcome = passwordResetOutcome(error);
+      setTimeout(() => { toast({ ...outcome.copy }); }, 0);
+      if (outcome.confirmed) {
+        setShowPasswordReset(false);
+        setResetEmail("");
+      }
     } finally {
       setIsResettingPassword(false);
     }

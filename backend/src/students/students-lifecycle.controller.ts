@@ -16,6 +16,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyProgressionReleaseGuard } from '../enrollments/legacy-progression-release.guard';
 import {
   requestSchoolScope,
   StudentSchoolScopeGuard,
@@ -62,7 +63,7 @@ export class StudentsLifecycleController {
 
   @Patch(':id/status')
   @Roles(UserRole.ADMIN)
-  @UseGuards(StudentSchoolScopeGuard)
+  @UseGuards(LegacyProgressionReleaseGuard, StudentSchoolScopeGuard)
   @ApiOperation({
     summary: 'Update a student status',
     operationId: 'StudentsController_updateStatus',

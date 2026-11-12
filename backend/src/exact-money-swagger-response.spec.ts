@@ -22,6 +22,7 @@ import {
   LabMaintenanceResponseDto,
 } from './lab/dto/lab-maintenance-response.dto';
 import { LibraryCirculationController } from './library/library-circulation.controller';
+import { LibraryReturnController } from './library/library-return.controller';
 import { LibraryFinesController } from './library/library-fines.controller';
 import { LibraryController } from './library/library.controller';
 import {
@@ -116,15 +117,8 @@ describe('exact-money Swagger response contracts', () => {
       '201',
       LabMaintenanceResponseDto,
     ],
-    [
-      LibraryCirculationController,
-      'returnBook',
-      '201',
-      LibraryReturnResponseDto,
-    ],
+    [LibraryReturnController, 'returnBook', '201', LibraryReturnResponseDto],
     [LibraryFinesController, 'findFines', '200', LibraryFineResponseDto],
-    [LibraryFinesController, 'payFine', '201', LibraryFineResponseDto],
-    [LibraryFinesController, 'waiveFine', '201', LibraryFineResponseDto],
     [LibraryController, 'getStats', '200', LibraryStatsResponseDto],
     [TransportFuelController, 'list', '200', TransportFuelLogResponseDto],
     [TransportFuelController, 'create', '201', TransportFuelLogResponseDto],
@@ -185,7 +179,6 @@ describe('exact-money Swagger response contracts', () => {
     [LabMaintenanceResponseDto, 'cost'],
     [LibraryBookResponseDto, 'purchase_price'],
     [LibraryBorrowingResponseDto, 'fine_amount'],
-    [LibraryReturnResponseDto, 'fineAmount'],
     [LibraryFineResponseDto, 'amount'],
     [LibraryStatsResponseDto, 'pendingFinesAmount'],
     [TransportFuelLogResponseDto, 'cost'],

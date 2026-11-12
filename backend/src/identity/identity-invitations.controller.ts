@@ -1,0 +1,126 @@
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { assertRequirementAdmitted } from './identity-requirement-gate';
+import {
+  InvitationIssueGate,
+  InvitationRevokeGate,
+} from './identity-invitation-gates.guard';
+import { IdentityInvitationsService } from './identity-invitations.service';
+import type { InvitationIssueContext } from './identity-invitation-issue.helper';
+import {
+  IdentityInvitationAcceptDto,
+  IdentityInvitationIssueDto,
+  IdentityInvitationIssuedDto,
+  IdentityInvitationRevokeDto,
+} from './dto/identity-invitation.dto';
+
+/**
+ * Feature 21 invitations (US-21.2, US-21.3). Order on every route: release
+ * gate (FR-005), then capability (deny-by-default, OWNER-GRANT-001), then the
+ * purpose-bound fresh re-authentication for authority-widening or revoking
+ * operations (FR-025, RecentReauthGuard), before any domain read.
+ */
+@ApiTags('Identity')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiNotFoundResponse({
+  description: 'Operation disabled or not found (uniform)',
+})
+@Controller('identity/invitations')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class IdentityInvitationsController {
+  constructor(private readonly invitations: IdentityInvitationsService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @UseGuards(InvitationIssueGate, RecentReauthGuard)
+  @ApiOperation({ summary: 'Issue one hashed, scope-bound pending invitation' })
+  @ApiCreatedResponse({ type: IdentityInvitationIssuedDto })
+  issue(
+    @Body() body: IdentityInvitationIssueDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.invitations.issue(issuerContext(req), body);
+  }
+
+  @Post('accept')
+  @HttpCode(HttpStatus.OK)
+  @SkipRoles() // The invitee holds no role yet; the hash-bound secret is the authority.
+  @ApiOperation({
+    summary: 'Accept one pending invitation once (generic refusal)',
+  })
+  accept(
+    @Body() body: IdentityInvitationAcceptDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    assertRequirementAdmitted('BP-INVITATION-ACCEPT-001');
+    const subjectId = req.user?.sub;
+    if (!subjectId)
+      throw new ForbiddenException('This action is not permitted.');
+    return this.invitations.accept(
+      {
+        subjectId,
+        tenantId: req.user?.tenant_id ?? null,
+        verifiedEmail: req.user?.email ?? null,
+        now: new Date(),
+      },
+      body,
+    );
+  }
+
+  @Post(':id/revoke')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @UseGuards(InvitationRevokeGate, RecentReauthGuard)
+  @ApiOperation({ summary: 'Revoke one pending invitation (compare-and-set)' })
+  @ApiOkResponse({ type: IdentityInvitationIssuedDto })
+  revoke(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: IdentityInvitationRevokeDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.invitations.revoke(issuerContext(req), id, body);
+  }
+}
+
+function issuerContext(req: RoleScopedRequest): InvitationIssueContext {
+  const tenantId = requireTenantId(req.user?.tenant_id);
+  const actorUserId = req.user?.sub ?? req.user?.userId ?? null;
+  if (!actorUserId || !req.organizationScope) {
+    throw new ForbiddenException('This action is not permitted.');
+  }
+  return {
+    tenantId,
+    actorUserId,
+    scope: req.organizationScope,
+    now: new Date(),
+  };
+}

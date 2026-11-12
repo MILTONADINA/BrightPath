@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationSql } from './finance-organization-scope.helper';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
@@ -33,10 +33,13 @@ export async function invoiceCollectionByGrade(
       `,
     },
     (tx) =>
-      tx.$queryRaw<Array<{ grade: string; currency: string; amount: unknown }>>(
+      tx.$queryRaw<
+        Array<{ grade: string; currency: string | null; amount: unknown }>
+      >(
         Prisma.sql`
           SELECT COALESCE(gl.name, 'Unknown') AS grade,
-                 COALESCE(i.currency, ${DEFAULT_CURRENCY}) AS currency,
+                 -- FR-009: NULL stays its own (unresolved) group, never KES.
+                 UPPER(BTRIM(i.currency)) AS currency,
                  COALESCE(SUM(i.amount_paid), 0) AS amount
           FROM invoices i
           LEFT JOIN LATERAL (
@@ -62,7 +65,7 @@ export async function invoiceCollectionByGrade(
 
   return rows.map((row) => ({
     grade: row.grade,
-    currency: row.currency ?? DEFAULT_CURRENCY,
+    currency: explicitCurrencyOrNull(row.currency),
     amount: new Prisma.Decimal(
       (row.amount ?? 0) as Prisma.Decimal.Value,
     ).toFixed(2),

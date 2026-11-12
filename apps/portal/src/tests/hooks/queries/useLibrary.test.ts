@@ -16,7 +16,6 @@ vi.mock('@/lib/api/library', () => ({
   getLibraryStats: vi.fn().mockResolvedValue({ total: 100, available: 80 }),
   addBook: vi.fn().mockResolvedValue({ id: 'b1', title: 'Book One' }),
   updateBook: vi.fn().mockResolvedValue({ id: 'b1', title: 'Updated Book' }),
-  borrowBook: vi.fn().mockResolvedValue({ id: 'bor1' }),
   returnBook: vi.fn().mockResolvedValue({ id: 'bor1', status: 'returned' }),
   renewBorrowing: vi.fn().mockResolvedValue({ id: 'bor1', renewed: true }),
   searchBooks: vi.fn().mockResolvedValue([{ id: 'b1', title: 'Book One' }]),
@@ -56,7 +55,6 @@ import {
   useLibraryStats,
   useAddBook,
   useUpdateBook,
-  useBorrowBook,
   useReturnBook,
   useRenewBook,
 } from '@/hooks/queries/useLibrary';
@@ -163,17 +161,6 @@ describe('useLibrary hooks', () => {
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(libraryApi.updateBook).toHaveBeenCalledWith('b1', { title: 'Updated Book' });
-    });
-  });
-
-  describe('useBorrowBook', () => {
-    it('borrows a book', async () => {
-      const { result } = renderHook(() => useBorrowBook(), { wrapper });
-      await act(async () => {
-        result.current.mutate({ book_id: 'b1', student_id: 's1' } as Parameters<typeof result.current.mutate>[0]);
-      });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(libraryApi.borrowBook).toHaveBeenCalled();
     });
   });
 

@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -20,7 +21,6 @@ import {
 } from "@/components/ui/table";
 // Table components still used for Books Inventory table
 import { AddBookDialog } from "./BookDialog";
-import { IssueBookDialog } from "./IssueBookDialog";
 import { RecentBookIssuesTable } from "./RecentBookIssuesTable";
 import { useLibraryBooks, useLibraryTransactions, useReturnBook } from "@/hooks/useLibrary";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
@@ -30,7 +30,10 @@ import { ErrorState } from "@/components/shared/ErrorState";
 
 export function LibraryManagementTab() {
   const [addBookOpen, setAddBookOpen] = useState(false);
-  const [issueBookOpen, setIssueBookOpen] = useState(false);
+  // FR-021 / FR-008: issuing commits a copy loan at the circulation desk; the
+  // retired counter borrow (POST /library/borrow) is no longer called.
+  const navigate = useNavigate();
+  const openDesk = () => navigate("/library/desk");
   const [searchQuery, setSearchQuery] = useState("");
 
   const normalizedSearchQuery = searchQuery.trim();
@@ -50,8 +53,9 @@ export function LibraryManagementTab() {
   const libraryStats = useMemo(() => {
     if (!books) return { totalBooks: 0, availableBooks: 0, issuedBooks: 0, overdueBooks: 0 };
 
-    const totalBooks = books.reduce((sum, book) => sum + book.total_copies, 0);
-    const availableBooks = books.reduce((sum, book) => sum + book.available_copies, 0);
+    // FR-008: copy counts are derived server-side from registered copies.
+    const totalBooks = books.reduce((sum, book) => sum + book.copies_total, 0);
+    const availableBooks = books.reduce((sum, book) => sum + book.copies_available, 0);
     const issuedBooks = totalBooks - availableBooks;
 
     // Mirror the backend overdue derivation: a row is overdue when it is still
@@ -106,7 +110,7 @@ export function LibraryManagementTab() {
           </Box>
         </Box>
         <Box sx={{ display: 'flex', gap: { sm: 0.75 } }}>
-          <Button variant="outline" onClick={() => setIssueBookOpen(true)} sx={{ flex: { sm: 'none' }, minHeight: { sm: '40px' } }}>
+          <Button variant="outline" onClick={openDesk} sx={{ flex: { sm: 'none' }, minHeight: { sm: '40px' } }}>
             <CalendarTodayIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
             <Box component="span" sx={{ display: { sm: 'inline' } }}>Issue Book</Box>
             <Box component="span" sx={{ display: { sm: 'none' } }}>Issue</Box>
@@ -227,21 +231,21 @@ export function LibraryManagementTab() {
                     <TableCell>
                       <Badge variant="outline">{book.category}</Badge>
                     </TableCell>
-                    <TableCell>{book.total_copies}</TableCell>
+                    <TableCell>{book.copies_total}</TableCell>
                     <TableCell>
-                      <Box component="span" sx={{ color: 'success.main', fontWeight: 500 }}>{book.available_copies}</Box>
+                      <Box component="span" sx={{ color: 'success.main', fontWeight: 500 }}>{book.copies_available}</Box>
                     </TableCell>
                     <TableCell>
                       <Box component="span" sx={{ color: 'warning.main', fontWeight: 500 }}>
-                        {book.total_copies - book.available_copies}
+                        {book.copies_total - book.copies_available}
                       </Box>
                     </TableCell>
                     <TableCell>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setIssueBookOpen(true)}
-                        disabled={book.available_copies === 0}
+                        onClick={openDesk}
+                        disabled={book.copies_available === 0}
                       >
                         Issue
                       </Button>
@@ -271,7 +275,6 @@ export function LibraryManagementTab() {
       </Card>
 
       <AddBookDialog open={addBookOpen} onOpenChange={setAddBookOpen} />
-      <IssueBookDialog open={issueBookOpen} onOpenChange={setIssueBookOpen} />
     </Box>
   );
 }

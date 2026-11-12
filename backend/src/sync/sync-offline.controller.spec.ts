@@ -1,3 +1,6 @@
+import {
+  filterException as f25Filter,
+} from '../common/filters/error-envelope.fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { SyncOfflineController } from './sync-offline.controller';
@@ -273,5 +276,18 @@ describe('SyncOfflineController', () => {
         expect(result.data).not.toHaveProperty('staff');
       });
     });
+  });
+});
+
+describe('feature 25 native offline journeys anchors', () => {
+  it('primitive: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier', () => {
+    const token = ['sk', 'live', 'M1n2B3v4C5x6Z7a8'].join('_');
+    const privateId = '7e6d5c4b-3a29-4817-8f6e-5d4c3b2a1908';
+    const r = f25Filter(new Error(`provider ${token} rejected ${privateId}`));
+    expect(r.status).toBe(500);
+    expect(r.raw).not.toContain(token);
+    expect(r.raw).not.toContain(privateId);
+    expect(r.body.error.correlation_id).toEqual(expect.any(String));
+    expect(r.body.error.code).toEqual(expect.any(String));
   });
 });

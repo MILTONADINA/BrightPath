@@ -12,11 +12,7 @@ import { assertPaymentInvoiceRelationIdentity } from './payment-invoice-relation
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertFinanceCohortRelationIntegrity } from './finance-relation-integrity-preflight.helper';
-import { DEFAULT_CURRENCY } from './currency-default';
-import {
-  isSupportedCurrencyCode,
-  normalizeCurrencyCode,
-} from '../common/iso-currency';
+import { requireExplicitCurrency } from './currency-default';
 
 // Voided and not-yet-obligation invoices do not contribute to the balance.
 const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
@@ -318,14 +314,8 @@ function statementCurrency(
   value: string | null | undefined,
   context: string,
 ): string {
-  const currency = normalizeCurrencyCode(value ?? DEFAULT_CURRENCY);
-  if (!isSupportedCurrencyCode(currency)) {
-    throw new DomainException(
-      ErrorCode.INTERNAL_ERROR,
-      `${context} has an unsupported currency`,
-    );
-  }
-  return currency;
+  // FR-009: a statement row with no recorded unit is refused (422), never KES.
+  return requireExplicitCurrency(value, context);
 }
 
 function exactOutstanding(

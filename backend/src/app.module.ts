@@ -13,6 +13,9 @@ import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
 import { FinanceAdjustmentsModule } from './finance-adjustments/finance-adjustments.module';
+import { FinanceCollectionModule } from './finance-collection/finance-collection.module';
+import { FinanceLedgerModule } from './finance-collection/ledger/finance-ledger.module';
+import { FinanceCollectionProviderModule } from './finance-collection/provider/finance-collection-provider.module';
 import { CommunicationModule } from './communication/communication.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { CacheModule } from './cache/cache.module';
@@ -139,6 +142,11 @@ import { AutomationWorkflowsModule } from './communication/automation-workflows.
 import { MiscModule } from './misc/misc.module';
 import { ImportModule } from './import/import.module';
 import { AcademicPublicationModule } from './academic-publication/academic-publication.module';
+import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
+import { ReleaseActivationModule } from './release-activation/release-activation.module';
+import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
+import { IdentityModule } from './identity/identity.module';
+import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
 
 @Module({
   imports: [
@@ -190,6 +198,9 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     AcademicModule,
     FinanceModule,
     FinanceAdjustmentsModule,
+    FinanceCollectionModule,
+    FinanceLedgerModule,
+    FinanceCollectionProviderModule,
     CommunicationModule,
     StudentsModule,
     StaffModule,
@@ -248,6 +259,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     AssignmentsModule,
     ExamsModule,
     UniversityModule,
+    LearnerMembershipModule,
     TimetableModule,
     LabModule,
     SettingsModule,
@@ -311,6 +323,11 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     AutomationWorkflowsModule,
     ImportModule,
     AcademicPublicationModule,
+    DomainPersistenceModule,
+    // Feature 15: release activation state machine + versioned announcements.
+    ReleaseActivationModule,
+    AnnouncementVersionsModule,
+    IdentityModule,
   ],
   controllers: [AppController],
   providers: [

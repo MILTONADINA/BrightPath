@@ -39,8 +39,12 @@ Future<void> wipeOfflineData(Ref ref) async {
             table.actualTableName == PlacementLogTableNames.devices) {
           continue;
         }
+        // FR-007: file_upload_checkpoints is deliberately NOT exempt — a
+        // sign-out or principal switch must purge every reservation ref.
         await db.delete(table).go();
       }
+      // FR-007: explicit, so a future exemption edit above cannot keep refs.
+      await db.delete(db.fileUploadCheckpoints).go();
     });
   } catch (e) {
     debugPrint('[Auth] Offline DB wipe failed (non-fatal): $e');

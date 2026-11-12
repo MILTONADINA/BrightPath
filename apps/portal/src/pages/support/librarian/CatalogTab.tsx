@@ -61,12 +61,12 @@ export function CatalogTab({ catalog, catalogLoading, searchTerm, onSearchTermCh
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   <Box sx={{ textAlign: 'right' }}>
-                    <Box component="p" sx={{ fontWeight: 500 }}>{book.available_copies} / {book.total_copies}</Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{book.copies_available} / {book.copies_total}</Box>
                     <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Available</Box>
                   </Box>
                   <Button
                     size="sm"
-                    disabled={book.available_copies === 0}
+                    disabled={book.copies_available === 0}
                     onClick={() => onIssueBook(book)}
                   >
                     Issue

@@ -51,6 +51,7 @@ describe('FeeStructuresService', () => {
     organizations: {
       findFirst: jest.fn(),
     },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
 
   beforeEach(async () => {

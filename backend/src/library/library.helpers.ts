@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { auditLibraryMutation } from './library-audit.helper';
 
 /**
  * Minimal Prisma surface needed to resolve a borrower against a tenant. Both the
@@ -10,11 +11,6 @@ import { PrismaService } from '../prisma/prisma.service';
 export type BorrowerClient = Pick<
   Prisma.TransactionClient,
   'students' | 'staff'
->;
-
-export type BorrowingAllocationClient = Pick<
-  Prisma.TransactionClient,
-  'library_books' | 'library_borrowings'
 >;
 
 /**
@@ -52,28 +48,6 @@ export async function lockLiveLibraryBorrower(
           FOR UPDATE
         `);
   if (rows.length === 0) throw new NotFoundException('Borrower not found');
-}
-
-/**
- * Normalize a new title's denormalized stock counters.
- *
- * PostgreSQL defaults available_copies to 1 independently of total_copies. A
- * create request that supplied total_copies=20 but omitted available_copies
- * therefore exposed only one copy for lending; a request that supplied
- * available_copies > total_copies exposed phantom copies and allowed the same
- * physical stock to be over-allocated. New stock starts at the requested
- * availability, defaulting to the full total, bounded to [0, total].
- */
-export function normalizeBookStockOnCreate(
-  data: Prisma.library_booksUncheckedCreateInput,
-): Prisma.library_booksUncheckedCreateInput {
-  const total = data.total_copies ?? 1;
-  const requestedAvailable = data.available_copies ?? total;
-  return {
-    ...data,
-    total_copies: total,
-    available_copies: Math.max(0, Math.min(total, requestedAvailable)),
-  };
 }
 
 /**
@@ -131,48 +105,6 @@ export async function assertBorrowerInTenant(
 }
 
 /**
- * Atomically claim one title copy before checking for a duplicate open loan.
- *
- * Allocate stock BEFORE the duplicate-loan check. The guarded decrement locks
- * this title row, so a concurrent request for the same borrower waits; after
- * the first commits, its duplicate borrowing is visible and this transaction
- * rolls its decrement back instead of issuing copy #2.
- */
-export async function allocateLibraryBookCopy(
-  client: BorrowingAllocationClient,
-  bookId: string,
-  borrowerId: string,
-  tenantId: string,
-  organizationId: string,
-): Promise<void> {
-  const updated = await client.library_books.updateMany({
-    where: {
-      id: bookId,
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      is_active: true,
-      available_copies: { gt: 0 },
-    },
-    data: { available_copies: { decrement: 1 } },
-  });
-  if (updated.count === 0) {
-    throw new BadRequestException('No copies available for borrowing');
-  }
-
-  const existingBorrowing = await client.library_borrowings.findFirst({
-    where: {
-      book_id: bookId,
-      borrower_id: borrowerId,
-      returned_date: null,
-      tenant_id: tenantId,
-    },
-  });
-  if (existingBorrowing) {
-    throw new BadRequestException('Borrower already has this book');
-  }
-}
-
-/**
  * Retired/lost titles must not accept a hold that can never be fulfilled.
  * Reservations intentionally remain allowed at zero availability (that is
  * their purpose), so this guard checks only the title's active state.
@@ -210,6 +142,7 @@ export async function findOrCreateActiveReservation(
     studentId: string;
     tenantId: string;
     organizationId: string;
+    actorUserId: string;
   },
 ) {
   const find = () =>
@@ -272,7 +205,7 @@ export async function findOrCreateActiveReservation(
         },
       });
       if (existing) return existing;
-      return tx.library_reservations.create({
+      const created = await tx.library_reservations.create({
         data: {
           book_id: args.bookId,
           student_id: args.studentId,
@@ -281,6 +214,16 @@ export async function findOrCreateActiveReservation(
           tenant_id: args.tenantId,
         },
       });
+      await auditLibraryMutation(tx, {
+        tenantId: args.tenantId,
+        actorUserId: args.actorUserId,
+        schoolId: args.organizationId,
+        action: 'CREATE',
+        resourceType: 'LibraryReservation',
+        resourceId: created.id,
+        changes: { operation: 'reserve', status: 'active' },
+      });
+      return created;
     });
   } catch (err) {
     if (
@@ -291,29 +234,5 @@ export async function findOrCreateActiveReservation(
       return find();
     }
     throw err;
-  }
-}
-
-/**
- * A book that has ever circulated cannot be hard-deleted — the cascade would
- * take its paid/waived fines and full loan history with it — so the delete
- * guard directs operators to withdraw it with `is_active: false` instead. That
- * remedy is only real if a retired title actually stops circulating; otherwise
- * "retiring" a lost or damaged book changes nothing observable.
- */
-export function assertBookBorrowable(
-  book: { is_active?: boolean | null; available_copies?: number | null } | null,
-): asserts book is {
-  is_active?: boolean | null;
-  available_copies?: number | null;
-} {
-  if (!book) throw new NotFoundException('Book not found');
-  if (book.is_active === false) {
-    throw new BadRequestException(
-      'This title has been retired and is no longer available for borrowing',
-    );
-  }
-  if ((book.available_copies ?? 0) <= 0) {
-    throw new BadRequestException('No copies available for borrowing');
   }
 }

@@ -1272,3 +1272,37 @@ canonical verification are the authority for them, not this file.
 - `completed` is derived from the approved schema's own rule (every required role has a recorded outcome for every component, each meets that component's passing rule, the placement was started, no open or upheld dispute on a live entry). No date is read; an absent schema or absent passing rule refuses (no default grade). Weights are not used.
 - The legacy POST /tvet/attachments/:id/complete (wrote final_score and completed) is retired the same way as /grade (PLACEMENT.OUTCOME.REQUIRED).
 - Open questions: (1) evidence is optional for incomplete/suspended/terminated (an urgent unsafe-site stop must not be blocked on evidence) and required for completed; confirm. (2) The outcome is not yet "published" or appealable: FR-013 adds publication, supersession and appeal. Until then nothing may read an outcome into the award/grade projection. (3) Allowed source statuses (ongoing; suspended for incomplete/terminated) are the most fail-closed reading of the spec; the spec does not enumerate them.
+
+---
+
+# PR notes: feature/p5-s23-20261110
+
+## Test-count quotes
+
+- Commit 047f59890 (feat(library): bind licence seat grant and release to intent_id, FR-003): the test counts quoted in its commit message were not verbatim jest output. Do not rely on them.
+- Verbatim jest line for the seat-intent and licence specs, run this round with `npx jest src/library/library-seat-intent-fr-003.spec.ts src/library/library-licences-us-23-3.spec.ts --maxWorkers=3`: `Tests:       13 passed, 13 total`
+- US-23.4 spec, run this round with `npx jest src/library/library-reservations-us-23-4.spec.ts --maxWorkers=3`: `Tests:       12 passed, 12 total`
+- US-23.7 spec, run this round with `npx jest src/library/library-losses-us-23-7.spec.ts --maxWorkers=3`: `Tests:       12 passed, 12 total`
+- Verbatim jest lines for the dual-read (US-23.5, FR-017) and US-23.7 correction specs, run this round: `npx jest src/library/library-loan-fr-017.spec.ts src/library/library-loan-dual-read-us-23-5.spec.ts --maxWorkers=3` gives `Tests:       17 passed, 17 total`; `npx jest src/library/library-losses-us-23-7.spec.ts --maxWorkers=3` gives `Tests:       16 passed, 16 total`.
+- Verbatim jest output for the FR-014/FR-015 round (npx jest src/common/errors src/library/library-fine-appeal-fr-014.spec.ts src/library/library-fine-assess-fr-015.spec.ts --maxWorkers=3): "Tests:       31 passed, 31 total". Commit 047f59890 counts are not this output.
+
+## CTO review: library-fine-test-db helper exports
+
+- The eight flagged exports (OTHER_SCHOOL, ASSESSOR, REVIEWER, OTHER_LOAN, STAFF_LOAN, makeTable, buildFineDb, localDayOffset) are an in-memory Prisma fake and fixture ids for the FR-014/FR-015 specs, not product behaviour; no production caller is meant to exist. The behaviours they exercise (other-school refusal, staff-borrower refusal, assessor != reviewer, appeal window) are already wired in library-fine-assess.helper.ts, library-fine-appeal.helper.ts and their routes. No new route or migration was added for them.
+- The real defect: the file was named `*.helper.ts`, so `tsconfig.build.json` did not exclude it and it shipped in `dist/`. It is now `library-fine-test-db.spec-helper.ts` (excluded by `**/*.spec-helper.ts`), and `library-test-support-build.spec.ts` guards that.
+- Round a11: OTHER_SCHOOL and makeTable were exported but used only inside library-fine-test-db.spec-helper.ts, so they are no longer exported. ASSESSOR, REVIEWER, OTHER_LOAN, STAFF_LOAN, buildFineDb and localDayOffset are still imported by the FR-014/FR-015 specs, which drive the real services; they are test fixtures and stay test-only (no product caller is intended). The only library capability file is backend/src/library/library-capabilities.ts (the 10:20 note named src/common/capabilities); not moved this round.
+
+## Round a12: reservation hold policy, capability guard, error codes, route tests
+
+- Verbatim jest result for the library, error-code and capability directories, run this round with `npx jest src/library src/common/errors src/common/capabilities --maxWorkers=3`: `Tests:       733 passed, 733 total`. The three new or rewritten specs alone (`library-routes-fr-001`, `library-capability-fr-001`, `library-reservations-us-23-4`): `Tests:       91 passed, 91 total`.
+- Mutation proof for the capability guard: with the grant check replaced by `|| true`, `npx jest src/library/library-routes-fr-001.spec.ts --maxWorkers=3` gave `Tests:       26 failed, 40 passed, 66 total`; restored, `Tests:       66 passed, 66 total`.
+- US-23.4 / LB-07: reservation expiry is now `now + hold_hours` of the school's newest published `library_reservation_policy_versions` row (migration `20261110170253_library_reservation_hold_policy.sql`). No policy: `LIBRARY_RESERVATION_POLICY_NOT_PUBLISHED` (422). `expires_at` is gone from `ReserveAllocationDto` and the whitelist refuses it. Publishing is `POST /library/allocation-reservations/policies`.
+- FR-001 / FR-007: the vocabulary moved to `backend/src/common/capabilities/library.capabilities.ts` and gained `library.loss.correct`. `LibraryCapabilityGuard` (last in `LIBRARY_ROUTE_GUARDS`) refuses with `LIBRARY_CAPABILITY_REQUIRED` (403) unless a grant source returns the route's capability. No grant source exists (OWNER-GRANT-001), so none is bound and every capability-gated route refuses; `@Roles` now only derives the school scope. Resource routes (`library/resources`) are shared-resource routes and are not capability-gated here.
+- Error registry: `LICENCE_MISMATCH`, `STALE_VERSION`, `LIBRARY_RESERVATION_STALE`, `LIBRARY_RESERVATION_POLICY_NOT_PUBLISHED`, `LIBRARY_RESERVATION_POLICY_CONFLICT`, `LIBRARY_CAPABILITY_REQUIRED` are in `common/errors/error-codes.ts`.
+- ADR-007 operation catalogue: the generator is present on this branch. `node scripts/generate-operation-catalogue.mjs` was run (not hand-edited) and `--check` passes; it records the new `POST /api/v1/library/allocation-reservations/policies`. The catalogue carries no per-operation idempotency class field, so the `ZERO_OR_ONE` class of each library mutation is declared by its `intent_id` contract in the feature spec, not by the catalogue.
+- Known pre-existing failure, not changed here: `node scripts/check-migration-order.mjs` reports `supabase/migrations/20261110111054_library_return_facts.sql: added version 20261110111054 does not sort after the base's newest 20261110124002`. Fixing it means renaming an already committed migration, which this job may not do; the CTO must decide at merge.
+
+## Round a12: FR-013 conflicted intents
+
+- Migration `20261110174205_library_intent_conflicts.sql` adds `library_intent_conflicts` (RLS on, tenant and school columns, one row per tenant and intent). A losing copy-loan or reservation intent (custody version changed, copy unavailable, copy on loan, copy reserved, licence capacity) is stored as `CONFLICTED` with its reason, outside the rolled-back transaction. A retry of the same intent is answered from that row and is never re-run; the same intent with another body is the ordinary intent-reuse 409. Nothing else is written: no fine, loss or audit fact.
+- Scope: copy loan commit and allocation reserve (copy and licence). Seat grant and loss/return custody changes still lose with a plain 409 and are not stored; no read route lists conflicts (reconciliation tooling is not specified).

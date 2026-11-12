@@ -4,8 +4,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { compareExactMoney } from "@/lib/exact-money";
-import { decodeLibraryReturnMoney } from "@/lib/api/library/return-money";
+import { decodeLibraryReturn } from "@/lib/api/library/return-money";
 
 interface LibraryBook {
   id: string;
@@ -13,8 +12,9 @@ interface LibraryBook {
   author: string;
   isbn?: string;
   category?: string;
-  total_copies: number;
-  available_copies: number;
+  /** FR-008: derived from registered copies, open loans and reservations. */
+  copies_total: number;
+  copies_available: number;
   publisher?: string;
   publication_year?: number;
   /** @db.Decimal + @IsExactMoney — exact decimal STRING, never a number. */
@@ -199,45 +199,8 @@ export function useLibraryBorrowings(filters?: {
   });
 }
 
-export function useBorrowBook() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (data: {
-      bookId: string;
-      borrowerId: string;
-      borrowerType: 'student' | 'staff';
-      dueDate: string;
-    }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "create", "library_borrowings");
-
-      const response = await backendApi.post("/library/borrow", data);
-
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: "book.borrowed",
-        entityType: "library_borrowing",
-        entityId: (response.data?.data ?? response.data)?.id,
-        details: { bookId: data.bookId, borrowerId: data.borrowerId },
-      });
-
-      return response.data?.data ?? response.data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      void queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
-      toast({ title: "Book borrowed successfully" });
-    },
-    onError: () => {
-      toast({ title: "Failed to borrow book", variant: "destructive" });
-    },
-  });
-}
+// FR-021 / FR-008: the legacy POST /library/borrow is retired (410). Loans are
+// committed against one copy at the circulation desk (lib/api/library/circulation-desk.ts).
 
 export function useReturnBook() {
   const queryClient = useQueryClient();
@@ -248,9 +211,9 @@ export function useReturnBook() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "library_borrowings", borrowingId);
       const { data } = await backendApi.post(`/library/return/${borrowingId}`);
-      const returned = decodeLibraryReturnMoney<{
+      const returned = decodeLibraryReturn<{
         id: string;
-        fineAmount: string;
+        conditionDisputed: boolean;
       }>(data?.data ?? data);
       await logAuditEvent({
         userId: profile.id,
@@ -258,17 +221,17 @@ export function useReturnBook() {
         action: "book.returned",
         entityType: "library_borrowing",
         entityId: borrowingId,
-        details: { fineAmount: returned.fineAmount },
+        details: { conditionDisputed: returned.conditionDisputed },
       });
       return returned;
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       void queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
-      if (compareExactMoney(data?.fineAmount, "0.00") === 1) {
+      if (data?.conditionDisputed) {
         toast({
-          title: "Book returned with fine",
-          description: `Fine amount: ${data.fineAmount}`
+          title: "Book returned; condition disputed",
+          description: "The disputed condition is recorded separately. The return creates no fine.",
         });
       } else {
         toast({ title: "Book returned successfully" });

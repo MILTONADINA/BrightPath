@@ -71,6 +71,7 @@ const StudentBulkImport = lazyWithRetry(() => import("@/pages/admin/StudentBulkI
 const DocumentManager = lazyWithRetry(() => import("@/pages/admin/DocumentManager"), "DocumentManager");
 const ExtraCurricularManager = lazyWithRetry(() => import("@/pages/admin/ExtraCurricularManager"), "ExtraCurricularManager");
 const AuditLogViewer = lazyWithRetry(() => import("@/pages/admin/AuditLogViewer"), "AuditLogViewer");
+const DurableAuditSearchPage = lazyWithRetry(() => import("@/pages/admin/durable-audit/DurableAuditSearchPage"), "DurableAuditSearchPage");
 const BackendHealthDashboard = lazyWithRetry(() => import("@/pages/admin/BackendHealthDashboard"), "BackendHealthDashboard");
 const BulkOperationsManager = lazyWithRetry(() => import("@/pages/admin/BulkOperationsManager"), "BulkOperationsManager");
 const AdminGuardiansManager = lazyWithRetry(() => import("@/pages/admin/GuardiansManager"), "AdminGuardiansManager");
@@ -103,6 +104,15 @@ const HearingScheduler = lazyWithRetry(() => import("@/pages/conduct/HearingSche
 const StaffDirectory = lazyWithRetry(() => import("@/pages/hr/StaffDirectory"), "StaffDirectory");
 const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/hr/StaffAssignmentsPage"), "StaffAssignmentsPage");
 const LeaveManagement = lazyWithRetry(() => import("@/pages/hr/LeaveManagement"), "LeaveManagement");
+// Feature 22 learner membership (server-gated; no role route list owns /learner-membership yet)
+const LearnerProgressionPanel = lazyWithRetry(() => import("@/pages/learner-membership/progression/LearnerProgressionPanel"), "LearnerProgressionPanel");
+const ProgressionReentryPage = lazyWithRetry(() => import("@/pages/learner-membership/progression/ProgressionReentryPage"), "ProgressionReentryPage");
+const ProgressionBatchListPage = lazyWithRetry(() => import("@/pages/learner-membership/progression/ProgressionBatchListPage"), "ProgressionBatchListPage");
+const ProgressionBatchApplyPage = lazyWithRetry(() => import("@/pages/learner-membership/progression/ProgressionBatchApplyPage"), "ProgressionBatchApplyPage");
+const ProgressionBatchDetailPage = lazyWithRetry(() => import("@/pages/learner-membership/progression/ProgressionBatchDetailPage"), "ProgressionBatchDetailPage");
+const TransferSagaListPage = lazyWithRetry(() => import("@/pages/learner-membership/transfers/TransferSagaListPage"), "TransferSagaListPage");
+const TransferSagaDetailPage = lazyWithRetry(() => import("@/pages/learner-membership/transfers/TransferSagaDetailPage"), "TransferSagaDetailPage");
+const TransferHandoverPacketPage = lazyWithRetry(() => import("@/pages/learner-membership/transfers/TransferHandoverPacketPage"), "TransferHandoverPacketPage");
 
 // Recruitment (feature 32): presentation-only routes; every backend operation stays capability-gated.
 const RecruitmentRequisitions = lazyWithRetry(() => import("@/pages/staff/recruitment/RequisitionPublish"), "RecruitmentRequisitions");
@@ -167,6 +177,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/ai-assistant", AIAssistant),
   rbacRoute("/admin/houses", HousesList),
   rbacRoute("/admin/audit-logs", AuditLogViewer),
+  rbacRoute("/admin/audit-search", DurableAuditSearchPage),
   rbacRoute("/admin/backend-health", BackendHealthDashboard),
   rbacRoute("/admin/bulk-operations", BulkOperationsManager),
   rbacRoute("/admin/guardians-manager", AdminGuardiansManager),
@@ -203,6 +214,16 @@ export const adminRoutes: RouteObject[] = [
   // Analytics routes under admin
   rbacRoute("/analytics/onboarding", OnboardingAnalytics),
   rbacRoute("/analytics/attendance-reports", AttendanceReports),
+
+  // Feature 22 learner membership: unreachable until a role route list owns /learner-membership
+  rbacRoute("/learner-membership/progression/learners/:learnerId", LearnerProgressionPanel),
+  rbacRoute("/learner-membership/progression/learners/:learnerId/reentry", ProgressionReentryPage),
+  rbacRoute("/learner-membership/progression/batches", ProgressionBatchListPage),
+  rbacRoute("/learner-membership/progression/batches/new", ProgressionBatchApplyPage),
+  rbacRoute("/learner-membership/progression/batches/:batchId", ProgressionBatchDetailPage),
+  rbacRoute("/learner-membership/transfers", TransferSagaListPage),
+  rbacRoute("/learner-membership/transfers/:transferId", TransferSagaDetailPage),
+  rbacRoute("/learner-membership/transfers/:transferId/handover", TransferHandoverPacketPage),
 
   // E2E Test Compatibility: Settings route aliases
   { path: "/admin/settings", element: <Navigate to="/settings" replace /> },

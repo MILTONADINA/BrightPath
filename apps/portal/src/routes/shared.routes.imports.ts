@@ -32,6 +32,11 @@ export const ClassesManagement = lazyWithRetry(() => import("@/pages/admin/Class
 
 // Library
 export const LibraryDashboard = lazyWithRetry(() => import("@/pages/library/LibraryDashboard"), "LibraryDashboard");
+export const LibraryCatalogue = lazyWithRetry(() => import("@/pages/library/LibraryCatalogue"), "LibraryCatalogue");
+export const LibraryCopiesLicences = lazyWithRetry(() => import("@/pages/library/LibraryCopiesLicences"), "LibraryCopiesLicences");
+export const LibraryCirculationDesk = lazyWithRetry(() => import("@/pages/library/LibraryCirculationDesk"), "LibraryCirculationDesk");
+export const LibraryLossDamage = lazyWithRetry(() => import("@/pages/library/LibraryLossDamage"), "LibraryLossDamage");
+export const LibraryFinesAppeals = lazyWithRetry(() => import("@/pages/library/LibraryFinesAppeals"), "LibraryFinesAppeals");
 export const OverdueBooks = lazyWithRetry(() => import("@/pages/library/OverdueBooks"), "OverdueBooks");
 export const BorrowingHistory = lazyWithRetry(() => import("@/pages/library/BorrowingHistory"), "BorrowingHistory");
 
@@ -45,6 +50,7 @@ export const AdvancedScheduling = lazyWithRetry(() => import("@/pages/scheduling
 // Communication
 export const AnnouncementsPage = lazyWithRetry(() => import("@/pages/communication/AnnouncementsPage"), "AnnouncementsPage");
 export const SMSBroadcast = lazyWithRetry(() => import("@/pages/communication/SMSBroadcast"), "SMSBroadcast");
+export const AnnouncementVersionsPage = lazyWithRetry(() => import("@/pages/communication/versions/AnnouncementVersionsPage"), "AnnouncementVersionsPage");
 
 // Messaging
 export const InboxMessages = lazyWithRetry(() => import("@/pages/messaging/InboxMessages"), "InboxMessages");
@@ -83,6 +89,7 @@ export const AcademicCalendarManager = lazyWithRetry(() => import("@/pages/acade
 export const AcademicDataManager = lazyWithRetry(() => import("@/pages/academic/AcademicDataManager"), "AcademicDataManager");
 export const CourseCreditsPage = lazyWithRetry(() => import("@/pages/academic/CourseCreditsPage"), "CourseCreditsPage");
 export const EnrollmentsManager = lazyWithRetry(() => import("@/pages/academic/EnrollmentsManager"), "EnrollmentsManager");
+export const WithdrawLearnerPage = lazyWithRetry(() => import("@/pages/enrolment-exit/WithdrawLearnerPage"), "WithdrawLearnerPage");
 export const AssessmentPolicyManager = lazyWithRetry(() => import("@/pages/academic/AssessmentPolicyManager"), "AssessmentPolicyManager");
 export const AssessmentDefinitionForm = lazyWithRetry(() => import("@/pages/academic/AssessmentDefinitionForm"), "AssessmentDefinitionForm");
 

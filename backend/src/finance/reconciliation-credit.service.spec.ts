@@ -60,6 +60,7 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
         return { id: 'application-1' };
       }),
     },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
   });
 
   const makeService = (tx: ReturnType<typeof makeTx>) => {

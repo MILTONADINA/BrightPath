@@ -20,6 +20,7 @@ import '../../features/security/screens/round_form_screen.dart';
 import '../../features/security/screens/incident_form_screen.dart';
 import '../../features/security/screens/security_log_screen.dart';
 import 'transport_routes.dart';
+import '../../features/offline_attention/offline_attention_routes.dart';
 import 'auth_compliance_routes.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
@@ -153,6 +154,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, _) => const SecurityLogScreen(),
           ),
           ...transportRoutes,
+          // Feature 25: "Needs attention", side states and their support route
+          ...offlineAttentionRoutes,
         ],
       ),
     ],

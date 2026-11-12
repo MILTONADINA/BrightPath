@@ -42087,6 +42087,19 @@
         "summary": "Add a new book to the library",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       },
       "get": {
@@ -42096,7 +42109,9 @@
             "name": "category",
             "required": false,
             "in": "query",
+            "description": "Category filter",
             "schema": {
+              "maxLength": 50,
               "type": "string"
             }
           },
@@ -42104,19 +42119,22 @@
             "name": "available",
             "required": false,
             "in": "query",
+            "description": "Availability filter",
             "schema": {
+              "type": "string",
               "enum": [
                 "true",
                 "false"
-              ],
-              "type": "string"
+              ]
             }
           },
           {
             "name": "search",
             "required": false,
             "in": "query",
+            "description": "Title, author or ISBN search",
             "schema": {
+              "maxLength": 200,
               "type": "string"
             }
           }
@@ -42143,6 +42161,19 @@
         "summary": "List books with optional filters",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       }
     },
@@ -42182,6 +42213,19 @@
         "summary": "Get book details by ID",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       },
       "patch": {
@@ -42229,6 +42273,19 @@
         "summary": "Update a book",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       },
       "delete": {
@@ -42266,6 +42323,19 @@
         "summary": "Delete a book from the library",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       }
     },
@@ -42324,6 +42394,1514 @@
         "summary": "Get library statistics",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/titles": {
+      "post": {
+        "operationId": "LibraryTitlesController_createTitle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLibraryTitleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Title created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a bibliographic title (no copies created)",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      },
+      "get": {
+        "operationId": "LibraryTitlesController_listTitles",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1..100, default 25)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as nextCursor by the previous page",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of titles with its cursor"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List bibliographic titles (cursor page, max 100)",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/titles/{id}": {
+      "get": {
+        "operationId": "LibraryTitlesController_getTitle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a bibliographic title by ID",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      },
+      "patch": {
+        "operationId": "LibraryTitlesController_updateTitle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLibraryTitleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revise bibliographic fields of a title (no copy or licence change)",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/copies": {
+      "get": {
+        "operationId": "LibraryCopiesController_listCopies",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1..100, default 25)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as nextCursor by the previous page",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          },
+          {
+            "name": "title_id",
+            "required": false,
+            "in": "query",
+            "description": "Title ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of copies with its cursor"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List physical copies (cursor page, max 100)",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      },
+      "post": {
+        "operationId": "LibraryCopiesController_registerCopy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterLibraryCopyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Copy registered"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Copy identifier already registered"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register one physical copy of a title in a school",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/copies/{id}/retire": {
+      "post": {
+        "operationId": "LibraryCopiesController_retireCopy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireLibraryCopyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Open loan, stale version or already retired"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Retire a copy at the custody version the caller read",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/loans": {
+      "post": {
+        "operationId": "LibraryCopyLoansController_commitCopyLoan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitCopyLoanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Loan committed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Copy custody changed, copy already on loan, or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Commit a loan that binds one physical copy and one borrower",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/allocation-reservations": {
+      "post": {
+        "operationId": "LibraryAllocationReservationsController_reserve",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveAllocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reservation created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Copy unavailable or on loan, licence capacity taken, or intent reused"
+          },
+          "410": {
+            "description": "Licence has expired"
+          },
+          "422": {
+            "description": "No reservation policy is published for the school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reserve one copy or licence allocation without a handover",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/allocation-reservations/policies": {
+      "post": {
+        "operationId": "LibraryAllocationReservationsController_publishPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryReservationPolicyPublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Concurrent publish or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish the next reservation hold policy version of a school",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/allocation-reservations/{id}/cancel": {
+      "post": {
+        "operationId": "LibraryAllocationReservationsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAllocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reservation cancelled"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Reservation is no longer active, or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel an active allocation reservation once",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/losses": {
+      "post": {
+        "operationId": "LibraryLossesController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordLossDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Loss recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Copy not available, custody changed, or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a lost or damaged copy as a versioned custody fact",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/losses/{id}/review": {
+      "post": {
+        "operationId": "LibraryLossesController_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewLossDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Reviewer is the recorder of this loss"
+          },
+          "409": {
+            "description": "Loss already reviewed, or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review a recorded loss by a distinct reviewer",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/losses/{id}/corrections": {
+      "post": {
+        "operationId": "LibraryLossesController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectLossDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Correction version appended"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "STALE_VERSION: the base version is no longer the latest"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Correct a loss by appending a superseding version with a reason",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/fine-policies": {
+      "post": {
+        "operationId": "LibraryFineAppealsController_publishPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishFinePolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Concurrent publish or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish the next fine policy version of a school",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/fines": {
+      "post": {
+        "operationId": "LibraryFineAppealsController_assess",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessFineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Fine obligation created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryFineAssessedResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "No policy, currency mismatch, no headroom or ineligible source"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assess a fine against a loan or loss under policy",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      },
+      "get": {
+        "operationId": "LibraryFinesController_findFines",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "description": "Student ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Fine status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "paid",
+                "waived"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LibraryFineResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List library fines with optional filters",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/fines/{id}/appeals": {
+      "post": {
+        "operationId": "LibraryFineAppealsController_fileAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileFineAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Appeal filed; fine is disputed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Window closed or no policy binding"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "File an appeal against a pending fine",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/fine-appeals/{id}/decision": {
+      "post": {
+        "operationId": "LibraryFineAppealsController_decideAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideFineAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Reviewer is the assessor or appellant"
+          },
+          "409": {
+            "description": "Appeal is not open"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Decide an open appeal by a distinct reviewer",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/licences": {
+      "get": {
+        "operationId": "LibraryLicencesController_listLicences",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1..100, default 25)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as nextCursor by the previous page",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of licences with its cursor"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List digital licences (cursor page, max 100)",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      },
+      "post": {
+        "operationId": "LibraryLicencesController_registerLicence",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterLibraryLicenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Licence registered"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Entitlement already registered"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register a digital licence under its exact entitlement",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/licences/{id}": {
+      "patch": {
+        "operationId": "LibraryLicencesController_changeLicence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLibraryLicenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale version or limit below active seats"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Change a licence concurrency limit or expiry at the version read",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/licences/{id}/seats": {
+      "post": {
+        "operationId": "LibraryLicenceSeatsController_grantSeat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantLicenceSeatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Seat granted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Licence not active or seats exhausted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grant one concurrent seat on an active licence",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/licences/seats/{seatId}/release": {
+      "post": {
+        "operationId": "LibraryLicenceSeatsController_releaseSeat",
+        "parameters": [
+          {
+            "name": "seatId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseLicenceSeatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Release a seat; allowed on expired or exhausted licences",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       }
     },
@@ -42366,74 +43944,6 @@
         ]
       }
     },
-    "/api/v1/library/return/{borrowingId}": {
-      "post": {
-        "operationId": "LibraryCirculationController_returnBook",
-        "parameters": [
-          {
-            "name": "borrowingId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LibraryReturnResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Return a borrowed book",
-        "tags": [
-          "Library"
-        ]
-      }
-    },
     "/api/v1/library/borrowings": {
       "get": {
         "operationId": "LibraryCirculationController_findBorrowings",
@@ -42442,7 +43952,9 @@
             "name": "borrowerId",
             "required": false,
             "in": "query",
+            "description": "Borrower user ID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -42450,7 +43962,9 @@
             "name": "bookId",
             "required": false,
             "in": "query",
+            "description": "Book ID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -42458,25 +43972,27 @@
             "name": "borrowerType",
             "required": false,
             "in": "query",
+            "description": "Borrower type",
             "schema": {
+              "type": "string",
               "enum": [
                 "student",
                 "staff"
-              ],
-              "type": "string"
+              ]
             }
           },
           {
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Borrowing status",
             "schema": {
+              "type": "string",
               "enum": [
                 "borrowed",
                 "returned",
                 "overdue"
-              ],
-              "type": "string"
+              ]
             }
           }
         ],
@@ -42550,7 +44066,9 @@
             "name": "studentId",
             "required": false,
             "in": "query",
+            "description": "Student ID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -42619,6 +44137,84 @@
         ]
       }
     },
+    "/api/v1/library/return/{borrowingId}": {
+      "post": {
+        "operationId": "LibraryCirculationController_returnBook",
+        "parameters": [
+          {
+            "name": "borrowingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnBookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryReturnResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
     "/api/v1/library/borrowings/student/{studentId}": {
       "get": {
         "operationId": "LibraryStudentController_findStudentBorrowings",
@@ -42653,89 +44249,6 @@
           }
         ],
         "summary": "List borrowing records for a specific student",
-        "tags": [
-          "Library"
-        ]
-      }
-    },
-    "/api/v1/library/fines": {
-      "get": {
-        "operationId": "LibraryFinesController_findFines",
-        "parameters": [
-          {
-            "name": "studentId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "enum": [
-                "pending",
-                "paid",
-                "waived"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/LibraryFineResponseDto"
-                      }
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List library fines with optional filters",
         "tags": [
           "Library"
         ]
@@ -122657,14 +124170,6 @@
             "description": "Language code",
             "maxLength": 10
           },
-          "total_copies": {
-            "type": "number",
-            "description": "Total number of copies"
-          },
-          "available_copies": {
-            "type": "number",
-            "description": "Number of available copies"
-          },
           "shelf_location": {
             "type": "string",
             "description": "Shelf/location identifier",
@@ -122761,20 +124266,208 @@
           "circulationRate"
         ]
       },
-      "BorrowBookDto": {
+      "CreateLibraryTitleDto": {
         "type": "object",
         "properties": {
-          "bookId": {
+          "intent_id": {
             "type": "string",
-            "description": "Book ID",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
             "format": "uuid"
           },
-          "borrowerId": {
+          "organization_id": {
             "type": "string",
-            "description": "Borrower user ID",
+            "description": "School (organization) ID",
             "format": "uuid"
           },
-          "borrowerType": {
+          "title": {
+            "type": "string",
+            "description": "Title",
+            "maxLength": 500
+          },
+          "author": {
+            "type": "string",
+            "description": "Author",
+            "maxLength": 255
+          },
+          "isbn": {
+            "type": "string",
+            "description": "ISBN",
+            "maxLength": 20
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Publisher",
+            "maxLength": 255
+          },
+          "publication_year": {
+            "type": "number",
+            "description": "Year of publication",
+            "example": 2022
+          },
+          "edition": {
+            "type": "string",
+            "description": "Edition",
+            "maxLength": 100
+          },
+          "category": {
+            "type": "string",
+            "description": "Catalogue category",
+            "maxLength": 50
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject",
+            "maxLength": 255
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP 47-style language tag",
+            "maxLength": 10,
+            "example": "en"
+          }
+        },
+        "required": [
+          "intent_id",
+          "title",
+          "category"
+        ]
+      },
+      "UpdateLibraryTitleDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title",
+            "maxLength": 500
+          },
+          "author": {
+            "type": "string",
+            "description": "Author",
+            "maxLength": 255
+          },
+          "isbn": {
+            "type": "string",
+            "description": "ISBN",
+            "maxLength": 20
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Publisher",
+            "maxLength": 255
+          },
+          "publication_year": {
+            "type": "number",
+            "description": "Year of publication",
+            "example": 2022
+          },
+          "edition": {
+            "type": "string",
+            "description": "Edition",
+            "maxLength": 100
+          },
+          "category": {
+            "type": "string",
+            "description": "Catalogue category",
+            "maxLength": 50
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject",
+            "maxLength": 255
+          },
+          "language": {
+            "type": "string",
+            "description": "Language tag",
+            "maxLength": 10
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the title is listed"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "RegisterLibraryCopyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "Acquiring school (organization) ID",
+            "format": "uuid"
+          },
+          "title_id": {
+            "type": "string",
+            "description": "Catalogue title this copy embodies",
+            "format": "uuid"
+          },
+          "copy_identifier": {
+            "type": "string",
+            "description": "School-local copy identifier, unique within tenant and school",
+            "maxLength": 100,
+            "example": "C-001"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "good",
+              "fair",
+              "poor",
+              "damaged"
+            ],
+            "default": "good"
+          }
+        },
+        "required": [
+          "intent_id",
+          "title_id",
+          "copy_identifier"
+        ]
+      },
+      "RetireLibraryCopyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Custody version the caller last read",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version"
+        ]
+      },
+      "CommitCopyLoanDto": {
+        "type": "object",
+        "properties": {
+          "copy_id": {
+            "type": "string",
+            "description": "Physical copy to lend",
+            "format": "uuid"
+          },
+          "borrower_id": {
+            "type": "string",
+            "description": "Borrower (student or staff) ID",
+            "format": "uuid"
+          },
+          "borrower_type": {
             "type": "string",
             "description": "Borrower type",
             "enum": [
@@ -122782,17 +124475,297 @@
               "staff"
             ]
           },
-          "dueDate": {
+          "due_date": {
             "type": "string",
-            "description": "Due date for return",
-            "example": "2026-04-15"
+            "description": "Due calendar date in the tenant timezone (YYYY-MM-DD)",
+            "example": "2026-12-01"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Copy custody version the caller last read",
+            "minimum": 1
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
+          "reservation_id": {
+            "type": "string",
+            "description": "Live reservation of this title this borrower is collecting; a stale one is refused with 410",
+            "format": "uuid"
           }
         },
         "required": [
-          "bookId",
-          "borrowerId",
-          "borrowerType",
-          "dueDate"
+          "copy_id",
+          "borrower_id",
+          "borrower_type",
+          "due_date",
+          "expected_version",
+          "intent_id"
+        ]
+      },
+      "ReserveAllocationDto": {
+        "type": "object",
+        "properties": {
+          "resource_kind": {
+            "type": "string",
+            "description": "Allocation kind",
+            "enum": [
+              "copy",
+              "licence"
+            ]
+          },
+          "resource_id": {
+            "type": "string",
+            "description": "Physical copy or digital licence to reserve",
+            "format": "uuid"
+          },
+          "borrower_id": {
+            "type": "string",
+            "description": "Borrower (student or staff) ID",
+            "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "description": "Borrower type",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "resource_kind",
+          "resource_id",
+          "borrower_id",
+          "borrower_type",
+          "intent_id"
+        ]
+      },
+      "LibraryReservationPolicyPublishDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School the policy governs",
+            "format": "uuid"
+          },
+          "hold_hours": {
+            "type": "number",
+            "description": "Hours a reservation is held before it expires",
+            "minimum": 1,
+            "maximum": 8760
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "hold_hours",
+          "intent_id"
+        ]
+      },
+      "CancelAllocationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "RecordLossDto": {
+        "type": "object",
+        "properties": {
+          "copy_id": {
+            "type": "string",
+            "description": "Physical copy that is lost or damaged",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Finding",
+            "enum": [
+              "lost",
+              "damaged"
+            ]
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Copy custody version the caller last read",
+            "minimum": 1
+          },
+          "loan_id": {
+            "type": "string",
+            "description": "Loan the copy was on, if any",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string",
+            "description": "Short reason for the record",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "copy_id",
+          "kind",
+          "expected_version",
+          "intent_id"
+        ]
+      },
+      "ReviewLossDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "description": "Review decision",
+            "enum": [
+              "confirmed",
+              "dismissed"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "decision",
+          "intent_id"
+        ]
+      },
+      "CorrectLossDto": {
+        "type": "object",
+        "properties": {
+          "base_version": {
+            "type": "number",
+            "description": "Latest loss version the corrector read (STALE_VERSION if moved)",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "description": "Corrected finding",
+            "enum": [
+              "lost",
+              "damaged"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the finding is corrected",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "base_version",
+          "kind",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "PublishFinePolicyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School the policy governs",
+            "format": "uuid"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency",
+            "example": "KES"
+          },
+          "max_amount_per_source": {
+            "type": "string",
+            "description": "Headroom cap per source (decimal string, 2 places)",
+            "example": "500.00"
+          },
+          "appeal_window_days": {
+            "type": "number",
+            "description": "Appeal window in days",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "late_appeal_rule": {
+            "type": "string",
+            "description": "What happens to an appeal filed after the window",
+            "enum": [
+              "refuse",
+              "review"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "currency",
+          "max_amount_per_source",
+          "appeal_window_days",
+          "late_appeal_rule",
+          "intent_id"
+        ]
+      },
+      "AssessFineDto": {
+        "type": "object",
+        "properties": {
+          "loan_id": {
+            "type": "string",
+            "description": "Loan the fine is for",
+            "format": "uuid"
+          },
+          "loss_id": {
+            "type": "string",
+            "description": "Loss fact the fine is for (its loss id)",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Amount (decimal string)",
+            "example": "50.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency; must equal the policy currency"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "intent_id"
         ]
       },
       "LibraryBookResponseDto": {
@@ -122914,123 +124887,6 @@
           "updated_at"
         ]
       },
-      "LibraryReturnResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "book_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "borrower_type": {
-            "type": "string",
-            "enum": [
-              "student",
-              "staff"
-            ]
-          },
-          "borrower_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "borrowed_date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "due_date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "returned_date": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "type": "string"
-          },
-          "condition_at_return": {
-            "type": "string",
-            "nullable": true
-          },
-          "fine_paid": {
-            "type": "boolean"
-          },
-          "notes": {
-            "type": "string",
-            "nullable": true
-          },
-          "issued_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "returned_to": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "library_books": {
-            "$ref": "#/components/schemas/LibraryBookResponseDto"
-          },
-          "fineAmount": {
-            "type": "string",
-            "pattern": "^\\d+\\.\\d{2}$",
-            "description": "Exact fine assessed by this return operation"
-          }
-        },
-        "required": [
-          "id",
-          "tenant_id",
-          "book_id",
-          "borrower_type",
-          "borrower_id",
-          "borrowed_date",
-          "due_date",
-          "returned_date",
-          "status",
-          "condition_at_return",
-          "fine_paid",
-          "notes",
-          "issued_by",
-          "returned_to",
-          "created_at",
-          "updated_at",
-          "fineAmount"
-        ]
-      },
-      "CreateReservationDto": {
-        "type": "object",
-        "properties": {
-          "bookId": {
-            "type": "string",
-            "description": "Book ID to reserve",
-            "format": "uuid"
-          },
-          "studentId": {
-            "type": "string",
-            "description": "Student ID making the reservation",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "bookId",
-          "studentId"
-        ]
-      },
       "LibraryBorrowingResponseDto": {
         "type": "object",
         "properties": {
@@ -123128,6 +124984,426 @@
           "returned_to",
           "created_at",
           "updated_at"
+        ]
+      },
+      "LibraryFineObligationDto": {
+        "type": "object",
+        "properties": {
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^[1-9]\\d*$",
+            "description": "Exact integer minor units (two decimal places, as the finance ledger); a string, never a JSON number"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency; one currency per amount",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Approved fine policy version the amount is bound to"
+          }
+        },
+        "required": [
+          "amount_minor",
+          "currency",
+          "policy_version_id"
+        ]
+      },
+      "LibraryFineAssessedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrowing_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fine_type": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "description": "Exact decimal fine amount; never a JSON number"
+          },
+          "days_overdue": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "paid_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "waived_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "waived_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "library_borrowings": {
+            "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
+          },
+          "obligation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LibraryFineObligationDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "borrowing_id",
+          "student_id",
+          "fine_type",
+          "amount",
+          "days_overdue",
+          "status",
+          "paid_date",
+          "waived_by",
+          "waived_reason",
+          "notes",
+          "created_at",
+          "updated_at",
+          "obligation"
+        ]
+      },
+      "FileFineAppealDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Reason for the dispute",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "intent_id"
+        ]
+      },
+      "DecideFineAppealDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "reversed"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reasoned decision",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "outcome",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "RegisterLibraryLicenceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "Licensing school (organization) ID",
+            "format": "uuid"
+          },
+          "entitlement_ref": {
+            "type": "string",
+            "description": "Exact entitlement reference from the licence agreement",
+            "maxLength": 200
+          },
+          "concurrency_limit": {
+            "type": "number",
+            "description": "Concurrent seats (must be above zero)",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Expiry instant (ISO 8601)",
+            "example": "2027-01-31T23:59:59Z"
+          }
+        },
+        "required": [
+          "intent_id",
+          "entitlement_ref",
+          "concurrency_limit",
+          "expires_at"
+        ]
+      },
+      "ChangeLibraryLicenceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Licence version the caller last read",
+            "minimum": 1
+          },
+          "concurrency_limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "New expiry instant (ISO 8601)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version"
+        ]
+      },
+      "GrantLicenceSeatDto": {
+        "type": "object",
+        "properties": {
+          "holder_id": {
+            "type": "string",
+            "description": "User holding the seat",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "holder_id",
+          "intent_id"
+        ]
+      },
+      "ReleaseLicenceSeatDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "BorrowBookDto": {
+        "type": "object",
+        "properties": {
+          "bookId": {
+            "type": "string",
+            "description": "Book ID",
+            "format": "uuid"
+          },
+          "borrowerId": {
+            "type": "string",
+            "description": "Borrower user ID",
+            "format": "uuid"
+          },
+          "borrowerType": {
+            "type": "string",
+            "description": "Borrower type",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "Due date for return",
+            "example": "2026-04-15"
+          }
+        },
+        "required": [
+          "bookId",
+          "borrowerId",
+          "borrowerType",
+          "dueDate"
+        ]
+      },
+      "CreateReservationDto": {
+        "type": "object",
+        "properties": {
+          "bookId": {
+            "type": "string",
+            "description": "Book ID to reserve",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "description": "Student ID making the reservation",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "bookId",
+          "studentId"
+        ]
+      },
+      "ReturnBookDto": {
+        "type": "object",
+        "properties": {
+          "conditionDisputed": {
+            "type": "boolean",
+            "description": "The physical condition of the returned copy is disputed. Recorded as a separate return fact; never creates a fine or blocks the return."
+          }
+        }
+      },
+      "LibraryReturnResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "borrower_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrowed_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "returned_date": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "condition_at_return": {
+            "type": "string",
+            "nullable": true
+          },
+          "fine_paid": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "issued_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "returned_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "library_books": {
+            "$ref": "#/components/schemas/LibraryBookResponseDto"
+          },
+          "conditionDisputed": {
+            "type": "boolean",
+            "description": "Physical condition disputed at return, recorded as a separate fact. Never a fine or money amount (BP-LIBRARY-RETURN-001)."
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "book_id",
+          "borrower_type",
+          "borrower_id",
+          "borrowed_date",
+          "due_date",
+          "returned_date",
+          "status",
+          "condition_at_return",
+          "fine_paid",
+          "notes",
+          "issued_by",
+          "returned_to",
+          "created_at",
+          "updated_at",
+          "conditionDisputed"
         ]
       },
       "LibraryFineResponseDto": {

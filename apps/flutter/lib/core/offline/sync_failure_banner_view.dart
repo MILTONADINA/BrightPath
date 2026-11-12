@@ -7,6 +7,10 @@ class SyncFailureBannerView extends StatelessWidget {
   final VoidCallback onDiscard;
   final VoidCallback onDismiss;
 
+  /// Feature 25 (FR-006): opens "Needs attention", where each retained intent
+  /// shows its preserved work and one safe typed next action.
+  final VoidCallback? onReview;
+
   const SyncFailureBannerView({
     super.key,
     required this.failedCount,
@@ -14,6 +18,7 @@ class SyncFailureBannerView extends StatelessWidget {
     required this.onCopy,
     required this.onDiscard,
     required this.onDismiss,
+    this.onReview,
   });
 
   @override
@@ -30,33 +35,50 @@ class SyncFailureBannerView extends StatelessWidget {
         color: errorColor,
         child: SafeArea(
           bottom: false,
-          child: Row(
+          // Text and dismiss on one row; actions wrap below so a narrow
+          // low-end phone never overflows the four actions.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.sync_problem, color: onErrorColor, size: 20),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '$failedCount ${failedCount == 1 ? 'change' : 'changes'}'
-                  ' couldn\'t sync.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: onErrorColor,
-                    fontWeight: FontWeight.w500,
+              Row(
+                children: [
+                  Icon(Icons.sync_problem, color: onErrorColor, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '$failedCount ${failedCount == 1 ? 'change' : 'changes'}'
+                      ' couldn\'t sync.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: onErrorColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
-                ),
+                  IconButton(
+                    onPressed: onDismiss,
+                    icon: Icon(Icons.close, color: onErrorColor, size: 18),
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 48, minHeight: 48),
+                    tooltip: 'Dismiss',
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              _BannerAction(label: 'Copy', onPressed: onCopy),
-              const SizedBox(width: 4),
-              _BannerAction(label: 'Retry', onPressed: onRetry),
-              const SizedBox(width: 4),
-              _BannerAction(label: 'Discard', onPressed: onDiscard),
-              const SizedBox(width: 4),
-              IconButton(
-                onPressed: onDismiss,
-                icon: Icon(Icons.close, color: onErrorColor, size: 18),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                tooltip: 'Dismiss',
+              Wrap(
+                spacing: 4,
+                children: [
+                  if (onReview != null)
+                    _BannerAction(
+                      key: const ValueKey('sync-banner-review'),
+                      label: 'Review',
+                      semanticsLabel: 'Review changes that need attention',
+                      onPressed: onReview!,
+                    ),
+                  _BannerAction(label: 'Copy', onPressed: onCopy),
+                  _BannerAction(label: 'Retry', onPressed: onRetry),
+                  _BannerAction(label: 'Discard', onPressed: onDiscard),
+                ],
               ),
             ],
           ),
@@ -68,9 +90,15 @@ class SyncFailureBannerView extends StatelessWidget {
 
 class _BannerAction extends StatelessWidget {
   final String label;
+  final String? semanticsLabel;
   final VoidCallback onPressed;
 
-  const _BannerAction({required this.label, required this.onPressed});
+  const _BannerAction({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.semanticsLabel,
+  });
 
   @override
   Widget build(BuildContext context) => TextButton(
@@ -78,9 +106,12 @@ class _BannerAction extends StatelessWidget {
         style: TextButton.styleFrom(
           foregroundColor: Theme.of(context).colorScheme.onError,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          minimumSize: const Size(48, 48),
         ),
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        child: Text(
+          label,
+          semanticsLabel: semanticsLabel,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
       );
 }

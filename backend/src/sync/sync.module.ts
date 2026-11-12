@@ -8,6 +8,8 @@ import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncConflictReadController } from './sync-conflict-read.controller';
 import { SyncConflictReadService } from './sync-conflict-read.service';
+import { NativeOfflineJourneysController } from './native-offline-journeys.controller';
+import { NativeOfflineJourneysHelper } from './native-offline-journeys.helper';
 
 @Module({
   // SyncOfflineController and SyncRecordController are listed before
@@ -16,6 +18,7 @@ import { SyncConflictReadService } from './sync-conflict-read.service';
   // route shadowing). All three share @Controller('sync').
   controllers: [
     SyncConflictReadController,
+    NativeOfflineJourneysController,
     SyncOfflineController,
     SyncRecordController,
     SyncController,
@@ -25,6 +28,7 @@ import { SyncConflictReadService } from './sync-conflict-read.service';
     SyncUpsertService,
     SyncDeleteAuthzService,
     SyncConflictReadService,
+    NativeOfflineJourneysHelper,
     PrismaService,
   ],
 })

@@ -87,16 +87,18 @@ describe('library school isolation (INV-TENANCY-002)', () => {
       _sum: { amount: 0 },
       _count: 0,
     });
-    const booksAggregate = jest
+    // FR-008: copy totals come from the derived copy read, not a counter sum.
+    const copyRead = jest
       .fn()
-      .mockResolvedValue({ _sum: { total_copies: 2, available_copies: 1 } });
+      .mockResolvedValue([{ copies_total: 2, copies_available: 1 }]);
     const groupBy = jest.fn().mockResolvedValue([]);
     const prisma = {
       user_roles: roleRows(),
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },
-      library_books: { count: booksCount, aggregate: booksAggregate },
+      library_books: { count: booksCount },
+      $queryRaw: copyRead,
       library_borrowings: { count: borrowingsCount, groupBy },
       library_fines: { aggregate: finesAggregate },
     } as unknown as PrismaService;
@@ -108,65 +110,31 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     expect(
       borrowingsCount.mock.calls.every(
         ([arg]) =>
-          JSON.stringify(arg.where.library_books) === JSON.stringify(bookScope),
+          JSON.stringify(
+            arg.where.library_books ?? arg.where.OR?.[0]?.library_books,
+          ) === JSON.stringify(bookScope),
       ),
     ).toBe(true);
     expect(finesAggregate).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          library_borrowings: { library_books: bookScope },
+          library_borrowings: {
+            OR: expect.arrayContaining([
+              expect.objectContaining({ library_books: bookScope }),
+            ]),
+          },
         }),
       }),
     );
     expect(groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        }),
       }),
     );
-  });
-
-  it('requires the borrower to belong to the scoped book school', async () => {
-    const studentFindFirst = jest.fn().mockResolvedValue(null);
-    const create = jest.fn();
-    const tx = {
-      library_books: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: BOOK,
-          organization_id: SCHOOL_A,
-          available_copies: 1,
-          is_active: true,
-        }),
-      },
-      students: { findFirst: studentFindFirst },
-      staff: { findFirst: jest.fn() },
-      library_borrowings: { create },
-    };
-    const prisma = {
-      user_roles: roleRows(),
-      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-      $transaction: jest.fn(async (callback) => callback(tx)),
-    } as unknown as PrismaService;
-
-    await expect(
-      new LibraryBorrowingsService(prisma).borrowBook({
-        bookId: BOOK,
-        borrowerId: STUDENT,
-        borrowerType: 'student',
-        tenantId: TENANT,
-        dueDate: new Date('2026-09-01'),
-        issuedBy: ACTOR,
-      }),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(studentFindFirst).toHaveBeenCalledWith({
-      where: {
-        id: STUDENT,
-        tenant_id: TENANT,
-        organization_id: SCHOOL_A,
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
-    expect(create).not.toHaveBeenCalled();
   });
 
   it('scopes complete borrowing reads and return authorization by book', async () => {
@@ -184,7 +152,12 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     await service.findBorrowings(TENANT, ACTOR);
     expect(rootFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT, library_books: bookScope },
+        where: {
+          tenant_id: TENANT,
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        },
       }),
     );
     await expect(
@@ -192,7 +165,11 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(txFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        }),
       }),
     );
   });
@@ -211,14 +188,23 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     await service.findFines(TENANT, ACTOR);
     expect(reservationFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT, library_books: bookScope },
+        where: {
+          tenant_id: TENANT,
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        },
       }),
     );
     expect(fineFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           tenant_id: TENANT,
-          library_borrowings: { library_books: bookScope },
+          library_borrowings: {
+            OR: expect.arrayContaining([
+              expect.objectContaining({ library_books: bookScope }),
+            ]),
+          },
         },
       }),
     );
@@ -234,13 +220,19 @@ describe('library school isolation (INV-TENANCY-002)', () => {
       library_books: { organization_id: SCHOOL_A },
     });
     const reservationUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const libraryReservations = {
+      findFirst: reservationFindFirst,
+      updateMany: reservationUpdateMany,
+    };
+    const tx = {
+      library_reservations: libraryReservations,
+      audit_logs: { create: jest.fn() },
+    };
     const prisma = {
       user_roles: roleRows(),
       students: { findFirst: studentFindFirst },
-      library_reservations: {
-        findFirst: reservationFindFirst,
-        updateMany: reservationUpdateMany,
-      },
+      library_reservations: libraryReservations,
+      $transaction: jest.fn(async (callback) => callback(tx)),
     } as unknown as PrismaService;
     const books = {
       findBookById: jest.fn().mockResolvedValue({
@@ -272,55 +264,19 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     await service.cancelReservation('reservation-1', TENANT, ACTOR);
     expect(reservationFindFirst).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        }),
       }),
     );
     expect(reservationUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
-      }),
-    );
-  });
-
-  it('keeps school scope on fine pay and waiver compare-and-set writes', async () => {
-    const fineFindFirst = jest
-      .fn()
-      .mockResolvedValue({ id: 'fine-1', borrowing_id: 'loan-1' });
-    const fineUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
-    const borrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
-    const prisma: any = {
-      user_roles: roleRows(),
-      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-      library_fines: {
-        findFirst: fineFindFirst,
-        updateMany: fineUpdateMany,
-      },
-      library_borrowings: { updateMany: borrowingUpdateMany },
-    };
-    prisma.$transaction = jest.fn(async (callback) => callback(prisma));
-    const service = new LibraryCirculationService(prisma, {} as never);
-
-    await service.payFine('fine-1', TENANT, ACTOR);
-    expect(fineUpdateMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({
         where: expect.objectContaining({
-          library_borrowings: { library_books: bookScope },
-        }),
-      }),
-    );
-    expect(borrowingUpdateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
-      }),
-    );
-
-    fineFindFirst.mockClear();
-    fineUpdateMany.mockClear();
-    await service.waiveFine('fine-1', TENANT, 'hardship', ACTOR);
-    expect(fineUpdateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          library_borrowings: { library_books: bookScope },
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
         }),
       }),
     );

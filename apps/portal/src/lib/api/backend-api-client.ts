@@ -83,6 +83,9 @@ export const backendApi = createAuthenticatedApiClient({
     timeout: config.api.timeout,
     getAccessToken: noProviderToken,
     refreshAccessToken: refreshWebSession,
+    // Feature 25 FR-005: a captive-portal/proxy 200 HTML body is a typed
+    // unavailable outcome, never data. Downloads use responseType 'blob'.
+    expectJsonResponses: true,
     events: {
         accessTokenError: (error) => {
             prodConsole.warn('[BackendAPI] Failed to get session:', error);

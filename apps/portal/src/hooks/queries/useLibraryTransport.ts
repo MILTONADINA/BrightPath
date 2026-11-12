@@ -4,7 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { addBook, searchBooks, borrowBook as borrowBookFn, returnBook as returnBookFn, getBorrowingHistory, getOverdueBooks } from '@/lib/api/library';
+import { addBook, searchBooks, returnBook as returnBookFn, getBorrowingHistory, getOverdueBooks } from '@/lib/api/library';
 import { fetchTransportRoutes, addRouteStops, assignStudentToRoute, fetchRouteAssignments, fetchClassTimetable } from '@/lib/api/transport_timetable';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
@@ -54,26 +54,8 @@ export function useAddBook() {
   });
 }
 
-export function useBorrowBook() {
-  const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
-  return useMutation({
-    mutationFn: async ({ bookId, borrowerType, borrowerId, dueDate }: { bookId: string; borrowerType: 'student' | 'staff'; borrowerId: string; dueDate: string }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "create", "library_borrowings");
-      const result = await borrowBookFn({
-        book_id: bookId,
-        borrower_type: borrowerType,
-        borrower_id: borrowerId,
-        due_date: dueDate,
-        issued_by: user?.id,
-      });
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "library_book.borrowed", entityType: "library_borrowing", entityId: result?.id, details: { bookId, borrowerId } });
-      return result;
-    },
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: libraryKeys.all }); },
-  });
-}
+// FR-021 / FR-008: the legacy POST /library/borrow is retired (410). Loans are
+// committed against one copy at the circulation desk (lib/api/library/circulation-desk.ts).
 
 export function useReturnBook() {
   const queryClient = useQueryClient();

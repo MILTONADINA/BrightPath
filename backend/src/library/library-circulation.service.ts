@@ -8,10 +8,6 @@ import {
 } from './library.helpers';
 import { resolveReservationCaller } from './library-reservation-authz.guard';
 import {
-  markLibraryFinePaid,
-  markLibraryFineWaived,
-} from './library-fine-transitions.helper';
-import {
   assertBorrowerInBookOrganization,
   libraryFineOrganizationWhere,
   libraryReservationOrganizationWhere,
@@ -78,6 +74,7 @@ export class LibraryCirculationService {
       studentId,
       tenantId: data.tenantId,
       organizationId: book.organization_id,
+      actorUserId: data.userId,
     });
   }
 
@@ -142,41 +139,5 @@ export class LibraryCirculationService {
       orderBy: { created_at: 'desc' },
       take: 100,
     });
-  }
-
-  async payFine(fineId: string, tenantId: string, actorUserId: string) {
-    const scope = await resolveLibraryActorScope(
-      this.prisma,
-      tenantId,
-      actorUserId,
-      ['admin', 'librarian'],
-    );
-    return markLibraryFinePaid(this.prisma, fineId, tenantId, scope);
-  }
-
-  async waiveFine(
-    fineId: string,
-    tenantId: string,
-    reason: string,
-    actorUserId: string,
-  ) {
-    // Status guard (mirrors payFine): only a PENDING fine may be waived.
-    // Re-waiving a paid fine would reverse collected revenue. Use an atomic
-    // guarded write so a concurrent pay/waive cannot slip past the check —
-    // count===0 means the fine is no longer pending (already paid/waived).
-    const scope = await resolveLibraryActorScope(
-      this.prisma,
-      tenantId,
-      actorUserId,
-      ['admin', 'librarian'],
-    );
-    return markLibraryFineWaived(
-      this.prisma,
-      fineId,
-      tenantId,
-      reason,
-      actorUserId,
-      scope,
-    );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/offline/sync_attention_state.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:dio/dio.dart';
@@ -39,8 +40,10 @@ class _IndeterminateOnceApi extends ApiClient {
 }
 
 void main() {
-  test(
-      'fresh request key reconciles the same stable entity after unknown effect',
+  // Feature 25 FR-009 / BP-BLUEPRINT-0390: a lost or unrecorded outcome keeps
+  // the same intent and request key. The client never rotates the key; the
+  // intent waits in attention for an authenticated status read by intent.
+  test('FR-009: an unknown effect keeps the same request key and stays in attention',
       () async {
     final original = makeOp(id: 'poisoned-key');
     final queue = await makeQueue([original]);
@@ -50,20 +53,18 @@ void main() {
     await service.processQueue(force: true);
 
     expect(queue.all, hasLength(1));
-    final reconciliation = queue.all.single;
-    expect(reconciliation.id, isNot(original.id));
-    expect(reconciliation.entityId, original.entityId);
-    expect(reconciliation.data, original.data);
-    expect(reconciliation.status, SyncStatus.indeterminate);
-    expect(reconciliation.indeterminateReconciliation, isTrue);
+    final retained = queue.all.single;
+    expect(retained.id, original.id, reason: 'no new request key');
+    expect(retained.entityId, original.entityId);
+    expect(retained.data, original.data);
+    expect(retained.status, SyncStatus.failed);
+    expect(retained.lastError, attentionMarkerIndeterminate);
 
     await service.processQueue(force: true);
-
-    expect(api.calls, 2);
-    expect(queue.all, isEmpty);
+    expect(api.calls, 1, reason: 'the possibly completed effect is not resent');
   });
 
-  test('file confirmation keeps its stable path while rotating the request key',
+  test('FR-009: file confirmation keeps its stable path and its request key',
       () async {
     final original = SyncOperation(
       id: 'upload-poisoned-key',
@@ -91,27 +92,23 @@ void main() {
     await service.processQueue(force: true);
     await service.processQueue(force: true);
 
-    expect(replayed, hasLength(2));
-    expect(replayed[1].id, isNot(replayed[0].id));
-    expect(
-      replayed.map((operation) => operation.data['uploadedPath']).toSet(),
-      {'tenant-1/user-1/stable-object.jpg'},
-    );
-    expect(queue.all, isEmpty);
+    expect(replayed, hasLength(1));
+    expect(queue.all.single.id, original.id);
+    expect(queue.all.single.data['uploadedPath'],
+        'tenant-1/user-1/stable-object.jpg');
   });
 
-  test('a second unknown outcome dead-letters instead of reusing its key',
+  test('FR-009: a generic retry does not resend an indeterminate intent',
       () async {
     final queue = await makeQueue([makeOp(id: 'first-key')]);
     final api = _IndeterminateOnceApi();
     final service = SyncService(api: api, queue: queue);
 
     await service.processQueue(force: true);
-    api.calls = 0;
-    await service.processQueue(force: true);
 
     expect(queue.all.single.status, SyncStatus.failed);
     expect(await queue.requeueFailed(), 0);
     expect(queue.all.single.status, SyncStatus.failed);
+    expect(queue.all.single.id, 'first-key');
   });
 }

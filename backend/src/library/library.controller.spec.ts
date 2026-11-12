@@ -61,7 +61,7 @@ describe('LibraryController', () => {
   describe('books CRUD', () => {
     it('should list books', () => {
       service.findAllBooks.mockResolvedValue([]);
-      expect(controller.findAllBooks(req)).resolves.toEqual([]);
+      expect(controller.findAllBooks(req, {})).resolves.toEqual([]);
       expect(service.findAllBooks).toHaveBeenCalledWith(
         't1',
         'u1',
@@ -162,7 +162,7 @@ describe('LibraryController', () => {
   describe('branch: findAllBooks with no tenant_id', () => {
     it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       await expect(async () =>
-        controller.findAllBooks(noTenantReq()),
+        controller.findAllBooks(noTenantReq(), {}),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().findAllBooks).not.toHaveBeenCalled();
     });
@@ -173,8 +173,7 @@ describe('LibraryController', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
         requestFixture({ user: { tenant_id: 't1', sub: 'u1' } }),
-        undefined,
-        'true',
+        { available: 'true' },
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
@@ -187,8 +186,7 @@ describe('LibraryController', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
         requestFixture({ user: { tenant_id: 't1', sub: 'u1' } }),
-        undefined,
-        'false',
+        { available: 'false' },
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
@@ -201,8 +199,7 @@ describe('LibraryController', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
       await controller.findAllBooks(
         requestFixture({ user: { tenant_id: 't1', sub: 'u1' } }),
-        undefined,
-        'maybe',
+        { available: 'maybe' },
       );
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
@@ -258,7 +255,7 @@ describe('LibraryController', () => {
 
   it('findAllBooks rejects with 403 and never calls the service when req.user is undefined', async () => {
     await expect(async () =>
-      controller.findAllBooks(reqNoUser()),
+      controller.findAllBooks(reqNoUser(), {}),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().findAllBooks).not.toHaveBeenCalled();
   });
@@ -297,7 +294,7 @@ describe('LibraryController', () => {
   describe('branch coverage — findAllBooks available ternary', () => {
     it('available=true resolves to boolean true', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      controller.findAllBooks(req, undefined, 'true');
+      controller.findAllBooks(req, { available: 'true' });
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         'u1',
@@ -307,7 +304,7 @@ describe('LibraryController', () => {
 
     it('available=false resolves to boolean false', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      controller.findAllBooks(req, undefined, 'false');
+      controller.findAllBooks(req, { available: 'false' });
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         'u1',
@@ -317,7 +314,7 @@ describe('LibraryController', () => {
 
     it('available=undefined resolves to undefined', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      controller.findAllBooks(req);
+      controller.findAllBooks(req, {});
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         'u1',
@@ -327,7 +324,7 @@ describe('LibraryController', () => {
 
     it('available=other resolves to undefined', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      controller.findAllBooks(req, undefined, 'yes');
+      controller.findAllBooks(req, { available: 'yes' });
       expect(getSvc().findAllBooks).toHaveBeenCalledWith(
         't1',
         'u1',
@@ -349,7 +346,11 @@ describe('LibraryController', () => {
   describe('branch coverage — findAllBooks with all filters', () => {
     it('should pass category and search', () => {
       getSvc().findAllBooks = jest.fn().mockResolvedValue([]);
-      controller.findAllBooks(req, 'fiction', 'true', 'harry');
+      controller.findAllBooks(req, {
+        category: 'fiction',
+        available: 'true',
+        search: 'harry',
+      });
       expect(getSvc().findAllBooks).toHaveBeenCalledWith('t1', 'u1', {
         category: 'fiction',
         available: true,
@@ -374,14 +375,17 @@ describe('LibraryController', () => {
   });
   it('findAllBooks — user absent', async () => {
     try {
-      await controller.findAllBooks({} as any);
+      await controller.findAllBooks({} as any, {});
     } catch (_) {}
   });
   it('findAllBooks — falsy tenant/sub', async () => {
     try {
-      await controller.findAllBooks({
-        user: { sub: '', tenant_id: '' },
-      } as any);
+      await controller.findAllBooks(
+        {
+          user: { sub: '', tenant_id: '' },
+        } as any,
+        {},
+      );
     } catch (_) {}
   });
   it('findBook — user absent', async () => {
@@ -454,12 +458,12 @@ describe('LibraryController', () => {
   });
   it('findAllBooks null', async () => {
     try {
-      await controller.findAllBooks({} as any);
+      await controller.findAllBooks({} as any, {});
     } catch {}
   });
   it('findAllBooks user-empty', async () => {
     try {
-      await controller.findAllBooks({ user: {} } as any);
+      await controller.findAllBooks({ user: {} } as any, {});
     } catch {}
   });
   it('findBook null', async () => {

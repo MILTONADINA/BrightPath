@@ -7,7 +7,9 @@
 import { Suspense } from "react";
 import { RouteObject } from "react-router-dom";
 import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
+import { routesInBuild } from "./release-profile-routes";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { identityRoutes } from "./identity.routes";
 
 // All lazy-loaded page imports are centralized in shared.routes.imports.ts
 import {
@@ -15,16 +17,17 @@ import {
   Students, Staff, StaffDetails, StaffDetailsEdit, Departments, Settings, Reports, Analytics,
   LibraryPage, Communication, HouseholdsPage, CommunicationHub,
   StudentDetails, Calendar, ClassesManagement,
-  LibraryDashboard, OverdueBooks, BorrowingHistory,
+  LibraryDashboard, LibraryCatalogue, OverdueBooks, BorrowingHistory,
+  LibraryCopiesLicences, LibraryCirculationDesk, LibraryLossDamage, LibraryFinesAppeals,
   ClassTimetable, TimetableViewer, TimetableGeneratorPage, ScheduleCreator, AdvancedScheduling,
-  AnnouncementsPage, SMSBroadcast,
+  AnnouncementsPage, SMSBroadcast, AnnouncementVersionsPage,
   InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager,
   SMSMessagingCenter, WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage,
   NotificationCenter,
   ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager, AssessmentDetail,
   GradeVerificationPage, GradeScaleSnapshotPage,
   AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail,
-  GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
+  GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager, WithdrawLearnerPage,
   AssessmentPolicyManager, AssessmentDefinitionForm,
   CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
   SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
@@ -117,7 +120,8 @@ export const sharedRoutes: RouteObject[] = [
     ],
   },
   rbacRoute("/classes", ClassesManagement),
-  rbacRoute("/departments", Departments),
+  // FR-003 / O-13-1: absent from the release build (release-profile-routes.ts).
+  ...routesInBuild([rbacRoute("/departments", Departments)]),
   rbacRoute("/settings", Settings),
   rbacRoute("/reports", Reports),
   rbacRoute("/analytics", Analytics),
@@ -141,6 +145,9 @@ export const sharedRoutes: RouteObject[] = [
   // Library
   rbacRoute("/library", LibraryPage),
   rbacRoute("/library/dashboard", LibraryDashboard),
+  rbacRoute("/library/catalogue", LibraryCatalogue),
+  rbacRoute("/library/copies-licences", LibraryCopiesLicences), rbacRoute("/library/desk", LibraryCirculationDesk),
+  rbacRoute("/library/loss-damage", LibraryLossDamage), rbacRoute("/library/fines-appeals", LibraryFinesAppeals),
   rbacRoute("/library/overdue", OverdueBooks),
   rbacRoute("/library/borrowing-history", BorrowingHistory),
 
@@ -170,6 +177,7 @@ export const sharedRoutes: RouteObject[] = [
   // Communication
   rbacRoute("/communication/announcements", AnnouncementsPage),
   rbacRoute("/communication/sms-broadcast", SMSBroadcast),
+  rbacRoute("/communication/announcement-versions", AnnouncementVersionsPage),
 
   // Messaging
   rbacRoute("/messaging/inbox", InboxMessages),
@@ -225,6 +233,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/academic/calendar", AcademicCalendarManager),
   rbacRoute("/academic/data", AcademicDataManager),
   rbacRoute("/academic/credits", CourseCreditsPage),
+  rbacRoute("/academic/enrollments/:enrolmentId/withdraw", WithdrawLearnerPage),
   rbacRoute("/academic/enrollments/:classId?", EnrollmentsManager),
   // BP-ASSESSMENT-POLICY-001 (publish/supersede) and BP-ASSESSMENT-DEFINE-001 (define)
   rbacRoute("/academic/assessment-policies", AssessmentPolicyManager),
@@ -298,4 +307,5 @@ export const sharedRoutes: RouteObject[] = [
   // Advanced Features
   rbacRoute("/houses", HouseManagement),
   rbacRoute("/clinic", ClinicManagement),
+  ...identityRoutes, // Feature 21 (FR-007)
 ];

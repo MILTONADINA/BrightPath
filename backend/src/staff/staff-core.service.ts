@@ -15,7 +15,15 @@ import { StaffCoreCrudService } from './staff-core-crud.service';
 import { generateStaffNumber } from './staff-number.util';
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
-import { createStaffDatabaseRows } from './staff-core-create.helper';
+import {
+  assertStaffHireDatePresent,
+  createStaffDatabaseRows,
+} from './staff-core-create.helper';
+import * as directory from './staff-directory-select';
+import {
+  type StaffRecordUpdateArgs,
+  updateStaffRecord,
+} from './staff-update.helper';
 import { resolveStaffProvisioningContext } from './staff-provisioning-context.helper';
 import {
   BackendProvisioningPending,
@@ -40,6 +48,7 @@ export class StaffCoreService {
     tenantId?: string,
     operationId = '',
   ) {
+    assertStaffHireDatePresent(createStaffDto);
     const context = await resolveStaffProvisioningContext(
       this.prisma,
       creatorId,
@@ -70,7 +79,7 @@ export class StaffCoreService {
       organizationId: context.organizationId,
       source: 'backend-staff-create',
       frontendUrl: process.env.FRONTEND_URL ?? '',
-      expectedResources: ['profile', 'public_user', 'role', 'staff'],
+      expectedResources: ['profile', 'public_user', 'staff'],
       // A fallback number is generated only after the pre-effect reservation.
       // It is not caller intent: including its randomness in the fingerprint
       // would make a retry of the same operation conflict with its own attempt.
@@ -91,7 +100,6 @@ export class StaffCoreService {
       {
         full_name: createStaffDto.fullName,
         tenant_id: tenantId,
-        role: createStaffDto.role,
       },
     );
     const userId = identity.user.id;
@@ -168,19 +176,21 @@ export class StaffCoreService {
     return this.crudService.getStats(...args);
   }
 
-  findAll(params: Parameters<StaffCoreCrudService['findAll']>[0]) {
-    return this.crudService.findAll(params);
+  // FR-017/FR-014: minimized directory projection, capped, with completeness.
+  findAll(params: directory.StaffDirectoryQuery) {
+    return directory.findStaffDirectoryPage(this.prisma, params);
   }
 
-  findOne(...args: Parameters<StaffCoreCrudService['findOne']>) {
-    return this.crudService.findOne(...args);
+  findOne(...args: directory.StaffDirectoryRecordArgs) {
+    return directory.findStaffDirectoryRecord(this.prisma, ...args);
   }
 
-  update(...args: Parameters<StaffCoreCrudService['update']>) {
-    return this.crudService.update(...args);
+  /** FR-017: data-class check before any write; update + audit in one tx. */
+  update(...args: StaffRecordUpdateArgs) {
+    return updateStaffRecord(this.prisma, ...args);
   }
 
-  remove(id: string, tenantId: string, actorUserId: string) {
-    return this.crudService.remove(id, tenantId, actorUserId);
+  remove(...args: Parameters<StaffCoreCrudService['remove']>) {
+    return this.crudService.remove(...args);
   }
 }

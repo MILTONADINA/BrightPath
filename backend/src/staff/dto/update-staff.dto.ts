@@ -7,6 +7,7 @@ import {
   MaxLength,
   Matches,
 } from 'class-validator';
+import { StaffV1DataClass } from './staff-v1-data-class.validator';
 
 /**
  * UpdateStaffDto — realigned to the REAL `staff` table columns the portal edits
@@ -20,7 +21,13 @@ import {
  * (Unknown-argument on the phantom fields). Name/email/phone for the directory
  * live on `profiles`, NOT staff, and are not sent through this endpoint, so they
  * are intentionally absent here.
+ *
+ * Feature 17 FR-017: while FIRST_SCHOOL_PORTAL_V1 is active none of these
+ * columns is in the section 5 staff-account class, so every present property is
+ * rejected with 400 STAFF.DATA_CLASS.NOT_ADMITTED unless the signed profile's
+ * data-class table admits it. Properties stay declared for existing callers.
  */
+@StaffV1DataClass('update')
 export class UpdateStaffDto {
   @ApiPropertyOptional({
     description: 'Job designation / title',

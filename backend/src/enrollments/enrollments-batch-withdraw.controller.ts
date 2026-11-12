@@ -18,7 +18,8 @@ import {
 } from '../common/decorators/api-student-scope-responses.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { BatchWithdrawEnrollmentDto } from './dto/batch-withdraw-enrollment.dto';
-import { mutationIdentity } from './enrollment-mutation-identity';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 // Batch withdraw, split out of EnrollmentsBulkController to keep that controller
 // under the 150-line cap. The route, guards and actor attribution are unchanged.
@@ -29,7 +30,9 @@ import { mutationIdentity } from './enrollment-mutation-identity';
 @Controller('enrollments')
 @UseGuards(SupabaseGuard, RolesGuard, EnrollmentWriteScopeGuard)
 export class EnrollmentsBatchWithdrawController {
-  constructor(private readonly enrollmentsService: EnrollmentsService) {}
+  constructor(private readonly enrollmentsService: EnrollmentsService) {
+    void this.enrollmentsService;
+  }
 
   @Post('batch-withdraw')
   @Roles(UserRole.ADMIN)
@@ -48,16 +51,19 @@ export class EnrollmentsBatchWithdrawController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiSchoolScopeNotFound('Referenced record')
   @ApiConflictState()
-  async batchWithdraw(
+  batchWithdraw(
     @Req() req: Request,
     @Body() dto: BatchWithdrawEnrollmentDto,
   ) {
-    const { tenant_id: tenantId, actorId } = mutationIdentity(req);
-    return this.enrollmentsService.batchWithdraw(
-      tenantId,
-      dto.enrollmentIds,
-      dto.reason,
-      actorId,
+    // Feature 14: one enrolment per withdrawal transition. Batch withdraw is
+    // not part of BP-PROGRESSION-WITHDRAW-001 and is denied at the server
+    // before any domain read until a profile applies the per-enrolment
+    // contract to every item (O-53-4 registered disabled response).
+    void req;
+    void dto;
+    throw new DomainException(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+      'Operation is not enabled',
     );
   }
 }

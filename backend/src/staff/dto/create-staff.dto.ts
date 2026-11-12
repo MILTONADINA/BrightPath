@@ -10,7 +10,16 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { type AppRole, getStaffRoles } from '../../auth/app-roles';
+import { StaffV1DataClass } from './staff-v1-data-class.validator';
 
+/**
+ * Feature 17 FR-017: while FIRST_SCHOOL_PORTAL_V1 is active only the section 5
+ * staff-account class (name, work email, role grant, school assignment) is
+ * admissible. Every other property below stays declared for existing callers
+ * but is rejected with 400 STAFF.DATA_CLASS.NOT_ADMITTED when present, unless
+ * the signed profile's data-class table admits it.
+ */
+@StaffV1DataClass('create')
 export class CreateStaffDto {
   @ApiProperty({
     description: 'Full name of the staff member',
@@ -83,13 +92,14 @@ export class CreateStaffDto {
   @MaxLength(255)
   department?: string;
 
-  @ApiProperty({
-    description: 'Date of hire (ISO 8601)',
+  @ApiPropertyOptional({
+    description:
+      'Date of hire (ISO 8601). Not collected under FIRST_SCHOOL_PORTAL_V1 (rejected when present)',
     example: '2025-01-15',
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsDateString()
-  hireDate!: string;
+  hireDate?: string;
 
   @ApiPropertyOptional({
     description: 'Job designation / title',

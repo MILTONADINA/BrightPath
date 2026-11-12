@@ -16,6 +16,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { paymentOrganizationSql } from './finance-organization-scope.helper';
 import { loadUserScopedReconciliationPayment } from './reconciliation-user-payment.helper';
 import { loadAutoMatchPaymentIds } from './reconciliation-auto-match-cohort.helper';
+import { assertAutomaticAllocationPolicy } from '../finance-collection/ledger/ledger.constants';
 
 @Injectable()
 export class ReconciliationService {
@@ -130,6 +131,7 @@ export class ReconciliationService {
   }
 
   async autoMatchAll(tenantId: string, actorScope?: ActorOrganizationScope) {
+    assertAutomaticAllocationPolicy(); // FR-022: no approved allocation policy, deny by default
     if (!tenantId) return { matched: 0, unmatched: 0, errors: [] };
 
     const payments = await loadAutoMatchPaymentIds(

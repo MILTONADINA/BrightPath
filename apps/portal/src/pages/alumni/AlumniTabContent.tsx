@@ -1,6 +1,7 @@
 /**
  * Tab content components for Alumni Dashboard:
- * AlumniDirectory, DonationsTable, AlumniEvents, CareerNetworkList
+ * AlumniDirectory (feature 45 grant-bound search), DonationsTable, AlumniEvents,
+ * CareerNetworkList
  */
 
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -10,6 +11,7 @@ import { formatDbDate } from '@/lib/db-calendar-date';
 import Box from "@mui/material/Box";
 import { sanitizeUrl } from '@/lib/security';
 import { formatStoredFeeMoney } from '@/lib/fee-currency';
+import { AlumniDirectorySearch } from './directory/AlumniDirectorySearch';
 
 // Derived/real columns only. `is_willing_to_mentor` and `bio` were removed:
 // neither is a column on the alumni table, so both were always undefined —
@@ -55,55 +57,15 @@ function alumnusName(alumnus: AlumnusRecord): string {
   return alumnus.full_name?.trim() || joined || 'Unnamed alumnus';
 }
 
-export function AlumniDirectory({ alumni }: { alumni: AlumnusRecord[] }) {
-  return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
-      {alumni.map((alumnus) => (
-        <Card key={alumnus.id}>
-          <CardHeader>
-            <CardTitle sx={{ fontSize: '1.125rem' }}>
-              {alumnusName(alumnus)}
-            </CardTitle>
-            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class of {alumnus.graduation_year}</Box>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
-              {alumnus.current_occupation && (
-                <div>
-                  <Box component="span" sx={{ fontWeight: 500 }}>Occupation:</Box> {alumnus.current_occupation}
-                </div>
-              )}
-              {alumnus.current_company && (
-                <div>
-                  <Box component="span" sx={{ fontWeight: 500 }}>Company:</Box> {alumnus.current_company}
-                </div>
-              )}
-              {alumnus.current_location && (
-                <div>
-                  <Box component="span" sx={{ fontWeight: 500 }}>Location:</Box> {alumnus.current_location}
-                </div>
-              )}
-              {alumnus.degree_earned && (
-                <div>
-                  <Box component="span" sx={{ fontWeight: 500 }}>Degree:</Box> {alumnus.degree_earned}
-                </div>
-              )}
-              {/* Was `is_willing_to_mentor && "Available for Mentorship"` — a
-                  column that does not exist, so the badge never rendered. The
-                  honest signal the table DOES record is is_contactable, and it
-                  is only worth surfacing when it is FALSE: it warns an outreach
-                  officer off emailing someone who opted out. Badging the
-                  default-true case as "available for mentorship" would claim a
-                  consent no alumnus ever gave. */}
-              {alumnus.is_contactable === false && (
-                <Badge variant="outline">Opted out of contact</Badge>
-              )}
-            </Box>
-          </CardContent>
-        </Card>
-      ))}
-    </Box>
-  );
+/**
+ * Directory tab. Feature 45 (FR-001..FR-004): the legacy card grid over the
+ * full GET /alumni list is replaced by the grant-bound directory, which reads
+ * only fields each alumnus published to staff for the directory purpose. The
+ * `alumni` prop is accepted for caller compatibility and deliberately ignored:
+ * legacy rows carry unpublished fields and must not be rendered here.
+ */
+export function AlumniDirectory(_props: { alumni?: AlumnusRecord[] }) {
+  return <AlumniDirectorySearch embedded />;
 }
 
 export function DonationsTable({ donations }: { donations: DonationRecord[] }) {

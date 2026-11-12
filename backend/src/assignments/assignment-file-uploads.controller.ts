@@ -73,6 +73,7 @@ export class AssignmentFileUploadsController {
     description: 'SECURITY.CONTENT_TYPE.UNSUPPORTED: executable, empty or unrecognised content; nothing stored',
   })
   @ApiParam({ name: 'assignmentId', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Created' })
   uploadAssignmentFile(
     @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
     @UploadedFile() file: UploadedFileLike | undefined,
@@ -113,6 +114,7 @@ export class AssignmentFileUploadsController {
     description: 'SECURITY.CONTENT_TYPE.UNSUPPORTED: executable, empty or unrecognised content; nothing stored',
   })
   @ApiParam({ name: 'submissionId', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Created' })
   uploadSubmissionFile(
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @UploadedFile() file: UploadedFileLike | undefined,

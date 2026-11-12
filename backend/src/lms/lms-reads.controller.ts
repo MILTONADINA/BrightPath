@@ -15,6 +15,7 @@ import {
   ApiQuery,
   ApiBearerAuth,
   ApiBadRequestResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { LmsReadsService } from './lms-reads.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -51,6 +52,7 @@ export class LmsReadsController {
       'LMS.VIDEO.CONTRACT_SECRET_REJECTED: a row carried a meeting secret or raw recording/storage URL (FR-005)',
   })
   @UseInterceptors(new LmsVideoContractInterceptor('course_material'))
+  @ApiResponse({ status: 200, description: 'OK' })
   listMaterials(
     @Req() req: RoleScopedRequest,
     @Query('courseId') courseId?: string,

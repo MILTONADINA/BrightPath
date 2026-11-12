@@ -19,6 +19,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -64,6 +65,7 @@ export class AlumniEventOperationsController {
   @RequiresAlumniEventCapability('alumni.event.operate')
   @ApiOperation({ summary: 'Record check-in evidence for the exact published version' })
   @ApiConflictResponse({ description: 'Wrong event version or evidence already recorded' })
+  @ApiResponse({ status: 201, description: 'Created' })
   checkIn(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniEventCheckInDto,
@@ -124,6 +126,7 @@ export class AlumniEventOperationsController {
   @RequiresAlumniEventCapability('alumni.event.accommodation.basis.read')
   @ApiOperation({ summary: 'Read the protected basis (restricted capability; audited per read)' })
   @ApiNotFoundResponse({ description: 'Not found, or the restricted capability is absent' })
+  @ApiResponse({ status: 200, description: 'OK' })
   basis(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
     return readAccommodationBasis(this.model.deps, alumniEventContext(req), id);
   }

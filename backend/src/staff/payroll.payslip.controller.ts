@@ -45,6 +45,7 @@ export class PayrollPayslipController {
     status: 404,
     description: 'Not found or not visible to caller',
   })
+  @ApiResponse({ status: 200, description: 'OK' })
   payslip(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,

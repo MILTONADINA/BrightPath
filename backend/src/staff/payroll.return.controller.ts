@@ -47,6 +47,7 @@ export class PayrollReturnController {
     description:
       'Unauthenticated, wrong-environment or unknown-instruction return',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   recordReturn(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,

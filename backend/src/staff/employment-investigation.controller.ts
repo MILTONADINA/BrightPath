@@ -69,6 +69,7 @@ export class EmploymentInvestigationController {
     status: 422,
     description: 'Investigator is conflicted or the case is not routed',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   open(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: OpenEmploymentInvestigationDto,
@@ -95,6 +96,7 @@ export class EmploymentInvestigationController {
     description: 'Actor is not the assigned investigator',
   })
   @ApiResponse({ status: 409, description: 'Intent id reuse conflict' })
+  @ApiResponse({ status: 201, description: 'Created' })
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordEvidenceItemDto,

@@ -8,6 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -43,6 +44,7 @@ import { TvetCertificationDecisionService } from './tvet-certification-decision.
 @ApiTags('Institution rules (programmes)')
 @ApiForbiddenResponse({ description: 'INSTITUTION.RULES_CAPABILITY.REQUIRED' })
 @ApiNotFoundResponse({ description: 'Leaf or assessment not in scope' })
+@ApiBearerAuth('supabase-jwt')
 @Controller()
 @UseGuards(SupabaseGuard, InstitutionRulesCapabilityGuard)
 export class TvetCertificationDecisionController {

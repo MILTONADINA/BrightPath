@@ -50,6 +50,7 @@ export class EmploymentRedundancyController {
     description:
       'No redundancy selection policy is configured for this school and jurisdiction',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   propose(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordRedundancyProposalDto,

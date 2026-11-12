@@ -50,6 +50,7 @@ export class EmploymentTransitionController {
       'Publish an append-only employment policy version for a school and jurisdiction',
   })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 201, description: 'Created' })
   publishPolicy(
     @Body() dto: CreateEmploymentPolicyDto,
     @Req() req: RoleScopedRequest,
@@ -75,6 +76,7 @@ export class EmploymentTransitionController {
       'Refused by a gate: missing policy, unverified intent or death report, or contract date mismatch',
   })
   @ApiResponse({ status: 409, description: 'Intent id reuse conflict' })
+  @ApiResponse({ status: 201, description: 'Created' })
   recordTransition(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreateEmploymentTransitionDto,

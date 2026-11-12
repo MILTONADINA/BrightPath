@@ -1,13 +1,4 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Req,
-  UseGuards,
-  Get,
-  Param,
-  Query,
-} from '@nestjs/common';
+import { Controller, Post, Body, Req, UseGuards, Get, Param, Query } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -15,6 +6,7 @@ import {
   ApiParam,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
 import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
@@ -53,6 +45,7 @@ export class FinanceGatewayPaymentsController {
   @MobileMoneyPrompt('mpesa')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an M-Pesa STK push' })
+  @ApiResponse({ status: 201, description: 'Created' })
   mpesa(@Req() req: RoleScopedRequest, @Body() dto: MpesaInitiateDto) {
     return this.pay.initiateMpesa(
       this.sub(req),

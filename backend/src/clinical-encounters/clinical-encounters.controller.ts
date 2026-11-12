@@ -53,6 +53,7 @@ export class ClinicalEncountersController {
   })
   @ApiResponse({ status: 409, description: 'Stale base version' })
   @ApiResponse({ status: 422, description: 'Learner assent not recorded' })
+  @ApiResponse({ status: 201, description: 'Created' })
   correct(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CorrectClinicalEncounterDto,

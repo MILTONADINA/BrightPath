@@ -39,6 +39,7 @@ export class ClinicalMedicationOrderController {
   @ApiResponse({ status: 403, description: 'No prescriber authority' })
   @ApiResponse({ status: 404, description: 'Learner not found' })
   @ApiResponse({ status: 409, description: 'Intent used for another order' })
+  @ApiResponse({ status: 201, description: 'Created' })
   record(
     @Body() dto: RecordMedicationOrderDto,
     @Req() req: MedicationOrderRequest,

@@ -20,8 +20,6 @@ const documented = (target: object): string[] =>
  * shrink: the test below fails when an entry gains a 2xx so it must be removed.
  */
 const BASE_NO_2XX = [
-  'post /api/v1/staff',
-  'delete /api/v1/staff/{id}',
   'post /api/v1/attendance/records',
   'get /api/v1/attendance/records/{id}',
   'patch /api/v1/attendance/records/{id}',
@@ -32,9 +30,10 @@ const BASE_NO_2XX = [
 
 /**
  * Deliberate, not base debt. POST /api/v1/contact is paused (OWNER-LEGAL-001,
- * commit e6818f0a0): every submission is refused with 410 and nothing succeeds,
- * so the committed contract documents 410 and no 2xx. Kept apart from
- * BASE_NO_2XX so that list does not grow.
+ * LB-08 interim; feature 04 FR-017): every submission is refused with 503
+ * CONTACT_FORM_PAUSED and nothing succeeds, so the committed contract
+ * documents that 503 and no 2xx. Kept apart from BASE_NO_2XX so that list
+ * does not grow.
  */
 const PAUSED_NO_2XX = [
   'post /api/v1/contact',
@@ -43,6 +42,9 @@ const PAUSED_NO_2XX = [
   'post /api/v1/lms/materials/upload',
   'get /api/v1/lms/materials/{id}/download',
   'delete /api/v1/lms/materials/{id}/file',
+  // Feature 26/54: the legacy client-path upload is always refused with 403
+  // STORAGE.TRANSFER.LEGACY_UPLOAD_DISABLED; uploads use a NestJS reservation.
+  'post /api/v1/storage/upload',
 ];
 
 describe('read routes behind the assessment migration gate', () => {
@@ -106,21 +108,53 @@ describe('committed openapi.json success responses', () => {
     }
   }
 
+  /**
+   * Operations the contract itself declares unreachable: a release-disabled
+   * route documents a 404 whose description starts with the typed denial
+   * (RELEASE.OPERATION.DISABLED / "Disabled operation", FR-017 of the
+   * features that keep a row disabled), and a retired route documents 410.
+   * Nothing succeeds on them, so they publish no 2xx. A live route that only
+   * mentions the denial among other 404 causes is NOT exempt.
+   */
+  const declaredRefusalOnly = (op: string): boolean => {
+    const [method, path] = op.split(' ');
+    const responses = (document.paths[path]?.[method as (typeof METHODS)[number]]
+      ?.responses ?? {}) as Record<string, { description?: string }>;
+    const notFound = responses['404']?.description ?? '';
+    return (
+      '410' in responses ||
+      /^(RELEASE\.OPERATION\.DISABLED|Disabled operation)/.test(notFound)
+    );
+  };
+
   it('documents a 2xx on every operation except the base-owned debt', () => {
     expect(
       without2xx.filter(
-        (op) => !BASE_NO_2XX.includes(op) && !PAUSED_NO_2XX.includes(op),
+        (op) =>
+          !BASE_NO_2XX.includes(op) &&
+          !PAUSED_NO_2XX.includes(op) &&
+          !declaredRefusalOnly(op),
       ),
     ).toEqual([]);
+  });
+
+  it('exempts a declared refusal only when it really publishes no 2xx', () => {
+    const exempt = without2xx.filter(declaredRefusalOnly);
+    expect(exempt).toEqual(
+      expect.arrayContaining(['post /api/v1/users', 'post /api/v1/sync/{table}']),
+    );
+    expect(declaredRefusalOnly('delete /api/v1/departments/{id}')).toBe(false);
   });
 
   it('keeps the base-debt list tight', () => {
     expect(BASE_NO_2XX.filter((op) => !without2xx.includes(op))).toEqual([]);
   });
 
-  it('documents the paused contact route as 410 with no 2xx', () => {
+  it('documents the paused contact route as 503 CONTACT_FORM_PAUSED with no 2xx', () => {
     const contact = document.paths['/api/v1/contact'].post;
-    expect(Object.keys(contact?.responses ?? {})).toContain('410');
+    const responses = (contact?.responses ?? {}) as Record<string, { description?: string }>;
+    expect(Object.keys(responses)).toContain('503');
+    expect(responses['503'].description).toContain('CONTACT_FORM_PAUSED');
     expect(without2xx).toEqual(expect.arrayContaining(['post /api/v1/contact']));
   });
 

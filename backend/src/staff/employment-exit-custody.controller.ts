@@ -52,6 +52,7 @@ export class EmploymentExitCustodyController {
   @ApiResponse({ status: 400, description: 'Invalid input or unknown record' })
   @ApiResponse({ status: 422, description: 'The exit is not yet effective' })
   @ApiResponse({ status: 409, description: 'Intent id reuse conflict' })
+  @ApiResponse({ status: 201, description: 'Created' })
   openItem(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('transitionId', ParseUUIDPipe) transitionId: string,
@@ -78,6 +79,7 @@ export class EmploymentExitCustodyController {
     status: 400,
     description: 'Invalid pagination or unknown record',
   })
+  @ApiResponse({ status: 200, description: 'OK' })
   listItems(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('transitionId', ParseUUIDPipe) transitionId: string,
@@ -100,6 +102,7 @@ export class EmploymentExitCustodyController {
   })
   @ApiResponse({ status: 400, description: 'Unknown work item' })
   @ApiResponse({ status: 409, description: 'Concurrent completion' })
+  @ApiResponse({ status: 201, description: 'Created' })
   completeItem(
     @Param('itemId', ParseUUIDPipe) itemId: string,
     @Req() req: RoleScopedRequest,

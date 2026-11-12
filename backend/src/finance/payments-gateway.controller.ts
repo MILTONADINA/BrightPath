@@ -15,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOkResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { isUUID } from 'class-validator';
 import { PaymentsGatewayService } from './payments-gateway.service';
@@ -90,6 +91,7 @@ export class PaymentsGatewayController {
   @MobileMoneyPrompt('airtel')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
+  @ApiResponse({ status: 201, description: 'Created' })
   airtel(@Body() dto: AirtelInitiateDto, @Req() req: RoleScopedRequest) {
     return this.service.airtelInitiate(
       req.user.sub,

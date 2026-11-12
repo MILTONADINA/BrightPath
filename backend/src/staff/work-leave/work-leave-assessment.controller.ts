@@ -18,6 +18,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -63,6 +64,7 @@ export class WorkLeaveAssessmentController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Record an assessment, or correct one as a new linked version' })
   @ApiConflictResponse({ description: 'Conflicted assessor, stale criteria or concurrent correction' })
+  @ApiResponse({ status: 201, description: 'Created' })
   record(@Body() body: WorkLeaveRecordAssessmentDto, @Req() req: Request) {
     return recordAssessment(this.ctx.deps, actorOf(req), body);
   }

@@ -18,6 +18,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -61,6 +62,7 @@ export class WorkLeaveTimesheetController {
   @ApiOperation({ summary: 'Human approval as a new version after explicit review (FR-010)' })
   @ApiConflictResponse({ description: 'Stale version or conflicted approver' })
   @ApiUnprocessableEntityResponse({ description: 'Disputed, unresolved or leave-overlap entries not reviewed' })
+  @ApiResponse({ status: 200, description: 'OK' })
   approve(
     @Param('id', ParseUUIDPipe) timesheetId: string,
     @Body() body: WorkLeaveApproveTimesheetDto,
@@ -73,6 +75,7 @@ export class WorkLeaveTimesheetController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Human correction as a new linked version (FR-010)' })
   @ApiConflictResponse({ description: 'Stale version or conflicted approver' })
+  @ApiResponse({ status: 201, description: 'Created' })
   correct(
     @Param('id', ParseUUIDPipe) timesheetId: string,
     @Body() body: WorkLeaveCorrectTimesheetDto,
@@ -85,6 +88,7 @@ export class WorkLeaveTimesheetController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Admit an approved versioned time or leave input to a frozen cohort (FR-015)' })
   @ApiUnprocessableEntityResponse({ description: 'Unapproved source or conflicting versions' })
+  @ApiResponse({ status: 201, description: 'Created' })
   admit(@Body() body: WorkLeavePayrollTimeInputDto, @Req() req: Request) {
     return admitPayrollTimeInput(this.ctx.deps, actorOf(req), body);
   }

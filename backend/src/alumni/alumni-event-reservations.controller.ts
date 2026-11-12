@@ -19,6 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -63,6 +64,7 @@ export class AlumniEventReservationsController {
   @ApiOperation({ summary: 'Request a place (and individual guests); a replay returns the original receipt' })
   @ApiConflictResponse({ description: 'Duplicate active reservation or reused intent' })
   @ApiUnprocessableEntityResponse({ description: 'Audience, window, capacity, policy or guest refusal' })
+  @ApiResponse({ status: 201, description: 'Created' })
   request(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniEventReservationCreateDto,

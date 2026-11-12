@@ -51,6 +51,7 @@ export class ClinicalScreeningController {
     status: 409,
     description: 'Intent used for another observation',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   record(
     @Body() dto: RecordScreeningObservationDto,
     @Req() req: ScreeningRequest,
@@ -74,6 +75,7 @@ export class ClinicalScreeningController {
     status: 409,
     description: 'Stale base version or intent conflict',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   correct(
     @Param('observation_group_id', ParseUUIDPipe) groupId: string,
     @Body() dto: CorrectScreeningObservationDto,

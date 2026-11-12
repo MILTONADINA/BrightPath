@@ -74,6 +74,7 @@ export class FacilityWorkOrdersController {
   @RequireSecurityCapability('facility.workorder.manage', 'facility.workorder.complete')
   @ApiOperation({ summary: 'One work order with its separate site-safety state' })
   @ApiResponse({ status: 404, description: 'Not found in your school' })
+  @ApiResponse({ status: 200, description: 'OK' })
   async get(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: ExpressRequest,

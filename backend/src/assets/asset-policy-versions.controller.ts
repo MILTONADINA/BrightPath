@@ -49,6 +49,7 @@ export class AssetPolicyVersionsController {
     description: 'ASSET.POLICY.OVERLAP or intent conflict',
   })
   @ApiResponse({ status: 403, description: 'ASSET.CLASS.NOT_ENABLED' })
+  @ApiResponse({ status: 201, description: 'Created' })
   publishVersion(
     @Request() req: Req,
     @Param('id', ParseUUIDPipe) id: string,
@@ -79,6 +80,7 @@ export class AssetPolicyVersionsController {
   })
   @ApiParam({ name: 'classCode', type: 'string' })
   @ApiResponse({ status: 422, description: 'ASSET.APPROVAL.GENERIC_REUSE' })
+  @ApiResponse({ status: 201, description: 'Created' })
   declareApproval(
     @Request() req: Req,
     @Param('classCode') classCode: string,

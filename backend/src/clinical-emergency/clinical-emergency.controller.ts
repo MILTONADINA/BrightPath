@@ -38,6 +38,7 @@ export class ClinicalEmergencyController {
   @ApiResponse({ status: 403, description: 'No current emergency window' })
   @ApiResponse({ status: 404, description: 'Learner not found' })
   @ApiResponse({ status: 409, description: 'Intent used for another action' })
+  @ApiResponse({ status: 201, description: 'Created' })
   record(@Body() dto: RecordEmergencyActionDto, @Req() req: EmergencyRequest) {
     return this.actions.record(
       requireTenantId(req.user?.tenant_id),

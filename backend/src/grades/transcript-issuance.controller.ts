@@ -4,6 +4,7 @@ import {
   ApiConflictResponse,
   ApiOperation,
   ApiTags,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -33,6 +34,7 @@ export class TranscriptIssuanceController {
     description:
       'TRANSCRIPT.ACTIVATION.NOT_EVIDENCED (FR-026) while any pre-activation evidence case is failed or not_evidenced; also key revoked/missing and lost issuance races',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   issue(
     @Param('id') requestId: string,
     @Body() dto: IssueTranscriptDto,

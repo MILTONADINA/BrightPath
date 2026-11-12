@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -49,6 +50,7 @@ import { InstitutionRulesVocabularyService } from './institution-rules-vocabular
 @ApiTags('Institution rules (TVET authorities)')
 @ApiForbiddenResponse({ description: 'INSTITUTION.RULES_CAPABILITY.REQUIRED' })
 @ApiNotFoundResponse({ description: 'Leaf, accreditor or programme not in scope' })
+@ApiBearerAuth('supabase-jwt')
 @Controller('tvet')
 @UseGuards(SupabaseGuard, InstitutionRulesCapabilityGuard)
 export class InstitutionRulesAccreditorsController {

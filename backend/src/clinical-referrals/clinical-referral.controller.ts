@@ -54,6 +54,7 @@ export class ClinicalReferralController {
   })
   @ApiResponse({ status: 404, description: 'Learner not found' })
   @ApiResponse({ status: 409, description: 'Intent used for another referral' })
+  @ApiResponse({ status: 201, description: 'Created' })
   issue(@Body() dto: IssueClinicalReferralDto, @Req() req: ReferralRequest) {
     return this.referrals.issue(
       requireTenantId(req.user?.tenant_id),
@@ -78,6 +79,7 @@ export class ClinicalReferralController {
     status: 409,
     description: 'Stale base version or intent conflict',
   })
+  @ApiResponse({ status: 200, description: 'OK' })
   update(
     @Param('referral_id', ParseUUIDPipe) referralId: string,
     @Body() dto: UpdateClinicalReferralDto,

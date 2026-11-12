@@ -43,6 +43,7 @@ export class ClinicalBillingController {
     status: 409,
     description: 'Item or payer not approved, or intent conflict',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   create(
     @Body() dto: CreateClinicalObligationDto,
     @Req() req: ObligationRequest,

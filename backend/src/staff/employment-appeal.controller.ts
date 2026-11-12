@@ -51,6 +51,7 @@ export class EmploymentAppealController {
   @ApiResponse({ status: 400, description: 'Invalid input or unknown record' })
   @ApiResponse({ status: 403, description: 'Deciding actor may not appeal' })
   @ApiResponse({ status: 409, description: 'Intent id reuse conflict' })
+  @ApiResponse({ status: 201, description: 'Created' })
   openAppeal(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreateEmploymentAppealDto,
@@ -74,6 +75,7 @@ export class EmploymentAppealController {
   @ApiResponse({ status: 400, description: 'Unknown appeal' })
   @ApiResponse({ status: 403, description: 'Reviewer is not independent' })
   @ApiResponse({ status: 409, description: 'Conflicting outcome' })
+  @ApiResponse({ status: 201, description: 'Created' })
   resolveAppeal(
     @Param('appealId', ParseUUIDPipe) appealId: string,
     @Body() dto: ResolveEmploymentAppealDto,
@@ -97,6 +99,7 @@ export class EmploymentAppealController {
   @ApiResponse({ status: 422, description: 'Appeal is not upheld' })
   @ApiResponse({ status: 403, description: 'Deciding actor may not restore' })
   @ApiResponse({ status: 409, description: 'Restoration already recorded' })
+  @ApiResponse({ status: 201, description: 'Created' })
   recordRestoration(
     @Param('appealId', ParseUUIDPipe) appealId: string,
     @Body() dto: CreateEmploymentRestorationDto,

@@ -51,6 +51,7 @@ export class EmploymentComplaintController {
   })
   @ApiResponse({ status: 400, description: 'Invalid input or no staff record' })
   @ApiResponse({ status: 409, description: 'Intake intent reuse conflict' })
+  @ApiResponse({ status: 201, description: 'Created' })
   submit(
     @Body() dto: CreateEmploymentComplaintDto,
     @Req() req: RoleScopedRequest,
@@ -69,6 +70,7 @@ export class EmploymentComplaintController {
       'List complaints in scope for a supervisor: permitted minimum only, at most 100 per page',
   })
   @ApiResponse({ status: 400, description: 'Invalid pagination' })
+  @ApiResponse({ status: 200, description: 'OK' })
   listForSupervisor(
     @Query() query: ListEmploymentComplaintsQueryDto,
     @Req() req: RoleScopedRequest,

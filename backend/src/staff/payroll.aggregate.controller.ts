@@ -44,6 +44,7 @@ export class PayrollAggregateController {
     status: 422,
     description: 'Disclosure threshold not configured',
   })
+  @ApiResponse({ status: 200, description: 'OK' })
   aggregate(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,

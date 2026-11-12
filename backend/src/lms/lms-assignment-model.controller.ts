@@ -75,6 +75,7 @@ export class LmsAssignmentModelController {
     status: 409,
     description: 'ASSIGNMENT_VERSION_CONFLICT or ASSIGNMENT_CREATOR_STALE',
   })
+  @ApiResponse({ status: 200, description: 'OK' })
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsAssignmentModelPublishDto,

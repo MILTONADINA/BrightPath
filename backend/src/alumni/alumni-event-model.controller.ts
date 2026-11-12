@@ -21,6 +21,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -60,6 +61,7 @@ export class AlumniEventModelController {
   @RequiresAlumniEventCapability('alumni.event.create')
   @ApiOperation({ summary: 'Create a draft event version (local interval, location and policy references)' })
   @ApiUnprocessableEntityResponse({ description: 'Unresolved reference or disabled provider session' })
+  @ApiResponse({ status: 201, description: 'Created' })
   create(@Body() body: AlumniEventCreateDto, @Req() req: RoleScopedRequest) {
     return createAlumniEvent(this.model.deps, alumniEventContext(req), body);
   }
@@ -80,6 +82,7 @@ export class AlumniEventModelController {
   @RequiresAlumniEventCapability('alumni.event.publish')
   @ApiOperation({ summary: 'Publish the exact version; refusals name every missing contract' })
   @ApiUnprocessableEntityResponse({ description: 'Ambiguous local time, unvalidated location or missing policy' })
+  @ApiResponse({ status: 200, description: 'OK' })
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('version', ParseIntPipe) version: number,

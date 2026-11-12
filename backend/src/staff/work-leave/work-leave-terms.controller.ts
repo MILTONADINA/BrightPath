@@ -20,6 +20,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -63,6 +64,7 @@ export class WorkLeaveTermsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Record an employment relationship with contract evidence (FR-002)' })
   @ApiConflictResponse({ description: 'Overlapping relationship' })
+  @ApiResponse({ status: 201, description: 'Created' })
   recordRelationship(
     @Param('id', ParseUUIDPipe) staffId: string,
     @Body() body: WorkLeaveRecordRelationshipDto,
@@ -75,6 +77,7 @@ export class WorkLeaveTermsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Append an effective term version under CAS expected_version (FR-001)' })
   @ApiConflictResponse({ description: 'Stale base version or overlapping effective date' })
+  @ApiResponse({ status: 201, description: 'Created' })
   changeTerms(
     @Param('id', ParseUUIDPipe) staffId: string,
     @Body() body: WorkLeaveChangeTermsDto,
@@ -109,6 +112,7 @@ export class WorkLeaveTermsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Draft a work schedule version; planned work only (FR-003)' })
   @ApiConflictResponse({ description: 'Stale base version or overlapping effective date' })
+  @ApiResponse({ status: 201, description: 'Created' })
   draftSchedule(@Body() body: WorkLeaveDraftScheduleDto, @Req() req: Request) {
     return draftSchedule(this.ctx.deps, actorOf(req), body);
   }

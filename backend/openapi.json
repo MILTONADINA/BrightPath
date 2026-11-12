@@ -8490,6 +8490,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Invalid input or no staff record"
           },
@@ -8542,6 +8545,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "400": {
             "description": "Invalid pagination"
           },
@@ -9641,6 +9647,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Invalid input data"
           },
@@ -9689,6 +9698,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Invalid input or unknown staff"
           },
@@ -9743,6 +9755,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Invalid input or unknown record"
           },
@@ -9794,6 +9809,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Unknown appeal"
           },
@@ -9845,6 +9863,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -9904,6 +9925,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Invalid input or unknown record"
           },
@@ -9975,6 +9999,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "400": {
             "description": "Invalid pagination or unknown record"
           },
@@ -10013,6 +10040,9 @@
           }
         ],
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Unknown work item"
           },
@@ -10064,6 +10094,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Invalid input or unknown record"
           },
@@ -10118,6 +10151,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Invalid input or unknown record"
           },
@@ -10172,6 +10208,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Invalid input or unknown record"
           },
@@ -10226,6 +10265,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Invalid input or unknown record"
           },
@@ -10363,6 +10405,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "400": {
             "description": "Invalid input or unknown record"
           },
@@ -11767,6 +11812,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -11805,6 +11853,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -11853,6 +11904,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -11943,6 +11997,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -13019,6 +13076,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -13081,6 +13141,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -34046,6 +34109,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -34398,6 +34464,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -59518,6 +59587,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -59744,6 +59816,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -59831,6 +59906,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -59873,6 +59951,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -59924,6 +60005,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -59966,6 +60050,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -60017,6 +60104,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -60059,6 +60149,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -60110,6 +60203,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -67065,6 +67161,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -67372,6 +67471,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -67592,6 +67694,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -67643,6 +67748,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -67803,6 +67911,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -67938,6 +68049,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -67980,6 +68094,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -68259,6 +68376,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -68313,6 +68433,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -68355,6 +68478,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -68740,6 +68866,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -69659,6 +69788,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -70806,6 +70938,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -79774,6 +79909,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "INSTITUTION.RULES_CAPABILITY.REQUIRED"
           },
@@ -79790,6 +79928,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Append an immutable competency vocabulary version for one accreditor",
         "tags": [
           "Institution rules (TVET authorities)"
@@ -79871,6 +80014,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "INSTITUTION.RULES_CAPABILITY.REQUIRED"
           },
@@ -79881,6 +80027,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Vocabulary version history of one accreditor (keyset, limit <= 100)",
         "tags": [
           "Institution rules (TVET authorities)"
@@ -79955,6 +80106,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "INSTITUTION.RULES_CAPABILITY.REQUIRED"
           },
@@ -79965,6 +80119,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "All vocabulary versions at the leaf, for the selector; nothing is pre-selected",
         "tags": [
           "Institution rules (TVET authorities)"
@@ -80037,6 +80196,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "INSTITUTION.RULES_CAPABILITY.REQUIRED"
           },
@@ -80050,6 +80212,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Append a reviewed regulator authority version (none is seeded or defaulted)",
         "tags": [
           "Institution rules (TVET authorities)"
@@ -80124,6 +80291,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "INSTITUTION.RULES_CAPABILITY.REQUIRED"
           },
@@ -80134,6 +80304,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "All regulator authority versions at the leaf, for the selector; no default",
         "tags": [
           "Institution rules (TVET authorities)"
@@ -80206,6 +80381,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "INSTITUTION.RULES_CAPABILITY.REQUIRED"
           },
@@ -80222,6 +80400,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Bind certification to the exact regulator authority and vocabulary versions with a composition rule as data",
         "tags": [
           "Institution rules (programmes)"
@@ -80303,6 +80486,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "INSTITUTION.RULES_CAPABILITY.REQUIRED"
           },
@@ -80313,6 +80499,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Certification rule version history (keyset, limit <= 100)",
         "tags": [
           "Institution rules (programmes)"
@@ -80385,6 +80576,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "INSTITUTION.RULES_CAPABILITY.REQUIRED"
           },
@@ -80401,6 +80595,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Append a duration/credit/grading/practical/attachment curriculum rule version",
         "tags": [
           "Institution rules (programmes)"
@@ -80482,6 +80681,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "INSTITUTION.RULES_CAPABILITY.REQUIRED"
           },
@@ -80492,6 +80694,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Curriculum rule version history (keyset, limit <= 100)",
         "tags": [
           "Institution rules (programmes)"
@@ -80564,6 +80771,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "INSTITUTION.RULES_CAPABILITY.REQUIRED"
           },
@@ -80580,6 +80790,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Decide certification for one assessment under the exact certification rule version of its programme",
         "tags": [
           "Institution rules (programmes)"
@@ -84911,6 +85126,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -86948,7 +87166,7 @@
     },
     "/api/v1/alumni/{alumniId}/contributions/offers": {
       "post": {
-        "operationId": "AlumniContributionModelController_offer[0]",
+        "operationId": "AlumniContributionModelController_offer",
         "parameters": [
           {
             "name": "alumniId",
@@ -87017,84 +87235,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Record an in-kind or engagement offer (OFFERED; never settled money). contribution-offers is a deprecated alias.",
-        "tags": [
-          "Alumni"
-        ]
-      }
-    },
-    "/api/v1/alumni/{alumniId}/contribution-offers": {
-      "post": {
-        "operationId": "AlumniContributionModelController_offer[1]",
-        "parameters": [
-          {
-            "name": "alumniId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateContributionOfferDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/AlumniContributionOfferResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Record an in-kind or engagement offer (OFFERED; never settled money). contribution-offers is a deprecated alias.",
+        "summary": "Record an in-kind or engagement offer (OFFERED; never settled money).",
         "tags": [
           "Alumni"
         ]
@@ -87218,6 +87359,84 @@
           }
         ],
         "summary": "Link a monetary contribution to one exact finance settlement (FR-005, US-44.3)",
+        "tags": [
+          "Alumni"
+        ]
+      }
+    },
+    "/api/v1/alumni/{alumniId}/contribution-offers": {
+      "post": {
+        "deprecated": true,
+        "operationId": "AlumniContributionOfferAliasController_offer",
+        "parameters": [
+          {
+            "name": "alumniId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContributionOfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniContributionOfferResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "DEPRECATED alias of POST /alumni/{alumniId}/contributions/offers (OFFERED; never settled money)",
         "tags": [
           "Alumni"
         ]
@@ -87653,6 +87872,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -87874,6 +88096,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -87916,6 +88141,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -88003,6 +88231,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -88051,6 +88282,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -88446,6 +88680,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -97764,18 +98001,24 @@
             }
           },
           {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Cursor",
-            "schema": {}
-          },
-          {
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "1 to 100",
-            "schema": {}
+            "description": "Page size (max 100); the endpoint default applies when omitted",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response (nextCursor)",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -97909,18 +98152,24 @@
             }
           },
           {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Learner id cursor",
-            "schema": {}
-          },
-          {
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "1 to 100",
-            "schema": {}
+            "description": "Page size (max 100); the endpoint default applies when omitted",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response (nextCursor)",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -99294,6 +99543,7 @@
             "required": true,
             "in": "query",
             "schema": {
+              "type": "string",
               "enum": [
                 "protective_measure",
                 "investigation",
@@ -99304,16 +99554,19 @@
                 "appeal",
                 "correction",
                 "restoration"
-              ],
-              "type": "string"
+              ]
             }
           },
           {
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Max 100",
-            "schema": {}
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -99514,8 +99767,12 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Max 100",
-            "schema": {}
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -100907,9 +101164,10 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Page size; values above 100 are clamped to 100",
+            "description": "Page size; at most 100 (feature 79 FR-014)",
             "schema": {
               "minimum": 1,
+              "maximum": 100,
               "default": 25,
               "type": "number"
             }
@@ -101002,9 +101260,10 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Page size; values above 100 are clamped to 100",
+            "description": "Page size; at most 100 (feature 79 FR-014)",
             "schema": {
               "minimum": 1,
+              "maximum": 100,
               "default": 25,
               "type": "number"
             }
@@ -101097,9 +101356,10 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Page size; values above 100 are clamped to 100",
+            "description": "Page size; at most 100 (feature 79 FR-014)",
             "schema": {
               "minimum": 1,
+              "maximum": 100,
               "default": 25,
               "type": "number"
             }
@@ -103750,6 +104010,207 @@
         ]
       }
     },
+    "/api/v1/assets/stores/movements": {
+      "post": {
+        "operationId": "AssetStockLedgerController_appendMovement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetStockMovementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Movement recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE, STOCK.MOVEMENT.SIGN_INVALID, ASSET.CLASS.NOT_ENABLED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append one signed stock movement (FR-009)",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/reservations": {
+      "post": {
+        "operationId": "AssetStockLedgerController_applyReservation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetStockReservationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "STOCK.RESERVATION.STALE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Hold, release or consume a reservation (FR-017)",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/items/{id}/balance": {
+      "get": {
+        "operationId": "AssetStockLedgerController_getBalance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetStockBalanceDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Derived on-hand, available and committed stock",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/items/{id}/class": {
+      "put": {
+        "operationId": "AssetStockLedgerController_classifyItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetStockItemClassDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Classify a stock item; disabled classes are refused",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
     "/api/v1/finance/procurement/requisitions/{id}/commitments": {
       "post": {
         "operationId": "AssetJourneyAcquisitionController_commit",
@@ -106342,204 +106803,6 @@
         ]
       }
     },
-    "/api/v1/assets/stores/movements": {
-      "post": {
-        "operationId": "AssetStockLedgerController_appendMovement",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssetStockMovementDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Movement recorded or replayed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "422": {
-            "description": "STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE, STOCK.MOVEMENT.SIGN_INVALID, ASSET.CLASS.NOT_ENABLED"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Append one signed stock movement (FR-009)",
-        "tags": [
-          "Assets"
-        ]
-      }
-    },
-    "/api/v1/assets/stores/reservations": {
-      "post": {
-        "operationId": "AssetStockLedgerController_applyReservation",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssetStockReservationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "409": {
-            "description": "STOCK.RESERVATION.STALE"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Hold, release or consume a reservation (FR-017)",
-        "tags": [
-          "Assets"
-        ]
-      }
-    },
-    "/api/v1/assets/stores/items/{id}/balance": {
-      "get": {
-        "operationId": "AssetStockLedgerController_getBalance",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/AssetStockBalanceDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Derived on-hand, available and committed stock",
-        "tags": [
-          "Assets"
-        ]
-      }
-    },
-    "/api/v1/assets/stores/items/{id}/class": {
-      "put": {
-        "operationId": "AssetStockLedgerController_classifyItem",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssetStockItemClassDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Classify a stock item; disabled classes are refused",
-        "tags": [
-          "Assets"
-        ]
-      }
-    },
     "/api/v1/assets/stores/counts": {
       "post": {
         "operationId": "AssetStockCountsController_recordCount",
@@ -106604,6 +106867,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -106711,6 +106977,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -106825,6 +107094,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -114010,6 +114282,9 @@
           "400": {
             "description": "Validation failed or effective_from is not before effective_to"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "The caller holds no exact-leaf grant for this operation"
           },
@@ -114023,6 +114298,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Create one effective-dated staff-to-leaf assignment for one exact operation",
         "tags": [
           "Organization authority"
@@ -114095,6 +114375,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "No exact-leaf read grant"
           },
@@ -114102,6 +114385,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "List assignments of one authorized leaf (keyset, limit <= 100)",
         "tags": [
           "Organization authority"
@@ -114174,6 +114462,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "No exact-leaf revoke grant"
           },
@@ -114187,6 +114478,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Revoke an assignment; it stops permitting its operation at the next request",
         "tags": [
           "Organization authority"
@@ -114253,6 +114549,9 @@
           "400": {
             "description": "COMMUNICATION.RECIPIENTS.NOT_ACCEPTED or validation failure"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "No exact-leaf compose grant or no current assignment"
           },
@@ -114266,6 +114565,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Compose exact versioned content for one purpose; the audience is derived server-side",
         "tags": [
           "Organization authority"
@@ -114349,6 +114653,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "No exact-leaf compose grant or no current assignment"
           },
@@ -114359,6 +114666,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Inspect the server-derived audience snapshot (keyset, limit <= 100)",
         "tags": [
           "Organization authority"
@@ -114431,6 +114743,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "Dispatcher or author authority is not current"
           },
@@ -114444,6 +114759,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Dispatch pending recipients through the sandbox adapter after rechecking dispatcher, author, content and each consent",
         "tags": [
           "Organization authority"
@@ -114507,6 +114827,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "No exact-leaf propose grant"
           },
@@ -114520,6 +114843,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Propose a merchant binding for one exact leaf and admitted provider operation (maker)",
         "tags": [
           "Organization authority"
@@ -114593,10 +114921,21 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "List bindings of explicitly authorized leaves only (keyset, limit <= 100; references masked)",
         "tags": [
           "Organization authority"
@@ -114669,6 +115008,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "No approve grant, or MERCHANT.BINDING.SELF_APPROVAL"
           },
@@ -114685,6 +115027,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Approve the exact reviewed binding (approver must differ from the maker)",
         "tags": [
           "Organization authority"
@@ -114757,6 +115104,9 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "403": {
             "description": "No exact-leaf revoke grant"
           },
@@ -114770,6 +115120,11 @@
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
         "summary": "Revoke a proposed or active binding; new initiations deny, in-flight effects keep their identity",
         "tags": [
           "Organization authority"
@@ -121264,6 +121619,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -121362,6 +121720,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -121528,6 +121889,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -121574,6 +121938,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -122656,6 +123023,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -123316,6 +123686,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -123374,6 +123747,9 @@
           }
         },
         "responses": {
+          "201": {
+            "description": "Created"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -151522,6 +151898,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "400": {
             "description": "LMS.VIDEO.CONTRACT_SECRET_REJECTED: a row carried a meeting secret or raw recording/storage URL (FR-005)"
           },
@@ -151871,6 +152250,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -156675,7 +157057,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "Operation disabled"
+            "description": "RELEASE.OPERATION.DISABLED: PWA install logging is off in release 1"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -163170,6 +163552,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "OK"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -174662,7 +175047,7 @@
             "type": "string"
           },
           "calendar_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "local_times": {
@@ -174722,7 +175107,7 @@
             "format": "date-time"
           },
           "last_run_status": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -174754,7 +175139,7 @@
             }
           },
           "next_cursor": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -174964,7 +175349,7 @@
             ]
           },
           "effect_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -175014,7 +175399,7 @@
             }
           },
           "next_cursor": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -175790,7 +176175,7 @@
             "additionalProperties": true
           },
           "organization_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -176072,11 +176457,11 @@
             "type": "number"
           },
           "verified_at": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "key_created_at": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -176095,7 +176480,7 @@
             "$ref": "#/components/schemas/WebhookSubscriptionViewDto"
           },
           "secret": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Shown once; null on an idempotent replay of the same intent"
           },
@@ -182265,7 +182650,7 @@
             "type": "string"
           },
           "userId": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "base": {
@@ -186678,6 +187063,7 @@
           "expected_version": {
             "type": "number",
             "minimum": 1,
+            "maximum": 2147483647,
             "description": "Version the caller last read (compare-and-set)"
           },
           "reason": {
@@ -186705,6 +187091,7 @@
           "expected_version": {
             "type": "number",
             "minimum": 1,
+            "maximum": 2147483647,
             "description": "Version the caller last read (compare-and-set)"
           },
           "reason": {
@@ -186736,6 +187123,7 @@
           "expected_version": {
             "type": "number",
             "minimum": 1,
+            "maximum": 2147483647,
             "description": "Version the caller last read (compare-and-set)"
           },
           "reason": {
@@ -196137,7 +196525,7 @@
             "type": "number"
           },
           "response_deadline": {
-            "type": "object",
+            "type": "string",
             "format": "date",
             "nullable": true
           },
@@ -197077,7 +197465,7 @@
             "$ref": "#/components/schemas/FinanceAdjustmentsMoneyDto"
           },
           "proposed_obligation_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -197259,7 +197647,7 @@
             "format": "uuid"
           },
           "prior_correction_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -197298,7 +197686,7 @@
             "format": "uuid"
           },
           "decided_by": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -197441,7 +197829,7 @@
             "format": "uuid"
           },
           "prior_correction_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -197480,7 +197868,7 @@
             "format": "uuid"
           },
           "decided_by": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -197669,7 +198057,7 @@
             }
           },
           "next_cursor": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -198179,7 +198567,7 @@
             ]
           },
           "supersedes_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -198196,7 +198584,7 @@
             }
           },
           "successor_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "Agreement that superseded this one"
@@ -200766,7 +201154,7 @@
             ]
           },
           "body": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Null when no reviewed text exists"
           },
@@ -201797,7 +202185,7 @@
             "format": "uuid"
           },
           "template_key": {
-            "type": "object",
+            "type": "string",
             "description": "Key of a school-approved emergency template; no template is approved yet (LB-07)",
             "maxLength": 64,
             "nullable": true
@@ -201994,7 +202382,7 @@
             "format": "uuid"
           },
           "template_key": {
-            "type": "object",
+            "type": "string",
             "description": "Key of a school-approved emergency template; no template is approved yet (LB-07)",
             "maxLength": 64,
             "nullable": true
@@ -203458,21 +203846,21 @@
             "type": "string"
           },
           "notice_reference": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "appeal_window_ends": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "date-time"
           },
           "override_expires": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "date-time"
           },
           "supersedes_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "uuid"
           },
@@ -203516,7 +203904,7 @@
             "type": "boolean"
           },
           "nextCursor": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -203580,12 +203968,12 @@
             ]
           },
           "decision_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "uuid"
           },
           "exception_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "uuid"
           }
@@ -203620,15 +204008,15 @@
             "nullable": true
           },
           "late_state_meaning": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "aggregate_consequence": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "supersedes_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "uuid"
           }
@@ -203707,11 +204095,11 @@
             "additionalProperties": true
           },
           "interpretation": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "suppression": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "human_review": {
@@ -204104,7 +204492,7 @@
             "format": "uuid"
           },
           "approved_by": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "uuid"
           },
@@ -204113,12 +204501,12 @@
             "format": "date-time"
           },
           "decided_at": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "date-time"
           },
           "supersedes_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "uuid"
           }
@@ -204398,12 +204786,12 @@
             ]
           },
           "denial_code": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Denial reason code; never a message body"
           },
           "attempted_at": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "date-time"
           }
@@ -204443,7 +204831,7 @@
             ]
           },
           "corrects_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "uuid"
           },
@@ -204575,7 +204963,7 @@
             ]
           },
           "denominator_effect": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "decision_version": {
@@ -204638,7 +205026,7 @@
             ]
           },
           "reference": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Null while quarantined: grants no authority"
           }
@@ -204672,7 +205060,7 @@
             ]
           },
           "denominator_effect": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "decision_version": {
@@ -204849,7 +205237,7 @@
             ]
           },
           "published_at": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "terms": {
@@ -205082,7 +205470,7 @@
             "type": "string"
           },
           "effective_to": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "status": {
@@ -205285,11 +205673,11 @@
             "type": "string"
           },
           "evidence_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "expires_on": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "label": {
@@ -211457,6 +211845,11 @@
           "max_marks": {
             "type": "number"
           },
+          "max_marks_exact": {
+            "type": "string",
+            "nullable": true,
+            "description": "FR-006 exact maximum: Decimal(12,4) serialized as a JSON string; null when no exact maximum was recorded."
+          },
           "percentage": {
             "type": "string",
             "nullable": true,
@@ -212923,8 +213316,9 @@
             ]
           },
           "as_of": {
-            "type": "object",
+            "type": "string",
             "format": "date-time",
+            "nullable": true,
             "description": "Exact as-of boundary; required for an interim transcript"
           },
           "completeness_rule_satisfied": {
@@ -222577,7 +222971,7 @@
             "type": "boolean"
           },
           "current_recipient_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           }
@@ -227248,12 +227642,12 @@
             "format": "uuid"
           },
           "relationship_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "finance_settlement_id": {
-            "type": "object",
+            "type": "string",
             "description": "Exact finance settlement reference; the only money source",
             "format": "uuid",
             "nullable": true
@@ -227282,7 +227676,7 @@
             }
           },
           "next_cursor": {
-            "type": "object",
+            "type": "string",
             "description": "Pass as `after` for the next page; null on the last page",
             "format": "uuid",
             "nullable": true
@@ -227950,12 +228344,12 @@
             "format": "uuid"
           },
           "relationship_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "finance_settlement_id": {
-            "type": "object",
+            "type": "string",
             "description": "Exact finance settlement reference; the only money source",
             "format": "uuid",
             "nullable": true
@@ -227964,7 +228358,7 @@
             "$ref": "#/components/schemas/AlumniContributionInstantsDto"
           },
           "restricted_allocation_id": {
-            "type": "object",
+            "type": "string",
             "description": "Restricted-purpose allocation reference (no amount)",
             "format": "uuid",
             "nullable": true
@@ -227991,7 +228385,7 @@
             ]
           },
           "approved_valuation_policy_version_id": {
-            "type": "object",
+            "type": "string",
             "description": "In-kind only: the approved valuation policy version an acceptance would cite for the record's school; null when none is approved (acceptance is then refused).",
             "format": "uuid",
             "nullable": true
@@ -237345,6 +237739,195 @@
           "signatures"
         ]
       },
+      "AssetStockMovementDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "RECEIPT",
+              "RETURN",
+              "ISSUE",
+              "TRANSFER_IN",
+              "TRANSFER_OUT",
+              "DISPOSAL"
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "example": "-3",
+            "description": "Signed exact decimal string"
+          },
+          "unit": {
+            "type": "string",
+            "example": "box",
+            "description": "The item's exact unit"
+          },
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "ON_HAND",
+              "IN_TRANSIT",
+              "QUARANTINED"
+            ],
+            "default": "ON_HAND"
+          },
+          "lot": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "serial": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "expiry": {
+            "type": "string",
+            "example": "2027-06-30"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "destination": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "itemId",
+          "type",
+          "quantity",
+          "unit",
+          "reason"
+        ]
+      },
+      "AssetStockReservationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "HOLD",
+              "RELEASE",
+              "CONSUME"
+            ]
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required for HOLD"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "4",
+            "description": "Required for HOLD"
+          },
+          "unit": {
+            "type": "string",
+            "description": "Required for HOLD"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Required for HOLD"
+          },
+          "reservationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required for RELEASE and CONSUME"
+          },
+          "expectedStateVersion": {
+            "type": "number",
+            "example": 1,
+            "description": "state_version the caller observed (RELEASE and CONSUME)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "action"
+        ]
+      },
+      "AssetStockBalanceDto": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit": {
+            "type": "string",
+            "example": "box"
+          },
+          "on_hand": {
+            "type": "string",
+            "example": "7"
+          },
+          "in_transit": {
+            "type": "string",
+            "example": "0"
+          },
+          "quarantined": {
+            "type": "string",
+            "example": "0"
+          },
+          "committed": {
+            "type": "string",
+            "example": "2",
+            "description": "Sum of HELD reservations"
+          },
+          "available": {
+            "type": "string",
+            "example": "5",
+            "description": "on_hand minus committed"
+          }
+        },
+        "required": [
+          "item_id",
+          "unit",
+          "on_hand",
+          "in_transit",
+          "quarantined",
+          "committed",
+          "available"
+        ]
+      },
+      "AssetStockItemClassDto": {
+        "type": "object",
+        "properties": {
+          "classCode": {
+            "type": "string",
+            "enum": [
+              "ORDINARY_FURNITURE",
+              "MEDICAL",
+              "LABORATORY",
+              "FOOD",
+              "HAZARDOUS"
+            ]
+          }
+        },
+        "required": [
+          "classCode"
+        ]
+      },
       "AssetJourneyCommitmentDto": {
         "type": "object",
         "properties": {
@@ -238607,195 +239190,6 @@
         },
         "required": [
           "status"
-        ]
-      },
-      "AssetStockMovementDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Stable operation id"
-          },
-          "itemId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "RECEIPT",
-              "RETURN",
-              "ISSUE",
-              "TRANSFER_IN",
-              "TRANSFER_OUT",
-              "DISPOSAL"
-            ]
-          },
-          "quantity": {
-            "type": "string",
-            "example": "-3",
-            "description": "Signed exact decimal string"
-          },
-          "unit": {
-            "type": "string",
-            "example": "box",
-            "description": "The item's exact unit"
-          },
-          "bucket": {
-            "type": "string",
-            "enum": [
-              "ON_HAND",
-              "IN_TRANSIT",
-              "QUARANTINED"
-            ],
-            "default": "ON_HAND"
-          },
-          "lot": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "serial": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "expiry": {
-            "type": "string",
-            "example": "2027-06-30"
-          },
-          "source": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "destination": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "intent_id",
-          "itemId",
-          "type",
-          "quantity",
-          "unit",
-          "reason"
-        ]
-      },
-      "AssetStockReservationDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Stable operation id"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "HOLD",
-              "RELEASE",
-              "CONSUME"
-            ]
-          },
-          "itemId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Required for HOLD"
-          },
-          "quantity": {
-            "type": "string",
-            "example": "4",
-            "description": "Required for HOLD"
-          },
-          "unit": {
-            "type": "string",
-            "description": "Required for HOLD"
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 500,
-            "description": "Required for HOLD"
-          },
-          "reservationId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Required for RELEASE and CONSUME"
-          },
-          "expectedStateVersion": {
-            "type": "number",
-            "example": 1,
-            "description": "state_version the caller observed (RELEASE and CONSUME)"
-          }
-        },
-        "required": [
-          "intent_id",
-          "action"
-        ]
-      },
-      "AssetStockBalanceDto": {
-        "type": "object",
-        "properties": {
-          "item_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "unit": {
-            "type": "string",
-            "example": "box"
-          },
-          "on_hand": {
-            "type": "string",
-            "example": "7"
-          },
-          "in_transit": {
-            "type": "string",
-            "example": "0"
-          },
-          "quarantined": {
-            "type": "string",
-            "example": "0"
-          },
-          "committed": {
-            "type": "string",
-            "example": "2",
-            "description": "Sum of HELD reservations"
-          },
-          "available": {
-            "type": "string",
-            "example": "5",
-            "description": "on_hand minus committed"
-          }
-        },
-        "required": [
-          "item_id",
-          "unit",
-          "on_hand",
-          "in_transit",
-          "quarantined",
-          "committed",
-          "available"
-        ]
-      },
-      "AssetStockItemClassDto": {
-        "type": "object",
-        "properties": {
-          "classCode": {
-            "type": "string",
-            "enum": [
-              "ORDINARY_FURNITURE",
-              "MEDICAL",
-              "LABORATORY",
-              "FOOD",
-              "HAZARDOUS"
-            ]
-          }
-        },
-        "required": [
-          "classCode"
         ]
       },
       "AssetStockCountDto": {
@@ -242482,7 +242876,7 @@
             "description": "Classification only. Choosing a type does not turn on features."
           },
           "local_label": {
-            "type": "object",
+            "type": "string",
             "maxLength": 120,
             "nullable": true
           },
@@ -242492,7 +242886,7 @@
             "maxLength": 50
           },
           "parent_organization_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "Same-tenant group root the leaf sits under."
@@ -242609,7 +243003,7 @@
             ]
           },
           "local_label": {
-            "type": "object",
+            "type": "string",
             "maxLength": 120,
             "nullable": true
           }
@@ -242758,7 +243152,7 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": "object",
+            "type": "string",
             "format": "date-time",
             "nullable": true
           },
@@ -246462,7 +246856,7 @@
             "description": "Highest acknowledged save sequence"
           },
           "final_at": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "results_available": {
@@ -249372,7 +249766,7 @@
             "description": "Client intent id (idempotency)."
           },
           "base_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "The version this draft supersedes. Omit only for the first version; a stale base answers 409 TERTIARY.VERSION.CONFLICT."
@@ -249387,7 +249781,7 @@
             "pattern": "^[A-Za-z0-9_-]{1,50}$"
           },
           "description": {
-            "type": "object",
+            "type": "string",
             "maxLength": 2000,
             "nullable": true
           }
@@ -249531,7 +249925,7 @@
             "description": "Client intent id (idempotency)."
           },
           "base_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -249545,18 +249939,18 @@
             "pattern": "^[A-Za-z0-9_-]{1,50}$"
           },
           "description": {
-            "type": "object",
+            "type": "string",
             "maxLength": 2000,
             "nullable": true
           },
           "faculty_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "Exact published same-leaf faculty version. Required by a parented structure model; optional in a flat one."
           },
           "parent_department_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "Exact published same-leaf parent department version, only where the structure rule allows nesting."
@@ -249724,12 +250118,12 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": "object",
+            "type": "string",
             "format": "date-time",
             "nullable": true
           },
           "supersedes_appointment_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "The current appointment this one replaces. A stale or concurrently replaced base answers 409."
@@ -249939,7 +250333,7 @@
             "description": "Exact professional route reference."
           },
           "supersedes_case_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "The current case version this one supersedes (re-binding)."
@@ -250043,7 +250437,7 @@
             "description": "Typed evidence reference."
           },
           "supersedes_binding_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true,
             "description": "Correction: the current binding this one supersedes."
@@ -252827,7 +253221,7 @@
             "minimum": 1
           },
           "base_version": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Id of the selection the caller last read; required when one exists. A stale base answers 409."
           },
@@ -252858,7 +253252,7 @@
             "maxLength": 2000
           },
           "country_hint": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Informational only. Rules always come from the caller school selected profile version."
           }
@@ -253123,7 +253517,7 @@
             }
           },
           "device_envelope_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Content-addressed device envelope ref `<path>@sha256:<hex>`; required for EVIDENCED."
           },
@@ -253281,11 +253675,11 @@
             "type": "string"
           },
           "effective_to": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "prior_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -253352,7 +253746,7 @@
         "type": "object",
         "properties": {
           "nextCursor": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -253471,7 +253865,7 @@
             "type": "number"
           },
           "prior_version_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           }
@@ -253576,21 +253970,21 @@
             ]
           },
           "country_code": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "ISO 3166-1 alpha-2, server-derived"
           },
           "matrix_version": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Counsel-approved legal and data-class matrix version"
           },
           "rights_deadline_policy_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "retention_policy_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -253784,11 +254178,11 @@
             ]
           },
           "exception_ground": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "failure_class": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Reason class only, never a payload"
           },
@@ -253826,12 +254220,12 @@
             "description": "Deadline clock origin (server time)"
           },
           "deadline_policy_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Reference into the approved legal matrix"
           },
           "matrix_version": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "request_count": {
@@ -255081,11 +255475,13 @@
             "description": "Role label of the intended grant"
           },
           "school_name": {
-            "type": "object",
+            "type": "string",
+            "nullable": true,
             "description": "School name, if the grant is school-bound"
           },
           "masked_email": {
-            "type": "object",
+            "type": "string",
+            "nullable": true,
             "description": "Masked invitee address, e.g. j***@example.org"
           },
           "expires_at": {
@@ -256311,7 +256707,7 @@
             }
           },
           "next_cursor": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "artifact_bound": {
@@ -256611,12 +257007,12 @@
             "format": "uuid"
           },
           "school_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "user_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -256627,7 +257023,7 @@
             "type": "string"
           },
           "resource_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -256685,7 +257081,7 @@
             "type": "boolean"
           },
           "nextCursor": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "cohort": {
@@ -259212,6 +259608,78 @@
           "intent_id"
         ]
       },
+      "Feature96LearnerBatchItemViewDto": {
+        "type": "object",
+        "properties": {
+          "item_index": {
+            "type": "number"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_number": {
+            "type": "string"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "committed",
+              "rejected",
+              "conflicted",
+              "indeterminate",
+              "skipped_duplicate"
+            ]
+          },
+          "error_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "validation_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "policy_version": {
+            "type": "string",
+            "nullable": true
+          },
+          "effect_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "enrollment_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "superseding_outcome": {
+            "type": "string",
+            "nullable": true,
+            "description": "Latest appended superseding outcome (FR-005), if any"
+          }
+        },
+        "required": [
+          "item_index",
+          "item_id",
+          "learner_number",
+          "first_name",
+          "last_name",
+          "outcome"
+        ]
+      },
       "Feature96LearnerBatchItemPageMetaDto": {
         "type": "object",
         "properties": {
@@ -259237,7 +259705,7 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Feature96LearnerBatchItemDto"
+              "$ref": "#/components/schemas/Feature96LearnerBatchItemViewDto"
             }
           },
           "meta": {
@@ -259328,7 +259796,7 @@
             "type": "string"
           },
           "withdrawn_enrollment_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "uuid"
           }
@@ -261556,7 +262024,7 @@
             "pattern": "^[A-Za-z0-9._:-]{1,128}$"
           },
           "label": {
-            "type": "object",
+            "type": "string",
             "maxLength": 120,
             "nullable": true
           }
@@ -261719,13 +262187,13 @@
             ]
           },
           "provider_account_ref": {
-            "type": "object",
+            "type": "string",
             "maxLength": 128,
             "nullable": true,
             "description": "Opaque reference to the current provider account; never a credential"
           },
           "environment": {
-            "type": "object",
+            "type": "string",
             "maxLength": 128,
             "nullable": true,
             "description": "Opaque reference to the current environment"
@@ -261794,13 +262262,13 @@
             ]
           },
           "provider_account_ref": {
-            "type": "object",
+            "type": "string",
             "maxLength": 128,
             "nullable": true,
             "description": "Opaque reference to the current provider account; never a credential"
           },
           "environment": {
-            "type": "object",
+            "type": "string",
             "maxLength": 128,
             "nullable": true,
             "description": "Opaque reference to the current environment"
@@ -263009,7 +263477,7 @@
             }
           },
           "lastSync": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Withheld on a partial pack"
           },
@@ -263234,7 +263702,7 @@
             "description": "Offline release profile version the intent was authored under"
           },
           "roster_version": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "maxLength": 128,
             "description": "Roster/assignment version at capture. Not verifiable yet: any value yields CHANGED_AUTHORITY (deny by default)."
@@ -263707,7 +264175,7 @@
             }
           },
           "manifest_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "generation": {
@@ -263830,7 +264298,7 @@
             }
           },
           "manifest_id": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "generation": {
@@ -263866,7 +264334,7 @@
             }
           },
           "next_cursor": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "format": "uuid"
           }
@@ -264651,7 +265119,8 @@
           },
           "description": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 5000
           },
           "class_id": {
             "type": "string",
@@ -266247,12 +266716,12 @@
             "format": "uuid"
           },
           "course_offering_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "class_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -266260,7 +266729,7 @@
             "type": "string"
           },
           "description": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "lifecycle_state": {
@@ -266330,12 +266799,12 @@
             "format": "uuid"
           },
           "course_offering_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "class_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -266343,7 +266812,7 @@
             "type": "string"
           },
           "description": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "lifecycle_state": {
@@ -266396,7 +266865,7 @@
             }
           },
           "next_cursor": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -266546,7 +267015,7 @@
             "type": "number"
           },
           "parent_reply_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -266664,7 +267133,7 @@
             }
           },
           "next_reply_cursor": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -266724,7 +267193,7 @@
             "type": "number"
           },
           "parent_reply_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -267003,7 +267472,7 @@
             "format": "date-time"
           },
           "revoked_at": {
-            "type": "object",
+            "type": "string",
             "format": "date-time",
             "nullable": true
           }
@@ -267077,7 +267546,7 @@
             }
           },
           "chosen_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -267085,7 +267554,7 @@
             "type": "boolean"
           },
           "text_alternative_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "Text or transcript reference"
           }
@@ -267137,7 +267606,7 @@
             ]
           },
           "text_alternative_ref": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -269627,6 +270096,14 @@
           "client_transition": {
             "type": "string",
             "example": "show_field_errors"
+          },
+          "user_key": {
+            "type": "string",
+            "example": "errors.validation.failed"
+          },
+          "next_action": {
+            "type": "string",
+            "example": "CORRECT_FIELDS"
           }
         },
         "required": [
@@ -269639,7 +270116,9 @@
           "retryable",
           "retryability",
           "reconciliation",
-          "client_transition"
+          "client_transition",
+          "user_key",
+          "next_action"
         ]
       },
       "VersionCheckErrorMetaDto": {
@@ -275038,7 +275517,7 @@
             "description": "Version the client edited; omitted/null only for the first draft. A stale base is a conflict."
           },
           "value": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "42.5",
             "description": "Decimal score as a string, or null for \"not entered\". A blank is never zero."
@@ -275530,7 +276009,7 @@
             "format": "uuid"
           },
           "value": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "null leaves the learner unchanged"
           }

@@ -30,6 +30,20 @@ function operation(path: string, method: string): Operation {
  */
 const ANONYMOUS_CREDENTIAL_INTAKE = [
   'POST /api/v1/auth/web-session/login -> 401,403',
+  // ADR-005 / feature 05: the recovery, first-setup and provider ceremonies are
+  // anonymous by construction (the caller has no session yet). The BFF origin
+  // and CSRF policy refuses a cross-origin or malformed intake with 403, and
+  // the provider ceremony refuses a failed provider exchange with 401.
+  'POST /api/v1/auth/web-session/recovery/start -> 403',
+  'POST /api/v1/auth/web-session/recovery/complete -> 403',
+  'POST /api/v1/auth/web-session/setup/complete -> 403',
+  'POST /api/v1/auth/web-session/provider/start -> 401,403',
+  'POST /api/v1/auth/web-session/provider/callback -> 401,403',
+  // Feature 26 / 69: signed provider callbacks carry no user session; an
+  // unverifiable signature (or an unknown/disabled reference, answered the
+  // same way) is refused with 401 before any read.
+  'POST /api/v1/integrations/callbacks/{providerOperation} -> 401',
+  'POST /api/v1/integrations/video/webhooks/{accountRef} -> 401',
 ];
 
 describe('OpenAPI: operations without a security requirement', () => {

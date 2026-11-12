@@ -109,6 +109,7 @@ export class LibraryLicencesController {
     status: 409,
     description: 'Stale version or limit below active seats',
   })
+  @ApiResponse({ status: 200, description: 'OK' })
   changeLicence(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: ChangeLibraryLicenceDto,

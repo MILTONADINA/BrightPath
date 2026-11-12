@@ -16,6 +16,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -51,6 +52,7 @@ export class AlumniEventSetupController {
   @RequiresAlumniEventCapability('alumni.event.policy.manage')
   @ApiOperation({ summary: 'Create a registration/capacity policy from school-supplied values' })
   @ApiUnprocessableEntityResponse({ description: 'A policy value is missing or refused' })
+  @ApiResponse({ status: 201, description: 'Created' })
   createPolicy(@Body() body: AlumniEventPolicyCreateDto, @Req() req: RoleScopedRequest) {
     return createRegistrationPolicy(this.model.deps, alumniEventContext(req), body);
   }
@@ -72,6 +74,7 @@ export class AlumniEventSetupController {
   @RequiresAlumniEventCapability('alumni.event.create')
   @ApiOperation({ summary: 'Validate a school venue into a location reference (external refused)' })
   @ApiUnprocessableEntityResponse({ description: 'Location cannot be validated' })
+  @ApiResponse({ status: 201, description: 'Created' })
   validateLocation(@Body() body: AlumniEventLocationValidateDto, @Req() req: RoleScopedRequest) {
     return validateEventLocation(this.model.deps, alumniEventContext(req), body);
   }

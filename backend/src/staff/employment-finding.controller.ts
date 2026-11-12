@@ -49,6 +49,7 @@ export class EmploymentFindingController {
     status: 422,
     description: 'Finding officer conflicted or correction lineage not found',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreateEmploymentFindingDto,

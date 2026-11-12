@@ -142,7 +142,7 @@ export class OfflineController {
   @SkipRoles()
   @LmsOfflineLegacyOperationId('lms.pwa.install')
   @ApiOperation({ summary: 'PWA install logging (disabled in release 1)' })
-  @ApiNotFoundResponse({ description: 'Operation disabled' })
+  @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED: PWA install logging is off in release 1' })
   install(@Body() _dto: PwaInstallDto): never {
     // Disabled in release 1: no install record is ever written.
     throw operationDisabled();

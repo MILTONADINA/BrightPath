@@ -60,6 +60,7 @@ export class AssetStockLedgerController {
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Hold, release or consume a reservation (FR-017)' })
   @ApiResponse({ status: 409, description: 'STOCK.RESERVATION.STALE' })
+  @ApiResponse({ status: 201, description: 'Created' })
   applyReservation(@Request() req: Req, @Body() dto: AssetStockReservationDto) {
     return this.service.applyReservation(req.user.sub, dto);
   }

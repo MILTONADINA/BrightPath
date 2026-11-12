@@ -50,6 +50,7 @@ export class LmsQuizModelController {
   @ApiOperation({ summary: 'Edit a draft quiz (compare-and-set)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 409, description: 'QUIZ_NOT_DRAFT or concurrent edit' })
+  @ApiResponse({ status: 200, description: 'OK' })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: LmsQuizUpdateDto, @Req() req: RoleScopedRequest) {
     return this.authoring.update(req.user.sub, id, dto);
   }
@@ -71,6 +72,7 @@ export class LmsQuizModelController {
   @ApiOperation({ summary: 'Add a typed question with exact points' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 422, description: 'QUESTION_SCHEMA_INVALID or QUESTION_POINTS_MISMATCH' })
+  @ApiResponse({ status: 201, description: 'Created' })
   addQuestion(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsQuizQuestionCreateDto,

@@ -19,6 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -67,6 +68,7 @@ export class WorkLeaveTimeController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'QR clock event bound to device and person (FR-006)' })
   @ApiUnprocessableEntityResponse({ description: 'Replayed, copied or wrongly bound capture' })
+  @ApiResponse({ status: 201, description: 'Created' })
   qr(@Body() body: WorkLeaveQrObservationDto, @Req() req: Request) {
     return recordQrObservation(this.ctx.deps, actorOf(req), body);
   }
@@ -75,6 +77,7 @@ export class WorkLeaveTimeController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Card clock event bound to the current card assignment (FR-007)' })
   @ApiUnprocessableEntityResponse({ description: 'Replayed, reassigned or duplicated card' })
+  @ApiResponse({ status: 201, description: 'Created' })
   card(@Body() body: WorkLeaveCardObservationDto, @Req() req: Request) {
     return recordCardObservation(this.ctx.deps, actorOf(req), body);
   }

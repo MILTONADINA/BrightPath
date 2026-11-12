@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -47,6 +48,7 @@ import {
 @ApiTags('Institution rules (programmes)')
 @ApiForbiddenResponse({ description: 'INSTITUTION.RULES_CAPABILITY.REQUIRED' })
 @ApiNotFoundResponse({ description: 'Leaf or programme not in scope' })
+@ApiBearerAuth('supabase-jwt')
 @Controller()
 @UseGuards(SupabaseGuard, InstitutionRulesCapabilityGuard)
 export class InstitutionRulesProgrammesController {

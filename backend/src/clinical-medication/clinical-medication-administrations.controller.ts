@@ -59,6 +59,7 @@ export class ClinicalMedicationAdministrationController {
     description:
       'WRONG_LEARNER, ORDER_VERSION_STALE, CHECK_MISSING or ADMINISTRATION_POLICY_MISSING',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   record(
     @Param('orderId', ParseUUIDPipe) orderId: string,
     @Body() dto: RecordMedicationAdministrationDto,

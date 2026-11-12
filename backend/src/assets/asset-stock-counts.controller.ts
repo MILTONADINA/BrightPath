@@ -53,6 +53,7 @@ export class AssetStockCountsController {
     description: 'STOCK.CORRECTION.SEPARATION_OF_DUTIES',
   })
   @ApiResponse({ status: 409, description: 'STOCK.COUNT.STALE' })
+  @ApiResponse({ status: 201, description: 'Created' })
   correctVariance(
     @Request() req: Req,
     @Param('id', ParseUUIDPipe) id: string,

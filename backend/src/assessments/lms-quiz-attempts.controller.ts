@@ -25,6 +25,7 @@ export class LmsQuizAttemptsController {
   @ApiOperation({ summary: 'Allocate an attempt (server-chosen number, idempotent)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 409, description: 'ATTEMPT_ALLOWANCE_EXHAUSTED or QUIZ_WINDOW_CLOSED' })
+  @ApiResponse({ status: 201, description: 'Created' })
   allocate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsQuizAttemptAllocateDto,

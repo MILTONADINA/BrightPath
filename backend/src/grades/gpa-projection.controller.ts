@@ -13,6 +13,7 @@ import {
   ApiConflictResponse,
   ApiOperation,
   ApiTags,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -42,6 +43,7 @@ export class GpaProjectionController {
     description:
       'GPA.PROJECTION.SOURCE_MISMATCH (FR-027): the rule, scale or published results changed between the frozen generation and the append; nothing is written and the retained projection stays current',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   publish(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Body() dto: GpaProjectionDto,

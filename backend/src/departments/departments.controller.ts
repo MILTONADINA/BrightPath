@@ -128,6 +128,7 @@ export class DepartmentsController {
   @ApiOperation({ summary: 'Delete a department' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 409, description: 'Department has dependents' })
+  @ApiResponse({ status: 200, description: 'OK' })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: DepartmentScopedRequest,

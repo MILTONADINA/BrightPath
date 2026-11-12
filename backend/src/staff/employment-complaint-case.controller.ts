@@ -54,6 +54,7 @@ export class EmploymentComplaintCaseController {
     status: 422,
     description: 'Case state does not allow routing, or reviewer is conflicted',
   })
+  @ApiResponse({ status: 201, description: 'Created' })
   route(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RouteEmploymentComplaintDto,

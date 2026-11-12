@@ -45,6 +45,7 @@ export class LmsQuizKeysController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'questionId', format: 'uuid' })
   @ApiResponse({ status: 403, description: 'KEY_ACCESS_DENIED' })
+  @ApiResponse({ status: 200, description: 'OK' })
   read(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('questionId', ParseUUIDPipe) questionId: string,

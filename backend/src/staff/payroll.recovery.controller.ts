@@ -42,6 +42,7 @@ export class PayrollRecoveryController {
       'Restricted view of initiated instructions for reconciliation (FR-018)',
   })
   @ApiResponse({ status: 404, description: 'Not found or no recovery grant' })
+  @ApiResponse({ status: 200, description: 'OK' })
   instructionStates(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,

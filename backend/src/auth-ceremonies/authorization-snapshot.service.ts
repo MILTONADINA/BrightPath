@@ -20,6 +20,21 @@ const ACTIVE_TENANT_STATUSES = new Set(['active', 'trial']);
 const ACTIVE_SUBSCRIPTIONS = new Set(['active', 'trialing']);
 
 /**
+ * The single rule that turns one live tenants row into snapshot tenant state.
+ * Exported so the request snapshot (backend/src/auth/request-authorization-
+ * snapshot.helper.ts) derives core and guard tenant state from ONE read.
+ */
+export function tenantStateFromRow(row: {
+  status: string;
+  subscription_status: string | null;
+}): { active: boolean; subscriptionActive: boolean } {
+  return {
+    active: ACTIVE_TENANT_STATUSES.has(row.status),
+    subscriptionActive: ACTIVE_SUBSCRIPTIONS.has(row.subscription_status ?? ''),
+  };
+}
+
+/**
  * Live Prisma-backed sources for the FR-014 snapshot. Every read is keyed by
  * the authenticated subject and the tenant derived from that subject's live
  * row, never by a client-supplied tenant or role.
@@ -49,11 +64,7 @@ export class AuthorizationSnapshotService implements AuthorizationSources {
       where: { id: tenantId },
       select: { status: true, subscription_status: true },
     });
-    if (!row) return null;
-    return {
-      active: ACTIVE_TENANT_STATUSES.has(row.status),
-      subscriptionActive: ACTIVE_SUBSCRIPTIONS.has(row.subscription_status ?? ''),
-    };
+    return row ? tenantStateFromRow(row) : null;
   }
 
   grants(): Promise<string[]> {
@@ -68,13 +79,26 @@ export class AuthorizationSnapshotService implements AuthorizationSources {
     return !row || REVOKED_STATUSES.has(row.status);
   }
 
-  /** Builds the snapshot once per request; later calls read the same frozen value. */
+  /**
+   * Builds the snapshot once per request; later calls read the same frozen
+   * value. When the guard chain already took the request snapshot, its
+   * server-derived leaf school and assurance win over the caller's session
+   * hints. A snapshot of a different subject fails closed.
+   */
   async forRequest(
     req: object,
     session: { subjectId: string; assurance: Assurance; leafSchoolId: string | null },
   ): Promise<AuthorizationSnapshot> {
     const existing = readSnapshot(req);
-    if (existing) return existing;
+    if (existing) {
+      if (existing.subjectId !== session.subjectId) {
+        throw new DomainException(
+          ErrorCode.AUTH_CAPABILITY_DENIED,
+          'You do not have permission for this operation.',
+        );
+      }
+      return existing;
+    }
     const snapshot = await buildAuthorizationSnapshot(this, session);
     attachSnapshot(req, snapshot);
     return snapshot;

@@ -27656,3 +27656,26 @@ model provider_operation_reservations {
   @@index([tenant_id, organization_id, obligation_kind, obligation_ref, currency, state], map: "provider_operation_reservations_obligation_idx")
   @@schema("public")
 }
+
+/// Feature 05 FR-004 / FR-014: provider-owned MFA elevation of one provider
+/// session. No factor secret or code. Closed control-plane class (no tenant_id;
+/// principal + provider-session scoped). Read/written only through raw SQL in
+/// backend/src/auth/mfa-session-proof.helper.ts (loadSessionElevation) and
+/// backend/src/auth-ceremonies/mfa-elevation.helper.ts (auth_mfa_elevate /
+/// auth_mfa_drop_elevations). The FK to bff_session_principals(user_id) exists
+/// in SQL; it is deliberately not modelled as a Prisma relation so the
+/// feature-42-owned bff_session_principals model needs no back-relation edit.
+/// The partial unique index auth_mfa_elevations_live (WHERE revoked_at IS NULL)
+/// is SQL-only (Prisma cannot express partial indexes).
+model auth_mfa_elevations {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subject_user_id     String    @db.Uuid
+  provider_session_id String
+  factor_id           String
+  principal_epoch     Int
+  elevated_at         DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  revoked_at          DateTime? @db.Timestamptz(6)
+
+  @@index([subject_user_id, elevated_at], map: "auth_mfa_elevations_subject")
+  @@schema("public")
+}

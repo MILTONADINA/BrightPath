@@ -3,12 +3,23 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt } from 'passport-jwt';
 import { HeaderOnlyBearerStrategy } from './header-only-bearer.strategy';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertTenantActive } from './tenant-active.guard';
 import {
-  isSessionRevoked,
+  assertSnapshotTenantActive,
+  assertTenantActive,
+} from './tenant-active.guard';
+import {
   recordUserSession,
   sessionIdFromPayload,
 } from './session-tracking.helper';
+import {
+  buildRequestAuthorizationSnapshot,
+  carrySnapshot,
+  DISABLED_PROFILE_STATUSES,
+  type RequestAuthorizationSnapshot,
+  requestAuthorizationSnapshot,
+  type SnapshotPrincipal,
+  SnapshotUnavailableError,
+} from './request-authorization-snapshot.helper';
 import { resolveLockoutPolicy } from '../security/lockout-policy.helper';
 import { assertBearerSessionLiveBeforeScope } from './web-credentials/bearer-pre-scope-revocation.helper';
 import type { Request } from 'express';
@@ -105,33 +116,39 @@ export class SupabaseStrategy extends PassportStrategy(
     // The tenant-scoped cutoff is still checked below once the tenant is known.
     await assertBearerSessionLiveBeforeScope(this.prisma, payload);
 
-    // Look up tenant_id and account status from profiles table
+    // FR-014: account, tenant and session state come from the request's ONE
+    // immutable authorization snapshot (built here from the payload just
+    // verified, or reused when a global guard already took it for this same
+    // subject). Every later guard reads the same object, so this request
+    // cannot authenticate on one state and authorize on another.
     const userId = payload.sub as string;
+    const principal: SnapshotPrincipal = {
+      subjectId: userId,
+      sessionId: sessionIdFromPayload(payload),
+      iat: typeof payload.iat === 'number' ? payload.iat : undefined,
+    };
     let tenant_id: string | null = null;
     let mustChangePassword = false;
+    let snapshot: RequestAuthorizationSnapshot | null = null;
     try {
-      const profile = await this.prisma.profiles.findUnique({
-        where: { id: userId },
-        select: {
-          tenant_id: true,
-          status: true,
-          updated_at: true,
-          must_change_password: true,
-        },
-      });
-      tenant_id = profile?.tenant_id ?? null;
-      mustChangePassword = profile?.must_change_password === true;
+      snapshot = request
+        ? await requestAuthorizationSnapshot(this.prisma, request, principal)
+        : await buildRequestAuthorizationSnapshot(this.prisma, principal);
+      if (!snapshot) throw new SnapshotUnavailableError('incomplete');
+      const profile = snapshot.profile;
+      tenant_id = snapshot.principalTenantId;
+      mustChangePassword = profile.mustChangePassword;
 
       // Reject locked accounts — but check the tenant's configured unlock time.
-      if (profile?.status === 'locked') {
+      if (profile.status === 'locked') {
         const { autoUnlockMinutes } = await resolveLockoutPolicy(
           this.prisma,
           userId,
         );
-        const lockTime = (profile as { updated_at?: Date }).updated_at;
-        const minutesSinceLock = lockTime
-          ? (Date.now() - new Date(lockTime).getTime()) / 60000
-          : 0;
+        const minutesSinceLock =
+          profile.updatedAtMs !== null
+            ? (Date.now() - profile.updatedAtMs) / 60000
+            : 0;
 
         if (minutesSinceLock < autoUnlockMinutes) {
           this.logger.warn(
@@ -149,7 +166,9 @@ export class SupabaseStrategy extends PassportStrategy(
             id: userId,
             tenant_id,
             status: 'locked',
-            updated_at: atNullableTimestampVersion(profile.updated_at),
+            updated_at: atNullableTimestampVersion(
+              profile.updatedAtMs !== null ? new Date(profile.updatedAtMs) : null,
+            ),
           },
           data: { status: 'active' },
         });
@@ -167,10 +186,9 @@ export class SupabaseStrategy extends PassportStrategy(
       // app or any direct API caller. Fail closed here so a terminated
       // employee, revoked guardian, or compromised account holding a still-
       // valid Bearer token cannot reach ANY authenticated endpoint.
-      const DISABLED_STATUSES = ['suspended', 'archived', 'disabled'];
       if (
-        typeof profile?.status === 'string' &&
-        DISABLED_STATUSES.includes(profile.status)
+        typeof profile.status === 'string' &&
+        DISABLED_PROFILE_STATUSES.includes(profile.status)
       ) {
         this.logger.warn(
           `Disabled account attempted API access: userId=${userId} status=${profile.status}`,
@@ -183,7 +201,7 @@ export class SupabaseStrategy extends PassportStrategy(
       // A decommissioned tenant must not authenticate. Without this the
       // platform's "remove this school" button set a flag nothing read — see
       // tenant-active.guard.ts.
-      await assertTenantActive(this.prisma, profile?.tenant_id);
+      assertSnapshotTenantActive(snapshot);
 
       // Device-session revocation. "Sign out everywhere", the lockout path and
       // staff offboarding all deactivate user_sessions rows; without this check
@@ -191,15 +209,7 @@ export class SupabaseStrategy extends PassportStrategy(
       // expired, so those controls did nothing. A per-user logout cutoff also
       // covers sessions that were never registered by the optional login hook;
       // a newer JWT remains valid so re-authentication is never trapped.
-      if (
-        await isSessionRevoked(
-          this.prisma,
-          userId,
-          sessionIdFromPayload(payload),
-          typeof payload.iat === 'number' ? payload.iat : undefined,
-          tenant_id,
-        )
-      ) {
+      if (snapshot.sessionRevoked) {
         this.logger.warn(
           `Revoked session attempted API access: userId=${userId}`,
         );
@@ -262,7 +272,7 @@ export class SupabaseStrategy extends PassportStrategy(
     // claims are projected out before anything downstream can read them.
     const claims = serverAuthorityClaims(payload);
     // Return effective identity while retaining the original actor for audit.
-    return {
+    const authenticated = {
       sub: effectiveUserId,
       userId: effectiveUserId,
       email: effectiveEmail,
@@ -280,5 +290,10 @@ export class SupabaseStrategy extends PassportStrategy(
       actorSub: impersonationSessionId ? userId : undefined,
       impersonationSessionId,
     };
+    // Token-only validation (the BFF path) has no request to attach to: the
+    // snapshot rides on the principal, non-enumerable and never serialized,
+    // and the request that adopts this principal reuses it.
+    if (!request && snapshot) carrySnapshot(authenticated, snapshot);
+    return authenticated;
   }
 }

@@ -18,9 +18,15 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { CommunicationModule } from '../communication/communication.module';
 import { ConfigModule } from '@nestjs/config';
 import { SecurityContentModule } from '../common/security-content/security-content.module';
+import { AuthCeremoniesModule } from '../auth-ceremonies/auth-ceremonies.module';
+import { AuthCeremonyStore } from '../auth-ceremonies/auth-ceremony.store';
+import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
 
 @Module({
-  imports: [PrismaModule, CommunicationModule, ConfigModule, SecurityContentModule],
+  // AuthCeremoniesModule exports RecoveryService (FR-003 setup links). The
+  // ceremony store is stateless over PrismaService and is provided here only
+  // to record redacted withheld-link facts.
+  imports: [PrismaModule, CommunicationModule, ConfigModule, SecurityContentModule, AuthCeremoniesModule],
   controllers: [
     OnboardingController,
     OnboardingInvitationsController,
@@ -39,7 +45,9 @@ import { SecurityContentModule } from '../common/security-content/security-conte
     InvitationReissueService,
     InvitationPreviewBodyService,
     OnboardingValidationService,
+    AuthCeremonyStore,
+    OnboardingInvitationSetupLinkIssuer,
   ],
-  exports: [OnboardingService],
+  exports: [OnboardingService, OnboardingInvitationSetupLinkIssuer],
 })
 export class OnboardingModule {}

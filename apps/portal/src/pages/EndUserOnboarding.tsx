@@ -9,7 +9,7 @@ import { ProfileStep } from "@/components/onboarding/steps/user/ProfileStep";
 import { ConsentStep } from "@/components/onboarding/steps/user/ConsentStep";
 import { PreferencesStep } from "@/components/onboarding/steps/user/PreferencesStep";
 import { TourStep } from "@/components/onboarding/steps/user/TourStep";
-import { getPortalAuthUser } from "@/lib/bff/web-session/principal-identity"; // FR-005
+import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { fetchOnboardingState } from "@/lib/api/analytics";
 import Box from "@mui/material/Box";
 
@@ -40,16 +40,16 @@ export default function EndUserOnboarding() {
     useEffect(() => {
         const checkOnboardingCompletion = async () => {
             try {
-                const { user, error: authError } = await getPortalAuthUser();
-                if (authError) throw authError;
-                if (!user) {
+                // FR-011: identity from the BFF principal, never the provider.
+                const userId = await getAuthenticatedUserId();
+                if (!userId) {
                     void navigate("/auth");
                     return;
                 }
 
                 // Check if user has already completed end user onboarding
                 try {
-                    const existingState = await fetchOnboardingState(user.id, "end_user");
+                    const existingState = await fetchOnboardingState(userId, "end_user");
 
                     if (existingState?.completed_at) {
                         // Already completed, redirect to dashboard

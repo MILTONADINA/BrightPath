@@ -9,7 +9,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/production-logger";
 
-export function useAuthRedirect() {
+/** @param holdForMfa US-05.4: no redirect while the two-step sign-in is open. */
+export function useAuthRedirect(holdForMfa = false) {
   const { user, hasRole, isLoading, roles, profile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,6 +38,7 @@ export function useAuthRedirect() {
   }, [isLoading, user, profile]);
 
   useEffect(() => {
+    if (holdForMfa) return;
     if (isLoading || !user) {
       if (isLoading) prodConsole.log("[Auth] Loading state...");
       return;
@@ -199,7 +201,7 @@ export function useAuthRedirect() {
         });
       }, 0);
     }
-  }, [user, isLoading, roles, hasRole, navigate, location.state, toast, profile, profileWaitExpired]);
+  }, [holdForMfa, user, isLoading, roles, hasRole, navigate, location.state, toast, profile, profileWaitExpired]);
 
   return { user, isLoading, showRedirectMessage };
 }

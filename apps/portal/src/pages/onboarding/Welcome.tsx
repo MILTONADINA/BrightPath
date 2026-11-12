@@ -4,7 +4,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getPortalAuthUser } from "@/lib/bff/web-session/principal-identity"; // FR-005
+import { useAuth } from "@/contexts/AuthContext";
 import { onActivate } from "@/lib/a11y/activate";
 import Box from "@mui/material/Box";
 
@@ -42,7 +42,10 @@ export default function OnboardingWelcome() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [choice, setChoice] = useState<Choice | null>(null);
-  const [fullName, setFullName] = useState("");
+  // FR-011: the greeting reads the backend profile held by AuthContext; the
+  // browser makes no provider call for user metadata.
+  const { profile } = useAuth();
+  const fullName = profile?.full_name ?? "";
 
   useEffect(() => {
     // Pre-select a card only when the surface deep-links via ?choice=; otherwise
@@ -52,18 +55,6 @@ export default function OnboardingWelcome() {
     if (choiceParam === "group" || choiceParam === "standalone") {
       setChoice(choiceParam);
     }
-
-    // Greet the signed-in user by name when available.
-    // FR-005: BFF mode's principal carries no profile metadata, so the
-    // greeting stays generic there; the transitional path reads the name.
-    getPortalAuthUser().then(({ user, error }) => {
-      if (error) return;
-      if (user) {
-        setFullName(String(user.user_metadata?.full_name ?? ""));
-      }
-    }).catch(() => {
-      // The greeting is optional; leave the name empty when the lookup fails.
-    });
   }, [searchParams]);
 
   const handleChoice = (selectedChoice: Choice) => {

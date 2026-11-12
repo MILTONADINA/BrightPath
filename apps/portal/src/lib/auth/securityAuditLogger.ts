@@ -3,11 +3,9 @@
  * Logs security-related events for audit trails and compliance
  */
 
-import { supabase } from '@/lib/auth/supabase-client'; // auth only
+import { getAuthenticatedUserId } from '@/lib/api/authenticated-user';
 import { backendApi } from '@/lib/api/backendApi';
 import { prodConsole } from '@/lib/production-logger';
-import { isProviderAuthForbidden } from '@/lib/web-session/session-mode';
-import { getBffSessionClient } from '@/lib/web-session/bff-session-client';
 import {
   enqueueSecurityAudit,
   flushSecurityAuditQueue,
@@ -50,29 +48,14 @@ export interface SecurityEvent {
 }
 
 /**
- * The browser actor that owns a durable retry. Feature 42 FR-002: outside the
- * legacy mode this is the BFF principal, never a provider Auth lookup.
- */
-async function resolveAuditActor(): Promise<string | null> {
-  if (isProviderAuthForbidden()) {
-    const state = getBffSessionClient().getState();
-    return state.kind === 'authenticated' ? state.principal.userId : null;
-  }
-  const { data, error: authError } = await supabase.auth.getUser();
-  if (authError) {
-    prodConsole.warn('Could not resolve security-audit retry owner:', authError);
-  }
-  return data.user?.id ?? null;
-}
-
-/**
  * Log a security event to the audit trail
  */
 export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
-  // This ID only binds a durable retry to the same browser actor; the backend
-  // always derives audit attribution from the authenticated principal.
-  const actorId = await resolveAuditActor();
-  const userId = actorId || event.user_id;
+  // Get current user context if available. This ID only binds a durable retry to
+  // the same browser actor; the backend always derives audit attribution from JWT.
+  // The id comes from the BFF principal (FR-011); null when there is no session.
+  const sessionUserId = await getAuthenticatedUserId();
+  const userId = sessionUserId || event.user_id;
 
   // Get client IP and user agent (best effort - may not always be available)
   const metadata: Record<string, unknown> = {
@@ -93,15 +76,15 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
   };
   const deliver = (queued: SecurityAuditPayload) => backendApi.post('/security/events', queued);
 
-  if (actorId) await flushSecurityAuditQueue(actorId, deliver);
+  if (sessionUserId) await flushSecurityAuditQueue(sessionUserId, deliver);
   try {
     await deliver(payload);
   } catch (deliveryError) {
     // A legitimate authenticated producer must never turn a rejected/unavailable
     // endpoint into silent loss. Queue it durably for this exact actor; if durable
     // storage is also unavailable, surface the failure to the calling workflow.
-    if (!actorId) throw deliveryError;
-    enqueueSecurityAudit(actorId, payload);
+    if (!sessionUserId) throw deliveryError;
+    enqueueSecurityAudit(sessionUserId, payload);
     prodConsole.error('Security audit event queued for retry:', deliveryError);
   }
 

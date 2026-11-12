@@ -11,24 +11,24 @@ import Link from "@mui/material/Link";
 import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { resetPasswordForEmail } from "@/lib/auth/authService";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
-import {
-  INVALID_EMAIL_COPY,
-  isValidEmailFormat,
-  loginFailureCopy,
-  passwordResetOutcome,
-} from "@/lib/auth/pre-auth-copy";
+import { loginFailureCopy } from "@/lib/auth/pre-auth-copy";
+import { submitPasswordReset } from "./auth-password-reset.helper";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
 import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
 import Alert from "@mui/material/Alert";
 import { isAmbiguousTransportFailure } from "@/lib/ux/ux-effect-confirmation";
-import { EMAIL_SHAPE, preAuthFailureMessage, UX_FORM_COPY, UX_NEXT_ACTION_COPY } from "@/components/ux/ux-form-errors";
+import { preAuthFailureMessage, UX_NEXT_ACTION_COPY } from "@/components/ux/ux-form-errors";
 import { AuthFooterLinks } from "./AuthFooterLinks";
+import { SignInMfaStep } from "@/components/auth-ceremonies/mfa/SignInMfaStep";
+import { currentWebSessionPrincipal, webSessionLogout } from "@/lib/api/auth/web-session";
 
 function Auth() {
-  const { showRedirectMessage } = useAuthRedirect();
+  // US-05.4: a live session the server still holds at aal1 under require_mfa.
+  const [mfaStep, setMfaStep] = useState(() => currentWebSessionPrincipal()?.mfaRequired === true);
+  // The post-login redirect holds while the two-step sign-in is open.
+  const { showRedirectMessage } = useAuthRedirect(mfaStep);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -68,7 +68,13 @@ function Auth() {
         setLoginError(preAuthFailureMessage(result.error));
         return;
       }
-      setTimeout(() => toast({ title: "Welcome back!", description: "Logged in successfully" }), 0);
+      if (currentWebSessionPrincipal()?.mfaRequired === true) {
+        setMfaStep(true); // the server decides; the step re-reads assurance
+        return;
+      }
+      setTimeout(() => {
+        toast({ title: "Welcome back!", description: "Logged in successfully" });
+      }, 0);
     } catch (error: unknown) {
       prodConsole.error("[Auth] sign-in failed");
       // ADR-005: a WebSessionError carries BFF-authored, identity-opaque copy;
@@ -92,39 +98,25 @@ function Auth() {
 
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resetEmail || !EMAIL_SHAPE.test(resetEmail.trim())) {
-      setTimeout(() => toast({ title: "Check the address", description: UX_FORM_COPY.resetFormat, variant: "destructive" }), 0);
-      return;
-    }
-    setIsResettingPassword(true);
-    try {
-      if (!resetEmail || !isValidEmailFormat(resetEmail)) {
-        setTimeout(() => { toast({ ...INVALID_EMAIL_COPY }); }, 0);
-        return;
-      }
-
-      // FR-011 / FR-003: NestJS-mediated, identity-opaque recovery request.
-      // FR-008: the same confirmation for known and unknown accounts; only a
-      // network or throttling failure keeps the form open with the address.
-      await resetPasswordForEmail(resetEmail.trim());
-      const outcome = passwordResetOutcome(null);
-      setTimeout(() => { toast({ ...outcome.copy }); }, 0);
-      if (outcome.confirmed) {
-        setShowPasswordReset(false);
-        setResetEmail("");
-      }
-    } catch (error: unknown) {
-      // generic: never echo provider or account detail
-      const outcome = passwordResetOutcome(error);
-      setTimeout(() => { toast({ ...outcome.copy }); }, 0);
-      if (outcome.confirmed) {
-        setShowPasswordReset(false);
-        setResetEmail("");
-      }
-    } finally {
-      setIsResettingPassword(false);
-    }
+    await submitPasswordReset(resetEmail, { toast, setShowPasswordReset, setResetEmail, setIsResettingPassword });
   };
+
+  // Two-step sign-in comes before any redirect: business reads stay 403 until aal2.
+  if (mfaStep) {
+    return (
+      <Box sx={{ display: "flex", minHeight: "100vh", alignItems: "center", justifyContent: "center", p: { xs: 2, sm: 3 } }}>
+        <Paper elevation={3} sx={{ width: "100%", maxWidth: 480, p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
+          <SignInMfaStep
+            onElevated={() => {
+              setMfaStep(false);
+              toast({ title: "Welcome back!", description: "Logged in successfully" });
+            }}
+            onCancel={() => { void webSessionLogout().catch(() => undefined).finally(() => setMfaStep(false)); }}
+          />
+        </Paper>
+      </Box>
+    );
+  }
 
   // Show password reset form
   if (showPasswordReset) {

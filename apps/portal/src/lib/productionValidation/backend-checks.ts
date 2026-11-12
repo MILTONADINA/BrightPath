@@ -1,6 +1,4 @@
-import { supabase } from "@/lib/auth/supabase-client"; // transitional path only
-import { getBffAuthAdapter } from "@/lib/bff/web-session/auth-adapter";
-import { isBffSessionMode } from "@/lib/bff/web-session/session-mode.config";
+import { webSessionStatus } from "@/lib/api/auth/web-session";
 import { backendApi } from "@/lib/api/backendApi";
 import type { ValidationResult } from "./types";
 
@@ -143,24 +141,15 @@ export async function checkIntegrationReadiness(): Promise<ValidationResult> {
 
 export async function checkAuthenticationSetup(): Promise<ValidationResult> {
   try {
-    if (isBffSessionMode()) {
-      // FR-005: the same-origin web-session status, never the provider SDK.
-      const principal = await getBffAuthAdapter().currentPrincipal();
-      return {
-        category: 'Authentication',
-        status: 'pass',
-        message: 'Authentication system configured (BFF web session)',
-        details: { hasSession: principal !== null }
-      };
-    }
-    const { data: { session }, error } = await supabase.auth.getSession();
-    if (error) throw error;
+    // FR-011: the portal session is the BFF cookie session; the browser holds
+    // no provider session. A reachable status endpoint means auth is wired.
+    const principal = await webSessionStatus();
 
     return {
       category: 'Authentication',
       status: 'pass',
       message: 'Authentication system configured',
-      details: { hasSession: !!session }
+      details: { hasSession: principal !== null }
     };
   } catch (error: unknown) {
     return {

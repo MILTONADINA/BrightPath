@@ -12,8 +12,17 @@ import {
   type ProviderOutcome,
   type ProviderTotpEnrolment,
 } from './identity-provider.adapter';
+import { recordSessionElevation, revokeSubjectElevations } from './mfa-elevation.helper';
 
 export const APPROVED_FACTOR_TYPE = 'totp';
+/** Explicit bound on the factor list read (US-05.4 needs two; the provider caps far lower). */
+export const MAX_LISTED_FACTORS = 10;
+
+export interface MfaFactorSummary {
+  factor_id: string;
+  friendly_name: string | null;
+  verified: boolean;
+}
 
 const deny = (code: ErrorCode, message: string) =>
   new DomainException(code, message);
@@ -31,6 +40,12 @@ function value<T>(outcome: ProviderOutcome<T>, onRejected: () => never): T {
  * offered as a fallback (BP-BLUEPRINT-0149); removal or replacement ends every
  * session so elevation only ever drops (BP-BLUEPRINT-0150). The subject is
  * always the authenticated caller: no request field names another subject.
+ *
+ * A provider-verified challenge elevates exactly the caller's CURRENT provider
+ * session: the elevation row (compare-and-swap) and its audit event commit in
+ * one transaction, so there is never assurance without audit or audit without
+ * assurance. Removal/replacement revokes every elevation in the same
+ * transaction as bff_revoke_all.
  */
 @Injectable()
 export class MfaCeremonyService {
@@ -61,12 +76,43 @@ export class MfaCeremonyService {
     return { factor_id: enrolment.factorId, otpauth_uri: enrolment.otpauthUri };
   }
 
-  async challenge(subjectId: string, factorId: string, code: string) {
+  /**
+   * `sessionId` is the caller's live provider session (elevationSessionOf).
+   * Without one nothing is sent to the provider: a stale session never spends
+   * a code and never gains assurance. A replayed code is refused by the
+   * provider. A further verified code on an already elevated session (e.g.
+   * verifying the second factor during enrolment, or a racing duplicate)
+   * loses the CAS: the existing elevation is kept unchanged, never extended
+   * or duplicated, and the audit records which case happened.
+   */
+  async challenge(subjectId: string, factorId: string, code: string, sessionId: string | null | undefined) {
+    if (!sessionId) {
+      throw deny(ErrorCode.AUTH_SESSION_EXPIRED, 'Sign in again before completing two-step sign-in.');
+    }
     value(await this.provider.verifyTotp(subjectId, factorId, code), () => {
       throw deny(ErrorCode.AUTH_CEREMONY_REFUSED, 'The code was not accepted.');
     });
-    await this.store.event({ ceremonyId: null, subjectUserId: subjectId, kind: 'mfa.verified' });
+    await this.prisma.$transaction(async (tx) => {
+      const elevated = await recordSessionElevation(tx, { subjectId, sessionId, factorId });
+      const kind = elevated ? 'mfa.verified' : 'mfa.verified.session_already_elevated';
+      await this.store.event({ ceremonyId: null, subjectUserId: subjectId, kind }, tx);
+    });
     return { status: 'verified' as const, reauthentication_required: false };
+  }
+
+  /** Read-only: factor ids, friendly names and the verified flag. No secret, no URI. */
+  async listFactors(subjectId: string): Promise<{ factors: MfaFactorSummary[] }> {
+    const factors = await this.factors(subjectId);
+    return {
+      factors: factors
+        .filter((f) => f.type === APPROVED_FACTOR_TYPE)
+        .slice(0, MAX_LISTED_FACTORS)
+        .map((f) => ({
+          factor_id: f.factorId,
+          friendly_name: friendlyNameOf(f),
+          verified: f.verified === true,
+        })),
+    };
   }
 
   /** Removal never strands the account: the last verified factor stays. */
@@ -105,6 +151,7 @@ export class MfaCeremonyService {
     });
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw(Prisma.sql`SELECT public.bff_revoke_all(${subjectId}::uuid) AS epoch`);
+      await revokeSubjectElevations(tx, subjectId);
       await this.store.event({ ceremonyId: null, subjectUserId: subjectId, kind }, tx);
     });
     const revoked = await this.provider.revokeAllSessions(subjectId);
@@ -112,4 +159,13 @@ export class MfaCeremonyService {
       await this.store.event({ ceremonyId: null, subjectUserId: subjectId, kind: `${kind}.provider_revocation_pending` });
     }
   }
+}
+
+/**
+ * ProviderFactor carries no friendly name yet (adapter change recorded in
+ * wiring.md); read one defensively when an adapter supplies it.
+ */
+function friendlyNameOf(factor: ProviderFactor): string | null {
+  const name = (factor as ProviderFactor & { friendlyName?: unknown }).friendlyName;
+  return typeof name === 'string' && name.length > 0 ? name.slice(0, 64) : null;
 }

@@ -8,6 +8,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 import { stampCredentialChannel } from './web-credentials/credential-channel';
+import { adoptCarriedSnapshot } from './request-authorization-snapshot.helper';
 
 @Injectable()
 export class SupabaseGuard extends AuthGuard('jwt') {
@@ -57,8 +58,16 @@ export class SupabaseGuard extends AuthGuard('jwt') {
     return authenticated;
   }
 
+  /**
+   * FR-014: runs right after authentication. A BFF principal's snapshot is
+   * attached to this request (the strategy took it during token validation);
+   * a bearer request already carries the one the strategy attached. The
+   * queued-tenant check then compares against the snapshot's live profile
+   * tenant, never a header or a token claim.
+   */
   private assertSyncReplayIdentity(context: ExecutionContext): void {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const snapshot = adoptCarriedSnapshot(request);
     const queuedUserId = request.headers?.['x-sync-user-id'];
     if (queuedUserId !== undefined) {
       const authenticatedUserId = request.user?.sub ?? request.user?.userId;
@@ -79,7 +88,9 @@ export class SupabaseGuard extends AuthGuard('jwt') {
 
     const queuedTenantId = request.headers?.['x-tenant-id'];
     if (queuedTenantId !== undefined) {
-      const authenticatedTenantId = request.user?.tenant_id;
+      const authenticatedTenantId = snapshot
+        ? (snapshot.principalTenantId ?? undefined)
+        : request.user?.tenant_id;
       if (
         typeof queuedTenantId !== 'string' ||
         queuedTenantId.length === 0 ||

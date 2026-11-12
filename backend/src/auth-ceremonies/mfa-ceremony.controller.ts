@@ -1,4 +1,4 @@
-import { Body, Controller, Header, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -6,7 +6,9 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiProperty,
   ApiTags,
+  ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -26,6 +28,24 @@ import {
   AuthCeremoniesMfaResultDto,
 } from './dto/auth-ceremonies-mfa.dto';
 import { MfaCeremonyService } from './mfa-ceremony.service';
+import { elevationSessionOf } from './mfa-elevation.helper';
+
+/** One provider factor as the sign-in step sees it: no secret, no URI, no type. */
+export class AuthCeremoniesMfaFactorDto {
+  @ApiProperty()
+  factor_id!: string;
+
+  @ApiProperty({ type: String, nullable: true, maxLength: 64 })
+  friendly_name!: string | null;
+
+  @ApiProperty()
+  verified!: boolean;
+}
+
+export class AuthCeremoniesMfaFactorListDto {
+  @ApiProperty({ type: [AuthCeremoniesMfaFactorDto], maxItems: 10 })
+  factors!: AuthCeremoniesMfaFactorDto[];
+}
 
 const subject = (req: AuthenticatedRequest) => requireActorId(req.user.sub);
 
@@ -33,7 +53,8 @@ const subject = (req: AuthenticatedRequest) => requireActorId(req.user.sub);
  * FR-004 / US-05.4 routes. Enrol and challenge are reachable before the
  * session holds MFA (AllowWithoutMfa); replace and remove need a fresh
  * reauthentication proof (403 when stale). Admitted only with
- * BP-IDENTITY-MFA-001 in the profile and both BFF flags on.
+ * BP-IDENTITY-MFA-001 in the profile and both BFF flags on. A verified
+ * challenge elevates the caller's CURRENT provider session (aal2).
  */
 @ApiTags('Auth ceremonies')
 @ApiBearerAuth('supabase-jwt')
@@ -58,12 +79,23 @@ export class MfaCeremonyController {
     return this.mfa.enrol(subject(req), body.factor_type, body.friendly_name);
   }
 
+  @Get('factors')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: "List the caller's provider factors (ids, names, verified flag)" })
+  @ApiOkResponse({ type: AuthCeremoniesMfaFactorListDto })
+  factors(@Req() req: AuthenticatedRequest) {
+    return this.mfa.listFactors(subject(req));
+  }
+
   @Post('challenge')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Verify a TOTP code through the provider' })
+  @ApiOperation({ summary: 'Verify a TOTP code through the provider; elevates this session' })
   @ApiOkResponse({ type: AuthCeremoniesMfaResultDto })
+  @ApiUnauthorizedResponse({ description: 'AUTH.SESSION.EXPIRED stale or revoked session' })
   challenge(@Req() req: AuthenticatedRequest, @Body() body: AuthCeremoniesMfaChallengeDto) {
-    return this.mfa.challenge(subject(req), body.factor_id, body.code);
+    const subjectId = subject(req);
+    const sessionId = elevationSessionOf(req, subjectId);
+    return this.mfa.challenge(subjectId, body.factor_id, body.code, sessionId);
   }
 
   @Post('replace')

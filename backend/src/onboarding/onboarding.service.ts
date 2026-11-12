@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
@@ -15,6 +15,7 @@ import { assertCustomInvitationRoleSupported } from './custom-invitation-role.po
 import { normalizeRole } from '../auth/app-roles';
 import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 import { admitPortalReturnTarget } from '../common/security-content/return-target.helper';
+import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
 import {
   INVITATION_EXPIRY_HOURS,
   INVITATION_EXPIRY_MS,
@@ -30,6 +31,7 @@ export class OnboardingService {
     private readonly configService: ConfigService,
     private readonly otpService: OnboardingOtpService,
     private readonly redirects: RedirectAllowlistService,
+    @Optional() private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
   ) {}
 
   async createInvitation(
@@ -112,6 +114,12 @@ export class OnboardingService {
       displayName: display_name || username,
       tokenHash: hashInvitationToken(token),
       expiresAt,
+    });
+    // FR-003: single-use setup link instead of a browser-created password.
+    await this.setupLinks?.issueForInvitation({
+      tenantId,
+      email: lowerEmail,
+      actorUserId: invitedByUserId,
     });
 
     // Feature 96 O-96-3: the token travels in the fragment (/accept#t=), never

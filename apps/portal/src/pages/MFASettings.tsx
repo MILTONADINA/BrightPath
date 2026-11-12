@@ -1,30 +1,25 @@
 /**
- * MFA Settings Page
- * Full page for MFA configuration (admin only)
+ * MFA Settings Page (provider-owned TOTP through the NestJS BFF).
+ *
+ * No role-label gate: the MFA population is decided by live grants on the
+ * server (OWNER-IDENTITY-001), and the BFF admits or denies each ceremony.
+ * Client navigation is a presentation control only (CLAUDE.md rule 8).
  */
-
-import { MFASetup } from "@/components/mfa/MFASetup";
-import { useAuth } from "@/contexts/AuthContext";
-import { Navigate } from "react-router-dom";
-import Box from "@mui/material/Box";
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import { MFASetup } from '@/components/mfa/MFASetup';
 
 export default function MFASettings() {
-  const { hasRole } = useAuth();
-
-  // Only allow admins and principals
-  if (!hasRole("admin") && !hasRole("principal")) {
-    return <Navigate to="/" replace />;
-  }
-
   return (
-    <Box sx={{ maxWidth: '56rem', mx: 'auto', px: 3, py: 5 }}>
+    <Box sx={{ maxWidth: '56rem', mx: 'auto', paddingInline: 3, py: 5 }}>
       <Box sx={{ mb: { xs: 4, sm: 3 } }}>
-        <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Security Settings</Box>
-        <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
-          Manage multi-factor authentication for your account
-        </Box>
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
+          Security Settings
+        </Typography>
+        <Typography sx={{ color: 'text.secondary', mt: 1 }}>
+          Manage two-step sign-in for your account
+        </Typography>
       </Box>
-
       <MFASetup />
     </Box>
   );

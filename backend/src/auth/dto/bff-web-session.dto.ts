@@ -21,6 +21,9 @@ export class BffLoginDto {
   password!: string;
 }
 
+export const BFF_ASSURANCE_LEVELS = ['aal1', 'aal2'] as const;
+export type BffAssurance = (typeof BFF_ASSURANCE_LEVELS)[number];
+
 export class BffPrincipalDto {
   @ApiProperty({ format: 'uuid' })
   userId!: string;
@@ -33,6 +36,22 @@ export class BffPrincipalDto {
 
   @ApiProperty()
   mustChangePassword!: boolean;
+
+  /**
+   * FR-004 / FR-014: assurance of THIS session, derived per request from the
+   * provider-owned elevation (never a client claim, never a BrightPath factor
+   * store). aal2 only after a provider-verified challenge in this session.
+   */
+  @ApiProperty({ enum: BFF_ASSURANCE_LEVELS })
+  assurance!: BffAssurance;
+
+  /**
+   * True when the server MFA policy (tenant require_mfa) still denies this
+   * session: the portal must run the sign-in challenge step before any
+   * business request. Advisory for the UI; MfaPolicyGuard enforces it.
+   */
+  @ApiProperty()
+  mfaRequired!: boolean;
 }
 
 /** Browser-safe projection. Carries no provider token and no handle. */

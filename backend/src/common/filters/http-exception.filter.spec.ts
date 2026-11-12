@@ -6,12 +6,21 @@ import {
   ForbiddenException,
   InternalServerErrorException,
   Logger,
+  UnauthorizedException,
+  ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { HttpExceptionFilter } from './http-exception.filter';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { SentryService } from '../monitoring/sentry.service';
+import { errorProjectionTable } from '../errors/error-user-keys';
+import {
+  isPreAuthCeremonyPath,
+  offersChargeAgain,
+  unknownProviderOutcome,
+} from '../ux/ux-error-recovery.helper';
+import { isBlameFree } from '../ux/ux-plain-content.helper';
 
 describe('HttpExceptionFilter', () => {
   let filter: HttpExceptionFilter;
@@ -660,5 +669,120 @@ describe('HttpExceptionFilter', () => {
         /* guard */
       }
     });
+  });
+});
+
+// Feature 40 D4 anchor, rows FR-009, FR-010 (BP-UX-ERROR-RECOVERY-001): server-supplied facet only; the UI
+// half of the criterion is carried by the D3 Playwright/Vitest/Dart cases.
+describe('BPA-UX-ACCESSIBILITY D4', () => {
+  const send = (exception: unknown, path: string, method = 'POST') => {
+    const json = jest.fn();
+    const response = { status: jest.fn().mockReturnThis(), json };
+    const host: any = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ url: path, path, method, headers: {} }),
+      }),
+    };
+    new HttpExceptionFilter().catch(exception, host);
+    const body = json.mock.calls[0][0];
+    return {
+      status: response.status.mock.calls[0][0] as number,
+      body: { ...body, meta: { ...body.meta, timestamp: 'T' } },
+    };
+  };
+
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('BP-UX-ERROR-RECOVERY-AC-001: errors retain work and hide account existence; unknown outcome offers reconcile, not charge-again', () => {
+    // 1. A validation error names each field as {path, code} and never echoes
+    //    the entered input, so the client keeps the work and points at fields.
+    const secret = 'S3cret-Passw0rd!';
+    const phone = '+254700000001';
+    const validation = new BadRequestException({
+      message: 'Validation failed',
+      errors: [
+        { property: 'email', value: 'amina@', target: { email: 'amina@', password: secret }, constraints: { isEmail: 'email must be an email' } },
+        { property: 'password', value: undefined, constraints: { isNotEmpty: 'password should not be empty' } },
+        {
+          property: 'guardian',
+          value: { phone },
+          children: [{ property: 'phone', value: phone, constraints: { isPhoneNumber: 'phone must be a valid phone number' } }],
+        },
+      ],
+    });
+    const v = send(validation, '/api/v1/students');
+    expect(v.status).toBe(400);
+    expect(v.body.error).toMatchObject({
+      code: 'VALIDATION.FAILED',
+      user_key: 'errors.validation.failed',
+      next_action: 'CORRECT_FIELDS',
+      fields: [
+        { path: 'email', code: ErrorCode.VALIDATION_FIELD_INVALID },
+        { path: 'password', code: ErrorCode.VALIDATION_FIELD_REQUIRED },
+        { path: 'guardian.phone', code: ErrorCode.VALIDATION_FIELD_INVALID },
+      ],
+    });
+    for (const f of v.body.error.fields) expect(Object.keys(f).sort()).toEqual(['code', 'path']);
+    const served = JSON.stringify(v.body);
+    expect(served).not.toContain(secret);
+    expect(served).not.toContain(phone);
+    expect(served).not.toContain('amina@"');
+    expect(served).not.toContain('"target"');
+    expect(served).not.toContain('"value"');
+
+    // 2. Pre-auth: an unknown account and a wrong credential are one identical
+    //    envelope (status, code, message, key, action); so is a consumed
+    //    ceremony or an existence-revealing domain answer.
+    const login = '/api/v1/auth/web-session/login';
+    const wrongCredential = send(new UnauthorizedException('Authentication failed'), login);
+    const unknownAccount = send(
+      new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No account for amina@school.example', { email: 'amina@school.example' }),
+      login,
+    );
+    const consumed = send(new ConflictException('Passkey ceremony has already been consumed'), '/api/v1/auth/passkeys/authentication/verify');
+    expect(unknownAccount).toEqual(wrongCredential);
+    expect({ ...consumed, body: { ...consumed.body, meta: null } }).toEqual({
+      ...wrongCredential,
+      body: { ...wrongCredential.body, meta: null },
+    });
+    expect(wrongCredential.status).toBe(401);
+    expect(wrongCredential.body.error).toEqual({
+      code: 'UNAUTHORIZED',
+      message: 'We could not sign you in with those details. Check them and try again.',
+      user_key: 'errors.pre_auth.not_completed',
+      next_action: 'SIGN_IN_AGAIN',
+    });
+    expect(JSON.stringify(unknownAccount.body)).not.toContain('amina@school.example');
+    expect(isBlameFree(wrongCredential.body.error.message)).toBe(true);
+    // Account-independent answers keep their own envelope on the ceremony...
+    expect(send(new HttpException('Too many attempts', HttpStatus.TOO_MANY_REQUESTS), login).status).toBe(429);
+    // ...and outside the closed ceremony set nothing is rewritten.
+    expect(send(new DomainException(ErrorCode.STUDENT_NOT_FOUND, 'Student not found'), '/api/v1/students/s1', 'GET').status).toBe(404);
+    expect(isPreAuthCeremonyPath('/api/v1/auth/web-session/login/')).toBe(true);
+    expect(isPreAuthCeremonyPath('/api/v1/auth/web-session/status')).toBe(false);
+
+    // 3. An unknown provider outcome maps to CHECK_STATUS and never offers a
+    //    charge-again action; the same holds for every registered code.
+    const reconcile = send(new DomainException(ErrorCode.UX_RECONCILE_REQUIRED, 'The payment result is not known yet'), '/api/v1/finance/payments');
+    expect(reconcile.status).toBe(409);
+    expect(reconcile.body.error).toMatchObject({
+      code: 'UX.OUTCOME.RECONCILE_REQUIRED',
+      user_key: 'errors.ux.outcome.reconcile_required',
+      next_action: 'CHECK_STATUS',
+    });
+    const gateway = send(new DomainException(ErrorCode.PAYMENT_GATEWAY_ERROR, 'Gateway timeout'), '/api/v1/finance/payments');
+    expect(gateway.body.error.next_action).toBe('CHECK_STATUS');
+    expect(offersChargeAgain([reconcile.body.error.next_action, gateway.body.error.next_action])).toBe(false);
+    for (const p of errorProjectionTable()) {
+      expect(offersChargeAgain([p.next_action])).toBe(false);
+    }
+    const outcome = unknownProviderOutcome('PAY-REF-9');
+    expect(outcome.actions).toEqual(['CHECK_STATUS']);
+    expect(outcome.reference).toBe('PAY-REF-9');
   });
 });

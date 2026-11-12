@@ -41,6 +41,7 @@ import { ResponseInterceptor } from './interceptors/response.interceptor';
 import { HttpExceptionFilter } from './filters/http-exception.filter';
 import { DomainException } from './errors/domain.exception';
 import { ErrorCode } from './errors/error-codes';
+import { statusColourViolations } from './ux/ux-status-semantics.helper';
 
 // ── Stub DTO for validation tests ──────────────────────────────────────────
 
@@ -473,5 +474,102 @@ describe('Response format contract (ResponseInterceptor + HttpExceptionFilter)',
       expect(JSON.stringify(res.body)).not.toContain('at Object.<anonymous>');
       expect(JSON.stringify(res.body)).not.toContain('node_modules');
     });
+  });
+});
+
+// ── Feature 40 D4: semantic status values, never colours ───────────────────
+
+@Controller('test-ux-semantics')
+class UxSemanticsStubController {
+  @Get('attendance-summary')
+  attendanceSummary() {
+    // A handler that (wrongly) leaks theme values next to its semantics.
+    return {
+      class_id: 'class-7b',
+      status: 'SUBMITTED',
+      status_colour: '#2E7D32',
+      chart: {
+        title: 'Attendance this week',
+        series: [
+          { label: 'Present', value: 41, status: 'PRESENT', statusColor: 'rgb(46 125 50)' },
+          { label: 'Absent', value: 6, status: 'ABSENT', status_hex: '#C62828' },
+          { label: 'Late', value: 3, status: 'orange' },
+        ],
+      },
+    };
+  }
+
+  @Get('reconcile')
+  reconcile() {
+    throw new DomainException(
+      ErrorCode.UX_RECONCILE_REQUIRED,
+      'The payment result is not known yet',
+    );
+  }
+}
+
+// Feature 40 D4 anchor, rows FR-001, FR-018, US-40.1 (BP-UX-ACCESSIBILITY-001): server-supplied facet only; the UI
+// half of the criterion is carried by the D3 Playwright/Vitest/Dart cases.
+describe('BPA-UX-ACCESSIBILITY D4', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [UxSemanticsStubController],
+      providers: [
+        { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+        { provide: APP_FILTER, useClass: HttpExceptionFilter },
+      ],
+    }).compile();
+    app = module.createNestApplication({ logger: false });
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('BP-UX-ACCESSIBILITY-AC-001: automated and manual checks catch focus, chart-only, gesture-only and target-size defects', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/test-ux-semantics/attendance-summary')
+      .expect(200);
+
+    // The served envelope carries no colour-only status meaning anywhere.
+    expect(statusColourViolations(res.body)).toEqual([]);
+    expect(JSON.stringify(res.body)).not.toMatch(/#[0-9a-f]{6}|rgb\(/i);
+
+    // Every chart point keeps a text label, a number and a semantic status, so
+    // its meaning survives without the chart (screen reader, table view,
+    // colour removed). A colour that stood in for a status is removed rather
+    // than delivered as chart-only meaning.
+    expect(res.body.data).toEqual({
+      class_id: 'class-7b',
+      status: 'SUBMITTED',
+      chart: {
+        title: 'Attendance this week',
+        series: [
+          { label: 'Present', value: 41, status: 'PRESENT' },
+          { label: 'Absent', value: 6, status: 'ABSENT' },
+          { label: 'Late', value: 3 },
+        ],
+      },
+    });
+    for (const point of res.body.data.chart.series) {
+      expect(typeof point.label).toBe('string');
+      expect(point.label.trim()).not.toBe('');
+      expect(Number.isFinite(point.value)).toBe(true);
+    }
+
+    // Error envelopes are semantic too: a typed code, a user key and a next
+    // action; no colour or severity swatch for the client to depend on.
+    const err = await request(app.getHttpServer())
+      .get('/test-ux-semantics/reconcile')
+      .expect(409);
+    expect(err.body.error).toMatchObject({
+      code: 'UX.OUTCOME.RECONCILE_REQUIRED',
+      user_key: 'errors.ux.outcome.reconcile_required',
+      next_action: 'CHECK_STATUS',
+    });
+    expect(statusColourViolations(err.body)).toEqual([]);
   });
 });

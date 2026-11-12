@@ -1,5 +1,24 @@
 import { HttpException } from '@nestjs/common';
-import { ErrorCode, ERROR_STATUS_MAP, DomainException } from './index';
+import {
+  ErrorCode,
+  ERROR_STATUS_MAP,
+  DomainException,
+  UX_NEXT_ACTIONS,
+  UX_NEXT_ACTION_COPY_EN,
+  UX_USER_KEY_SHAPE,
+  errorProjectionTable,
+  isRegisteredErrorCode,
+  nextActionCopy,
+  projectErrorCode,
+} from './index';
+import {
+  isBlameFree,
+  validateAddressLines,
+  validateFamilyLabel,
+  validateNameParts,
+  validatePersonName,
+} from '../ux/ux-plain-content.helper';
+import { PRE_AUTH_CEREMONY_NEUTRAL_ERROR } from '../ux/ux-error-recovery.helper';
 
 describe('common/errors barrel exports', () => {
   describe('ErrorCode enum', () => {
@@ -106,5 +125,72 @@ describe('common/errors barrel exports', () => {
       );
       expect(err.getStatus()).toBe(500);
     });
+  });
+});
+
+// Feature 40 D4 anchor, rows FR-016, FR-009, US-40.3 (BP-UX-PLAIN-CONTENT-001): server-supplied facet only; the UI
+// half of the criterion is carried by the D3 Playwright/Vitest/Dart cases.
+describe('BPA-UX-ACCESSIBILITY D4', () => {
+  it('BP-UX-PLAIN-CONTENT-AC-001: single-part names, non-Western addresses and family labels valid; errors blame-free; no unsupported safety facts', () => {
+    const table = errorProjectionTable();
+    // Every registered code is projected; none is left without a key/action.
+    expect(table.map((p) => p.code).sort()).toEqual(
+      (Object.values(ErrorCode) as string[]).sort(),
+    );
+    const keys = new Set<string>();
+    for (const p of table) {
+      // A typed i18n key, never prose and never a value placeholder.
+      expect(p.user_key).toMatch(UX_USER_KEY_SHAPE);
+      expect(p.user_key).not.toMatch(/[{}$%<>\s]/);
+      expect(keys.has(p.user_key)).toBe(false);
+      keys.add(p.user_key);
+      expect(p.http_status).toBe(ERROR_STATUS_MAP[p.code]);
+      expect(UX_NEXT_ACTIONS).toContain(p.next_action);
+      expect(isRegisteredErrorCode(p.code)).toBe(true);
+    }
+    expect(isRegisteredErrorCode('NOT.A.CODE')).toBe(false);
+
+    // Every next action has plain-language, blame-free English copy that
+    // names what to do, asks for no Western-only name or address part, holds
+    // no value placeholder and states no safety fact it cannot support.
+    expect(Object.keys(UX_NEXT_ACTION_COPY_EN).sort()).toEqual(
+      [...UX_NEXT_ACTIONS].sort(),
+    );
+    const copies = [
+      ...UX_NEXT_ACTIONS.map((a) => nextActionCopy(a)),
+      PRE_AUTH_CEREMONY_NEUTRAL_ERROR.message,
+    ];
+    for (const copy of copies) {
+      expect(copy.trim().length).toBeGreaterThan(0);
+      expect(copy.length).toBeLessThanOrEqual(160);
+      expect(isBlameFree(copy)).toBe(true);
+      expect(copy).not.toMatch(/\b(invalid|illegal|wrong|error code|exception|stack)\b/i);
+      expect(copy).not.toMatch(/\b(surname|last name|family name|post ?code|zip)\b/i);
+      expect(copy).not.toMatch(/[{}$%]|\bnull\b|\bundefined\b/);
+      expect(copy).not.toMatch(/\b(is|are) (safe|unharmed|fine)\b|\ball clear\b/i);
+    }
+    // The pre-auth copy says nothing about whether an account exists.
+    expect(PRE_AUTH_CEREMONY_NEUTRAL_ERROR.message).not.toMatch(
+      /\b(no account|not found|not registered|does not exist|unknown (user|email))\b/i,
+    );
+
+    // The unknown-outcome projection keeps the reconcile path in plain words.
+    const reconcile = projectErrorCode(ErrorCode.UX_RECONCILE_REQUIRED);
+    expect(reconcile.next_action).toBe('CHECK_STATUS');
+    expect(nextActionCopy(reconcile.next_action)).toMatch(/check the status/i);
+
+    // The records those errors talk about stay valid in their own shape.
+    expect(validatePersonName('Sukarno')).toEqual({ ok: true });
+    expect(validateNameParts({ given_name: 'Nomvula', family_name: null })).toEqual({ ok: true });
+    expect(validateNameParts({ given_name: null, family_name: 'Abebe' })).toEqual({ ok: true });
+    expect(validatePersonName('አበበ ቢቂላ')).toEqual({ ok: true });
+    expect(validatePersonName('فاطمة الزهراء')).toEqual({ ok: true });
+    expect(
+      validateAddressLines(['Plot 12, behind the Anglican church', 'Kibera, Nairobi']),
+    ).toEqual({ ok: true });
+    expect(validateAddressLines(['Near the market, Mbale'])).toEqual({ ok: true });
+    for (const label of ['Grandmother', 'Aunt (mother\'s sister)', 'Guardian', 'Older brother']) {
+      expect(validateFamilyLabel(label)).toEqual({ ok: true });
+    }
   });
 });

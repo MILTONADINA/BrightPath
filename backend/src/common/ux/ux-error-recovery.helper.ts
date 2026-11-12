@@ -13,7 +13,9 @@ import {
  *   client can keep the entered input and name the field without the server
  *   echoing (possibly sensitive) data back.
  * - Pre-authentication routes collapse every "account exists / does not
- *   exist" signal into one neutral envelope.
+ *   exist" signal into one neutral envelope (`neutralizePreAuthError` for a
+ *   generic pre-auth form; `neutralizePreAuthCeremonyError` for the closed set
+ *   of credential ceremonies, applied by the global exception filter).
  * - An unknown provider outcome is a reconcile state with CHECK_STATUS; a
  *   charge-again / retry action is never offered.
  *
@@ -84,6 +86,31 @@ export function toUxFieldErrors(raw: unknown, prefix = ''): UxFieldError[] {
   return out.slice(0, 100);
 }
 
+/**
+ * The legacy `error.errors.fields` array, with every submitted value removed.
+ * String entries pass through; object entries keep only their field name,
+ * constraint messages and (recursively) children, so a raw class-validator
+ * `ValidationError` (which carries `value` and `target`) can never echo the
+ * entered input back. Bounded to 100 entries per level and depth 8.
+ */
+export function withoutSubmittedValues(raw: unknown, depth = 0): unknown[] {
+  if (!Array.isArray(raw) || depth > 8) return [];
+  return raw.slice(0, 100).flatMap((entry): unknown[] => {
+    if (typeof entry === 'string') return [entry];
+    if (typeof entry !== 'object' || entry === null) return [];
+    const e = entry as RawValidationEntry;
+    const name = e.field ?? e.property;
+    const out: Record<string, unknown> = {};
+    if (typeof name === 'string') out.field = name;
+    if (e.constraints && typeof e.constraints === 'object') {
+      out.constraints = e.constraints;
+    }
+    const children = withoutSubmittedValues(e.children, depth + 1);
+    if (children.length > 0) out.children = children;
+    return [out];
+  });
+}
+
 // ------------------------------------------------------ pre-auth disclosure
 
 /**
@@ -135,6 +162,71 @@ export function neutralizePreAuthError(
   if (EXISTENCE_REVEALING.has(code)) return { ...PRE_AUTH_NEUTRAL_ERROR };
   if (status === 401 || status === 403 || status === 404 || status === 409) {
     return { ...PRE_AUTH_NEUTRAL_ERROR };
+  }
+  return null;
+}
+
+// ------------------------------------------- pre-auth credential ceremonies
+
+/**
+ * The closed set of pre-authentication credential ceremonies (route paths
+ * below the global `api/v1` prefix). On these routes an unknown account, a
+ * wrong credential, a consumed ceremony and an "already exists" answer must be
+ * indistinguishable. Generic intake denials (route disabled, CSRF/origin) are
+ * not account-dependent and keep their own envelope.
+ */
+export const UX_PRE_AUTH_CEREMONY_ROUTES: readonly string[] = Object.freeze([
+  'auth/web-session/login',
+  'auth/passkeys/authentication/options',
+  'auth/passkeys/authentication/verify',
+]);
+
+const GLOBAL_PREFIX = /^\/?(?:api\/v1\/)?/;
+
+/** True for a pre-auth ceremony path (query string already removed). */
+export function isPreAuthCeremonyPath(path: string): boolean {
+  if (typeof path !== 'string') return false;
+  const p = path.replace(GLOBAL_PREFIX, '').replace(/\/+$/, '');
+  return UX_PRE_AUTH_CEREMONY_ROUTES.includes(p);
+}
+
+export interface UxPreAuthCeremonyError {
+  /**
+   * 401: the credential ceremony's documented failure status. Wrong
+   * credential and unknown account both already end here; every other
+   * existence-revealing answer is folded into the same status.
+   */
+  status: 401;
+  code: 'UNAUTHORIZED';
+  message: string;
+  user_key: 'errors.pre_auth.not_completed';
+  next_action: 'SIGN_IN_AGAIN';
+}
+
+export const PRE_AUTH_CEREMONY_NEUTRAL_ERROR: Readonly<UxPreAuthCeremonyError> =
+  Object.freeze({
+    status: 401,
+    code: 'UNAUTHORIZED',
+    message:
+      'We could not sign you in with those details. Check them and try again.',
+    user_key: 'errors.pre_auth.not_completed',
+    next_action: 'SIGN_IN_AGAIN',
+  });
+
+/**
+ * The one envelope a pre-auth ceremony returns for any answer that could
+ * disclose whether an account exists (401, 409 or an existence-revealing
+ * registered code). Null for rate limits, validation, intake denials (generic
+ * 403/404) and server faults, which do not depend on the account.
+ */
+export function neutralizePreAuthCeremonyError(
+  code: string,
+  status: number,
+): UxPreAuthCeremonyError | null {
+  const registeredExistenceCode =
+    EXISTENCE_REVEALING.has(code) && isRegisteredErrorCode(code);
+  if (status === 401 || status === 409 || registeredExistenceCode) {
+    return { ...PRE_AUTH_CEREMONY_NEUTRAL_ERROR };
   }
   return null;
 }

@@ -104,6 +104,42 @@ const NEXT_ACTION: Record<ErrorCode, UxNextAction> = {
   [ErrorCode.UX_CONFIRMATION_STALE]: 'REVIEW_AND_CONFIRM_AGAIN',
 };
 
+/**
+ * Feature 40 FR-009 / FR-016: the plain-language English copy for each next
+ * action (FIRST_SCHOOL_PORTAL_V1 is English only; any other locale needs a
+ * reviewed translation receipt, see ux-locale-policy.helper). The copy names
+ * what the person can do next, never blames them, never asks for a family
+ * name, postcode or other Western-only field, and carries no submitted value.
+ * Clients render this through `user_key` / `next_action`; this table is the
+ * reviewed source they mirror.
+ */
+export const UX_NEXT_ACTION_COPY_EN: Readonly<Record<UxNextAction, string>> =
+  Object.freeze({
+    CORRECT_FIELDS:
+      'Some details need another look. The highlighted fields say what to change; everything else you entered is kept.',
+    SIGN_IN_AGAIN: 'Please sign in again to continue.',
+    COMPLETE_MFA: 'Confirm it is you with your second sign-in step to continue.',
+    REQUEST_ACCESS:
+      'This needs a permission your account does not have yet. Ask your school administrator for access.',
+    CHECK_STATUS:
+      'We are still confirming the result. Check the status before trying again.',
+    REVIEW_AND_CONFIRM_AGAIN:
+      'Something changed since you confirmed. Review the details and confirm again.',
+    RELOAD_AND_REVIEW:
+      'This record has changed or moved. Reload it and review before you continue.',
+    WAIT_AND_RETRY: 'This is taking longer than usual. Wait a moment and try again.',
+    CONTACT_ADMINISTRATOR:
+      'This needs your school administrator. Contact them with the reference shown.',
+    NONE: 'No action is needed.',
+  });
+
+export function nextActionCopy(action: UxNextAction): string {
+  return UX_NEXT_ACTION_COPY_EN[action];
+}
+
+/** Registered user keys: lower-case dotted identifiers, never prose. */
+export const UX_USER_KEY_SHAPE = /^errors\.[a-z0-9_]+(?:\.[a-z0-9_]+)*$/;
+
 export interface UxErrorProjection {
   code: ErrorCode;
   http_status: number;

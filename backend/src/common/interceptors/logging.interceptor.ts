@@ -9,6 +9,10 @@ import type { Request, Response } from 'express';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { v4 as uuidv4 } from 'uuid';
+import {
+  outcomeSignal,
+  redactLogMessage,
+} from './logging-outcome-redaction.helper';
 
 // Omit the base `route` (typed `any`, required) so we can narrow it to an
 // optional shape without TS2430 (a subtype may not make a required base
@@ -61,6 +65,9 @@ export class LoggingInterceptor implements NestInterceptor {
               tenantId: req.user?.tenant_id,
               userId: req.user?.sub,
               ip: req.ip,
+              // Feature 40 FR-014: a server outcome, never a user-success
+              // claim; no payload or field value is ever logged.
+              ...outcomeSignal(res.statusCode),
             }),
           );
         },
@@ -74,8 +81,12 @@ export class LoggingInterceptor implements NestInterceptor {
               duration: Date.now() - start,
               tenantId: req.user?.tenant_id,
               userId: req.user?.sub,
-              error: err.message,
+              // Feature 40 FR-014: error text is redacted (no emails, phone
+              // numbers, ids, tokens, URLs or quoted values) and the outcome
+              // is a typed signal.
+              error: redactLogMessage(err.message),
               ip: req.ip,
+              ...outcomeSignal(err.status ?? 500, err),
             }),
           );
         },

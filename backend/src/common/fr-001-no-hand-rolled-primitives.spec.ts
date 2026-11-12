@@ -67,7 +67,7 @@ function scanText(text: string, allowCipher: boolean): Rule[] {
   if (/createHash\(\s*['"`]md5['"`]|['"`]md5['"`]\s*\)/i.test(text)) rules.add('MD5');
   for (const line of text.split('\n'))
     if (line.includes('Math.random') && SECRET_WORD.test(line)) rules.add('MATH_RANDOM_SECRET');
-  if (/\^\s*(?:key|secret|pad|keyBytes|keystream)\s*\[/i.test(text) || /fromCharCode\([^)]*\^/.test(text))
+  if (/\^\s*(?:key|secret|pad|keyBytes|keystream)\s*\[/i.test(text) || /fromCharCode\((?:[^()]|\([^()]*\))*\^/.test(text))
     rules.add('XOR_CIPHER');
   return [...rules];
 }

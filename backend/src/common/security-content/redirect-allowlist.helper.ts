@@ -105,6 +105,9 @@ export function isWellFormedAllowlistEntry(e: RedirectAllowlistEntry): boolean {
     const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
     return (
       u.origin === e.origin &&
+      // Current WHATWG URL parsers accept `*` in a host, so a wildcard origin
+      // would otherwise pass: only a plain DNS name or IPv4 host is exact.
+      /^[a-z0-9.-]+$/i.test(u.hostname) &&
       (u.protocol === 'https:' || (local && u.protocol === 'http:')) &&
       e.pathPrefix.startsWith('/') &&
       !e.pathPrefix.includes('*') &&

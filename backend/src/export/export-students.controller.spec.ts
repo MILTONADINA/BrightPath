@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
   InternalServerErrorException,
+  StreamableFile,
 } from '@nestjs/common';
 import { ExportStudentsController } from './export-students.controller';
 import { DataExportService } from './export.service';
@@ -18,6 +19,33 @@ import {
   FeatureEntitlementGuard,
   REQUIRED_ENTITLEMENT_KEY,
 } from '../entitlements/feature-entitlement.guard';
+import { randomUUID } from 'crypto';
+import {
+  CORRECTED_ADDRESS,
+  FIELDS,
+  HOLDER,
+  ISSUER,
+  PREPARER,
+  REQUEST,
+  STUDENT,
+  TENANT as TRANSCRIPT_TENANT,
+  issuanceFixture,
+  pem,
+  second,
+} from '../grades/transcript-issuance-fixture.spec-helper';
+
+// The transcript issuance fixture's staff school predicate (ADR-006) is stubbed.
+jest.mock('../grades/grades-read-authorization.helper', () => ({
+  ...jest.requireActual('../grades/grades-read-authorization.helper'),
+  gradeStaffSchoolWhere: jest.fn(),
+}));
+// The FR-026 activation gate (deny until every evidence case passed) is proved in
+// fr-026-activation-gate.spec.ts; these anchors prove the bytes of an issuance that the
+// gate has admitted, so the gate is opened here and only here.
+jest.mock('../grades/transcript-activation-gate.helper', () => ({
+  ...jest.requireActual('../grades/transcript-activation-gate.helper'),
+  assertTranscriptActivationEvidenced: jest.fn().mockResolvedValue(undefined),
+}));
 
 describe('ExportStudentsController', () => {
   let controller: ExportStudentsController;
@@ -385,5 +413,96 @@ describe('ExportStudentsController', () => {
     expect(runPage).toHaveBeenCalledTimes(2);
     expect(result.data).toBeNull();
     expect(result.error?.message).toContain('4-row ceiling');
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.10 (BP-BLUEPRINT-0588-001). A student export is
+ * never the transcript of record. The issued transcript's exact bytes are retrieved
+ * through the short-lived capability route (TranscriptRetrievalController) and stay
+ * byte-identical and verifiable against their historical key after the issuer key is
+ * rotated and a source result is corrected; the old record points to the correction.
+ */
+describe('ExportStudentsController', () => {
+  const ttlNames = ['TRANSCRIPT_RETENTION_MS', 'TRANSCRIPT_RETRIEVAL_TTL_MS'];
+  const priorTtl = new Map<string, string | undefined>();
+  beforeAll(() => {
+    for (const name of ttlNames) priorTtl.set(name, process.env[name]);
+    process.env.TRANSCRIPT_RETENTION_MS = String(14 * 24 * 60 * 60 * 1000);
+    process.env.TRANSCRIPT_RETRIEVAL_TTL_MS = String(5 * 60 * 1000);
+  });
+  afterAll(() => {
+    for (const [name, value] of priorTtl) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  async function readStream(file: StreamableFile): Promise<Buffer> {
+    const chunks: Buffer[] = [];
+    for await (const chunk of file.getStream()) chunks.push(Buffer.from(chunk));
+    return Buffer.concat(chunks);
+  }
+  const issueDto = () => ({
+    intent_id: randomUUID(),
+    issuer_id: ISSUER,
+    requested_fields: FIELDS,
+  });
+
+  it('BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction', async () => {
+    const env = await issuanceFixture();
+    const original = await env.issueController.issue(REQUEST, issueDto(), env.as(HOLDER));
+    const originalBytes = Buffer.from(original.artifact_bytes);
+
+    await env.keys.register(TRANSCRIPT_TENANT, PREPARER, {
+      intent_id: randomUUID(),
+      issuer_id: ISSUER,
+      public_key_pem: pem(second.publicKey),
+      custody_ref: 'transcript.issuer.v2',
+    });
+    env.projections.push({
+      id: '50000000-0000-4000-8000-000000000012',
+      tenant_id: TRANSCRIPT_TENANT,
+      student_id: STUDENT,
+      version_no: 2,
+      content_address: CORRECTED_ADDRESS,
+    });
+    const corrected = await env.issueController.issue(REQUEST, issueDto(), env.as(HOLDER));
+    expect(corrected.supersedes).toBe(original.id);
+
+    // Retrieval of the ORIGINAL issuance returns its exact bytes, not the correction.
+    const minted = await env.retrieval.mint(
+      original.id,
+      { intent_id: randomUUID() } as never,
+      env.as(HOLDER),
+    );
+    const file = await env.retrieval.download(
+      original.id,
+      minted.capability as string,
+      env.as(HOLDER),
+    );
+    const retrieved = await readStream(file);
+    expect(retrieved.equals(originalBytes)).toBe(true);
+    expect(retrieved.equals(Buffer.from(corrected.artifact_bytes))).toBe(false);
+
+    // Those bytes verify against the historical key version, now superseded.
+    await expect(
+      env.verifier.verify(TRANSCRIPT_TENANT, {
+        issuer_id: ISSUER,
+        key_version: 1,
+        algorithm: 'ed25519',
+        document_base64: retrieved.toString('base64'),
+        signature_base64: original.signature,
+      }),
+    ).resolves.toMatchObject({ verified: true, key_version: 1, key_state: 'superseded' });
+
+    const record = await env.records.record(original.id, env.as(HOLDER));
+    expect(record).toMatchObject({ superseded_by: corrected.id });
+    expect(record.verification).toMatchObject({
+      key_version: 1,
+      key_state: 'superseded',
+      digest_matches: true,
+      signature_valid: true,
+    });
   });
 });

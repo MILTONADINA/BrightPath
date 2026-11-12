@@ -10,6 +10,10 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { TranscriptIssuerController } from '../grades/transcript-issuer.controller';
+import { TranscriptIssuerSchemaService } from '../grades/transcript-issuer-schema.service';
+import { TranscriptDocumentService } from '../grades/transcript-document.service';
+import { TranscriptReadinessService } from '../grades/transcript-readiness.service';
 
 const STUDENT_ID = '11111111-1111-4111-8111-111111111111';
 const TERM_ID = '22222222-2222-4222-9222-222222222222';
@@ -251,5 +255,113 @@ describe('ExportGradesController', () => {
     await controller.exportGrades('csv', '', '', buildReq(), res as any);
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('N/A');
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.6 (BP-BLUEPRINT-0584-001). A grade export never
+ * leaves as an official transcript: the transcript document is issued only by the
+ * route POST grades/transcript-documents/minimized (TranscriptIssuerController), which
+ * carries only the fields the issuer's approved schema allows. This drives that route
+ * end-to-end over the real issuer schema, readiness and document services.
+ */
+describe('ExportGradesController', () => {
+  const TENANT = 'tenant-A';
+  const ISSUER = 'uni-issuer-1';
+  const STUDENT = '3b9e5d1a-2c4f-4a7b-9d8e-1f2a3b4c5d6e';
+
+  function transcriptRoute(allowedFields: string[] | null) {
+    const sourceRecord = {
+      student: {
+        first_name: 'Ada',
+        last_name: 'Obi',
+        admission_number: 'ADM-1',
+        national_id: 'NID-99',
+        guardian_phone: '+254700000000',
+      },
+      generatedAt: new Date('2026-11-10T09:00:00.000Z'),
+      history: [{ termName: 'Term 1', subjects: [{ name: 'Maths', grade: 'A' }] }],
+    };
+    const found = (value: unknown) => jest.fn().mockResolvedValue(value);
+    const prisma = {
+      transcript_issuer_schemas: {
+        findFirst: found(
+          allowedFields
+            ? { issuer_id: ISSUER, schema_version: 3, allowed_fields: allowedFields }
+            : null,
+        ),
+      },
+      grading_scale_versions: { findFirst: found({ version_no: 1 }) },
+      gpa_rule_versions: { findFirst: found({ version_no: 1 }) },
+      transcript_disclosure_policies: {
+        findFirst: found({ issuer_id: ISSUER, schema_version: 3 }),
+      },
+    };
+    const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+    const grades = { generateTranscript: jest.fn().mockResolvedValue(sourceRecord) };
+    const schemas = new TranscriptIssuerSchemaService(prisma as never, audit as never);
+    const controller = new TranscriptIssuerController(
+      schemas,
+      new TranscriptDocumentService(
+        grades as never,
+        schemas,
+        audit as never,
+        new TranscriptReadinessService(prisma as never),
+      ),
+    );
+    const req = {
+      user: { sub: 'exam-officer-1', tenant_id: TENANT },
+      authorizedRoles: ['exam_officer'],
+    } as never;
+    return { controller, req, sourceRecord, grades };
+  }
+
+  it('BP-BLUEPRINT-0584-AC-001 minimizes the transcript to the approved issuer schema fields', async () => {
+    const env = transcriptRoute(['learner_name', 'courses']);
+    const before = JSON.stringify(env.sourceRecord);
+    const issued = await env.controller.issueMinimized(
+      {
+        student_id: STUDENT,
+        issuer_id: ISSUER,
+        requested_fields: [
+          'learner_name',
+          'courses',
+          'student_number',
+          'national_id',
+          'guardian_phone',
+        ],
+      },
+      env.req,
+    );
+    expect(issued).toMatchObject({ issuer_id: ISSUER, schema_version: 3 });
+    expect(Object.keys(issued.document).sort()).toEqual(['courses', 'learner_name']);
+    expect(issued.omitted_fields).toEqual([
+      'guardian_phone',
+      'national_id',
+      'student_number',
+    ]);
+    const body = JSON.stringify(issued.document);
+    expect(body).not.toContain('NID-99');
+    expect(body).not.toContain('+254700000000');
+    expect(JSON.stringify(env.sourceRecord)).toBe(before);
+    // The grade read is the caller's own, with their authorized roles.
+    expect(env.grades.generateTranscript).toHaveBeenCalledWith(STUDENT, TENANT, {
+      userId: 'exam-officer-1',
+      roles: ['exam_officer'],
+    });
+
+    const unapproved = transcriptRoute(null);
+    await expect(
+      unapproved.controller.issueMinimized(
+        { student_id: STUDENT, issuer_id: ISSUER, requested_fields: ['learner_name'] },
+        unapproved.req,
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'TRANSCRIPT.AUTHORITY.NOT_CONFIGURED',
+        missing: ['issuer_schema'],
+      },
+    });
+    expect(unapproved.grades.generateTranscript).not.toHaveBeenCalled();
   });
 });

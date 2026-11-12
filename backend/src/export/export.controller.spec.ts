@@ -8,6 +8,12 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { FeatureEntitlementGuard } from '../entitlements/feature-entitlement.guard';
+import { generateKeyPairSync, sign as signBytes } from 'crypto';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { TranscriptVerifyController } from '../grades/transcript-verify.controller';
+import { TranscriptVerifyService } from '../grades/transcript-verify.service';
+import { VerifyTranscriptDto } from '../grades/dto/transcript-verify.dto';
 
 describe('ExportController', () => {
   let controller: ExportController;
@@ -1091,5 +1097,113 @@ describe('ExportController', () => {
       expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
       expect(res.send).toHaveBeenCalledWith(payload);
     });
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.7 (BP-BLUEPRINT-0585-001). Exports are data, never an
+ * official transcript; official authenticity is decided only by POST
+ * grades/transcripts/verify (TranscriptVerifyController -> TranscriptVerifyService).
+ * A scanned seal on client bytes, altered bytes, and a substituted issuer, algorithm,
+ * key version or tenant are all refused with one generic code, and the request DTO
+ * admits no seal-image field and no algorithm outside the registered one.
+ */
+describe('ExportController', () => {
+  const TENANT = 'tenant-A';
+
+  function verifyRoute() {
+    const pair = generateKeyPairSync('ed25519');
+    const keyRow = {
+      tenant_id: TENANT,
+      issuer_id: 'issuer-1',
+      key_version: 1,
+      algorithm: 'ed25519',
+      public_key_pem: pair.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+    };
+    const prisma = {
+      transcript_issuer_keys: {
+        findFirst: jest.fn(async ({ where }: any) =>
+          where.tenant_id === keyRow.tenant_id &&
+          where.issuer_id === keyRow.issuer_id &&
+          where.key_version === keyRow.key_version
+            ? keyRow
+            : null,
+        ),
+        create: jest.fn(),
+        updateMany: jest.fn(),
+      },
+      transcript_issuer_key_events: {
+        findMany: jest.fn().mockResolvedValue([]),
+        create: jest.fn(),
+      },
+    };
+    const controller = new TranscriptVerifyController(
+      new TranscriptVerifyService(prisma as never),
+    );
+    const bytes = Buffer.from('{"transcript":"issued","gpa":"3.10"}');
+    const signature = signBytes(null, bytes, pair.privateKey);
+    const body = (over: Record<string, unknown> = {}) =>
+      ({
+        issuer_id: 'issuer-1',
+        key_version: 1,
+        algorithm: 'ed25519',
+        document_base64: bytes.toString('base64'),
+        signature_base64: signature.toString('base64'),
+        ...over,
+      }) as VerifyTranscriptDto;
+    const as = (tenantId: string) =>
+      ({ user: { sub: 'exam-officer-1', tenant_id: tenantId } }) as never;
+    return { controller, prisma, bytes, body, as };
+  }
+
+  it('BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence', async () => {
+    const env = verifyRoute();
+    await expect(env.controller.verify(env.body(), env.as(TENANT))).resolves.toMatchObject({
+      verified: true,
+      issuer_id: 'issuer-1',
+      key_version: 1,
+      key_state: 'active',
+    });
+
+    const refused = { response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' } };
+    const sealImage = Buffer.from('scanned registrar seal PNG').toString('base64');
+    const altered = Buffer.from(env.bytes);
+    altered[0] ^= 0x01;
+    const substitutions: Array<[Record<string, unknown>, string]> = [
+      [
+        {
+          document_base64: Buffer.from('%PDF client-made transcript').toString('base64'),
+          signature_base64: sealImage,
+        },
+        TENANT,
+      ],
+      [{ document_base64: altered.toString('base64') }, TENANT],
+      [{ issuer_id: 'issuer-2' }, TENANT],
+      [{ algorithm: 'rsa' }, TENANT],
+      [{ key_version: 2 }, TENANT],
+      [{}, 'tenant-B'],
+    ];
+    for (const [over, tenant] of substitutions) {
+      await expect(env.controller.verify(env.body(over), env.as(tenant))).rejects.toMatchObject(
+        refused,
+      );
+    }
+    // Verification never writes or alters key evidence.
+    expect(env.prisma.transcript_issuer_keys.create).not.toHaveBeenCalled();
+    expect(env.prisma.transcript_issuer_keys.updateMany).not.toHaveBeenCalled();
+    expect(env.prisma.transcript_issuer_key_events.create).not.toHaveBeenCalled();
+
+    // The route's DTO admits no seal image and no unregistered algorithm.
+    const withSeal = plainToInstance(VerifyTranscriptDto, {
+      ...env.body(),
+      scanned_seal_base64: sealImage,
+    });
+    const sealErrors = await validate(withSeal, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(sealErrors.map((e) => e.property)).toContain('scanned_seal_base64');
+    const rsa = plainToInstance(VerifyTranscriptDto, env.body({ algorithm: 'rsa' }));
+    expect((await validate(rsa)).map((e) => e.property)).toContain('algorithm');
   });
 });

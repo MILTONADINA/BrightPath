@@ -793,4 +793,13 @@ class AppLocalizationsHa extends AppLocalizations {
   ) {
     return '$subject, $start to $end';
   }
+
+  @override
+  String get timetableLoading => 'Loading timetable';
+
+  @override
+  String get timetableSubjectFallback => 'Subject';
+
+  @override
+  String get timetableRoomFallback => 'Room';
 }

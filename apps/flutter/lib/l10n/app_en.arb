@@ -153,5 +153,8 @@
   "timetableMayBeOutdated": "This copy may be out of date.",
   "timetableDstNote": "Clocks change on {date}. Times shown are school time ({timezone}).", "@timetableDstNote": {"placeholders": {"date": {"type": "String"}, "timezone": {"type": "String"}}},
   "timetableSlotSemantics": "{subject}, {room}, {start} to {end}", "@timetableSlotSemantics": {"placeholders": {"subject": {"type": "String"}, "room": {"type": "String"}, "start": {"type": "String"}, "end": {"type": "String"}}},
-  "timetableSlotSemanticsNoRoom": "{subject}, {start} to {end}", "@timetableSlotSemanticsNoRoom": {"placeholders": {"subject": {"type": "String"}, "start": {"type": "String"}, "end": {"type": "String"}}}
+  "timetableSlotSemanticsNoRoom": "{subject}, {start} to {end}", "@timetableSlotSemanticsNoRoom": {"placeholders": {"subject": {"type": "String"}, "start": {"type": "String"}, "end": {"type": "String"}}},
+  "timetableLoading": "Loading timetable",
+  "timetableSubjectFallback": "Subject",
+  "timetableRoomFallback": "Room"
 }

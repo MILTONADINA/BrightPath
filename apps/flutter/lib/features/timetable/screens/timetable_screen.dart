@@ -5,6 +5,7 @@ import '../../../core/time/tenant_clock_provider.dart';
 import '../providers/timetable_view_provider.dart';
 import '../timetable_time.dart';
 import 'timetable_dst_note.dart';
+import 'timetable_loading_skeleton.dart';
 import 'timetable_offline_banner.dart';
 import 'timetable_slot_card.dart';
 import 'timetable_status_view.dart';
@@ -90,7 +91,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
         ),
       ),
       body: timetableAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const TimetableLoadingSkeleton(),
         error: (error, _) => _TimetableUnavailable(
           onRetry: () => ref.invalidate(timetableFeedProvider),
         ),

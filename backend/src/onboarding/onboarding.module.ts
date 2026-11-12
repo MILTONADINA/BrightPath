@@ -10,6 +10,8 @@ import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-a
 import { InvitationsManagementService } from './invitations-management.service';
 import { InvitationRevokeController } from './invitation-revoke.controller';
 import { InvitationRevokeService } from './invitation-revoke.service';
+import { InvitationReissueController } from './invitation-reissue.controller';
+import { InvitationReissueService } from './invitation-reissue.service';
 import { InvitationPreviewBodyController } from './invitation-preview-body.controller';
 import { InvitationPreviewBodyService } from './invitation-preview-body.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -23,6 +25,7 @@ import { ConfigModule } from '@nestjs/config';
     OnboardingInvitationsController,
     InvitationsController,
     InvitationRevokeController,
+    InvitationReissueController,
     InvitationPreviewBodyController,
     OnboardingValidationController,
   ],
@@ -32,6 +35,7 @@ import { ConfigModule } from '@nestjs/config';
     OnboardingInvitationAcceptanceService,
     InvitationsManagementService,
     InvitationRevokeService,
+    InvitationReissueService,
     InvitationPreviewBodyService,
     OnboardingValidationService,
   ],

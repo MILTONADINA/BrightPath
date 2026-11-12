@@ -32,8 +32,11 @@ import { ListInvitationsQueryDto } from './dto/list-query.dto';
 /**
  * Top-level invitation management surface consumed by the portal:
  *   GET  /invitations            (staff/departments — list pending invitations)
- *   POST /invitations/:id/resend (ResendInvitationDialog — re-issue + re-email)
  *   POST /invitations/:id/cancel (PendingInvitationsTab — soft-cancel)
+ *
+ * Feature 96 FR-009: the legacy same-row resend route is removed; re-send is
+ * POST /invitations/:id/reissue (InvitationReissueController), revoke is
+ * POST /invitations/:id/revoke.
  *
  * Both are tenant-scoped to the caller's JWT tenant and restricted to admins.
  */
@@ -68,38 +71,15 @@ export class InvitationsController {
     );
   }
 
-  @Post(':id/resend')
-  @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  @ApiOperation({
-    summary:
-      'Resend an invitation (re-issue token with a new 72h expiry + re-email)',
-  })
-  @ApiOkResponse({
-    description:
-      'Invitation re-issued with a new 72-hour token and re-sent. success is false, with notification_error set, when the email was not delivered; the previous link no longer works either way',
-  })
-  @ApiBadRequestResponse({ description: 'Invalid invitation id' })
-  @ApiNotFoundResponse({ description: 'Invitation not found in this tenant' })
-  @ApiConflictResponse({
-    description:
-      'Invitation is not pending, has no email, or changed concurrently; only pending invitations can be resent',
-  })
-  resend(
-    @Request() req: AuthenticatedRequest,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
-    return this.service.resend(
-      id,
-      req.user?.tenant_id,
-      requireActorId(req.user?.sub ?? req.user?.userId),
-    );
-  }
-
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Cancel an invitation (soft-cancel)' })
+  @ApiOkResponse({ description: '{ success: true, invitation_id }' })
+  @ApiNotFoundResponse({ description: 'Invitation not found in this tenant' })
+  @ApiConflictResponse({
+    description: 'Invitation is not pending or changed concurrently',
+  })
   cancel(
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,

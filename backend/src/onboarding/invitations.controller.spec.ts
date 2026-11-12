@@ -11,7 +11,6 @@ describe('InvitationsController', () => {
   beforeEach(async () => {
     service = {
       list: jest.fn(),
-      resend: jest.fn(),
       cancelInvitation: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -60,11 +59,10 @@ describe('InvitationsController', () => {
     );
   });
 
-  it('resend forwards the invitation id and tenant', () => {
-    service.resend.mockReturnValue({ resent: true });
-    const req = { user: { tenant_id: 't-3', sub: 'u-3' } } as never;
-    controller.resend(req, 'inv-3');
-    expect(service.resend).toHaveBeenCalledWith('inv-3', 't-3', 'u-3');
+  it('FR-009: has no legacy same-row resend route', () => {
+    expect(
+      (controller as unknown as Record<string, unknown>).resend,
+    ).toBeUndefined();
   });
 
   it('cancel forwards the invitation id, tenant, and authenticated actor', () => {

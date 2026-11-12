@@ -358,6 +358,7 @@ describe('OnboardingService', () => {
         expect.objectContaining({
           where: {
             tenant_id: 'tenant-1',
+            status: { not: 'revoked' },
             OR: [{ email: 'john@example.com' }, { username: 'john.doe' }],
           },
         }),

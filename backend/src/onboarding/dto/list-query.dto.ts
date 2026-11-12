@@ -9,6 +9,8 @@ export const INVITATION_LIST_STATUSES = [
   'accepted',
   'cancelled',
   'expired',
+  // Feature 96 FR-007: revoked invitations are listable (status chip Revoked).
+  'revoked',
 ] as const;
 
 export class OnboardingListQueryDto {

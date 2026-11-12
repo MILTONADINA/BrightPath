@@ -5,6 +5,7 @@ import { ROLES_KEY } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceStudentRecordGuard } from './finance-student-record.guard';
+import { livePrincipalSnapshotReads } from './principal-snapshot.spec-helper';
 
 const SCHOOL_A = '11111111-1111-4111-8111-111111111111';
 const SCHOOL_B = '22222222-2222-4222-8222-222222222222';
@@ -19,40 +20,8 @@ describe('FinanceStudentRecordGuard role-row pairing (INV-TENANCY-002)', () => {
     schools: { findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
-    // FR-014 (ADR-006): RolesGuard decides from one per-request snapshot of
-    // the live principal; these are the reads it builds from (an active
-    // user in an active tenant with no MFA or session revocation).
-    profiles: {
-      findUnique: jest.fn(async () => ({
-        tenant_id: TENANT,
-        organization_id: null,
-        status: 'active',
-        updated_at: new Date('2026-11-01T00:00:00Z'),
-        must_change_password: false,
-      })),
-    },
-    tenants: {
-      findUnique: jest.fn(async () => ({
-        status: 'active',
-        is_active: true,
-        subscription_status: 'active',
-      })),
-    },
-    tenant_security_settings: {
-      findUnique: jest.fn(async () => ({ require_mfa: false })),
-    },
-    user_mfa: { findFirst: jest.fn(async () => null) },
-    user_sessions: {
-      findMany: jest.fn(async () => []),
-      findFirst: jest.fn(async () => null),
-    },
-    public_users: {
-      findFirst: jest.fn(async () => ({
-        status: 'active',
-        deleted_at: null,
-        tenant_id: TENANT,
-      })),
-    },
+    // FR-014 (ADR-006): the reads RolesGuard's per-request snapshot needs.
+    ...livePrincipalSnapshotReads(TENANT),
   };
   const reflector = {
     getAllAndOverride: jest.fn((key: string) =>

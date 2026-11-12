@@ -6,6 +6,7 @@ import { PaymentsService } from './payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { livePrincipalSnapshotReads } from './principal-snapshot.spec-helper';
 
 describe('FinancePaymentsController role scope', () => {
   const paymentService = { findAll: jest.fn(), findByInvoiceIds: jest.fn() };
@@ -98,6 +99,13 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
       ),
       findFirst: jest.fn(),
     },
+    organizations: {
+      findMany: jest.fn(async () => []),
+      findFirst: jest.fn(async () => null),
+    },
+    schools: { findMany: jest.fn(async () => []) },
+    // FR-014 (ADR-006): the reads RolesGuard's per-request snapshot needs.
+    ...livePrincipalSnapshotReads(tenantId),
   };
   const paymentService = {
     findAll: jest.fn((userId: string) => ({

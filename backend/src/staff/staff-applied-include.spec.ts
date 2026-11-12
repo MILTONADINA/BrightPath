@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { StaffCoreCrudService } from './staff-core-crud.service';
+import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { STAFF_RECORD_INCLUDE } from './staff-record-include';
 
@@ -23,6 +24,7 @@ describe('StaffCoreCrudService — applied-schema projection', () => {
     const module = await Test.createTestingModule({
       providers: [
         StaffCoreCrudService,
+        EmploymentRelationshipsExitService,
         {
           provide: PrismaService,
           useValue: { staff: { findMany, count, findFirst } },
@@ -33,12 +35,14 @@ describe('StaffCoreCrudService — applied-schema projection', () => {
     service = module.get(StaffCoreCrudService);
   });
 
+  // FR-017 (feature 17): directory reads use the minimized SELECT
+  // (STAFF_DIRECTORY_SELECT), never the whole-row include.
   const profilesArg = (call: unknown) =>
     (
       call as {
-        include: { profiles: { select?: Record<string, boolean> } | true };
+        select: { profiles: { select?: Record<string, boolean> } | true };
       }
-    ).include.profiles;
+    ).select.profiles;
 
   it('REGRESSION: findAll never projects profiles.school_id', async () => {
     await service.findAll({ tenantId: 't-1' });

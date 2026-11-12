@@ -5,9 +5,22 @@ import { StaffCoreCrudService } from './staff-core-crud.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { StaffSeatReservation } from './staff-seat-reservation.helper';
+import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
+import {
+  type ActiveReleaseProfile,
+  bindStaffV1ProfileSource,
+  STAFF_ACCOUNT_CORE_FIELDS,
+  STAFF_ACCOUNT_DATA_CLASS,
+} from './staff-v1-data-class.helper';
 
-jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
-  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+// Feature 36 FR-002: the staff seat is held/committed through the quota
+// reservation helper inside the staff transaction; this spec fakes the seat
+// ledger and asserts staff behaviour only.
+jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
+  ...jest.requireActual('../tenancy-lifecycle/quota-reservation.helper'),
+  holdSeatsInTransaction: jest.fn().mockResolvedValue({ id: 'seat-held-1' }),
+  commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
 }));
 
 describe('StaffService', () => {
@@ -58,6 +71,8 @@ describe('StaffService', () => {
       findFirst: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    // FR-004: a staff update writes its audit fact on the same transaction.
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     // Support both Prisma transaction forms used by the staff facade.
     $transaction: jest.fn(function (operation: unknown) {
       if (typeof operation === 'function') {
@@ -101,6 +116,18 @@ describe('StaffService', () => {
           useValue: mockSupabaseClient,
         },
         { provide: AuditService, useValue: { log: jest.fn() } },
+        EmploymentRelationshipsExitService,
+        {
+          // Feature 36 FR-002: the seat hold is faked as always granted here.
+          provide: StaffSeatReservation,
+          useValue: {
+            holdOrCloseSaga: jest.fn().mockResolvedValue('seat-held-1'),
+            guardEffect: jest.fn(
+              (_t: string, _r: string, _s: string, effect: () => Promise<unknown>) => effect(),
+            ),
+            settleQuietly: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 
@@ -185,6 +212,7 @@ describe('StaffService', () => {
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
+            audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
             user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
               findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -250,6 +278,7 @@ describe('StaffService', () => {
             profiles: { upsert: profilesUpsertMock },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
+            audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
             user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
               findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -333,6 +362,7 @@ describe('StaffService', () => {
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: jest.fn().mockResolvedValue(mockStaff) },
+            audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
             user_roles: { create: jest.fn().mockResolvedValue({}) },
             organizations: {
               findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -576,16 +606,17 @@ describe('StaffService', () => {
           ],
         },
       ]);
+      // FR-017: the record is read through the minimized directory SELECT;
       // users is a secret-stripped SELECT (no password_hash/two_factor_secret).
-      expect(arg.include.users.select.password_hash).toBeUndefined();
-      expect(arg.include.users.select.two_factor_secret).toBeUndefined();
+      expect(arg.select.users.select.password_hash).toBeUndefined();
+      expect(arg.select.users.select.two_factor_secret).toBeUndefined();
       // INV-CONTRACT-008: this used to assert `profiles === true`, i.e. it
       // pinned the P2022 — a bare include projects the desired model's
       // `school_id`, which production does not have. profiles must be an
       // explicit applied-schema SELECT that never names school_id.
-      expect(arg.include.profiles.select.school_id).toBeUndefined();
-      expect(arg.include.profiles.select.id).toBe(true);
-      expect(arg.include.profiles.select.full_name).toBe(true);
+      expect(arg.select.profiles.select.school_id).toBeUndefined();
+      expect(arg.select.profiles.select.id).toBe(true);
+      expect(arg.select.profiles.select.full_name).toBe(true);
     });
 
     it('should return null when staff not found', async () => {
@@ -598,6 +629,22 @@ describe('StaffService', () => {
   });
 
   describe('update', () => {
+    // FR-017: under the fail-closed V1 floor a designation PATCH is rejected
+    // (covered by the FR-017 specs); these cases run under a signed profile
+    // whose staff_account row admits the designation field.
+    beforeEach(() =>
+      bindStaffV1ProfileSource(() => ({
+        signed: true,
+        dataClasses: [
+          {
+            data_class: STAFF_ACCOUNT_DATA_CLASS,
+            admitted_fields: [...STAFF_ACCOUNT_CORE_FIELDS, 'designation'],
+          },
+        ],
+      }) as ActiveReleaseProfile),
+    );
+    afterEach(() => bindStaffV1ProfileSource(null));
+
     it('should update staff record after tenant verification', async () => {
       const existing = { id: 'staff-1', tenant_id: 'tenant-1' };
       mockPrismaService.staff.updateManyAndReturn.mockResolvedValue([
@@ -629,36 +676,51 @@ describe('StaffService', () => {
   });
 
   describe('remove', () => {
-    it('should soft-delete staff scoped to tenant (R5-12)', async () => {
-      const existing = { id: 'staff-1', tenant_id: 'tenant-1' };
-      mockPrismaService.staff.findFirst.mockResolvedValue(existing);
+    // FR-013 (BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001): DELETE no longer tombstones
+    // the row immediately; it schedules a cancellable exit and is denied by
+    // default without an exit request. History is never hard-deleted.
+    it('refuses an exit without an exit request and never tombstones or deletes (FR-013)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService.staff as any).updateMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      const result = await service.remove('staff-1', 'tenant-1', 'admin-user');
-
-      expect(result.count).toBe(1);
-
-      // Existence check is tenant-scoped AND filters out already-tombstoned rows.
-      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+      await expect(
+        service.remove('staff-1', 'tenant-1', 'admin-user'),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'EMPLOYMENT.EXIT.REQUEST_REQUIRED',
+        }),
       });
 
-      // Soft delete: set deleted_at via tenant-scoped updateMany, never a hard delete.
-      expect((mockPrismaService.staff as any).updateMany).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
-        data: { deleted_at: expect.any(Date) },
-      });
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+      expect((mockPrismaService.staff as any).updateMany).not.toHaveBeenCalled();
       expect(mockPrismaService.staff.delete).not.toHaveBeenCalled();
     });
 
-    it('should throw BadRequestException when staff not found for deletion', async () => {
+    it('answers not-found for an exit request on a staff row outside the tenant', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.remove('bad-id', 'tenant-1', 'admin-user'),
-      ).rejects.toThrow('Staff member not found');
+        service.remove('bad-id', 'tenant-1', 'admin-user', {
+          intentId: 'exit-intent-1',
+          effectiveAt: '2026-12-01T00:00:00.000Z',
+          reason: 'resignation',
+        }),
+      ).rejects.toThrow('Employment record not found');
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'bad-id',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
+      expect(mockPrismaService.staff.delete).not.toHaveBeenCalled();
     });
   });
 
@@ -1142,6 +1204,7 @@ describe('StaffService', () => {
       (mockPrismaService as any).$transaction = jest.fn(async (fn: any) => {
         return fn({
           staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+          audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         });
       });
       (mockPrismaService as any).profiles = {
@@ -1302,6 +1365,7 @@ describe('StaffService', () => {
           .mockImplementation(async (fn: any) => {
             return fn({
               staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+              audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
               organizations: {
                 findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
               },

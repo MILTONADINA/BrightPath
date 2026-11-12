@@ -8,9 +8,24 @@ import { Prisma } from '@prisma/client';
 import { StaffCoreService } from './staff-core.service';
 import { BackendProvisioningPending } from '../common/provisioning-saga.helper';
 
-jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
-  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+// Feature 36 FR-002: the staff seat is held/committed through the quota
+// reservation helper inside the staff transaction; this spec fakes the seat
+// ledger and asserts staff behaviour only.
+jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
+  ...jest.requireActual('../tenancy-lifecycle/quota-reservation.helper'),
+  holdSeatsInTransaction: jest.fn().mockResolvedValue({ id: 'seat-held-1' }),
+  commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
 }));
+
+/** Feature 36 FR-002 seat reservation, faked as an always-granted hold. */
+const passThroughSeats = {
+  holdOrCloseSaga: jest.fn().mockResolvedValue('seat-held-1'),
+  guardEffect: jest.fn(
+    (_tenantId: string, _reservationId: string, _sagaId: string, effect: () => Promise<unknown>) =>
+      effect(),
+  ),
+  settleQuietly: jest.fn().mockResolvedValue(undefined),
+};
 
 describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask)', () => {
   const $transaction = jest.fn();
@@ -44,6 +59,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     supabase,
     { log: auditLog } as never,
     {} as never,
+    passThroughSeats as never,
   );
   const dto = {
     email: 'a@b.c',
@@ -100,6 +116,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         profiles: { upsert: profileUpsert },
         public_users: { upsert: publicUserUpsert },
         staff: { create: staffCreate },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: roleCreate },
       }),
     );
@@ -128,7 +145,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       data: {
         full_name: 'A B',
         tenant_id: 'tenant-1',
-        role: 'teacher',
+        // US-17.2 / FR-013: the requested role is never sent as provider
+        // metadata; access comes only from the separate grant path.
         provisioning_attempt_id: expect.any(String),
       },
     });
@@ -192,6 +210,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-2' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: roleCreate },
       }),
     );
@@ -295,6 +314,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: jest.fn().mockResolvedValue({}) },
       });
       throw new Error('transaction commit rolled back');
@@ -428,6 +448,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-replay' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: jest.fn().mockResolvedValue({}) },
       }),
     );
@@ -466,6 +487,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-missing' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: jest.fn().mockResolvedValue({}) },
       }),
     );

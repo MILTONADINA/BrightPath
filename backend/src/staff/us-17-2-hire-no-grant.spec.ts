@@ -2,8 +2,13 @@ import { createStaffDatabaseRows } from './staff-core-create.helper';
 import { withNoAccessGranted } from './staff-mutation-contract.helper';
 import { hireEffects } from '../common/graph-employment-relationships-policy-helper';
 
-jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
-  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+// Feature 36 FR-002: the staff seat is held/committed through the quota
+// reservation helper inside the staff transaction; this spec fakes the seat
+// ledger and asserts staff behaviour only.
+jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
+  ...jest.requireActual('../tenancy-lifecycle/quota-reservation.helper'),
+  holdSeatsInTransaction: jest.fn().mockResolvedValue({ id: 'seat-held-1' }),
+  commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
 }));
 
 /**
@@ -15,6 +20,7 @@ function makeTx() {
     profiles: { upsert: jest.fn().mockResolvedValue({}) },
     public_users: { upsert: jest.fn().mockResolvedValue({}) },
     staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
     user_roles: {
       create: jest.fn(),
       createMany: jest.fn(),

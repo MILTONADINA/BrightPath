@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { StaffCoreCrudService } from './staff-core-crud.service';
+import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { randomUUID } from 'crypto';
 import { AuditService } from '../audit/audit.service';
@@ -22,6 +23,7 @@ describe('StaffCoreCrudService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         StaffCoreCrudService,
+        EmploymentRelationshipsExitService,
         {
           provide: PrismaService,
           useValue: {

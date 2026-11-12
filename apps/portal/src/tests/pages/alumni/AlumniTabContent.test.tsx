@@ -46,6 +46,8 @@ import {
   CareerNetworkList,
 } from '@/pages/alumni/AlumniTabContent';
 import type { AlumnusRecord, DonationRecord, EventRecord } from '@/pages/alumni/AlumniTabContent';
+import { ContributionInstants } from '@/pages/alumni/contributions/ContributionInstants';
+import type { ContributionInstants as ContributionInstantMap } from '@/lib/api/alumni-contributions';
 
 const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -189,5 +191,43 @@ describe('CareerNetworkList', () => {
       { wrapper: Wrapper },
     );
     expect(screen.queryByText('LinkedIn Profile')).toBeNull();
+  });
+});
+
+// Test Coverage Map: PRODUCT-D4-BPB-ALUMNI-CONTRIBUTION-MODEL, BP-BLUEPRINT-0698-001 (US-44.1, FR-007).
+describe('graph-alumni-contribution-model D4 behaviour', () => {
+  it('BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time', () => {
+    const tz = 'Africa/Nairobi@2026a/gregorian';
+    const instants: ContributionInstantMap = {
+      offer_at: { local: '2026-03-01T10:00:00', timezone_calendar_version: tz, source: 'offer_operation' },
+      receipt_at: null,
+      acceptance_at: { local: '2026-04-10T09:15:00', timezone_calendar_version: tz, source: 'acceptance_operation' },
+      allocation_at: { local: '2026-04-12T14:00:00', timezone_calendar_version: tz, source: 'finance_allocation' },
+      service_completed_at: null,
+    };
+    const field = (container: HTMLElement, name: string) =>
+      container.querySelector(`[data-instant="${name}"]`) as HTMLElement;
+
+    const { container, unmount } = render(<ContributionInstants instants={instants} />);
+    // Separate fields, each with its school-local value, calendar version and source.
+    expect(field(container, 'offer_at')).toHaveTextContent('2026-03-01 10:00:00');
+    expect(field(container, 'offer_at')).toHaveTextContent('source: offer_operation');
+    expect(field(container, 'acceptance_at')).toHaveTextContent('2026-04-10 09:15:00');
+    expect(field(container, 'acceptance_at')).toHaveTextContent(tz);
+    expect(field(container, 'acceptance_at')).toHaveTextContent('source: acceptance_operation');
+    expect(field(container, 'acceptance_at')).not.toHaveTextContent('2026-03-01');
+    expect(field(container, 'allocation_at')).toHaveTextContent('2026-04-12 14:00:00');
+    // Completion is absent until evidenced; it is never filled from the offer.
+    expect(field(container, 'service_completed_at')).toHaveTextContent('Not recorded');
+    expect(field(container, 'service_completed_at')).not.toHaveTextContent('2026-03-01');
+    expect(field(container, 'receipt_at')).toHaveTextContent('Not recorded');
+    const before = container.textContent;
+    unmount();
+
+    // A changed row created_at alters none of the authoritative instants.
+    const withCreatedAt = { ...instants, created_at: '2026-09-30T23:59:59' } as unknown as ContributionInstantMap;
+    const again = render(<ContributionInstants instants={withCreatedAt} />);
+    expect(again.container.textContent).toBe(before);
+    expect(again.container.textContent).not.toContain('2026-09-30');
   });
 });

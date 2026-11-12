@@ -141,7 +141,12 @@ export function ContributionTable(props: ContributionTableProps) {
                   {showActions && (
                     <TableCell>
                       {online ? (
-                        <ContributionRowActions item={item} tab={tab} onAction={onAction} />
+                        <ContributionRowActions
+                          item={item}
+                          tab={tab}
+                          alumniName={alumniName(item.alumni_id)}
+                          onAction={onAction}
+                        />
                       ) : (
                         <Typography variant="body2" color="text.secondary">Connection needed</Typography>
                       )}

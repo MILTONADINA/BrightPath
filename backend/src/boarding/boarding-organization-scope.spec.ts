@@ -345,13 +345,10 @@ describe('R123 boarding organization isolation', () => {
     await service.getStats(TENANT, SCHOOL_A_SCOPE);
     await service.listHouses(TENANT, SCHOOL_A_SCOPE);
     await service.listAttendance(TENANT, 20, SCHOOL_A_SCOPE);
-    await expect(
-      service.markAttendance(
-        TENANT,
-        { student_id: 'student-b', date: '2026-09-02', status: 'present' },
-        SCHOOL_A_SCOPE,
-      ),
-    ).rejects.toThrow('Student not found');
+    // US-06.4 / FR-004: the legacy per-learner attendance write was removed; the
+    // roll call is the only per-learner mark, so no unscoped write path remains.
+    expect('markAttendance' in service).toBe(false);
+    expect(queryRaw).toHaveBeenCalled();
 
     for (const [query] of queryRaw.mock.calls) {
       expect(sqlText(query)).toContain('organization_id');

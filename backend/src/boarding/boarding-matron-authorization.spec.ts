@@ -13,7 +13,8 @@ describe('canonical matron welfare authorization profile', () => {
     BoardingAllocationsController.prototype.findAllocations,
     BoardingExeatMessController.prototype.createExeat,
     BoardingExeatMessController.prototype.findExeats,
-    BoardingExeatReviewController.prototype.rejectExeat,
+    // The approve/reject routes were merged into one leave decision route (FR-005).
+    BoardingExeatReviewController.prototype.decideLeave,
     BoardingExeatCustodyController.prototype.recordExeatReturn,
   ];
 

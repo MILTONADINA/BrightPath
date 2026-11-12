@@ -57,6 +57,8 @@ const PrincipalTransferPage = lazyWithRetry(() => import("@/pages/platform/Princ
 const NetworkManagement = lazyWithRetry(() => import("@/pages/platform/NetworkManagement"), "NetworkManagement");
 const NetworkWizard = lazyWithRetry(() => import("@/pages/platform/NetworkWizard"), "NetworkWizard");
 const NetworkDetail = lazyWithRetry(() => import("@/pages/platform/NetworkDetail"), "NetworkDetail");
+// Feature 08 cohort-profile evidence (read-only; platform-admin via the /platform-admin root).
+const ProfileClaimsPanel = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/ProfileClaimsPanel"), "ProfileClaimsPanel");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -101,6 +103,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/crm", TenantNotesCRM),
   rbacRoute("/platform-admin/invoices", InvoiceManagement),
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
+  rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   {
     path: "/platform-admin/settings",
     element: <RoleBasedLayout />,

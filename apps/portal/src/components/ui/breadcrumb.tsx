@@ -7,11 +7,13 @@ import MuiBreadcrumbs from "@mui/material/Breadcrumbs";
 import MuiLink from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import * as React from "react";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 export interface BreadcrumbProps {
   children: React.ReactNode;
   className?: string;
   separator?: React.ReactNode;
+  sx?: SxProps<Theme>;
 }
 
 export const Breadcrumb = ({ children, className, separator = "/", ...props }: BreadcrumbProps) => (

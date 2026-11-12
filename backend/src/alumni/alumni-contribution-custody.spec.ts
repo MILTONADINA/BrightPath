@@ -20,6 +20,7 @@ const FAMILY = '33333333-3333-4333-8333-333333333333';
 const ALUMNUS = '11111111-1111-4111-8111-111111111111';
 const POLICY = '44444444-4444-4444-8444-444444444444';
 const ACTOR = '55555555-5555-4555-8555-555555555555';
+const VERSION = '22222222-2222-4222-8222-222222222222';
 
 const ctx: CustodyContext = {
   tenantId: TENANT,
@@ -83,10 +84,19 @@ function makeDeps(
     $transaction: jest.fn(async (cb: (t: unknown) => unknown) => cb(tx)),
   };
   const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+  // FR-003: every transition re-checks the current relationship version.
+  const ports = {
+    relationshipFacts: jest.fn(async (_tenant: string, id: string) =>
+      id === VERSION
+        ? { alumnus_id: ALUMNUS, status: 'current' as const }
+        : null,
+    ),
+  };
   return {
     deps: {
       prisma: prisma as unknown as PrismaService,
       audit: audit as unknown as AuditService,
+      ports,
     },
     prisma,
     tx,
@@ -98,12 +108,14 @@ const completeBody = {
   intent_id: 'complete-1',
   evidence_reference: 'receipt-scan-42',
   custody_outcome: 'received',
+  relationship_version_id: VERSION,
 } as CompleteInKindDto;
 
 const correctBody = {
   intent_id: 'correct-1',
   reason: 'Two laptops were not delivered',
   custody_outcome: 'partially_received',
+  relationship_version_id: VERSION,
 } as CorrectInKindDto;
 
 describe('alumni in-kind custody (FR-008, US-44.4)', () => {
@@ -132,6 +144,10 @@ describe('alumni in-kind custody (FR-008, US-44.4)', () => {
       acceptance_version_no: 1,
       custody_outcome: 'received',
     });
+    // FR-003: the re-checked relationship version is recorded on the transition.
+    expect(
+      tx.alumni_contribution_transitions.create.mock.calls[0][0].data,
+    ).toMatchObject({ relationship_version_id: VERSION });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(audit.logAwait.mock.calls[0][1]).toHaveProperty('tx');
   });
@@ -147,7 +163,12 @@ describe('alumni in-kind custody (FR-008, US-44.4)', () => {
 
   it('FR-008 completion of an offer with no acceptance version is refused and writes nothing', async () => {
     const { deps, prisma } = makeDeps(
-      { id: FAMILY, state: 'ACCEPTED', alumni_id: ALUMNUS },
+      {
+        id: FAMILY,
+        state: 'ACCEPTED',
+        alumni_id: ALUMNUS,
+        leaf_organization_id: ORG,
+      },
       null,
     );
     await expect(
@@ -180,6 +201,7 @@ describe('alumni in-kind custody (FR-008, US-44.4)', () => {
       id: FAMILY,
       state: 'CUSTODY_CONFIRMED',
       alumni_id: ALUMNUS,
+      leaf_organization_id: ORG,
     });
     const result = await correctInKindAcceptance(
       deps,
@@ -214,6 +236,7 @@ describe('alumni in-kind custody (FR-008, US-44.4)', () => {
       id: FAMILY,
       state: 'OFFERED',
       alumni_id: ALUMNUS,
+      leaf_organization_id: ORG,
     });
     await expect(
       correctInKindAcceptance(deps, ctx, FAMILY, correctBody),

@@ -167,9 +167,28 @@ describe('FR-010 / US-50.4 independent purpose grants', () => {
       (c: unknown[]) => (c[0] as { resourceType: string }).resourceType,
     );
     expect(events).toEqual(['alumni.grant.created', 'alumni.grant.revoked']);
-    expect(JSON.stringify(deps.auditMock.logAwait.mock.calls)).not.toContain(
-      'legacy@example.com',
+    // The audited records (argument 0) carry no profile values; argument 1 is
+    // only the transaction handle the audit row is written through.
+    const audited = deps.auditMock.logAwait.mock.calls.map(
+      (c: unknown[]) => c[0],
     );
+    const auditedJson = JSON.stringify(audited);
+    for (const value of [
+      'legacy@example.com',
+      '+233200000000',
+      'Ama Mensah',
+      'Kumasi',
+    ]) {
+      expect(auditedJson).not.toContain(value);
+    }
+    expect(
+      audited.map((a: { changes: Record<string, unknown> }) =>
+        Object.keys(a.changes).sort(),
+      ),
+    ).toEqual([
+      ['actor_kind', 'purpose', 'version'],
+      ['actor_kind', 'purpose', 'version'],
+    ]);
   });
 
   it('FR-010 compare-and-set refuses a stale expected version', async () => {

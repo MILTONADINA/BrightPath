@@ -50,10 +50,14 @@ export interface ProviderOAuthAdapter {
   }): Promise<ProviderTokenSet>;
 }
 
-export type ProviderOAuthAdapterRegistry = ReadonlyMap<string, ProviderOAuthAdapter>;
+export type ProviderOAuthAdapterRegistry = ReadonlyMap<
+  string,
+  ProviderOAuthAdapter
+>;
 
 /** No adapter ships: provider calls stay behind reviewed sandbox adapters. */
-export const EMPTY_PROVIDER_OAUTH_ADAPTERS: ProviderOAuthAdapterRegistry = new Map();
+export const EMPTY_PROVIDER_OAUTH_ADAPTERS: ProviderOAuthAdapterRegistry =
+  new Map();
 
 /** The catalogue operation every delegated connection must be admitted for. */
 export const OAUTH_CONNECT_OPERATION = 'integration.oauth.connect';
@@ -222,4 +226,31 @@ export async function clearProviderTokens(
     },
   });
   return result.count;
+}
+
+/** Tenant country for the decision request (tenant from the JWT only). */
+export async function tenantCountry(
+  prisma: PrismaService,
+  tenantId: string,
+): Promise<string> {
+  const tenant = await prisma.tenants.findUnique({
+    where: { id: tenantId },
+    select: { country_code: true },
+  });
+  return tenant?.country_code ?? '';
+}
+
+/** Provider code exchange; any failure is a typed, retry-with-fresh-start error. */
+export async function exchangeOrUnavailable(
+  adapter: ProviderOAuthAdapter,
+  params: Parameters<ProviderOAuthAdapter['exchangeCode']>[0],
+): Promise<ProviderTokenSet> {
+  try {
+    return await adapter.exchangeCode(params);
+  } catch {
+    throw new DomainException(
+      ErrorCode.PROVIDER_UPSTREAM_UNAVAILABLE,
+      'Could not reach the provider; try again',
+    );
+  }
 }

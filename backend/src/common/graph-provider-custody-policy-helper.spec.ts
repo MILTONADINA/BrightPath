@@ -96,9 +96,21 @@ describe('FR-018 exact operation proof (BP-BLUEPRINT-0448-AC-001, 0343-R01-AC-00
     ['Airtel', { provider: 'airtel_money' }, 'no_decision'],
     ['another currency', { currency: 'UGX' }, 'currency_mismatch'],
     ['another merchant account', { account_ref: 'other' }, 'account_mismatch'],
-    ['a refund', { catalogue_operation_id: 'finance.refund.mobile_money' }, 'no_decision'],
-    ['a payout', { catalogue_operation_id: 'finance.payout.mobile_money' }, 'no_decision'],
-    ['live from a sandbox pass', { environment: 'live' as const }, 'environment_mismatch'],
+    [
+      'a refund',
+      { catalogue_operation_id: 'finance.refund.mobile_money' },
+      'no_decision',
+    ],
+    [
+      'a payout',
+      { catalogue_operation_id: 'finance.payout.mobile_money' },
+      'no_decision',
+    ],
+    [
+      'live from a sandbox pass',
+      { environment: 'live' as const },
+      'environment_mismatch',
+    ],
   ])('denies %s', (_l, over, reason) => {
     expect(
       decideProviderOperation(mpesaRequest(over), approved, NOW),
@@ -109,14 +121,19 @@ describe('FR-018 exact operation proof (BP-BLUEPRINT-0448-AC-001, 0343-R01-AC-00
 describe('FR-016 sandbox merchant / version / expired callback blocks only that provider (BP-BLUEPRINT-0260-R01-AC-001)', () => {
   it('expired callback contract denies M-Pesa while a separate provider stays allowed', () => {
     const mpesa = mpesaDecision({
-      evidence: [ev('account_contract'), ev('callback_contract', { valid_to: PAST })],
+      evidence: [
+        ev('account_contract'),
+        ev('callback_contract', { valid_to: PAST }),
+      ],
     });
     const stripe = mpesaDecision({
       id: 'dec-card',
       provider: 'card_gateway',
       account_ref: 'acct-1',
     });
-    expect(decideProviderOperation(mpesaRequest(), [mpesa, stripe], NOW)).toMatchObject({
+    expect(
+      decideProviderOperation(mpesaRequest(), [mpesa, stripe], NOW),
+    ).toMatchObject({
       kind: 'deny',
       reason: 'evidence_expired',
     });
@@ -130,13 +147,25 @@ describe('FR-016 sandbox merchant / version / expired callback blocks only that 
   });
   it('wrong product version denies', () => {
     expect(
-      decideProviderOperation(mpesaRequest({ product_version: 'daraja-v2' }), [mpesaDecision()], NOW),
+      decideProviderOperation(
+        mpesaRequest({ product_version: 'daraja-v2' }),
+        [mpesaDecision()],
+        NOW,
+      ),
     ).toMatchObject({ kind: 'deny', reason: 'product_version_mismatch' });
   });
   it('a live decision without LIVE_APPROVED status is sandbox_only', () => {
-    const d = mpesaDecision({ environment: 'live', status: 'SANDBOX_VERIFIED' });
+    const d = mpesaDecision({
+      environment: 'live',
+      status: 'SANDBOX_VERIFIED',
+    });
     expect(
-      decideProviderOperation(mpesaRequest({ environment: 'live' }), [d], NOW, true),
+      decideProviderOperation(
+        mpesaRequest({ environment: 'live' }),
+        [d],
+        NOW,
+        true,
+      ),
     ).toMatchObject({ kind: 'deny', reason: 'sandbox_only' });
   });
 });
@@ -194,8 +223,26 @@ describe('FR-017 expired SMS pricing / unsupported purpose blocks dispatch; emai
 describe('FR-014 / US-73.6 evidence loss degrades one capability (BP-GATE-AC-001)', () => {
   it.each([
     ['missing', { evidence: [ev('account_contract')] }, 'evidence_missing'],
-    ['revoked', { evidence: [ev('account_contract'), ev('callback_contract', { revoked: true })] }, 'evidence_revoked'],
-    ['contradicted', { evidence: [ev('account_contract'), ev('callback_contract', { contradicted: true })] }, 'evidence_contradicted'],
+    [
+      'revoked',
+      {
+        evidence: [
+          ev('account_contract'),
+          ev('callback_contract', { revoked: true }),
+        ],
+      },
+      'evidence_revoked',
+    ],
+    [
+      'contradicted',
+      {
+        evidence: [
+          ev('account_contract'),
+          ev('callback_contract', { contradicted: true }),
+        ],
+      },
+      'evidence_contradicted',
+    ],
   ])('%s evidence denies new effects', (_l, over, reason) => {
     expect(
       decideProviderOperation(mpesaRequest(), [mpesaDecision(over)], NOW),
@@ -204,7 +251,12 @@ describe('FR-014 / US-73.6 evidence loss degrades one capability (BP-GATE-AC-001
   it('sandbox-only evidence on a live decision denies', () => {
     const d = mpesaDecision({ environment: 'live', status: 'LIVE_APPROVED' });
     expect(
-      decideProviderOperation(mpesaRequest({ environment: 'live' }), [d], NOW, true),
+      decideProviderOperation(
+        mpesaRequest({ environment: 'live' }),
+        [d],
+        NOW,
+        true,
+      ),
     ).toMatchObject({ kind: 'deny', reason: 'evidence_sandbox_only' });
   });
   it('reconciliation of an already started effect stays reachable at least privilege', () => {
@@ -215,7 +267,11 @@ describe('FR-014 / US-73.6 evidence loss degrades one capability (BP-GATE-AC-001
         [d],
         NOW,
       ),
-    ).toEqual({ kind: 'allow', decision_id: 'dec-mpesa', reconciliation_only: true });
+    ).toEqual({
+      kind: 'allow',
+      decision_id: 'dec-mpesa',
+      reconciliation_only: true,
+    });
   });
 });
 
@@ -227,23 +283,37 @@ describe('FR-020 binding change invalidates the decision (BP-BLUEPRINT-0442-AC-0
     ['signing key', { signing_key_ref: 'key-2' }],
     ['API version', { product_version: 'daraja-v3' }],
   ])('a changed %s invalidates', (_l, change) => {
-    expect(decisionsInvalidatedBy({ provider: 'mpesa', ...change }, [d])).toEqual([
-      'dec-mpesa',
-    ]);
+    expect(
+      decisionsInvalidatedBy({ provider: 'mpesa', ...change }, [d]),
+    ).toEqual(['dec-mpesa']);
   });
   it('an unchanged binding and another provider are untouched', () => {
-    expect(decisionsInvalidatedBy({ provider: 'mpesa', account_ref: d.account_ref }, [d])).toEqual([]);
-    expect(decisionsInvalidatedBy({ provider: 'mtn_momo', account_ref: 'x' }, [d])).toEqual([]);
+    expect(
+      decisionsInvalidatedBy(
+        { provider: 'mpesa', account_ref: d.account_ref },
+        [d],
+      ),
+    ).toEqual([]);
+    expect(
+      decisionsInvalidatedBy({ provider: 'mtn_momo', account_ref: 'x' }, [d]),
+    ).toEqual([]);
   });
   it('an INVALIDATED decision denies until revalidated', () => {
     expect(
-      decideProviderOperation(mpesaRequest(), [mpesaDecision({ status: 'INVALIDATED' })], NOW),
+      decideProviderOperation(
+        mpesaRequest(),
+        [mpesaDecision({ status: 'INVALIDATED' })],
+        NOW,
+      ),
     ).toMatchObject({ kind: 'deny', reason: 'decision_invalidated' });
   });
 });
 
 describe('FR-021 a sandbox PASS, SDK or placeholder never yields ENABLED (BP-BLUEPRINT-0443-R01-AC-001)', () => {
-  const facts = (decision: ProviderOperationDecision | null, enforced = false) => ({
+  const facts = (
+    decision: ProviderOperationDecision | null,
+    enforced = false,
+  ) => ({
     decision,
     release_authority_enforced: enforced,
     profile_admits_operation: enforced,
@@ -262,11 +332,18 @@ describe('FR-021 a sandbox PASS, SDK or placeholder never yields ENABLED (BP-BLU
     const live = mpesaDecision({
       environment: 'live',
       status: 'LIVE_APPROVED',
-      evidence: [ev('account_contract', { environment: 'live' }), ev('callback_contract', { environment: 'live' })],
+      evidence: [
+        ev('account_contract', { environment: 'live' }),
+        ev('callback_contract', { environment: 'live' }),
+      ],
     });
     expect(deriveOperationStatus(facts(live))).toBe('LIVE_PENDING_RELEASE');
     expect(
-      decideProviderOperation(mpesaRequest({ environment: 'live' }), [live], NOW),
+      decideProviderOperation(
+        mpesaRequest({ environment: 'live' }),
+        [live],
+        NOW,
+      ),
     ).toMatchObject({ kind: 'deny', reason: 'release_authority_absent' });
     expect(deriveOperationStatus(facts(live, true))).toBe('ENABLED');
   });
@@ -287,17 +364,29 @@ describe('FR-015 an unapproved operation is unreachable despite an installed SDK
 describe('FR-013 the matrix row carries every binding field', () => {
   it('a decision naming no required evidence is never current', () => {
     expect(
-      decideProviderOperation(mpesaRequest(), [mpesaDecision({ required_evidence: [] })], NOW),
+      decideProviderOperation(
+        mpesaRequest(),
+        [mpesaDecision({ required_evidence: [] })],
+        NOW,
+      ),
     ).toMatchObject({ kind: 'deny', reason: 'evidence_missing' });
   });
   it('a decision expired by valid_to denies', () => {
     expect(
-      decideProviderOperation(mpesaRequest(), [mpesaDecision({ valid_to: PAST })], NOW),
+      decideProviderOperation(
+        mpesaRequest(),
+        [mpesaDecision({ valid_to: PAST })],
+        NOW,
+      ),
     ).toMatchObject({ kind: 'deny', reason: 'decision_expired' });
   });
   it('a DISABLED kill switch denies', () => {
     expect(
-      decideProviderOperation(mpesaRequest(), [mpesaDecision({ status: 'DISABLED' })], NOW),
+      decideProviderOperation(
+        mpesaRequest(),
+        [mpesaDecision({ status: 'DISABLED' })],
+        NOW,
+      ),
     ).toMatchObject({ kind: 'deny', reason: 'decision_disabled' });
   });
 });

@@ -1,5 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import {
+  RELEASE_AUTHORITY_ENFORCED,
+  deriveOperationStatus,
+  ProviderOperationStatus,
   PROVIDER_DECISION_STATUSES,
   PROVIDER_EVIDENCE_KINDS,
   ProviderDecisionStatus,
@@ -127,4 +130,29 @@ export function toDecisionView(row: DecisionRow) {
     valid_from: row.valid_from.toISOString(),
     valid_to: row.valid_to?.toISOString() ?? null,
   };
+}
+
+const STATUS_RANK: readonly ProviderOperationStatus[] = [
+  'ENABLED',
+  'LIVE_PENDING_RELEASE',
+  'SANDBOX',
+  'NEEDS_REVALIDATION',
+  'DISABLED',
+  'CANDIDATE',
+];
+
+/** FR-021: the most-available projected status across a provider's decisions. */
+export function bestStatus(
+  decisions: readonly ProviderOperationDecision[],
+  now: Date,
+): ProviderOperationStatus {
+  const statuses = decisions.map((decision) =>
+    deriveOperationStatus({
+      decision,
+      release_authority_enforced: RELEASE_AUTHORITY_ENFORCED,
+      profile_admits_operation: RELEASE_AUTHORITY_ENFORCED,
+      now,
+    }),
+  );
+  return STATUS_RANK.find((s) => statuses.includes(s)) ?? 'CANDIDATE';
 }

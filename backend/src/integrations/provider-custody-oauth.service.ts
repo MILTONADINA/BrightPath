@@ -2,8 +2,6 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import {
   buildStartRecord,
   ceremonyHash,
@@ -17,6 +15,8 @@ import {
   ProviderOAuthAdapterRegistry,
   connectOperationRequest,
   consumeStart,
+  exchangeOrUnavailable,
+  tenantCountry,
   notAdmitted,
   findStart,
   refuseOAuth,
@@ -62,14 +62,6 @@ export class ProviderCustodyOAuthService {
     return uri?.startsWith('https://') ? uri : notAdmitted();
   }
 
-  private async tenantCountry(tenantId: string): Promise<string> {
-    const tenant = await this.prisma.tenants.findUnique({
-      where: { id: tenantId },
-      select: { country_code: true },
-    });
-    return tenant?.country_code ?? '';
-  }
-
   /** FR-001: create the single-use start record; return only the redirect. */
   async start(
     who: OAuthPrincipal,
@@ -82,7 +74,11 @@ export class ProviderCustodyOAuthService {
     const redirect_uri = this.redirectUri();
     const decisionId = await this.decisions.assertAdmitted(
       who.tenantId,
-      connectOperationRequest(adapter, await this.tenantCountry(who.tenantId), accountRef),
+      connectOperationRequest(
+        adapter,
+        await tenantCountry(this.prisma, who.tenantId),
+        accountRef,
+      ),
     );
     const secrets = generateCeremonySecrets();
     const record = buildStartRecord(
@@ -134,7 +130,11 @@ export class ProviderCustodyOAuthService {
     now = new Date(),
   ): Promise<{ provider: string; oauth_status: string }> {
     const redirect_uri = this.redirectUri();
-    const start = await findStart(this.prisma, who.tenantId, ceremonyHash(state));
+    const start = await findStart(
+      this.prisma,
+      who.tenantId,
+      ceremonyHash(state),
+    );
     const refusal = verifyCallback(
       start,
       {
@@ -153,21 +153,18 @@ export class ProviderCustodyOAuthService {
     // Authority is re-derived now, never trusted from the state payload.
     await this.decisions.assertAdmitted(
       who.tenantId,
-      connectOperationRequest(adapter, await this.tenantCountry(who.tenantId), start.account_ref),
+      connectOperationRequest(
+        adapter,
+        await tenantCountry(this.prisma, who.tenantId),
+        start.account_ref,
+      ),
     );
-    const tokens = await adapter
-      .exchangeCode({
-        code,
-        pkce_verifier: this.encryption.decrypt(start.pkce_ref),
-        nonce: start.nonce_ref ? this.encryption.decrypt(start.nonce_ref) : '',
-        redirect_uri,
-      })
-      .catch(() => {
-        throw new DomainException(
-          ErrorCode.PROVIDER_UPSTREAM_UNAVAILABLE,
-          'Could not reach the provider; try again',
-        );
-      });
+    const tokens = await exchangeOrUnavailable(adapter, {
+      code,
+      pkce_verifier: this.encryption.decrypt(start.pkce_ref),
+      nonce: start.nonce_ref ? this.encryption.decrypt(start.nonce_ref) : '',
+      redirect_uri,
+    });
     // A different provider account than the start record named: store nothing.
     if (tokens.account_ref !== start.account_ref) refuseOAuth('account');
     return storeProviderTokens(this.prisma, this.encryption, {
@@ -181,7 +178,12 @@ export class ProviderCustodyOAuthService {
 
   /** Recovery: delete tokens and invalidate the provider's decisions. */
   async disconnect(who: OAuthPrincipal, provider: string, now = new Date()) {
-    const cleared = await clearProviderTokens(this.prisma, who.tenantId, provider, now);
+    const cleared = await clearProviderTokens(
+      this.prisma,
+      who.tenantId,
+      provider,
+      now,
+    );
     const invalidated = await this.decisions.invalidateAllForProvider(
       who.tenantId,
       provider,

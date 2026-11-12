@@ -59,7 +59,10 @@ export class IntegrationsManagementService {
       select: IntegrationsManagementService.publicSelect,
     });
     if (!row) return null;
-    return { ...row, custody_status: await this.custodyStatus(tenantId, provider) };
+    return {
+      ...row,
+      custody_status: await this.custodyStatus(tenantId, provider),
+    };
   }
 
   /**

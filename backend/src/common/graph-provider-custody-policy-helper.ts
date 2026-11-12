@@ -147,7 +147,10 @@ export const RELEASE_AUTHORITY_ENFORCED = false as boolean;
 // ---------------------------------------------------------------- matching
 
 const EXACT_FIELDS: ReadonlyArray<
-  [keyof ProviderOperationRequest & keyof ProviderOperationDecision, ProviderDenialReason]
+  [
+    keyof ProviderOperationRequest & keyof ProviderOperationDecision,
+    ProviderDenialReason,
+  ]
 > = [
   ['catalogue_operation_id', 'operation_mismatch'],
   ['provider', 'provider_mismatch'],
@@ -244,7 +247,11 @@ export function decideProviderOperation(
       !verdict.reconciliation_only
     ) {
       // FR-021: no live effect while ADR-007's enforcer is absent.
-      return { kind: 'deny', reason: 'release_authority_absent', decision_id: d.id };
+      return {
+        kind: 'deny',
+        reason: 'release_authority_absent',
+        decision_id: d.id,
+      };
     }
     if (verdict.kind === 'allow') return verdict;
     firstDenial ??= verdict;

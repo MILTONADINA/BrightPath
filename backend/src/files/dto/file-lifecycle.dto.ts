@@ -20,7 +20,11 @@ export class FileLifecycleTransitionResponseDto {
   @ApiProperty({ enum: ['QUARANTINED', 'USABLE', 'REJECTED'] })
   lifecycle_state!: 'QUARANTINED' | 'USABLE' | 'REJECTED';
 
-  @ApiProperty({ nullable: true, type: String, description: 'Refusal reason class when REJECTED' })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Refusal reason class when REJECTED',
+  })
   reason!: string | null;
 }
 

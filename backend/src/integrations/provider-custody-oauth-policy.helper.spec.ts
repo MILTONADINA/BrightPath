@@ -53,7 +53,9 @@ describe('FR-001 single-use, time-bounded start record with state, nonce and PKC
       purpose: 'lms.roster.read',
       consumed_at: null,
     });
-    expect(record.expires_at.getTime() - NOW.getTime()).toBe(OAUTH_START_TTL_MS);
+    expect(record.expires_at.getTime() - NOW.getTime()).toBe(
+      OAUTH_START_TTL_MS,
+    );
   });
 });
 
@@ -70,7 +72,12 @@ describe('FR-002 / US-73.1 callback refused before any provider call (BP-BLUEPRI
     ['tenant', record, { ...callback, tenant_id: 't2' }, NOW],
     ['principal', record, { ...callback, principal_id: 'u2' }, NOW],
     ['browser', record, { ...callback, browser_binding: 'other-browser' }, NOW],
-    ['redirect', record, { ...callback, redirect_uri: 'https://evil.test/cb' }, NOW],
+    [
+      'redirect',
+      record,
+      { ...callback, redirect_uri: 'https://evil.test/cb' },
+      NOW,
+    ],
   ])('refuses %s', (reason, rec, cb, now) => {
     expect(verifyCallback(rec as never, cb, now)).toBe(reason);
   });
@@ -125,6 +132,8 @@ describe('FR-004 browser-SDK exceptions never widen token custody', () => {
     ['unbounded lifetime', { max_lifetime_seconds: 0 }],
     ['no recovery', { recovery: '' }],
   ])('refuses a contract with %s', (_l, over) => {
-    expect(browserSdkExceptionAdmits('zoom', [{ ...full, ...over }])).toBe(false);
+    expect(browserSdkExceptionAdmits('zoom', [{ ...full, ...over }])).toBe(
+      false,
+    );
   });
 });

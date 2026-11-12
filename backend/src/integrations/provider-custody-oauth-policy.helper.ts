@@ -134,7 +134,10 @@ export function verifyCallback(
   if (record.tenant_id !== callback.tenant_id) return 'tenant';
   if (record.principal_id !== callback.principal_id) return 'principal';
   if (
-    !sameHash(record.browser_binding_hash, ceremonyHash(callback.browser_binding))
+    !sameHash(
+      record.browser_binding_hash,
+      ceremonyHash(callback.browser_binding),
+    )
   ) {
     return 'browser';
   }

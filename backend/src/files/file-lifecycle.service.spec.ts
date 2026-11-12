@@ -6,10 +6,19 @@ const GOOD = Buffer.from('approved bytes');
 const EVIL = Buffer.from('substituted bytes');
 
 function blob(b: Buffer) {
-  return { arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) };
+  return {
+    arrayBuffer: async () =>
+      b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
+  };
 }
 
-function setup(opts: { stored: Buffer; version?: string; scanner?: any; state?: string; copyError?: boolean }) {
+function setup(opts: {
+  stored: Buffer;
+  version?: string;
+  scanner?: any;
+  state?: string;
+  copyError?: boolean;
+}) {
   const row: any = {
     id: 'f1',
     path: 't1/documents/f1.pdf',
@@ -20,23 +29,49 @@ function setup(opts: { stored: Buffer; version?: string; scanner?: any; state?: 
   const updates: any[] = [];
   const prisma: any = {
     file_records: {
-      findFirst: jest.fn(async ({ where }) => (where.tenant_id === 't1' && where.id === 'f1' ? row : null)),
+      findFirst: jest.fn(async ({ where }) =>
+        where.tenant_id === 't1' && where.id === 'f1' ? row : null,
+      ),
       updateMany: jest.fn(async (args) => {
         updates.push(args);
-        if (args.where.lifecycle_state !== row.lifecycle_state) return { count: 0 };
+        if (args.where.lifecycle_state !== row.lifecycle_state)
+          return { count: 0 };
         Object.assign(row, args.data);
         return { count: 1 };
       }),
     },
   };
   const bucket = {
-    list: jest.fn().mockResolvedValue({ data: [{ metadata: { eTag: opts.version ?? 'etag-1' } }], error: null }),
-    copy: jest.fn().mockResolvedValue(opts.copyError ? { data: null, error: { message: 'boom' } } : { data: {}, error: null }),
-    download: jest.fn().mockResolvedValue({ data: blob(opts.stored), error: null }),
+    list: jest
+      .fn()
+      .mockResolvedValue({
+        data: [{ metadata: { eTag: opts.version ?? 'etag-1' } }],
+        error: null,
+      }),
+    copy: jest
+      .fn()
+      .mockResolvedValue(
+        opts.copyError
+          ? { data: null, error: { message: 'boom' } }
+          : { data: {}, error: null },
+      ),
+    download: jest
+      .fn()
+      .mockResolvedValue({ data: blob(opts.stored), error: null }),
   };
-  const supabase: any = { getClient: () => ({ storage: { from: () => bucket } }) };
-  const scanner = 'scanner' in opts ? opts.scanner : { policy_version: 'p1', scan: jest.fn().mockResolvedValue('clean') };
-  return { row, updates, bucket, service: new FileLifecycleService(prisma, supabase, scanner) };
+  const supabase: any = {
+    getClient: () => ({ storage: { from: () => bucket } }),
+  };
+  const scanner =
+    'scanner' in opts
+      ? opts.scanner
+      : { policy_version: 'p1', scan: jest.fn().mockResolvedValue('clean') };
+  return {
+    row,
+    updates,
+    bucket,
+    service: new FileLifecycleService(prisma, supabase, scanner),
+  };
 }
 
 describe('US-73.3 / FR-009 staging overwrite cannot become usable (BP-BLUEPRINT-0446-AC-001)', () => {
@@ -69,14 +104,21 @@ describe('US-73.3 / FR-009 staging overwrite cannot become usable (BP-BLUEPRINT-
   it('an infected scan is REJECTED', async () => {
     const { service } = setup({
       stored: GOOD,
-      scanner: { policy_version: 'p1', scan: jest.fn().mockResolvedValue('infected') },
+      scanner: {
+        policy_version: 'p1',
+        scan: jest.fn().mockResolvedValue('infected'),
+      },
     });
-    await expect(service.promote('t1', 'f1', 'admin')).resolves.toMatchObject({ reason: 'scan_not_clean' });
+    await expect(service.promote('t1', 'f1', 'admin')).resolves.toMatchObject({
+      reason: 'scan_not_clean',
+    });
   });
 
   it('no scanner (OWNER-FILE-001 open) keeps the object QUARANTINED', async () => {
     const { service, row } = setup({ stored: GOOD, scanner: null });
-    await expect(service.promote('t1', 'f1', 'admin')).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_USABLE });
+    await expect(service.promote('t1', 'f1', 'admin')).rejects.toMatchObject({
+      code: ErrorCode.FILE_NOT_USABLE,
+    });
     expect(row.lifecycle_state).toBe('QUARANTINED');
   });
 
@@ -92,7 +134,14 @@ describe('US-73.3 / FR-009 staging overwrite cannot become usable (BP-BLUEPRINT-
 describe('FR-008 separately authorized transitions', () => {
   it('attach requires USABLE', async () => {
     const { service } = setup({ stored: GOOD });
-    await expect(service.attach('t1', 'f1', 'student', '00000000-0000-4000-8000-000000000001')).rejects.toMatchObject({
+    await expect(
+      service.attach(
+        't1',
+        'f1',
+        'student',
+        '00000000-0000-4000-8000-000000000001',
+      ),
+    ).rejects.toMatchObject({
       code: ErrorCode.FILE_NOT_USABLE,
     });
   });
@@ -100,18 +149,25 @@ describe('FR-008 separately authorized transitions', () => {
   it('attach succeeds for a USABLE file, conditioned on the state', async () => {
     const { service, updates } = setup({ stored: GOOD, state: 'USABLE' });
     await service.attach('t1', 'f1', 'student', 'e1');
-    expect(updates[0].where).toMatchObject({ tenant_id: 't1', lifecycle_state: 'USABLE' });
+    expect(updates[0].where).toMatchObject({
+      tenant_id: 't1',
+      lifecycle_state: 'USABLE',
+    });
   });
 
   it('reject moves QUARANTINED to REJECTED; a REJECTED file cannot be promoted', async () => {
     const { service, row } = setup({ stored: GOOD });
     await service.reject('t1', 'f1', 'admin');
     expect(row.lifecycle_state).toBe('REJECTED');
-    await expect(service.promote('t1', 'f1', 'admin')).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_USABLE });
+    await expect(service.promote('t1', 'f1', 'admin')).rejects.toMatchObject({
+      code: ErrorCode.FILE_NOT_USABLE,
+    });
   });
 
   it('another tenant gets FILE.NOT_FOUND (resource opacity)', async () => {
     const { service } = setup({ stored: GOOD });
-    await expect(service.promote('t2', 'f1', 'admin')).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
+    await expect(service.promote('t2', 'f1', 'admin')).rejects.toMatchObject({
+      code: ErrorCode.FILE_NOT_FOUND,
+    });
   });
 });

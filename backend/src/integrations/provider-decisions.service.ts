@@ -9,12 +9,11 @@ import {
   advertisedOperations,
   decideProviderOperation,
   decisionsInvalidatedBy,
-  deriveOperationStatus,
   ProviderOperationStatus,
-  RELEASE_AUTHORITY_ENFORCED,
 } from '../common/graph-provider-custody-policy-helper';
 import {
   DECISION_PUBLIC_SELECT,
+  bestStatus,
   decisionScope,
   toDecisionView,
   toPolicyDecision,
@@ -101,7 +100,8 @@ export class ProviderDecisionsService {
   ): Promise<string> {
     const verdict = await this.evaluate(tenantId, req, now);
     if (verdict.kind === 'allow') return verdict.decision_id;
-    const stale = verdict.reason.startsWith('evidence_') ||
+    const stale =
+      verdict.reason.startsWith('evidence_') ||
       verdict.reason === 'decision_expired' ||
       verdict.reason === 'decision_invalidated';
     throw new DomainException(
@@ -126,25 +126,7 @@ export class ProviderDecisionsService {
     provider: string,
     now = new Date(),
   ): Promise<ProviderOperationStatus> {
-    const decisions = await this.load(tenantId, provider);
-    if (decisions.length === 0) return 'CANDIDATE';
-    const rank: ProviderOperationStatus[] = [
-      'ENABLED',
-      'LIVE_PENDING_RELEASE',
-      'SANDBOX',
-      'NEEDS_REVALIDATION',
-      'DISABLED',
-      'CANDIDATE',
-    ];
-    const statuses = decisions.map((decision) =>
-      deriveOperationStatus({
-        decision,
-        release_authority_enforced: RELEASE_AUTHORITY_ENFORCED,
-        profile_admits_operation: RELEASE_AUTHORITY_ENFORCED,
-        now,
-      }),
-    );
-    return rank.find((s) => statuses.includes(s)) ?? 'CANDIDATE';
+    return bestStatus(await this.load(tenantId, provider), now);
   }
 
   /**
@@ -171,7 +153,11 @@ export class ProviderDecisionsService {
         id: { in: ids },
         status: { notIn: ['INVALIDATED', 'SUPERSEDED'] },
       },
-      data: { status: 'INVALIDATED', invalidated_at: now, invalidated_reason: reason },
+      data: {
+        status: 'INVALIDATED',
+        invalidated_at: now,
+        invalidated_reason: reason,
+      },
     });
     this.logger.warn(
       `integration.decision.invalidated count=${result.count} reason=${reason}`,
@@ -192,7 +178,11 @@ export class ProviderDecisionsService {
         provider,
         status: { notIn: ['INVALIDATED', 'SUPERSEDED'] },
       },
-      data: { status: 'INVALIDATED', invalidated_at: now, invalidated_reason: reason },
+      data: {
+        status: 'INVALIDATED',
+        invalidated_at: now,
+        invalidated_reason: reason,
+      },
     });
     return result.count;
   }

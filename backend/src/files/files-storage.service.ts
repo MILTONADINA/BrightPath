@@ -97,7 +97,12 @@ export class FilesStorageService {
       () => client.storage.from(STORAGE_BUCKET).remove([dto.path]),
     );
     // Feature 73 FR-008: the exact backend-hashed bytes enter QUARANTINED only.
-    const staged = await inspectForQuarantine(client, STORAGE_BUCKET, dto.path);
+    const staged = await inspectForQuarantine(
+      client,
+      STORAGE_BUCKET,
+      dto.path,
+      fileList,
+    );
     // The DB transaction consumes the caller-bound one-use intent and claims
     // the path permanently. Deleted rows are tombstones, never new uploads.
     const record = await registerConfirmedFile(this.prisma, {
@@ -118,13 +123,8 @@ export class FilesStorageService {
     return this.toResponse(record);
   }
 
-  /**
-   * Soft-delete a file. Deliberately non-destructive: the bytes are destroyed
-   * by the reaper (purgeExpiredFileObjects, invoked by Vercel Cron via
-   * files-cron.controller) once FILE_PURGE_RETENTION_DAYS have passed, so an
-   * accidental delete stays recoverable and the DELETE endpoint's documented
-   * retention window is true rather than decorative.
-   */
+  /** Soft-delete; the reaper (purgeExpiredFileObjects) destroys bytes after
+   * FILE_PURGE_RETENTION_DAYS so an accidental delete stays recoverable. */
   async deleteFile(
     fileId: string,
     tenantId: string,

@@ -75,7 +75,12 @@ export class FileLifecycleService {
     extra: Record<string, unknown> = {},
   ): Promise<void> {
     const res = await this.prisma.file_records.updateMany({
-      where: { id: fileId, tenant_id: tenantId, lifecycle_state: from, deleted_at: null },
+      where: {
+        id: fileId,
+        tenant_id: tenantId,
+        lifecycle_state: from,
+        deleted_at: null,
+      },
       data: {
         lifecycle_state: to,
         lifecycle_changed_at: new Date(),
@@ -120,8 +125,18 @@ export class FileLifecycleService {
       verdict === 'clean',
     );
     if (refusal) {
-      await this.transition(tenantId, fileId, 'QUARANTINED', 'REJECTED', actorId);
-      return { id: fileId, lifecycle_state: 'REJECTED' as const, reason: refusal };
+      await this.transition(
+        tenantId,
+        fileId,
+        'QUARANTINED',
+        'REJECTED',
+        actorId,
+      );
+      return {
+        id: fileId,
+        lifecycle_state: 'REJECTED' as const,
+        reason: refusal,
+      };
     }
     await this.transition(tenantId, fileId, 'QUARANTINED', 'USABLE', actorId, {
       promoted_path: to,
@@ -133,7 +148,10 @@ export class FileLifecycleService {
   /** Separately authorized rejection of a quarantined object. */
   async reject(tenantId: string, fileId: string, actorId: string) {
     const row = await this.load(tenantId, fileId);
-    if (nextState((row.lifecycle_state ?? '') as FileLifecycleState, 'reject') !== 'REJECTED') {
+    if (
+      nextState((row.lifecycle_state ?? '') as FileLifecycleState, 'reject') !==
+      'REJECTED'
+    ) {
       this.notUsable('transition_not_allowed');
     }
     await this.transition(tenantId, fileId, 'QUARANTINED', 'REJECTED', actorId);
@@ -155,7 +173,12 @@ export class FileLifecycleService {
     });
     if (refusal) this.notUsable(refusal);
     const res = await this.prisma.file_records.updateMany({
-      where: { id: fileId, tenant_id: tenantId, lifecycle_state: 'USABLE', deleted_at: null },
+      where: {
+        id: fileId,
+        tenant_id: tenantId,
+        lifecycle_state: 'USABLE',
+        deleted_at: null,
+      },
       data: { entity_type: entityType, entity_id: entityId },
     });
     if (res.count !== 1) this.notUsable('changed_elsewhere');

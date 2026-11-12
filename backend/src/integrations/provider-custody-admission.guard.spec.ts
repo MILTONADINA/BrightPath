@@ -7,6 +7,7 @@ import {
   providerCustodyOperationAdmitted,
 } from './provider-custody-admission.guard';
 import { ProviderCustodyController } from './provider-custody.controller';
+import { ProviderDecisionsController } from './provider-decisions.controller';
 import { FileLifecycleController } from '../files/file-lifecycle.controller';
 import { IntegrationsManagementController } from './integrations-management.controller';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -24,7 +25,9 @@ describe('FR-006 / FR-015 provider-custody operations are unreachable in every r
   const guard = new ProviderCustodyAdmissionGuard(new Reflector());
 
   it('every provider-custody flag is off', () => {
-    expect(Object.values(PROVIDER_CUSTODY_FLAGS).every((v) => v === false)).toBe(true);
+    expect(
+      Object.values(PROVIDER_CUSTODY_FLAGS).every((v) => v === false),
+    ).toBe(true);
   });
 
   it.each(Object.keys(PROVIDER_CUSTODY_FLAGS))(
@@ -53,16 +56,25 @@ describe('FR-006 / FR-015 provider-custody operations are unreachable in every r
 
   it('every OAuth, decision, classroom-sync and file-lifecycle handler is tagged and guarded', () => {
     const tagged = (cls: any, method: string) =>
-      Reflect.getMetadata(PROVIDER_CUSTODY_OPERATION_KEY, cls.prototype[method]) ??
-      Reflect.getMetadata(PROVIDER_CUSTODY_OPERATION_KEY, cls);
-    for (const m of ['start', 'callback', 'disconnect', 'listDecisions']) {
-      expect(tagged(ProviderCustodyController, m)).toBeDefined();
+      Reflect.getMetadata(
+        PROVIDER_CUSTODY_OPERATION_KEY,
+        cls.prototype[method],
+      ) ?? Reflect.getMetadata(PROVIDER_CUSTODY_OPERATION_KEY, cls);
+    for (const m of ['start', 'callback', 'disconnect']) {
+      expect(tagged(ProviderCustodyController, m)).toBe(
+        'integrations.delegated_oauth',
+      );
     }
-    for (const m of ['promote', 'reject', 'attach']) {
-      expect(tagged(FileLifecycleController, m)).toBe('files.quarantine_lifecycle');
-    }
-    expect(tagged(IntegrationsManagementController, 'syncGoogleClassroom')).toBe(
-      'integrations.classroom_sync',
+    expect(tagged(ProviderDecisionsController, 'listDecisions')).toBe(
+      'integrations.provider_decisions.read',
     );
+    for (const m of ['promote', 'reject', 'attach']) {
+      expect(tagged(FileLifecycleController, m)).toBe(
+        'files.quarantine_lifecycle',
+      );
+    }
+    expect(
+      tagged(IntegrationsManagementController, 'syncGoogleClassroom'),
+    ).toBe('integrations.classroom_sync');
   });
 });

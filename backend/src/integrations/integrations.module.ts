@@ -9,6 +9,7 @@ import { IntegrationsController } from './integrations.controller';
 import { IntegrationsManagementController } from './integrations-management.controller';
 import { IntegrationsCountryConfigController } from './integrations-country-config.controller';
 import { ProviderCustodyController } from './provider-custody.controller';
+import { ProviderDecisionsController } from './provider-decisions.controller';
 import { ProviderCustodyOAuthService } from './provider-custody-oauth.service';
 import { ProviderDecisionsService } from './provider-decisions.service';
 import { ProviderCustodyAdmissionGuard } from './provider-custody-admission.guard';
@@ -27,6 +28,7 @@ import { ConfigModule } from '@nestjs/config';
     IntegrationsManagementController,
     IntegrationsCountryConfigController,
     ProviderCustodyController,
+    ProviderDecisionsController,
   ],
   providers: [
     IntegrationsService,
@@ -39,7 +41,10 @@ import { ConfigModule } from '@nestjs/config';
     ProviderCustodyOAuthService,
     ProviderCustodyAdmissionGuard,
     // Feature 73: no provider adapter ships (no live keys, no SDK calls).
-    { provide: PROVIDER_OAUTH_ADAPTERS, useValue: EMPTY_PROVIDER_OAUTH_ADAPTERS },
+    {
+      provide: PROVIDER_OAUTH_ADAPTERS,
+      useValue: EMPTY_PROVIDER_OAUTH_ADAPTERS,
+    },
   ],
   exports: [IntegrationsService, ProviderDecisionsService],
 })

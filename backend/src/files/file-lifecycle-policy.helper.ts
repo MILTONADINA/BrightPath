@@ -20,7 +20,10 @@ export type FileLifecycleState = (typeof FILE_LIFECYCLE_STATES)[number];
 export type FileTransition = 'confirm' | 'promote' | 'reject' | 'attach';
 
 /** Allowed transitions; anything else is refused (FR-008). */
-const TRANSITIONS: Record<FileTransition, { from: FileLifecycleState[]; to: FileLifecycleState | null }> = {
+const TRANSITIONS: Record<
+  FileTransition,
+  { from: FileLifecycleState[]; to: FileLifecycleState | null }
+> = {
   confirm: { from: ['RESERVED'], to: 'QUARANTINED' },
   promote: { from: ['QUARANTINED'], to: 'USABLE' },
   reject: { from: ['QUARANTINED'], to: 'REJECTED' },

@@ -18,7 +18,12 @@ function row(over: Record<string, unknown> = {}) {
     status: 'SANDBOX_VERIFIED',
     evidence_digest: 'sha256:x',
     evidence: [
-      { kind: 'account_contract', digest: 'd1', environment: 'sandbox', valid_to: '2027-01-01T00:00:00Z' },
+      {
+        kind: 'account_contract',
+        digest: 'd1',
+        environment: 'sandbox',
+        valid_to: '2027-01-01T00:00:00Z',
+      },
     ],
     required_evidence: ['account_contract'],
     admitted_purposes: [],
@@ -54,9 +59,14 @@ describe('US-73.5 provider decisions service', () => {
   it('FR-013 scopes every read to the tenant or the control-plane catalogue', async () => {
     const { prisma, service } = setup([row()]);
     await service.evaluate('t1', REQ, NOW);
-    const where = prisma.integration_provider_decisions.findMany.mock.calls[0][0].where;
-    expect(where.AND[0]).toEqual({ OR: [{ tenant_id: 't1' }, { tenant_id: null }] });
-    expect(prisma.integration_provider_decisions.findMany.mock.calls[0][0].take).toBeLessThanOrEqual(100);
+    const where =
+      prisma.integration_provider_decisions.findMany.mock.calls[0][0].where;
+    expect(where.AND[0]).toEqual({
+      OR: [{ tenant_id: 't1' }, { tenant_id: null }],
+    });
+    expect(
+      prisma.integration_provider_decisions.findMany.mock.calls[0][0].take,
+    ).toBeLessThanOrEqual(100);
   });
 
   it('FR-018 admits the exact operation and refuses another currency with 403', async () => {
@@ -64,12 +74,22 @@ describe('US-73.5 provider decisions service', () => {
     await expect(service.assertAdmitted('t1', REQ, NOW)).resolves.toBe('dec-1');
     await expect(
       service.assertAdmitted('t1', { ...REQ, currency: 'UGX' }, NOW),
-    ).rejects.toMatchObject({ code: ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED });
+    ).rejects.toMatchObject({
+      code: ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED,
+    });
   });
 
   it('FR-014 stale evidence answers PROVIDER.EVIDENCE.STALE (409)', async () => {
     const { service } = setup([
-      row({ evidence: [{ kind: 'account_contract', digest: 'd', valid_to: '2026-02-01T00:00:00Z' }] }),
+      row({
+        evidence: [
+          {
+            kind: 'account_contract',
+            digest: 'd',
+            valid_to: '2026-02-01T00:00:00Z',
+          },
+        ],
+      }),
     ]);
     await expect(service.assertAdmitted('t1', REQ, NOW)).rejects.toMatchObject({
       code: ErrorCode.PROVIDER_EVIDENCE_STALE,
@@ -89,18 +109,38 @@ describe('US-73.5 provider decisions service', () => {
   });
 
   it('an unknown status or evidence kind can never admit', async () => {
-    const { service } = setup([row({ status: 'ENABLED_BY_HAND' }), row({ id: 'dec-2', required_evidence: ['mystery'] })]);
-    await expect(service.evaluate('t1', REQ, NOW)).resolves.toMatchObject({ kind: 'deny' });
+    const { service } = setup([
+      row({ status: 'ENABLED_BY_HAND' }),
+      row({ id: 'dec-2', required_evidence: ['mystery'] }),
+    ]);
+    await expect(service.evaluate('t1', REQ, NOW)).resolves.toMatchObject({
+      kind: 'deny',
+    });
   });
 
   it('FR-020 invalidates only tenant decisions whose binding changed', async () => {
-    const { prisma, service } = setup([row(), row({ id: 'dec-2', account_ref: 'acct-new' })]);
+    const { prisma, service } = setup([
+      row(),
+      row({ id: 'dec-2', account_ref: 'acct-new' }),
+    ]);
     await expect(
-      service.invalidateOnChange('t1', { provider: 'mpesa', account_ref: 'acct-new' }, 'account_changed', NOW),
+      service.invalidateOnChange(
+        't1',
+        { provider: 'mpesa', account_ref: 'acct-new' },
+        'account_changed',
+        NOW,
+      ),
     ).resolves.toBe(1);
-    const call = prisma.integration_provider_decisions.updateMany.mock.calls[0][0];
-    expect(call.where).toMatchObject({ tenant_id: 't1', id: { in: ['dec-1'] } });
-    expect(call.data).toMatchObject({ status: 'INVALIDATED', invalidated_reason: 'account_changed' });
+    const call =
+      prisma.integration_provider_decisions.updateMany.mock.calls[0][0];
+    expect(call.where).toMatchObject({
+      tenant_id: 't1',
+      id: { in: ['dec-1'] },
+    });
+    expect(call.data).toMatchObject({
+      status: 'INVALIDATED',
+      invalidated_reason: 'account_changed',
+    });
   });
 
   it('list is keyset paged at most 100 and secret-free', async () => {
@@ -110,6 +150,8 @@ describe('US-73.5 provider decisions service', () => {
     expect(page.data[0]).not.toHaveProperty('evidence');
     expect(page.data[0]).not.toHaveProperty('account_ref');
     await service.list('t1', 500);
-    expect(prisma.integration_provider_decisions.findMany.mock.calls[1][0].take).toBe(101);
+    expect(
+      prisma.integration_provider_decisions.findMany.mock.calls[1][0].take,
+    ).toBe(101);
   });
 });

@@ -91,6 +91,10 @@ export class IntegrationsCountryConfigService {
         advertised_operations,
       });
     }
-    return { id: countryCode, name: preset?.name ?? countryCode, payment_gateways };
+    return {
+      id: countryCode,
+      name: preset?.name ?? countryCode,
+      payment_gateways,
+    };
   }
 }

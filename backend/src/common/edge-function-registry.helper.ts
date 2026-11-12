@@ -91,9 +91,7 @@ export const EDGE_FUNCTION_REGISTRY: readonly EdgeFunctionRegistration[] = [
   ...WEBHOOKS.map(notRetained),
 ];
 
-export function registrationFor(
-  name: string,
-): EdgeFunctionRegistration | null {
+export function registrationFor(name: string): EdgeFunctionRegistration | null {
   return EDGE_FUNCTION_REGISTRY.find((r) => r.name === name) ?? null;
 }
 

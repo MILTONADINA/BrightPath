@@ -85,7 +85,9 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         error: null,
       }),
       // Feature 73 FR-008: confirmation hashes the stored bytes.
-      download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+      download: jest
+        .fn()
+        .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
       list: jest.fn().mockResolvedValue({
         // Real stored metadata (content-type + size) — confirmUpload re-validates
         // the ACTUAL object against the category allow-list, not the client claim.

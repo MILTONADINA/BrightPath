@@ -257,7 +257,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -299,7 +301,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -381,7 +385,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [],
               error: null,
@@ -420,7 +426,9 @@ describe('FilesService', () => {
             // text/html — a classic stored-XSS payload smuggled past the
             // presigned upload.
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -464,7 +472,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -503,7 +513,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -545,7 +557,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -587,7 +601,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -630,7 +646,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -675,7 +693,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -720,7 +740,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -859,7 +881,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -904,7 +928,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -955,7 +981,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: null,
               error: { message: 'Storage unavailable' },
@@ -1126,7 +1154,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -1161,7 +1191,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -1204,7 +1236,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -1246,7 +1280,9 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest.fn().mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [{ name: 'uuid.pdf', metadata: {} }],
               error: null,

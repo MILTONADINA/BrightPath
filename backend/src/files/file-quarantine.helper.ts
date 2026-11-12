@@ -47,6 +47,16 @@ export async function readObject(
   return Buffer.from(await data.arrayBuffer());
 }
 
+/** The eTag of `name` in a listing already read (no second storage call). */
+export function versionFromListing(
+  listing: ReadonlyArray<{ name?: string; metadata?: unknown }> | null,
+  name: string,
+): string | null {
+  const meta = listing?.find((f) => f.name === name)?.metadata as
+    Record<string, unknown> | undefined;
+  return typeof meta?.eTag === 'string' ? meta.eTag : null;
+}
+
 /** Provider object version (eTag) from a single-object listing. */
 export async function objectVersion(
   client: SupabaseClient,
@@ -61,8 +71,7 @@ export async function objectVersion(
       limit: 1,
     });
   if (error) storageFailure('list');
-  const meta = data?.[0]?.metadata as Record<string, unknown> | undefined;
-  return typeof meta?.eTag === 'string' ? meta.eTag : null;
+  return versionFromListing(data, path.substring(slash + 1));
 }
 
 /** FR-008: the exact confirmed bytes/version that enter quarantine. */
@@ -70,12 +79,15 @@ export async function inspectForQuarantine(
   client: SupabaseClient,
   bucket: string,
   path: string,
-): Promise<{ sha256: string; version: string | null; bytes: Buffer }> {
+  listing: ReadonlyArray<{ name?: string; metadata?: unknown }> | null,
+): Promise<{ sha256: string; version: string | null }> {
   const bytes = await readObject(client, bucket, path);
   return {
     sha256: sha256Hex(bytes),
-    version: await objectVersion(client, bucket, path),
-    bytes,
+    version: versionFromListing(
+      listing,
+      path.substring(path.lastIndexOf('/') + 1),
+    ),
   };
 }
 

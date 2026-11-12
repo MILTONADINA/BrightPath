@@ -28,7 +28,9 @@ export const PROVIDER_CUSTODY_GRANTS: Readonly<
 export function hasProviderCustodyCapability(
   roles: readonly string[],
   capability: ProviderCustodyCapability,
-  grants: Readonly<Record<string, readonly ProviderCustodyCapability[]>> = PROVIDER_CUSTODY_GRANTS,
+  grants: Readonly<
+    Record<string, readonly ProviderCustodyCapability[]>
+  > = PROVIDER_CUSTODY_GRANTS,
 ): boolean {
   return roles.some((r) => grants[r]?.includes(capability) === true);
 }

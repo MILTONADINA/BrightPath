@@ -119,8 +119,12 @@ export class FilesService {
     // URL so the (private) bucket bytes are gated by the same guard as the
     // metadata. The stored record.url is intentionally empty; the permanent
     // public link was removed so the bytes are never world-readable (SEC).
+    // A USABLE file is served from its immutable promoted copy, never from
+    // the (overwritable) staging object it was confirmed from (FR-009).
     const signedUrl = await this.storageService.getSignedDownloadUrl(
-      record.path,
+      record.lifecycle_state === 'USABLE' && record.promoted_path
+        ? record.promoted_path
+        : record.path,
       record.file_name,
       record.category,
     );

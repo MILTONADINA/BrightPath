@@ -27,11 +27,14 @@ describe('FR-011 / US-73.4 retained Edge Functions have a release ID and explici
   it('release IDs are unique and stable-shaped', () => {
     const ids = EDGE_FUNCTION_REGISTRY.map((r) => r.release_id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(id).toMatch(/^EDGE\.[A-Z0-9_]+\.(R\d+|UNRELEASED)$/);
+    for (const id of ids)
+      expect(id).toMatch(/^EDGE\.[A-Z0-9_]+\.(R\d+|UNRELEASED)$/);
   });
 
   it('a RETAINED function admits only the backend with a server-derived tenant gate', () => {
-    for (const r of EDGE_FUNCTION_REGISTRY.filter((x) => x.retention === 'RETAINED')) {
+    for (const r of EDGE_FUNCTION_REGISTRY.filter(
+      (x) => x.retention === 'RETAINED',
+    )) {
       expect(r.callers).toEqual(['backend']);
       expect(r.tenant_gate).toBe('server_derived_tenant');
       expect(edgeInvocationAdmitted(r.name, 'backend')).toBe(true);
@@ -40,18 +43,32 @@ describe('FR-011 / US-73.4 retained Edge Functions have a release ID and explici
   });
 
   it('provider webhooks are not retained (O-55-6) and unknown functions admit nobody', () => {
-    for (const name of ['mpesa-webhook', 'mtn-webhook', 'airtel-webhook', 'stripe-webhook', 'whatsapp-webhook']) {
+    for (const name of [
+      'mpesa-webhook',
+      'mtn-webhook',
+      'airtel-webhook',
+      'stripe-webhook',
+      'whatsapp-webhook',
+    ]) {
       expect(registrationFor(name)?.retention).toBe('NOT_RETAINED');
       expect(edgeInvocationAdmitted(name, 'backend')).toBe(false);
     }
-    expect(edgeInvocationAdmitted('get-integration-credentials', 'backend')).toBe(false);
+    expect(
+      edgeInvocationAdmitted('get-integration-credentials', 'backend'),
+    ).toBe(false);
   });
 
   it('every backend functions.invoke call site is registered for that function', () => {
-    const invoking = SOURCES.filter((s) => /functions\s*\.invoke\(/.test(s.text));
+    const invoking = SOURCES.filter((s) =>
+      /functions\s*\.invoke\(/.test(s.text),
+    );
     expect(invoking.length).toBeGreaterThan(0);
     for (const s of invoking) {
-      const names = [...s.text.matchAll(/['"]((?:send|get|create|process|generate)-[a-z-]+)['"]/g)]
+      const names = [
+        ...s.text.matchAll(
+          /['"]((?:send|get|create|process|generate)-[a-z-]+)['"]/g,
+        ),
+      ]
         .map((m) => m[1])
         .filter((n) => registrationFor(n) !== null || /^send-/.test(n));
       for (const name of names) {
@@ -90,7 +107,10 @@ function unboundSupabaseCalls(
       if (/[=(,:?.]$/.test(before) || before.endsWith('return')) continue;
       const stmt = text.slice(start, text.indexOf(';', start));
       if (stmt.includes('=>') || stmt.includes('\n\n')) continue;
-      if (SUPABASE_CALL.test(stmt) && !/prisma|\$queryRaw|\$executeRaw/.test(stmt)) {
+      if (
+        SUPABASE_CALL.test(stmt) &&
+        !/prisma|\$queryRaw|\$executeRaw/.test(stmt)
+      ) {
         offenders.push(`${rel}:${text.slice(0, start).split('\n').length}`);
       }
     }
@@ -106,9 +126,15 @@ describe('FR-012 every backend Supabase call inspects its resolved result', () =
   it('the sweep detects a discarded result (mutation proof)', () => {
     expect(
       unboundSupabaseCalls([
-        { rel: 'a.ts', text: "async function f(c) {\n  await c.storage.from('b').remove(['x']);\n}\n" },
+        {
+          rel: 'a.ts',
+          text: "async function f(c) {\n  await c.storage.from('b').remove(['x']);\n}\n",
+        },
         { rel: 'b.ts', text: "function g(c) {\n  c.rpc('fn', {});\n}\n" },
-        { rel: 'c.ts', text: "async function h(c) {\n  const { error } = await c.storage.from('b').remove(['x']);\n}\n" },
+        {
+          rel: 'c.ts',
+          text: "async function h(c) {\n  const { error } = await c.storage.from('b').remove(['x']);\n}\n",
+        },
       ]),
     ).toEqual(['a.ts:2', 'b.ts:2']);
   });

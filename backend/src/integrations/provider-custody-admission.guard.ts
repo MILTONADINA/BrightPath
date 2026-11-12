@@ -64,7 +64,9 @@ export class ProviderCustodyAdmissionGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
     if (providerCustodyOperationAdmitted(op)) return true;
-    this.logger.warn(`provider_operation_denied reason=operation_disabled op=${op ?? 'untagged'}`);
+    this.logger.warn(
+      `provider_operation_denied reason=operation_disabled op=${op ?? 'untagged'}`,
+    );
     // O-53-4: the registered disabled-operation response, before any read.
     throw new DomainException(
       ErrorCode.RELEASE_OPERATION_DISABLED,

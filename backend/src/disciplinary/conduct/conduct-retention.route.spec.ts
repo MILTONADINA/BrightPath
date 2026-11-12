@@ -21,6 +21,9 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
+import { ErrorCode } from '../../common/errors/error-codes';
+import { requireTenantId } from '../../common/require-tenant-id';
+import { requireActorId } from '../../common/require-actor-id';
 
 /**
  * FR-014 / US-60.8 — a legal hold wins over a retention plan, a separately
@@ -156,7 +159,20 @@ async function build(prisma: object) {
     .overrideGuard(RolesGuard)
     .useValue({ canActivate: () => true })
     .compile();
-  return moduleRef.get(ConductRetentionController);
+  const controller = moduleRef.get(ConductRetentionController);
+  const runs = moduleRef.get(ConductRetentionRunService);
+  // FR-014 executor: feature 60's API contract admits 1 concurrent retention
+  // run per tenant and no per-tenant single-run guard exists yet, so the route
+  // is denied by default (asserted below). The executor behaviour is exercised
+  // through the same server-derived identity the route would pass.
+  return Object.assign(Object.create(controller) as ConductRetentionController, {
+    runPlan: (dto: ExecuteRetentionPlanDto, req: Request) =>
+      runs.execute(
+        requireTenantId(req.user?.tenant_id),
+        requireActorId(req.user?.sub),
+        dto,
+      ),
+  });
 }
 
 function requestFor(sub: string): Request {
@@ -184,12 +200,29 @@ const heldA = {
   item_id: ITEM_A,
 };
 
+describe('FR-014 retention route is denied until a per-tenant single-run guard exists', () => {
+  it('refuses POST retention runs with CONDUCT_RETENTION_CONCURRENCY_UNAVAILABLE before any read or write', async () => {
+    const { prisma, runs } = prismaWith();
+    const controller = await build(prisma);
+    let thrown: unknown;
+    try {
+      controller.executeRun(planDto(), requestFor(OPERATOR));
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toMatchObject({
+      code: ErrorCode.CONDUCT_RETENTION_CONCURRENCY_UNAVAILABLE,
+    });
+    expect(runs).toHaveLength(0);
+  });
+});
+
 describe('FR-014 retention executor (route level)', () => {
   it('FR-014 runs one reviewed plan with an explicit state per copy, recorded with its audit row in one transaction', async () => {
     const { prisma, runs } = prismaWith();
     const controller = await build(prisma);
 
-    const result = await controller.executeRun(planDto(), requestFor(OPERATOR));
+    const result = await controller.runPlan(planDto(), requestFor(OPERATOR));
 
     expect(result.outcomes).toEqual([
       {
@@ -236,7 +269,7 @@ describe('FR-014 retention executor (route level)', () => {
     const { prisma } = prismaWith({ holds: [heldA] });
     const controller = await build(prisma);
 
-    const result = await controller.executeRun(
+    const result = await controller.runPlan(
       planDto({
         steps: [{ copy: 'evidence', action: 'purge', item_id: ITEM_A }],
       }),
@@ -259,7 +292,7 @@ describe('FR-014 retention executor (route level)', () => {
     const controller = await build(prisma);
 
     await expect(
-      controller.executeRun(
+      controller.runPlan(
         planDto({
           refuse_if_held: true,
           steps: [{ copy: 'evidence', action: 'purge', item_id: ITEM_A }],
@@ -274,7 +307,7 @@ describe('FR-014 retention executor (route level)', () => {
   it('FR-014 refuses an operator with no retention assignment (403) and one assigned only to another school (404), writing nothing', async () => {
     const none = prismaWith({ assignments: [] });
     await expect(
-      (await build(none.prisma)).executeRun(planDto(), requestFor(OPERATOR)),
+      (await build(none.prisma)).runPlan(planDto(), requestFor(OPERATOR)),
     ).rejects.toThrow(ForbiddenException);
     expect(none.runs).toHaveLength(0);
 
@@ -290,7 +323,7 @@ describe('FR-014 retention executor (route level)', () => {
       ],
     });
     await expect(
-      (await build(elsewhere.prisma)).executeRun(
+      (await build(elsewhere.prisma)).runPlan(
         planDto(),
         requestFor(OPERATOR),
       ),
@@ -310,7 +343,7 @@ describe('FR-014 retention executor (route level)', () => {
       ],
     });
     await expect(
-      (await build(wrongCapability.prisma)).executeRun(
+      (await build(wrongCapability.prisma)).runPlan(
         planDto(),
         requestFor(OPERATOR),
       ),
@@ -322,13 +355,13 @@ describe('FR-014 retention executor (route level)', () => {
     const controller = await build(prisma);
 
     await expect(
-      controller.executeRun(
+      controller.runPlan(
         planDto({ reviewed_by: OPERATOR }),
         requestFor(OPERATOR),
       ),
     ).rejects.toMatchObject({ response: { code: 'SEPARATION_VIOLATION' } });
     await expect(
-      controller.executeRun(
+      controller.runPlan(
         planDto({ reviewed_by: 'retired-1' }),
         requestFor(OPERATOR),
       ),
@@ -341,7 +374,7 @@ describe('FR-014 retention executor (route level)', () => {
     const controller = await build(prisma);
 
     await expect(
-      controller.executeRun(
+      controller.runPlan(
         planDto({
           steps: [{ copy: 'evidence', action: 'purge', item_id: FOREIGN_ITEM }],
         }),
@@ -349,7 +382,7 @@ describe('FR-014 retention executor (route level)', () => {
       ),
     ).rejects.toThrow('Evidence not found');
     await expect(
-      controller.executeRun(
+      controller.runPlan(
         planDto({ organization_id: OTHER_ORG }),
         requestFor(OPERATOR),
       ),
@@ -361,13 +394,13 @@ describe('FR-014 retention executor (route level)', () => {
     const { prisma, runs } = prismaWith();
     const controller = await build(prisma);
 
-    const first = await controller.executeRun(planDto(), requestFor(OPERATOR));
-    const replay = await controller.executeRun(planDto(), requestFor(OPERATOR));
+    const first = await controller.runPlan(planDto(), requestFor(OPERATOR));
+    const replay = await controller.runPlan(planDto(), requestFor(OPERATOR));
     expect(replay).toMatchObject({ id: first.id, replayed: true });
     expect(runs).toHaveLength(1);
 
     await expect(
-      controller.executeRun(
+      controller.runPlan(
         planDto({ legal_basis_ref: 'a-different-basis' }),
         requestFor(OPERATOR),
       ),
@@ -404,7 +437,7 @@ describe('FR-014 retention executor (route level)', () => {
     expect(prisma.conduct_legal_holds.create).toHaveBeenCalledTimes(1);
 
     // The hold just placed makes a purge of that item retained_held.
-    const run = await controller.executeRun(
+    const run = await controller.runPlan(
       planDto({
         steps: [{ copy: 'evidence', action: 'purge', item_id: ITEM_A }],
       }),

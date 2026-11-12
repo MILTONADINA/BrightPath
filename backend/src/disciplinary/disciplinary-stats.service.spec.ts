@@ -2,10 +2,30 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+/**
+ * FR-020 (feature 60): every read takes the server-derived actor and predicates
+ * tenant AND the school leaf (the row's student in the caller's schools). The
+ * caller here holds a tenant-wide admin row, so the school part of the leaf is
+ * the tenant itself; school-scoped callers are covered by
+ * FR-020.legacy-school-scope.spec.
+ */
+const actor = (tenantId: string) => ({ tenantId, actorId: 'actor-1' });
+const studentsOf = (tenantId: string) => ({ tenant_id: tenantId });
+const leafOf = (tenantId: string) => ({
+  tenant_id: tenantId,
+  deleted_at: null,
+  students: studentsOf(tenantId),
+});
+
 describe('DisciplinaryStatsService', () => {
   let service: DisciplinaryStatsService;
 
   const mockPrismaService = {
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
@@ -65,7 +85,7 @@ describe('DisciplinaryStatsService', () => {
         .mockResolvedValueOnce([{ incident_type: 'Late', _count: 5 }])
         .mockResolvedValueOnce([{ severity: 'low', _count: 3 }]);
 
-      const result = await service.getStudentBehaviorSummary('s-1', 'tenant-1');
+      const result = await service.getStudentBehaviorSummary('s-1', actor('tenant-1'));
 
       expect(result.totalIncidents).toBe(15);
       expect(result.recentIncidents).toHaveLength(2);
@@ -81,7 +101,7 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.counseling_sessions.count.mockResolvedValue(0);
       mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
 
-      await service.getStudentBehaviorSummary('s-9', 'tenant-9');
+      await service.getStudentBehaviorSummary('s-9', actor('tenant-9'));
 
       expect(
         mockPrismaService.disciplinary_sanctions.findMany,
@@ -91,7 +111,8 @@ describe('DisciplinaryStatsService', () => {
             student_id: 's-9',
             tenant_id: 'tenant-9',
             status: 'active',
-            behavior_incidents: { deleted_at: null },
+            students: studentsOf('tenant-9'),
+            behavior_incidents: leafOf('tenant-9'),
           },
         }),
       );
@@ -106,12 +127,12 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.counseling_sessions.count.mockResolvedValue(0);
       mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
 
-      await service.getStudentBehaviorSummary('s-5', 'tenant-5');
+      await service.getStudentBehaviorSummary('s-5', actor('tenant-5'));
 
       const where =
         mockPrismaService.disciplinary_sanctions.findMany.mock.calls[0][0]
           .where;
-      expect(where.behavior_incidents).toEqual({ deleted_at: null });
+      expect(where.behavior_incidents).toEqual(leafOf('tenant-5'));
     });
 
     // R6-04: behavior_incidents is soft-deleted (deleted_at). Every read in the
@@ -123,16 +144,15 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.counseling_sessions.count.mockResolvedValue(0);
       mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
 
-      await service.getStudentBehaviorSummary('s-7', 'tenant-7');
+      await service.getStudentBehaviorSummary('s-7', actor('tenant-7'));
 
       expect(
         mockPrismaService.behavior_incidents.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
+            ...leafOf('tenant-7'),
             student_id: 's-7',
-            tenant_id: 'tenant-7',
-            deleted_at: null,
           },
         }),
       );
@@ -141,9 +161,8 @@ describe('DisciplinaryStatsService', () => {
       expect(groupByCalls).toHaveLength(2);
       for (const [arg] of groupByCalls) {
         expect(arg.where).toEqual({
+          ...leafOf('tenant-7'),
           student_id: 's-7',
-          tenant_id: 'tenant-7',
-          deleted_at: null,
         });
       }
     });
@@ -157,7 +176,7 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.disciplinary_hearings.count.mockResolvedValue(3);
       mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
 
-      const result = await service.getDisciplinaryStats('tenant-1');
+      const result = await service.getDisciplinaryStats(actor('tenant-1'));
 
       expect(result.totalIncidents).toBe(50);
       expect(result.activeSanctions).toBe(5);
@@ -174,7 +193,7 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.disciplinary_hearings.count.mockResolvedValue(1);
       mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
 
-      const result = await service.getDisciplinaryStats('tenant-1', {
+      const result = await service.getDisciplinaryStats(actor('tenant-1'), {
         from,
         to,
       });
@@ -196,11 +215,11 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.disciplinary_hearings.count.mockResolvedValue(0);
       mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
 
-      await service.getDisciplinaryStats('tenant-1');
+      await service.getDisciplinaryStats(actor('tenant-1'));
 
       // R6-04: even with no date range the soft-delete predicate is always present.
       expect(mockPrismaService.behavior_incidents.count).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1', deleted_at: null },
+        where: leafOf('tenant-1'),
       });
     });
 
@@ -214,22 +233,22 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.disciplinary_hearings.count.mockResolvedValue(0);
       mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
 
-      await service.getDisciplinaryStats('tenant-3');
+      await service.getDisciplinaryStats(actor('tenant-3'));
 
       expect(
         mockPrismaService.behavior_incidents.count.mock.calls[0][0].where,
-      ).toEqual({ tenant_id: 'tenant-3', deleted_at: null });
+      ).toEqual(leafOf('tenant-3'));
       const groupByCalls =
         mockPrismaService.behavior_incidents.groupBy.mock.calls;
       expect(groupByCalls).toHaveLength(2);
       for (const [arg] of groupByCalls) {
-        expect(arg.where).toEqual({ tenant_id: 'tenant-3', deleted_at: null });
+        expect(arg.where).toEqual(leafOf('tenant-3'));
       }
       expect(
         mockPrismaService.behavior_incidents.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-3', deleted_at: null },
+          where: leafOf('tenant-3'),
         }),
       );
     });
@@ -245,22 +264,23 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.disciplinary_hearings.count.mockResolvedValue(0);
       mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
 
-      await service.getDisciplinaryStats('tenant-4');
+      await service.getDisciplinaryStats(actor('tenant-4'));
 
       expect(
         mockPrismaService.disciplinary_sanctions.count.mock.calls[0][0].where
           .behavior_incidents,
-      ).toEqual({ deleted_at: null });
+      ).toEqual(leafOf('tenant-4'));
       expect(
         mockPrismaService.disciplinary_sanctions.count.mock.calls[1][0].where,
       ).toEqual({
         tenant_id: 'tenant-4',
-        behavior_incidents: { deleted_at: null },
+        students: studentsOf('tenant-4'),
+        behavior_incidents: leafOf('tenant-4'),
       });
       expect(
         mockPrismaService.disciplinary_hearings.count.mock.calls[0][0].where
           .behavior_incidents,
-      ).toEqual({ deleted_at: null });
+      ).toEqual(leafOf('tenant-4'));
     });
   });
 });

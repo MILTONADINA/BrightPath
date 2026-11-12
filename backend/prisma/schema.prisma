@@ -11849,3 +11849,213 @@ model aid_appeal_decisions {
   @@unique([tenant_id, intent_id], map: "aid_appeal_decisions_intent_key")
   @@schema("public")
 }
+
+// g1-ict-authority-tickets: append to backend/prisma/schema.prisma (schema "public").
+// Matches .git/p5-stage/g1-ict-authority-tickets/migration.sql. Prisma `?`
+// columns are nullable. Relations to tenants/organizations are expressed by
+// the composite SQL FKs; add back-relations on `tenants` only if the integrator
+// prefers relation fields (code uses scalar predicates only).
+
+model ict_support_tickets {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  requested_by              String    @db.Uuid
+  assigned_to               String?   @db.Uuid
+  title                     String
+  description               String?
+  category                  String    @db.VarChar(16)
+  priority                  String    @default("normal") @db.VarChar(16)
+  status                    String    @default("open") @db.VarChar(16)
+  escalation_class          String    @default("NONE") @db.VarChar(32)
+  resolution_note           String?
+  resolution_evidence_class String?   @db.VarChar(48)
+  resolution_evidence_ref   String?   @db.VarChar(128)
+  resolved_at               DateTime? @db.Timestamptz(6)
+  intent_id                 String    @db.Uuid
+  version                   Int       @default(1)
+  legacy_setting_id         String?   @db.Uuid
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime  @default(now()) @db.Timestamptz(6)
+
+  intents ict_support_ticket_intents[]
+
+  @@unique([id, tenant_id], map: "ict_support_tickets_id_tenant_key")
+  @@unique([tenant_id, intent_id], map: "ict_support_tickets_tenant_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc), id(sort: Desc)], map: "ict_support_tickets_keyset_idx")
+  @@index([tenant_id, requested_by, created_at(sort: Desc), id(sort: Desc)], map: "ict_support_tickets_requester_idx")
+  @@index([tenant_id, organization_id, status, priority], map: "ict_support_tickets_status_idx")
+  @@schema("public")
+}
+
+model ict_support_ticket_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation_id    String   @db.VarChar(64)
+  actor_id        String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  ticket_id       String   @db.Uuid
+  result_version  Int
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  ticket ict_support_tickets @relation(fields: [ticket_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction, map: "ict_support_ticket_intents_ticket_fk")
+
+  @@unique([tenant_id, intent_id], map: "ict_support_ticket_intents_tenant_intent_key")
+  @@index([tenant_id, ticket_id], map: "ict_support_ticket_intents_ticket_idx")
+  @@schema("public")
+}
+
+model ict_support_ticket_backfill_quarantine {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  source_setting_id String   @db.Uuid
+  reason            String   @db.VarChar(32)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([source_setting_id, reason], map: "ict_support_ticket_backfill_quarantine_key")
+  @@schema("public")
+}
+
+// Feature 20 g2 (BP-ICT-DEVICE-INVENTORY-001). Append to backend/prisma/schema.prisma.
+// Matches supabase/migrations/20261112065637_ict_devices_custody.sql exactly.
+// The tenant/organization FKs exist in SQL; no Prisma relation is declared to
+// tenants/organizations so no back-relation edit of those shared models is needed.
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ict_devices {
+  id                   String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String                      @db.Uuid
+  organization_id      String                      @db.Uuid
+  asset_tag            String                      @db.VarChar(64)
+  type                 String                      @db.VarChar(64)
+  status               String                      @default("active") @db.VarChar(16)
+  current_custodian_id String?                     @db.Uuid
+  location             String?                     @db.VarChar(120)
+  version              Int                         @default(1)
+  intent_id            String                      @db.Uuid
+  intent_digest        String
+  created_by           String?                     @db.Uuid
+  created_at           DateTime                    @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime                    @default(now()) @db.Timestamptz(6)
+  custody_events       ict_device_custody_events[]
+
+  @@unique([tenant_id, asset_tag], map: "ict_devices_asset_tag_key")
+  @@unique([tenant_id, intent_id], map: "ict_devices_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "ict_devices_scope_identity_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc), id(sort: Desc)], map: "ict_devices_scope_page_idx")
+  @@schema("public")
+}
+
+/// Append-only (trigger + revoked UPDATE/DELETE/TRUNCATE).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ict_device_custody_events {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String      @db.Uuid
+  organization_id   String      @db.Uuid
+  device_id         String      @db.Uuid
+  sequence_no       Int
+  from_custodian_id String?     @db.Uuid
+  to_custodian_id   String?     @db.Uuid
+  effective_at      DateTime    @default(now()) @db.Timestamptz(6)
+  reason            String      @db.VarChar(200)
+  actor_id          String?     @db.Uuid
+  intent_id         String      @db.Uuid
+  intent_digest     String
+  created_at        DateTime    @default(now()) @db.Timestamptz(6)
+  device            ict_devices @relation(fields: [tenant_id, organization_id, device_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction, map: "ict_device_custody_events_device_fk")
+
+  @@unique([tenant_id, intent_id], map: "ict_device_custody_events_intent_key")
+  @@unique([device_id, sequence_no], map: "ict_device_custody_events_sequence_key")
+  @@index([tenant_id, organization_id, device_id, sequence_no], map: "ict_device_custody_events_scope_idx")
+  @@schema("public")
+}
+
+/// Legacy tenant_settings it_device_* rows that could not be mapped (review list).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ict_device_backfill_quarantine {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  source_setting_id String   @db.Uuid
+  reason            String   @db.VarChar(32)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([source_setting_id, reason], map: "ict_device_backfill_quarantine_key")
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
+// Feature 20 BP-ICT-SERVICE-INVENTORY-001 / BP-ICT-INTEGRATION-ADMIN-001
+// Mirrors supabase/migrations/20261112070152_ict_services_integration_changes.sql.
+// No relation fields: the composite same-scope FKs live in SQL and every
+// backend query predicates tenant_id AND organization_id AND id explicitly.
+// ---------------------------------------------------------------------------
+
+model ict_service_records {
+  id                              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                       String   @db.Uuid
+  organization_id                 String   @db.Uuid
+  name                            String
+  owner_id                        String   @db.Uuid
+  status                          String
+  approved_reference_kind         String?
+  approved_reference              String?
+  approved_reference_label        String?
+  provider_account_ref            String?
+  environment                     String?
+  separate_authority_dependencies String[]
+  version                         Int      @default(1)
+  created_by                      String   @db.Uuid
+  updated_by                      String?  @db.Uuid
+  created_at                      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "ict_service_records_scope_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_ict_service_records_page")
+  @@schema("public")
+}
+
+model ict_integration_changes {
+  id                            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                     String    @db.Uuid
+  organization_id               String    @db.Uuid
+  service_id                    String    @db.Uuid
+  provider_account_ref          String
+  environment                   String
+  configuration_ref             String
+  state                         String    @default("proposed")
+  proposed_by                   String    @db.Uuid
+  reviewed_by                   String?   @db.Uuid
+  reviewed_provider_account_ref String?
+  reviewed_environment          String?
+  reviewer_evidence_ref         String?
+  reviewed_at                   DateTime? @db.Timestamptz(6)
+  applied_by                    String?   @db.Uuid
+  applied_at                    DateTime? @db.Timestamptz(6)
+  provider_receipt_ref          String?
+  version                       Int       @default(1)
+  created_at                    DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "ict_integration_changes_scope_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_ict_integration_changes_page")
+  @@index([tenant_id, organization_id, service_id], map: "idx_ict_integration_changes_service")
+  @@schema("public")
+}
+
+model ict_admin_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String
+  intent_digest   String
+  resource_id     String   @db.Uuid
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "ict_admin_intents_intent_key")
+  @@schema("public")
+}

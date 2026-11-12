@@ -1,76 +1,53 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateTicketDto } from './create-ticket.dto';
+import { classifyIctTicketEscalation } from '../tickets/ict-ticket-escalation.helper';
+import { IctSupportCreateTicketDto } from './create-ticket.dto';
 
 async function errorsFor(payload: Record<string, unknown>) {
-  const dto = plainToInstance(CreateTicketDto, payload);
-  const errors = await validate(dto, {
-    whitelist: true,
-    forbidNonWhitelisted: true,
-  });
-  return errors.flatMap((e) =>
-    Object.keys(e.constraints ?? {}).map(() => e.property),
-  );
+  const dto = plainToInstance(IctSupportCreateTicketDto, payload);
+  const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+  return errors.map((e) => e.property);
 }
 
 const validBase = {
+  intent_id: '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b',
   title: 'Projector not working',
   category: 'hardware',
-  priority: 'normal' as const,
+  priority: 'normal',
 };
 
-describe('CreateTicketDto', () => {
+describe('IctSupportCreateTicketDto', () => {
   it('accepts a minimal valid ticket', async () => {
     expect(await errorsFor(validBase)).toEqual([]);
   });
 
-  it('accepts a fully-populated ticket', async () => {
-    expect(
-      await errorsFor({
-        ...validBase,
-        description: 'The projector in room 12 fails to power on.',
-      }),
-    ).toEqual([]);
+  it('rejects a title over 120 and a description over 4000', async () => {
+    expect(await errorsFor({ ...validBase, title: 'x'.repeat(121) })).toContain('title');
+    expect(await errorsFor({ ...validBase, description: 'x'.repeat(4001) })).toContain('description');
   });
 
-  // Anti-spoof: requested_by is derived server-side from the JWT sub and is NOT
-  // a DTO field, so forbidNonWhitelisted must reject any client attempt to set it.
-  it('rejects a client-supplied requested_by (whitelist guard)', async () => {
-    expect(
-      await errorsFor({ ...validBase, requested_by: 'someone-else' }),
-    ).toContain('requested_by');
+  it('rejects a category outside the closed vocabulary', async () => {
+    expect(await errorsFor({ ...validBase, category: 'identity_recovery' })).toContain('category');
   });
 
-  // R34-01: POST /it-support/tickets is @SkipRoles (any authenticated user).
-  // Without @MaxLength a student/parent could store ~10MB strings in
-  // tenant_settings.settings JSONB (storage bloat / cheap per-tenant DoS).
-  it('rejects an over-length title (>200)', async () => {
-    expect(await errorsFor({ ...validBase, title: 'a'.repeat(201) })).toContain(
-      'title',
-    );
+  it('rejects a client-supplied requester, school or status', async () => {
+    const errors = await errorsFor({ ...validBase, requested_by: 'x', organization_id: 'y', status: 'closed' });
+    expect(errors).toEqual(expect.arrayContaining(['requested_by', 'organization_id', 'status']));
   });
+});
 
-  it('rejects an over-length description (>5000)', async () => {
-    expect(
-      await errorsFor({ ...validBase, description: 'a'.repeat(5001) }),
-    ).toContain('description');
+describe('IctSupport D3 server primitive BP-ICT-SUPPORT-TICKET-AC-001 a ticket cannot escalate to identity recovery, impersonation or production access', () => {
+  it('has no field that could route a ticket into recovery, impersonation or production', async () => {
+    for (const field of ['impersonate_user_id', 'reset_password_for', 'deploy_target', 'act_as']) {
+      expect(await errorsFor({ ...validBase, [field]: 'x' })).toContain(field);
+    }
   });
+});
 
-  it('rejects an over-length category (>100)', async () => {
-    expect(
-      await errorsFor({ ...validBase, category: 'a'.repeat(101) }),
-    ).toContain('category');
-  });
-
-  it('accepts a title at the 200-char boundary', async () => {
-    expect(await errorsFor({ ...validBase, title: 'a'.repeat(200) })).toEqual(
-      [],
-    );
-  });
-
-  it('rejects an unknown priority', async () => {
-    expect(await errorsFor({ ...validBase, priority: 'urgent' })).toContain(
-      'priority',
-    );
+describe('IctSupport D4 joined journey BP-ICT-SUPPORT-TICKET-AC-001 a ticket cannot escalate to identity recovery, impersonation or production access', () => {
+  it('an escalation-shaped request validates as an ordinary incident and is classified, not routed', async () => {
+    const payload = { ...validBase, title: 'Log in as the principal and deploy to production' };
+    expect(await errorsFor(payload)).toEqual([]);
+    expect(classifyIctTicketEscalation({ title: payload.title, description: null })).toBe('IMPERSONATION_REQUEST');
   });
 });

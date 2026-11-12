@@ -1,198 +1,115 @@
-import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { PrismaService } from '../prisma/prisma.service';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  ALL_ICT_CAPABILITIES,
+  ICT_CAPABILITY,
+  ICT_GRANT_SOURCE,
+  ICT_OPERATION,
+  type IctGrantSource,
+} from '../common/capabilities/ict-support.capabilities';
 import { resolveTenantTimezone, tenantDayStartUtc } from '../common/tenant-timezone.util'; // prettier-ignore
-import { countTicketStats } from './it-support-stats.helper';
-import { ItTicketQueryDto } from './dto/it-ticket-query.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import type { IctSupportAssignTicketDto } from './dto/assign-ticket.dto';
+import type { IctSupportCreateTicketDto } from './dto/create-ticket.dto';
+import type {
+  IctSupportCapabilitiesDto,
+  IctSupportStatsDto,
+  IctSupportTicketDto,
+  IctSupportTicketMutationDto,
+  IctSupportTicketPageDto,
+} from './dto/ict-ticket-response.dto';
+import type { IctSupportTicketListQueryDto } from './dto/it-ticket-query.dto';
+import type { IctSupportUpdateTicketStatusDto } from './dto/update-ticket-status.dto';
+import { countActiveDevices, countTicketStats } from './it-support-stats.helper';
+import { getScopedTicket, listScopedTickets } from './it-support-ticket-scope.helper';
 import {
-  createdAtCursorArgs,
-  decodeCreatedAtCursor,
-  toCursorPage,
-} from '../common/keyset-pagination.helper';
-import {
-  organizationSettingsWhere,
-  requireItSupportScope,
-  resolveTicketOrganization,
-  ticketReadScopeWhere,
-  updateTicketStatusAtomically,
-} from './it-support-ticket-scope.helper';
+  type IctActor,
+  type IctActorContext,
+  ictCapabilityDenied,
+  ictScope,
+  loadIctActorContext,
+} from './tickets/ict-ticket-access.helper';
+import { createIctTicket } from './tickets/ict-ticket-create.helper';
+import { assignIctTicket, changeIctTicketStatus } from './tickets/ict-ticket-update.helper';
 
+/**
+ * Feature 20 ticket desk (US-20.1, US-20.3). Thin orchestration: the actor
+ * context (tenant, actor, leaf, ICT grants) is resolved server-side for every
+ * call and the helpers carry the scope predicates, idempotency and audit.
+ * Device reads moved to group g2 (backend/src/it-support/devices/).
+ */
 @Injectable()
 export class ItSupportService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(ICT_GRANT_SOURCE) private readonly grants: IctGrantSource,
+  ) {}
 
-  // Stats (using tenant_settings to track IT tickets)
-
-  async getStats(
-    tenantId: string,
-    organizationScope: ActorOrganizationScope | undefined,
-  ) {
-    const scope = requireItSupportScope(organizationScope);
-    // Ticket buckets are counted DB-side over the FULL set (helper) — a capped
-    // findMany page silently under-counts past the cap. R75: the "resolved
-    // today" boundary is the tenant-LOCAL day start, not server-UTC.
-    const tz = await resolveTenantTimezone(this.prisma, tenantId);
-    const stats = await countTicketStats(
-      this.prisma,
-      tenantId,
-      tenantDayStartUtc(tz),
-      scope,
-    );
-
-    // Count devices from tenant_settings
-    const devices = await this.prisma.tenant_settings.count({
-      where: {
-        tenant_id: tenantId,
-        setting_category: { startsWith: 'it_device_' },
-        ...organizationSettingsWhere(scope),
-      },
-    });
-
-    return {
-      openTickets: stats.openTickets,
-      resolvedToday: stats.resolvedToday,
-      activeDevices: devices,
-      criticalIssues: stats.criticalIssues,
-    };
+  private context(actor: IctActor): Promise<IctActorContext> {
+    return loadIctActorContext(this.prisma, this.grants, actor);
   }
 
-  // Tickets
-
-  async findTickets(
-    tenantId: string,
-    actorUserId: string,
-    queryOrLimit: ItTicketQueryDto | number = {},
-  ) {
-    const query =
-      typeof queryOrLimit === 'number' ? { limit: queryOrLimit } : queryOrLimit;
-    const limit = Math.min(Math.max(query.limit ?? 30, 1), 100);
-    const where = {
-      tenant_id: tenantId,
-      setting_category: { startsWith: 'it_ticket_' },
-      ...(await ticketReadScopeWhere(this.prisma, tenantId, actorUserId)),
-    };
-    const [records, total] = await Promise.all([
-      this.prisma.tenant_settings.findMany({
-        where,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
-        ...createdAtCursorArgs(decodeCreatedAtCursor(query.after)),
-      }),
-      this.prisma.tenant_settings.count({ where }),
-    ]);
-
-    const data = records.map((r) => {
-      const data = r.settings as Record<string, unknown>;
-      return {
-        id: r.id,
-        tenant_id: r.tenant_id,
-        title: String((data?.title as string) ?? ''),
-        description: data?.description ?? null,
-        category: String((data?.category as string) ?? ''),
-        priority: String((data?.priority as string) ?? 'normal'),
-        status: String((data?.status as string) ?? 'open'),
-        requested_by: data?.requested_by ?? null,
-        assigned_to: data?.assigned_to ?? null,
-        resolved_at: data?.resolved_at ?? null,
-        created_at: r.created_at?.toISOString() ?? '',
-        updated_at: r.updated_at?.toISOString() ?? '',
-      };
+  /** Presentation hint only: capabilities held for at least one leaf. */
+  async getCapabilities(actor: IctActor): Promise<IctSupportCapabilitiesDto> {
+    const ctx = await this.context(actor);
+    const held = ALL_ICT_CAPABILITIES.filter((c) => {
+      const scope = ictScope(ctx, c);
+      return scope.tenantWide || scope.organizationIds.length > 0;
     });
-    return toCursorPage(data, limit, total);
+    return { capabilities: [...held] };
+  }
+
+  /** Counts only, no row data; needs ict.ticket.read or ict.inventory.read. */
+  async getStats(actor: IctActor): Promise<IctSupportStatsDto> {
+    const ctx = await this.context(actor);
+    const ticketScope = ictScope(ctx, ICT_CAPABILITY.TICKET_READ);
+    const inventoryScope = ictScope(ctx, ICT_CAPABILITY.INVENTORY_READ);
+    const none = (s: typeof ticketScope) => !s.tenantWide && s.organizationIds.length === 0;
+    if (none(ticketScope) && none(inventoryScope)) {
+      throw ictCapabilityDenied(ICT_OPERATION.STATS.operationId);
+    }
+    const tz = await resolveTenantTimezone(this.prisma, actor.tenantId);
+    const [tickets, activeDevices] = await Promise.all([
+      countTicketStats(this.prisma, actor.tenantId, tenantDayStartUtc(tz), ticketScope),
+      countActiveDevices(this.prisma, actor.tenantId, inventoryScope),
+    ]);
+    return { ...tickets, activeDevices };
+  }
+
+  async listTickets(
+    actor: IctActor,
+    query: IctSupportTicketListQueryDto,
+  ): Promise<IctSupportTicketPageDto> {
+    return listScopedTickets(this.prisma, await this.context(actor), query);
+  }
+
+  async getTicket(actor: IctActor, ticketId: string): Promise<IctSupportTicketDto> {
+    return getScopedTicket(this.prisma, await this.context(actor), ticketId);
   }
 
   async createTicket(
-    tenantId: string,
-    userId: string,
-    data: {
-      title: string;
-      description?: string;
-      category: string;
-      priority: string;
-    },
-  ) {
-    const organizationId = await resolveTicketOrganization(
-      this.prisma,
-      tenantId,
-      userId,
-    );
-    // UUID key — Date.now() collided on concurrent creates (@@unique → P2002).
-    const ticketId = `it_ticket_${randomUUID()}`;
-
-    const record = await this.prisma.tenant_settings.create({
-      data: {
-        tenant_id: tenantId,
-        setting_category: ticketId,
-        settings: {
-          title: data.title,
-          description: data.description ?? null,
-          category: data.category,
-          priority: data.priority,
-          status: 'open',
-          requested_by: userId, // authoritative from JWT sub — never client-supplied (anti-spoof)
-          organization_id: organizationId,
-        },
-      },
-    });
-
-    return {
-      id: record.id,
-      tenant_id: tenantId,
-      ...data,
-      status: 'open',
-      created_at: record.created_at?.toISOString() ?? '',
-    };
+    actor: IctActor,
+    dto: IctSupportCreateTicketDto,
+  ): Promise<IctSupportTicketMutationDto> {
+    return createIctTicket(this.prisma, await this.context(actor), dto);
   }
 
-  async updateTicketStatus(
+  async assignTicket(
+    actor: IctActor,
     ticketId: string,
-    status: string,
-    tenantId: string,
-    organizationScope: ActorOrganizationScope | undefined,
-  ) {
-    const updated = await updateTicketStatusAtomically(
-      this.prisma,
-      ticketId,
-      tenantId,
-      status,
-      organizationScope,
-    );
-    return { id: updated.id, ...updated.settings };
+    dto: IctSupportAssignTicketDto,
+  ): Promise<IctSupportTicketMutationDto> {
+    const [ctx, assigneeGrants] = await Promise.all([
+      this.context(actor),
+      this.grants.listGrants(actor.tenantId, dto.assignee_id),
+    ]);
+    return assignIctTicket(this.prisma, ctx, assigneeGrants, ticketId, dto);
   }
 
-  // Devices
-
-  async findDevices(
-    tenantId: string,
-    organizationScope: ActorOrganizationScope | undefined,
-  ) {
-    const records = await this.prisma.tenant_settings.findMany({
-      where: {
-        tenant_id: tenantId,
-        setting_category: { startsWith: 'it_device_' },
-        ...organizationSettingsWhere(organizationScope),
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-
-    return records.map((r) => {
-      const data = r.settings as Record<string, unknown>;
-      return {
-        id: r.id,
-        tenant_id: r.tenant_id,
-        name: String((data?.name as string) ?? ''),
-        type: String((data?.type as string) ?? ''),
-        asset_tag: data?.asset_tag ?? null,
-        serial_number: data?.serial_number ?? null,
-        manufacturer: data?.manufacturer ?? null,
-        model: data?.model ?? null,
-        status: String((data?.status as string) ?? 'active'),
-        assigned_to: data?.assigned_to ?? null,
-        location: data?.location ?? null,
-        created_at: r.created_at?.toISOString() ?? '',
-      };
-    });
+  async changeTicketStatus(
+    actor: IctActor,
+    ticketId: string,
+    dto: IctSupportUpdateTicketStatusDto,
+  ): Promise<IctSupportTicketMutationDto> {
+    return changeIctTicketStatus(this.prisma, await this.context(actor), ticketId, dto);
   }
 }

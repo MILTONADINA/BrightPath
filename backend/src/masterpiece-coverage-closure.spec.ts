@@ -27,14 +27,6 @@ import {
   requireGuardianScope,
 } from './guardians/guardians-access.helper';
 import {
-  organizationSettingsSql,
-  organizationSettingsWhere,
-  requireItSupportScope,
-  resolveTicketOrganization,
-  ticketReadScopeWhere,
-  updateTicketStatusAtomically,
-} from './it-support/it-support-ticket-scope.helper';
-import {
   assertCanRevokeDelegation,
   assertCanVerifyGrades,
   assertHeadsDepartment,
@@ -588,91 +580,6 @@ describe('masterpiece statement coverage closure', () => {
         expect.objectContaining({ first_name: 'Amara', email: null }),
       );
       expect(update).not.toHaveProperty('phone_primary');
-    });
-  });
-
-  describe('IT support school scopes', () => {
-    const schoolScope = {
-      tenantWide: false,
-      organizationIds: ['school-a'],
-    };
-
-    it('requires server-derived scope and fails closed for an empty school set', () => {
-      expect(() => requireItSupportScope(undefined)).toThrow(
-        /organization scope is required/,
-      );
-      expect(
-        organizationSettingsWhere({ tenantWide: false, organizationIds: [] }),
-      ).toEqual({ id: { in: [] } });
-      expect(
-        organizationSettingsSql({
-          tenantWide: false,
-          organizationIds: [],
-        }).strings.join(' '),
-      ).toContain('AND FALSE');
-      expect(organizationSettingsSql(schoolScope).values).toContain('school-a');
-    });
-
-    it('rejects missing ticket actor context before a role read', async () => {
-      const findMany = jest.fn();
-
-      await expect(
-        ticketReadScopeWhere(
-          asPrisma({ user_roles: { findMany } }),
-          '',
-          'actor-1',
-        ),
-      ).rejects.toThrow(/actor context is required/);
-      expect(findMany).not.toHaveBeenCalled();
-    });
-
-    it('resolves profile-owned, single-role, and ambiguous ticket organizations', async () => {
-      const profileOwned = asPrisma({
-        profiles: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({ organization_id: 'school-profile' }),
-        },
-        user_roles: { findMany: jest.fn() },
-      });
-      await expect(
-        resolveTicketOrganization(profileOwned, 'tenant-1', 'actor-1'),
-      ).resolves.toBe('school-profile');
-
-      const roles = jest
-        .fn()
-        .mockResolvedValueOnce([
-          { role: 'teacher', organization_id: 'school-role' },
-        ])
-        .mockResolvedValueOnce([
-          { role: 'teacher', organization_id: 'school-a' },
-          { role: 'parent', organization_id: 'school-b' },
-        ]);
-      const roleOwned = asPrisma({
-        profiles: { findFirst: jest.fn().mockResolvedValue(null) },
-        user_roles: { findMany: roles },
-      });
-      await expect(
-        resolveTicketOrganization(roleOwned, 'tenant-1', 'actor-1'),
-      ).resolves.toBe('school-role');
-      await expect(
-        resolveTicketOrganization(roleOwned, 'tenant-1', 'actor-1'),
-      ).resolves.toBeNull();
-    });
-
-    it('rejects a ticket mutation without tenant context', async () => {
-      const queryRaw = jest.fn();
-
-      await expect(
-        updateTicketStatusAtomically(
-          asPrisma({ $queryRaw: queryRaw }),
-          'ticket-1',
-          '',
-          'open',
-          schoolScope,
-        ),
-      ).rejects.toThrow('Tenant context required');
-      expect(queryRaw).not.toHaveBeenCalled();
     });
   });
 

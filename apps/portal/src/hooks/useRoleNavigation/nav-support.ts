@@ -1,7 +1,7 @@
 /**
  * Navigation items for support, services, and dashboard fallback roles
  *
- * ScienceIcon, ShoppingCartIcon, RestaurantIcon, ComputerIcon are used for
+ * ScienceIcon, ShoppingCartIcon, RestaurantIcon are used for
  * dashboard fallback branches gated by canAccessRoute() checks; they must
  * still be importable so the module loads even if those branches never run.
  */
@@ -9,7 +9,6 @@
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BuildIcon from "@mui/icons-material/Build";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import ComputerIcon from "@mui/icons-material/Computer";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
@@ -174,14 +173,10 @@ export function addSupportNavItems(addItem: AddItemFn, canAccessRoute: CanAccess
     });
   }
 
-  // IT Support
-  if (canAccessRoute("/it/dashboard")) {
-    addItem({
-      label: "IT Support",
-      href: "/it/dashboard",
-      icon: ComputerIcon,
-    });
-  }
+  // IT Support (feature 20), FR-005: navigation is absent under
+  // FIRST_SCHOOL_PORTAL_V1. The /it/dashboard route is mounted but server-denied;
+  // there is no client-side profile signal to gate a nav entry on, and no client
+  // flag may enable one. Add the entry only with a server-issued profile signal.
 
   // Store Keeper
   if (canAccessRoute("/stores/dashboard")) {

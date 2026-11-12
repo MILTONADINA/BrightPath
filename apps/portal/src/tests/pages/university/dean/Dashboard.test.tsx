@@ -170,7 +170,7 @@ describe('DeanDashboard', () => {
     ['statsError', 'faculty statistics'],
     ['departmentsError', 'departments'],
     ['sectionsError', 'course sections'],
-  ] as const)('renders a retryable error when %s fails', (field) => {
+  ] as const)('renders a retryable error when %s fails', (field, _label) => {
     deanState[field] = new Error(`${field} unavailable`);
     const { getByTestId, queryByText } = wrap(<DeanDashboard />);
     expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');

@@ -3,12 +3,11 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import React from 'react';
 
 const mockSetSearchParams = vi.fn();
 let mockSearchParams = new URLSearchParams();
 const mockCanPerformAction = vi.fn(() => true);
-const mockStaffDirectoryTab = vi.fn(() => <div data-testid="staff-directory-tab">Staff Directory</div>);
+const mockStaffDirectoryTab = vi.fn((_props: unknown) => <div data-testid="staff-directory-tab">Staff Directory</div>);
 const statsState = vi.hoisted(() => ({
   current: {
     data: { totalStaff: 25, teachers: 18, nonTeaching: 7 },

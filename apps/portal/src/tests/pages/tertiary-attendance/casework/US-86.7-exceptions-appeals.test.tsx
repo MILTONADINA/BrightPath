@@ -31,7 +31,7 @@ function fillRequest(expiry: string) {
   fill('Evidence references (one per line, at least one)', 'ref-1\nref-2');
   fill('Expires at', expiry);
 }
-const submitButton = (name: string) => screen.getAllByRole('button', { name }).at(-1)!;
+const submitButton = (name: string) => screen.getAllByRole('button', { name }).slice(-1)[0]!;
 
 function decide(outcome: 'Approve' | 'Do not approve') {
   fireEvent.click(screen.getByRole('button', { name: 'Record decision' }));

@@ -17,7 +17,7 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
-const backendGet = vi.fn(async (url: string) => {
+const backendGet = vi.fn(async (url: string, ..._rest: unknown[]) => {
   if (url === '/academic/terms') {
     return {
       data: [
@@ -33,10 +33,10 @@ const backendGet = vi.fn(async (url: string) => {
 });
 
 vi.mock('@/lib/backend-api', () => ({
-  backendApi: { get: (...args: any[]) => backendGet(...args) }
+  backendApi: { get: (url: string, ...rest: unknown[]) => backendGet(url, ...rest) }
 }));
 
-const fetchClassEnrollmentsWithDetails = vi.fn(async () => [] as any[]);
+const fetchClassEnrollmentsWithDetails = vi.fn(async (..._args: unknown[]) => [] as any[]);
 vi.mock('@/lib/api/enrollments/core', () => ({
   fetchClassEnrollmentsWithDetails: (...args: any[]) =>
     fetchClassEnrollmentsWithDetails(...args),

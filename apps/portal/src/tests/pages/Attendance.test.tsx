@@ -3,7 +3,6 @@
  */
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import React from 'react';
 
 vi.mock('@/components/ui/tabs', () => ({
   Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,

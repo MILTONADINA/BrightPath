@@ -5,10 +5,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const { useFeedingLogsMock, useNapLogsMock, useLogMealMock, useLogNapMock, tenantTodayMock, mealsState } = vi.hoisted(() => ({
-  useFeedingLogsMock: vi.fn(() => ({ data: [], error: null, refetch: vi.fn() })),
-  useNapLogsMock: vi.fn(() => ({ data: [], error: null, refetch: vi.fn() })),
-  useLogMealMock: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
-  useLogNapMock: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+  useFeedingLogsMock: vi.fn((..._args: unknown[]) => ({ data: [], error: null, refetch: vi.fn() })),
+  useNapLogsMock: vi.fn((..._args: unknown[]) => ({ data: [], error: null, refetch: vi.fn() })),
+  useLogMealMock: vi.fn((..._args: unknown[]) => ({ mutate: vi.fn(), isPending: false })),
+  useLogNapMock: vi.fn((..._args: unknown[]) => ({ mutate: vi.fn(), isPending: false })),
   tenantTodayMock: vi.fn(() => '2026-08-21'),
   mealsState: { error: null as Error | null },
 }));

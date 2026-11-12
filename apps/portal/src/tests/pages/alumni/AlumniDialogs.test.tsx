@@ -59,10 +59,10 @@ const useAlumniMock = vi.fn((..._args: unknown[]) => ({
 }));
 vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
   useAlumni: (...args: any[]) => useAlumniMock(...args),
-  useRecordAlumniDonation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
-import { RecordDonationDialog, CreateAlumniEventDialog } from '@/pages/alumni/AlumniDialogs';
+import { CreateAlumniEventDialog } from '@/pages/alumni/AlumniDialogs';
+import * as AlumniDialogsModule from '@/pages/alumni/AlumniDialogs';
 import { AlumniConsentRecordDialog } from '@/pages/alumni/consent/AlumniConsentRecordDialog';
 import {
   ALUMNI_ID,
@@ -77,47 +77,12 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-describe('RecordDonationDialog', () => {
-  afterEach(() => vi.useRealTimers());
-
-  it('renders RecordDonationDialog without crashing', () => {
-    const { container } = wrap(<RecordDonationDialog open={false} onOpenChange={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
-  it('renders an alumnus select populated from useAlumni when open', () => {
-    const { getAllByTestId } = wrap(<RecordDonationDialog open onOpenChange={vi.fn()} />);
-    const items = getAllByTestId('select-item').map((n) => n.getAttribute('data-value'));
-    // alumni_id options must be present so a donation can be attributed to a real alumnus
-    expect(items).toContain('al-1');
-    expect(items).toContain('al-2');
-  });
-
-  it('keeps Record Donation disabled until an alumnus is chosen', () => {
-    const { getAllByTestId } = wrap(<RecordDonationDialog open onOpenChange={vi.fn()} />);
-    const recordBtn = getAllByTestId('button').find((b) => b.textContent === 'Record Donation');
-    // alumni_id starts empty -> the submit guard must disable the button
-    expect(recordBtn?.getAttribute('disabled')).not.toBeNull();
-  });
-
-  it('defaults contribution_date from the tenant calendar (INV-TIME-001)', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
-    const { getAllByTestId } = wrap(<RecordDonationDialog open onOpenChange={vi.fn()} />);
-    const dateInput = getAllByTestId('input').find((node) => node.getAttribute('type') === 'date');
-    expect(dateInput).toHaveAttribute('value', '2026-08-22');
-  });
-
-  it('renders currency as a constrained Select of valid 3-char ISO codes (never free text > MaxLength(3))', () => {
-    const { getAllByTestId } = wrap(<RecordDonationDialog open onOpenChange={vi.fn()} />);
-    const values = getAllByTestId('select-item').map((n) => n.getAttribute('data-value'));
-    // KES (default) plus other supported codes must be selectable options...
-    expect(values).toContain('KES');
-    expect(values).toContain('USD');
-    // ...and every currency option is at most 3 chars so the donation POST can't 400 on MaxLength(3)
-    const currencyCodes = values.filter((v) => v && /^[A-Z]{3}$/.test(v));
-    expect(currencyCodes.length).toBeGreaterThanOrEqual(3);
-    currencyCodes.forEach((c) => expect((c as string).length).toBe(3));
+// Feature 44 (US-44.3, FR-005): RecordDonationDialog posted a typed amount to a
+// route the backend refuses with 422, so it was removed. Money is recorded only
+// by linking a finance settlement (contributions/AttachSettlementDialog).
+describe('AlumniDialogs', () => {
+  it('no longer offers a typed-amount donation dialog (US-44.3)', () => {
+    expect(Object.keys(AlumniDialogsModule)).not.toContain('RecordDonationDialog');
   });
 
   it('renders CreateAlumniEventDialog without crashing', () => {
@@ -285,7 +250,7 @@ describe('CreateAlumniEventDialog (feature 46 event editor)', () => {
  * staff record whose profile fields were not released to this read (the
  * server omits them), so the dialog can only show what the server disclosed.
  */
-async function openConsentDialog(directory: Record<string, unknown>, history = emptyHistory()) {
+async function openConsentDialog(directory: Record<string, unknown>, history: Record<string, unknown> = emptyHistory()) {
   consentMocks.get.mockReset();
   consentMocks.get.mockImplementation(
     routeGets({

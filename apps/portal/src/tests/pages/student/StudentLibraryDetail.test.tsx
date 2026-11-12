@@ -30,12 +30,12 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('BookDetailDialog', () => {
   it('renders BookDetailDialog without crashing', () => {
-    const { container } = wrap(<BookDetailDialog openfalse onOpenChange={undefined as any} book={undefined as any} />);
+    const { container } = wrap(<BookDetailDialog open={false} onOpenChange={undefined as any} book={undefined as any} />);
     expect(container).toBeTruthy();
   });
 
   it('renders ResourceViewerDialog without crashing', () => {
-    const { container } = wrap(<ResourceViewerDialog openfalse onOpenChange={undefined as any} resource={undefined as any} />);
+    const { container } = wrap(<ResourceViewerDialog open={false} onOpenChange={undefined as any} resource={undefined as any} />);
     expect(container).toBeTruthy();
   });
 

@@ -25,7 +25,7 @@ vi.mock('@/components/ui/input', () => ({
 }));
 
 vi.mock('@/components/ui/calendar', () => ({
-  Calendar: (props: any) => <div data-testid="calendar" />
+  Calendar: () => <div data-testid="calendar" />
 }));
 
 vi.mock('@/components/ui/popover', () => ({
@@ -52,7 +52,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/pages/teacher/CreateAssignmentSubmissionSettings', () => ({
-  CreateAssignmentSubmissionSettings: (props: any) => <div data-testid="CreateAssignmentSubmissionSettings" />
+  CreateAssignmentSubmissionSettings: () => <div data-testid="CreateAssignmentSubmissionSettings" />
 }));
 
 vi.mock('date-fns', () => ({

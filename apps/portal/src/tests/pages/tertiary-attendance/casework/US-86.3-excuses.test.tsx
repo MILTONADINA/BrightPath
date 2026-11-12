@@ -80,7 +80,7 @@ describe('US-86.3 excuses panel', () => {
     fill('Session reference', UUID.b);
     fill('Learner reference', UUID.c);
     fill('Approved excuse policy version', UUID.d);
-    const submit = () => screen.getAllByRole('button', { name: 'Record excuse request' }).at(-1)!;
+    const submit = () => screen.getAllByRole('button', { name: 'Record excuse request' }).slice(-1)[0]!;
     expect(submit()).toBeDisabled();
     fill('Reason category', 'ILLNESS');
     fireEvent.click(submit());
@@ -100,7 +100,7 @@ describe('US-86.3 excuses panel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Record decision' }));
     fireEvent.click(screen.getByLabelText('Do not approve'));
     fill('Reason', 'Evidence does not cover the session');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Record decision' }).at(-1)!);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Record decision' }).slice(-1)[0]!);
     await waitFor(() => expect(post).toHaveBeenCalled());
     const [path, body] = post.mock.calls[0];
     expect(path).toBe(`/tertiary/attendance/excuses/${UUID.a}/decision`);
@@ -115,7 +115,7 @@ describe('US-86.3 excuses panel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Record decision' }));
     fireEvent.click(screen.getByLabelText('Approve'));
     fill('Reason', 'ok');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Record decision' }).at(-1)!);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Record decision' }).slice(-1)[0]!);
     expect(await screen.findByText(/Reload to see the latest version/)).toBeInTheDocument();
     expect(screen.getByText('Reference for support: req-3')).toBeInTheDocument();
   });

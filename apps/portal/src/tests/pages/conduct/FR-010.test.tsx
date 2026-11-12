@@ -138,7 +138,7 @@ describe('FR-010 backend refusal is shown, never bypassed', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Finalize hearing' }));
     fireEvent.change(screen.getByLabelText(/Hearing decision/), { target: { value: 'not substantiated' } });
     fireEvent.change(screen.getByLabelText(/Reasons/), { target: { value: 'Evidence did not meet the standard.' } });
-    const submit = screen.getAllByRole('button', { name: 'Finalize hearing' }).at(-1)!;
+    const submit = screen.getAllByRole('button', { name: 'Finalize hearing' }).slice(-1)[0]!;
     fireEvent.click(submit);
     expect(await screen.findByRole('alert')).toHaveTextContent(FINALIZE_BLOCKED.notice);
     fireEvent.click(submit);

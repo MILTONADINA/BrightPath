@@ -1,8 +1,8 @@
 // Standard ESM imports for test setup
-import React from 'react';
 import { cleanup } from '@testing-library/react';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { expect, afterEach, vi, beforeAll } from 'vitest';
+import { installIndexedDBMock } from './indexeddb-mock';
 
 // Fix MUI/emotion CSS-in-JS in jsdom: CSSStyleDeclaration.setProperty
 // needs to handle shorthand properties that jsdom doesn't support
@@ -31,491 +31,7 @@ if (!process.env.PLAYWRIGHT) {
 }
 
 // Mock IndexedDB for offline storage tests (jsdom doesn't provide it)
-if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined') {
-    const stores: Record<string, Record<string, unknown>> = {};
-    // Track store versions to prevent stale writes
-    let storeVersion = 0;
-    const storeVersions: Record<string, number> = {};
-
-    // Helper to reset all stores (for test cleanup) - exposed globally for tests
-    (globalThis as { __resetIndexedDBStores?: () => void }).__resetIndexedDBStores = () => {
-      // Increment version to invalidate pending operations
-      storeVersion++;
-      // Delete all keys first, then reassign to ensure complete reset
-      Object.keys(stores).forEach(key => {
-        delete stores[key];
-        storeVersions[key] = storeVersion;
-      });
-      // Clear all store versions
-      Object.keys(storeVersions).forEach(key => {
-        storeVersions[key] = storeVersion;
-      });
-    };
-
-    // Helper to wait for all pending microtasks (for test cleanup)
-    (globalThis as { __waitForMicrotasks?: () => Promise<void> }).__waitForMicrotasks = async () => {
-      // Flush all pending microtasks by scheduling multiple microtasks
-      for (let i = 0; i < 10; i++) {
-        await new Promise(resolve => queueMicrotask(resolve));
-      }
-    };
-
-    (globalThis as { indexedDB?: IDBFactory }).indexedDB = {
-      open: (name: string, version: number) => {
-        interface MockIDBRequest {
-            onsuccess: ((event: Event) => void) | null;
-            onerror: ((event: Event) => void) | null;
-            onupgradeneeded: ((event: IDBVersionChangeEvent) => void) | null;
-            result: IDBDatabase | null;
-            error: DOMException | null;
-            onblocked: ((event: Event) => void) | null;
-            readyState: IDBRequestReadyState;
-            transaction: IDBTransaction | null;
-            source: IDBObjectStore | IDBIndex | IDBCursor | null;
-            addEventListener: (type: string, listener: EventListenerOrEventListenerObject) => void;
-            removeEventListener: (type: string, listener: EventListenerOrEventListenerObject) => void;
-            dispatchEvent: (event: Event) => boolean;
-        }
-
-        const request: MockIDBRequest = {
-          onsuccess: null,
-          onerror: null,
-          onupgradeneeded: null,
-          result: null,
-          error: null,
-          onblocked: null,
-          readyState: 'pending',
-          transaction: null,
-          source: null,
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
-          dispatchEvent: vi.fn(),
-        };
-
-        // Simulate async open - use setTimeout with 0 delay to ensure proper async handling
-        setTimeout(() => {
-          try {
-            const db = {
-              name,
-              version,
-              objectStoreNames: {
-                contains: (storeName: string) => storeName in stores,
-                length: Object.keys(stores).length,
-              },
-              createObjectStore: (storeName: string, options?: unknown) => {
-                if (!stores[storeName]) stores[storeName] = {};
-                return {
-                  name: storeName,
-                  keyPath: (options as { keyPath?: string })?.keyPath,
-                  indexNames: {
-                    contains: () => false,
-                    item: () => null,
-                    length: 0,
-                    [Symbol.iterator]: function* () { yield* []; }
-                  } as unknown as DOMStringList,
-                  transaction: null as unknown as IDBTransaction,
-                  autoIncrement: (options as { autoIncrement?: boolean })?.autoIncrement || false,
-                  createIndex: vi.fn(),
-                  deleteIndex: vi.fn(),
-                  index: vi.fn(),
-                  add: vi.fn(),
-                  clear: vi.fn(),
-                  count: vi.fn(),
-                  delete: vi.fn(),
-                  get: vi.fn(),
-                  getAll: vi.fn(),
-                  getAllKeys: vi.fn(),
-                  getKey: vi.fn(),
-                  openCursor: vi.fn(),
-                  openKeyCursor: vi.fn(),
-                  put: vi.fn(),
-                } as unknown as IDBObjectStore;
-              },
-              transaction: (storeNames: string | string[], mode: IDBTransactionMode = 'readonly') => {
-                const storeList = Array.isArray(storeNames) ? storeNames : [storeNames];
-                return {
-                  db: null as unknown as IDBDatabase,
-                  error: null,
-                  mode,
-                  objectStoreNames: {
-                    contains: (name: string) => storeList.includes(name),
-                    item: (index: number) => storeList[index],
-                    length: storeList.length,
-                    [Symbol.iterator]: function* () { yield* storeList; }
-                  } as unknown as DOMStringList,
-                  onabort: null,
-                  oncomplete: null,
-                  onerror: null,
-                  abort: vi.fn(),
-                  commit: vi.fn(),
-                  addEventListener: vi.fn(),
-                  removeEventListener: vi.fn(),
-                  dispatchEvent: vi.fn(),
-                  objectStore: (storeName: string) => {
-                    if (!stores[storeName]) stores[storeName] = {};
-
-                    return {
-                      name: storeName,
-                      keyPath: 'id',
-                      indexNames: {
-                        contains: () => false,
-                        item: () => null,
-                        length: 0,
-                        [Symbol.iterator]: function* () { yield* []; }
-                      } as unknown as DOMStringList,
-                      transaction: null as unknown as IDBTransaction,
-                      autoIncrement: false,
-                      createIndex: vi.fn(),
-                      deleteIndex: vi.fn(),
-                      getAllKeys: vi.fn(),
-                      getKey: vi.fn(),
-                      openKeyCursor: vi.fn(),
-                      count: vi.fn(),
-                      add: (value: unknown, key?: IDBValidKey) => {
-                         const req = { 
-                            onsuccess: null as ((event: Event) => void) | null, 
-                            onerror: null as ((event: Event) => void) | null, 
-                            result: null as unknown,
-                            error: null as DOMException | null,
-                            source: null,
-                            transaction: null,
-                            readyState: 'pending' as IDBRequestReadyState,
-                            onblocked: null,
-                            onupgradeneeded: null,
-                            addEventListener: vi.fn(),
-                            removeEventListener: vi.fn(),
-                            dispatchEvent: vi.fn()
-                        } as IDBRequest;
-                        // Capture the current store version when add is called
-                        if (!storeVersions[storeName]) storeVersions[storeName] = 0;
-                        const currentVersion = storeVersions[storeName];
-                        // Use setTimeout instead of queueMicrotask for better control
-                        setTimeout(() => {
-                          try {
-                            // Check if store was cleared after this add was scheduled
-                            const storeCurrentVersion = storeVersions[storeName] || 0;
-                            if (storeCurrentVersion > currentVersion) {
-                              // Store was cleared, don't add the data
-                              req.result = undefined;
-                              req.onsuccess?.({ target: req } as Event);
-                              return;
-                            }
-                            const finalKey = key || (value as { id?: string })?.id || crypto.randomUUID();
-                            if (!stores[storeName]) stores[storeName] = {};
-                            stores[storeName][finalKey] = value;
-                            req.result = finalKey;
-                            req.onsuccess?.({ target: req } as Event);
-                          } catch (err) {
-                            req.onerror?.({ target: req, error: err } as unknown as Event);
-                          }
-                        }, 0);
-                        return req;
-                      },
-                      put: (value: unknown, key?: IDBValidKey) => {
-                         const req = { 
-                            onsuccess: null as ((event: Event) => void) | null, 
-                            onerror: null as ((event: Event) => void) | null, 
-                            result: null as unknown,
-                            error: null as DOMException | null,
-                            source: null,
-                            transaction: null,
-                            readyState: 'pending' as IDBRequestReadyState,
-                            onblocked: null,
-                            onupgradeneeded: null,
-                            addEventListener: vi.fn(),
-                            removeEventListener: vi.fn(),
-                            dispatchEvent: vi.fn()
-                        } as IDBRequest;
-
-                        // Initialize store version if needed
-                        if (!storeVersions[storeName]) storeVersions[storeName] = 0;
-                        // Capture the current store version when put is called
-                        const currentVersion = storeVersions[storeName];
-                        setTimeout(() => {
-                          try {
-                            // Check if store was cleared after this put was scheduled
-                            const storeCurrentVersion = storeVersions[storeName] || 0;
-                            if (storeCurrentVersion > currentVersion) {
-                              // Store was cleared, don't add the data
-                              // @ts-expect-error - writing to readonly result for mock
-                              req.result = undefined;
-                              req.onsuccess?.({ target: req } as unknown as Event);
-                              return;
-                            }
-                            const finalKey = key || (value as { id?: string })?.id;
-                            if (!stores[storeName]) stores[storeName] = {};
-                            // Deep clone the value to prevent mutations from affecting stored data
-                            stores[storeName][finalKey as string] = JSON.parse(JSON.stringify(value));
-                            // @ts-expect-error - writing to readonly result for mock
-                            req.result = finalKey;
-                            req.onsuccess?.({ target: req } as unknown as Event);
-                          } catch (err) {
-                            // @ts-expect-error - writing to readonly error for mock
-                             req.error = err as DOMException;
-                            req.onerror?.({ target: req, error: err } as unknown as Event);
-                          }
-                        }, 0);
-                        return req;
-                      },
-                      getAll: (query?: IDBValidKey | IDBKeyRange | null, count?: number) => {
-                         const req = { 
-                            onsuccess: null as ((event: Event) => void) | null, 
-                            onerror: null as ((event: Event) => void) | null, 
-                            result: null as unknown,
-                            error: null as DOMException | null,
-                            source: null,
-                            transaction: null,
-                            readyState: 'pending' as IDBRequestReadyState,
-                            onblocked: null,
-                            onupgradeneeded: null,
-                            addEventListener: vi.fn(),
-                            removeEventListener: vi.fn(),
-                            dispatchEvent: vi.fn()
-                        } as IDBRequest;
-                        setTimeout(() => {
-                          try {
-                            // Ensure store exists and get current values
-                            if (!stores[storeName]) {
-                              stores[storeName] = {};
-                            }
-                            const values = Object.values(stores[storeName]);
-                            // Return clones to prevent mutations
-                            // @ts-expect-error - writing to readonly result for mock
-                            req.result = values.map(item => JSON.parse(JSON.stringify(item)));
-                            req.onsuccess?.({ target: req } as unknown as Event);
-                          } catch (err) {
-                            // @ts-expect-error - writing to readonly error for mock
-                             req.error = err as DOMException;
-                            req.onerror?.({ target: req, error: err } as unknown as Event);
-                          }
-                        }, 0);
-                        return req;
-                      },
-                      index: (indexName: string) => {
-                        return {
-                          name: indexName,
-                          objectStore: null as unknown as IDBObjectStore,
-                          keyPath: 'id',
-                          multiEntry: false,
-                          unique: false,
-                          count: vi.fn(),
-                          get: vi.fn(),
-                          getKey: vi.fn(),
-                          openCursor: vi.fn(),
-                          openKeyCursor: vi.fn(),
-                          getAllKeys: vi.fn(),
-                          getAll: (query?: IDBValidKey | IDBKeyRange | null, count?: number) => {
-                             const req = { 
-                                onsuccess: null as ((event: Event) => void) | null, 
-                                onerror: null as ((event: Event) => void) | null, 
-                                result: null as unknown,
-                                error: null as DOMException | null,
-                                source: null,
-                                transaction: null,
-                                readyState: 'pending' as IDBRequestReadyState,
-                                onblocked: null,
-                                onupgradeneeded: null,
-                                addEventListener: vi.fn(),
-                                removeEventListener: vi.fn(),
-                                dispatchEvent: vi.fn()
-                            } as IDBRequest;
-                            setTimeout(() => {
-                              try {
-                                const results = Object.values(stores[storeName]).filter((item: unknown) => {
-                                  if (indexName === "tenant_id" && query !== undefined) {
-                                    return (item as { tenant_id?: unknown })?.tenant_id === query;
-                                  }
-                                  if (indexName === "synced" && query !== undefined) {
-                                    return (item as { synced?: unknown })?.synced === query;
-                                  }
-                                  return true;
-                                });
-                                // Return clones to prevent mutations
-                                // @ts-expect-error - writing to readonly result for mock
-                                req.result = results.map(item => JSON.parse(JSON.stringify(item)));
-                                req.onsuccess?.({ target: req } as unknown as Event);
-                              } catch (err) {
-                                // @ts-expect-error - writing to readonly error for mock
-                                 req.error = err as DOMException;
-                                req.onerror?.({ target: req, error: err } as unknown as Event);
-                              }
-                            }, 0);
-                            return req;
-                          },
-                        } as IDBIndex;
-                      },
-                      get: (key: IDBValidKey | IDBKeyRange) => {
-                         const req = { 
-                            onsuccess: null as ((event: Event) => void) | null, 
-                            onerror: null as ((event: Event) => void) | null, 
-                            result: null as unknown,
-                            error: null as DOMException | null,
-                            source: null,
-                            transaction: null,
-                            readyState: 'pending' as IDBRequestReadyState,
-                            onblocked: null,
-                            onupgradeneeded: null,
-                            addEventListener: vi.fn(),
-                            removeEventListener: vi.fn(),
-                            dispatchEvent: vi.fn()
-                        } as IDBRequest;
-                        setTimeout(() => {
-                          try {
-                            const stored = stores[storeName][key as string];
-                            // Return a clone to prevent mutations
-                            // @ts-expect-error - writing to readonly result for mock
-                            req.result = stored ? JSON.parse(JSON.stringify(stored)) : undefined;
-                            req.onsuccess?.({ target: req } as unknown as Event);
-                          } catch (err) {
-                             // @ts-expect-error - writing to readonly error for mock
-                             req.error = err as DOMException;
-                            req.onerror?.({ target: req, error: err } as unknown as Event);
-                          }
-                        }, 0);
-                        return req;
-                      },
-                      delete: (key: IDBValidKey | IDBKeyRange) => {
-                         const req = { 
-                            onsuccess: null as ((event: Event) => void) | null, 
-                            onerror: null as ((event: Event) => void) | null, 
-                            result: null as unknown,
-                            error: null as DOMException | null,
-                            source: null,
-                            transaction: null,
-                            readyState: 'pending' as IDBRequestReadyState,
-                            onblocked: null,
-                            onupgradeneeded: null,
-                            addEventListener: vi.fn(),
-                            removeEventListener: vi.fn(),
-                            dispatchEvent: vi.fn()
-                        } as IDBRequest;
-                        setTimeout(() => {
-                          try {
-                            delete stores[storeName][key as string];
-                            req.onsuccess?.({ target: req } as unknown as Event);
-                          } catch (err) {
-                            // @ts-expect-error - writing to readonly error for mock
-                             req.error = err as DOMException;
-                            req.onerror?.({ target: req, error: err } as unknown as Event);
-                          }
-                        }, 0);
-                        return req;
-                      },
-                      clear: () => {
-                         const req = { 
-                            onsuccess: null as ((event: Event) => void) | null, 
-                            onerror: null as ((event: Event) => void) | null, 
-                            result: null as unknown,
-                            error: null as DOMException | null,
-                            source: null,
-                            transaction: null,
-                            readyState: 'pending' as IDBRequestReadyState,
-                            onblocked: null,
-                            onupgradeneeded: null,
-                            addEventListener: vi.fn(),
-                            removeEventListener: vi.fn(),
-                            dispatchEvent: vi.fn()
-                        } as IDBRequest;
-                        // Increment store version to invalidate pending operations
-                        storeVersion++;
-                        storeVersions[storeName] = storeVersion;
-                        // Clear the store synchronously to ensure it happens immediately
-                        // Delete all keys to ensure complete clearing
-                        if (stores[storeName]) {
-                          Object.keys(stores[storeName]).forEach(key => {
-                            delete stores[storeName][key];
-                          });
-                        }
-                        // Also reassign to ensure it's a new empty object
-                        stores[storeName] = {};
-                        // @ts-expect-error - writing to readonly result for mock
-                        req.result = undefined;
-                        // Use setTimeout for async behavior but clear happens first
-                        setTimeout(() => {
-                          try {
-                            req.onsuccess?.({ target: req } as unknown as Event);
-                          } catch (err) {
-                            // @ts-expect-error - writing to readonly error for mock
-                             req.error = err as DOMException;
-                            req.onerror?.({ target: req, error: err } as unknown as Event);
-                          }
-                        }, 0);
-                        return req;
-                      },
-                      openCursor: () => {
-                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
-                        setTimeout(() => {
-                          try {
-                            const keys = Object.keys(stores[storeName]);
-                            let index = 0;
-
-                            const cursor = keys.length > 0 ? {
-                              key: keys[index],
-                              value: stores[storeName][keys[index]],
-                              continue: () => {
-                                index++;
-                                if (index < keys.length) {
-                                  req.result = {
-                                    key: keys[index],
-                                    value: stores[storeName][keys[index]],
-                                    continue: cursor.continue,
-                                  };
-                                  req.onsuccess?.({ target: req } as Event);
-                                } else {
-                                  req.result = null;
-                                  req.onsuccess?.({ target: req } as Event);
-                                }
-                              },
-                            } : null;
-
-                            req.result = cursor;
-                            req.onsuccess?.({ target: req } as Event);
-                          } catch (err) {
-                            req.onerror?.({ target: req, error: err } as unknown as Event);
-                          }
-                        }, 0);
-                        return req;
-                      },
-                    };
-                  },
-                };
-              },
-            close: vi.fn(),
-          };
-
-          // Trigger upgrade if needed
-          if (request.onupgradeneeded) {
-            try {
-              request.onupgradeneeded({ target: { result: db } });
-            } catch (err) {
-              request.onerror?.({ target: request, error: err } as unknown as Event);
-            }
-          }
-
-          request.result = db;
-          request.onsuccess?.({ target: request });
-          } catch (err) {
-            request.onerror?.({ target: request, error: err } as unknown as Event);
-          }
-        }, 0);
-
-        return request;
-      },
-      deleteDatabase: (name: string) => {
-        const request = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null };
-        setTimeout(() => {
-          try {
-            // Clear all stores for this database
-            Object.keys(stores).forEach(key => delete stores[key]);
-            request.onsuccess?.({ target: request });
-          } catch (err) {
-            request.onerror?.({ target: request, error: err } as unknown as Event);
-          }
-        }, 0);
-        return request;
-      },
-    };
-  }
+installIndexedDBMock();
 
 // Cleanup after each test
 afterEach(async () => {
@@ -523,8 +39,9 @@ afterEach(async () => {
   // Wait for all pending microtasks to complete
   await new Promise(resolve => setTimeout(resolve, 0));
   // Flush any remaining async operations
-  if (typeof (globalThis as { __waitForMicrotasks?: () => Promise<void> }).__waitForMicrotasks === 'function') {
-    await (globalThis as { __waitForMicrotasks: () => Promise<void> }).__waitForMicrotasks();
+  const waitForMicrotasks = (globalThis as { __waitForMicrotasks?: () => Promise<void> }).__waitForMicrotasks;
+  if (typeof waitForMicrotasks === 'function') {
+    await waitForMicrotasks();
   }
 });
 
@@ -563,6 +80,13 @@ beforeAll(() => {
 });
 
 // Mock user data for tests
+interface MockUserMetadata {
+  full_name?: string;
+  role?: string;
+  tenant_id?: string;
+  school_id?: string | null;
+}
+
 const mockUser = {
   id: 'test-user-id',
   email: 'test@example.com',
@@ -570,7 +94,7 @@ const mockUser = {
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
   app_metadata: {},
-  user_metadata: {},
+  user_metadata: {} as MockUserMetadata,
   aud: 'authenticated',
   role: 'authenticated',
 };
@@ -583,6 +107,11 @@ const mockSession = {
   token_type: 'bearer',
   user: mockUser,
 };
+
+interface MockCredentials {
+  email?: string;
+  password?: string;
+}
 
 // Track auth state for tests
 let currentSession: typeof mockSession | null = null;
@@ -626,6 +155,15 @@ const mockFunctionResponses: Record<string, unknown> = {
 };
 
 // Mock Supabase client with comprehensive methods
+interface MockQueryResult {
+  data: unknown;
+  error: unknown;
+  count: null;
+  status: number;
+  statusText: string;
+}
+type MockQueryResolve = ((value: MockQueryResult) => unknown) | null;
+
 interface MockQueryBuilderState {
   _table: string;
   _eqFilters: Array<{ column: string; value: unknown }>;
@@ -636,7 +174,9 @@ interface MockQueryBuilderState {
   _duplicateError: { message: string; code: string; details: string } | null;
 }
 
-vi.mock('@/lib/auth/supabase-client', () => ({
+vi.mock('@/lib/auth/supabase-client', async () => {
+  const { supabaseRpcDouble } = await import('./supabase-rpc-double');
+  return {
   supabase: {
     from: vi.fn((table: string) => {
       const queryBuilder = {
@@ -683,67 +223,67 @@ vi.mock('@/lib/auth/supabase-client', () => ({
 
           return this;
         }),
-        update: vi.fn(function(this: unknown, data: unknown) {
+        update: vi.fn(function(this: MockQueryBuilderState, data: unknown) {
           this._data = data;
           this._operation = 'update';
           return this;
         }),
-        delete: vi.fn(function(this: unknown) {
+        delete: vi.fn(function(this: MockQueryBuilderState) {
           this._operation = 'delete';
           return this;
         }),
-        upsert: vi.fn(function(this: unknown, data: unknown) {
+        upsert: vi.fn(function(this: MockQueryBuilderState, data: unknown) {
           this._data = data;
           this._operation = 'upsert';
           return this;
         }),
-        eq: vi.fn(function(this: unknown, column: string, value: unknown) {
+        eq: vi.fn(function(this: MockQueryBuilderState, column: string, value: unknown) {
           this._eqFilters.push({ column, value });
           return this;
         }),
-        neq: vi.fn(function(this: unknown, column: string, value: unknown) {
+        neq: vi.fn(function(this: MockQueryBuilderState, _column: string, _value: unknown) {
           return this;
         }),
-        gt: vi.fn(function(this: unknown, column: string, value: unknown) {
+        gt: vi.fn(function(this: MockQueryBuilderState, _column: string, _value: unknown) {
           return this;
         }),
-        gte: vi.fn(function(this: unknown, column: string, value: unknown) {
+        gte: vi.fn(function(this: MockQueryBuilderState, _column: string, _value: unknown) {
           return this;
         }),
-        lt: vi.fn(function(this: unknown, column: string, value: unknown) {
+        lt: vi.fn(function(this: MockQueryBuilderState, _column: string, _value: unknown) {
           return this;
         }),
-        lte: vi.fn(function(this: unknown, column: string, value: unknown) {
+        lte: vi.fn(function(this: MockQueryBuilderState, _column: string, _value: unknown) {
           return this;
         }),
-        like: vi.fn(function(this: unknown, column: string, pattern: string) {
+        like: vi.fn(function(this: MockQueryBuilderState, _column: string, _pattern: string) {
           return this;
         }),
-        ilike: vi.fn(function(this: unknown, column: string, pattern: string) {
+        ilike: vi.fn(function(this: MockQueryBuilderState, _column: string, _pattern: string) {
           return this;
         }),
-        is: vi.fn(function(this: unknown, column: string, value: unknown) {
+        is: vi.fn(function(this: MockQueryBuilderState, _column: string, _value: unknown) {
           return this;
         }),
-        in: vi.fn(function(this: unknown, column: string, values: unknown[]) {
+        in: vi.fn(function(this: MockQueryBuilderState, _column: string, _values: unknown[]) {
           return this;
         }),
-        contains: vi.fn(function(this: unknown, column: string, value: unknown) {
+        contains: vi.fn(function(this: MockQueryBuilderState, _column: string, _value: unknown) {
           return this;
         }),
-        or: vi.fn(function(this: unknown, conditions: string) {
+        or: vi.fn(function(this: MockQueryBuilderState, _conditions: string) {
           return this;
         }),
-        order: vi.fn(function(this: unknown, column: string, options?: unknown) {
+        order: vi.fn(function(this: MockQueryBuilderState, _column: string, _options?: unknown) {
           return this;
         }),
-        limit: vi.fn(function(this: unknown, count: number) {
+        limit: vi.fn(function(this: MockQueryBuilderState, _count: number) {
           return this;
         }),
-        range: vi.fn(function(this: unknown, from: number, to: number) {
+        range: vi.fn(function(this: MockQueryBuilderState, _from: number, _to: number) {
           return this;
         }),
-        single: vi.fn(function(this: unknown) {
+        single: vi.fn(function(this: MockQueryBuilderState) {
           // INV-VERIFY-023: the `import_audit_log` branch that used to sit here
           // replayed rows written by the removed bulk-import-execute fixture.
           // No such table exists in supabase/migrations or applied-ddl.sql (the
@@ -753,7 +293,7 @@ vi.mock('@/lib/auth/supabase-client', () => ({
             error: null
           });
         }),
-        maybeSingle: vi.fn(function(this: unknown) {
+        maybeSingle: vi.fn(function(this: MockQueryBuilderState) {
           // Check for duplicate error
           if (this._duplicateError) {
             return Promise.resolve({
@@ -762,13 +302,13 @@ vi.mock('@/lib/auth/supabase-client', () => ({
             });
           }
 
-          let resultData = null;
+          let resultData: Record<string, unknown> | null = null;
           if (this._operation === 'insert' || this._operation === 'update') {
             // If data is an array, return first item; otherwise return the data itself
-            const baseData = Array.isArray(this._data) ? (this._data[0] || null) : this._data;
+            const baseData: unknown = Array.isArray(this._data) ? (this._data[0] || null) : this._data;
             if (baseData) {
               // Add default fields for common tables
-              resultData = { ...baseData };
+              resultData = { ...(baseData as Record<string, unknown>) };
               if (this._table === 'error_logs' && resultData.resolved === undefined) {
                 resultData.resolved = false;
                 resultData.id = resultData.id || 'mock-error-log-id';
@@ -808,7 +348,7 @@ vi.mock('@/lib/auth/supabase-client', () => ({
             error: null
           });
         }),
-        then: vi.fn(function(this: unknown, resolve: unknown) {
+        then: vi.fn(function(this: MockQueryBuilderState, resolve?: MockQueryResolve) {
           // Check for duplicate error
           if (this._duplicateError) {
             const result = {
@@ -881,15 +421,15 @@ vi.mock('@/lib/auth/supabase-client', () => ({
       };
 
       // Make all methods chainable
-      Object.keys(queryBuilder).forEach(key => {
-        if (typeof queryBuilder[key as keyof typeof queryBuilder] === 'function' &&
+      const builderMembers: Record<string, unknown> = queryBuilder;
+      Object.keys(builderMembers).forEach(key => {
+        const original = builderMembers[key];
+        if (typeof original === 'function' &&
             !['single', 'maybeSingle', 'then'].includes(key)) {
-          const original = queryBuilder[key as keyof typeof queryBuilder] as (...args: unknown[]) => unknown;
-          queryBuilder[key as keyof typeof queryBuilder] = function(this: unknown, ...args: unknown[]) {
+          builderMembers[key] = function(this: unknown, ...args: unknown[]) {
             original.call(this, ...args);
             return this;
-             
-          } as any;
+          };
         }
       });
 
@@ -904,7 +444,7 @@ vi.mock('@/lib/auth/supabase-client', () => ({
         data: { user: currentUser },
         error: null
       })),
-      signIn: vi.fn(({ email, password }: unknown) => {
+      signIn: vi.fn(({ password }: MockCredentials) => {
         if (password === 'wrong-password' || password === 'WrongPassword123!') {
           currentSession = null;
           currentUser = null;
@@ -952,7 +492,7 @@ vi.mock('@/lib/auth/supabase-client', () => ({
           error: null,
         });
       }),
-      signUp: vi.fn(({ email, password }: unknown) => {
+      signUp: vi.fn(({ email, password }: MockCredentials) => {
         // Validate email format
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!email || !emailRegex.test(email)) {
@@ -1035,7 +575,7 @@ vi.mock('@/lib/auth/supabase-client', () => ({
       }),
     },
     functions: {
-      invoke: vi.fn((functionName: string, options?: unknown) => {
+      invoke: vi.fn((functionName: string, options?: { body?: unknown }) => {
         const responseTemplate = mockFunctionResponses[functionName];
         // INV-VERIFY-023. An undeclared global fixture is not evidence that an
         // edge function succeeded. In particular, after deleting the
@@ -1076,43 +616,10 @@ vi.mock('@/lib/auth/supabase-client', () => ({
         remove: vi.fn(() => Promise.resolve({ data: null, error: null })),
       })),
     },
-    rpc: vi.fn((functionName: string, _params?: unknown) => {
-      // INV-VERIFY-023. `acquire_import_lock` / `release_import_lock` used to be
-      // fully implemented here — a lock map keyed on `${tenant}:${entityType}`
-      // with a 30-minute expiry sweep. Neither Postgres function exists: grep
-      // over supabase/migrations, backend/prisma/applied-ddl.sql, backend/src,
-      // supabase/functions and the portal's own source finds no definition and
-      // no caller. The double was therefore standing in for a subject that does
-      // not exist, and any assertion routed through it certified an exclusive-
-      // import-lock guarantee the product never made. Against the live database
-      // PostgREST answers PGRST202, so that is what the double answers now.
-      //
-      // What DOES serialise bulk imports is per-request idempotency:
-      // supabase/functions/_shared/import-idempotency.ts reserves the key in
-      // public.idempotency_keys and replays or 409s a concurrent claim. Two
-      // imports of the same file under DIFFERENT idempotency keys are NOT
-      // serialised — there is no entity-level lock — and no test here may imply
-      // otherwise.
-      if (functionName === 'acquire_import_lock' || functionName === 'release_import_lock') {
-        return Promise.resolve({
-          data: null,
-          error: {
-            code: 'PGRST202',
-            message: `Could not find the function public.${functionName} in the schema cache`,
-            details: null,
-            hint: null,
-          },
-        });
-      }
-
-      // Default RPC response
-      return Promise.resolve({
-        data: { success: true },
-        error: null
-      });
-    }),
+    rpc: vi.fn(supabaseRpcDouble),
   },
-}));
+  };
+});
 
 
 // localStorage / sessionStorage polyfill.
@@ -1165,14 +672,17 @@ Object.defineProperty(window, 'matchMedia', {
 
 // Mock IntersectionObserver
 global.IntersectionObserver = class IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = '';
+  readonly thresholds: ReadonlyArray<number> = [];
   constructor() {}
   disconnect() {}
   observe() {}
-  takeRecords() {
+  takeRecords(): IntersectionObserverEntry[] {
     return [];
   }
   unobserve() {}
-} as Record<string, unknown>;
+};
 
 // Mock fetch for webhook tests (edge functions not available in test env)
 const originalFetch = global.fetch;

@@ -105,8 +105,8 @@ vi.mock('@/pages/platform/RevenueChartsSection', () => ({
       RevenueTrendChart
     </div>
   ),
-  RevenueByPlanChart: (props: any) => <div data-testid="RevenueByPlanChart">RevenueByPlanChart</div>,
-  RevenueByCountryChart: (props: any) => <div data-testid="RevenueByCountryChart">RevenueByCountryChart</div>,
+  RevenueByPlanChart: () => <div data-testid="RevenueByPlanChart">RevenueByPlanChart</div>,
+  RevenueByCountryChart: () => <div data-testid="RevenueByCountryChart">RevenueByCountryChart</div>,
 }));
 
 // The page's only recharts consumer (RevenueChartsSection) is mocked above, so

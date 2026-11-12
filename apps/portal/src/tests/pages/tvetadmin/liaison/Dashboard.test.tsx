@@ -160,7 +160,7 @@ describe('LiaisonDashboard', () => {
     ['statsError', 'liaison statistics'],
     ['partnersError', 'partners'],
     ['placementsError', 'placements'],
-  ] as const)('renders a retryable error when %s fails', (field) => {
+  ] as const)('renders a retryable error when %s fails', (field, _label) => {
     readState[field] = new Error(`${field} unavailable`);
     const { getByTestId, queryByText } = wrap(<LiaisonDashboard />);
     expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');

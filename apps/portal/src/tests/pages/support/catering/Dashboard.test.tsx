@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 // ShoppingBasket is referenced in the source but not imported — provide a global stub
-(globalThis as any).ShoppingBasket = ({ sx, className }: any) => null;
+(globalThis as any).ShoppingBasket = () => null;
 // mealsLoading is referenced but never declared in the source — stub it falsy
 (globalThis as any).mealsLoading = false;
 const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
@@ -69,7 +69,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
+  Tabs: ({ children, value }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
   TabsList: ({ children }: any) => <div data-testid="tabs-list">{children}</div>,
   TabsTrigger: ({ children, value }: any) => <button data-testid={`tab-${value}`}>{children}</button>,
   TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,

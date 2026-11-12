@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -108,7 +107,7 @@ describe('US-59.4 stock is a ledger of signed movements (portal)', () => {
     await screen.findByLabelText('7 box');
     fireEvent.click(screen.getByRole('button', { name: 'Record count' }));
     fireEvent.change(screen.getByLabelText(/Counted quantity/), { target: { value: '12' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Record count' }).at(-1) as HTMLElement);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Record count' }).slice(-1)[0] as HTMLElement);
     await vi.waitFor(() => expect(recordStockCount).toHaveBeenCalled());
     expect(vi.mocked(recordStockCount).mock.calls[0][0]).toMatchObject({
       itemId: ITEM,

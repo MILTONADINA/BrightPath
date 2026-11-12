@@ -80,7 +80,7 @@ describe('DisciplinaryStats', () => {
   });
 
   it('shows zeros when stats is undefined', () => {
-    const { getByText } = wrap(
+    wrap(
       <DisciplinaryStats stats={undefined} pendingReviewCount={0} isLoading={false} />
     );
     // Should show 0 for all stats that fall back to || 0

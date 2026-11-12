@@ -79,7 +79,7 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 vi.mock('@/pages/platform/InvoiceEditDialog', () => ({
-  InvoiceEditDialog: (props: any) => <div data-testid="InvoiceEditDialog">InvoiceEditDialog</div>,
+  InvoiceEditDialog: () => <div data-testid="InvoiceEditDialog">InvoiceEditDialog</div>,
 }));
 
 // Paid-at instant rendering is pinned for determinism.

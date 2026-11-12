@@ -55,7 +55,7 @@ import {
   AlumniEvents,
   CareerNetworkList,
 } from '@/pages/alumni/AlumniTabContent';
-import type { AlumnusRecord, DonationRecord, EventRecord } from '@/pages/alumni/AlumniTabContent';
+import type { AlumnusRecord, EventRecord } from '@/pages/alumni/AlumniTabContent';
 import { ALUMNI_ID, routeGets, staffRecord } from './consent/alumni-consent-test-utils';
 import { ContributionInstants } from '@/pages/alumni/contributions/ContributionInstants';
 import type { ContributionInstants as ContributionInstantMap } from '@/lib/api/alumni-contributions';
@@ -85,17 +85,6 @@ const sampleAlumnus: AlumnusRecord = {
   is_contactable: true,
   linkedin_url: 'https://linkedin.com/in/test',
   students: { first_name: 'John', last_name: 'Doe' },
-};
-
-const sampleDonation: DonationRecord = {
-  id: 'd1',
-  is_anonymous: false,
-  donation_type: 'monetary',
-  purpose: 'Scholarship',
-  currency: 'KES',
-  amount: '5000.00',
-  donation_date: '2026-01-01',
-  alumni: { students: { first_name: 'John', last_name: 'Doe' } },
 };
 
 const sampleEvent: EventRecord = {
@@ -149,22 +138,15 @@ describe('AlumniDirectory', () => {
   });
 });
 
+// Feature 44 (US-44.3): the Donations tab no longer takes typed donation rows.
+// It renders the legacy-claims panel (covered in contributions/US-44.3.test.tsx),
+// which shows no typed amount and no donor name.
 describe('DonationsTable', () => {
-  it('renders without crashing with empty list', () => {
-    render(<DonationsTable donations={[]} />, { wrapper: Wrapper });
+  it('renders the legacy-claims panel without typed amounts or donor names', () => {
+    render(<DonationsTable />, { wrapper: Wrapper });
     expect(document.body).toBeTruthy();
-  });
-
-  it('renders donation records', () => {
-    render(<DonationsTable donations={[sampleDonation]} />, { wrapper: Wrapper });
-    expect(screen.getByText('Scholarship')).toBeTruthy();
-    expect(screen.getByText(/5,000/)).toBeTruthy();
-  });
-
-  it('renders anonymous donor label', () => {
-    const anonDonation = { ...sampleDonation, id: 'd2', is_anonymous: true };
-    render(<DonationsTable donations={[anonDonation]} />, { wrapper: Wrapper });
-    expect(screen.getByText('Anonymous')).toBeTruthy();
+    expect(screen.queryByText(/5,000/)).toBeNull();
+    expect(screen.queryByText('Anonymous')).toBeNull();
   });
 });
 

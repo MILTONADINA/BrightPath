@@ -43,7 +43,7 @@ describe('MessageThreadsList', () => {
   });
 
   it('renders ViewThreadDialog without crashing', () => {
-    const { container } = wrap(<ViewThreadDialog openfalse onOpenChange={undefined as any} thread={undefined as any} profileId="id1" />);
+    const { container } = wrap(<ViewThreadDialog open={false} onOpenChange={undefined as any} thread={undefined as any} profileId="id1" />);
     expect(container).toBeTruthy();
   });
 });

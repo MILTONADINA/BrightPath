@@ -41,7 +41,7 @@ vi.mock('@/pages/tvetadmin/workshop/EquipmentTab', () => ({
 }));
 
 vi.mock('@/pages/tvetadmin/workshop/WorkshopTabs', () => ({
-  MaintenanceTab: (props: any) => <div data-testid="maintenancetab" />,
+  MaintenanceTab: () => <div data-testid="maintenancetab" />,
   UsageTab: () => <div data-testid="usagetab" />,
   SafetyTab: () => <div data-testid="safetytab" />,
   MaintenanceDialog: (props: any) => props.open ? <div data-testid="maintenancedialog" /> : null,
@@ -111,7 +111,7 @@ describe('WorkshopSupervisorDashboard', () => {
   it.each([
     ['statsError', 'workshop statistics'],
     ['equipmentError', 'equipment inventory'],
-  ] as const)('renders a retryable error when %s fails', (field) => {
+  ] as const)('renders a retryable error when %s fails', (field, _label) => {
     readState[field] = new Error(`${field} unavailable`);
     const { getByTestId, queryByText } = wrap(<WorkshopSupervisorDashboard />);
     expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');

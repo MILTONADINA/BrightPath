@@ -173,7 +173,7 @@ describe('InstructorDashboard', () => {
     ['assessmentsError', 'pending assessments'],
     ['logbooksError', 'pending logbooks'],
     ['traineesError', 'trainee count'],
-  ] as const)('renders a retryable error when %s fails', (field) => {
+  ] as const)('renders a retryable error when %s fails', (field, _label) => {
     readState[field] = new Error(`${field} unavailable`);
     const { getByTestId, queryByText } = wrap(<InstructorDashboard />);
     expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');

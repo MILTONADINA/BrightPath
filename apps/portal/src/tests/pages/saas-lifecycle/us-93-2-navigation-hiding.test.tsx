@@ -65,7 +65,6 @@ import { initializeTenantForSignup } from '@/lib/services/rpcService';
 import { backendApi as legacyBackendApi } from '@/lib/backend-api';
 import { backendApi } from '@/lib/api/backendApi';
 import * as planService from '@/lib/entitlements/planService';
-import { SaasOperationUnavailableError } from '@/lib/api/saas-lifecycle';
 
 const wrap = (ui: ReactElement) =>
   render(
@@ -122,21 +121,8 @@ describe('US-93.2 prototype controls stay unavailable (BP-BLUEPRINT-0488-AC-001)
     expect(exported).not.toContain('cancelSubscription');
   });
 
-  it('the deprecated subscribe helper refuses without sending any request, whatever list it is given', async () => {
-    const attempts: (readonly string[] | undefined)[] = [
-      undefined,
-      [],
-      ['saas'],
-      ['saas.*'],
-      ['saas.subscription'],
-      ['saas.subscription.create'],
-      ['plan:starter', 'feature_flag:subscriptions'],
-    ];
-    for (const admitted of attempts) {
-      await expect(planService.subscribeCurrentTenantToPlan('starter', true, admitted ?? [])).rejects.toBeInstanceOf(
-        SaasOperationUnavailableError,
-      );
-    }
+  it('the deprecated subscribe helper is removed (feature 36), so no subscribe request can be sent', () => {
+    expect(Object.keys(planService)).not.toContain('subscribeCurrentTenantToPlan');
     expect(backendApi.post).not.toHaveBeenCalled();
   });
 });

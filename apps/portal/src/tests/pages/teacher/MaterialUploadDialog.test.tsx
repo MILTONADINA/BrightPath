@@ -37,7 +37,7 @@ vi.mock('@/components/ui/dialog', () => ({
 vi.mock('@/pages/teacher/MaterialsList', () => ({
   formatFileSize: (bytes: number) => `${bytes} B`,
   getFileIcon: () => null,
-  MaterialsListCard: (props: any) => <div data-testid="MaterialsListCard" />,
+  MaterialsListCard: () => <div data-testid="MaterialsListCard" />,
 }));
 
 import { MaterialUploadDialog } from '@/pages/teacher/MaterialUploadDialog';

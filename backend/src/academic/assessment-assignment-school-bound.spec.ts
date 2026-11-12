@@ -24,6 +24,15 @@ const ACTOR = '60000000-0000-4000-8000-000000000001';
 
 type Row = Record<string, unknown>;
 
+function isInFilter(value: unknown): value is { in: unknown[] } {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    Array.isArray((value as { in?: unknown }).in) &&
+    Object.keys(value).length === 1
+  );
+}
+
 function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, expected]) => {
@@ -31,6 +40,7 @@ function matches(row: Row, where: Row | undefined): boolean {
       return (expected as Row[]).some((branch) => matches(row, branch));
     }
     const actual = row[key];
+    if (isInFilter(expected)) return expected.in.includes(actual);
     if (
       expected !== null &&
       typeof expected === 'object' &&
@@ -105,7 +115,9 @@ const classes: Row[] = [
 function makeTx() {
   const creates = {
     definition: jest.fn(async ({ data }: { data: Row }) => ({ ...data })),
+    actors: jest.fn(async ({ data }: { data: Row[] }) => ({ count: data.length })),
     version: jest.fn(async ({ data }: { data: Row }) => ({
+      id: `version-${String(data.version)}`,
       version: data.version,
       supersedes_version: data.supersedes_version,
       policy_version_id: data.policy_version_id,
@@ -133,6 +145,16 @@ function makeTx() {
         async ({ where }: { where: Row }) =>
           classSubjects.find((r) => matches(r, where)) ?? null,
       ),
+      // FR-002: responsible actors are proved live with the same predicate.
+      findMany: jest.fn(async ({ where }: { where: Row }) =>
+        classSubjects
+          .filter((r) => matches(r, where))
+          .map((r) => ({ teacher_id: r.teacher_id })),
+      ),
+    },
+    assessment_definition_version_actors: {
+      createMany: creates.actors,
+      findMany: jest.fn(async () => []),
     },
     assessment_policy_versions: {
       findFirst: jest.fn(
@@ -193,6 +215,7 @@ const dto = (cohort: string): DefineAssessmentDto =>
     unit: 'marks',
     weight: '30',
     assessment_date: '2026-03-01',
+    responsible_actor_ids: [ACTOR],
   }) as DefineAssessmentDto;
 
 const scope = { tenantWide: false, organizationIds: [ORG_A] };
@@ -245,7 +268,11 @@ describe('FR-004 assignment lookup is bound to the definition school', () => {
       TENANT,
       'key-a-00001',
     );
-    expect(created).toMatchObject({ version: 1 });
+    expect(created).toMatchObject({ version: 1, responsible_actor_ids: [ACTOR] });
     expect(creates.version).toHaveBeenCalledTimes(1);
+    // FR-002: the actor row is bound to the definition school leaf.
+    expect(creates.actors).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ actor_id: ACTOR, organization_id: ORG_A, tenant_id: TENANT })],
+    });
   });
 });

@@ -19,6 +19,45 @@ import {
   DefineAssessmentDto,
   RESPONSIBLE_ACTOR_LIMIT,
 } from './dto/academic-structure.dto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+/**
+ * Prisma 7 trims the runtime DMMF to name/kind/type, so optionality, list and
+ * relation keys are read from the committed schema text (the generator input).
+ */
+const SCHEMA_TEXT = readFileSync(resolve(__dirname, '../../prisma/schema.prisma'), 'utf8');
+
+function schemaModelLines(name: string): string[] {
+  const match = SCHEMA_TEXT.match(new RegExp(`^model ${name} \\{([\\s\\S]*?)^\\}`, 'm'));
+  if (!match) throw new Error(`unknown schema model ${name}`);
+  return match[1].split('\n').map((line) => line.trim()).filter(Boolean);
+}
+
+function bracketed(text: string, key: string): string[] | undefined {
+  const found = text.match(new RegExp(`${key}:\\s*\\[([^\\]]*)\\]`));
+  return found ? found[1].split(',').map((part) => part.trim()) : undefined;
+}
+
+function schemaField(modelName: string, predicate: (name: string, type: string) => boolean) {
+  for (const line of schemaModelLines(modelName)) {
+    const [name, rawType] = line.split(/\s+/);
+    if (!rawType || name.startsWith('@@')) continue;
+    const type = rawType.replace(/[?[\]]/g, '');
+    if (!predicate(name, type)) continue;
+    return {
+      name,
+      type,
+      isRequired: !rawType.endsWith('?') && !rawType.endsWith('[]'),
+      isList: rawType.endsWith('[]'),
+      relationFromFields: bracketed(line, 'fields'),
+      relationToFields: bracketed(line, 'references'),
+      line,
+    };
+  }
+  return undefined;
+}
+
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -211,17 +250,24 @@ describe('FR-002: responsible actors of a definition version', () => {
       (m) => m.name === 'assessment_definition_version_actors',
     );
     expect(model).toBeDefined();
-    const relation = model?.fields.find(
-      (f) => f.type === 'assessment_definition_versions',
+    expect(
+      model?.fields.some((f) => f.type === 'assessment_definition_versions'),
+    ).toBe(true);
+    const relation = schemaField(
+      'assessment_definition_version_actors',
+      (_name, type) => type === 'assessment_definition_versions',
     );
     expect(relation?.relationFromFields).toEqual([
       'definition_version_id',
       'organization_id',
       'tenant_id',
     ]);
-    expect(model?.uniqueFields).toContainEqual([
-      'definition_version_id',
-      'actor_id',
-    ]);
+    expect(relation?.relationToFields).toEqual(['id', 'organization_id', 'tenant_id']);
+    for (const scope of ['tenant_id', 'organization_id']) {
+      expect(schemaField('assessment_definition_version_actors', (name) => name === scope)?.isRequired).toBe(true);
+    }
+    expect(schemaModelLines('assessment_definition_version_actors')).toContainEqual(
+      expect.stringMatching(/^@@unique\(\[definition_version_id, actor_id\]/),
+    );
   });
 });

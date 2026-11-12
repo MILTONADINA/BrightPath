@@ -68,7 +68,11 @@ function makeStub(options: {
   ];
   const versions = options.versions ?? [
     {
+      id: 'version-1',
       definition_id: DEFINITION,
+      // latestDefinitionVersion predicates tenant and school (FR-002 / FR-004).
+      tenant_id: TENANT,
+      organization_id: ORG,
       version: 1,
       supersedes_version: null,
       policy_version_id: POLICY,
@@ -223,7 +227,10 @@ describe('FR-002 wired preview of an assessment definition', () => {
       ],
       versions: [
         {
+          id: 'version-1',
           definition_id: DEFINITION,
+          tenant_id: TENANT,
+          organization_id: ORG,
           version: 1,
           supersedes_version: null,
           policy_version_id: SIBLING_POLICY,

@@ -40,6 +40,8 @@ describe('CommunicationRolePermissionsService', () => {
       update: jest.Mock;
       create: jest.Mock;
     };
+    $queryRaw: jest.Mock;
+    audit_logs: { create: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -49,6 +51,10 @@ describe('CommunicationRolePermissionsService', () => {
         update: jest.fn().mockResolvedValue(row({ can_broadcast: true })),
         create: jest.fn().mockResolvedValue(row()),
       },
+      // tenancy-lifecycle FR-003: a role permission change bumps the tenant
+      // authority generation and audits the bump in the same transaction.
+      $queryRaw: jest.fn().mockResolvedValue([{ generation: BigInt(2) }]),
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     prisma = {
       $transaction: jest.fn(),

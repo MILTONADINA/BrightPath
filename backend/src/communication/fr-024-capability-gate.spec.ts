@@ -46,6 +46,8 @@ function sendPrisma(matrixRows: unknown[] = []) {
         .mockResolvedValue([]),
     },
     comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+    // FR-010: no conversation_send moderation restriction is in force.
+    comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
     user_roles: {
       findMany: jest.fn(async ({ where }: { where: { user_id: unknown } }) =>
         typeof where.user_id === 'string'

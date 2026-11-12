@@ -269,7 +269,7 @@ export async function openMembership(
  * source was already closed by a concurrent promote, repeat, graduation,
  * withdrawal or transfer, the close changes no row and the decision is refused
  * with a conflict, so one learner has exactly one effective outcome.
- * Nothing here reads scores, attendance, balances, invoices or library custody.
+ * Nothing here reads scores, attendance, balances, invoice records or library custody.
  * Returns the effect id (the new membership, or the closed one on graduation).
  */
 export async function applyDecisionEffect(

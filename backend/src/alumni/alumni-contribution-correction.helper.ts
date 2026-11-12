@@ -6,6 +6,7 @@ import {
   rethrowUniqueRace,
 } from './alumni-contribution-engagement-write.helper';
 import {
+  assertCustodyRelationship,
   auditRefusal,
   loadInKindFamily,
   type CustodyContext,
@@ -63,9 +64,20 @@ export async function correctInKindAcceptance(
   if (!ctx.actorUserId) {
     throw new ForbiddenException('An authenticated actor is required');
   }
+  await assertCustodyRelationship(
+    deps,
+    ctx,
+    'contribution.correct',
+    body.relationship_version_id,
+    family.alumni_id,
+  );
 
   const latest = await deps.prisma.in_kind_acceptance_versions.findFirst({
-    where: { tenant_id: ctx.tenantId, contribution_family_id: familyId },
+    where: {
+      tenant_id: ctx.tenantId,
+      organization_id: family.leaf_organization_id,
+      contribution_family_id: familyId,
+    },
     orderBy: { version_no: 'desc' },
     select: { version_no: true, valuation_policy_version_id: true },
   });
@@ -113,10 +125,12 @@ export async function correctInKindAcceptance(
         intentId: body.intent_id,
         requestDigest: null,
         reason: body.reason,
+        relationshipVersionId: body.relationship_version_id,
       });
       const row = await tx.in_kind_acceptance_versions.create({
         data: {
           tenant_id: ctx.tenantId,
+          organization_id: family.leaf_organization_id,
           contribution_family_id: familyId,
           version_no: latest.version_no + 1,
           // Provenance: the correction cites the policy the original acceptance cited.

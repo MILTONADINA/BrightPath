@@ -166,10 +166,9 @@ const IN_KIND_ONLY_COMPLETE = [
   'evidence_reference',
   'custody_outcome',
 ] as const;
-const ENGAGEMENT_ONLY_COMPLETE = [
-  'relationship_version_id',
-  'completion_evidence_ref',
-] as const;
+// relationship_version_id is common to both families: every transition
+// re-checks the current relationship version (FR-003).
+const ENGAGEMENT_ONLY_COMPLETE = ['completion_evidence_ref'] as const;
 
 async function assertFamilyShape(
   deps: DispatchDeps,
@@ -287,7 +286,7 @@ export async function dispatchComplete(
     );
     const dto = await validateFamilyBody(CompleteInKindDto, body);
     return completeInKindCustody(
-      { prisma: deps.prisma, audit: deps.audit },
+      { prisma: deps.prisma, audit: deps.audit, ports: deps.engagementPorts },
       ctx,
       familyId,
       dto,
@@ -472,6 +471,7 @@ export async function scheduleEngagement(
       intentId: body.intent_id,
       requestDigest: digest,
       expectedVersion: body.expected_version,
+      relationshipVersionId: body.relationship_version_id,
       calendar: bound.calendar,
       scheduledAt,
       engagementKind: bound.aggregate.kind,
@@ -548,6 +548,7 @@ export async function completeEngagement(
       intentId: body.intent_id,
       requestDigest: digest,
       expectedVersion: body.expected_version,
+      relationshipVersionId: body.relationship_version_id,
       calendar: bound.calendar,
       completionEvidenceRef: evidence,
     },

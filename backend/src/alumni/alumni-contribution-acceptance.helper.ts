@@ -201,6 +201,7 @@ export async function acceptInKindOffer(
       actorUserId: ctx.actorUserId,
       familyId,
       policyVersionId: policy.id,
+      relationshipVersionId: body.relationship_version_id,
       intentId: body.intent_id,
       expectedVersion: body.expected_version,
       calendar,

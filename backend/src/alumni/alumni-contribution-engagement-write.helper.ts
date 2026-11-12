@@ -25,6 +25,8 @@ export interface TransitionAppend {
   intentId: string;
   requestDigest: string | null;
   reason: string | null;
+  /** FR-003: the relationship version this transition re-checked. */
+  relationshipVersionId: string;
   /** Compare-and-swap on the last transition version; undefined skips the check. */
   expectedVersion?: number;
 }
@@ -81,6 +83,7 @@ export async function appendContributionTransition(
       intent_id: input.intentId,
       request_digest: input.requestDigest,
       reason: input.reason,
+      relationship_version_id: input.relationshipVersionId,
       version_no: current + 1,
     },
     select: { id: true, version_no: true },
@@ -119,6 +122,8 @@ export interface EngagementWrite {
   intentId: string;
   requestDigest: string;
   expectedVersion: number | undefined;
+  /** FR-003: the relationship version re-checked for this transition. */
+  relationshipVersionId: string;
   calendar: { timezone: string; timezone_calendar_version: string };
 }
 
@@ -192,11 +197,13 @@ export async function writeEngagementSchedule(
         intentId: input.intentId,
         requestDigest: input.requestDigest,
         reason: null,
+        relationshipVersionId: input.relationshipVersionId,
         expectedVersion: input.expectedVersion,
       });
       await tx.alumni_contribution_instants.create({
         data: {
           tenant_id: input.tenantId,
+          organization_id: input.organizationId,
           contribution_family_id: input.familyId,
           kind: 'acceptance',
           instant_utc: now,
@@ -251,11 +258,13 @@ export async function writeEngagementCompletion(
         intentId: input.intentId,
         requestDigest: input.requestDigest,
         reason: null,
+        relationshipVersionId: input.relationshipVersionId,
         expectedVersion: input.expectedVersion,
       });
       await tx.alumni_contribution_instants.create({
         data: {
           tenant_id: input.tenantId,
+          organization_id: input.organizationId,
           contribution_family_id: input.familyId,
           kind: 'service_completion',
           instant_utc: now,

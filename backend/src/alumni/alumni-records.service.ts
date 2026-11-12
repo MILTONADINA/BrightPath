@@ -57,11 +57,10 @@ export class AlumniRecordsService {
     scope: ActorOrganizationScope | undefined,
   ) {
     // R55-01: do NOT eager-include alumni_contributions here. This read is gated
-    // @Roles(ADMIN,PRINCIPAL,TEACHER) but contributions are financial donor PII
-    // (amount, receipt_number, transaction_reference) whose dedicated endpoints
-    // are ADMIN/PRINCIPAL-only — including them would leak donation history to
-    // TEACHER. ADMIN/PRINCIPAL still read donations via the finance-gated
-    // GET /alumni/donations?alumniId=; the portal never reads them from here.
+    // @Roles(ADMIN,PRINCIPAL,TEACHER) but contributions are donor history whose
+    // dedicated reads are capability-gated (alumni.contribution.read) —
+    // including them would leak donation history to TEACHER. Contribution
+    // records are read through GET /alumni/contributions (feature 44).
     const alumni = await this.prisma.alumni.findFirst({
       where: { id, tenant_id: tenantId, ...alumniStudentScopeWhere(scope) },
       include: {
@@ -98,10 +97,9 @@ export class AlumniRecordsService {
     scope: ActorOrganizationScope | undefined,
   ) {
     await this.findAlumniById(id, tenantId, scope);
-    // R10-08: alumni is hard-delete only and alumni_contributions (financial
-    // donation records: amount, receipt_number, transaction_reference,
-    // tax_deductible) Cascade — block the wipe when contributions exist instead
-    // of irreversibly destroying financial history.
+    // R10-08: alumni is hard-delete only and alumni_contributions (donation
+    // history, LEGACY_UNVERIFIED since feature 44 FR-002) Cascade — block the
+    // wipe when contributions exist instead of irreversibly destroying history.
     // NOT justified by RESTRICT: schema.prisma declares alumni_contributions
     // .alumni_id as Restrict, but that comes from 20260816120000_w006, which is
     // NOT APPLIED (ledger stops at 20260726140338). The LIVE constraint is still

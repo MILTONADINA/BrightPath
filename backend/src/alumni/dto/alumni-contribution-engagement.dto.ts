@@ -110,7 +110,7 @@ export class AlumniContributionCompleteRequestDto {
 
   @ApiPropertyOptional({
     description:
-      'Engagement only: current principal-to-alumnus relationship version',
+      'Current principal-to-alumnus relationship version, re-checked by every transition of either family (FR-003); required',
     format: 'uuid',
   })
   @IsOptional()

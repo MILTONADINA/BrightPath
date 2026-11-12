@@ -38,6 +38,8 @@ export interface InKindAcceptanceWrite {
   actorUserId: string;
   familyId: string;
   policyVersionId: string;
+  /** FR-003: the relationship version re-checked for this acceptance. */
+  relationshipVersionId: string;
   intentId: string;
   expectedVersion: number | undefined;
   calendar: { timezone: string; timezone_calendar_version: string };
@@ -89,10 +91,12 @@ export async function writeInKindAcceptance(
         intentId: input.intentId,
         requestDigest: null,
         reason: null,
+        relationshipVersionId: input.relationshipVersionId,
       });
       const row = await tx.in_kind_acceptance_versions.create({
         data: {
           tenant_id: input.tenantId,
+          organization_id: input.organizationId,
           contribution_family_id: input.familyId,
           version_no: current + 1,
           valuation_policy_version_id: input.policyVersionId,
@@ -106,6 +110,7 @@ export async function writeInKindAcceptance(
       await tx.alumni_contribution_instants.create({
         data: {
           tenant_id: input.tenantId,
+          organization_id: input.organizationId,
           contribution_family_id: input.familyId,
           kind: 'acceptance',
           instant_utc: now,

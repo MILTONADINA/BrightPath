@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsIn,
   IsInt,
@@ -29,6 +30,8 @@ import {
 /** Exact decimal string, up to four fraction digits (numeric(12,4) / numeric(7,4)). */
 export const EXACT_DECIMAL_PATTERN = /^-?(0|[1-9]\d*)(\.\d{1,4})?$/;
 const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+/** FR-002: upper bound on responsible actors of one definition version (bounded write fan-out). */
+export const RESPONSIBLE_ACTOR_LIMIT = 20;
 /** Closed catalogue of named rounding policies (O-02-1); keep in step with the migration CHECK. */
 export const ROUNDING_POLICY_NAMES = ['HALF_UP_2DP'] as const;
 
@@ -211,7 +214,26 @@ export class DefineAssessmentDto {
   })
   assessment_date!: string;
 
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    minItems: 1,
+    maxItems: RESPONSIBLE_ACTOR_LIMIT,
+    description:
+      'Responsible actors (FR-002). Each must hold a live assignment for this subject, cohort and period in this school (422 RESPONSIBLE_ACTOR_INVALID).',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(RESPONSIBLE_ACTOR_LIMIT)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  responsible_actor_ids!: string[];
+
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'Stable intent id; part of the effect digest bound to the Idempotency-Key (FR-005)',
+  })
   @IsUUID()
   intent_id!: string;
 }
@@ -290,6 +312,13 @@ export class AssessmentDefinitionVersionDto {
   @ApiProperty() unit!: string;
   @ApiProperty({ type: String }) weight!: string;
   @ApiProperty({ format: 'date' }) assessment_date!: string;
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    description:
+      'Responsible actors of this version (FR-002); empty only for a version written before actors were recorded',
+  })
+  responsible_actor_ids!: string[];
 }
 
 export class ChangeAssessmentResponseDto extends AssessmentDefinitionVersionDto {

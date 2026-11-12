@@ -12,13 +12,22 @@ import {
 import {
   hasLiveSubjectCohortAssignment,
   lockSchoolRow,
-  throwIfRefused,
   toDefinitionVersion,
   toDefinitionVersionDto,
   writeAcademicAudit,
 } from './academic-structure.helper';
 import { effectDigest } from './academic-effect-intent.helper';
+import {
+  actorIdsByVersion,
+  assertResponsibleActorsLive,
+  writeResponsibleActors,
+} from './assessment-definition-actors.helper';
 import { runWithEffectIntent } from './academic-effect-intent-persistence.helper';
+import {
+  authoredIntentOf,
+  currentPolicyDto,
+  throwIfStaleOrRefused,
+} from './academic-stale-refusal.helper';
 import type {
   ChangeAssessmentDto,
   ChangeAssessmentResponseDto,
@@ -57,7 +66,12 @@ export async function changeDefinition(
         identity.organization_id,
         dto.cohort_id,
       );
-      const current = await latestDefinitionVersion(tx, id);
+      const current = await latestDefinitionVersion(
+        tx,
+        id,
+        tenantId,
+        identity.organization_id,
+      );
       const policy = await currentPolicyOrRefuse(
         tx,
         tenantId,
@@ -72,7 +86,8 @@ export async function changeDefinition(
         identity.organization_id,
         dto.period_id,
       );
-      const outcome = throwIfRefused(
+      // FR-005: a stale base or policy retains the authored intent and the current version.
+      const outcome = await throwIfStaleOrRefused(
         supersedeAssessment(
           toDefinitionVersion(identity, current),
           dto.base_version,
@@ -82,6 +97,31 @@ export async function changeDefinition(
           // Grades do not yet bind to definition versions (feature 01), so nothing is in use.
           false,
         ),
+        authoredIntentOf('ASSESSMENT_CHANGE', id, dto),
+        {
+          definition: async () =>
+            toDefinitionVersionDto(
+              identity,
+              current,
+              (
+                await actorIdsByVersion(
+                  tx,
+                  tenantId,
+                  identity.organization_id,
+                  [current.id],
+                )
+              ).get(current.id) ?? [],
+            ),
+          policy: () =>
+            currentPolicyDto(tx, tenantId, identity.organization_id),
+        },
+      );
+      // FR-002: every responsible actor is checked before any write.
+      const actorIds = await assertResponsibleActorsLive(
+        tx,
+        tenantId,
+        identity.organization_id,
+        dto,
       );
       const row = await insertDefinitionVersion(
         tx,
@@ -90,6 +130,13 @@ export async function changeDefinition(
         identity.organization_id,
         id,
         outcome.next,
+      );
+      await writeResponsibleActors(
+        tx,
+        tenantId,
+        identity.organization_id,
+        row.id,
+        actorIds,
       );
       await writeAcademicAudit(
         tx,
@@ -102,10 +149,11 @@ export async function changeDefinition(
           organization_id: identity.organization_id,
           version: row.version,
           supersedes_version: current.version,
+          responsible_actor_count: actorIds.length,
         },
       );
       return {
-        ...toDefinitionVersionDto(identity, row),
+        ...toDefinitionVersionDto(identity, row, actorIds),
         in_use: outcome.in_use,
         prior_version_retained: true,
       };

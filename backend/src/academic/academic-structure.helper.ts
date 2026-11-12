@@ -69,6 +69,7 @@ const REFUSAL_STATUS: Record<AcademicStructureRefusal, HttpStatus> = {
   COLLISION: HttpStatus.CONFLICT,
   STALE_BASE_VERSION: HttpStatus.CONFLICT,
   IDEMPOTENCY_KEY_REUSED: HttpStatus.CONFLICT,
+  RESPONSIBLE_ACTOR_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
 };
 
 const REFUSAL_MESSAGE: Record<AcademicStructureRefusal, string> = {
@@ -105,6 +106,8 @@ const REFUSAL_MESSAGE: Record<AcademicStructureRefusal, string> = {
   STALE_BASE_VERSION: 'This changed since you opened it. Reload and try again.',
   IDEMPOTENCY_KEY_REUSED:
     'This request key was already used for a different change. Start a new change.',
+  RESPONSIBLE_ACTOR_INVALID:
+    'Each responsible person must hold a current assignment for this subject, cohort and period in this school.',
 };
 
 /** Authenticated request shape of the academic structure routes (tenant, actor, school scope). */
@@ -124,9 +127,17 @@ export type AcademicRequest = {
 export class AcademicStructureRefusalException extends HttpException {
   readonly provenNoEffect = true as const;
 
-  constructor(public readonly refusal: AcademicStructureRefusal) {
+  constructor(
+    public readonly refusal: AcademicStructureRefusal,
+    /** FR-005: optional retained-intent body (academic-stale-refusal.helper.ts); never persisted. */
+    details?: Record<string, unknown>,
+  ) {
     super(
-      { code: refusal, message: REFUSAL_MESSAGE[refusal] },
+      {
+        code: refusal,
+        message: REFUSAL_MESSAGE[refusal],
+        ...(details ? { details } : {}),
+      },
       REFUSAL_STATUS[refusal],
     );
   }
@@ -346,6 +357,7 @@ export function toDefinitionVersionDto(
     weight: Prisma.Decimal;
     assessment_date: Date;
   },
+  responsibleActorIds: readonly string[] = [],
 ): AssessmentDefinitionVersionDto {
   return {
     definition_id: identity.id,
@@ -361,6 +373,7 @@ export function toDefinitionVersionDto(
     unit: row.unit,
     weight: row.weight.toFixed(4),
     assessment_date: isoDate(row.assessment_date),
+    responsible_actor_ids: [...responsibleActorIds],
   };
 }
 

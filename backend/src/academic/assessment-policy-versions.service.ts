@@ -11,7 +11,6 @@ import { publishOrSupersedePolicy } from './assessment-policy-versions.helper';
 import { supersedeCurrentPolicy } from './assessment-policy-supersede.helper';
 import {
   academicNotFound,
-  AcademicStructureRefusalException,
   lockSchoolRow,
   throwIfRefused,
   toPolicyVersionDto,
@@ -19,6 +18,11 @@ import {
 } from './academic-structure.helper';
 import { effectDigest } from './academic-effect-intent.helper';
 import { runWithEffectIntent } from './academic-effect-intent-persistence.helper';
+import {
+  authoredIntentOf,
+  currentPolicyDto,
+  throwStalePolicy,
+} from './academic-stale-refusal.helper';
 import {
   findPolicyVersion,
   listPolicyVersions,
@@ -68,7 +72,11 @@ export class AssessmentPolicyVersionsService {
           );
           // A current version exists: publishing a second one is a supersession with a base.
           if (versions.some((v) => v.effective_to === null)) {
-            throw new AcademicStructureRefusalException('STALE_BASE_VERSION');
+            await throwStalePolicy(
+              'STALE_BASE_VERSION',
+              authoredIntentOf('ASSESSMENT_POLICY_PUBLISH', null, dto),
+              () => currentPolicyDto(tx, tenantId, dto.organization_id),
+            );
           }
           const next = throwIfRefused(
             publishOrSupersedePolicy(

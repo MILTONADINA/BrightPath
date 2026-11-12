@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { maxMarksExactAtResponseEdge } from '../grades/grades-max-exact.helper';
 import { requirePrincipalApprovalScope } from './principal-approval-scope.helper';
 
 /** An assessment awaiting principal sign-off. */
@@ -8,6 +9,8 @@ export interface PendingAssessment {
   name: string;
   type: string;
   max_marks: number;
+  /** FR-006: exact maximum as a decimal string (response-edge rounding boundary). */
+  max_marks_exact: string | null;
   due_date: Date | null;
   is_published: boolean;
   created_at: Date;
@@ -66,6 +69,7 @@ export class PrincipalApprovalsListService {
         name: true,
         type: true,
         max_marks: true,
+        max_marks_exact: true,
         due_date: true,
         is_published: true,
         created_at: true,
@@ -74,7 +78,11 @@ export class PrincipalApprovalsListService {
       orderBy: { created_at: 'desc' },
       take: 1000,
     });
-    return rows.map((r) => ({ ...r, terms: r.terms ?? null }));
+    return rows.map((r) => ({
+      ...r,
+      max_marks_exact: maxMarksExactAtResponseEdge(r.max_marks_exact),
+      terms: r.terms ?? null,
+    }));
   }
 
   /** Staff leave requests awaiting approval, with requester name. */

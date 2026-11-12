@@ -1,5 +1,6 @@
 import { Reflector } from '@nestjs/core';
-import { DECORATORS } from '@nestjs/swagger/dist/constants';
+// @nestjs/swagger 11.4 exports no deep subpath; this is its DECORATORS.API_EXTENSION key.
+const DECORATORS = { API_EXTENSION: 'swagger/apiExtension' } as const;
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { SKIP_IDEMPOTENCY_KEY } from '../skip-idempotency.decorator';

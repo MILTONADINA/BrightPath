@@ -11,6 +11,7 @@ import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import { useToast } from "@/hooks/useToast";
 import { supabase } from "@/lib/auth/supabase-client";
+import { assertLegacyProviderAuth } from "@/lib/web-session/provider-auth-gate"; // FR-002
 
 /**
  * Resume Signup — simple recovery page for users who started signing up
@@ -42,6 +43,7 @@ export default function ResumeSignup() {
     try {
       // Try to send a password reset — this works whether the account
       // exists or not (Supabase doesn't leak account existence)
+      assertLegacyProviderAuth();
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(trimmed, {
         redirectTo: `${window.location.origin}/reset-password`,
       });

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/lib/auth/supabase-client';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
+import { isLegacyProviderAuthAllowed } from '@/lib/web-session/provider-auth-gate';
 
 const config = getConfig();
 
@@ -27,6 +28,8 @@ if (!baseURL && isProd) {
 const finalBaseURL = baseURL;
 
 async function getSupabaseAccessToken(requestConfig: { url?: string }) {
+    // Feature 42 FR-002: no provider session or Bearer outside legacy mode.
+    if (!isLegacyProviderAuthAllowed()) return undefined;
     const {
         data: initialSessionData,
         error: sessionError,
@@ -49,6 +52,7 @@ async function getSupabaseAccessToken(requestConfig: { url?: string }) {
 }
 
 async function refreshSupabaseAccessToken() {
+    if (!isLegacyProviderAuthAllowed()) return null;
     const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
     if (refreshError) throw refreshError;
     return session?.access_token ?? null;

@@ -4,6 +4,7 @@ import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { useNavigate } from "react-router-dom";
 import { EmailVerificationStep } from "@/components/auth/EmailVerificationStep";
 import { supabase } from "@/lib/auth/supabase-client";
+import { assertLegacyProviderAuth } from "@/lib/web-session/provider-auth-gate"; // FR-002
 import { useToast } from "@/hooks/useToast";
 import {
     Card,
@@ -83,6 +84,7 @@ export default function NewSignupFlow() {
         try {
             const fullName = `${formData.firstName} ${formData.lastName}`.trim();
             const normalizedEmail = formData.email.trim().toLowerCase();
+            assertLegacyProviderAuth();
             const { data: authData, error: signUpError } = await supabase.auth.signUp({
                 email: normalizedEmail,
                 password: crypto.randomUUID(), // Temporary random password

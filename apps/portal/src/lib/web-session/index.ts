@@ -25,3 +25,16 @@ export {
 } from "./custody-quarantine";
 export { loadPrincipalData } from "./bff-principal-data";
 export { useBffSessionState } from "./use-bff-session";
+export {
+  assertLegacyProviderAuth,
+  isLegacyProviderAuthAllowed,
+  ProviderAuthDisabledError,
+  PROVIDER_AUTH_DISABLED_MESSAGE,
+} from "./provider-auth-gate";
+export {
+  elevateBffSession,
+  BFF_ELEVATION_PURPOSES,
+  type BffElevationInput,
+  type BffElevationOutcome,
+  type BffElevationPurpose,
+} from "./bff-elevation";

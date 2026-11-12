@@ -6,12 +6,20 @@
 import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backend-api-client";
+import {
+  assertLegacyProviderAuth,
+  isLegacyProviderAuthAllowed,
+} from "@/lib/web-session/provider-auth-gate";
+
+// Feature 42 FR-002: provider Auth runs only in the non-production legacy
+// mode; reads return null and writes throw in BFF / auth-unavailable mode.
 
 /**
  * Get the current authenticated user
  * @returns User object or null if not authenticated
  */
 export async function getCurrentUser() {
+  if (!isLegacyProviderAuthAllowed()) return null;
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error) {
     prodConsole.error("Error getting current user:", error);
@@ -36,6 +44,7 @@ export async function requireCurrentUser() {
  * Get the current session
  */
 export async function getCurrentSession() {
+  if (!isLegacyProviderAuthAllowed()) return null;
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) {
     prodConsole.error("Error getting session:", error);
@@ -55,6 +64,7 @@ export async function signUp(params: {
     emailRedirectTo?: string;
   };
 }) {
+  assertLegacyProviderAuth();
   const { data, error } = await supabase.auth.signUp({
     email: params.email,
     password: params.password,
@@ -77,6 +87,7 @@ export async function signUpWithPhone(params: {
   phone: string;
   phoneVerified?: boolean;
 }) {
+  assertLegacyProviderAuth();
   const { data, error } = await supabase.auth.signUp({
     email: params.email,
     password: params.password,
@@ -98,6 +109,7 @@ export async function signUpWithPhone(params: {
  * Update user password
  */
 export async function updatePassword(newPassword: string) {
+  assertLegacyProviderAuth();
   const { data, error } = await supabase.auth.updateUser({
     password: newPassword,
   });
@@ -112,6 +124,7 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ) {
+  assertLegacyProviderAuth();
   if (!currentPassword) {
     throw new Error("Current password is required");
   }
@@ -149,6 +162,7 @@ export async function signInWithOAuth(
   provider: "google" | "azure",
   options?: { redirectTo?: string }
 ) {
+  assertLegacyProviderAuth();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
     options: {
@@ -166,6 +180,7 @@ export async function signInWithOAuth(
  * Refresh the current session
  */
 export async function refreshSession() {
+  assertLegacyProviderAuth();
   const { data, error } = await supabase.auth.refreshSession();
   if (error) {
     throw error;

@@ -11,6 +11,10 @@ import {
   passkeyError,
   retryPasskeyRegistrationVerification,
 } from './passkey-browser.helper';
+import {
+  isLegacyProviderAuthAllowed,
+  PROVIDER_AUTH_DISABLED_MESSAGE,
+} from '@/lib/web-session/provider-auth-gate';
 
 /**
  * Check if WebAuthn is supported in the browser
@@ -151,6 +155,13 @@ export async function registerPasskey(
 export async function authenticateWithPasskey(
   userId?: string,
 ): Promise<{ success: boolean; userId?: string; error?: string }> {
+  // Feature 42 FR-002: the assertion ends in a browser provider exchange
+  // (verifyOtp). No NestJS passkey sign-in ceremony is specified, so outside
+  // the non-production legacy mode passkey sign-in is disabled (deny by
+  // default) before any WebAuthn or provider step.
+  if (!isLegacyProviderAuthAllowed()) {
+    return { success: false, error: PROVIDER_AUTH_DISABLED_MESSAGE };
+  }
   if (!isWebAuthnSupported()) {
     return {
       success: false,

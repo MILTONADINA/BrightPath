@@ -6,6 +6,12 @@
 import { supabase } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
+import { getPortalSessionMode } from "@/lib/web-session/session-mode";
+import {
+  elevateBffSession,
+  type BffElevationInput,
+} from "@/lib/web-session/bff-elevation";
+import { PROVIDER_AUTH_DISABLED_MESSAGE } from "@/lib/web-session/provider-auth-gate";
 
 export interface ReauthResult {
   required: boolean;
@@ -38,12 +44,48 @@ export async function checkReauthRequired(
   }
 }
 
+/** Second factor and purpose the NestJS elevation ceremony needs (BFF mode). */
+export type ReauthElevation = Omit<BffElevationInput, "password">;
+
+/**
+ * Feature 42 FR-002: BFF-mode step-up is the NestJS elevation ceremony
+ * (current password + TOTP for one purpose). Without the second factor and
+ * purpose it is denied; there is no weaker browser provider fallback.
+ */
+async function performBffReauth(
+  password: string,
+  elevation: ReauthElevation | undefined,
+): Promise<ReauthResult> {
+  if (!elevation) {
+    return {
+      required: true,
+      success: false,
+      error: "Re-authentication needs your current password and authenticator code",
+    };
+  }
+  const outcome = await elevateBffSession({ ...elevation, password });
+  if (outcome.kind === "elevated") return { required: false, success: true };
+  const error =
+    outcome.kind === "rate_limited"
+      ? "Too many attempts. Please wait and try again."
+      : outcome.kind === "unavailable"
+        ? PROVIDER_AUTH_DISABLED_MESSAGE
+        : "Re-authentication failed";
+  return { required: true, success: false, error };
+}
+
 /**
  * Perform re-authentication
  */
 export async function performReauth(
-  password: string
+  password: string,
+  elevation?: ReauthElevation,
 ): Promise<ReauthResult> {
+  const mode = getPortalSessionMode();
+  if (mode === "bff") return performBffReauth(password, elevation);
+  if (mode !== "legacy") {
+    return { required: true, success: false, error: PROVIDER_AUTH_DISABLED_MESSAGE };
+  }
   try {
     const { data: { user }, error } = await supabase.auth.getUser();
 

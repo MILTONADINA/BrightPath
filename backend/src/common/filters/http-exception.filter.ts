@@ -30,6 +30,11 @@ import {
   resolveApiReplayException,
   withholdResendInstruction,
 } from '../api-replay/api-replay-exception.helper';
+import {
+  redactExceptionForReport,
+  scrubLogText,
+  scrubLogTextOrNull,
+} from '../log-redaction.util';
 
 const MALFORMED_JSON_MESSAGE =
   /is not valid JSON|JSON at position|Unexpected (token|end of JSON)/;
@@ -58,6 +63,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     // Never copy query parameters into logs, monitoring, or the client-facing
     // error envelope; signed URLs and recovery links may contain secrets.
     const requestPath = request.path || request.url.split('?')[0];
+    // FR-008: logs and error reports never carry raw email, IP, user agent,
+    // credential, card, learner or phone data, even when it sits in a path.
+    const loggedPath = scrubLogText(requestPath);
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'An unexpected error occurred';
     let code: string = 'INTERNAL_SERVER_ERROR';
@@ -159,7 +167,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         message = 'Invalid file upload';
       }
       this.logger.warn(
-        `Multer rejected an upload (${mErr.code ?? 'unknown'}) on ${request.method} ${requestPath}`,
+        `Multer rejected an upload (${scrubLogText(mErr.code ?? 'unknown')}) on ${request.method} ${loggedPath}`,
       );
     } else if (prismaMapped) {
       // Systemic safety net: an UNHANDLED Prisma input/constraint error (P2002
@@ -173,9 +181,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       code = prismaMapped.code;
       message = prismaMapped.message;
       this.logger.warn(
-        `Prisma error mapped to ${status} on ${request.method} ${requestPath}: ${
-          (exception as { code?: string }).code ?? 'validation'
-        }`,
+        `Prisma error mapped to ${status} on ${request.method} ${loggedPath}: ${scrubLogText(
+          (exception as { code?: string }).code ?? 'validation',
+        )}`,
       );
     } else if (exception instanceof Error) {
       // F-021: never surface a raw non-HttpException message to the client.
@@ -184,9 +192,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       // for diagnosis, but return a generic message in EVERY environment — the
       // previous prod-only redaction below leaked internals on dev/preview.
       this.logger.error(
-        `Unexpected error: ${exception.message}`,
-        exception.stack,
-        `${request.method} ${requestPath}`,
+        `Unexpected error: ${scrubLogText(exception.message)}`,
+        scrubLogTextOrNull(exception.stack) ?? undefined,
+        `${request.method} ${loggedPath}`,
       );
       message = 'An unexpected error occurred. Please try again later.';
       details = null;
@@ -204,8 +212,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       const requestId =
         (request as Request & { requestId?: string }).requestId ??
         (request.headers?.['x-request-id'] as string | undefined);
-      this.sentryService.captureException(exception, {
-        url: requestPath,
+      this.sentryService.captureException(redactExceptionForReport(exception), {
+        url: loggedPath,
         method: request.method,
         statusCode: status,
         ...(requestId && { requestId }),

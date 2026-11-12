@@ -1802,6 +1802,7 @@ model comm_message_reports {
 
   @@unique([tenant_id, intent_id], map: "comm_message_reports_intent_key")
   @@index([tenant_id, reporter_id, created_at(sort: Desc)], map: "comm_message_reports_reporter_idx")
+  @@index([tenant_id, created_at(sort: Desc), id(sort: Desc)], map: "comm_message_reports_tenant_created_idx")
   @@schema("public")
 }
 
@@ -1858,6 +1859,8 @@ model comm_outbox {
   status_resolved_at        DateTime? @db.Timestamptz(6)
   cost_minor                Decimal?  @db.Decimal(20, 0)
   cost_currency             String?   @db.Char(3)
+  /// FR-010: conversation message this row delivers (nullable; not filled by enqueue yet).
+  message_id                String?   @db.Uuid
 
   @@unique([tenant_id, batch_intent_id, recipient_relationship_id], map: "comm_outbox_batch_recipient_key")
   @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "comm_outbox_school_idx")
@@ -1995,6 +1998,8 @@ model comm_moderation_restrictions {
   @@unique([tenant_id, step_id], map: "comm_moderation_restrictions_step_key")
   @@index([tenant_id, report_id, starts_at(sort: Desc)], map: "comm_moderation_restrictions_case_idx")
   @@index([tenant_id, subject_id, expires_at], map: "comm_moderation_restrictions_subject_idx")
+  @@index([tenant_id, message_id, expires_at], map: "comm_moderation_restrictions_message_idx")
+  @@index([tenant_id, subject_id, conversation_id, expires_at], map: "comm_moderation_restrictions_send_idx")
   @@schema("public")
 }
 
@@ -2086,6 +2091,24 @@ model comm_evidence_snapshots {
   hold            comm_evidence_holds @relation(fields: [hold_id], references: [id], onDelete: Restrict)
 
   @@index([tenant_id, message_id], map: "comm_evidence_snapshots_message_idx")
+  @@schema("public")
+}
+
+/// Append-only expiry record of one time-limited evidence hold (migration
+/// 20261112082259_09_comm_moderation_enforcement_evidence_expiry.sql, features/feature-09 FR-004).
+/// Holds and snapshots are append-only; expiry never deletes held evidence.
+/// FK to comm_evidence_holds(id) ON DELETE RESTRICT exists in SQL only (no Prisma
+/// relation, so comm_evidence_holds needs no back-relation field).
+model comm_evidence_hold_expiries {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  hold_id     String   @unique(map: "comm_evidence_hold_expiries_hold_key") @db.Uuid
+  hold_until  DateTime @db.Timestamptz(6)
+  expired_at  DateTime @db.Timestamptz(6)
+  recorded_by String   @db.Text
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, hold_id], map: "comm_evidence_hold_expiries_tenant_idx")
   @@schema("public")
 }
 
@@ -8592,13 +8615,13 @@ model payment_plans {
   student_id             String                 @db.Uuid
   invoice_id             String?                @db.Uuid
   total_amount           Decimal                @db.Decimal(10, 2)
-  currency               String                 @default("USD")
+  currency               String
   installments_count     Int
   frequency              String
   start_date             DateTime               @db.Date
   end_date               DateTime               @db.Date
   status                 String                 @default("active")
-  late_fee_percentage    Decimal?               @default(0) @db.Decimal(5, 2)
+  late_fee_percentage    Decimal?               @db.Decimal(5, 2)
   early_payment_discount Decimal?               @default(0) @db.Decimal(5, 2)
   created_at             DateTime               @default(now()) @db.Timestamptz(6)
   updated_at             DateTime               @default(now()) @db.Timestamptz(6)
@@ -9286,7 +9309,7 @@ model fee_reminder_rules {
   days_after_due  Int?
   reminder_type   String?   @default("email")
   template_id     String?   @db.Uuid
-  is_active       Boolean?  @default(true)
+  is_active       Boolean?  @default(false)
   created_at      DateTime? @default(now()) @db.Timestamptz(6)
   updated_at      DateTime? @default(now()) @db.Timestamptz(6)
 

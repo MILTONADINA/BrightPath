@@ -9,6 +9,11 @@ import {
 import { isValidChargeAmount } from './finance-gateway-invoice.helper';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { currentPaymentDateForWrite } from './payment-date-guard';
+import {
+  merchantIdentityMetadata,
+  recheckSchoolFeeMerchantBinding,
+} from './merchant-initiation-binding.guard';
+import type { MerchantIdentity } from '../organization/organization-merchant-binding.helper';
 
 /** Re-derive the obligation and persist the local-only bank intent under one lock. */
 export async function createBankPendingPayment(
@@ -18,6 +23,8 @@ export async function createBankPendingPayment(
     invoiceId: string;
     amount: Prisma.Decimal.Value;
     description?: string;
+    /** FR-014: identity resolved by resolveSchoolFeeMerchantBinding. */
+    merchant: MerchantIdentity;
   },
 ): Promise<string> {
   const paymentDate = await currentPaymentDateForWrite(
@@ -57,6 +64,12 @@ export async function createBankPendingPayment(
     ) {
       throw new BadRequestException('Invalid amount for invoice balance');
     }
+    const merchant = await recheckSchoolFeeMerchantBinding(
+      tx,
+      args.tenantId,
+      invoice.organization_id ?? null,
+      args.merchant,
+    );
     const reference = `BANK-${randomUUID()}`;
     const created = await tx.payments.create({
       data: {
@@ -71,6 +84,7 @@ export async function createBankPendingPayment(
         receipt_number: reference,
         payment_date: paymentDate,
         status: 'pending',
+        metadata: merchantIdentityMetadata(merchant),
         ...(args.description ? { notes: args.description } : {}),
       },
       select: { id: true },

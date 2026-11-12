@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { tenantLocalMonthInstantBounds } from '../../common/tenant-timezone.util';
 import { claimCommDailySlot } from '../comm-send-governance.helper';
-import { checkSmsBudget } from './sms-budget.helper';
+import { checkSmsBudget, type SmsBudgetClient } from './sms-budget.helper';
 
 /** The paid feature and authoritative usage meter for every SMS effect. */
 export const SMS_FEATURE_KEY = 'sms_notifications';
@@ -74,6 +74,12 @@ export interface SmsDispatchAuthorization {
 /**
  * Enforce that production provider calls are classified and pre-authorized.
  * Development simulation and tests intentionally retain their existing path.
+ *
+ * features/feature-09 FR-023 / FR-017: `budgetClient` is the transaction that holds
+ * the tenant's budget row FOR UPDATE (sms-budget-lock.helper.ts), so the budget
+ * check reads under the same lock the outbox enqueue takes. The plan-usage
+ * reservation stays on `prisma` (autocommit), so it survives a lock-transaction
+ * rollback after a provider effect.
  */
 export async function authorizeSmsDispatch(
   prisma: SmsDispatchGovernanceClient,
@@ -82,6 +88,7 @@ export async function authorizeSmsDispatch(
   context: SmsDispatchContext | undefined,
   requireContext: boolean,
   body = '',
+  budgetClient: SmsBudgetClient = prisma,
 ): Promise<SmsDispatchAuthorization> {
   // A governed provider call needs both a tenant to reserve against and a
   // context naming the actor; either missing is refused before the provider.
@@ -92,7 +99,7 @@ export async function authorizeSmsDispatch(
   // budget refuses (fail closed) before any reservation is consumed.
   if (tenantId) {
     const budgetRefusal = await checkSmsBudget(
-      prisma,
+      budgetClient,
       tenantId,
       body,
       recipientCount,

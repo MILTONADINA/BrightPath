@@ -49,6 +49,7 @@ import {
   HouseManagement, ClinicManagement,
   MarkAttendance,
   CareersApplicationIntake,
+  ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage, CommunicationPreferencesPage,
 } from "./shared.routes.imports";
 import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
 // Feature 73: integrations settings, also the fixed delegated-OAuth return route (OAUTH_RETURN_ROUTE).
@@ -184,6 +185,11 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/communication/announcements", AnnouncementsPage),
   rbacRoute("/communication/sms-broadcast", SMSBroadcast),
   rbacRoute("/communication/announcement-versions", AnnouncementVersionsPage),
+  // features/feature-09: emergency is a separate route, never linked from compose
+  rbacRoute("/communication/moderation", ModerationWorkspacePage),
+  rbacRoute("/communication/emergency", EmergencyConsolePage),
+  rbacRoute("/communication/dispatches/:id", DispatchStatusPage),
+  rbacRoute("/communication/preferences", CommunicationPreferencesPage),
 
   // Messaging
   rbacRoute("/messaging/inbox", InboxMessages),

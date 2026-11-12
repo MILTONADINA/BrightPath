@@ -12,8 +12,16 @@ export const COMMUNICATION_CAPABILITIES = [
   'communication.block',
   'communication.report',
   'communication.preference.set',
+  // FR-024: the legacy dispatch routes behind CommSendPermissionGuard (broadcasts,
+  // announcements, SMS, email, extended messages, HOD announcements). kind 'send'
+  // requires communication.message.send; kind 'broadcast' requires this one. The
+  // communication_role_permissions matrix may only narrow a granted send.
+  'communication.broadcast.send',
   'communication.outbox.enqueue',
   'communication.outbox.read',
+  // FR-004: reading held safeguarding/dispute evidence is its own grant; a
+  // moderator, referrer or hold placer without it cannot read the snapshot.
+  'communication.evidence.read',
   'communication.moderation.view',
   'communication.moderation.triage',
   'communication.moderation.decide',

@@ -93,6 +93,7 @@ export class FinanceGatewaySettingsService {
       is_enabled:
         (row.is_active ?? false) && isGatewayDispatchReady(gateway, config),
       ...(gateway === 'mpesa' ? { is_sandbox: row.test_mode ?? true } : {}),
+      merchant_environment: row.test_mode === false ? 'production' : 'sandbox',
       ...(gateway === 'stripe' ? { is_test_mode: row.test_mode ?? true } : {}),
     };
   }

@@ -1,219 +1,135 @@
--- Feature 93 (BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY): SaaS lifecycle contracts.
--- BP-SAAS-RENEW-001 / PAST-DUE-001 / CANCEL-001 / REACTIVATE-001 (FR-007..FR-014).
--- Expand-only: adds tenant_subscription.version and the term, collection-intent,
--- policy, cancellation, reactivation and transition tables. Every table is
--- tenant-scoped (subscription_policies.tenant_id NULL is the declared platform
--- default control-plane class with operator-only writes), RLS-enabled with a
--- deny-direct policy for browser roles; facts are append-only. No policy values
--- are seeded (O-93-1): with no policy row, past-due cannot be entered.
--- The free-text tenant_subscription.status CHECK is deferred (open question).
+-- Feature 40 (BPA-UX-ACCESSIBILITY) US-40.4 / FR-005 / FR-014:
+-- ux_evidence_records, the release UX evidence store.
+--
+-- Closed catalogue class: CONTROL_PLANE (STRUCT-CLOSED-CLASS, decided
+-- 2026-10-09). Owner: the release owner. There is NO tenant_id and NO
+-- organization_id column: these are release-evidence facts about a journey of
+-- the product build, not tenant business data, and their scope is derived on
+-- the server from the release tooling that writes them.
+--
+-- Authorization contract (spec Data Model; Dependencies open question 5):
+--   * written only by the release-evidence tooling
+--     (scripts/release-evidence/record-ux-evidence.mjs) under the dedicated
+--     least-privilege NOLOGIN role bp_release_evidence_writer, which holds
+--     INSERT only;
+--   * never written by a tenant-facing NestJS route, browser or native code;
+--   * anon and authenticated are denied every direct access;
+--   * append-only: UPDATE, DELETE and TRUNCATE are rejected by trigger.
+-- No personal data: no learner, staff, guardian or facilitator identity is
+-- stored. `device` is a device model label and `locale` a locale code.
+--
+-- The kind CHECK admits the four evidence kinds of the spec plus the artifact
+-- kinds the evidence gate (ux-evidence-gate.helper.ts) recognises only to
+-- refuse them as release or user-success evidence.
 BEGIN;
 
-ALTER TABLE public.tenant_subscription
-  ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
+CREATE TABLE IF NOT EXISTS public.ux_evidence_records (
+  id              uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+  journey_id      text        NOT NULL,
+  kind            text        NOT NULL,
+  artifact_digest text        NOT NULL,
+  device          text        NULL,
+  locale          text        NULL,
+  result          text        NOT NULL,
+  recorded_at     timestamptz(6) NOT NULL DEFAULT now(),
+  CONSTRAINT ux_evidence_records_journey_id_check
+    CHECK (journey_id ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$'),
+  CONSTRAINT ux_evidence_records_kind_check
+    CHECK (kind IN (
+      'WIREFLOW_REVIEW',
+      'USABILITY_SESSION',
+      'DEPLOYED_SYNTHETIC',
+      'OBSERVATION_WINDOW',
+      'COMPONENT_TEST',
+      'SCREENSHOT',
+      'MOCKUP',
+      'DEVELOPER_RUN'
+    )),
+  CONSTRAINT ux_evidence_records_digest_check
+    CHECK (artifact_digest ~ '^[a-f0-9]{64}$'),
+  CONSTRAINT ux_evidence_records_result_check
+    CHECK (result IN ('PASS', 'FAIL')),
+  CONSTRAINT ux_evidence_records_device_check
+    CHECK (device IS NULL OR char_length(device) BETWEEN 1 AND 120),
+  CONSTRAINT ux_evidence_records_locale_check
+    CHECK (locale IS NULL OR locale ~ '^[A-Za-z]{2,3}([_-][A-Za-z0-9]{2,8})*$')
+);
 
-ALTER TABLE public.tenant_subscription
-  ADD CONSTRAINT uq_tenant_subscription_tenant_id UNIQUE (tenant_id, id);
+COMMENT ON TABLE public.ux_evidence_records IS
+  'Feature 40 CONTROL_PLANE (STRUCT-CLOSED-CLASS); owner: release owner; no tenant_id by declared class; append-only; release-tooling write role only; no tenant route; no personal data.';
 
-CREATE OR REPLACE FUNCTION public.bp_subscription_append_only_guard()
+CREATE INDEX IF NOT EXISTS ux_evidence_records_journey_recorded_idx
+  ON public.ux_evidence_records (journey_id, recorded_at DESC, id DESC);
+
+-- Append-only guard.
+CREATE OR REPLACE FUNCTION public.bp_ux_evidence_records_append_only()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = public
 AS $$
 BEGIN
-  RAISE EXCEPTION 'subscription.append_only: % on % is not permitted', TG_OP, TG_TABLE_NAME
+  RAISE EXCEPTION 'ux_evidence_records.append_only: % is not permitted', TG_OP
     USING ERRCODE = 'insufficient_privilege';
 END;
 $$;
 
-CREATE TABLE IF NOT EXISTS public.subscription_terms (
-  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id        uuid NOT NULL,
-  subscription_id  uuid NOT NULL,
-  term_no          integer NOT NULL CHECK (term_no >= 1),
-  starts_at        timestamptz NOT NULL,
-  ends_at          timestamptz NOT NULL,
-  plan_version_id  varchar(128) NOT NULL,
-  price_version_id varchar(128) NOT NULL,
-  currency         char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
-  amount           numeric(20, 6) NOT NULL CHECK (amount >= 0),
-  status           varchar(32) NOT NULL
-    CHECK (status IN ('pending_collection', 'active', 'collection_failed', 'cancelled')),
-  source           varchar(16) NOT NULL CHECK (source IN ('renewal', 'reactivation', 'baseline')),
-  intent_id        uuid NOT NULL,
-  request_digest   varchar(64) NOT NULL,
-  created_by       uuid,
-  created_at       timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT subscription_terms_window CHECK (ends_at > starts_at),
-  CONSTRAINT uq_subscription_terms_term_no UNIQUE (subscription_id, term_no),
-  CONSTRAINT uq_subscription_terms_intent UNIQUE (tenant_id, intent_id),
-  CONSTRAINT uq_subscription_terms_tenant_id UNIQUE (tenant_id, id),
-  CONSTRAINT subscription_terms_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
-);
+DROP TRIGGER IF EXISTS ux_evidence_records_no_update_delete ON public.ux_evidence_records;
+CREATE TRIGGER ux_evidence_records_no_update_delete
+  BEFORE UPDATE OR DELETE ON public.ux_evidence_records
+  FOR EACH ROW EXECUTE FUNCTION public.bp_ux_evidence_records_append_only();
 
-CREATE TABLE IF NOT EXISTS public.collection_intents (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  term_id         uuid NOT NULL,
-  amount          numeric(20, 6) NOT NULL CHECK (amount >= 0),
-  currency        char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
-  method          varchar(16) NOT NULL CHECK (method IN ('manual', 'provider')),
-  status          varchar(16) NOT NULL
-    CHECK (status IN ('pending', 'settled', 'failed', 'indeterminate')),
-  effect_id       uuid NOT NULL,
-  evidence_ref    varchar(255),
-  provider_ref    varchar(255),
-  disputed        boolean NOT NULL DEFAULT false,
-  settled_amount  numeric(20, 6),
-  reconciled_at   timestamptz,
-  reconciled_by   uuid,
-  version         integer NOT NULL DEFAULT 1,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  updated_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT collection_intents_settled_evidence
-    CHECK (status <> 'settled' OR (evidence_ref IS NOT NULL AND settled_amount = amount)),
-  CONSTRAINT uq_collection_intents_term UNIQUE (term_id),
-  CONSTRAINT uq_collection_intents_effect UNIQUE (effect_id),
-  CONSTRAINT collection_intents_term_fk FOREIGN KEY (tenant_id, term_id)
-    REFERENCES public.subscription_terms (tenant_id, id) ON DELETE RESTRICT,
-  CONSTRAINT collection_intents_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS idx_collection_intents_subscription
-  ON public.collection_intents (tenant_id, subscription_id);
+DROP TRIGGER IF EXISTS ux_evidence_records_no_truncate ON public.ux_evidence_records;
+CREATE TRIGGER ux_evidence_records_no_truncate
+  BEFORE TRUNCATE ON public.ux_evidence_records
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_ux_evidence_records_append_only();
 
-CREATE TABLE IF NOT EXISTS public.subscription_policies (
-  id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id               uuid REFERENCES public.tenants (id) ON DELETE RESTRICT,
-  policy_version          integer NOT NULL CHECK (policy_version >= 1),
-  grace_period_hours      integer CHECK (grace_period_hours >= 0),
-  notice_hours            integer CHECK (notice_hours >= 0),
-  appeal_window_hours     integer CHECK (appeal_window_hours >= 0),
-  skew_tolerance_seconds  integer NOT NULL CHECK (skew_tolerance_seconds BETWEEN 0 AND 3600),
-  outage_rule             varchar(16) CHECK (outage_rule IN ('extend_grace', 'retain_access')),
-  allows_immediate_cancel boolean NOT NULL DEFAULT false,
-  minimum_rights          jsonb NOT NULL DEFAULT '[]'::jsonb
-    CHECK (jsonb_typeof(minimum_rights) = 'array'),
-  effective_at            timestamptz NOT NULL,
-  reason                  varchar(500) NOT NULL,
-  supersedes              uuid,
-  approved_by             uuid NOT NULL,
-  created_at              timestamptz NOT NULL DEFAULT now()
-);
-CREATE UNIQUE INDEX IF NOT EXISTS uq_subscription_policies_version
-  ON public.subscription_policies (tenant_id, policy_version) NULLS NOT DISTINCT;
+-- Row level security: enabled and forced, deny-all for browser roles.
+ALTER TABLE public.ux_evidence_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ux_evidence_records FORCE ROW LEVEL SECURITY;
 
-CREATE TABLE IF NOT EXISTS public.subscription_cancellations (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  intent_id       uuid NOT NULL,
-  request_digest  varchar(64) NOT NULL,
-  effective_at    timestamptz NOT NULL,
-  requested_at    timestamptz NOT NULL,
-  reason          varchar(500) NOT NULL,
-  base_version    integer NOT NULL,
-  actor_user_id   uuid,
-  actor_kind      varchar(16) NOT NULL CHECK (actor_kind IN ('operator', 'school_admin', 'job')),
-  consequences    jsonb NOT NULL,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT uq_subscription_cancellations_intent UNIQUE (tenant_id, intent_id),
-  CONSTRAINT subscription_cancellations_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS idx_subscription_cancellations_subscription
-  ON public.subscription_cancellations (tenant_id, subscription_id);
+REVOKE ALL ON TABLE public.ux_evidence_records FROM PUBLIC;
+REVOKE ALL ON TABLE public.ux_evidence_records FROM anon;
+REVOKE ALL ON TABLE public.ux_evidence_records FROM authenticated;
+REVOKE ALL ON FUNCTION public.bp_ux_evidence_records_append_only() FROM PUBLIC;
 
-CREATE TABLE IF NOT EXISTS public.subscription_reactivations (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  intent_id       uuid NOT NULL,
-  request_digest  varchar(64) NOT NULL,
-  new_terms_ref   varchar(128) NOT NULL,
-  new_term_id     uuid NOT NULL,
-  actor_user_id   uuid,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT uq_subscription_reactivations_intent UNIQUE (tenant_id, intent_id),
-  CONSTRAINT subscription_reactivations_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT,
-  CONSTRAINT subscription_reactivations_term_fk FOREIGN KEY (tenant_id, new_term_id)
-    REFERENCES public.subscription_terms (tenant_id, id) ON DELETE RESTRICT
-);
+DROP POLICY IF EXISTS ux_evidence_records_deny_anon ON public.ux_evidence_records;
+CREATE POLICY ux_evidence_records_deny_anon
+  ON public.ux_evidence_records
+  AS RESTRICTIVE
+  FOR ALL
+  TO anon
+  USING (false)
+  WITH CHECK (false);
 
-CREATE TABLE IF NOT EXISTS public.subscription_transitions (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  transition      varchar(48) NOT NULL,
-  from_status     varchar(32) NOT NULL,
-  to_status       varchar(32) NOT NULL,
-  from_version    integer NOT NULL,
-  to_version      integer NOT NULL,
-  policy_id       uuid,
-  evidence_ref    varchar(255),
-  intent_id       uuid,
-  actor_user_id   uuid,
-  actor_kind      varchar(16) NOT NULL CHECK (actor_kind IN ('operator', 'school_admin', 'job')),
-  recorded_at     timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT subscription_transitions_version CHECK (to_version = from_version + 1),
-  CONSTRAINT uq_subscription_transitions_version UNIQUE (subscription_id, to_version),
-  CONSTRAINT subscription_transitions_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS idx_subscription_transitions_intent
-  ON public.subscription_transitions (tenant_id, subscription_id, intent_id);
+DROP POLICY IF EXISTS ux_evidence_records_deny_authenticated ON public.ux_evidence_records;
+CREATE POLICY ux_evidence_records_deny_authenticated
+  ON public.ux_evidence_records
+  AS RESTRICTIVE
+  FOR ALL
+  TO authenticated
+  USING (false)
+  WITH CHECK (false);
 
-ALTER TABLE public.subscription_terms ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.collection_intents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_policies ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_cancellations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_reactivations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_transitions ENABLE ROW LEVEL SECURITY;
+-- Dedicated least-privilege writer: NOLOGIN, INSERT only. A release operator
+-- is granted membership out of band; the role itself can never log in.
+DO $role$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'bp_release_evidence_writer') THEN
+    CREATE ROLE bp_release_evidence_writer NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
+END
+$role$;
 
-DROP POLICY IF EXISTS subscription_terms_deny_direct ON public.subscription_terms;
-CREATE POLICY subscription_terms_deny_direct ON public.subscription_terms
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS collection_intents_deny_direct ON public.collection_intents;
-CREATE POLICY collection_intents_deny_direct ON public.collection_intents
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_policies_deny_direct ON public.subscription_policies;
-CREATE POLICY subscription_policies_deny_direct ON public.subscription_policies
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_cancellations_deny_direct ON public.subscription_cancellations;
-CREATE POLICY subscription_cancellations_deny_direct ON public.subscription_cancellations
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_reactivations_deny_direct ON public.subscription_reactivations;
-CREATE POLICY subscription_reactivations_deny_direct ON public.subscription_reactivations
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_transitions_deny_direct ON public.subscription_transitions;
-CREATE POLICY subscription_transitions_deny_direct ON public.subscription_transitions
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+GRANT USAGE ON SCHEMA public TO bp_release_evidence_writer;
+GRANT INSERT (journey_id, kind, artifact_digest, device, locale, result)
+  ON TABLE public.ux_evidence_records TO bp_release_evidence_writer;
 
-DROP TRIGGER IF EXISTS subscription_policies_append_only ON public.subscription_policies;
-CREATE TRIGGER subscription_policies_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_policies
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-DROP TRIGGER IF EXISTS subscription_cancellations_append_only ON public.subscription_cancellations;
-CREATE TRIGGER subscription_cancellations_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_cancellations
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-DROP TRIGGER IF EXISTS subscription_reactivations_append_only ON public.subscription_reactivations;
-CREATE TRIGGER subscription_reactivations_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_reactivations
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-DROP TRIGGER IF EXISTS subscription_transitions_append_only ON public.subscription_transitions;
-CREATE TRIGGER subscription_transitions_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_transitions
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-
-REVOKE ALL ON TABLE public.subscription_terms FROM anon, authenticated;
-REVOKE ALL ON TABLE public.collection_intents FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_policies FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_cancellations FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_reactivations FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_transitions FROM anon, authenticated;
+DROP POLICY IF EXISTS ux_evidence_records_writer_insert ON public.ux_evidence_records;
+CREATE POLICY ux_evidence_records_writer_insert
+  ON public.ux_evidence_records
+  AS PERMISSIVE
+  FOR INSERT
+  TO bp_release_evidence_writer
+  WITH CHECK (true);
 
 COMMIT;

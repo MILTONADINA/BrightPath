@@ -70,50 +70,79 @@ export function planDeliveries(
   return planned;
 }
 
+/** A PENDING delivery that is still admitted under current authority. */
+export interface AdmittedDelivery {
+  id: string;
+  audience: TertiaryNoticeAudience;
+  channel: TertiaryNoticeChannel;
+  recipient_ref: string | null;
+}
+
+type NoticeFacts = {
+  id: string;
+  wordingKey: string;
+  locale: string;
+  carriesSensitivePercentage: boolean;
+};
+
 /**
  * FR-003: re-check every PENDING delivery of a queued notice against the
  * CURRENT relationship, preference and policy right before dispatch. A revoked
  * guardian relationship or preference denies; the notice itself and any
- * academic state are untouched. The future provider dispatcher calls this in
- * the same transaction that claims a delivery.
+ * academic state are untouched. TertiaryNoticeDispatchService calls this in
+ * the same transaction that claims the deliveries and hands ONLY the returned
+ * `admitted` rows to a provider adapter.
  */
-export async function revalidatePendingDeliveries(
+export async function revalidatePendingDeliveriesDetailed(
   tx: Pick<Prisma.TransactionClient, 'attendance_notice_deliveries'>,
-  actor: TertiaryActor,
-  notice: {
-    id: string;
-    wordingKey: string;
-    locale: string;
-    carriesSensitivePercentage: boolean;
-  },
+  actor: Pick<TertiaryActor, 'tenantId' | 'organizationId'>,
+  notice: NoticeFacts,
   policy: TertiaryNoticePolicy | null,
   now: Date,
-): Promise<number> {
+): Promise<{ denied: number; admitted: AdmittedDelivery[] }> {
   const scope = { tenant_id: actor.tenantId, organization_id: actor.organizationId };
   const pending = await tx.attendance_notice_deliveries.findMany({
     where: { ...scope, notice_id: notice.id, state: 'PENDING' },
-    select: { id: true, audience: true, channel: true },
+    select: { id: true, audience: true, channel: true, recipient_ref: true },
+    orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
     take: 100,
   });
   let denied = 0;
+  const admitted: AdmittedDelivery[] = [];
   for (const delivery of pending) {
+    const audience = delivery.audience as TertiaryNoticeAudience;
+    const channel = delivery.channel as TertiaryNoticeChannel;
     const verdict = noticeAdmitted(
       {
-        audience: delivery.audience as TertiaryNoticeAudience,
-        channel: delivery.channel as TertiaryNoticeChannel,
+        audience,
+        channel,
         wordingKey: notice.wordingKey,
         locale: notice.locale,
         carriesSensitivePercentage: notice.carriesSensitivePercentage,
       },
-      tertiaryAudienceAuthority(delivery.audience as TertiaryNoticeAudience),
+      tertiaryAudienceAuthority(audience),
       policy,
     );
-    if (verdict.ok) continue;
+    if (verdict.ok) {
+      admitted.push({ id: delivery.id, audience, channel, recipient_ref: delivery.recipient_ref });
+      continue;
+    }
     const result = await tx.attendance_notice_deliveries.updateMany({
       where: { ...scope, id: delivery.id, state: 'PENDING' },
       data: { state: 'DENIED', denial_code: verdict.denial, attempted_at: now },
     });
     denied += result.count;
   }
-  return denied;
+  return { denied, admitted };
+}
+
+/** FR-003 revalidation returning only the number of deliveries it denied. */
+export async function revalidatePendingDeliveries(
+  tx: Pick<Prisma.TransactionClient, 'attendance_notice_deliveries'>,
+  actor: Pick<TertiaryActor, 'tenantId' | 'organizationId'>,
+  notice: NoticeFacts,
+  policy: TertiaryNoticePolicy | null,
+  now: Date,
+): Promise<number> {
+  return (await revalidatePendingDeliveriesDetailed(tx, actor, notice, policy, now)).denied;
 }

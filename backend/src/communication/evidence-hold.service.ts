@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,11 +12,19 @@ import {
   EvidenceHoldResponseDto,
 } from './dto/evidence-hold.dto';
 import {
+  EVIDENCE_READ_CAPABILITY,
+  EvidenceSnapshotResponseDto,
   evidenceContentDigest,
   evidenceHoldDigest,
   evidenceHoldExpiryError,
+  readHeldEvidenceTx,
   toEvidenceHoldResponse,
 } from './evidence-hold-rules.helper';
+import {
+  COMM_CAPABILITY_GRANTS,
+  requireCommCapability,
+  type CommCapabilityGrantSource,
+} from './outbox/comm-capability-grants';
 
 const EVIDENCE_MESSAGE_UNAVAILABLE = 'EVIDENCE_MESSAGE_UNAVAILABLE';
 const EVIDENCE_HOLD_INTENT_REUSED = 'EVIDENCE_HOLD_INTENT_REUSED';
@@ -29,7 +38,32 @@ const EVIDENCE_HOLD_INTENT_REUSED = 'EVIDENCE_HOLD_INTENT_REUSED';
  */
 @Injectable()
 export class EvidenceHoldService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(COMM_CAPABILITY_GRANTS)
+    private readonly grants: CommCapabilityGrantSource,
+  ) {}
+
+  /**
+   * FR-004: held evidence is readable only under communication.evidence.read, asked
+   * before any row is read. Moderators, referrers and the hold placer hold no such
+   * grant by their role; with no grant source (OWNER-GRANT-001) every read refuses.
+   */
+  async readSnapshot(
+    tenantId: string,
+    actorId: string,
+    holdId: string,
+  ): Promise<EvidenceSnapshotResponseDto> {
+    await requireCommCapability(this.grants, {
+      tenantId,
+      organizationId: null,
+      actorId,
+      capability: EVIDENCE_READ_CAPABILITY,
+    });
+    return this.prisma.$transaction((tx) =>
+      readHeldEvidenceTx(tx, { tenantId, actorId, holdId, now: new Date() }),
+    );
+  }
 
   async place(
     tenantId: string,

@@ -45,8 +45,8 @@ export type FinanceAdjustmentsRequest = {
  * 1. Admission: an operation not admitted by the catalogue answers the single
  *    registered `404 RELEASE.OPERATION.DISABLED` before any domain read.
  * 2. Principal: tenant and actor come from the verified JWT principal; the
- *    leaf school (ADR-006) comes from the one role row that grants the
- *    capability. A tenant-wide (NULL school) row is not a leaf and grants
+ *    leaf school (ADR-006) comes from the one role row that grants any of the
+ *    operation's capabilities. A tenant-wide (NULL school) row is not a leaf and grants
  *    nothing here; more than one school is ambiguous and denied.
  * 3. Denials are logged with the operation id and a reason code only: no
  *    tenant, school, actor, resource id or payload (FR-001, FR-004).
@@ -89,7 +89,7 @@ export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
     const organizationId = await this.resolveLeaf(
       tenantId,
       actorId,
-      operation.capability,
+      operation.capabilities,
     );
     if (!organizationId) {
       this.deny(operation.id, 'capability_missing');
@@ -107,7 +107,7 @@ export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
   private async resolveLeaf(
     tenantId: string,
     userId: string,
-    capability: FinanceAdjustmentsCapability,
+    capabilities: readonly FinanceAdjustmentsCapability[],
   ): Promise<string | null> {
     const rows = await this.prisma.user_roles.findMany({
       where: { tenant_id: tenantId, user_id: userId },
@@ -117,7 +117,8 @@ export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
     const leaves = new Set<string>();
     for (const row of rows) {
       if (!row.organization_id) continue;
-      if (financeAdjustmentsCapabilitiesForRole(row.role).includes(capability)) {
+      const granted = financeAdjustmentsCapabilitiesForRole(row.role);
+      if (capabilities.some((c) => granted.includes(c))) {
         leaves.add(row.organization_id);
       }
     }

@@ -7,8 +7,9 @@ import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
 import { logSmsBroadcast } from './sms-sender-records.helper';
 import {
   AfricasTalkingSmsAdapter,
-  dispatchThroughAdapter,
+  createAfricasTalkingClientFromEnv,
 } from './sms-provider-adapter';
+import { sendSmsThroughProvider } from './sms-sender-provider-send.helper';
 import type {
   AfricasTalkingClient,
   SmsProviderAdapter,
@@ -21,11 +22,17 @@ import { DependentProcessingGate } from '../../privacy-rights/dependent-processi
 import { gateSmsRecipient } from './sms-privacy-gate.helper';
 import type { SendSmsResult } from './sms-sender-types.helper';
 export type { SendSmsResult } from './sms-sender-types.helper';
+import {
+  withSmsBudgetLock,
+  type DirectSmsDispatch,
+  type SmsEffectState,
+} from './sms-budget-lock.helper';
 
 @Injectable()
 export class SmsSenderService {
   private readonly logger = new Logger(SmsSenderService.name);
-  africastalking: AfricasTalkingClient | null = null;
+  africastalking: AfricasTalkingClient | null =
+    createAfricasTalkingClientFromEnv();
   private readonly admission: CommunicationProviderAdmissionService;
   constructor(
     private prisma: PrismaService,
@@ -36,18 +43,6 @@ export class SmsSenderService {
   ) {
     // FR-015: fail-closed even where a module has not registered the service.
     this.admission = admission ?? new CommunicationProviderAdmissionService(prisma);
-    if (
-      process.env.AFRICASTALKING_API_KEY &&
-      process.env.AFRICASTALKING_USERNAME
-    ) {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
-      const AfricasTalking = require('africastalking');
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-      this.africastalking = AfricasTalking({
-        apiKey: process.env.AFRICASTALKING_API_KEY,
-        username: process.env.AFRICASTALKING_USERNAME,
-      }) as AfricasTalkingClient;
-    }
   }
 
   /** The configured provider behind the adapter interface; null when none is configured. */
@@ -57,6 +52,7 @@ export class SmsSenderService {
       : null;
   }
 
+  /** FR-023: a tenant's direct send runs under its budget row lock (sms-budget-lock.helper.ts). */
   async sendSms(
     recipients: SmsRecipient[],
     message: string,
@@ -65,6 +61,23 @@ export class SmsSenderService {
     dispatchContext?: SmsDispatchContext,
     organizationId?: string | null,
   ): Promise<SendSmsResult[]> {
+    const state: SmsEffectState = { effected: false };
+    const args = { recipients, message, senderId, dispatchContext, organizationId, state };
+    if (!tenantId) return this.dispatch({ ...args, budgetClient: this.prisma });
+    return withSmsBudgetLock<SendSmsResult[]>(
+      this.prisma,
+      tenantId,
+      state,
+      (error) => recipients.map(() => ({ success: false, error })),
+      (tx) => this.dispatch({ ...args, tenantId, budgetClient: tx }),
+    );
+  }
+
+  private async dispatch(
+    d: DirectSmsDispatch<SmsRecipient, SmsDispatchContext>,
+  ): Promise<SendSmsResult[]> {
+    const { recipients, message, senderId, tenantId, state } = d;
+    const { dispatchContext, organizationId } = d;
     // FR-022: an installed provider SDK must not open an ungoverned send path.
     await admitSms(this.gate, this.africastalking, tenantId, dispatchContext);
     // FR-015 / US-75.5: exact-channel provider-operation admission.
@@ -82,6 +95,7 @@ export class SmsSenderService {
       dispatchContext,
       Boolean(this.africastalking && !isExplicitDevelopmentOrTest()),
       message,
+      d.budgetClient,
     );
     if (authorization.error) {
       return recipients.map(() => ({
@@ -106,38 +120,15 @@ export class SmsSenderService {
       }
       try {
         if (this.africastalking) {
-          const outcome = await dispatchThroughAdapter(
-            this.prisma,
-            new AfricasTalkingSmsAdapter(this.africastalking),
-            {
+          state.effected = true;
+          results.push(
+            await sendSmsThroughProvider(this.prisma, this.logger, this.africastalking, {
               tenantId,
               phone: recipient.phone,
               message,
               from: senderId || process.env.AFRICASTALKING_SENDER_ID,
-            },
+            }),
           );
-          // FR-014: 'delivered' is only ever recorded from committed acceptance.
-          results.push({
-            success: outcome.accepted,
-            messageId: outcome.providerReference,
-            cost: outcome.cost,
-            error: outcome.accepted
-              ? undefined
-              : outcome.statusText
-                ? `Provider status: ${outcome.statusText}`
-                : 'Provider omitted per-recipient delivery status',
-          });
-
-          if (tenantId) {
-            await this.logSms(
-              tenantId,
-              recipient.phone,
-              message,
-              outcome.accepted ? 'sent' : 'failed',
-              undefined,
-              outcome.recorded,
-            );
-          }
           continue;
         }
 
@@ -150,6 +141,7 @@ export class SmsSenderService {
           continue;
         }
 
+        state.effected = true;
         this.logger.log('[MOCK] (dev) SMS delivery simulated');
         results.push({
           success: true,

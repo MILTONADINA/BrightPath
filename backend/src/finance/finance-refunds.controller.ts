@@ -35,6 +35,7 @@ import {
 } from './dto/finance-paged-response.dto';
 import { requireRefundIdempotencyKey } from './refund-idempotency.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -65,6 +66,7 @@ export class FinanceRefundsController {
   })
   @ApiResponse({ status: 404, description: 'Payment not found' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @LegacyFinanceWriterRoute()
   async createFullRefund(
     @Request() req: RoleScopedRequest,
     @Body() dto: CreateFullRefundDto,
@@ -93,6 +95,7 @@ export class FinanceRefundsController {
   @ApiResponse({ status: 400, description: 'Invalid refund amount or payment' })
   @ApiResponse({ status: 404, description: 'Payment not found' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @LegacyFinanceWriterRoute()
   async createRefund(
     @Request() req: RoleScopedRequest,
     @Body() dto: CreateRefundDto,

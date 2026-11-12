@@ -32,6 +32,16 @@ export type FinanceAdjustmentsCapability =
   (typeof FINANCE_ADJUSTMENTS_CAPABILITIES)[number];
 
 /**
+ * Reading or listing corrections (FR-019, Screen "Corrections") is admitted
+ * by EITHER correction capability: the approver must open a correction
+ * someone else prepared, and the preparer must see the state of their own.
+ * No other capability (report view included) reads corrections. The first
+ * entry is the operation's primary capability.
+ */
+export const FINANCE_CORRECTION_READ_CAPABILITIES: readonly FinanceAdjustmentsCapability[] =
+  Object.freeze(['finance.correction.approve', 'finance.correction.append'] as const);
+
+/**
  * role -> capabilities. Empty until OWNER-GRANT-001 is decided. Typed as a
  * readonly record so a grant can only be added by editing this file.
  */

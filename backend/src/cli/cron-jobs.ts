@@ -7,6 +7,8 @@ import { EventsCronController } from '../events/events-cron.controller';
 import { CommOutboxDrainController } from '../communication/outbox/comm-outbox-drain.controller';
 import { PrincipalExitFenceCronController } from '../auth/principal-exit-fence-cron.controller';
 import { CohortExportCronController } from '../export/cohort-export-cron.controller';
+import { EvidenceHoldExpiryController } from '../communication/evidence-hold-expiry.controller';
+import { TertiaryNoticeDispatchCronController } from '../attendance/tertiary-notice-dispatch-cron.controller';
 
 /**
  * Host-cron registry: every Vercel cron in backend/vercel.json maps to one
@@ -64,6 +66,18 @@ export const CRON_JOBS: readonly CronJobDefinition[] = [
     name: 'cohort-export-generate',
     vercelPath: '/api/v1/internal/cron/cohort-export-generate',
     run: (context) => context.get(CohortExportCronController).run(),
+  },
+  {
+    // features/feature-09 FR-004: append-only expiry records for past-due holds.
+    name: 'comm-evidence-expiry',
+    vercelPath: '/api/v1/internal/cron/comm-evidence-expiry',
+    run: (context) => context.get(EvidenceHoldExpiryController).run(),
+  },
+  {
+    name: 'tertiary-notice-dispatch',
+    vercelPath: '/api/v1/internal/cron/tertiary-notice-dispatch',
+    run: (context) =>
+      context.get(TertiaryNoticeDispatchCronController).run(),
   },
 ];
 

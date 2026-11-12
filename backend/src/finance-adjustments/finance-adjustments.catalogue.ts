@@ -1,4 +1,7 @@
-import type { FinanceAdjustmentsCapability } from '../common/capabilities/finance-adjustments.capabilities';
+import {
+  FINANCE_CORRECTION_READ_CAPABILITIES,
+  type FinanceAdjustmentsCapability,
+} from '../common/capabilities/finance-adjustments.capabilities';
 
 /**
  * Feature 18 operation catalogue (FR-003, FR-005, FR-008).
@@ -22,12 +25,18 @@ export interface FinanceAdjustmentsOperation {
   readonly method: 'GET' | 'POST';
   readonly path: string;
   readonly capability: FinanceAdjustmentsCapability;
+  /**
+   * Every capability that admits this operation (any one suffices); the
+   * first is `capability`. Single-capability operations list only that one.
+   */
+  readonly capabilities: readonly FinanceAdjustmentsCapability[];
   readonly idempotency: IdempotencyContract;
   readonly release: ReleaseState;
   /** BP-GLOBAL-AC-001..013 in order. */
   readonly globalAc: readonly GlobalAcCell[];
 }
 
+const READ_CAP = FINANCE_CORRECTION_READ_CAPABILITIES;
 const A = 'APPLIES' as const;
 const P = 'PENDING' as const;
 /** ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED: 001..004, 006..013 APPLIES; 005 PENDING. */
@@ -42,6 +51,7 @@ function op(
   path: string,
   capability: FinanceAdjustmentsCapability,
   globalAc: readonly GlobalAcCell[],
+  alternates: readonly FinanceAdjustmentsCapability[] = [],
 ): FinanceAdjustmentsOperation {
   return Object.freeze({
     id,
@@ -49,6 +59,7 @@ function op(
     method,
     path,
     capability,
+    capabilities: Object.freeze([capability, ...alternates.filter((c) => c !== capability)]),
     idempotency: method === 'GET' ? 'NONE' : 'ZERO_OR_ONE',
     release: 'DISABLED',
     globalAc,
@@ -60,6 +71,10 @@ export const FINANCE_ADJUSTMENTS_OPERATIONS = Object.freeze([
   op('finance.settlement.get', 'BP-FIN-MANUAL-SETTLEMENT-001', 'GET', '/finance/settlements/:id', 'finance.report.view', PILOT),
   op('finance.correction.prepare', 'BP-FIN-CORRECTION-001', 'POST', '/finance/corrections', 'finance.correction.append', PILOT),
   op('finance.correction.approve', 'BP-FIN-CORRECTION-001', 'POST', '/finance/corrections/:id/approve', 'finance.correction.approve', PILOT),
+  // Read-only (idempotency NONE): the approver opens a correction someone else
+  // prepared. Admitted by either correction capability; dark like every row.
+  op('finance.correction.list', 'BP-FIN-CORRECTION-001', 'GET', '/finance/corrections', READ_CAP[0], PILOT, READ_CAP),
+  op('finance.correction.get', 'BP-FIN-CORRECTION-001', 'GET', '/finance/corrections/:id', READ_CAP[0], PILOT, READ_CAP),
   op('finance.report.view', 'BP-FIN-VIEW-001', 'GET', '/finance/ledger-reports/:kind', 'finance.report.view', PILOT),
   op('finance.export.generate', 'BP-FIN-EXPORT-001', 'POST', '/finance/exports', 'finance.export.generate', PILOT),
   op('finance.export.retrieve', 'BP-FIN-EXPORT-001', 'GET', '/finance/exports/:id', 'finance.export.retrieve', PILOT),

@@ -2,6 +2,10 @@ import { listAuthorizedRelationshipConversationRecipientIds } from './conversati
 import { ConversationMessageVersionsService } from './conversation-message-versions.service';
 import { MessagesInboxQueryService } from './messages-inbox-query.service';
 import {
+  countUnreadConversationMessages,
+  listConversationPage,
+} from './messages-conversation-list-page.helper';
+import {
   hiddenCounterpartIds,
   VISIBILITY_LOOKUP_CAP,
   visibleConversationHistoryWhere,
@@ -22,7 +26,8 @@ const BLOCKED = '33333333-3333-4333-8333-333333333333';
 const TEACHER = '44444444-4444-4444-8444-444444444444';
 const CONV = '55555555-5555-4555-8555-555555555555';
 
-const authorized = listAuthorizedRelationshipConversationRecipientIds as jest.Mock;
+const authorized =
+  listAuthorizedRelationshipConversationRecipientIds as jest.Mock;
 
 function prismaWith(opts: {
   blocks?: Array<{ blocker_id: string; blockee_id: string }>;
@@ -32,7 +37,9 @@ function prismaWith(opts: {
   senders?: string[];
 }) {
   return {
-    comm_user_blocks: { findMany: jest.fn().mockResolvedValue(opts.blocks ?? []) },
+    comm_user_blocks: {
+      findMany: jest.fn().mockResolvedValue(opts.blocks ?? []),
+    },
     user_roles: {
       findMany: jest.fn(async ({ where }: { where: { user_id: unknown } }) =>
         typeof where.user_id === 'string'
@@ -78,7 +85,12 @@ describe('FR-001 hidden counterparts', () => {
         { blocker_id: TEACHER, blockee_id: VIEWER },
       ],
     });
-    const result = await hiddenCounterpartIds(prisma as never, TENANT, VIEWER, []);
+    const result = await hiddenCounterpartIds(
+      prisma as never,
+      TENANT,
+      VIEWER,
+      [],
+    );
     expect(result.complete).toBe(true);
     expect(result.hidden.sort()).toEqual([BLOCKED, TEACHER].sort());
     expect(prisma.comm_user_blocks.findMany).toHaveBeenCalledWith(
@@ -114,10 +126,13 @@ describe('FR-001 hidden counterparts', () => {
   });
 
   it('reports an overflowing block lookup as incomplete', async () => {
-    const blocks = Array.from({ length: VISIBILITY_LOOKUP_CAP + 1 }, (_, i) => ({
-      blocker_id: VIEWER,
-      blockee_id: `id-${i}`,
-    }));
+    const blocks = Array.from(
+      { length: VISIBILITY_LOOKUP_CAP + 1 },
+      (_, i) => ({
+        blocker_id: VIEWER,
+        blockee_id: `id-${i}`,
+      }),
+    );
     const result = await hiddenCounterpartIds(
       prismaWith({ blocks }) as never,
       TENANT,
@@ -221,5 +236,152 @@ describe('FR-001 legacy inbox search and unread count', () => {
     await expect(service.search(VIEWER, 'fees')).resolves.toEqual([]);
     await expect(service.unreadCount(VIEWER)).resolves.toEqual({ count: 0 });
     expect(prisma.message_recipients.count).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Round-9 open item closed: conversation list previews and conversation unread counts
+ * apply the relationship check as well as blocks, with the same fail-closed bound.
+ */
+describe('FR-001 conversation list previews and unread counts', () => {
+  const OTHER = '66666666-6666-4666-8666-666666666666';
+
+  function listPrisma(opts: {
+    members?: string[];
+    unreadBySender?: Array<{ sender_id: string; unread: number }>;
+    unreadByConversation?: Array<{ conversation_id: string; unread: number }>;
+  }) {
+    const base = prismaWith({
+      viewerRoles: ['parent'],
+      candidateRoles: [
+        { user_id: TEACHER, role: 'teacher' },
+        { user_id: OTHER, role: 'teacher' },
+      ],
+    });
+    const page = [
+      {
+        id: CONV,
+        type: 'direct',
+        title: null,
+        conversation_participants: [],
+        last_message_at: null,
+        created_at: new Date('2026-11-01T00:00:00Z'),
+      },
+    ];
+    return {
+      ...base,
+      conversation_participants: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(
+            (opts.members ?? []).map((user_id) => ({ user_id })),
+          ),
+      },
+      conversations: {
+        findMany: jest.fn(async (args: { select?: unknown }) =>
+          args.select
+            ? [
+                {
+                  id: CONV,
+                  conversation_messages: [
+                    { id: 'm-visible', sender_id: OTHER },
+                  ],
+                },
+              ]
+            : page,
+        ),
+        count: jest.fn().mockResolvedValue(1),
+      },
+      $queryRaw: jest.fn(async (strings: TemplateStringsArray) =>
+        strings.join('').includes('GROUP BY cm.sender_id')
+          ? (opts.unreadBySender ?? [])
+          : (opts.unreadByConversation ?? []),
+      ),
+      comm_moderation_restrictions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      comm_moderation_steps: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+  }
+
+  const projector = {
+    toMessageResponse: jest.fn(
+      async (m: { id: string }, _t: string, moderated?: boolean) => ({
+        id: m.id,
+        moderated: moderated === true,
+      }),
+    ),
+  };
+
+  it('drops a sender the relationship no longer authorizes from the unread badge', async () => {
+    authorized.mockResolvedValue([OTHER]);
+    const prisma = listPrisma({
+      unreadBySender: [
+        { sender_id: TEACHER, unread: 3 },
+        { sender_id: OTHER, unread: 2 },
+      ],
+    });
+    await expect(
+      countUnreadConversationMessages(prisma as never, VIEWER, TENANT),
+    ).resolves.toEqual({ count: 2 });
+  });
+
+  it('counts zero when the distinct unread senders overflow the bound', async () => {
+    const unreadBySender = Array.from(
+      { length: VISIBILITY_LOOKUP_CAP + 1 },
+      (_, i) => ({ sender_id: `s-${i}`, unread: 1 }),
+    );
+    const prisma = listPrisma({ unreadBySender });
+    await expect(
+      countUnreadConversationMessages(prisma as never, VIEWER, TENANT),
+    ).resolves.toEqual({ count: 0 });
+    expect(prisma.comm_user_blocks.findMany).not.toHaveBeenCalled();
+  });
+
+  it('filters previews and unread counts by the relationship check', async () => {
+    authorized.mockResolvedValue([OTHER]);
+    const prisma = listPrisma({
+      members: [TEACHER, OTHER],
+      unreadByConversation: [{ conversation_id: CONV, unread: 4 }],
+    });
+    const result = await listConversationPage(
+      prisma as never,
+      projector as never,
+      VIEWER,
+      TENANT,
+      {},
+    );
+    const previewCall = prisma.conversations.findMany.mock.calls.find(
+      ([args]) => (args as { select?: unknown }).select,
+    )?.[0];
+    expect(JSON.stringify(previewCall)).toContain(
+      JSON.stringify({ notIn: [TEACHER] }),
+    );
+    const unreadCall = prisma.$queryRaw.mock.calls[0] as unknown[];
+    expect(unreadCall.slice(1)).toContainEqual([TEACHER]);
+    expect(result.data[0].unreadCount).toBe(4);
+    expect(result.data[0].lastMessage).toEqual({
+      id: 'm-visible',
+      moderated: false,
+    });
+  });
+
+  it('shows no preview and no count when the member lookup overflows', async () => {
+    const members = Array.from(
+      { length: VISIBILITY_LOOKUP_CAP + 1 },
+      (_, i) => `u-${i}`,
+    );
+    const prisma = listPrisma({ members });
+    const result = await listConversationPage(
+      prisma as never,
+      projector as never,
+      VIEWER,
+      TENANT,
+      {},
+    );
+    expect(prisma.conversations.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(result.data[0].lastMessage).toBeNull();
+    expect(result.data[0].unreadCount).toBe(0);
   });
 });

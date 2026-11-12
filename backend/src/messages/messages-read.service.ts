@@ -5,7 +5,6 @@ import { ErrorCode } from '../common/errors/error-codes';
 import {
   ConversationResponseDto,
   ConversationParticipantDto,
-  MessageResponseDto,
   PaginatedConversationsResponseDto,
 } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
@@ -14,7 +13,10 @@ import {
   countUnreadConversationMessages,
   listConversationPage,
 } from './messages-conversation-list-page.helper';
-import { visibleConversationHistoryWhere } from './message-visibility.helper';
+import {
+  projectMessagesForViewer,
+  visibleConversationHistoryWhere,
+} from './message-visibility.helper';
 
 @Injectable()
 export class MessagesReadService {
@@ -118,10 +120,14 @@ export class MessagesReadService {
       },
     });
 
-    const lastMsg =
-      conv.conversation_messages.length > 0
-        ? await this.toMessageResponse(conv.conversation_messages[0], tenantId)
-        : null;
+    // FR-006: a restricted last message is returned only as its moderated projection.
+    const [lastMsg = null] = await projectMessagesForViewer(
+      this.prisma,
+      tenantId,
+      conv.conversation_messages,
+      (m, moderated) =>
+        this.conversationsService.toMessageResponse(m, tenantId, moderated),
+    );
 
     return {
       id: conv.id,
@@ -140,12 +146,5 @@ export class MessagesReadService {
       unreadCount,
       createdAt: (conv.created_at || new Date()).toISOString(),
     };
-  }
-
-  private async toMessageResponse(
-    message: Record<string, unknown>,
-    tenantId: string,
-  ): Promise<MessageResponseDto> {
-    return this.conversationsService.toMessageResponse(message, tenantId);
   }
 }

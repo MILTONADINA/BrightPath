@@ -197,3 +197,9 @@ export const HouseManagement = lazyWithRetry(() => import("@/components/house/Ho
 export const ClinicManagement = lazyWithRetry(() => import("@/components/health/ClinicManagement").then(module => ({ default: module.ClinicManagementPage })), "ClinicManagement");
 export const Profile = lazyWithRetry(() => import("@/pages/Profile"), "Profile");
 export const SubscriptionRequired = lazyWithRetry(() => import("@/pages/SubscriptionRequired"), "SubscriptionRequired");
+
+// features/feature-09 (US-09.2 to US-09.4): communication-safety staff screens
+export const ModerationWorkspacePage = lazyWithRetry(() => import("@/pages/communication/moderation/ModerationWorkspacePage"), "ModerationWorkspacePage");
+export const EmergencyConsolePage = lazyWithRetry(() => import("@/pages/communication/emergency/EmergencyConsolePage"), "EmergencyConsolePage");
+export const DispatchStatusPage = lazyWithRetry(() => import("@/pages/communication/dispatch/DispatchStatusPage"), "DispatchStatusPage");
+export const CommunicationPreferencesPage = lazyWithRetry(() => import("@/pages/communication/preferences/CommunicationPreferencesPage"), "CommunicationPreferencesPage");

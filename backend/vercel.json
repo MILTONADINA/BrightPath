@@ -40,6 +40,14 @@
     {
       "path": "/api/v1/internal/cron/audit-integrity",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/comm-evidence-expiry",
+      "schedule": "20 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/tertiary-notice-dispatch",
+      "schedule": "*/5 * * * *"
     }
   ],
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]

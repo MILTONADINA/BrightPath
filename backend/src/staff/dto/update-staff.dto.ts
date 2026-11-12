@@ -8,6 +8,7 @@ import {
   Matches,
 } from 'class-validator';
 import { StaffV1DataClass } from './staff-v1-data-class.validator';
+import { IsFamilyLabel } from '../../common/ux/family-label.decorator';
 
 /**
  * UpdateStaffDto — realigned to the REAL `staff` table columns the portal edits
@@ -110,6 +111,7 @@ export class UpdateStaffDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  @IsFamilyLabel()
   emergency_contact_relationship?: string;
 
   @ApiPropertyOptional({ description: 'Date of birth (ISO 8601)' })

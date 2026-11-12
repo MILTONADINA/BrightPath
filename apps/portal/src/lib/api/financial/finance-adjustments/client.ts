@@ -22,6 +22,8 @@ import {
 import { intentRequestConfig } from './intent';
 import {
   parseCorrection,
+  parseCorrectionDetail,
+  parseCorrectionList,
   parseExport,
   parseExportSnapshot,
   parseReport,
@@ -29,6 +31,9 @@ import {
 } from './wire-parse-helper';
 import {
   SETTLEMENT_NAMESPACE,
+  type CorrectionDetail,
+  type CorrectionListPage,
+  type CorrectionListQuery,
   type CorrectionRecord,
   type DecideCorrectionInput,
   type ExportRecord,
@@ -129,6 +134,27 @@ export function decideCorrection(
       ),
     parseCorrection,
   );
+}
+
+/** Keyset page of corrections in the caller's school (read-only, never cached). */
+export function listCorrections(
+  query: CorrectionListQuery,
+): Promise<FinanceAdjustmentsResult<CorrectionListPage>> {
+  const params: Record<string, string | number> = {
+    limit: Math.max(1, Math.min(query.limit ?? 25, 100)),
+  };
+  if (query.status) params.status = query.status;
+  if (query.after) {
+    if (!isPathId(query.after)) return invalidId();
+    params.after = query.after;
+  }
+  return call(false, () => backendApi.get('/finance/corrections', { params }), parseCorrectionList);
+}
+
+/** One correction with its source's current remaining value (read-only). */
+export function getCorrection(id: string): Promise<FinanceAdjustmentsResult<CorrectionDetail>> {
+  if (!isPathId(id)) return invalidId();
+  return call(false, () => backendApi.get(`/finance/corrections/${id}`), parseCorrectionDetail);
 }
 
 export function getLedgerReport(

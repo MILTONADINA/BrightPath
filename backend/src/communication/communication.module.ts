@@ -25,6 +25,7 @@ import { MessageReportService } from './message-report.service';
 import { MessageReportController } from './message-report.controller';
 import { EvidenceHoldService } from './evidence-hold.service';
 import { EvidenceHoldController } from './evidence-hold.controller';
+import { EvidenceHoldExpiryController } from './evidence-hold-expiry.controller';
 import { CommunicationLocaleController } from './communication-locale.controller';
 import { CommunicationLocaleService } from './communication-locale.service';
 import { CommunicationConfigController } from './communication-config.controller';
@@ -57,6 +58,8 @@ import { SmsSenderService } from './sms/sms-sender.service';
 import { CommModerationService } from './moderation/comm-moderation.service';
 import { CommModerationController } from './moderation/comm-moderation.controller';
 import { CommModerationDecisionsController } from './moderation/comm-moderation-decisions.controller';
+import { CommModerationCaseListService } from './moderation/comm-moderation-case-list.service';
+import { CommModerationCasesController } from './moderation/comm-moderation-cases.controller';
 import { CommEmergencyService } from './emergency/comm-emergency.service';
 import { CommEmergencyController } from './emergency/comm-emergency.controller';
 import {
@@ -129,6 +132,7 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     CommOutboxWorkerService,
     CommPreferenceService,
     CommModerationService,
+    CommModerationCaseListService,
     // OWNER-GRANT-001: no grant source exists yet, so every capability is denied.
     { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
     CommEmergencyService,
@@ -163,6 +167,8 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     UserBlockController,
     MessageReportController,
     EvidenceHoldController,
+    // FR-004: CronSecretGuard expiry sweep (vercel.json + cli/cron-jobs.ts).
+    EvidenceHoldExpiryController,
     CommunicationLocaleController,
     CommunicationConfigController,
     CommunicationExtendedMessagesController,
@@ -174,6 +180,7 @@ import { CommunicationProviderAdmissionService } from './communication-provider-
     CommOutboxController,
     CommOutboxDrainController,
     CommPreferenceController,
+    CommModerationCasesController,
     CommModerationController,
     CommModerationDecisionsController,
     CommEmergencyController,

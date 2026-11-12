@@ -43,6 +43,7 @@ import {
   StaffLeaveManagement,
   HouseManagement, ClinicManagement,
   MarkAttendance,
+  ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage,
 } from "./shared.routes.imports";
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
@@ -168,6 +169,10 @@ export const sharedRoutes: RouteObject[] = [
   // Communication
   rbacRoute("/communication/announcements", AnnouncementsPage),
   rbacRoute("/communication/sms-broadcast", SMSBroadcast),
+  // features/feature-09: emergency is a separate route, never linked from compose
+  rbacRoute("/communication/moderation", ModerationWorkspacePage),
+  rbacRoute("/communication/emergency", EmergencyConsolePage),
+  rbacRoute("/communication/dispatches/:id", DispatchStatusPage),
 
   // Messaging
   rbacRoute("/messaging/inbox", InboxMessages),

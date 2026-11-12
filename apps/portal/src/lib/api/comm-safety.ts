@@ -1,0 +1,200 @@
+/**
+ * features/feature-09 (US-09.1 to US-09.4). Shared client helpers for the
+ * communication-safety screens: error-code extraction, idempotent mutations,
+ * the communication capability projection, and the participant report and
+ * block operations. Every call goes through the NestJS backend (backendApi);
+ * nothing here talks to Supabase.
+ */
+
+import { backendApi } from './backendApi';
+
+/** The communication capability ids the backend defines (FR-024). */
+export type CommCapability =
+  | 'communication.block'
+  | 'communication.report'
+  | 'communication.outbox.read'
+  | 'communication.moderation.view'
+  | 'communication.moderation.triage'
+  | 'communication.moderation.decide'
+  | 'communication.moderation.appeal.resolve'
+  | 'communication.moderation.restrict'
+  | 'communication.moderation.restore'
+  | 'communication.emergency.initiate'
+  | 'communication.emergency.confirm'
+  | 'communication.emergency.exception'
+  | 'communication.emergency.escalate'
+  | 'communication.emergency.cancel'
+  | 'communication.emergency.close';
+
+/** Codes the screens treat as "you may not do this" (denied state). */
+export const DENIED_CODES: ReadonlySet<string> = new Set([
+  'COMM_CAPABILITY_NOT_GRANTED',
+  'RELEASE.OPERATION.DISABLED',
+  'RELEASE_OPERATION_DISABLED',
+  'FORBIDDEN',
+]);
+
+/** Codes meaning the release authority is unavailable (not a denial). */
+export const UNAVAILABLE_CODES: ReadonlySet<string> = new Set([
+  'RELEASE.AUTHORITY.UNAVAILABLE',
+  'RELEASE_AUTHORITY_UNAVAILABLE',
+]);
+
+/**
+ * Reads the stable error code from a backend failure. Clients discriminate by
+ * code, never by HTTP status (features README, convention 5). Returns null when
+ * no code is present (for example a network failure).
+ */
+export function errorCode(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null) return null;
+  const data = (error as { response?: { data?: unknown } }).response?.data;
+  if (typeof data !== 'object' || data === null) return null;
+  const record = data as Record<string, unknown>;
+  const nested = record.error;
+  if (typeof nested === 'object' && nested !== null) {
+    const inner = nested as Record<string, unknown>;
+    if (typeof inner.code === 'string') return inner.code;
+    if (typeof inner.message === 'string' && isCodeShaped(inner.message)) {
+      return inner.message;
+    }
+  }
+  if (typeof record.code === 'string') return record.code;
+  if (typeof record.message === 'string' && isCodeShaped(record.message)) {
+    return record.message;
+  }
+  return null;
+}
+
+function isCodeShaped(value: string): boolean {
+  return /^[A-Z][A-Z0-9_.]+$/.test(value);
+}
+
+/** True when the failure is a network failure with no backend answer. */
+export function isNetworkFailure(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  return !(error as { response?: unknown }).response;
+}
+
+export function isDenied(error: unknown): boolean {
+  const code = errorCode(error);
+  return code !== null && DENIED_CODES.has(code);
+}
+
+/** A new intent id for one user intent; reused on retry of the same intent. */
+export function newIntentId(): string {
+  return crypto.randomUUID();
+}
+
+/**
+ * Sends one effectful mutation with the Idempotency-Key header bound to the
+ * body intent_id, so a retry of the same intent never doubles the effect.
+ */
+export async function idempotentPost<T>(
+  path: string,
+  body: { intent_id: string } & Record<string, unknown>,
+): Promise<T> {
+  const { data } = await backendApi.post<T>(path, body, {
+    headers: { 'Idempotency-Key': body.intent_id },
+  });
+  return data;
+}
+
+/**
+ * The caller's communication capabilities for one school. The projection route
+ * is requested from the integrator (wiring.md); until it answers, or on any
+ * failure, the set is empty, so every capability-gated control stays absent
+ * (deny by default, OWNER-GRANT-001).
+ */
+export async function fetchCommCapabilities(
+  organizationId: string | null,
+): Promise<ReadonlySet<CommCapability>> {
+  if (!organizationId) return new Set();
+  try {
+    const { data } = await backendApi.get<{ capabilities?: unknown }>(
+      '/communication/capabilities',
+      { params: { organization_id: organizationId } },
+    );
+    const list = Array.isArray(data?.capabilities) ? data.capabilities : [];
+    return new Set(
+      list.filter((c): c is CommCapability => typeof c === 'string'),
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// US-09.1: participant report and block
+// ---------------------------------------------------------------------------
+
+export const REPORT_PURPOSES = ['abuse', 'safeguarding'] as const;
+export type ReportPurpose = (typeof REPORT_PURPOSES)[number];
+
+export const REPORT_REASONS = [
+  'harassment',
+  'threat',
+  'sexual_content',
+  'safeguarding_concern',
+  'other',
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const REPORT_NOTE_MAX = 280;
+
+export interface MessageReport {
+  id: string;
+  conversation_id: string;
+  message_id: string;
+  purpose: string;
+  reason_code: string;
+  status: string;
+  created_at: string;
+}
+
+export interface ReportMessageInput {
+  intent_id: string;
+  conversation_id: string;
+  message_id: string;
+  purpose: ReportPurpose;
+  reason_code: ReportReason;
+}
+
+/**
+ * POST /communication/message-reports. The backend DTO has no note field yet
+ * (forbidNonWhitelisted would refuse one), so the 280-character note is not sent
+ * until the backend accepts it (open question in notes.md).
+ */
+export function reportMessage(input: ReportMessageInput): Promise<MessageReport> {
+  return idempotentPost<MessageReport>('/communication/message-reports', {
+    ...input,
+  });
+}
+
+export interface UserBlock {
+  id: string;
+  blocker_id: string;
+  blockee_id: string;
+  state: 'active' | 'lifted' | string;
+  version: number;
+  updated_at?: string;
+}
+
+/** POST /communication/user-blocks: the caller blocks one other user. */
+export function blockUser(input: {
+  intent_id: string;
+  blockee_id: string;
+}): Promise<UserBlock> {
+  return idempotentPost<UserBlock>('/communication/user-blocks', { ...input });
+}
+
+/** PATCH /communication/user-blocks/:id: lift the caller's own block (CAS). */
+export async function liftUserBlock(
+  blockId: string,
+  baseVersion: number,
+): Promise<UserBlock> {
+  const { data } = await backendApi.patch<UserBlock>(
+    `/communication/user-blocks/${blockId}`,
+    { base_version: baseVersion },
+  );
+  return data;
+}

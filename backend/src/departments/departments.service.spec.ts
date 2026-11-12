@@ -849,8 +849,11 @@ describe('DepartmentsService', () => {
     });
 
     it('US-13.1: a department named Health, Counselling or Security has no authority effect', async () => {
+      // Opaque ids: the id must not echo the name, or the "ids only" check
+      // below could not tell an id from a leaked department name.
+      let seq = 0;
       mockPrismaService.departments.create.mockImplementation(
-        async ({ data }: any) => ({ id: `dept-${data.name}`, ...data }),
+        async ({ data }: any) => ({ id: `dept-${++seq}`, ...data }),
       );
       for (const name of ['Health', 'Counselling', 'Security']) {
         await service.create({ name, school_id: 'school-1' } as any, SCOPE);

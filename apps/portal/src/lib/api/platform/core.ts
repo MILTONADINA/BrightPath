@@ -244,6 +244,7 @@ export async function checkPlatformAdminRole(userId: string): Promise<boolean> {
 export interface PlatformNetwork {
   id: string;
   name: string;
+  description?: string | null;
   tenant_ids?: string[];
   created_at?: string;
   updated_at?: string;

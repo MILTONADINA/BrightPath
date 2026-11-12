@@ -37,7 +37,7 @@ export interface StudentTransport {
   end_date?: string | null; is_active?: boolean | null; created_at?: string | null; updated_at?: string | null;
 }
 
-export interface CreateRouteInput { route_name: string; route_code?: string; description?: string; vehicle_registration?: string; driver_name?: string; driver_phone?: string; capacity?: number; monthly_fee?: string; organization_id: string; }
+export interface CreateRouteInput { route_name: string; route_code?: string; description?: string; vehicle_registration?: string; driver_name?: string; driver_phone?: string; capacity?: number; monthly_fee?: string; /** Optional: the controller stamps it from the actor. */ organization_id?: string; }
 export interface CreateStopInput { route_id: string; stop_name: string; location_description?: string; pickup_time?: string; dropoff_time?: string; stop_order: number; }
 
 export interface Vehicle {

@@ -157,9 +157,14 @@ export async function createBankAccountManual(
 export interface PaymentGateway {
   id: string;
   name: string;
+  /** Raw provider key (payment-gateway-list-page.helper.ts). */
+  provider: string;
   type: 'stripe' | 'mpesa' | 'paypal' | 'manual';
   is_configured: boolean;
   is_enabled: boolean;
+  is_active: boolean;
+  is_test_mode: boolean;
+  created_at: string | null;
   settings?: Record<string, unknown>;
 }
 

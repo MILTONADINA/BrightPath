@@ -21,7 +21,8 @@ import { Box } from "@mui/material";
 interface AirtelMoneyPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  invoice: Invoice;
+  /** Only the identity and currency are read; summary rows satisfy this. */
+  invoice: Pick<Invoice, "id" | "currency">;
   balance: string;
 }
 

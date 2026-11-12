@@ -249,6 +249,8 @@ export interface AlertDialogCancelProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "color"> {
   children: React.ReactNode;
   className?: string;
+  /** Layout-only overrides (e.g. touch-target minHeight). */
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogCancel = React.forwardRef<

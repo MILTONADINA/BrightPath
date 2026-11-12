@@ -171,9 +171,9 @@ export function SheetTitle({ children, className, sx }: { children: React.ReactN
   );
 }
 
-export function SheetDescription({ children, className }: { children: React.ReactNode; className?: string }) {
+export function SheetDescription({ children, className, sx }: { children: React.ReactNode; className?: string; sx?: SxProps<Theme> }) {
   return (
-    <Typography variant="body2" color="text.secondary" className={className}>
+    <Typography variant="body2" color="text.secondary" className={className} sx={sx}>
       {children}
     </Typography>
   );

@@ -21,7 +21,6 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/useToast';
-import type { PlanInstance } from '@/types/common';
 import { Box } from '@mui/material';
 import { formatCurrency } from '@/lib/utils';
 import { normalizeExactMoney } from '@/lib/exact-money';
@@ -47,7 +46,7 @@ interface PlanTemplateOption {
 type UpgradeRequestDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  currentPlan: PlanInstance | null;
+  currentPlan: { id: string; template_snapshot?: unknown } | null;
 };
 
 export function UpgradeRequestDialog({

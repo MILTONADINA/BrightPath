@@ -52,6 +52,11 @@ export function SubscriptionBillingView() {
           total_amount: inv.total_amount ?? "0.00",
           paid_amount: inv.amount_paid ?? "0.00",
           paid_at: null,
+          // BillingInvoice's optional extended fields are absent-or-string;
+          // the wire row carries an explicit null for "not set".
+          subtotal: inv.subtotal ?? undefined,
+          discount_amount: inv.discount_amount ?? undefined,
+          notes: inv.notes ?? undefined,
         }));
         setInvoices(rows);
         setLoadError(false);

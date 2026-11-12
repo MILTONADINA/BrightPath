@@ -1,4 +1,5 @@
-export { studentPortalService } from './core';
+// The communication module extends the core service; export its typed result.
+export { studentPortalServiceExtended as studentPortalService } from './communication';
 export type {
   StudentProfileData,
   StudentGrade,
@@ -10,6 +11,3 @@ export type {
   AttendanceStatus,
   AttendanceRecord,
 } from './core';
-
-// Import communication module for side-effects (extends studentPortalService)
-import './communication';

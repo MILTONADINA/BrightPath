@@ -72,7 +72,11 @@ export class ClinicalMedicationAdministrationService {
     );
     const prior =
       await this.prisma.clinical_medication_administrations.findFirst({
-        where: { tenant_id: tenantId, intent_id: dto.intent_id },
+        where: {
+          tenant_id: tenantId,
+          organization_id: order.organization_id,
+          intent_id: dto.intent_id,
+        },
       });
     const replay = decideIntentReplay(prior?.effect_digest, digest);
     if (replay === 'conflict') {
@@ -107,6 +111,7 @@ export class ClinicalMedicationAdministrationService {
     }
     await this.assertOutsideSafeInterval(
       tenantId,
+      order.organization_id,
       order.order_group_id,
       decided.policy.safeIntervalMinutes,
     );
@@ -145,10 +150,14 @@ export class ClinicalMedicationAdministrationService {
   /** True when the order row is the newest version of its group. */
   private async isLatestVersion(
     tenantId: string,
-    order: { id: string; order_group_id: string },
+    order: { id: string; organization_id: string; order_group_id: string },
   ): Promise<boolean> {
     const latest = await this.prisma.clinical_medication_orders.findFirst({
-      where: { tenant_id: tenantId, order_group_id: order.order_group_id },
+      where: {
+        tenant_id: tenantId,
+        organization_id: order.organization_id,
+        order_group_id: order.order_group_id,
+      },
       orderBy: { version_no: 'desc' },
       select: { id: true },
     });
@@ -158,6 +167,7 @@ export class ClinicalMedicationAdministrationService {
   /** A second dose inside the safe interval is a duplicate dose (DUPLICATE_DOSE). */
   private async assertOutsideSafeInterval(
     tenantId: string,
+    organizationId: string,
     orderGroupId: string,
     safeIntervalMinutes: number,
   ): Promise<void> {
@@ -166,6 +176,7 @@ export class ClinicalMedicationAdministrationService {
       await this.prisma.clinical_medication_administrations.findFirst({
         where: {
           tenant_id: tenantId,
+          organization_id: organizationId,
           order_group_id: orderGroupId,
           created_at: { gte: since },
         },

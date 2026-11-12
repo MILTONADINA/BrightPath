@@ -8,6 +8,7 @@ import axios from 'axios';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
+import { emptyAdmissionStatus } from './gateway-operation-admission-status.helper';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
@@ -43,6 +44,9 @@ describe('FinanceGatewaySettingsService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      // Feature 75: the safe view reports current provider-operation
+      // decisions; none exist here, so every operation is unadmitted.
+      provider_operation_decisions: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -75,6 +79,7 @@ describe('FinanceGatewaySettingsService', () => {
       is_configured: true,
       is_sandbox: true,
       business_shortcode: '174379',
+     operation_admission: emptyAdmissionStatus(),
     });
     // The decrypted secrets must NOT appear in the client-facing payload.
     const serialized = JSON.stringify(res);
@@ -82,6 +87,11 @@ describe('FinanceGatewaySettingsService', () => {
     expect(serialized).not.toContain('pk');
     expect(res).not.toHaveProperty('consumer_secret');
     expect(res).not.toHaveProperty('passkey');
+    expect(prisma.provider_operation_decisions.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: T, family: 'MONEY' }),
+      }),
+    );
   });
 
   it('get echoes only the non-secret publishable_key (stripe) + is_configured', async () => {
@@ -102,6 +112,7 @@ describe('FinanceGatewaySettingsService', () => {
       is_configured: true,
       is_test_mode: false,
       publishable_key: 'pk_live_1',
+     operation_admission: emptyAdmissionStatus(),
     });
     expect(JSON.stringify(res)).not.toContain('sk_live_secret');
   });
@@ -125,6 +136,7 @@ describe('FinanceGatewaySettingsService', () => {
       is_enabled: false,
       is_configured: false,
       is_test_mode: true,
+     operation_admission: emptyAdmissionStatus(),
     });
     expect(JSON.stringify(safe)).not.toContain(swappedSecret);
 

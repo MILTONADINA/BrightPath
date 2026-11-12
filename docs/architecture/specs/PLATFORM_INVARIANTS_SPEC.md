@@ -6457,22 +6457,52 @@ environment.
 
 **Enforced by:** `scripts/migration-credential-scan.mjs` at gate `[16]`
 
-### INV-SEC-002 — The portal CSP MUST be singular and narrow
+### INV-SEC-002 — The portal CSP MUST be singular, profile-driven and narrow
 
-**Applies to:** apps/portal
+**Applies to:** apps/portal; the repository-root `vercel.json` (the one
+authoritative portal header layer, served by the linked Vercel project) and
+`apps/portal/vercel.json` (which MUST define no header)
 
-**Normative:** The portal MUST emit exactly one effective policy, that policy
-MUST admit the explicitly required Stripe capabilities, and it MUST NOT be
-broadly widened.
+**Normative:** The portal MUST emit exactly one effective enforced
+Content-Security-Policy, and it MUST be defined at exactly one authoritative
+header layer: the repository-root `vercel.json`, on a catch-all route. No other
+portal Vercel header file may define any response header. The target policy's
+host sources MUST be exactly the portal's own origin (`'self'`), the backend API
+host and the provider origins that the active release profile lists; no
+provider origin is mandatory, Stripe included. `FIRST_SCHOOL_PORTAL_V1` lists
+no provider origin (O-79-2, profile section 8). The target policy MUST NOT
+contain a wildcard host, `*`, `http:` or `https:`; MUST NOT contain
+`'unsafe-inline'`, `'unsafe-eval'` or `'wasm-unsafe-eval'` in any directive
+(portal styles come from hashed or nonce-bearing Emotion sheets, and any
+exception needs a recorded decision receipt); MUST admit `data:` and `blob:`
+only in passive directives (`img-src`, `font-src`, `media-src`); MUST carry
+`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, `base-uri`
+and `form-action`; and MUST carry no `report-uri` or `report-to` in production
+(O-79-7). Rollout follows feature 79 migration steps 5 and 6. In step 5 the
+target policy ships as exactly one `Content-Security-Policy-Report-Only` header
+beside the enforced policy. That enforced policy MUST NOT gain a source outside
+its frozen legacy set, and its `script-src` MUST stay free of unsafe and
+wildcard sources. In step 6 the target policy becomes the enforced policy and
+the report-only header is removed.
 
-**Falsified by:** zero or multiple effective CSP headers; a policy that blocks a
-required Stripe origin; or a wildcard, unsafe directive, frame ancestor, or
-unrelated origin broader than the explicitly approved production capability.
+**Falsified by:** zero or multiple enforced CSP headers, or more than one
+report-only CSP; a CSP or any other header in a second portal Vercel header
+file; a CSP scoped to a non-catch-all route; a target-policy origin that is
+neither `'self'`, the backend API host nor an origin listed by the active
+profile; a wildcard, scheme-wide or unsafe source in the target policy; an
+enforced step-5 policy that gains a source outside its frozen legacy set; a
+reporting directive in the production policy; or a gate that still requires a
+provider origin the active profile does not list.
 
-**Why:** Multiple policies can intersect into an accidental outage, while a
-broad repair for a blocked payment origin removes the browser boundary for
-unrelated scripts or framing attacks. The deployed portal needs one auditable
-least-privilege policy.
+**Why:** Multiple policies can intersect into an accidental outage. A mandatory
+payment origin keeps a third-party script and frame boundary open for a profile
+that has no payment provider. A broad repair removes the browser boundary for
+unrelated scripts and framing attacks. The deployed portal needs one auditable
+least-privilege policy derived from the profile it ships. Report-only first
+means that narrowing cannot break a legitimate journey without anyone seeing
+it. Checked-in header files are inventory only. Deployed-response evidence
+(feature 79 FR-011) is separate release evidence, and this clause does not
+replace it.
 
 **Enforced by:** gate `[29]`
 

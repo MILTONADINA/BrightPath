@@ -15,6 +15,7 @@ import { BFF_COOKIE } from './auth/bff-http-policy.helper';
 import { BFF_SESSION_SECURITY } from './auth/bff-web-session.swagger';
 import { resolveTrustProxyHops } from './server-runtime.helper';
 import { isExplicitDevelopmentOrTest } from './common/runtime-environment';
+import { SENSITIVE_NO_STORE_CACHE_CONTROL } from './common/interceptors/response.interceptor';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -72,10 +73,7 @@ export function configureApp(
       res: { setHeader: (k: string, v: string) => void },
       next: () => void,
     ) => {
-      res.setHeader(
-        'Cache-Control',
-        'no-store, no-cache, must-revalidate, proxy-revalidate',
-      );
+      res.setHeader('Cache-Control', SENSITIVE_NO_STORE_CACHE_CONTROL);
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
       res.setHeader('Surrogate-Control', 'no-store');

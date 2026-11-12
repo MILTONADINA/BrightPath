@@ -1396,8 +1396,11 @@ echo "     real gates cannot run inside themselves. Tier A consumes the real rec
 node_test_floor 'ci-local gates receipt fail-closed' scripts/ci-local-gates-receipt.test.mjs 8
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[29] Portal CSP is singular, Stripe-capable, and not broadly widened."
+hr; echo "[29] Portal CSP is singular, profile-driven, and not broadly widened (INV-SEC-002)."
 node scripts/check-portal-csp.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal CSP single layer and profile-driven target (INV-SEC-002)' \
+  scripts/fr-010-portal-csp-single-layer.test.mjs 12
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[30] Verification workflows are wired and fail closed."

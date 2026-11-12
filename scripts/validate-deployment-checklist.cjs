@@ -44,11 +44,11 @@ function walk(p, out = []) {
 const CRITICAL = [
   {
     id: 'portal-csp-prod',
-    description: 'Portal Vercel CSP is production-grade (no preview/dev origins)',
+    description: 'Portal Vercel CSP (root vercel.json, the single header layer) is production-grade (no preview/dev origins)',
     check() {
-      const content = read('apps/portal/vercel.json');
-      if (!content) return { passed: false, message: 'apps/portal/vercel.json missing' };
-      if (!/Content-Security-Policy/i.test(content)) return { passed: false, message: 'No CSP header configured in apps/portal/vercel.json' };
+      const content = read('vercel.json');
+      if (!content) return { passed: false, message: 'root vercel.json missing' };
+      if (!/Content-Security-Policy/i.test(content)) return { passed: false, message: 'No CSP header configured in root vercel.json' };
       const banned = ['lovable.dev', 'lovable.app'];
       if (/script-src[^;]*'unsafe-inline'/i.test(content)) return { passed: false, message: "script-src includes 'unsafe-inline' — production CSP must not allow inline scripts" };
       for (const term of banned) if (content.includes(term)) return { passed: false, message: `Portal CSP still references ${term}` };

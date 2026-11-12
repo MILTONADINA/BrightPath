@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import Box from '@mui/material/Box';
+import { CacheProvider } from '@emotion/react';
+import { cspEmotionCache } from '@/lib/csp-emotion-cache';
 import { LauncherErrorBoundary } from '@/components/LauncherErrorBoundary';
 import Index from '@/pages/Index';
 
@@ -46,12 +48,16 @@ function RoutedApplication() {
   );
 }
 
+// Feature 79 FR-009: every Emotion style in the app goes through a speedy,
+// CSP-compatible cache, so the portal CSP needs no style-src 'unsafe-inline'.
 const App = () => (
-  <BrowserRouter>
-    <LauncherErrorBoundary>
-      <RoutedApplication />
-    </LauncherErrorBoundary>
-  </BrowserRouter>
+  <CacheProvider value={cspEmotionCache}>
+    <BrowserRouter>
+      <LauncherErrorBoundary>
+        <RoutedApplication />
+      </LauncherErrorBoundary>
+    </BrowserRouter>
+  </CacheProvider>
 );
 
 export default App;

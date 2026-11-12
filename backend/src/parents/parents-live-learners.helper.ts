@@ -5,6 +5,11 @@ import {
   resolvePrincipalParties,
 } from '../identity/learner-relationship-live-set.helper';
 import type { RelationshipPurpose } from '../identity/learner-relationship.rules';
+import {
+  resolvePayerObligationItems,
+  type PayerItemsReader,
+  type PayerObligationView,
+} from '../identity/learner-relationship-payer-items.helper';
 
 /**
  * Feature 21 rollout step 5 on the parent read paths (FR-012, FR-018,
@@ -118,4 +123,37 @@ export async function narrowGuardianDerivedPaymentStudentIds(
     await liveParentLearnerIds(reader, tenantId, userId, undefined, 'payer'),
   );
   return guardianDerivedStudentIds.filter((id) => live.has(id));
+}
+
+/**
+ * FR-021 / US-21.9 payer per-item read for one signed-in principal: resolves
+ * the principal's own party records and the tenant's leaf schools on the
+ * server, then answers each obligation item with the item or a visible
+ * per-item refusal. Flag off: null (callers keep the legacy read unchanged).
+ */
+export async function parentPayerObligationView(
+  reader: LiveReader & PayerItemsReader,
+  tenantId: string,
+  userId: string,
+  organizationIds: readonly string[] | undefined,
+  options: { invoiceIds?: readonly string[]; cursor?: string; at?: Date } = {},
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<PayerObligationView | null> {
+  if (!identityRelationshipsEnabled(env)) return null;
+  const [parties, orgs] = await Promise.all([
+    resolvePrincipalParties(reader, tenantId, userId),
+    parentReadOrganizationIds(reader, tenantId, organizationIds),
+  ]);
+  return resolvePayerObligationItems(
+    reader,
+    {
+      tenantId,
+      organizationIds: orgs,
+      parties,
+      invoiceIds: options.invoiceIds,
+      cursor: options.cursor,
+      at: options.at,
+    },
+    env,
+  );
 }

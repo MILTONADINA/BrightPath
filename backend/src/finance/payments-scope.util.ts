@@ -4,7 +4,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LEARNER_ROLES } from '../auth/role-sets';
 import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
 import { utcCalendarDate } from '../common/utc-calendar-day';
-import { narrowGuardianDerivedPaymentStudentIds } from '../parents/parents-live-learners.helper';
+import {
+  narrowGuardianDerivedPaymentStudentIds,
+  parentPayerObligationView,
+} from '../parents/parents-live-learners.helper';
+import { identityRelationshipsEnabled } from '../identity/learner-relationship-live-set.helper';
+import type { PayerItemRefusalReason } from '../identity/learner-relationship-payer-items.helper';
 
 /**
  * Comma-separated value -> Prisma string filter. `pending,processing` becomes
@@ -135,4 +140,52 @@ export async function resolveAccessibleStudentIds(
   ))
     ids.add(id);
   return [...ids];
+}
+
+/**
+ * FR-021 / US-21.9 by-invoice payer read: for an end-user-only caller with the
+ * identity.relationships flag ON, the one named invoice is either delegated
+ * to the caller (null: proceed) or refused with its visible per-item reason.
+ * Staff callers and flag-OFF reads return null, keeping the legacy path. The
+ * refusal never substitutes another relationship, learner or amount.
+ */
+export async function payerInvoiceRefusal(
+  prisma: Pick<
+    PrismaService,
+    | 'learner_relationships'
+    | 'guardians'
+    | 'organizations'
+    | 'invoices'
+    | 'students'
+  >,
+  userId: string,
+  tenantId: string,
+  userRoles: string[],
+  invoiceId: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<PayerItemRefusalReason | null> {
+  const isEndUserOnly =
+    userRoles.length > 0 && userRoles.every((r) => LEARNER_ROLES.has(r));
+  if (!isEndUserOnly) return null;
+  if (!identityRelationshipsEnabled(env)) return null;
+  // A learner reading their OWN invoice is not a payer delegation.
+  const own = await prisma.students.findFirst({
+    where: {
+      profile_id: userId,
+      tenant_id: tenantId,
+      invoices: { some: { id: invoiceId, tenant_id: tenantId } },
+    },
+    select: { id: true },
+  });
+  if (own) return null;
+  const view = await parentPayerObligationView(
+    prisma,
+    tenantId,
+    userId,
+    undefined,
+    { invoiceIds: [invoiceId] },
+    env,
+  );
+  if (!view) return null;
+  return view.refusals.find((r) => r.invoice_id === invoiceId)?.reason ?? null;
 }

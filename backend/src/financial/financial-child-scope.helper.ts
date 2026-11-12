@@ -8,7 +8,14 @@ import { assertMaterializationWithinLimit } from '../common/materialization-limi
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from '../finance/finance-organization-scope.helper';
 import { Prisma } from '@prisma/client';
-import { narrowGuardianDerivedPaymentStudentIds } from '../parents/parents-live-learners.helper';
+import {
+  narrowGuardianDerivedPaymentStudentIds,
+  parentPayerObligationView,
+} from '../parents/parents-live-learners.helper';
+import type {
+  PayerItemRefusal,
+  PayerObligationView,
+} from '../identity/learner-relationship-payer-items.helper';
 import {
   assertFinanceCohortRelationIntegrity,
   readFinanceCohortSnapshot,
@@ -319,4 +326,52 @@ export async function getReceiptScoped(
       timeout: 10_000,
     },
   );
+}
+
+/**
+ * FR-021 / US-21.9: the per-item payer view for a parent/student financial
+ * read. Staff reads (no parentScopeUserId) and flag-OFF reads return null, so
+ * the legacy response is unchanged. A school-scoped actor passes only its
+ * accepted schools; a tenant-wide or self-access actor resolves the tenant's
+ * own schools on the server.
+ */
+export async function payerInvoiceView(
+  prisma: FinancialScopeClient,
+  tenantId: string,
+  parentScopeUserId: string | undefined,
+  scope?: ActorOrganizationScope,
+  invoiceIds?: readonly string[],
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<PayerObligationView | null> {
+  if (!parentScopeUserId) return null;
+  const orgs = scope && !scope.tenantWide ? scope.organizationIds : undefined;
+  return parentPayerObligationView(
+    prisma,
+    tenantId,
+    parentScopeUserId,
+    orgs,
+    { invoiceIds },
+    env,
+  );
+}
+
+/**
+ * Attach the payer view to a legacy invoice page: rows outside the allowed
+ * item set are dropped (never zeroed or defaulted) and every refusal is
+ * carried next to the allowed rows as `payer_item_refusals`. Null view (flag
+ * off or staff): the page is returned unchanged, without the extra field.
+ */
+export function withPayerItemRefusals<
+  TPage extends { data: Array<{ id: string }> },
+>(
+  page: TPage,
+  view: PayerObligationView | null,
+): TPage | (TPage & { payer_item_refusals: PayerItemRefusal[] }) {
+  if (!view) return page;
+  const allowed = new Set(view.items.map((i) => i.invoice_id));
+  return {
+    ...page,
+    data: page.data.filter((row) => allowed.has(row.id)),
+    payer_item_refusals: view.refusals,
+  };
 }

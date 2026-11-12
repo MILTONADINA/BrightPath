@@ -5,32 +5,13 @@ import { SmsRecipient } from './sms-recipients.service';
 import { authorizeSmsDispatch } from './sms-dispatch-governance.helper';
 import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
-export interface SendSmsResult {
-  success: boolean;
-  messageId?: string;
-  cost?: string;
-  error?: string;
-}
-interface AfricasTalkingRecipient {
-  number?: string;
-  status?: string;
-  messageId?: string;
-  cost?: string;
-}
-interface AfricasTalkingClient {
-  SMS: {
-    send: (options: {
-      to: string[];
-      message: string;
-      from?: string;
-    }) => Promise<{
-      SMSMessageData: {
-        Message: string;
-        Recipients?: AfricasTalkingRecipient[];
-      };
-    }>;
-  };
-}
+import { DependentProcessingGate } from '../../privacy-rights/dependent-processing-gate.helper';
+import { gateSmsRecipient } from './sms-privacy-gate.helper';
+import type {
+  AfricasTalkingClient,
+  SendSmsResult,
+} from './sms-sender-types.helper';
+export type { SendSmsResult } from './sms-sender-types.helper';
 
 @Injectable()
 export class SmsSenderService {
@@ -39,6 +20,7 @@ export class SmsSenderService {
   constructor(
     private prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
+    private readonly privacyGate: DependentProcessingGate,
   ) {
     if (
       process.env.AFRICASTALKING_API_KEY &&
@@ -81,6 +63,16 @@ export class SmsSenderService {
     const devSimAllowed = isExplicitDevelopmentOrTest();
 
     for (const recipient of recipients) {
+      // FR-008/FR-017 stop boundary, immediately before the provider send.
+      const skipped = await gateSmsRecipient(
+        this.privacyGate,
+        tenantId,
+        recipient,
+      );
+      if (skipped) {
+        results.push(skipped);
+        continue;
+      }
       try {
         if (this.africastalking) {
           const sms = this.africastalking.SMS;

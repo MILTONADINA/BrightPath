@@ -68,7 +68,10 @@ export class SmsProcessor {
     if (data.governance) args.push(data.governance);
     const results = await this.smsService.sendSms(...args);
 
-    const failures = results.filter((r) => !r.success);
+    // Feature 83 FR-017: a recipient stopped by the dependent-processing gate
+    // is a deliberate skip, never a failure; counting it would retry the job
+    // and re-send to every other recipient.
+    const failures = results.filter((r) => !r.success && !r.skipped);
     if (failures.length > 0) {
       // INV-SEC-005: this Error is logged by process() and persisted on the
       // job row, so scrub the provider text — Africa's Talking echoes the
@@ -126,10 +129,9 @@ export class SmsProcessor {
           if (data.governance) args.push(data.governance);
           const smsResults = await this.smsService.sendSms(...args);
 
-          if (smsResults.some((r) => !r.success)) {
-            throw new Error(
-              smsResults.find((r) => !r.success)?.error || 'Send failed',
-            );
+          const failed = smsResults.find((r) => !r.success && !r.skipped);
+          if (failed) {
+            throw new Error(failed.error || 'Send failed');
           }
         }),
       );

@@ -5,6 +5,7 @@ import { SmsSenderService } from './sms-sender.service';
 import { SmsRecipientsService } from './sms-recipients.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EntitlementsService } from '../../entitlements/entitlements.service';
+import { DependentProcessingGate } from '../../privacy-rights/dependent-processing-gate.helper';
 
 describe('SmsService', () => {
   let service: SmsService;
@@ -18,6 +19,14 @@ describe('SmsService', () => {
     },
   };
   const mockEntitlements = { incrementUsage: jest.fn() };
+  // Feature 83 gate: phone-only recipients are subject-unbound and admitted.
+  const admittingGate = {
+    check: jest.fn().mockResolvedValue({
+      run: true,
+      code: 'PRIVACY.DISPATCH.SUBJECT_UNBOUND',
+      exceptions: [],
+    }),
+  };
 
   beforeEach(async () => {
     // Ensure Africa's Talking doesn't initialize
@@ -31,6 +40,7 @@ describe('SmsService', () => {
         SmsRecipientsService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: EntitlementsService, useValue: mockEntitlements },
+        { provide: DependentProcessingGate, useValue: admittingGate },
       ],
     }).compile();
 
@@ -168,6 +178,7 @@ describe('SmsService', () => {
           SmsRecipientsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: EntitlementsService, useValue: mockEntitlements },
+          { provide: DependentProcessingGate, useValue: admittingGate },
         ],
       }).compile();
 
@@ -754,6 +765,7 @@ describe('SmsService', () => {
           SmsRecipientsService,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: EntitlementsService, useValue: mockEntitlements },
+          { provide: DependentProcessingGate, useValue: admittingGate },
         ],
       }).compile();
       const svc2 = module2.get<SmsService>(SmsService);

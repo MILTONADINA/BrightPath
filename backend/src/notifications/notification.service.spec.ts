@@ -10,6 +10,18 @@ import { NotificationTriggersService } from './notification-triggers.service';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueService } from '../queues/queue.service';
+import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+// Feature 83 FR-008/FR-017: the per-recipient stop gate admits every item here.
+const admitAllPrivacyGate = {
+  provide: DependentProcessingGate,
+  useValue: {
+    check: jest.fn().mockResolvedValue({
+      run: true,
+      code: 'PRIVACY.DISPATCH.ADMITTED',
+      exceptions: [],
+    }),
+  },
+};
 
 // Mock firebase-admin to prevent actual initialization
 jest.mock('firebase-admin', () => ({
@@ -129,6 +141,7 @@ describe('NotificationService', () => {
         NotificationRecordsService,
         NotificationTriggersService,
         NotificationDeviceTokensService,
+        admitAllPrivacyGate,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: QueueService, useValue: mockQueueService },
         { provide: ConfigService, useValue: mockConfigService },
@@ -2413,6 +2426,7 @@ describe('NotificationService', () => {
           NotificationRecordsService,
           NotificationTriggersService,
           NotificationDeviceTokensService,
+          admitAllPrivacyGate,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: ConfigService, useValue: configWithCreds },
@@ -2451,6 +2465,7 @@ describe('NotificationService', () => {
           NotificationRecordsService,
           NotificationTriggersService,
           NotificationDeviceTokensService,
+          admitAllPrivacyGate,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: ConfigService, useValue: configWithCreds },
@@ -2487,6 +2502,7 @@ describe('NotificationService', () => {
           NotificationRecordsService,
           NotificationTriggersService,
           NotificationDeviceTokensService,
+          admitAllPrivacyGate,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: ConfigService, useValue: configWithCreds },
@@ -2574,6 +2590,7 @@ describe('NotificationService', () => {
           NotificationRecordsService,
           NotificationTriggersService,
           NotificationDeviceTokensService,
+          admitAllPrivacyGate,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: ConfigService, useValue: configWithCreds },
@@ -2648,6 +2665,7 @@ describe('NotificationService', () => {
           NotificationRecordsService,
           NotificationTriggersService,
           NotificationDeviceTokensService,
+          admitAllPrivacyGate,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: ConfigService, useValue: configWithCreds },
@@ -2709,6 +2727,7 @@ describe('NotificationService', () => {
           NotificationRecordsService,
           NotificationTriggersService,
           NotificationDeviceTokensService,
+          admitAllPrivacyGate,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: ConfigService, useValue: configWithCreds },
@@ -2774,6 +2793,7 @@ describe('NotificationService', () => {
           NotificationRecordsService,
           NotificationTriggersService,
           NotificationDeviceTokensService,
+          admitAllPrivacyGate,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: ConfigService, useValue: configWithCreds },
@@ -2850,6 +2870,7 @@ describe('NotificationService', () => {
           NotificationRecordsService,
           NotificationTriggersService,
           NotificationDeviceTokensService,
+          admitAllPrivacyGate,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: ConfigService, useValue: configWithCreds },
@@ -2912,6 +2933,7 @@ describe('NotificationService', () => {
           NotificationRecordsService,
           NotificationTriggersService,
           NotificationDeviceTokensService,
+          admitAllPrivacyGate,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: QueueService, useValue: mockQueueService },
           { provide: ConfigService, useValue: configWithCreds },
@@ -3574,6 +3596,7 @@ describe('NotificationService', () => {
           NotificationRecordsService,
           NotificationTriggersService,
           NotificationDeviceTokensService,
+          admitAllPrivacyGate,
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: ConfigService, useValue: mockConfigService },
           { provide: QueueService, useValue: mockQueueService },
@@ -3880,6 +3903,7 @@ describe('NotificationService', () => {
             NotificationRecordsService,
             NotificationTriggersService,
             NotificationDeviceTokensService,
+            admitAllPrivacyGate,
             { provide: PrismaService, useValue: mockPrismaService },
             { provide: QueueService, useValue: mockQueueService },
             { provide: ConfigService, useValue: configWithFirebase },

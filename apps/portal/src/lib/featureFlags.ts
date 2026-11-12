@@ -30,7 +30,7 @@ type FeatureFlagKey =
   // Feature 52 cohort exports (OFF by default; no V1 profile enables exports)
   | "cohort-exports";
 
-interface FeatureFlag {
+export interface FeatureFlag {
   key: string;
   value: boolean;
   conditions?: Record<string, unknown>;

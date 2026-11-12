@@ -120,7 +120,7 @@ export async function deleteRoom(id: string): Promise<void> { await backendApi.d
 // BED ALLOCATIONS
 // ============================================================================
 
-interface AllocateBedInput { studentId: string; roomId: string; bedNumber: string; startDate: string; reason: string; intentId: string; }
+export interface AllocateBedInput { studentId: string; roomId: string; bedNumber: string; startDate: string; reason: string; intentId: string; }
 
 export async function fetchBedAllocations(roomId?: string, studentId?: string, status?: string): Promise<BedAllocation[]> {
   return fetchAllRows((after) => backendApi.get<BedAllocation[]>('/boarding/allocations', {

@@ -58,13 +58,13 @@ export interface PriceValidation {
   issues: string[];
 }
 
-interface FeaturePrice {
+export interface FeaturePrice {
   readonly name: string;
   readonly price: string;
   readonly included: boolean;
 }
 
-interface CapacityPrice {
+export interface CapacityPrice {
   readonly name: string;
   readonly basePrice: string;
   readonly pricePerUnit: string;

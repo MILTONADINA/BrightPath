@@ -121,7 +121,7 @@ interface BackendMessageRow {
   }> | null;
 }
 
-interface InboxMessage {
+export interface InboxMessage {
   id: string;
   subject: string;
   content: string;

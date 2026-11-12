@@ -2,7 +2,7 @@ import { backendApi } from '../backend-api-client';
 import { unwrapPage, type PageMeta } from '../pagination';
 import type { SubscriptionInvoice, SubscriptionPayment } from './subscriptions';
 
-interface CursorPage<T> {
+export interface CursorPage<T> {
   data: T[];
   meta: Required<Pick<PageMeta, 'hasMore' | 'nextCursor' | 'total' | 'limit'>>;
 }

@@ -1,0 +1,17 @@
+{
+  "note": "US-14.6 fixture: well-formed receipts with placeholder signatures from an external-looking source. Without a configured source every one is refused; with a source configured each fails BAD_SIGNATURE.",
+  "artifact_ref": "brightpath-android@0.0.0-local",
+  "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+  "receipts": {
+    "signing": { "kind": "signing", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "store-signing", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "external_receipt", "evidence_ref": "https://receipts.example.invalid/signing/1", "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==" },
+    "domain": { "kind": "domain", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "dns", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "external_receipt", "evidence_ref": "https://receipts.example.invalid/domain/1", "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==" },
+    "provider": { "kind": "provider", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "provider", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "external_receipt", "evidence_ref": "https://receipts.example.invalid/provider/1", "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==" },
+    "legal": { "kind": "legal", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "counsel", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "external_receipt", "evidence_ref": "https://receipts.example.invalid/legal/1", "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==" },
+    "activation": { "kind": "activation", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "owner", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "external_receipt", "evidence_ref": "https://receipts.example.invalid/activation/1", "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==" }
+  },
+  "channel_approvals": [
+    { "kind": "profile_approval", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "owner", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "external_receipt", "evidence_ref": "https://receipts.example.invalid/profile/1",
+      "scope": { "platform": "android", "market": "KE", "channel": "play-production", "profile_id": "FIXTURE_NATIVE_V0", "controls": ["identity", "signing_key_custody", "source_and_link"] },
+      "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==" }
+  ]
+}

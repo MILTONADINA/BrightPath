@@ -1,0 +1,12 @@
+{
+  "note": "US-14.6 fixture: every receipt slot points at an architecture-table mention of APK, TestFlight, Play Store or App Store. A mention is not a receipt.",
+  "artifact_ref": "brightpath-android@0.0.0-local",
+  "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+  "receipts": {
+    "signing": { "kind": "signing", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "docs", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "architecture_table", "evidence_ref": "docs/architecture/MULTI_SURFACE_BLUEPRINT.md#native-distribution", "signature": "" },
+    "domain": { "kind": "domain", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "docs", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "doc_mention", "evidence_ref": "docs/architecture/NATIVE_APP_ARCHITECTURE.md", "signature": "" },
+    "provider": { "kind": "provider", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "docs", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "architecture_table", "evidence_ref": "docs/architecture/OVERVIEW.md", "signature": "" },
+    "legal": { "kind": "legal", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "docs", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "documentation", "evidence_ref": "apps/marketing/src/app/privacy/page.md", "signature": "" },
+    "activation": { "kind": "activation", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "docs", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "architecture_table", "evidence_ref": "docs/architecture/ROUTE_CLASSIFICATION.md", "signature": "" }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "note": "US-14.6 fixture: every receipt slot is filled by the artifact's own green build, CI run or test pass. A local green result is not a receipt.",
+  "artifact_ref": "brightpath-android@0.0.0-local",
+  "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+  "receipts": {
+    "signing": { "kind": "signing", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "local", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "local_build", "evidence_ref": "build:apps/flutter/build/app/outputs/flutter-apk/app-release.apk", "signature": "" },
+    "domain": { "kind": "domain", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "ci", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "ci_green", "evidence_ref": "ci:bp-local-1/run/1234", "signature": "" },
+    "provider": { "kind": "provider", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "ci", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "test_pass", "evidence_ref": "test:flutter test", "signature": "" },
+    "legal": { "kind": "legal", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "local", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "self_attested", "evidence_ref": "./LEGAL_OK.txt", "signature": "" },
+    "activation": { "kind": "activation", "source": "fixture-source", "artifact_ref": "brightpath-android@0.0.0-local", "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", "issuer": "local", "issued_at": "2026-11-01T00:00:00Z", "evidence_kind": "local_green", "evidence_ref": "file:///tmp/green.log", "signature": "" }
+  }
+}

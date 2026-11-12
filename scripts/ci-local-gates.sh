@@ -2173,5 +2173,22 @@ node scripts/check-domain-persistence-contract.mjs --selftest \
   && node scripts/check-domain-persistence-contract.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[73] New migrations pass feature-14 review; history tables are append-only."
+echo "     INV-TENANCY-030: each table created at/after the review cutoff has static RLS,"
+echo "     USING + WITH CHECK policies, a tenant/school access-path index, a restore note"
+echo "     and, for history tables, a raising BEFORE UPDATE and BEFORE DELETE trigger."
+node scripts/check-migration-review.mjs --selftest && node scripts/check-migration-review.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 16
+[ $? -ne 0 ] && fail=1
+node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 8
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[74] A local green artifact is never labelled release-ready."
+echo "     INV-VERIFY-092: guarded release labels need five verified receipts from a"
+echo "     configured source; per-channel labels need a verified profile approval."
+node_test_floor 'release label guard' scripts/check-release-label.US-14.6.test.mjs 12
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

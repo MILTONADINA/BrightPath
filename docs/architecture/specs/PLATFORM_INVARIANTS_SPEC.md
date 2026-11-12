@@ -2687,6 +2687,18 @@ invitation.
 
 **Enforced by:** gate `[72]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-domain-persistence-contract.mjs --selftest` and the gate against the shrink-only baseline; row tests `backend/src/common/domain-persistence-contract/US-14.1.contract-gate.spec.ts`, `FR-001.schema-contract.spec.ts`, `FR-006.namespace.spec.ts`, `FR-008.json-boundary.spec.ts` and `FR-014.scope-class.spec.ts`.
 
+### INV-TENANCY-030 — A table created by a new migration MUST have non-bypassable RLS, a scoped access-path index and a restore path, and a history table MUST be append-only
+
+**Applies to:** every table created in `supabase/migrations/` at or after the review cutoff recorded in `scripts/migration-review-baseline.json`, reviewed by `scripts/check-migration-review.mjs`.
+
+**Normative:** Each such table MUST enable row level security statically (no dynamic DDL), MUST have a USING policy and a WITH CHECK clause on every write policy, MUST have an index leading with its tenant (and, for school tables, organization) access path, MUST declare a restore or forward-recovery path, and MUST carry a valid scope class. A history table (lifecycle transition, exit, membership end event, release label, or a financial, academic, provider, audit or issued-document history) MUST reject UPDATE and DELETE through BEFORE triggers whose function raises an exception, or MUST record change through a superseding-version column. Migrations older than the cutoff are pinned by count and sha256 so a back-dated migration fails the pin; their debt may only be named, never grown.
+
+**Falsified by:** a new table that the gate accepts without RLS, without a USING or WITH CHECK policy, without a scope access-path index, without a restore note, with an invalid scope class, created by dynamic DDL, or (for history) with mutable rows; a later migration disabling RLS that the gate accepts; a changed pre-cutoff migration set that the pin accepts.
+
+**Why:** Feature 14 (FR-007, FR-015) requires that tenant isolation and retained history survive roles that do not bypass RLS. A touch-updated_at trigger or a plain version column was being read as append-only.
+
+**Enforced by:** gate `[73]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-migration-review.mjs --selftest`, the gate itself, `scripts/fixtures/migration-review/FR-007.migration-review.test.mjs` and `scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs` under test-count floors.
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability
@@ -13054,6 +13066,18 @@ ci-local-gates receipt blocks Tier A.
 **Why:** No gate enumerated the backend entry points, so a route, scheduled job or Edge Function could be added or dropped with no build-time signal, and a controller that no module registers was catalogued as if it were reachable. ADR-007 requires each operation to carry a stable `catalogue_operation_id` before release admission can bind to it. The Edge Functions declare no auth class in the repository, so that gap is recorded rather than guessed; the generator never assigns one.
 
 **Enforced by:** gate `operation catalogue completeness` of `scripts/ci-local-gates.sh`, which runs `scripts/operation-catalogue.test.mjs` under a test-count floor. The test proves that the committed catalogue equals the source enumeration and its fresh generation, that the digest and the unclassified count are content-addressed, that the scanner fails closed on non-literal routes, duplicate ids, orphan cron jobs and missing entrypoints, that an unregistered controller fails generation, and that the Known gap list is exactly the set of unclassified operations.
+
+### INV-VERIFY-092 — A release label MUST NOT be claimed without verified receipts from a configured receipt source
+
+**Applies to:** the labels RELEASE_READY, PRODUCTION_COMPLETE and ENABLED, and every per-channel label, as decided by `scripts/check-release-label.mjs`.
+
+**Normative:** A guarded label MUST be refused unless verified signing, domain, provider, legal and activation receipts are present. A receipt is verified only when its kind, artifact reference and sha256 digest match, its issue and expiry times are valid, its source is configured and allowed to issue that kind, and its Ed25519 signature verifies. A per-channel label MUST also have a verified profile approval for that exact platform, market and channel covering every distribution control. An architecture-table or document mention, a `.md`/`.txt`/`.log` file, a local path, or a `ci:`/`build:`/`test:`/`file:` reference MUST NOT count as a receipt even when signed. With no configured receipt source, every guarded label MUST be refused. Each refusal MUST name every missing receipt.
+
+**Falsified by:** a guarded label allowed with a missing, placeholder-signed, tampered, expired, future-dated, wrong-artifact, wrong-digest or unauthorised-source receipt; a local green build or document mention accepted as a receipt; a guarded label allowed when no source is configured; a per-channel label allowed without a matching profile approval.
+
+**Why:** Feature 14 (FR-009, US-14.6): a local green run was being described as release-ready. ADR-007 is still proposed and no receipt source exists, so the guard must fail closed.
+
+**Enforced by:** gate `[74]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-release-label.US-14.6.test.mjs` under a test-count floor.
 
 ## Enforcement debt
 

@@ -155,17 +155,17 @@ export function SheetContent({
   );
 }
 
-export function SheetHeader({ children, className }: { children: React.ReactNode; className?: string }) {
+export function SheetHeader({ children, className, sx }: { children: React.ReactNode; className?: string; sx?: SxProps<Theme> }) {
   return (
-    <Box mb={2} className={className}>
+    <Box className={className} sx={[{ mb: 2 }, ...(Array.isArray(sx) ? sx : [sx])]}>
       {children}
     </Box>
   );
 }
 
-export function SheetTitle({ children, className }: { children: React.ReactNode; className?: string }) {
+export function SheetTitle({ children, className, sx }: { children: React.ReactNode; className?: string; sx?: SxProps<Theme> }) {
   return (
-    <Typography variant="h6" className={className}>
+    <Typography variant="h6" className={className} sx={sx}>
       {children}
     </Typography>
   );

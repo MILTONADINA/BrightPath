@@ -20,9 +20,9 @@ export const PageHeader = React.memo(function PageHeader({ title, description, b
           <BreadcrumbList sx={{ flexWrap: 'wrap' }}>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/dashboard" sx={{ display: 'flex', alignItems: 'center', minHeight: '44px', touchAction: 'manipulation' }}>
+                <Box component={Link} to="/dashboard" sx={{ display: 'flex', alignItems: 'center', minHeight: '44px', touchAction: 'manipulation' }}>
                   <HomeIcon sx={{ height: { xs: '1.25rem', sm: '1.125rem', md: '1rem' }, width: { xs: '1.25rem', sm: '1.125rem', md: '1rem' } }} />
-                </Link>
+                </Box>
               </BreadcrumbLink>
             </BreadcrumbItem>
             {breadcrumbs.map((crumb) => (
@@ -31,7 +31,7 @@ export const PageHeader = React.memo(function PageHeader({ title, description, b
                 <BreadcrumbItem>
                   {crumb.href ? (
                     <BreadcrumbLink asChild>
-                      <Link to={crumb.href} sx={{ fontSize: { md: '0.875rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: { xs: '120px', md: 'none' }, minHeight: '44px', display: 'flex', alignItems: 'center', touchAction: 'manipulation' }}>{crumb.label}</Link>
+                      <Box component={Link} to={crumb.href} sx={{ fontSize: { md: '0.875rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: { xs: '120px', md: 'none' }, minHeight: '44px', display: 'flex', alignItems: 'center', touchAction: 'manipulation' }}>{crumb.label}</Box>
                     </BreadcrumbLink>
                   ) : (
                     <BreadcrumbPage sx={{ fontSize: { md: '0.875rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: { xs: '120px', md: 'none' } }}>{crumb.label}</BreadcrumbPage>

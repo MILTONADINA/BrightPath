@@ -1,3 +1,4 @@
+import type { SvgIconProps } from "@mui/material/SvgIcon";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
@@ -38,7 +39,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
 
   const COLORS = CHART_COLORS;
 
-  const methodIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+  const methodIcons: Record<string, React.ComponentType<SvgIconProps>> = {
     mpesa: SmartphoneIcon,
     bank_transfer: BusinessIcon,
     card: CreditCardIcon,

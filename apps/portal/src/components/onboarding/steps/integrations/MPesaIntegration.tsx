@@ -109,7 +109,6 @@ export function MPesaIntegration({
         });
       }
     } catch (error: unknown) {
-      const _durationMs = Date.now() - startTime;
       const result: TestResult = {
         success: false,
         message: (error instanceof Error ? error.message : String(error)) || "Test failed",

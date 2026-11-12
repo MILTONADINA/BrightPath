@@ -147,7 +147,7 @@ export function AppSidebar() {
       {/* Mobile: Hamburger menu button */}
       {isMobile && (
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger asChild sx={{ position: 'fixed', top: 16, left: 16, zIndex: 50 }}>
+          <SheetTrigger asChild>
             <Button
               variant="outline"
               size="icon"

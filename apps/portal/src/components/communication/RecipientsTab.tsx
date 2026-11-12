@@ -56,7 +56,7 @@ export function RecipientsTab() {
       const groups = await Promise.all(
         requestedTypes.map(async (type) => ({
           type,
-          rows: await fetchCommunicationRecipients(type, organizationId),
+          rows: await fetchCommunicationRecipients(type, organizationId ?? undefined),
         })),
       );
       return groups.flatMap(({ type, rows }) => rows.map((row) => toRecipient(row, type)));

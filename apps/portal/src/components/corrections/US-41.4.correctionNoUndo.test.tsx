@@ -4,9 +4,13 @@
  * and a further correction is a new reasoned version with a new intent. An
  * indeterminate outcome offers no repeat and keeps the same intent.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CorrectWithReason, COMMITTED_TITLE } from './CorrectWithReason';
+import type { CorrectionHttp } from './correctionClient';
+
+type PostMock = Mock<CorrectionHttp['post']>;
+type PostCall = [string, { intent_id: string }, { headers: Record<string, string> }];
 
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useIsOperationAdmitted: (id: string | null | undefined) => id === 'grade.correct',
@@ -15,7 +19,7 @@ vi.mock('@/lib/backend-api', () => ({ backendApi: { get: vi.fn(), post: vi.fn() 
 
 const prior = { versionId: 'g-1', version: 1, fields: [{ label: 'Mark', value: '62' }] };
 
-function renderPattern(post: ReturnType<typeof vi.fn>, onCheckOutcome = vi.fn()) {
+function renderPattern(post: PostMock, onCheckOutcome = vi.fn()) {
   render(
     <CorrectWithReason
       aggregatePath="grades"
@@ -45,7 +49,7 @@ describe('US-41.4 no undo after commit', () => {
   });
 
   it('offers no undo after commit and keeps correction available after the timer', async () => {
-    const post = vi.fn().mockResolvedValue({ data: { version: 2 } });
+    const post = vi.fn<CorrectionHttp['post']>().mockResolvedValue({ data: { version: 2 } });
     renderPattern(post);
     await open();
     reason('Marking error on question 4');
@@ -65,13 +69,13 @@ describe('US-41.4 no undo after commit', () => {
     reason('Second marking review');
     save();
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
-    const [first, second] = post.mock.calls;
+    const [first, second] = post.mock.calls as PostCall[];
     expect(second[2].headers['Idempotency-Key']).not.toBe(first[2].headers['Idempotency-Key']);
     expect(second[1].intent_id).not.toBe(first[1].intent_id);
   });
 
   it('an indeterminate outcome offers no repeat and survives closing the dialog with the same intent', async () => {
-    const post = vi.fn().mockRejectedValue(new Error('Network Error')); // no response: may have reached the server
+    const post = vi.fn<CorrectionHttp['post']>().mockRejectedValue(new Error('Network Error')); // no response: may have reached the server
     const { onCheckOutcome } = renderPattern(post);
     await open();
     reason('Transcription error');
@@ -91,7 +95,7 @@ describe('US-41.4 no undo after commit', () => {
   });
 
   it('a 2xx carrying OUTCOME.STATE.INDETERMINATE is never shown as saved', async () => {
-    const post = vi.fn().mockResolvedValue({ data: { code: 'OUTCOME.STATE.INDETERMINATE' } });
+    const post = vi.fn<CorrectionHttp['post']>().mockResolvedValue({ data: { code: 'OUTCOME.STATE.INDETERMINATE' } });
     renderPattern(post);
     await open();
     reason('Late moderation');

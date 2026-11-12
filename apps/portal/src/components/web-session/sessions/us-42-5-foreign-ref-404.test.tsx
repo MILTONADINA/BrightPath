@@ -11,6 +11,7 @@ import { BffSessionsPanel } from "./BffSessionsPanel";
 import { createBffSessionsClient } from "@/lib/web-session/bff-sessions-client";
 import { clearCsrfProof, setCsrfProof } from "@/lib/web-session/csrf-proof";
 import { SESSIONS_COPY } from "./use-bff-sessions";
+import type { FetchLike } from "@/lib/web-session/bff-session-http";
 
 const CSRF = "c".repeat(43);
 const MINE = "mineRefAAAAAAAAAAAAAAAAAAAAAAAAA";
@@ -30,7 +31,7 @@ describe("US-42.5 a foreign session reference is 404 and reveals nothing", () =>
   afterEach(() => clearCsrfProof());
 
   it("client maps a plain 404 to not_found without ending the session", async () => {
-    const fetch = vi.fn(async () => respond(404, { error: { code: "AUTH.SESSION.NOT_FOUND" } }));
+    const fetch = vi.fn<FetchLike>(async () => respond(404, { error: { code: "AUTH.SESSION.NOT_FOUND" } }));
     const purge = vi.fn(async () => undefined);
     const reconcile = vi.fn(async () => undefined);
     const client = createBffSessionsClient({
@@ -45,7 +46,7 @@ describe("US-42.5 a foreign session reference is 404 and reveals nothing", () =>
     expect(result).toEqual({ outcome: "not_found", sessionEnded: false });
     expect(purge).not.toHaveBeenCalled();
     expect(reconcile).not.toHaveBeenCalled();
-    const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+    const [url, init] = fetch.mock.calls[0];
     expect(url).toBe(`/api/v1/auth/web-session/sessions/${FOREIGN}/revoke`);
     expect(init.method).toBe("POST");
     const headers = init.headers as Record<string, string>;
@@ -74,7 +75,7 @@ describe("US-42.5 a foreign session reference is 404 and reveals nothing", () =>
   it("the panel shows a generic not-found message and keeps the caller signed in", async () => {
     const purge = vi.fn(async () => undefined);
     const reconcile = vi.fn(async () => undefined);
-    const fetch = vi.fn(async (url: string, init: RequestInit) =>
+    const fetch = vi.fn(async (_url: string, init: RequestInit) =>
       init.method === "POST" ? respond(404, null) : respond(200, page),
     );
     const client = createBffSessionsClient({ fetch, purge, reconcileEndedSession: reconcile, currentUserId: () => "p" });

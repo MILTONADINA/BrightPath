@@ -162,7 +162,8 @@ describe('BPA-AUTH-CEREMONIES D4', () => {
     await enrolOne(user, 'New phone');
 
     await waitFor(() => expect(t.replace).toHaveBeenCalledWith('factor-1', 'factor-3', expect.stringMatching(/^intent:/)));
-    const order = (t.challenge as ReturnType<typeof vi.fn>).mock.invocationCallOrder.at(-1)!;
+    const challengeOrder = (t.challenge as ReturnType<typeof vi.fn>).mock.invocationCallOrder;
+    const order = challengeOrder[challengeOrder.length - 1];
     expect(order).toBeLessThan((t.replace as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]);
     await user.click(await screen.findByRole('button', { name: /Sign in again/i }));
     expect(onSignInAgain).toHaveBeenCalled();

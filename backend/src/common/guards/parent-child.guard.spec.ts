@@ -1,5 +1,6 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { asPrisma } from '../testing/in-memory-where';
+import { requestSnapshotPrisma } from '../testing/request-snapshot-prisma.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ParentChildGuard,
@@ -147,15 +148,18 @@ describe('ParentChildGuard', () => {
     } as unknown as Reflector;
     const rolesGuard = new RolesGuard(
       reflector,
-      asPrisma({
-        user_roles: {
-          findMany: jest.fn().mockResolvedValue([
-            { role: 'parent', tenant_id: 'tenant-1' },
-            { role: 'librarian', tenant_id: 'tenant-1' },
-          ]),
-          findFirst: jest.fn(),
-        },
-      }),
+      // FR-014: RolesGuard reads one per-request snapshot of the live rows.
+      asPrisma(
+        requestSnapshotPrisma('tenant-1', {
+          user_roles: {
+            findMany: jest.fn().mockResolvedValue([
+              { role: 'parent', tenant_id: 'tenant-1' },
+              { role: 'librarian', tenant_id: 'tenant-1' },
+            ]),
+            findFirst: jest.fn(),
+          },
+        }),
+      ),
     );
     prisma.guardians.findFirst.mockResolvedValue(null);
 

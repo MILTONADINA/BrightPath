@@ -132,7 +132,8 @@ async function passwordSignIn(): Promise<void> {
 async function recoverySequence(): Promise<void> {
   const config = loadCeremonyConfig(APPROVED_ENV);
   const store = new MemoryCeremonyStore();
-  const budgets = new MemoryBudgets() as unknown as AuthAbuseBudgetService;
+  const memoryBudgets = new MemoryBudgets();
+  const budgets = memoryBudgets as unknown as AuthAbuseBudgetService;
   const provider = new SandboxProvider();
   const tokens: string[] = [];
   const { db } = prismaDouble({
@@ -165,8 +166,15 @@ async function recoverySequence(): Promise<void> {
     completion.complete('recovery', { token, new_password: 'b', intent_id: 'intent-d5-mine-01' }, CTX),
   ).rejects.toBeDefined();
   expect(provider.passwords.size).toBe(0);
-  // The winner's lost response replays exactly once.
+  // The winner's lost response replays exactly once. FR-013 allows 3
+  // verifications per artifact per 900 s and the winner spent the third, so
+  // a replay within that window is refused without effect...
   const won = await completion.complete('recovery', { token, new_password: 'c', intent_id: 'intent-d5-race-01' }, CTX);
+  await expect(
+    completion.complete('recovery', { token, new_password: 'c', intent_id: 'intent-d5-race-01' }, CTX),
+  ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_BUDGET_EXHAUSTED } });
+  // ...and replays the stored result in a later window (the link lives 1800 s).
+  memoryBudgets.counts.clear();
   expect(await completion.complete('recovery', { token, new_password: 'c', intent_id: 'intent-d5-race-01' }, CTX)).toEqual(won);
   expect([...provider.passwords.keys()]).toEqual([ALICE]);
   expect(store.events.filter((e) => e.kind === 'link.completed')).toHaveLength(1);
@@ -175,17 +183,19 @@ async function recoverySequence(): Promise<void> {
 
 async function mfaSequence(): Promise<void> {
   const user = '00000000-0000-4000-8000-0000000d5044';
+  // bc707a4da: a challenge elevates exactly the caller's live provider session.
+  const SESSION = 'provider-session-d5-mfa';
   const store = new MemoryCeremonyStore();
   const provider = new SandboxProvider();
   const { db, queries } = prismaDouble();
   const mfa = new MfaCeremonyService(db as unknown as PrismaService, store.asStore(), provider);
   const one = await mfa.enrol(user, 'totp', 'phone');
-  await mfa.challenge(user, one.factor_id, '111111');
+  await mfa.challenge(user, one.factor_id, '111111', SESSION);
   const two = await mfa.enrol(user, 'totp', 'tablet');
-  await mfa.challenge(user, two.factor_id, '222222');
+  await mfa.challenge(user, two.factor_id, '222222', SESSION);
   await expect(mfa.remove(user, one.factor_id)).resolves.toMatchObject({ status: 'removed' });
   provider.verifyOutcome = 'rejected';
-  await expect(mfa.challenge(user, two.factor_id, '222222')).rejects.toMatchObject({
+  await expect(mfa.challenge(user, two.factor_id, '222222', SESSION)).rejects.toMatchObject({
     response: { code: ErrorCode.AUTH_CEREMONY_REFUSED },
   });
   await expect(mfa.enrol(user, 'sms', 'fallback')).rejects.toMatchObject({
@@ -250,6 +260,8 @@ async function authoritySeparation(): Promise<void> {
     user_mfa: { findFirst: async () => null },
     user_sessions: { findMany: async () => [], findFirst: async () => null },
     public_users: { findFirst: async () => ({ status: 'active', deleted_at: null, tenant_id: TENANT }) },
+    // bc707a4da: assurance comes from the provider-session elevation row only.
+    $queryRaw: async () => [],
   } as unknown as PrismaService;
   const handler = () => undefined;
   Reflect.defineMetadata(ROLES_KEY, ['admin'], handler);

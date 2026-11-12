@@ -5,6 +5,9 @@ import { AssessmentsGradesService } from './assessments-grades.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { LmsQuizJourneyPublishService } from './lms-quiz-journey-publish.service';
+import * as quiz from './lms-quiz-journey.spec-helper';
 
 describe('AssessmentsService', () => {
   let service: AssessmentsService;
@@ -1532,5 +1535,149 @@ describe('AssessmentsService', () => {
         await service.update('a1', 't1', { due_date: '2024-12-31' } as any);
       } catch (_) {}
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// BPB-LMS-QUIZ-JOURNEY D3 anchor (features/feature-70-lms-quiz-journey.md, Test Coverage Map).
+// ---------------------------------------------------------------------------------------------
+
+describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
+  const day = () => new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const publishDto = (overrides: Record<string, unknown> = {}) => ({
+    organization_id: quiz.SCHOOL,
+    intent_id: quiz.INTENT,
+    base_version: 3,
+    window_opens_local: `${day()}T08:00`,
+    window_closes_local: `${day()}T17:00`,
+    timezone: 'Africa/Nairobi',
+    calendar_version_id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    ...overrides,
+  });
+
+  function publisher(draft = quiz.approvedDraft(), granted = true) {
+    const { tx, prisma } = quiz.mockPrisma();
+    const p = quiz.ports(draft, granted);
+    tx.lms_quiz_publications.findFirst.mockResolvedValue(null);
+    tx.class_subjects.findFirst.mockResolvedValue({ id: 'assignment-1' });
+    tx.student_enrollments.findMany.mockResolvedValue([
+      { id: 'enr-1', student_id: 'learner-1' },
+      { id: 'enr-2', student_id: 'learner-2' },
+    ]);
+    tx.lms_quiz_publications.create.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+      Promise.resolve({ ...quiz.publicationRow(), ...data, id: 'pub-1', created_at: new Date() }),
+    );
+    return { tx, p, service: new LmsQuizJourneyPublishService(prisma, p.drafts, p.grants) };
+  }
+
+  async function refused(promise: Promise<unknown>): Promise<string[]> {
+    const error = (await promise.catch((e: unknown) => e)) as DomainException;
+    expect(error).toBeInstanceOf(DomainException);
+    expect(error.code).toBe(ErrorCode.LMS_QUIZ_NOT_PUBLISHABLE);
+    expect(error.getStatus()).toBe(422);
+    return (error.details?.reasons as { class: string; detail: string; ref?: string }[]).map(
+      (r) => `${r.class}:${r.detail}${r.ref ? `:${r.ref}` : ''}`,
+    );
+  }
+
+  function assertNothingAllocated(tx: ReturnType<typeof quiz.mockPrisma>['tx']): void {
+    expect(tx.lms_quiz_publications.create).not.toHaveBeenCalled();
+    expect(tx.lms_quiz_cohort_members.createMany).not.toHaveBeenCalled();
+    expect(tx.lms_attempt_authorizations.create).not.toHaveBeenCalled();
+    expect(tx.lms_attempt_timing.create).not.toHaveBeenCalled();
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+  }
+
+  it('BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy', async () => {
+    // Given a draft with valid questions and an availability date, question 4 has no accessible
+    // alternative and the timing policy is not approved. When I request publication, then it
+    // fails naming the inaccessible question and the unapproved policy.
+    const draft = quiz.approvedDraft();
+    draft.questions[3].hasAccessibleAlternative = false;
+    draft.policies[0].approved = false;
+    const first = publisher(draft);
+    const reasons = await refused(first.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT));
+    expect(reasons).toEqual(
+      expect.arrayContaining([
+        `accessibility:MISSING_ACCESSIBLE_ALTERNATIVE:${quiz.Q4}`,
+        'policy:POLICY_NOT_APPROVED:timing',
+      ]),
+    );
+    // And no learner attempt (nor version, cohort or audit row) is allocated by the failed request.
+    assertNothingAllocated(first.tx);
+
+    // And a stale creator assignment refuses publication.
+    const stale = publisher();
+    stale.tx.class_subjects.findFirst.mockResolvedValue(null);
+    expect(await refused(stale.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
+      'authority:ASSIGNMENT_STALE',
+    );
+    assertNothingAllocated(stale.tx);
+
+    // And a stale attempt, scoring, accommodation or integrity rule refuses publication.
+    for (const kind of ['attempt', 'scoring', 'accommodation', 'integrity'] as const) {
+      const rules = quiz.approvedDraft();
+      rules.policies.find((policy) => policy.kind === kind)!.current = false;
+      const run = publisher(rules);
+      expect(await refused(run.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
+        `policy:POLICY_STALE:${kind}`,
+      );
+      assertNothingAllocated(run.tx);
+    }
+
+    // And an ambiguous local window (a wall time that does not exist in the zone) refuses publication.
+    const ambiguous = publisher();
+    expect(
+      await refused(
+        ambiguous.service.publish(
+          quiz.TEACHER, quiz.QUIZ, publishDto({ window_opens_local: '2026-03-08T02:30', window_closes_local: '2026-03-08T09:00', timezone: 'America/New_York' }),
+          quiz.SCOPE, quiz.TENANT,
+        ),
+      ),
+    ).toContain('window:WINDOW_AMBIGUOUS');
+    assertNothingAllocated(ambiguous.tx);
+
+    // And an unauthorized cohort (no current enrolment the server can derive) refuses publication.
+    const cohort = publisher();
+    cohort.tx.student_enrollments.findMany.mockResolvedValue([]);
+    expect(await refused(cohort.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
+      'cohort:COHORT_EMPTY',
+    );
+    assertNothingAllocated(cohort.tx);
+
+    // Continued: given every question accessible, every policy approved and current and an explicit
+    // local window, when I publish and repeat after a lost response, then one immutable version is
+    // published to the server-derived cohort and the replay returns the same version.
+    const ok = publisher();
+    const published = await ok.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT);
+    expect(published).toMatchObject({ quiz_id: quiz.QUIZ, version_no: 1, cohort_size: 2, question_count: 4 });
+    expect(ok.tx.student_enrollments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: quiz.TENANT, class_section_id: quiz.SECTION }),
+      }),
+    );
+    expect(ok.tx.lms_quiz_cohort_members.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ learner_id: 'learner-1', organization_id: quiz.SCHOOL }),
+        expect.objectContaining({ learner_id: 'learner-2', organization_id: quiz.SCHOOL }),
+      ],
+    });
+    const created = ok.tx.lms_quiz_publications.create.mock.calls[0][0].data as Record<string, unknown>;
+    ok.tx.lms_quiz_publications.findFirst.mockResolvedValueOnce({ ...quiz.publicationRow(), ...created, id: 'pub-1' });
+    const replay = await ok.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT);
+    expect(replay).toEqual(published);
+    expect(ok.tx.lms_quiz_publications.create).toHaveBeenCalledTimes(1);
+    expect(ok.tx.lms_attempt_timing.create).not.toHaveBeenCalled();
+
+    // And no unapproved assessment mode (proctoring or offline delivery) is enabled by publication.
+    for (const mode of ['proctoring', 'offline']) {
+      const modes = publisher(quiz.approvedDraft({ requestedModes: ['online', mode] }));
+      expect(await refused(modes.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toEqual([
+        `mode:MODE_NOT_APPROVED:${mode}`,
+      ]);
+      assertNothingAllocated(modes.tx);
+    }
+    const keys = quiz.allKeys(published);
+    for (const field of ['mode', 'modes', 'proctoring', 'offline', 'correct_answer']) expect(keys).not.toContain(field);
   });
 });

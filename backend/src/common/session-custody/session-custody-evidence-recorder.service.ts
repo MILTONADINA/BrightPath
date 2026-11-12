@@ -69,7 +69,9 @@ export class SessionCustodyEvidenceRecorderService {
       );
     }
     const evidenceIds = [
-      ...new Set(input.verdicts.flatMap((v) => (v.evidenceIds ?? []).filter((id) => EVIDENCE_ID.test(id)))),
+      ...new Set(input.verdicts.flatMap((v) =>
+        [...(v.evidenceIds ?? [])].filter((id: string) => EVIDENCE_ID.test(id)),
+      )),
     ].sort();
     const receipt = {
       kind: CUSTODY_VERDICT_CLAIM,

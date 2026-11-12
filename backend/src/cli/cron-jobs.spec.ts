@@ -4,7 +4,7 @@ import type { INestApplicationContext } from '@nestjs/common';
 import { JobQueueController } from '../queues/job-queue.controller';
 import { PaymentCleanupCronController } from '../finance/payment-cleanup-cron.controller';
 import { SubscriptionCronController } from '../subscriptions/subscription-cron.controller';
-import { FilesCronController } from '../files/files-cron.controller';
+import { AuditIntegrityCronController } from '../audit/audit-integrity-cron.controller';
 import { EventsCronController } from '../events/events-cron.controller';
 import { CRON_JOBS, findCronJob } from './cron-jobs';
 
@@ -56,7 +56,11 @@ describe('cron job registry — each job maps to its handler', () => {
       controller: SubscriptionCronController,
       method: 'run',
     },
-    { name: 'file-purge', controller: FilesCronController, method: 'run' },
+    {
+      name: 'audit-integrity',
+      controller: AuditIntegrityCronController,
+      method: 'run',
+    },
     {
       name: 'event-feed-retention',
       controller: EventsCronController,
@@ -82,6 +86,8 @@ describe('cron job registry — each job maps to its handler', () => {
 
   it('returns undefined for an unknown job name', () => {
     expect(findCronJob('nope')).toBeUndefined();
+    // feature-15 FR-010: the file-purge schedule is retired with its Vercel cron.
+    expect(findCronJob('file-purge')).toBeUndefined();
     expect(findCronJob('DRAIN')).toBeUndefined();
     expect(findCronJob('')).toBeUndefined();
   });

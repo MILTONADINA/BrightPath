@@ -5005,6 +5005,7 @@ model research_projects {
   supervisor_id                                   String                      @db.Uuid
   co_supervisor_id                                String?                     @db.Uuid
   status                                          String?                     @default("proposal") @db.VarChar(50)
+  proposal_version                                Int                         @default(1)
   proposal_date                                   DateTime?                   @db.Date
   submission_date                                 DateTime?                   @db.Date
   defense_date                                    DateTime?                   @db.Date
@@ -5023,6 +5024,592 @@ model research_projects {
   @@index([student_program_enrollment_id], map: "idx_research_projects_student")
   @@index([supervisor_id], map: "idx_research_projects_supervisor")
   @@index([tenant_id], map: "idx_research_projects_tenant")
+  @@schema("public")
+}
+
+model research_panel_members {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  project_id      String    @db.Uuid
+  staff_id        String    @db.Uuid
+  valid_from      DateTime  @default(now()) @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, staff_id, valid_from], map: "research_panel_members_key")
+  @@index([tenant_id, project_id], map: "research_panel_members_project_idx")
+  @@schema("public")
+}
+
+model research_proposal_reviews {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  project_id         String   @db.Uuid
+  examined_version   Int
+  decision           String   @db.VarChar(40)
+  reasons            String[]
+  feedback_audiences String[]
+  appeal_state       String   @db.VarChar(20)
+  internal_notes     String?
+  panel_member_id    String   @db.Uuid
+  intent_id          String   @db.Uuid
+  intent_digest      String   @db.VarChar(64)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_proposal_reviews_intent_key")
+  @@index([tenant_id, project_id, created_at(sort: Desc)], map: "research_proposal_reviews_project_idx")
+  @@schema("public")
+}
+
+model research_review_corrections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  review_id       String   @db.Uuid
+  kind            String   @db.VarChar(20)
+  reasons         String[]
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_review_corrections_intent_key")
+  @@index([tenant_id, review_id, created_at(sort: Desc)], map: "research_review_corrections_review_idx")
+  @@schema("public")
+}
+
+model research_ethics_approvals {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  project_id          String    @db.Uuid
+  scope               String[]
+  site_ids            String[]
+  valid_from          DateTime  @db.Timestamptz(6)
+  valid_to            DateTime? @db.Timestamptz(6)
+  state               String    @default("active") @db.VarChar(20)
+  state_changed_at    DateTime? @db.Timestamptz(6)
+  state_intent_id     String?   @db.Uuid
+  state_intent_digest String?   @db.VarChar(64)
+  intent_id           String    @db.Uuid
+  intent_digest       String    @db.VarChar(64)
+  recorded_by         String    @db.Uuid
+  recorded_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_ethics_approvals_intent_key")
+  @@unique([tenant_id, state_intent_id], map: "research_ethics_approvals_state_intent_key")
+  @@index([tenant_id, project_id, recorded_at(sort: Desc)], map: "research_ethics_approvals_project_idx")
+  @@schema("public")
+}
+
+model research_collection_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  subjects        String[]
+  site_ids        String[]
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  recorded_by     String   @db.Uuid
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_collection_events_intent_key")
+  @@index([tenant_id, project_id, recorded_at(sort: Desc)], map: "research_collection_events_project_idx")
+  @@schema("public")
+}
+
+model research_capability_grants {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  user_id         String    @db.Uuid
+  capability      String
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  recorded_by     String
+  revoked_at      DateTime? @db.Timestamptz(6)
+  recorded_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, user_id, capability], map: "research_capability_grants_holder_idx")
+  @@schema("public")
+}
+
+model research_proposal_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  version         Int
+  content_digest  String   @db.VarChar(64)
+  transition      String   @db.VarChar(40)
+  provenance      String   @db.VarChar(20)
+  actor_id        String   @db.Uuid
+  recorded_at     DateTime @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, version], map: "research_proposal_versions_project_version_key")
+  @@unique([tenant_id, intent_id], map: "research_proposal_versions_intent_key")
+  @@index([tenant_id, project_id, version(sort: Desc)], map: "research_proposal_versions_project_idx")
+  @@schema("public")
+}
+
+model supervision_rules {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String    @db.Uuid
+  organization_id          String    @db.Uuid
+  programme_id             String    @db.Uuid
+  version                  Int
+  qualifications           String[]
+  capacity                 Int?
+  co_supervisor_allowed    Boolean
+  requires_proposal_review Boolean
+  valid_from               DateTime  @db.Timestamptz(6)
+  valid_to                 DateTime? @db.Timestamptz(6)
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, version], map: "supervision_rules_version_key")
+  @@schema("public")
+}
+
+model supervisor_assignments {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  project_id       String    @db.Uuid
+  supervisor_id    String    @db.Uuid
+  role             String    @db.VarChar(20)
+  valid_from       DateTime  @db.Timestamptz(6)
+  valid_to         DateTime? @db.Timestamptz(6)
+  rule_version     Int
+  proposal_version Int
+  recorded_by      String    @db.Uuid
+  intent_id        String    @db.Uuid
+  intent_digest    String    @db.VarChar(64)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "supervisor_assignments_intent_key")
+  @@index([tenant_id, supervisor_id, valid_to], map: "supervisor_assignments_supervisor_idx")
+  @@schema("public")
+}
+
+model staff_research_qualifications {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  staff_id        String    @db.Uuid
+  code            String
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, staff_id], map: "staff_research_qualifications_staff_idx")
+  @@schema("public")
+}
+
+model supervisor_conflict_declarations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  staff_id        String   @db.Uuid
+  person_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, staff_id, person_id], map: "supervisor_conflict_declarations_key")
+  @@schema("public")
+}
+
+model research_progress_rules {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  programme_id     String   @db.Uuid
+  version          Int
+  frequency_days   Int
+  minimum_audience String[]
+  intent_id        String   @db.Uuid
+  created_by       String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, version], map: "research_progress_rules_version_key")
+  @@unique([tenant_id, intent_id], map: "research_progress_rules_intent_key")
+  @@index([tenant_id, programme_id, version(sort: Desc)], map: "research_progress_rules_programme_idx")
+  @@schema("public")
+}
+
+model research_progress_records {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  rule_id         String   @db.Uuid
+  rule_version    Int
+  frequency_days  Int
+  audience        String[]
+  summary         String
+  next_due_at     DateTime @db.Timestamptz(6)
+  recorded_by     String   @db.Uuid
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+
+  @@unique([tenant_id, intent_id], map: "research_progress_records_intent_key")
+  @@index([tenant_id, project_id, recorded_at(sort: Desc)], map: "research_progress_records_project_idx")
+  @@schema("public")
+}
+
+model research_reminder_rules {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  programme_id    String   @db.Uuid
+  due_work        String
+  version         Int
+  lead_days       Int
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, due_work, version], map: "research_reminder_rules_version_key")
+  @@unique([tenant_id, intent_id], map: "research_reminder_rules_intent_key")
+  @@index([tenant_id, programme_id, due_work, version(sort: Desc)], map: "research_reminder_rules_programme_idx")
+  @@schema("public")
+}
+
+model research_reminder_consents {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  recipient_user_id String   @db.Uuid
+  purpose           String
+  active            Boolean
+  recorded_by       String   @db.Uuid
+  intent_id         String   @db.Uuid
+  intent_digest     String   @db.VarChar(64)
+  recorded_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_reminder_consents_intent_key")
+  @@index([tenant_id, recipient_user_id, purpose, recorded_at(sort: Desc)], map: "research_reminder_consents_recipient_idx")
+  @@schema("public")
+}
+
+model research_reminders {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  project_id        String   @db.Uuid
+  due_work          String
+  rule_id           String   @db.Uuid
+  rule_version      Int
+  recipient_user_id String   @db.Uuid
+  delivery_state    String   @default("queued")
+  intent_id         String   @db.Uuid
+  intent_digest     String   @db.VarChar(64)
+  created_by        String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_reminders_intent_key")
+  @@index([tenant_id, project_id, created_at(sort: Desc)], map: "research_reminders_project_idx")
+  @@schema("public")
+}
+
+model research_school_time_policies {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  timezone              String
+  timezone_rule_version String
+  intent_id             String   @db.Uuid
+  intent_digest         String   @db.VarChar(64)
+  recorded_by           String   @db.Uuid
+  recorded_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_school_time_policies_intent_key")
+  @@index([tenant_id, organization_id, recorded_at(sort: Desc)], map: "research_school_time_policies_school_idx")
+  @@schema("public")
+}
+
+model research_calendar_intervals {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  project_id            String   @db.Uuid
+  kind                  String
+  starts_at             DateTime @db.Timestamptz(6)
+  ends_at               DateTime @db.Timestamptz(6)
+  timezone              String
+  timezone_rule_version String
+  start_day             DateTime @db.Date
+  end_day               DateTime @db.Date
+  intent_id             String   @db.Uuid
+  intent_digest         String   @db.VarChar(64)
+  recorded_by           String   @db.Uuid
+  recorded_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_calendar_intervals_intent_key")
+  @@index([tenant_id, project_id, kind, recorded_at(sort: Desc)], map: "research_calendar_intervals_project_idx")
+  @@schema("public")
+}
+
+model research_draft_objects {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  project_id       String   @db.Uuid
+  version          Int
+  parent_version   Int?
+  content_digest   String   @db.VarChar(64)
+  object_ref       String
+  quarantine_state String   @default("pending_scan") @db.VarChar(20)
+  classification   String   @db.VarChar(30)
+  retention_days   Int
+  recorded_by      String   @db.Uuid
+  intent_id        String   @db.Uuid
+  intent_digest    String   @db.VarChar(64)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, version], map: "research_draft_objects_version_key")
+  @@unique([tenant_id, project_id, content_digest], map: "research_draft_objects_digest_key")
+  @@unique([tenant_id, intent_id], map: "research_draft_objects_intent_key")
+  @@index([tenant_id, project_id, version(sort: Desc)], map: "research_draft_objects_project_idx")
+  @@schema("public")
+}
+
+model research_data_grants {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  holder_user_id  String   @db.Uuid
+  purpose         String   @db.VarChar(30)
+  active          Boolean  @default(true)
+  granted_by      String   @db.Uuid
+  granted_at      DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "research_data_grants_intent_key")
+  @@schema("public")
+}
+
+model research_publication_records {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  project_id        String   @db.Uuid
+  identifier_kind   String   @db.VarChar(20)
+  identifier_value  String
+  contributor_roles String[]
+  venue             String
+  provenance_status String   @default("UNVERIFIED") @db.VarChar(40)
+  verified_source   String?
+  public_disclosure Boolean  @default(false)
+  recorded_by       String   @db.Uuid
+  intent_id         String   @db.Uuid
+  intent_digest     String   @db.VarChar(64)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_publication_records_intent_key")
+  @@index([tenant_id, project_id, created_at(sort: Desc)], map: "research_publication_records_project_idx")
+  @@schema("public")
+}
+
+model research_results {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  project_id       String   @db.Uuid
+  version          Int
+  outcome_label    String
+  reasons          Json
+  award_projection String   @db.VarChar(60)
+  issued_by        String   @db.Uuid
+  intent_id        String   @db.Uuid
+  intent_digest    String   @db.VarChar(64)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, version], map: "research_results_version_key")
+  @@unique([tenant_id, intent_id], map: "research_results_intent_key")
+  @@index([tenant_id, project_id, version(sort: Desc)], map: "research_results_project_idx")
+  @@schema("public")
+}
+
+model research_thesis_submissions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  version         Int
+  content_digest  String   @db.VarChar(64)
+  receipt_id      String
+  submitted_by    String   @db.Uuid
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, version], map: "research_thesis_submissions_version_key")
+  @@unique([tenant_id, project_id, content_digest], map: "research_thesis_submissions_bytes_key")
+  @@unique([tenant_id, intent_id], map: "research_thesis_submissions_intent_key")
+  @@schema("public")
+}
+
+model research_correction_cycles {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  project_id          String   @db.Uuid
+  base_version        Int
+  resubmitted_version Int
+  content_digest      String   @db.VarChar(64)
+  submitted_by        String   @db.Uuid
+  intent_id           String   @db.Uuid
+  intent_digest       String   @db.VarChar(64)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, resubmitted_version], map: "research_correction_cycles_version_key")
+  @@unique([tenant_id, intent_id], map: "research_correction_cycles_intent_key")
+  @@schema("public")
+}
+
+model decision_vocabularies {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  programme_id    String    @db.Uuid
+  version         String
+  labels          String[]
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, version], map: "decision_vocabularies_version_key")
+  @@schema("public")
+}
+
+model research_defence_records {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  project_id           String   @db.Uuid
+  calendar_interval_id String   @db.Uuid
+  attendance           String   @db.VarChar(20)
+  accommodation        String
+  vocabulary_version   String
+  recorded_by          String   @db.Uuid
+  intent_id            String   @db.Uuid
+  intent_digest        String   @db.VarChar(64)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_defence_records_intent_key")
+  @@index([tenant_id, project_id, created_at], map: "research_defence_records_project_idx")
+  @@schema("public")
+}
+
+model research_examination_decisions {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  project_id         String   @db.Uuid
+  defence_record_id  String   @db.Uuid
+  label              String
+  vocabulary_version String
+  reasons            Json
+  issued_by          String   @db.Uuid
+  intent_id          String   @db.Uuid
+  intent_digest      String   @db.VarChar(64)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_examination_decisions_intent_key")
+  @@schema("public")
+}
+
+model examiner_rules {
+  id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String    @db.Uuid
+  organization_id            String    @db.Uuid
+  programme_id               String    @db.Uuid
+  version                    Int
+  external_examiner_required Boolean?
+  viva_required              Boolean?
+  valid_from                 DateTime  @db.Timestamptz(6)
+  valid_to                   DateTime? @db.Timestamptz(6)
+  created_at                 DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, version], map: "examiner_rules_version_key")
+  @@schema("public")
+}
+
+model examiner_appointments {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  examiner_id     String   @db.Uuid
+  external        Boolean
+  rule_version    Int
+  appointed_by    String   @db.Uuid
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "examiner_appointments_intent_key")
+  @@index([tenant_id, project_id, created_at], map: "examiner_appointments_project_idx")
+  @@schema("public")
+}
+
+model research_review_receipts {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  project_id       String   @db.Uuid
+  appointment_id   String   @db.Uuid
+  due_at           DateTime @db.Timestamptz(6)
+  receipt_received Boolean
+  viva_recorded    Boolean
+  recorded_by      String   @db.Uuid
+  intent_id        String   @db.Uuid
+  intent_digest    String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_review_receipts_intent_key")
+  @@index([tenant_id, appointment_id, created_at(sort: Desc)], map: "research_review_receipts_appointment_idx")
+  @@schema("public")
+}
+
+model research_family_activations {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  family          String
+  profile_version String
+  activated_at    DateTime  @db.Timestamptz(6)
+  revoked_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, profile_version], map: "research_family_activations_profile_key")
+  @@schema("public")
+}
+
+model capstone_rules {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  programme_id              String    @db.Uuid
+  version                   Int
+  duration_days             Int?
+  examiner_requirement      String?
+  required_authorities      String[]
+  award_includes_assessment Boolean?
+  valid_from                DateTime  @db.Timestamptz(6)
+  valid_to                  DateTime? @db.Timestamptz(6)
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, version], map: "capstone_rules_version_key")
   @@schema("public")
 }
 

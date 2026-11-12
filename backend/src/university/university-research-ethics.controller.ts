@@ -1,0 +1,91 @@
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { UniversityResearchEthicsService } from './university-research-ethics.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import {
+  RecordEthicsApprovalDto,
+  RevokeEthicsApprovalDto,
+} from './dto/university-research-ethics.dto';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
+
+/**
+ * UniversityResearchEthicsController - FR-007 / US-77.4. Records and revokes
+ * ethics scope. Authentication is required; authority is the ETHICS_APPROVE
+ * capability, checked by the service before any effect (role labels grant
+ * nothing).
+ */
+@ApiTags('University')
+@ApiBearerAuth('supabase-jwt')
+@Controller('university/research')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class UniversityResearchEthicsController {
+  constructor(private readonly service: UniversityResearchEthicsService) {}
+
+  @Post(':id/ethics-approvals')
+  @SkipRoles()
+  @ApiOperation({
+    summary:
+      'Record an effective-dated ethics and safety scope (subject classes and sites)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Ethics approval recorded' })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed or window invalid',
+  })
+  @ApiResponse({ status: 404, description: 'Research project not found' })
+  @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
+  recordApproval(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RecordEthicsApprovalDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.recordApproval(
+      universityAuthorizationContext(req),
+      id,
+      dto,
+    );
+  }
+
+  @Post(':id/ethics-approvals/:approvalId/revoke')
+  @SkipRoles()
+  @ApiOperation({
+    summary:
+      'Revoke an ethics approval; collection fails from the revocation instant',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiParam({ name: 'approvalId', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Ethics approval revoked' })
+  @ApiResponse({ status: 404, description: 'Ethics approval not found' })
+  @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
+  revokeApproval(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('approvalId', ParseUUIDPipe) approvalId: string,
+    @Body() dto: RevokeEthicsApprovalDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.revokeApproval(
+      universityAuthorizationContext(req),
+      id,
+      approvalId,
+      dto,
+    );
+  }
+}

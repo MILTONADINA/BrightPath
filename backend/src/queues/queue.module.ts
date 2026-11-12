@@ -28,6 +28,7 @@ import { ProviderWebhookDeliveryService } from './provider-webhook-delivery.serv
 import { ProviderWebhookDeliveryController } from './provider-webhook-delivery.controller';
 import { ProviderSandboxRecorderService } from './provider-sandbox-recorder.service';
 import { ProviderSandboxRecordsController } from './provider-sandbox-records.controller';
+import { WebhookCronController } from './webhook-cron.controller';
 import { WebhookAdmissionGuard } from '../integrations/webhook-admission.guard';
 import { WebhookCapabilityGuard } from '../integrations/webhook-capability.guard';
 
@@ -55,6 +56,7 @@ import { WebhookCapabilityGuard } from '../integrations/webhook-capability.guard
     JobResultController,
     ProviderWebhookDeliveryController,
     ProviderSandboxRecordsController,
+    WebhookCronController,
   ],
   providers: [
     PgQueueService,

@@ -17,6 +17,10 @@ export class WebhookRetentionService {
   /**
    * Tenant deletion purges immediately: pending deliveries, history, outbox
    * payloads, challenges and keys. Each statement is tenant-predicated.
+   *
+   * OPEN QUESTION (FR-008): no caller. No tenant-deletion flow exists yet, so
+   * which authorized control-plane operation triggers this is undecided. It is
+   * deliberately not exposed on any HTTP route (see WebhookCronController).
    */
   async purgeTenant(tenantId: string): Promise<{ deliveries: number; events: number }> {
     return this.prisma.$transaction(async (tx) => {

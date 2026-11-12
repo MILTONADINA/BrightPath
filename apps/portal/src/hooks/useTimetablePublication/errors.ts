@@ -55,6 +55,23 @@ const BLOCKED_CODES = new Set<string>([
   TIMETABLE_ERROR.LEGACY_AUTHORITY_UNAVAILABLE,
 ]);
 
+/**
+ * The registered release-admission codes (O-53-4 / DC-5). Matched by code only:
+ * a 404 or 503 without one of these codes is not a release refusal.
+ */
+const RELEASE_UNAVAILABLE_CODES = new Set<string>([
+  TIMETABLE_ERROR.OPERATION_DISABLED,
+  TIMETABLE_ERROR.AUTHORITY_UNAVAILABLE,
+  TIMETABLE_ERROR.LEGACY_AUTHORITY_UNAVAILABLE,
+]);
+
+export const TIMETABLE_RELEASE_UNAVAILABLE_TITLE = "Not available in this release";
+
+/** True when the active release does not admit the operation: a neutral state, not an error. */
+export function isTimetableReleaseUnavailable(failure: Pick<TimetableFailure, "code">): boolean {
+  return RELEASE_UNAVAILABLE_CODES.has(failure.code);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -107,10 +124,9 @@ export function timetableFailureCopy(failure: TimetableFailure): string {
     case TIMETABLE_ERROR.CAPABILITY_DENIED:
       return "You do not have permission for this timetable operation.";
     case TIMETABLE_ERROR.OPERATION_DISABLED:
-      return "This timetable operation is not enabled for your school.";
     case TIMETABLE_ERROR.AUTHORITY_UNAVAILABLE:
     case TIMETABLE_ERROR.LEGACY_AUTHORITY_UNAVAILABLE:
-      return "Timetable operations are temporarily unavailable. Try again later.";
+      return "This timetable operation is not available in this release for your school. Nothing was changed.";
     default:
       break;
   }

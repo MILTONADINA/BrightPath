@@ -9,7 +9,25 @@ import {
   describeTimetableDraftError,
   type TimetablePublishedView,
 } from '@/hooks/useTimetableDraft';
+import {
+  TIMETABLE_RELEASE_UNAVAILABLE_TITLE,
+  isTimetableReleaseUnavailableCode,
+} from '@/hooks/useTimetableDraft/errors';
 import type { DraftEditorFailure } from './useDraftEditor';
+
+/**
+ * Neutral state for an operation the active release does not admit
+ * (RELEASE.OPERATION.DISABLED / RELEASE.AUTHORITY.UNAVAILABLE / legacy
+ * RELEASE_AUTHORITY_UNAVAILABLE). Discriminated by code, never by HTTP status.
+ */
+export function DraftReleaseUnavailableAlert({ failure }: { failure: DraftEditorFailure }) {
+  return (
+    <Alert severity="info" role="status" data-testid="timetable-release-unavailable">
+      <AlertTitle>{TIMETABLE_RELEASE_UNAVAILABLE_TITLE}</AlertTitle>
+      {describeTimetableDraftError(failure.error, failure.operation)}
+    </Alert>
+  );
+}
 
 export function DraftConflictAlert({ failure, onReload, reloading }: {
   failure: DraftEditorFailure;
@@ -34,6 +52,9 @@ export function DraftConflictAlert({ failure, onReload, reloading }: {
 }
 
 export function DraftFailureAlert({ failure, onDismiss }: { failure: DraftEditorFailure; onDismiss: () => void }) {
+  if (isTimetableReleaseUnavailableCode(failure.error.code)) {
+    return <DraftReleaseUnavailableAlert failure={failure} />;
+  }
   return (
     <Alert severity="error" role="alert" onClose={onDismiss}>
       {describeTimetableDraftError(failure.error, failure.operation)}

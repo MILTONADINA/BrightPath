@@ -38,6 +38,8 @@ export const BorrowingHistory = lazyWithRetry(() => import("@/pages/library/Borr
 // Scheduling
 export const ClassTimetable = lazyWithRetry(() => import("@/pages/scheduling/ClassTimetable"), "ClassTimetable");
 export const TimetableViewer = lazyWithRetry(() => import("@/pages/scheduling/TimetableViewer"), "TimetableViewer");
+// Feature 89 draft/publication authoring (presentation only; backend capability + ReleaseAdmissionGuard stay authoritative).
+export const TimetableAuthoring = lazyWithRetry(() => import("@/pages/Timetable"), "TimetableAuthoring");
 export const TimetableGeneratorPage = lazyWithRetry(() => import("@/pages/scheduling/TimetableGeneratorPage"), "TimetableGeneratorPage");
 export const ScheduleCreator = lazyWithRetry(() => import("@/pages/scheduling/ScheduleCreator"), "ScheduleCreator");
 export const AdvancedScheduling = lazyWithRetry(() => import("@/pages/scheduling/AdvancedScheduling"), "AdvancedScheduling");

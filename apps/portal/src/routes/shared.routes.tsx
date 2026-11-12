@@ -16,7 +16,7 @@ import {
   LibraryPage, Communication, HouseholdsPage, CommunicationHub,
   StudentDetails, Calendar, ClassesManagement,
   LibraryDashboard, OverdueBooks, BorrowingHistory,
-  ClassTimetable, TimetableViewer, TimetableGeneratorPage, ScheduleCreator, AdvancedScheduling,
+  ClassTimetable, TimetableViewer, TimetableAuthoring, TimetableGeneratorPage, ScheduleCreator, AdvancedScheduling,
   AnnouncementsPage, SMSBroadcast,
   InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager,
   SMSMessagingCenter, WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage,
@@ -146,6 +146,7 @@ export const sharedRoutes: RouteObject[] = [
   // Scheduling
   rbacRoute("/scheduling/class-timetable", ClassTimetable),
   rbacRoute("/scheduling/timetable", TimetableViewer),
+  rbacRoute("/scheduling/timetable-authoring", TimetableAuthoring),
   rbacRoute("/scheduling/generator", TimetableGeneratorPage),
   {
     path: "/scheduling",

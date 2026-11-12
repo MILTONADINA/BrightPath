@@ -133,8 +133,10 @@ export function requireIdempotencyKey(header: string | undefined): string {
 }
 
 export function idempotencyConflict(): DomainException {
+  // The registered (O-53-4) code; the underscore spelling is only a legacy
+  // alias decoded for one version window (error-contract.registry.ts).
   return new DomainException(
-    ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    ErrorCode.IDEMPOTENCY_KEY_REUSED,
     'This intent was already used for a different request',
   );
 }

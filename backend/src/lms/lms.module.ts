@@ -21,6 +21,8 @@ import { LmsDiscussionCurationController } from './lms-discussion-curation.contr
 import { LmsDiscussionTopicsController } from './lms-discussion-topics.controller';
 import { LmsDiscussionTopicsReadService } from './lms-discussion-topics-read.service';
 import { LmsUnlockingController } from './lms-unlocking.controller';
+import { LmsUnlockingReadController } from './lms-unlocking-read.controller';
+import { LmsUnlockingReadService } from './lms-unlocking-read.service';
 import { LmsDiscussionCapabilityService } from './lms-discussion-capability.service';
 import { LmsDiscussionCapabilityGuard } from './lms-discussion-capability.guard';
 import { LmsDiscussionTransitionEngine } from './lms-discussion-transition.engine';
@@ -66,6 +68,7 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsDiscussionCurationController,
     LmsDiscussionTopicsController,
     LmsUnlockingController,
+    LmsUnlockingReadController,
   ],
   providers: [
     MaterialProgressService,
@@ -93,6 +96,7 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsDiscussionRetentionService,
     LmsUnlockingGraphService,
     LmsUnlockingStateService,
+    LmsUnlockingReadService,
     LmsDiscussionBlockService,
     LmsDiscussionCorrectService,
     LmsDiscussionLockService,

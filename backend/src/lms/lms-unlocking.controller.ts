@@ -34,7 +34,8 @@ import {
 import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
 import { LmsUnlockingGraphService } from './lms-unlocking-graph.service';
 import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
-import { LmsUnlockingStateService } from './lms-unlocking-state.service';
+import { LmsUnlockingReadService } from './lms-unlocking-read.service';
+import { LmsUnlockingStateResponseDto } from './dto/lms-unlocking-read.dto';
 import { LmsUnlockingEnablementGuard } from './lms-unlocking-enablement.guard';
 
 /**
@@ -58,7 +59,7 @@ import { LmsUnlockingEnablementGuard } from './lms-unlocking-enablement.guard';
 export class LmsUnlockingController {
   constructor(
     private readonly graphs: LmsUnlockingGraphService,
-    private readonly states: LmsUnlockingStateService,
+    private readonly reads: LmsUnlockingReadService,
     private readonly overrides: LmsUnlockingOverrideService,
   ) {}
 
@@ -83,13 +84,17 @@ export class LmsUnlockingController {
   @RequiresLmsDiscussionCapability(CAP.STATE_READ)
   @ApiOperation({ summary: "The caller's computed module access state" })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Module unlock state' })
+  @ApiResponse({
+    status: 200,
+    description: 'Module unlock state and the caller unlocking capabilities',
+    type: LmsUnlockingStateResponseDto,
+  })
   state(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: LmsUnlockingStateQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.states.state(lmsDiscussionActor(req), id, query);
+    return this.reads.unlockState(lmsDiscussionActor(req), id, query);
   }
 
   @Post(':id/overrides')

@@ -39,7 +39,9 @@ export function resolvePasskeyRelyingParty(
   env: NodeJS.ProcessEnv = process.env,
 ): PasskeyRelyingPartyConfig {
   try {
-    const production = !isExplicitDevelopmentOrTest(env.NODE_ENV);
+    // `?? ''`: an absent NODE_ENV in the given env is production; it must not
+    // fall through to the helper's process.env default (INV-SEC-057).
+    const production = !isExplicitDevelopmentOrTest(env.NODE_ENV ?? '');
     const frontend = env.FRONTEND_URL;
     if (!frontend) throw new Error('FRONTEND_URL is required');
     const frontendOrigin = canonicalOrigin(frontend, production);

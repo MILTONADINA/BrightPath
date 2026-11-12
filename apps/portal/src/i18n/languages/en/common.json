@@ -160,5 +160,14 @@
       "fixFollowingErrors": "Please fix the following errors:",
       "fixAndRetry": "Fix and retry"
     }
+  },
+  "pwaOffline": {
+    "title": "Offline on this device",
+    "availableOffline": "Available offline",
+    "storageUsed": "Using {{used}} of {{quota}} on this device",
+    "storageUnknown": "Storage use is not available in this browser",
+    "clearData": "Clear offline data",
+    "cleared": "Offline data was removed from this device",
+    "install": "Install the app"
   }
 }

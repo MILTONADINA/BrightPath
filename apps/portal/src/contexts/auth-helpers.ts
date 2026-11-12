@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/securityAuditLogger";
 import { backendApi } from "@/lib/api/backendApi";
 import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
+import { purgeJourneyStores } from "@/lib/offline/pwa-journey-partitions";
 import { purgeCustodyDrafts } from "@/lib/offline/portal-offline-custody";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import type { TenantSetupData } from "./auth-types";
@@ -235,6 +236,8 @@ export async function flushClientSessionData(): Promise<void> {
   await purgeLegacyOfflineQueueData();
   // Feature 27 FR-007: approved local drafts never outlive the session.
   purgeCustodyDrafts();
+  // Feature 27 FR-009: admitted PWA journey stores are purged on sign-out.
+  await purgeJourneyStores("sign_out");
   // CSRF token
   try {
     const { clearCSRFToken } = await import("@/lib/csrf");

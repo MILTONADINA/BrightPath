@@ -442,7 +442,7 @@ describe('SmsService', () => {
       expect(result).toEqual({ sent: 0, failed: 0 });
     });
 
-    it('R93: consent lookup failure fails OPEN for an explicit emergency', async () => {
+    it('FR-003: an explicit emergency intent is refused instead of failing open (supersedes R93)', async () => {
       mockPrismaService.guardians = {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -457,15 +457,16 @@ describe('SmsService', () => {
         .fn()
         .mockRejectedValue(new Error('consent table unavailable'));
 
-      const result = await service.sendBulkSms(
+      const result: unknown = await service.sendBulkSms(
         'all_parents',
         'Emergency: school closed',
         'tenant-1',
         undefined,
         'emergency',
-      );
+      ).catch((e: unknown) => e);
 
-      expect(result.sent).toBe(1);
+      expect(result).toBeInstanceOf(Error);
+      expect((result as Error).message).toContain('SMS_EMERGENCY_INTENT_NOT_ADMITTED');
     });
 
     it('reaches EVERY opted-in guardian across pages (no silent 100 cap)', async () => {

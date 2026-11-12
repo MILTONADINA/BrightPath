@@ -1,0 +1,155 @@
+/**
+ * Feature 42 BFF-mode auth provider (FR-002, FR-007, FR-018, US-42.3).
+ *
+ * Supplies the same AuthContext as the transitional legacy provider, but:
+ * - imports no Supabase client and calls no provider Auth (no
+ *   signInWithPassword / signInWithOAuth / refreshSession / signOut / MFA);
+ * - `session` is always null: the browser holds no provider token;
+ * - identity comes from `GET /auth/web-session/status`, profile and roles from
+ *   live cookie reads on every transition (no client role cache);
+ * - `disabled` renders the explicit auth-unavailable state with no network
+ *   call and no fallback to a persisted browser session.
+ */
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { User } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { AuthContext } from "@/lib/auth/auth-context-object";
+import type { AuthContextType, Profile, UserRole } from "@/contexts/auth-types";
+import { checkHasAnyRole, checkHasPermission, checkHasRole } from "@/contexts/auth-utils";
+import { getBffSessionClient, type BffSessionClient } from "./bff-session-client";
+import { BFF_COPY, loginFailureCopy, type BffPrincipal } from "./bff-session-types";
+import { loadPrincipalData } from "./bff-principal-data";
+import { purgeLegacyProviderSession } from "./local-private-state";
+import { useBffSessionState } from "./use-bff-session";
+
+/** Minimal identity object for `useAuth().user`; carries no token or metadata. */
+export function bffUserOf(principal: BffPrincipal): User {
+  return {
+    id: principal.userId,
+    aud: "authenticated",
+    app_metadata: {},
+    user_metadata: {},
+    created_at: "",
+  } as User;
+}
+
+interface BffAuthProviderProps {
+  children: ReactNode;
+  /** True when the portal is not in BFF mode: explicit auth-unavailable state. */
+  disabled?: boolean;
+  client?: BffSessionClient;
+}
+
+export function BffAuthProvider({ children, disabled = false, client: injected }: BffAuthProviderProps) {
+  const client = useMemo(() => injected ?? getBffSessionClient(), [injected]);
+  const state = useBffSessionState(client);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [roles, setRoles] = useState<UserRole[]>([]);
+  /** The principal whose profile/roles are loaded; null while loading. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const loadRevision = useRef(0);
+
+  const principal = state.kind === "authenticated" ? state.principal : null;
+  const principalId = principal?.userId ?? null;
+  const user = useMemo(() => (principal ? bffUserOf(principal) : null), [principal]);
+
+  useEffect(() => {
+    if (disabled) return;
+    // Any provider tokens a legacy build persisted on this device are removed
+    // before the first BFF request (FR-007 canary hygiene).
+    purgeLegacyProviderSession();
+    void client.bootstrap();
+  }, [client, disabled]);
+
+  const loadData = useCallback(
+    async (userId: string) => {
+      const revision = ++loadRevision.current;
+      const result = await loadPrincipalData(userId);
+      if (revision !== loadRevision.current) return;
+      if (result.kind === "ok") {
+        setProfile(result.profile);
+        setRoles(result.roles);
+      } else {
+        setProfile(null);
+        setRoles([]);
+        if (result.kind === "denied") await client.fenceFromDenial();
+      }
+      setLoadedFor(userId);
+    },
+    [client],
+  );
+
+  useEffect(() => {
+    // Content is locked synchronously on every principal transition.
+    loadRevision.current += 1;
+    setProfile(null);
+    setRoles([]);
+    setLoadedFor(null);
+    queryClient.clear();
+    if (principalId) void loadData(principalId);
+  }, [principalId, loadData, queryClient]);
+
+  const signIn = useCallback<AuthContextType["signIn"]>(
+    async (email, password) => {
+      if (disabled) return { error: new Error(BFF_COPY.disabled) };
+      if (!email.includes("@")) return { error: new Error("Please sign in with your email address") };
+      const result = await client.login(email, password);
+      return result.ok ? { error: null } : { error: new Error(loginFailureCopy(result.reason)) };
+    },
+    [client, disabled],
+  );
+
+  const signOut = useCallback(async () => {
+    if (!disabled) {
+      const outcome = await client.logout();
+      if (outcome === "unconfirmed") throw new Error(BFF_COPY.signOutUnconfirmed);
+    }
+    queryClient.clear();
+    void navigate("/", { replace: true });
+  }, [client, disabled, navigate, queryClient]);
+
+  const refreshToken = useCallback(async () => {
+    if (disabled) return;
+    await client.refresh();
+  }, [client, disabled]);
+
+  const refreshUserData = useCallback(async () => {
+    if (principalId) await loadData(principalId);
+  }, [principalId, loadData]);
+
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      session: null,
+      profile,
+      roles,
+      isLoading:
+        !disabled && (state.kind === "unknown" || (principalId !== null && loadedFor !== principalId)),
+      signUp: async () => ({ error: new Error(BFF_COPY.signupUnavailable) }),
+      signIn,
+      signOut,
+      refreshToken,
+      refreshUserData,
+      hasRole: (role) => checkHasRole(roles, role),
+      hasAnyRole: (list) => checkHasAnyRole(roles, list),
+      hasPermission: (permission) => checkHasPermission(roles, permission),
+      getCurrentTenantId: () => profile?.tenant_id ?? principal?.tenantId ?? null,
+      getCurrentSchoolId: () => profile?.organization_id ?? profile?.school_id ?? null,
+      getCurrentOrganizationId: () => profile?.organization_id ?? profile?.school_id ?? null,
+      getCurrentUserRoles: () => roles,
+    }),
+    [
+      user, profile, roles, disabled, state.kind, principalId, loadedFor,
+      signIn, signOut, refreshToken, refreshUserData, principal,
+    ],
+  );
+
+  return (
+    <AuthContext.Provider value={value}>
+      <Fragment key={principalId ?? "no-principal"}>{children}</Fragment>
+    </AuthContext.Provider>
+  );
+}

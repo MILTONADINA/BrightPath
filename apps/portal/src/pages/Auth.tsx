@@ -11,16 +11,35 @@ import Link from "@mui/material/Link";
 import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
-import { supabase } from "@/lib/auth/supabase-client";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
+import {
+  isPasswordRecoveryAvailable,
+  requestPasswordRecovery,
+} from "@/lib/auth/password-recovery-request";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
+import { useAuth } from "@/contexts/AuthContext";
+import { getPortalSessionMode } from "@/lib/web-session/session-mode";
+import { useBffSessionState } from "@/lib/web-session/use-bff-session";
+import {
+  noticeForState,
+  SessionNoticeBanner,
+  SessionNoticePage,
+} from "@/lib/web-session/SessionNotice";
 import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
 import { AuthFooterLinks } from "./AuthFooterLinks";
 
+/**
+ * Sign-in page. Feature 42: in BFF mode the password ceremony runs only
+ * through NestJS (AuthContext.signIn -> POST /auth/web-session/login); there
+ * are no OAuth/passkey/magic-link/OTP buttons (OWNER-IDENTITY-001) and the
+ * page shows the explicit auth-unavailable state when the BFF is disabled.
+ */
 function Auth() {
-  const { user, showRedirectMessage } = useAuthRedirect();
+  const { showRedirectMessage } = useAuthRedirect();
+  const { signIn } = useAuth();
+  const mode = getPortalSessionMode();
+  const sessionState = useBffSessionState();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -48,29 +67,24 @@ function Auth() {
     setIsSubmitting(true);
 
     try {
-      const result = await loginWithUsernameOrEmail(email, password);
+      const result: { success: boolean; error?: string } =
+        mode === "bff"
+          ? await signIn(email, password).then(({ error }) =>
+              error ? { success: false, error: error.message } : { success: true },
+            )
+          : await loginWithUsernameOrEmail(email, password);
       if (!result.success) {
-        setTimeout(() => {
-          toast({
-            title: "Login failed",
-            description: result.error || "Please check your credentials",
-            variant: "destructive",
-          });
-        }, 0);
+        const description = result.error || "Please check your credentials";
+        setTimeout(() => toast({ title: "Login failed", description, variant: "destructive" }), 0);
         return;
       }
       setTimeout(() => {
         toast({ title: "Welcome back!", description: "Logged in successfully" });
       }, 0);
-    } catch (error: unknown) {
+    } catch {
+      // Generic copy only: a thrown detail could disclose account state.
       setTimeout(() => {
-        toast({
-          title: "Error",
-          description:
-            (error instanceof Error ? error.message : String(error)) ||
-            "An unexpected error occurred",
-          variant: "destructive",
-        });
+        toast({ title: "Error", description: "Sign-in failed. Please try again.", variant: "destructive" });
       }, 0);
     } finally {
       setIsSubmitting(false);
@@ -82,49 +96,38 @@ function Auth() {
     setIsResettingPassword(true);
 
     try {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!resetEmail || !emailRegex.test(resetEmail)) {
+      const result = await requestPasswordRecovery(resetEmail);
+      if (!result.ok) {
         setTimeout(() => {
-          toast({
-            title: "Invalid Email",
-            description: "Please enter a valid email address",
-            variant: "destructive",
-          });
+          toast({ title: "Error", description: result.message, variant: "destructive" });
         }, 0);
         return;
       }
-
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-
-      if (error) {
-        if (error.message.includes("email") || error.message.includes("Email")) {
-          throw new Error("Please enter a valid email address");
-        }
-        throw error;
-      }
-
       setTimeout(() => {
-        toast({
-          title: "Reset Email Sent",
-          description: "Check your email for a password reset link",
-        });
+        toast({ title: "Reset Email Sent", description: "If this address can sign in, we sent a link." });
       }, 0);
       setShowPasswordReset(false);
       setResetEmail("");
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Failed to send reset email. Please try again.";
-      setTimeout(() => {
-        toast({ title: "Error", description: errorMessage, variant: "destructive" });
-      }, 0);
     } finally {
       setIsResettingPassword(false);
     }
   };
+
+  // Explicit auth-unavailable state: no fallback to a browser session.
+  if (mode === "unavailable") {
+    return <SessionNoticePage kind="disabled" />;
+  }
+
+  // Recovery is a NestJS ceremony that does not exist yet (deny by default).
+  if (showPasswordReset && !isPasswordRecoveryAvailable()) {
+    return (
+      <SessionNoticePage
+        kind="recoveryUnavailable"
+        actionLabel="Back to sign in"
+        onAction={() => setShowPasswordReset(false)}
+      />
+    );
+  }
 
   // Show password reset form
   if (showPasswordReset) {
@@ -192,8 +195,10 @@ function Auth() {
           </Typography>
         </Box>
 
-        {/* Social login */}
-        <SocialLoginButtons user={user} />
+        {/* Session state (ended, unavailable, offline); no social sign-in. */}
+        {mode === "bff" && noticeForState(sessionState) && (
+          <SessionNoticeBanner kind={noticeForState(sessionState)!} />
+        )}
 
         {/* Email/password form */}
         <Box
@@ -260,15 +265,17 @@ function Auth() {
         </Divider>
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-          <Button
-            variant="contained"
-            fullWidth
-            onClick={() => safeNavigate("/school-admin/signup")}
-            startIcon={<SchoolIcon />}
-            sx={{ height: 44, textTransform: "none", fontWeight: 600 }}
-          >
-            Sign up
-          </Button>
+          {mode === "legacy" && (
+            <Button
+              variant="contained"
+              fullWidth
+              onClick={() => safeNavigate("/school-admin/signup")}
+              startIcon={<SchoolIcon />}
+              sx={{ height: 44, textTransform: "none", fontWeight: 600 }}
+            >
+              Sign up
+            </Button>
+          )}
 
           <Button
             variant="outlined"

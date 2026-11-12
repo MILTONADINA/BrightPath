@@ -1,20 +1,18 @@
 /**
- * Authentication Flow (audited 2026-03-28)
+ * Authentication provider switch (feature 42, ADR-005 dual-stack rollout).
  *
- * 1. User submits email + password on /auth page
- * 2. Calls supabase.auth.signInWithPassword({ email, password })
- * 3. Supabase returns a Session (JWT stored in Supabase's own managed storage —
- *    NOT raw localStorage. Supabase JS SDK handles token persistence internally.)
- * 4. onAuthStateChange fires → fetchUserData(userId) called
- * 5. fetchUserData calls backendApi.get('/users/me/profile') and backendApi.get('/auth/roles')
- *    — both use the JWT (no userId in URL); interceptor attaches token automatically
- * 6. On 401 response, backend-api-client.ts refreshes the session via
- *    supabase.auth.refreshSession() and retries the request once
- * 7. Profile + roles are set in React state, isLoading becomes false
- * 8. ProtectedRoute renders the dashboard
+ * - BFF mode: BffAuthProvider (lib/web-session). Opaque HttpOnly cookie plus
+ *   session-bound CSRF proof; no provider Auth call, no provider token.
+ * - auth-unavailable (production without BFF, or `off`): the same provider in
+ *   its disabled state. There is no fallback to a persisted browser session.
+ * - legacy (non-production only): the transitional Supabase browser session
+ *   below. It is a documented non-conformance and release blocker, retired by
+ *   rollout step 6.
+ *
+ * Legacy flow: signInWithPassword -> onAuthStateChange -> fetchUserData
+ * (profile + roles through backendApi) -> ProtectedRoute renders.
  */
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -29,6 +27,9 @@ import { supabase } from "@/lib/auth/supabase-client";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
 import { useNavigate } from "react-router-dom";
+import { AuthContext } from "@/lib/auth/auth-context-object";
+import { BffAuthProvider } from "@/lib/web-session/BffAuthProvider";
+import { getPortalSessionMode } from "@/lib/web-session/session-mode";
 
 import type { Profile, UserRole, TenantSetupData, AuthContextType } from "./auth-types";
 import { checkHasRole, checkHasAnyRole, checkHasPermission } from "./auth-utils";
@@ -45,9 +46,16 @@ import {
 // Re-export types for consumers that import from AuthContext
 export type { Profile, UserRole, TenantSetupData, AuthContextType };
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // The mode is fixed for a build, so this branch never changes between renders.
+  const mode = getPortalSessionMode();
+  if (mode === "bff") return <BffAuthProvider>{children}</BffAuthProvider>;
+  if (mode === "unavailable") return <BffAuthProvider disabled>{children}</BffAuthProvider>;
+  return <LegacyAuthProvider>{children}</LegacyAuthProvider>;
+}
+
+/** Transitional persisted Supabase browser session (non-production only). */
+function LegacyAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);

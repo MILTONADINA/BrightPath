@@ -1,129 +1,47 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { supabase } from "@/lib/auth/supabase-client";
-import { useToast } from "@/hooks/useToast";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Typography from "@mui/material/Typography";
+import BlockIcon from "@mui/icons-material/Block";
 
+/**
+ * Google SSO setup page - feature 42 FR-002 / OWNER-IDENTITY-001.
+ *
+ * The former "Test Google Sign-In" button called
+ * `supabase.auth.signInWithOAuth` from browser code: direct provider Auth that
+ * ADR-005 forbids and a named release blocker. OAuth is off for the portal, so
+ * this page now states that honestly and offers no sign-in action. A future
+ * Google ceremony must be NestJS-mediated and enabled by an approved release
+ * profile before any button returns here.
+ */
 export default function GoogleSSOSetup() {
-  const { toast } = useToast();
-
-  const handleGoogleSignIn = async () => {
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/dashboard`,
-          queryParams: {
-            access_type: "offline",
-            prompt: "consent",
-          },
-        },
-      });
-
-      if (error) throw error;
-    } catch (error) {
-      toast({
-        title: "Sign-in Error",
-        description: error instanceof Error ? error.message : "Failed to sign in with Google",
-        variant: "destructive",
-      });
-    }
-  };
-
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <div>
-        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Google SSO Integration</Box>
-        <Box component="p" sx={{ color: 'text.secondary' }}>
-          Configure Google Sign-In for your application
-        </Box>
-      </div>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <Box>
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
+          Google SSO Integration
+        </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Single sign-on with Google
+        </Typography>
+      </Box>
 
-      <Alert>
-        <ErrorIcon sx={{ height: 16, width: 16 }} />
-        <AlertDescription>
-          To enable Google SSO, you need to configure OAuth credentials in your Supabase dashboard.
-        </AlertDescription>
+      <Alert severity="info" icon={<BlockIcon fontSize="inherit" />} role="status">
+        Social sign-in is turned off for this portal. Staff sign in with their school email
+        address and password.
       </Alert>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Setup Instructions</CardTitle>
-          <CardDescription>Follow these steps to enable Google authentication</CardDescription>
-        </CardHeader>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main', mt: 0.25 }} />
-              <div>
-                <Box component="p" sx={{ fontWeight: 500 }}>1. Access Supabase Dashboard</Box>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  Navigate to Authentication → Providers → Google
-                </Box>
-              </div>
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main', mt: 0.25 }} />
-              <div>
-                <Box component="p" sx={{ fontWeight: 500 }}>2. Create Google OAuth Credentials</Box>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  Go to Google Cloud Console and create OAuth 2.0 credentials
-                </Box>
-              </div>
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main', mt: 0.25 }} />
-              <div>
-                <Box component="p" sx={{ fontWeight: 500 }}>3. Configure Authorized URLs</Box>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  Add your site URL and callback URL to Google OAuth settings
-                </Box>
-              </div>
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main', mt: 0.25 }} />
-              <div>
-                <Box component="p" sx={{ fontWeight: 500 }}>4. Enter Credentials in Supabase</Box>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  Add Client ID and Client Secret to your Supabase Authentication settings
-                </Box>
-              </div>
-            </Box>
-          </Box>
-
-          <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
-            <Button variant="outline" asChild>
-              <a
-                href="https://console.cloud.google.com/apis/credentials"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <OpenInNewIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Google Cloud Console
-              </a>
-            </Button>
-          </Box>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Test Google Sign-In</CardTitle>
-          <CardDescription>
-            Once configured, test the Google authentication flow
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button onClick={() => { void handleGoogleSignIn(); }} sx={{ width: '100%' }}>
-            Sign in with Google
-          </Button>
+      <Card variant="outlined">
+        <CardContent sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+          <Typography variant="h6" component="h2">
+            Why there is no sign-in button
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Portal sign-in runs only through BrightPath&apos;s own server session. Google sign-in
+            will be offered here only after it is available through that session and approved
+            for this release.
+          </Typography>
         </CardContent>
       </Card>
     </Box>

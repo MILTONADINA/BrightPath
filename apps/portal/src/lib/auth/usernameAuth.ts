@@ -6,6 +6,9 @@
 import { supabase } from "@/lib/auth/supabase-client"; // Only for auth operations
 import { backendApi } from "@/lib/api/backendApi";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
+import { isBffSessionMode, isProviderAuthForbidden } from "@/lib/web-session/session-mode";
+import { BFF_COPY, loginFailureCopy } from "@/lib/web-session/bff-session-types";
+import { getBffSessionClient } from "@/lib/web-session/bff-session-client";
 
 export { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 
@@ -195,7 +198,16 @@ export async function loginWithUsernameOrEmail(
       return { success: false, error: "Please sign in with your email address" };
     }
 
-    // Attempt login with email (Supabase Auth - appropriate use)
+    // Feature 42 FR-002: outside the legacy mode the password ceremony runs
+    // only through NestJS (POST /auth/web-session/login), never the provider.
+    if (isProviderAuthForbidden()) {
+      if (!isBffSessionMode()) return { success: false, error: BFF_COPY.disabled };
+      const result = await getBffSessionClient().login(email, password);
+      if (!result.ok) return { success: false, error: loginFailureCopy(result.reason) };
+      return { success: true, requiresPasswordChange: result.principal.mustChangePassword };
+    }
+
+    // Legacy (non-production) login with email through provider Auth.
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,

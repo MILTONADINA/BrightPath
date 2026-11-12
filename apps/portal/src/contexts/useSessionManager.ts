@@ -3,6 +3,7 @@ import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import { flushClientSessionData } from "./auth-helpers";
+import { isProviderAuthForbidden } from "@/lib/web-session/session-mode";
 import type { Profile, UserRole } from "./auth-types";
 import type {
   UserDataLoadOptions,
@@ -27,7 +28,10 @@ interface SessionManagerCallbacks {
 }
 
 /**
- * Manages the Supabase auth session lifecycle:
+ * Manages the transitional (legacy, non-production) Supabase session lifecycle.
+ * Feature 42 FR-002: outside the legacy mode it subscribes to nothing and
+ * reads no provider session; BffAuthProvider owns the session instead.
+ *
  * - Listens for auth state changes
  * - Loads existing session on mount
  * - Triggers user data fetch on session availability
@@ -46,6 +50,10 @@ export function useSessionManager({
 }: SessionManagerCallbacks) {
   // Auth state listener + initial session check
   useEffect(() => {
+    if (isProviderAuthForbidden()) {
+      setIsLoading(false);
+      return undefined;
+    }
     let isMounted = true;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let activeUserId: string | null = null;

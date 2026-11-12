@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
+import { isProviderAuthForbidden } from "@/lib/web-session/session-mode";
+import { SessionNoticePage } from "@/lib/web-session/SessionNotice";
 import { supabase } from "@/lib/auth/supabase-client";
 import { fetchUserProfile, getUserRolesForOAuthCallback } from "@/lib/api/auth";
 import { useToast } from "@/hooks/useToast";
@@ -19,7 +21,7 @@ import { Box } from "@mui/material";
  * 3. Checks if user has roles assigned, assigns default if missing
  * 4. Redirects to appropriate page based on user role or completion status
  */
-export default function AuthCallback() {
+function LegacyAuthCallback() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [status, setStatus] = useState<"processing" | "success" | "error">("processing");
@@ -188,4 +190,24 @@ export default function AuthCallback() {
       </Box>
     </Box>
   );
+}
+
+/**
+ * Feature 42 FR-002 / OWNER-IDENTITY-001: OAuth is off and the portal never
+ * reads a provider session, so outside the non-production legacy mode this
+ * callback performs no provider call and sends the user to the password
+ * sign-in page.
+ */
+export default function AuthCallback() {
+  const navigate = useNavigate();
+  if (isProviderAuthForbidden()) {
+    return (
+      <SessionNoticePage
+        kind="oauthDisabled"
+        actionLabel="Go to sign in"
+        onAction={() => { void navigate("/auth", { replace: true }); }}
+      />
+    );
+  }
+  return <LegacyAuthCallback />;
 }

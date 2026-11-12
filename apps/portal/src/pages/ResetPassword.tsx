@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
+import { isProviderAuthForbidden } from "@/lib/web-session/session-mode";
+import { SessionNoticePage } from "@/lib/web-session/SessionNotice";
 import { supabase } from "@/lib/auth/supabase-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +20,7 @@ const resetPasswordSchema = createPasswordSchema({
   preventUserInfo: false,
 });
 
-export default function ResetPassword() {
+function LegacyResetPassword() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [newPassword, setNewPassword] = useState("");
@@ -185,4 +187,25 @@ export default function ResetPassword() {
       </Card>
     </Box>
   );
+}
+
+/**
+ * Feature 42 FR-002: recovery completion must be a NestJS ceremony
+ * (`/auth/recovery/complete`), which does not exist yet. Outside the
+ * non-production legacy mode this page performs no provider call
+ * (no onAuthStateChange, no updateUser) and shows the recovery-unavailable
+ * state (deny by default).
+ */
+export default function ResetPassword() {
+  const navigate = useNavigate();
+  if (isProviderAuthForbidden()) {
+    return (
+      <SessionNoticePage
+        kind="recoveryUnavailable"
+        actionLabel="Back to sign in"
+        onAction={() => { void navigate("/auth", { replace: true }); }}
+      />
+    );
+  }
+  return <LegacyResetPassword />;
 }

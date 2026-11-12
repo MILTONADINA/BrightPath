@@ -1,6 +1,7 @@
 /**
- * Auth helpers — extracted signUp / signIn / signOut implementations
- * for AuthContext. Keeps the provider component lean.
+ * Auth helpers: signUp / signIn / signOut for AuthContext. Feature 42 FR-002:
+ * outside the non-production legacy mode, no helper reaches provider Auth;
+ * each dispatches to the BFF session client (lib/web-session) first.
  */
 
 import type { Session } from "@supabase/supabase-js";
@@ -16,6 +17,10 @@ import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import type { TenantSetupData } from "./auth-types";
 import { recordSuccessfulLogin } from "./auth-login-recording";
+import { isProviderAuthForbidden, isBffSessionMode } from "@/lib/web-session/session-mode";
+import { BFF_COPY, loginFailureCopy } from "@/lib/web-session/bff-session-types";
+import { getBffSessionClient } from "@/lib/web-session/bff-session-client";
+import { purgeLocalPrivateState } from "@/lib/web-session/local-private-state";
 
 export async function signUpUser(
   email: string,
@@ -23,6 +28,8 @@ export async function signUpUser(
   fullName: string,
   tenantData: TenantSetupData
 ): Promise<{ error: Error | null }> {
+  // Invitation-created accounts only; no browser provider sign-up (FR-002).
+  if (isProviderAuthForbidden()) return { error: new Error(BFF_COPY.signupUnavailable) };
   try {
     // Sign up user
     const { data: _authData, error: authError } = await supabase.auth.signUp({
@@ -107,6 +114,12 @@ export async function signInUser(
   password: string,
   loginRateLimiter: RateLimiter
 ): Promise<{ error: Error | null }> {
+  if (isProviderAuthForbidden()) {
+    if (!isBffSessionMode()) return { error: new Error(BFF_COPY.disabled) };
+    if (!identifier.includes("@")) return { error: new Error("Please sign in with your email address") };
+    const result = await getBffSessionClient().login(identifier, password);
+    return result.ok ? { error: null } : { error: new Error(loginFailureCopy(result.reason)) };
+  }
   const identifierKey = identifier.toLowerCase();
 
   // Check rate limit
@@ -197,6 +210,10 @@ function clearSessionStorageCaches(): void {
  *  - the offline mutation queue (queued tenant payloads) + CSRF token
  */
 export async function flushClientSessionData(): Promise<void> {
+  if (isProviderAuthForbidden()) {
+    await purgeLocalPrivateState({ reason: "logout", ownerUserId: null });
+    return;
+  }
   clearSessionStorageCaches();
   // React Query in-memory cache — previously purged only on the UI logout
   // button (AuthContext.signOut), so forced/cross-tab/server sign-outs left a
@@ -245,6 +262,16 @@ export async function signOutUser(userId: string | null | undefined): Promise<vo
   // Log logout before signing out
   if (userId) {
     await logLogout(userId, "User initiated logout");
+  }
+  if (isProviderAuthForbidden()) {
+    // BFF: revoke the exact cookie session; the client purges local state.
+    if (isBffSessionMode()) {
+      const outcome = await getBffSessionClient().logout();
+      if (outcome === "unconfirmed") throw new Error(BFF_COPY.signOutUnconfirmed);
+    } else {
+      await purgeLocalPrivateState({ reason: "logout", ownerUserId: userId ?? null });
+    }
+    return;
   }
 
   // supabase-js resolves auth failures in `{ error }`; it does not throw them.

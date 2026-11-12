@@ -764,4 +764,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineOperationOther => 'School task';
+
+  @override
+  String get offlineEntryLabel => 'Offline';
+
+  @override
+  String get offlineEntrySemantics => 'Open the Offline section';
 }

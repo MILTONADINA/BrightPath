@@ -118,12 +118,19 @@ describe('committed openapi.json success responses', () => {
    */
   const declaredRefusalOnly = (op: string): boolean => {
     const [method, path] = op.split(' ');
-    const responses = (document.paths[path]?.[method as (typeof METHODS)[number]]
-      ?.responses ?? {}) as Record<string, { description?: string }>;
+    const operation = document.paths[path]?.[method as (typeof METHODS)[number]] as
+      | { responses?: Record<string, { description?: string }>; deprecated?: boolean; summary?: string }
+      | undefined;
+    const responses = operation?.responses ?? {};
     const notFound = responses['404']?.description ?? '';
+    // A retired legacy route (deprecated + "Retired:" summary) always refuses
+    // with its declared 4xx; publishing a 2xx for it would be a false contract.
+    const retired =
+      operation?.deprecated === true && /^Retired:/.test(operation.summary ?? '');
     return (
       '410' in responses ||
-      /^(RELEASE\.OPERATION\.DISABLED|Disabled operation)/.test(notFound)
+      /^(RELEASE\.OPERATION\.DISABLED|Disabled operation)/.test(notFound) ||
+      retired
     );
   };
 
@@ -141,7 +148,12 @@ describe('committed openapi.json success responses', () => {
   it('exempts a declared refusal only when it really publishes no 2xx', () => {
     const exempt = without2xx.filter(declaredRefusalOnly);
     expect(exempt).toEqual(
-      expect.arrayContaining(['post /api/v1/users', 'post /api/v1/sync/{table}']),
+      expect.arrayContaining([
+        'post /api/v1/users',
+        'post /api/v1/sync/{table}',
+        'patch /api/v1/tvet/competency-units/{id}',
+        'delete /api/v1/tvet/assessments/{id}',
+      ]),
     );
     expect(declaredRefusalOnly('delete /api/v1/departments/{id}')).toBe(false);
   });

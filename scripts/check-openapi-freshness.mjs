@@ -97,11 +97,12 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
         cwd: backendRoot,
         env: {
           ...process.env,
-          // Node applies the LAST --max-old-space-size it sees, so the 6 GB
-          // cap goes after any inherited NODE_OPTIONS and cannot be lowered.
+          // Node applies the LAST --max-old-space-size it sees, so the 12 GB
+          // floor goes after any inherited NODE_OPTIONS and cannot be lowered.
+          // The all-features backend (97 feature specs) exhausts 6 GB.
           NODE_OPTIONS: [
             process.env.NODE_OPTIONS,
-            '--max-old-space-size=6144',
+            '--max-old-space-size=12288',
           ]
             .filter(Boolean)
             .join(' '),

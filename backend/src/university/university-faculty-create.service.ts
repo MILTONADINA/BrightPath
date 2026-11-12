@@ -1,13 +1,9 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFacultyDto } from './dto/faculty.dto';
 import { assertDeanInTenant } from './university-fk-guards';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
-import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
+import { requireTertiaryLeaf } from './university-tertiary-scope.helper';
 
 // Faculty creation extracted from UniversityFacultyService for Q-10.
 // Validates the tenant's organization exists + the (tenant, org,
@@ -23,20 +19,15 @@ export class UniversityFacultyCreateService {
     data: CreateFacultyDto,
   ) {
     const { tenantId } = context;
-    assertScopeCoversOrganization(
-      context.organizationScope,
+    // FR-015: the target must be an operational school leaf the caller is
+    // scoped to; a group root or another school answers 404 before any write.
+    const leaf = await requireTertiaryLeaf(
+      this.prisma,
+      context,
       data.organization_id,
-      'that faculty organization',
+      'faculty.write',
     );
-    const org = await this.prisma.organizations.findFirst({
-      where: { id: data.organization_id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!org)
-      throw new NotFoundException(
-        'No organization found for this tenant. Please create an organization first.',
-      );
-    const organizationId = org.id;
+    const organizationId = leaf.organizationId;
     // R14-02 (sibling): validate the client-supplied dean_id FK is in-tenant
     // before the write so a re-pointed dean can never leak foreign staff PII.
     await assertDeanInTenant(

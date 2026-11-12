@@ -1,0 +1,99 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityAppointmentsService } from './university-appointments.service';
+import {
+  InstitutionModelAppointmentDto,
+  InstitutionModelAppointmentEndDto,
+  InstitutionModelAppointmentListQueryDto,
+  InstitutionModelAppointmentPageDto,
+  InstitutionModelAppointmentRecordDto,
+} from './dto/university-appointments.dto';
+import {
+  TertiaryMutationDocs,
+  TertiaryReadDocs,
+  requireTertiaryIdempotencyKey,
+} from './university-tertiary-http.helper';
+import { TERTIARY_APPOINTMENT_ROLES } from './university-tertiary-roles';
+
+/** features/feature-62 FR-018 / US-62.8: academic-office facts that grant nothing. */
+@ApiTags('University appointments')
+@Controller('university/appointments')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class UniversityAppointmentsController {
+  constructor(private readonly appointments: UniversityAppointmentsService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(...TERTIARY_APPOINTMENT_ROLES)
+  @ApiOperation({
+    summary:
+      'Record an effective-dated office appointment bound to a current published unit and a valid staff assignment; creates no grant',
+  })
+  @TertiaryMutationDocs(
+    InstitutionModelAppointmentDto,
+    'The appointment fact (a retry returns the same fact)',
+    409,
+    422,
+  )
+  record(
+    @Req() req: RoleScopedRequest,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() dto: InstitutionModelAppointmentRecordDto,
+  ) {
+    requireTertiaryIdempotencyKey(key);
+    return this.appointments.record(universityAuthorizationContext(req), dto);
+  }
+
+  @Post(':id/end')
+  @HttpCode(HttpStatus.OK)
+  @Roles(...TERTIARY_APPOINTMENT_ROLES)
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation({
+    summary:
+      'End an office appointment; office-dependent actions deny from the next request',
+  })
+  @TertiaryMutationDocs(
+    InstitutionModelAppointmentDto,
+    'The ended appointment',
+    409,
+  )
+  end(
+    @Req() req: RoleScopedRequest,
+    @Headers('idempotency-key') key: string | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: InstitutionModelAppointmentEndDto,
+  ) {
+    requireTertiaryIdempotencyKey(key);
+    return this.appointments.end(universityAuthorizationContext(req), id, dto);
+  }
+
+  @Get()
+  @Roles(...TERTIARY_APPOINTMENT_ROLES)
+  @ApiOperation({
+    summary: 'Appointment history for one school (keyset, limit <= 100)',
+  })
+  @TertiaryReadDocs(InstitutionModelAppointmentPageDto, 'Appointment page')
+  list(
+    @Req() req: RoleScopedRequest,
+    @Query() query: InstitutionModelAppointmentListQueryDto,
+  ) {
+    return this.appointments.list(universityAuthorizationContext(req), query);
+  }
+}

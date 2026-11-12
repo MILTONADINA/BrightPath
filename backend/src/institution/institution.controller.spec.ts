@@ -1,3 +1,9 @@
+import { plainToInstance as f62PlainToInstance } from 'class-transformer';
+import { validate as f62Validate } from 'class-validator';
+import { InstitutionModelPublishPolicyDto as F62PublishPolicyDto } from '../organization/dto/organization-institutions.dto';
+import { OrganizationInstitutionPolicyController as F62PolicyController } from '../organization/organization-institution-policy.controller';
+import { OrganizationInstitutionsController as F62InstitutionsController } from '../organization/organization-institutions.controller';
+import * as F62 from '../organization/organization-institutions-spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -2964,4 +2970,97 @@ describe('InstitutionController', () => {
       ['student'],
     );
   });
+});
+
+// ── Feature 62 D4 anchor (features/feature-62-institution-model.md) ──────────
+// The institution-level routes above are split by education level for
+// legacy screens; none of them sets policy. Per-institution policy is
+// published through PUT /organization/institutions/:id/policy, whose DTO has
+// no institution-type input and rejects one, and it resolves per subject.
+// Written, not run.
+it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type', async () => {
+  const s = F62.buildServices(
+    F62.OWNER_TENANT_WIDE,
+    F62.activationSource([
+      ...F62.ALL_SETUP_OPERATIONS,
+      'institution_model.tier.university',
+    ]),
+  );
+  const institutions = new F62InstitutionsController(s.institutions, s.taxonomy);
+  const policy = new F62PolicyController(s.policy);
+  const req = { user: { sub: F62.USER, tenant_id: F62.TENANT } } as never;
+
+  const university = (
+    await institutions.create(
+      req,
+      F62.createDto({ institution_type: 'UNIVERSITY' }),
+      'f62-0497-d4-university',
+    )
+  ).organization_id;
+  const school = (
+    await institutions.create(
+      req,
+      F62.createDto({
+        intent_id: '8b000000-0000-4000-8000-000000000001',
+        name: 'Example Day School',
+        institution_type: 'SECONDARY',
+      }),
+      'f62-0497-d4-school',
+    )
+  ).organization_id;
+
+  const v1 = await policy.publish(req, university, F62.completePolicy(), 'f62-0497-d4-p1');
+  expect(v1).toMatchObject({ version_no: 1 });
+  await policy.publish(
+    req,
+    school,
+    F62.completePolicy({ intent_id: '8b000000-0000-4000-8000-000000000002' }),
+    undefined,
+    'f62-0497-d4-p2',
+  );
+  const history = await policy.history(req, school, { limit: 100 } as never);
+  expect(history.items.map((i: { version_no: number }) => i.version_no)).toEqual([1]);
+
+  // The publish DTO carries no institution type: a client cannot key policy to one.
+  const withType = await f62Validate(
+    f62PlainToInstance(F62PublishPolicyDto, {
+      ...F62.completePolicy(),
+      institution_type: 'UNIVERSITY',
+    }),
+    { whitelist: true, forbidNonWhitelisted: true },
+  );
+  expect(withType.map((e) => e.property)).toContain('institution_type');
+
+  const at = new Date('2026-06-01T00:00:00Z');
+  const enrolled = { kind: 'student', active: true };
+  await expect(
+    s.policy.resolveForSubject(
+      F62.actor,
+      university,
+      { dateOfBirth: new Date('2009-09-01T00:00:00Z'), relationship: enrolled, guardianGrant: { active: true } },
+      at,
+    ),
+  ).resolves.toMatchObject({ resolved: true, is_minor: true, guardian_access: 'allowed' });
+  await expect(
+    s.policy.resolveForSubject(
+      F62.actor,
+      school,
+      { dateOfBirth: new Date('2006-01-01T00:00:00Z'), relationship: enrolled, guardianGrant: null },
+      at,
+    ),
+  ).resolves.toMatchObject({ resolved: true, is_minor: false, guardian_access: 'denied' });
+
+  // A publish without an Idempotency-Key writes no version.
+  expect(() =>
+    policy.publish(
+      req,
+      school,
+      F62.completePolicy({ intent_id: '8b000000-0000-4000-8000-000000000003', base_version_no: 1 }),
+      undefined,
+      undefined,
+    ),
+  ).toThrow();
+  expect(
+    s.tables.institution_policy_versions.filter((r) => r.organization_id === school),
+  ).toHaveLength(1);
 });

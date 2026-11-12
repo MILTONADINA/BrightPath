@@ -49134,6 +49134,251 @@
         ]
       }
     },
+    "/api/v1/institution-model/source-claims": {
+      "post": {
+        "operationId": "InstitutionModelController_recordClaim",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSourceClaimDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Record a source-classified claim; a promotion is refused unless the classification verdict allows it (idempotent by intent_id)",
+        "tags": [
+          "Institution model"
+        ]
+      }
+    },
+    "/api/v1/institution-model/source-claims/replay": {
+      "get": {
+        "operationId": "InstitutionModelController_replayClaims",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "Leaf school (ADR-006).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scanned count and refused claims only."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Replay the classification verdict over stored claims and list refusals (page size at most 100)",
+        "tags": [
+          "Institution model"
+        ]
+      }
+    },
+    "/api/v1/institution-model/outcome-approvals": {
+      "post": {
+        "operationId": "InstitutionModelController_recordApproval",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordOutcomeApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Record an approval or revocation for exactly one institution outcome (idempotent by intent_id)",
+        "tags": [
+          "Institution model"
+        ]
+      }
+    },
+    "/api/v1/institution-model/outcomes/{outcome}/access": {
+      "get": {
+        "operationId": "InstitutionModelController_outcomeAccess",
+        "parameters": [
+          {
+            "name": "outcome",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration",
+                "research",
+                "transcript",
+                "exams",
+                "tvet_competency"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "Leaf school (ADR-006).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Access verdict for one outcome; a family-scoped approval never grants it",
+        "tags": [
+          "Institution model"
+        ]
+      }
+    },
+    "/api/v1/institution-model/message-consents": {
+      "post": {
+        "operationId": "InstitutionModelMessagingController_setConsent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMessageConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Set current consent, enablement and recipient facts for a subject, purpose and channel",
+        "tags": [
+          "Institution model"
+        ]
+      }
+    },
+    "/api/v1/institution-model/thank-you-messages": {
+      "post": {
+        "operationId": "InstitutionModelMessagingController_queue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueueThankYouDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Queue a thank-you message; nothing is sent until dispatch rechecks consent and recipient (idempotent by intent_id)",
+        "tags": [
+          "Institution model"
+        ]
+      }
+    },
+    "/api/v1/institution-model/thank-you-messages/{id}/dispatch": {
+      "post": {
+        "operationId": "InstitutionModelMessagingController_dispatch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchThankYouDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Dispatch a queued thank-you after rechecking consent, recipient and disclosure; a denial is 409 with the refusal",
+        "tags": [
+          "Institution model"
+        ]
+      }
+    },
     "/api/v1/maintenance/stats": {
       "get": {
         "operationId": "MaintenanceRequestsController_stats",
@@ -127294,6 +127539,227 @@
           "date",
           "liters",
           "cost"
+        ]
+      },
+      "RecordSourceClaimDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school (ADR-006)."
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id (idempotency)."
+          },
+          "claim_id": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "source_class": {
+            "type": "string",
+            "enum": [
+              "sketch",
+              "candidate",
+              "normative",
+              "example"
+            ]
+          },
+          "source_trace": {
+            "description": "Where the claim came from.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requested_status": {
+            "type": "string",
+            "enum": [
+              "implemented",
+              "approved"
+            ]
+          },
+          "matrix_evidence_ref": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "claim_id",
+          "source_class",
+          "source_trace"
+        ]
+      },
+      "RecordOutcomeApprovalDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school (ADR-006)."
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "registration",
+              "research",
+              "transcript",
+              "exams",
+              "tvet_competency"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "outcome",
+              "family"
+            ],
+            "description": "A family scope is recorded but never approves an outcome."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "revoked"
+            ]
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "outcome",
+          "scope",
+          "status"
+        ]
+      },
+      "SetMessageConsentDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school (ADR-006)."
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose_id": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "consent_granted": {
+            "type": "boolean"
+          },
+          "purpose_enabled": {
+            "type": "boolean"
+          },
+          "channel_enabled": {
+            "type": "boolean"
+          },
+          "current_recipient_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "organization_id",
+          "subject_id",
+          "purpose_id",
+          "channel",
+          "consent_granted",
+          "purpose_enabled",
+          "channel_enabled"
+        ]
+      },
+      "QueueThankYouDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school (ADR-006)."
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Recipient at queue time."
+          },
+          "purpose_id": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "body_fields": {
+            "description": "Template fields the message carries, e.g. amount, purpose.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "necessity_approved": {
+            "type": "boolean"
+          },
+          "delivery_mode": {
+            "type": "string",
+            "enum": [
+              "provider",
+              "manual_receipt"
+            ]
+          },
+          "claims_provider_confirmation": {
+            "type": "boolean",
+            "description": "True when the text claims a provider confirmed the payment."
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "subject_id",
+          "recipient_id",
+          "purpose_id",
+          "channel",
+          "body_fields",
+          "necessity_approved",
+          "delivery_mode",
+          "claims_provider_confirmation"
+        ]
+      },
+      "DispatchThankYouDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school (ADR-006)."
+          }
+        },
+        "required": [
+          "organization_id"
         ]
       },
       "CreateMaintenanceRequestDto": {

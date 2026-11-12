@@ -1,3 +1,4 @@
+import * as F62 from '../../organization/organization-institutions-spec-fixture';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -225,4 +226,116 @@ describe('JSS directory and reading idempotency edges', () => {
       },
     });
   });
+});
+
+// ── Feature 62 D3 anchor (features/feature-62-institution-model.md) ──────────
+// Policy is resolved from the subject's current relationship and the leaf's
+// effective policy version; the institution type is never an input. The
+// resolution reads the policy with explicit tenant + leaf predicates.
+// Written, not run.
+it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type', async () => {
+  const s = F62.buildServices(
+    F62.OWNER_TENANT_WIDE,
+    F62.activationSource([
+      ...F62.ALL_SETUP_OPERATIONS,
+      'institution_model.tier.university',
+    ]),
+  );
+  const university = (
+    await s.institutions.create(
+      F62.actor,
+      F62.createDto({ institution_type: 'UNIVERSITY' }),
+      'f62-0497-university',
+    )
+  ).organization_id;
+  const school = (
+    await s.institutions.create(
+      F62.actor,
+      F62.createDto({
+        intent_id: '8a000000-0000-4000-8000-000000000001',
+        name: 'Example Day School',
+        institution_type: 'SECONDARY',
+      }),
+      'f62-0497-school',
+    )
+  ).organization_id;
+  await s.policy.publish(F62.actor, university, F62.completePolicy(), 'f62-0497-p1');
+  await s.policy.publish(
+    F62.actor,
+    school,
+    F62.completePolicy({ intent_id: '8a000000-0000-4000-8000-000000000002' }),
+    'f62-0497-p2',
+  );
+
+  const at = new Date('2026-06-01T00:00:00Z');
+  const enrolled = { kind: 'student', active: true };
+  const minor = {
+    dateOfBirth: new Date('2009-09-01T00:00:00Z'),
+    relationship: enrolled,
+    guardianGrant: { active: true },
+  };
+  const adultWithoutGrant = {
+    dateOfBirth: new Date('2006-01-01T00:00:00Z'),
+    relationship: enrolled,
+    guardianGrant: null,
+  };
+
+  // A minor in a tertiary profile follows the minor rules of current policy.
+  const minorAtUniversity = await s.policy.resolveForSubject(F62.actor, university, minor, at);
+  expect(minorAtUniversity).toMatchObject({
+    resolved: true,
+    is_minor: true,
+    guardian_required: true,
+    guardian_access: 'allowed',
+  });
+  // An adult without a guardian grant in a school profile gets no guardian access.
+  const adultAtSchool = await s.policy.resolveForSubject(F62.actor, school, adultWithoutGrant, at);
+  expect(adultAtSchool).toMatchObject({
+    resolved: true,
+    is_minor: false,
+    guardian_required: false,
+    guardian_access: 'denied',
+    notify_guardian_of_absence: false,
+  });
+  // Same subject, same policy, different type: identical resolution.
+  await expect(
+    s.policy.resolveForSubject(F62.actor, school, minor, at),
+  ).resolves.toEqual(minorAtUniversity);
+  await expect(
+    s.policy.resolveForSubject(F62.actor, university, adultWithoutGrant, at),
+  ).resolves.toEqual(adultAtSchool);
+
+  // A taxonomy change leaves the resolution unchanged.
+  await s.taxonomy.append(
+    F62.actor,
+    school,
+    {
+      intent_id: '8a000000-0000-4000-8000-000000000003',
+      base_version_no: 1,
+      institution_type: 'UNIVERSITY',
+    } as never,
+    'f62-0497-append',
+  );
+  await expect(
+    s.policy.resolveForSubject(F62.actor, school, adultWithoutGrant, at),
+  ).resolves.toEqual(adultAtSchool);
+
+  // No current relationship: nothing resolves, never a type stereotype.
+  await expect(
+    s.policy.resolveForSubject(
+      F62.actor,
+      university,
+      { ...minor, relationship: { kind: 'student', active: false } },
+      at,
+    ),
+  ).resolves.toEqual({ resolved: false, reason: 'no_current_relationship' });
+
+  const policyReads = s.calls.filter(
+    (c) => c.model === 'institution_policy_versions' && c.op === 'findFirst',
+  );
+  expect(policyReads.length).toBeGreaterThan(0);
+  for (const read of policyReads) {
+    expect(read.where?.tenant_id).toBe(F62.TENANT);
+    expect([university, school]).toContain(read.where?.organization_id);
+  }
 });

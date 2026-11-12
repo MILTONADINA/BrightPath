@@ -47,31 +47,38 @@ export function findDuplicateCompetencyAssessment(
 
 export interface CompetencyProgressCounts {
   totalUnits: number;
+  /** Units whose latest assessment carries an `awarded` decision of its bound rule. */
   competentUnits: number;
+  /** Units whose latest assessment carries a `not_awarded` decision of its bound rule. */
   notYetCompetent: number;
+  /** Assessed units with no bound certification decision (or evidence_missing). */
+  uncertifiedUnits: number;
   notAssessed: number;
 }
 
 interface CompetencyLatestResultRow {
-  competent: bigint | number | null;
-  not_yet: bigint | number | null;
+  awarded: bigint | number | null;
+  not_awarded: bigint | number | null;
   assessed: bigint | number | null;
 }
 
 /**
  * R33: full-set summary aggregate for getStudentCompetencyProgress. The service
- * still returns a bounded per-unit `progress` page, but the SUMMARY figures must
- * cover the WHOLE program: `allUnits` (findMany take:200) previously truncated
- * the denominator (`totalUnits = allUnits.length`) and derived competent /
- * not-yet / not-assessed by iterating that same capped page, biasing
- * progressPercentage for any program with >200 competency units. These are
- * computed DB-side with NO row cap.
+ * still returns a bounded per-unit `progress` page, but the SUMMARY figures
+ * cover the WHOLE program DB-side with NO row cap (a findMany take:200 once
+ * truncated the denominator).
  *
- * Per-unit status mirrors the JS exactly: the LATEST assessment (assessment_date
- * DESC) for a unit decides competent vs not_yet_competent; a unit with no
- * assessment is not_assessed. DISTINCT ON (unit_id) selects that latest row over
- * the full set, and the counts partition it the same way the JS filters did
- * (independent COUNT(*) FILTER per bucket, notAssessed = total - assessed).
+ * Feature 62 FR-007 (BP-BLUEPRINT-0499-001): a certification claim comes ONLY
+ * from the decision of the exact certification rule version the latest
+ * assessment is bound to (regulator authority + vocabulary + composition, all
+ * data). The legacy `overall_result = 'competent'` label - computed in code as
+ * "theory and practical both competent" - is never counted. The bound rule is
+ * re-joined on tenant, leaf and the unit's own programme, so a dangling or
+ * foreign binding counts as uncertified. An assessment with no bound rule
+ * version yields no certification claim (deny by default, no fallback).
+ *
+ * The latest assessment per unit is chosen with the same ordering the per-unit
+ * loader uses (assessment_date, created_at, id - all DESC).
  */
 export async function queryCompetencyProgressCounts(
   prisma: PrismaService,
@@ -90,24 +97,49 @@ export async function queryCompetencyProgressCounts(
     : Prisma.empty;
   const [row] = await prisma.$queryRaw<CompetencyLatestResultRow[]>(Prisma.sql`
     SELECT
-      COUNT(*) FILTER (WHERE latest_result = 'competent') AS competent,
-      COUNT(*) FILTER (WHERE latest_result = 'not_yet_competent') AS not_yet,
-      COUNT(*) FILTER (WHERE latest_result IN ('competent', 'not_yet_competent')) AS assessed
+      COUNT(*) FILTER (
+        WHERE latest.rule_id IS NOT NULL AND latest.outcome = 'awarded'
+      ) AS awarded,
+      COUNT(*) FILTER (
+        WHERE latest.rule_id IS NOT NULL AND latest.outcome = 'not_awarded'
+      ) AS not_awarded,
+      -- A legacy placeholder row (pending / unassessed stored result) with no
+      -- bound rule version is not an assessment.
+      COUNT(*) FILTER (
+        WHERE latest.rule_id IS NOT NULL
+           OR latest.latest_result IN ('competent', 'not_yet_competent')
+      ) AS assessed
     FROM (
       SELECT DISTINCT ON (ca.unit_id)
-             ca.unit_id, ca.overall_result AS latest_result
+             ca.unit_id,
+             ca.certification_outcome AS outcome,
+             ca.overall_result AS latest_result,
+             crv.id AS rule_id
       FROM competency_assessments ca
-      JOIN competency_units cu ON cu.id = ca.unit_id
+      JOIN competency_units cu
+        ON cu.id = ca.unit_id
+       AND cu.tenant_id = ${tenantId}::uuid
+      LEFT JOIN certification_rule_versions crv
+        ON crv.id = ca.certification_rule_version_id
+       AND crv.tenant_id = ${tenantId}::uuid
+       AND crv.organization_id = ca.certification_organization_id
+       AND crv.programme_id = cu.program_id
       WHERE ca.student_id = ${studentId}::uuid
         AND ca.tenant_id = ${tenantId}::uuid
-        AND cu.tenant_id = ${tenantId}::uuid
         ${programFilter}
-      ORDER BY ca.unit_id, ca.assessment_date DESC
+      ORDER BY ca.unit_id, ca.assessment_date DESC, ca.created_at DESC, ca.id DESC
     ) latest
   `);
-  const competentUnits = Number(row?.competent) || 0;
-  const notYetCompetent = Number(row?.not_yet) || 0;
+  const competentUnits = Number(row?.awarded) || 0;
+  const notYetCompetent = Number(row?.not_awarded) || 0;
   const assessedUnits = Number(row?.assessed) || 0;
+  const uncertifiedUnits = assessedUnits - competentUnits - notYetCompetent;
   const notAssessed = totalUnits - assessedUnits;
-  return { totalUnits, competentUnits, notYetCompetent, notAssessed };
+  return {
+    totalUnits,
+    competentUnits,
+    notYetCompetent,
+    uncertifiedUnits,
+    notAssessed,
+  };
 }

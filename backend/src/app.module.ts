@@ -62,6 +62,11 @@ import { AdmissionsLeadModule } from './admissions/admissions-lead.module';
 import { AdmissionsExpiryModule } from './admissions/admissions-expiry.module';
 import { TransportModule } from './transport/transport.module';
 import { UxJourneysModule } from './ux-journeys/ux-journeys.module';
+import { InstitutionModelModule } from './institution-model/institution-model.module';
+import { InstitutionRulesModule } from './institution-rules/institution-rules.module';
+import { OrganizationAuthorityModule } from './organization/organization-authority.module';
+import { OrganizationInstitutionsModule } from './organization/organization-institutions.module';
+import { UniversityStructureVersionsModule } from './university/university-structure-versions.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { RecruitmentModule } from './recruitment/recruitment.module';
@@ -231,6 +236,8 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     AdmissionsExpiryModule,
     TransportModule,
     UxJourneysModule,
+    InstitutionModelModule,
+    InstitutionRulesModule,
     MaintenanceModule,
     AlumniModule,
     RecruitmentModule,
@@ -242,6 +249,8 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     AssetsModule,
     InstitutionModule,
     OrganizationModule,
+    OrganizationInstitutionsModule,
+    OrganizationAuthorityModule,
     PlatformModule,
     TeacherModule,
     AssessmentsModule,
@@ -249,6 +258,7 @@ import { ApiReplayModule } from './common/api-replay/api-replay.module';
     AssignmentsModule,
     ExamsModule,
     UniversityModule,
+    UniversityStructureVersionsModule,
     TimetableModule,
     LabModule,
     SettingsModule,

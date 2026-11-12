@@ -21,6 +21,7 @@ const PlacementDetail = lazyWithRetry(() => import("@/pages/tvet/placement/Place
 const SupervisorLogbookView = lazyWithRetry(() => import("@/pages/tvet/logbook/SupervisorLogbookView"), "SupervisorLogbookView");
 const CompetencySummaryPage = lazyWithRetry(() => import("@/pages/tvet/CompetencySummaryPage"), "CompetencySummaryPage");
 const CompetencyAwardsPage = lazyWithRetry(() => import("@/pages/tvet/competency-awards/CompetencyAwardsPage"), "CompetencyAwardsPage");
+const AuthorityRulesPage = lazyWithRetry(() => import("@/pages/tvet/authority-rules/AuthorityRulesPage"), "AuthorityRulesPage");
 
 // Tertiary Education
 const CourseRegistration = lazyWithRetry(() => import("@/pages/tertiary/CourseRegistration"), "CourseRegistration");
@@ -54,6 +55,7 @@ const DepartmentChairDashboard = lazyWithRetry(() => import("@/pages/university/
 const DVCDashboard = lazyWithRetry(() => import("@/pages/university/dvc/Dashboard"), "DVCDashboard");
 const ResearchSupervisionPage = lazyWithRetry(() => import("@/pages/university/research-supervision/ResearchSupervisionPage"), "ResearchSupervisionPage");
 const ResearchExaminationPage = lazyWithRetry(() => import("@/pages/university/research-examination/ExaminationPage"), "ResearchExaminationPage");
+const StructureVersionsPage = lazyWithRetry(() => import("@/pages/university/structure-versions/StructureVersionsPage"), "StructureVersionsPage");
 
 // TVET Admin Dashboards
 const TVETPrincipalDashboard = lazyWithRetry(() => import("@/pages/tvetadmin/principal/Dashboard"), "TVETPrincipalDashboard");
@@ -105,6 +107,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tvet/supervisor/placements/:placementId/logbook", SupervisorLogbookView),
   rbacRoute("/tvet/competency-summary", CompetencySummaryPage),
   rbacRoute("/tvet/competency-awards", CompetencyAwardsPage),
+  rbacRoute("/tvet/authority-rules", AuthorityRulesPage),
 
   // Tertiary Education Routes
   rbacRoute("/tertiary/registration", CourseRegistration),
@@ -137,6 +140,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/university/dvc/dashboard", DVCDashboard),
   rbacRoute("/university/research/supervision", ResearchSupervisionPage),
   rbacRoute("/university/research/examination", ResearchExaminationPage),
+  rbacRoute("/university/structure-versions", StructureVersionsPage),
 
   // TVET Admin Routes
   rbacRoute("/tvet/principal/dashboard", TVETPrincipalDashboard),

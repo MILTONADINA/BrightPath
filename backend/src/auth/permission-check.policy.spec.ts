@@ -7,6 +7,7 @@ import {
   evaluateMissingInventory,
   securityLifecycleState,
 } from '../common/graph-security-principal-threat-policy-helper';
+import {
   catalogueOperationOf,
   evaluateReleaseAwarePermissionCheck,
 } from './release-operation-permission-check.helper';

@@ -33,8 +33,10 @@ describe('FR-015 revocation is a durable backend transition, never a cache flag'
   });
 
   it('a revocation that did not acknowledge an epoch throws so the caller rolls back', async () => {
+    // An EMPTY result is not a lost acknowledgement since beba6a996: the
+    // routine is driven from bff_session_principals, so no row means the
+    // principal never began a BFF login (NO_SESSIONS, asserted below).
     for (const bad of [
-      [],
       [{ epoch: 0 }],
       [{ epoch: 1 }, { epoch: 2 }],
       [{ epoch: 'x' }],

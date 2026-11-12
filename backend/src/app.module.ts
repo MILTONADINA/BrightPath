@@ -96,6 +96,8 @@ import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { BffIntakeGate } from './auth/bff-intake.gate';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { CredentialChannelGuard } from './common/guards/credential-channel.guard';
+import { ClientVersionInterceptor } from './common/interceptors/client-version.interceptor';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -270,6 +272,11 @@ import { ImportModule } from './import/import.module';
     ...(bffWebSessionRegistered(process.env)
       ? [{ provide: APP_GUARD, useClass: BffIntakeGate }]
       : []),
+    // Feature 35 FR-010: a Bearer request to an operation whose
+    // @CredentialChannels entry names only BFF_SESSION (or cookie+Bearer) is
+    // refused here, after intake verified any cookie principal and before any
+    // handler or business effect. Unmarked operations are unchanged (ADR-007).
+    { provide: APP_GUARD, useClass: CredentialChannelGuard },
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).
@@ -292,6 +299,11 @@ import { ImportModule } from './import/import.module';
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).
+    // Feature 35 FR-016 (O-35-1/2/4): out-of-window web builds answer
+    // CLIENT.VERSION.UNSUPPORTED 426 before any handler; deprecated builds get
+    // Deprecation/Sunset/Link. Native is log-only; no verified policy means
+    // report-only. Registered before idempotency so a refusal reserves no key.
+    { provide: APP_INTERCEPTOR, useClass: ClientVersionInterceptor },
     // Global idempotency interceptor (Batch 6.5)
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
   ],

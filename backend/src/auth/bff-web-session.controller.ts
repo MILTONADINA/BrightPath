@@ -30,6 +30,7 @@ import {
   BffSessionApiErrors,
   BFF_SESSION_SECURITY,
 } from './bff-web-session.swagger';
+import { CredentialChannels } from '../common/guards/credential-channel.decorator';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
@@ -42,17 +43,14 @@ import {
 import { BffLoginDto, BffSessionStatusDto } from './dto/bff-web-session.dto';
 
 /**
- * ADR-005 portal session endpoints, served under the global `api/v1` prefix.
- * Registered by AuthModule only when BFF_WEB_SESSION_ENABLED=true (INV-SEC-035);
- * when the switch is off these routes do not exist and answer 404 by default.
- * When registered, every route is gated by BffIntakeGate.
- *
- * Session ceremonies opt out of the global idempotency cache (SkipIdempotency):
- * their callers are identified only by the session cookie, which the
- * interceptor cannot see, so a shared Idempotency-Key must never replay one
- * session's response to another.
+ * ADR-005 portal session endpoints under `api/v1`; registered only when
+ * BFF_WEB_SESSION_ENABLED=true (INV-SEC-035), gated by BffIntakeGate and
+ * BFF_SESSION-only (FR-010). SkipIdempotency: callers are known only by the
+ * session cookie, which the interceptor cannot see, so a shared
+ * Idempotency-Key must never replay one session's response to another.
  */
 @ApiTags('Auth')
+@CredentialChannels('BFF_SESSION')
 @SkipSubscription()
 @SkipIdempotency()
 @Controller('auth/web-session')

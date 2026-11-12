@@ -97,6 +97,43 @@ export function describeCompetencyRefusal(error: unknown): CompetencyRefusal {
   return { code, kind: 'error', message: 'This was not saved. Nothing changed. Try again.' };
 }
 
+/** Readable earliest permitted date for a minimum-interval refusal. */
+export function formatCompetencyEarliest(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' }).format(d);
+}
+
+/**
+ * US-91.5: plain-language text for each unmet reassessment condition the
+ * server named in COMPETENCY.POLICY_PRECONDITION_FAILED details.missing.
+ */
+export function describeCompetencyConditions(details: Record<string, unknown>): string[] {
+  const missing = details.missing;
+  if (missing === 'min_interval') {
+    const iso = typeof details.earliestPermittedAt === 'string' ? details.earliestPermittedAt : '';
+    const when = formatCompetencyEarliest(iso);
+    return [
+      when
+        ? `Too soon since the last attempt. The next attempt can be opened from ${when}.`
+        : 'Too soon since the last attempt. The minimum interval set by the rule has not passed.',
+    ];
+  }
+  if (missing === 'cost_settlement') {
+    return ['The reassessment fee is not settled. The attempt can be opened once the fee is recorded as settled.'];
+  }
+  if (missing === 'reassessment_policy') {
+    return ['No reassessment policy is in force, so only a first attempt can be opened.'];
+  }
+  const keys = Array.isArray(missing) ? missing.filter((m): m is string => typeof m === 'string') : [];
+  return keys.length > 0 ? [`Safety preconditions not recorded: ${keys.join(', ')}.`] : [];
+}
+
+export function describeCompetencyInterval(days: number | null | undefined): string {
+  if (days === null || days === undefined) return 'None stated by the rule';
+  return days === 1 ? 'At least 1 day after the last attempt' : `At least ${days} days after the last attempt`;
+}
+
 export const DECISION_LABELS: Record<string, string> = {
   award: 'Award',
   refuse: 'Refuse',

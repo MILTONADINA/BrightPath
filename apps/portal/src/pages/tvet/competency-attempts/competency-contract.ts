@@ -22,6 +22,8 @@ export interface CompetencyRuleVersionView {
   attemptPolicy: {
     maxAttempts: number;
     windowDays: number | null;
+    /** Absent on rules written before the interval existed: no interval. */
+    minIntervalDays?: number | null;
     costRequired: boolean;
     safetyPreconditions: string[];
     appealRoute: string;
@@ -45,6 +47,7 @@ export interface CompetencyUnitVersionView {
 export interface CompetencyAttemptPolicySnapshot {
   maxAttempts: number | null;
   windowDays: number | null;
+  minIntervalDays?: number | null;
   costRequired: boolean;
   safetyPreconditions: string[];
   appealRoute: string | null;

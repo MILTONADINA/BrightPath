@@ -2,7 +2,8 @@
  * Open an assessment attempt under the approved reassessment policy
  * (FR-009, FR-010). Shows the policy limits and the support offer; on
  * COMPETENCY.ATTEMPTS_EXHAUSTED it shows the appeal route and support and
- * offers no retry. A lost response is retried with the SAME intent_id, so the
+ * offers no retry; on COMPETENCY.POLICY_PRECONDITION_FAILED it names the unmet
+ * condition (interval, fee, safety) with the support and appeal route (US-91.5). A lost response is retried with the SAME intent_id, so the
  * server returns the same attempt instead of creating another.
  */
 import { useState } from 'react';
@@ -28,6 +29,8 @@ import {
 } from './competency-contract';
 import {
   COMPETENCY_OFFLINE_COPY,
+  describeCompetencyConditions,
+  describeCompetencyInterval,
   describeCompetencyRefusal,
   useCompetencyOnline,
   type CompetencyRefusal,
@@ -48,6 +51,17 @@ export interface OpenAttemptDialogProps {
 interface Exhausted {
   appealRoute: string | null;
   remedialSupport: string | null;
+}
+
+interface Unmet extends Exhausted {
+  conditions: string[];
+}
+
+function offerFrom(details: Record<string, unknown>): Exhausted {
+  return {
+    appealRoute: typeof details.appealRoute === 'string' ? details.appealRoute : null,
+    remedialSupport: typeof details.remedialSupport === 'string' ? details.remedialSupport : null,
+  };
 }
 
 function asStringList(value: unknown): string[] {
@@ -82,6 +96,14 @@ function PolicyLimits({ rule, priorAttempts }: { rule: CompetencyRuleVersionView
       <Typography component="dd" variant="body2" sx={{ m: 0 }}>
         {policy.windowDays === null ? 'None stated by the rule' : `${policy.windowDays} days from the first attempt`}
       </Typography>
+      {policy.minIntervalDays != null && (
+        <>
+          <Typography component="dt" variant="body2" sx={{ fontWeight: 600 }}>Minimum interval</Typography>
+          <Typography component="dd" variant="body2" sx={{ m: 0 }}>
+            {describeCompetencyInterval(policy.minIntervalDays)}
+          </Typography>
+        </>
+      )}
       <Typography component="dt" variant="body2" sx={{ fontWeight: 600 }}>Cost</Typography>
       <Typography component="dd" variant="body2" sx={{ m: 0 }}>
         {policy.costRequired ? 'A settled reassessment fee is required' : 'No fee condition'}
@@ -112,6 +134,7 @@ export function OpenAttemptDialog({
   const [serverNamed, setServerNamed] = useState<string[]>([]);
   const [refusal, setRefusal] = useState<CompetencyRefusal | null>(null);
   const [exhausted, setExhausted] = useState<Exhausted | null>(null);
+  const [unmet, setUnmet] = useState<Unmet | null>(null);
   const [opened, setOpened] = useState<CompetencyAttempt | null>(null);
 
   const preconditions = [
@@ -124,6 +147,7 @@ export function OpenAttemptDialog({
     setServerNamed([]);
     setRefusal(null);
     setExhausted(null);
+    setUnmet(null);
     setOpened(null);
     onClose();
   };
@@ -134,6 +158,7 @@ export function OpenAttemptDialog({
   const submit = async () => {
     if (!online || exhausted) return;
     setRefusal(null);
+    setUnmet(null);
     try {
       const attempt = await mutation.mutateAsync({
         organizationId,
@@ -150,10 +175,7 @@ export function OpenAttemptDialog({
       const code = competencyErrorCode(error);
       const details = competencyErrorDetails(error);
       if (code === 'COMPETENCY.ATTEMPTS_EXHAUSTED') {
-        setExhausted({
-          appealRoute: typeof details.appealRoute === 'string' ? details.appealRoute : null,
-          remedialSupport: typeof details.remedialSupport === 'string' ? details.remedialSupport : null,
-        });
+        setExhausted(offerFrom(details));
         return;
       }
       if (code === 'COMPETENCY.POLICY_PRECONDITION_FAILED') {
@@ -161,6 +183,7 @@ export function OpenAttemptDialog({
           (m) => m !== 'cost_settlement' && m !== 'reassessment_policy',
         );
         setServerNamed((prev) => [...new Set([...prev, ...missing])]);
+        setUnmet({ ...offerFrom(details), conditions: describeCompetencyConditions(details) });
       }
       setRefusal(describeCompetencyRefusal(error));
     }
@@ -202,6 +225,19 @@ export function OpenAttemptDialog({
           {refusal && !exhausted && (
             <Alert severity={refusal.kind === 'denied' ? 'error' : 'warning'} role="alert">
               {refusal.message}
+              {unmet?.conditions.map((c) => (
+                <Typography key={c} variant="body2">{c}</Typography>
+              ))}
+              {unmet && (unmet.appealRoute || unmet.remedialSupport) && (
+                <>
+                  {unmet.remedialSupport && (
+                    <Typography variant="body2">Support: {unmet.remedialSupport}</Typography>
+                  )}
+                  {unmet.appealRoute && (
+                    <Typography variant="body2">Appeal route: {unmet.appealRoute}</Typography>
+                  )}
+                </>
+              )}
             </Alert>
           )}
           {opened && (

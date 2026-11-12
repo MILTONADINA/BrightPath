@@ -46,9 +46,10 @@ vi.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 
-vi.mock('@/lib/api/invitations', () => ({
-  resendInvitation: vi.fn(),
-  cancelInvitation: vi.fn(),
+vi.mock('@/lib/api/invitation-revoke', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/invitation-revoke')>()),
+  revokeInvitation: vi.fn(),
+  reissueInvitation: vi.fn(),
 }));
 
 vi.mock('@/lib/api/staff', () => ({
@@ -104,7 +105,7 @@ vi.mock('@/components/ui/confirmation-dialog', () => ({
 
 import { PendingInvitationsTab } from '@/components/staff/PendingInvitationsTab';
 import { fetchPendingInvitations } from '@/lib/api/staff';
-import { resendInvitation } from '@/lib/api/invitations';
+import { reissueInvitation } from '@/lib/api/invitation-revoke';
 
 const wrap = (ui: React.ReactElement) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -202,7 +203,7 @@ describe('PendingInvitationsTab', () => {
     expect(screen.queryByText('Load more')).toBeNull();
   });
 
-  it('resend toast says a new link was sent and the old link no longer works', async () => {
+  it('re-issue (revoke plus a new invitation) says the old link no longer works', async () => {
     vi.mocked(fetchPendingInvitations).mockResolvedValue(pendingPage([
       {
         id: 'inv-1',
@@ -217,26 +218,34 @@ describe('PendingInvitationsTab', () => {
         class_id: null,
         status: 'pending',
         created_at: '2026-07-30T00:00:00.000Z',
-        expires_at: '2026-08-06T00:00:00.000Z',
+        expires_at: '2099-08-06T00:00:00.000Z',
         accepted_at: null,
         tenant_note: null,
+        version: '1785000000000',
       } as never,
     ]));
-    vi.mocked(resendInvitation).mockResolvedValue({ success: true });
+    vi.mocked(reissueInvitation).mockResolvedValue({
+      invitation_id: 'inv-2',
+      replaced_invitation_id: 'inv-1',
+      status: 'pending',
+      expires_at: '2099-08-09T00:00:00.000Z',
+      version: '1785000000001',
+      delivery_confirmed: true,
+    });
 
     wrap(<PendingInvitationsTab />);
-    fireEvent.click(await screen.findByLabelText('Resend invitation'));
+    fireEvent.click(await screen.findByLabelText('Re-issue invitation for Jane Teacher'));
+    fireEvent.mouseDown(await screen.findByRole('combobox'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Wrong recipient' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Re-issue' }));
 
     await waitFor(() =>
       expect(toastSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: 'Invitation Resent',
-          description: 'A new invitation link was sent. The previous link no longer works.',
+          title: 'A new invitation was issued. The old link no longer works.',
         }),
       ),
     );
-    expect(toastSpy).not.toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'Expiry extended by 72 hours' }),
-    );
+    expect(screen.queryByLabelText('Resend invitation')).toBeNull();
   });
 });

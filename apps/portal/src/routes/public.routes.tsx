@@ -122,8 +122,9 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
         </PublicPageLayout>
       ),
     },
-    {
-      path: "/accept-invitation",
+    // Feature 96 O-96-3: /accept#t=<token> is the link form; the legacy forms rewrite into the fragment.
+    ...["/accept", "/accept-invitation", "/accept-invitation/:token"].map((path) => ({
+      path,
       element: (
         <PublicPageLayout>
           <Suspense fallback={<LoadingSpinner />}>
@@ -131,7 +132,7 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
           </Suspense>
         </PublicPageLayout>
       ),
-    },
+    })),
     { path: "/school-admin/signup", element: <Navigate to="/auth" replace /> },
     { path: "/resume-signup", element: <Navigate to="/auth" replace /> },
     {

@@ -183,7 +183,7 @@ describe('OnboardingService', () => {
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           html: expect.stringContaining(
-            'https://app.brightpath.edu/accept-invitation?token=',
+            'https://app.brightpath.edu/accept#t=',
           ),
         }),
       );
@@ -364,6 +364,7 @@ describe('OnboardingService', () => {
         expect.objectContaining({
           where: {
             tenant_id: 'tenant-1',
+            status: { not: 'revoked' },
             OR: [{ email: 'john@example.com' }, { username: 'john.doe' }],
           },
         }),

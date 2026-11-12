@@ -14,6 +14,12 @@ import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptanc
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { hashInvitationToken } from './invitation-token.helper';
 import { assertInviterStillCanGrant } from './onboarding-invitation-inviter-ceiling.helper';
+import { invitationAcceptPrecheck } from './invitation-accept-precheck.helper';
+import {
+  INVITATION_INVALID_MESSAGE,
+  genericInvitationFailure,
+  invitationFailureLogLine,
+} from './invitation-generic-failure.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -44,10 +50,10 @@ export class OnboardingInvitationAcceptanceService {
         },
         select: INVITATION_PREVIEW_SELECT,
       });
-      if (!invitation) return { error: 'Invitation not found or expired' };
+      if (!invitation) return { error: INVITATION_INVALID_MESSAGE };
       return toInvitationPreview(invitation);
     } catch {
-      return { error: 'Failed to fetch invitation' };
+      return { error: INVITATION_INVALID_MESSAGE };
     }
   }
 
@@ -62,32 +68,15 @@ export class OnboardingInvitationAcceptanceService {
         where: { invitation_token: tokenHash, status: 'pending' },
         omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
       });
-      if (!invitation)
-        return {
-          success: false,
-          error: 'Invitation not found or already accepted',
-        };
-      if (invitation.expires_at < new Date())
-        return { success: false, error: 'Invitation has expired' };
-
-      // R18-12: fail CLOSED. When the invitation is bound to an email, reject
-      // unless the caller's JWT carries that exact email. Previously this also
-      // required `userEmail` to be truthy, so a token-bearer whose JWT lacks an
-      // email claim (phone-only / SSO identities) bypassed the binding check
-      // entirely and acquired the invited role+tenant.
-      const userEmail = user.email?.toLowerCase();
-      const invitationEmail = invitation.email?.toLowerCase();
-      if (invitationEmail && invitationEmail !== userEmail) {
-        return {
-          success: false,
-          error: 'This invitation was sent to a different email address',
-        };
-      }
-      if (user.tenant_id && user.tenant_id !== invitation.tenant_id) {
-        return {
-          success: false,
-          error: acceptanceGuard.CROSS_TENANT_ACCOUNT,
-        };
+      // Feature 96 (FR-009, US-96.3): unknown, revoked, used, expired,
+      // different-email and other-tenant links all answer one generic body;
+      // the cause is logged as a class with the invitation id only.
+      const failure = invitationAcceptPrecheck(invitation, user, new Date());
+      if (failure || !invitation) {
+        this.logger.log(
+          invitationFailureLogLine(failure ?? 'not_found_or_used', invitation?.id),
+        );
+        return genericInvitationFailure();
       }
 
       await this.prisma.$transaction(async (tx) => {

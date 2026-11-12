@@ -62,6 +62,7 @@ describe('persistCustomInvitation', () => {
     expect(prisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
       where: {
         tenant_id: 'tenant-1',
+        status: { not: 'revoked' },
         OR: [{ email: 'new@example.com' }, { username: 'new.user' }],
       },
       omit: { school_id: true },

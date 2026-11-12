@@ -96,7 +96,7 @@ export class OnboardingService {
       this.redirects,
       this.configService.get<string>('FRONTEND_URL') ||
         'https://bright-path-ten.vercel.app',
-      '/accept-invitation',
+      '/accept',
     );
     const token = issueInvitationToken();
     const expiresAt = new Date(Date.now() + INVITATION_EXPIRY_MS);
@@ -114,7 +114,9 @@ export class OnboardingService {
       expiresAt,
     });
 
-    const invitationUrl = `${acceptBase}?token=${encodeURIComponent(token)}`;
+    // Feature 96 O-96-3: the token travels in the fragment (/accept#t=), never
+    // a query string; the base is still admitted by the redirect allowlist.
+    const invitationUrl = `${acceptBase}#t=${token}`;
 
     const emailResult = await this.sendInvitationEmail(
       lowerEmail,

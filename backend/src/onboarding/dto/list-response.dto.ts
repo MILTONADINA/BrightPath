@@ -38,6 +38,11 @@ export class InvitationRowResponseDto {
   @ApiProperty({ type: String, nullable: true }) tenant_note!: string | null;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
   @ApiProperty({ format: 'date-time' }) updated_at!: string;
+  @ApiProperty({
+    description:
+      'Feature 96 compare-and-set version; send as base_version to revoke or re-issue',
+  })
+  version!: string;
 }
 
 export class InvitationListResponseDto {

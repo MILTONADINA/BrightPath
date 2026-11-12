@@ -4,10 +4,12 @@ import { toIdCursorPage } from '../common/id-cursor-page.helper';
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import type { OnboardingListQueryDto } from './dto/list-query.dto';
 import { clampListLimit, cursorArgs } from './onboarding-list-page.helper';
+import { invitationVersion } from './invitation-revoke.helper';
 
 /**
  * One cursor page of invitations, newest first. `total` is a separate count
  * over the same where, so a truncated page is never read as the population.
+ * Each row carries `version` (feature 96 compare-and-set token).
  */
 export async function findInvitationPage(
   prisma: PrismaService,
@@ -28,5 +30,11 @@ export async function findInvitationPage(
     }),
     prisma.user_invitations_v2.count({ where }),
   ]);
-  return toIdCursorPage(rows, limit, total);
+  // Feature 96 FR-008: each row carries the CAS version the revoke/re-issue
+  // actions send back as base_version (same tenant + school where as above).
+  const versioned = rows.map((row) => ({
+    ...row,
+    version: invitationVersion(row.updated_at),
+  }));
+  return toIdCursorPage(versioned, limit, total);
 }

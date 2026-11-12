@@ -9,10 +9,10 @@ import { fetchCompetencyUnits, assessCompetency, fetchStudentCompetencies, creat
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
-type RegisterCourseInput = { studentId: string; courseOfferingId: string; enrollmentId?: string };
+type RegisterCourseInput = { studentId: string; courseOfferingId: string; enrollmentId: string };
 type AssessCompetencyInput = Omit<CompetencyAssessment, 'id' | 'tenant_id' | 'overall_result' | 'created_at' | 'updated_at'>;
 type CreateLogbookInput = Omit<AttachmentLogbook, 'id' | 'tenant_id' | 'uploaded_at' | 'created_at' | 'updated_at'>;
-type UpdateGradeInput = { registrationId: string; input: { grade?: string; marks?: number; grade_points?: number; status?: string } };
+type UpdateGradeInput = { registrationId: string; input: Parameters<typeof updateCourseGrade>[1] };
 
 export const tertiaryKeys = { all: ['tertiary'] as const, programs: (orgId?: string) => [...tertiaryKeys.all, 'programs', orgId] as const, courses: (level?: number) => [...tertiaryKeys.all, 'courses', level] as const, offerings: (yearId?: string, semester?: number, search?: string) => [...tertiaryKeys.all, 'offerings', yearId, semester, search] as const, offeringPage: (params: CourseOfferingPageParams) => [...tertiaryKeys.all, 'offering-page', params] as const, registrations: (studentId: string, enrollmentId?: string) => [...tertiaryKeys.all, 'registrations', studentId, enrollmentId] as const, transcript: (enrollmentId: string) => [...tertiaryKeys.all, 'transcript', enrollmentId] as const };
 export const tvetKeys = { all: ['tvet'] as const, units: (programId: string) => [...tvetKeys.all, 'units', programId] as const, competencies: (studentId: string, enrollmentId?: string) => [...tvetKeys.all, 'competencies', studentId, enrollmentId] as const, attachments: (studentId: string) => [...tvetKeys.all, 'attachments', studentId] as const, logbook: (attachmentId: string) => [...tvetKeys.all, 'logbook', attachmentId] as const, summary: (studentId: string, programId: string) => [...tvetKeys.all, 'summary', studentId, programId] as const };
@@ -79,12 +79,12 @@ export function useUpdateCourseGrade() {
 // TVET Mutations
 export function useAssessCompetency() {
   const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
+  const { profile } = useAuth();
   return useMutation({
     mutationFn: async (input: AssessCompetencyInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "competency_assessments");
-      const result = await assessCompetency(input, user?.id || '');
+      const result = await assessCompetency(input);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency.assessed", entityType: "competency_assessment", entityId: result?.id, details: { studentId: input.student_id } });
       return result;
     },

@@ -33,7 +33,7 @@ export function useCreateInvoice() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "invoices");
       const result = await createInvoice(input, user?.id || '');
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invoice.created", entityType: "invoice", entityId: result?.id, details: { studentId: input.student_id, totalAmount: input.total_amount } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invoice.created", entityType: "invoice", entityId: result?.invoice.id, details: { studentId: input.student_id, itemCount: input.items.length } });
       return result;
     },
     onSuccess: (_, variables) => { void Promise.all([queryClient.invalidateQueries({ queryKey: financialKeys.invoices(variables.student_id) }), queryClient.invalidateQueries({ queryKey: financialKeys.summary(variables.student_id) }), queryClient.invalidateQueries({ queryKey: financialKeys.stats() })]); },
@@ -94,7 +94,7 @@ export function useCreateFeeStructure() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "fee_structures");
       const result = await createFeeStructure(input);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "fee_structure.created", entityType: "fee_structure", entityId: result?.id, details: { feeName: input.fee_name } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "fee_structure.created", entityType: "fee_structure", entityId: result?.id, details: { feeName: input.name } });
       return result;
     },
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: financialKeys.all }); },

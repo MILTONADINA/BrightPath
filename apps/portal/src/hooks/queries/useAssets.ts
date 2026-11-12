@@ -26,7 +26,7 @@ export function useCreateAssetCategory() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "asset_categories");
       const result = await assetsApi.createAssetCategory(category);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "asset_category.created", entityType: "asset_category", entityId: result?.id, details: { name: category.name } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "asset_category.created", entityType: "asset_category", entityId: result?.id, details: { name: category.category_name } });
       return result;
     },
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['asset-categories'] }); toast.success('Category created'); },

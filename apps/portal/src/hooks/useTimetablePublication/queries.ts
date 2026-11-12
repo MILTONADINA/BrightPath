@@ -17,15 +17,15 @@ import type { CursorPage, UtilizationQuery } from "./types";
 
 export const timetablePublicationKeys = {
   all: ["timetable-publication"] as const,
-  versions: (tenantId: string | undefined, periodId: string | undefined) =>
+  versions: (tenantId: string | null | undefined, periodId: string | undefined) =>
     ["timetable-publication", "versions", tenantId, periodId] as const,
-  exceptions: (tenantId: string | undefined, versionId: string | undefined) =>
+  exceptions: (tenantId: string | null | undefined, versionId: string | undefined) =>
     ["timetable-publication", "exceptions", tenantId, versionId] as const,
-  deliveries: (tenantId: string | undefined, versionId: string | undefined) =>
+  deliveries: (tenantId: string | null | undefined, versionId: string | undefined) =>
     ["timetable-publication", "deliveries", tenantId, versionId] as const,
-  current: (tenantId: string | undefined, periodId: string | undefined) =>
+  current: (tenantId: string | null | undefined, periodId: string | undefined) =>
     ["timetable-publication", "current", tenantId, periodId] as const,
-  utilization: (tenantId: string | undefined, query: UtilizationQuery | null) =>
+  utilization: (tenantId: string | null | undefined, query: UtilizationQuery | null) =>
     ["timetable-publication", "utilization", tenantId, query] as const,
 };
 

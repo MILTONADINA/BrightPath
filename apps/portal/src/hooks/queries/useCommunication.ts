@@ -37,7 +37,7 @@ export function useSendMessage() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "messages");
       const result = await sendMessage(input, user?.id || '');
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "message.sent", entityType: "message", entityId: result?.id, details: { recipientCount: input.recipient_ids?.length || 0 } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "message.sent", entityType: "message", entityId: result?.message.id, details: { recipientCount: input.recipient_ids?.length || 0 } });
       return result;
     },
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: communicationKeys.sent(user?.id || '') }); },

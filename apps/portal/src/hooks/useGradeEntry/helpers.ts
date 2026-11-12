@@ -182,7 +182,7 @@ export function buildGradeEntryEvent(
  * configured" instead of a letter column when the school has no active band.
  */
 export function computeGradeOnScoreChange(
-  studentId: string,
+  _studentId: string,
   score: string,
   assessmentTotalMarks: number | undefined,
   current: GradeData,

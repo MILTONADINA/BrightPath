@@ -64,7 +64,7 @@ export function useMessageApprovals() {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
       const data = await communicationApi.fetchMessageApprovals(profile.tenant_id);
-      interface ApprovalItem { communication?: { body?: string | null; recipients?: Array<{ count: number }> }; [key: string]: unknown }
+      type ApprovalItem = communicationApi.MessageApproval & { communication?: { body?: string | null; recipients?: Array<{ count: number }> } };
       return (data || []).map((item: ApprovalItem): MessageApprovalWithDetails => ({ ...(item as unknown as Omit<MessageApprovalWithDetails, 'message_preview' | 'recipient_count'>), message_preview: item.communication?.body || "", recipient_count: null }));
     },
     enabled: !!profile?.tenant_id,

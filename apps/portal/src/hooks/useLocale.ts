@@ -12,6 +12,16 @@ import i18n, { activateLanguage } from "@/i18n/config";
 
 export type { LocalePreference, SupportedLocale } from "@/lib/api/tenant";
 
+/** Both the activation failure and the failed rollback (AggregateError shape; ES2021 is outside the build lib). */
+class LocaleRollbackError extends Error {
+  readonly errors: unknown[];
+  constructor(errors: unknown[], message: string) {
+    super(message);
+    this.name = "AggregateError";
+    this.errors = errors;
+  }
+}
+
 export function useLocale() {
   const { profile } = useAuth();
   const { toast } = useToast();
@@ -47,7 +57,7 @@ export function useLocale() {
             });
             await activateLanguage(previousLocale);
           } catch (rollbackError) {
-            throw new AggregateError(
+            throw new LocaleRollbackError(
               [activationError, rollbackError],
               "Language activation failed and the saved preference could not be rolled back",
             );

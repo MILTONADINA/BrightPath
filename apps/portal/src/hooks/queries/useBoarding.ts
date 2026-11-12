@@ -12,7 +12,7 @@ import { logAuditEvent } from '@/lib/audit/auditLogger';
 export type { Dormitory, Room, BedAllocation, ExeatRequest } from '@/lib/api/boarding';
 
 // Queries
-export function useDormitories() { return useQuery({ queryKey: ['dormitories'], queryFn: boardingApi.fetchDormitories }); }
+export function useDormitories() { return useQuery({ queryKey: ['dormitories'], queryFn: () => boardingApi.fetchDormitories() }); }
 export function useDormitory(id: string) { return useQuery({ queryKey: ['dormitories', id], queryFn: () => boardingApi.fetchDormitoryById(id), enabled: !!id }); }
 export function useRooms(dormitoryId: string) { return useQuery({ queryKey: ['rooms', dormitoryId], queryFn: () => boardingApi.fetchRooms(dormitoryId), enabled: !!dormitoryId }); }
 export function useBedAllocations(roomId?: string) { return useQuery({ queryKey: ['bed-allocations', roomId], queryFn: () => boardingApi.fetchBedAllocations(roomId) }); }
@@ -28,7 +28,7 @@ export function useCreateDormitory() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "dormitories");
       const result = await boardingApi.createDormitory(dormitory);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "dormitory.created", entityType: "dormitory", entityId: result?.id, details: { name: dormitory.dormitory_name } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "dormitory.created", entityType: "dormitory", entityId: result?.id, details: { name: dormitory.name } });
       return result;
     },
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['dormitories'] }); toast.success('Dormitory created successfully'); },
@@ -60,7 +60,7 @@ export function useAllocateBed() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "bed_allocations");
       const result = await boardingApi.allocateBed(allocation);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "bed.allocated", entityType: "bed_allocation", entityId: result?.id, details: { studentId: allocation.student_id, roomId: allocation.room_id } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "bed.allocated", entityType: "bed_allocation", entityId: result?.id, details: { studentId: allocation.studentId, roomId: allocation.roomId } });
       return result;
     },
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['bed-allocations'] }); toast.success('Bed allocated successfully'); },
@@ -107,7 +107,7 @@ export function useApproveExeat() {
     mutationFn: async (id: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "exeat_requests", id);
-      const result = await boardingApi.approveExeat(id, profile.id);
+      const result = await boardingApi.approveExeat(id);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exeat_request.approved", entityType: "exeat_request", entityId: id, details: { approved: true } });
       return result;
     },

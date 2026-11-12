@@ -41,6 +41,11 @@ import { RecoveryCeremonyController } from './web-ceremonies/recovery-ceremony.c
 import { MfaCeremonyController } from './web-ceremonies/mfa-ceremony.controller';
 import { ElevationCeremonyController } from './web-ceremonies/elevation-ceremony.controller';
 import { ProviderCeremonyController } from './web-ceremonies/provider-ceremony.controller';
+import { WebNativeCredentialsController } from './web-native-credentials.controller';
+import {
+  WEB_NATIVE_CREDENTIALS_RUNTIME,
+  createWebNativeCredentialsRuntime,
+} from './web-native-credentials.helper';
 
 // INV-SEC-035: the BFF route exists only while BFF_WEB_SESSION_ENABLED=true.
 // Decided here, at module construction, so a disabled switch leaves no route.
@@ -67,6 +72,14 @@ const webCeremonyRoutes =
       ]
     : [];
 
+// Feature 42 session list/revoke routes: same switch as the BFF routes.
+// Revoke-all is enabled with BFF_WEB_SESSION_ENABLED; list and revoke-one also
+// answer RELEASE.OPERATION.DISABLED (404) unless BFF_SESSION_LIST_ENABLED=true.
+const webNativeCredentialRoutes =
+  bffWebSessionRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
+    ? [WebNativeCredentialsController]
+    : [];
+
 @Global()
 @Module({
   imports: [PassportModule, EmailModule],
@@ -87,6 +100,7 @@ const webCeremonyRoutes =
     PasskeyController,
     ...bffWebSessionRoutes,
     ...webCeremonyRoutes,
+    ...webNativeCredentialRoutes,
   ],
   providers: [
     SupabaseStrategy,
@@ -118,6 +132,13 @@ const webCeremonyRoutes =
       inject: [BFF_WEB_SESSION_RUNTIME, PrismaService],
       useFactory: (bff: BffWebSessionRuntime | null, prisma: PrismaService) =>
         createWebCeremoniesRuntime(process.env, bff, prisma),
+    },
+    {
+      // Feature 42 session list/revoke API. Null unless BFF_WEB_SESSION_ENABLED=true.
+      provide: WEB_NATIVE_CREDENTIALS_RUNTIME,
+      inject: [BFF_WEB_SESSION_RUNTIME, PrismaService],
+      useFactory: (bff: BffWebSessionRuntime | null, prisma: PrismaService) =>
+        createWebNativeCredentialsRuntime(process.env, bff, prisma),
     },
     {
       provide: 'SUPABASE_CLIENT',

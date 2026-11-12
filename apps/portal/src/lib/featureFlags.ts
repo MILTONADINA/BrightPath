@@ -26,7 +26,9 @@ type FeatureFlagKey =
   | "advanced-analytics"
   | "bulk-sms"
   | "mobile-money-payments"
-  | "parent-portal";
+  | "parent-portal"
+  // Feature 52 cohort exports (OFF by default; no V1 profile enables exports)
+  | "cohort-exports";
 
 interface FeatureFlag {
   key: string;

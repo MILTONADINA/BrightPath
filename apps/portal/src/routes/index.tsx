@@ -27,6 +27,7 @@ import { hodRoutes } from "./hod.routes";
 import { supportRoutes, nurseRoutes, counselorRoutes } from "./support.routes";
 import { sharedRoutes } from "./shared.routes";
 import { vendorRoutes } from "./vendor.routes";
+import { cohortExportRoutes } from "./exports.routes";
 
 // Layout wrapper for public pages
 function PublicPageLayout({ children }: { children: React.ReactNode }) {
@@ -90,6 +91,8 @@ export function AppRoutes() {
     ...hodRoutes,
     ...supportRoutes,
     ...vendorRoutes,
+    // Feature 52: empty unless the cohort-export build gate is open (OFF in V1)
+    ...cohortExportRoutes(),
   ];
 
   const routesConfig: RouteObject[] = [

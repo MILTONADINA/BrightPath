@@ -30,7 +30,7 @@ import {
   SelectScrollUpButton,
   SelectScrollDownButton,
 } from '@/components/ui/SelectParts';
-import { Select, SelectContext } from '@/components/ui/SelectContext';
+import { Select } from '@/components/ui/SelectContext';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>

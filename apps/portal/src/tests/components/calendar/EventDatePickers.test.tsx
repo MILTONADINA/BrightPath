@@ -30,7 +30,7 @@ vi.mock('@/components/ui/calendar', () => ({
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children }: any) =>
     React.createElement('div', { 'data-testid': 'popover' }, children),
-  PopoverTrigger: ({ children, asChild }: any) =>
+  PopoverTrigger: ({ children }: any) =>
     React.createElement('div', { 'data-testid': 'popover-trigger' }, children),
   PopoverContent: ({ children }: any) =>
     React.createElement('div', { 'data-testid': 'popover-content' }, children),

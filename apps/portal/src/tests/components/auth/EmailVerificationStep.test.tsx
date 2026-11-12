@@ -39,10 +39,10 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 vi.mock('@/components/auth/VerificationCodeInput', () => ({
-  VerificationCodeInput: ({ code, isVerifying, onVerify, ...props }: any) => (
+  VerificationCodeInput: () => (
     <div data-testid="verification-code-input" />
   ),
-  ResendSection: ({ isResending, resendCooldown, onResend, ...props }: any) => (
+  ResendSection: () => (
     <div data-testid="resend-section" />
   ),
 }));

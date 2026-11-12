@@ -18,7 +18,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('date-fns', () => ({
-  format: (date: Date, fmt: string) => {
+  format: (date: Date) => {
     if (!(date instanceof Date) || isNaN(date.getTime())) return 'Invalid Date';
     return date.toLocaleDateString();
   },

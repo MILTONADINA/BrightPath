@@ -30,11 +30,7 @@ vi.mock('@/components/ui/progress', () => ({
 
 import { ClassesImportProgress } from '@/components/onboarding/steps/imports/ClassesImportProgress';
 
-type ImportResult = {
-  successful: number;
-  failed: number;
-  errors: Array<{ row: number; field?: string; message: string }>;
-};
+import type { ImportResult } from '@/components/onboarding/steps/imports/hooks/classesImportTypes';
 
 describe('ClassesImportProgress', () => {
   let queryClient: QueryClient;
@@ -112,7 +108,7 @@ describe('ClassesImportProgress', () => {
   });
 
   it('does not render Import button when importResult is set', () => {
-    const importResult: ImportResult = { successful: 5, failed: 0, errors: [] };
+    const importResult: ImportResult = { total: 5, successful: 5, failed: 0, errors: [] };
     renderComponent({ parsedDataLength: 5, hasValidationErrors: false, importResult });
     expect(screen.queryByTestId('import-btn')).toBeNull();
   });
@@ -130,7 +126,7 @@ describe('ClassesImportProgress', () => {
   });
 
   it('shows success alert when importResult has 0 failures', () => {
-    const importResult: ImportResult = { successful: 10, failed: 0, errors: [] };
+    const importResult: ImportResult = { total: 10, successful: 10, failed: 0, errors: [] };
     renderComponent({ importResult });
     const alerts = screen.getAllByRole('status');
     expect(alerts.length).toBeGreaterThan(0);
@@ -138,14 +134,14 @@ describe('ClassesImportProgress', () => {
   });
 
   it('shows destructive alert variant when importResult has failures', () => {
-    const importResult: ImportResult = { successful: 5, failed: 2, errors: [] };
+    const importResult: ImportResult = { total: 7, successful: 5, failed: 2, errors: [] };
     renderComponent({ importResult });
     expect(screen.getByText(/Import complete: 5 successful, 2 failed/)).toBeTruthy();
   });
 
   it('shows error rows in import result', () => {
     const importResult: ImportResult = {
-      successful: 2,
+      total: 3, successful: 2,
       failed: 1,
       errors: [{ row: 3, field: 'name', message: 'Name is required' }],
     };
@@ -155,14 +151,14 @@ describe('ClassesImportProgress', () => {
 
   it('shows overflow message when more than 3 errors', () => {
     const importResult: ImportResult = {
-      successful: 0,
+      total: 5, successful: 0,
       failed: 5,
       errors: [
-        { row: 1, message: 'Error 1' },
-        { row: 2, message: 'Error 2' },
-        { row: 3, message: 'Error 3' },
-        { row: 4, message: 'Error 4' },
-        { row: 5, message: 'Error 5' },
+        { row: 1, field: 'name', message: 'Error 1' },
+        { row: 2, field: 'name', message: 'Error 2' },
+        { row: 3, field: 'name', message: 'Error 3' },
+        { row: 4, field: 'name', message: 'Error 4' },
+        { row: 5, field: 'name', message: 'Error 5' },
       ],
     };
     renderComponent({ importResult });
@@ -171,11 +167,11 @@ describe('ClassesImportProgress', () => {
 
   it('does not show "more errors" message when 3 or fewer errors', () => {
     const importResult: ImportResult = {
-      successful: 1,
+      total: 3, successful: 1,
       failed: 2,
       errors: [
-        { row: 1, message: 'Error A' },
-        { row: 2, message: 'Error B' },
+        { row: 1, field: 'name', message: 'Error A' },
+        { row: 2, field: 'name', message: 'Error B' },
       ],
     };
     renderComponent({ importResult });

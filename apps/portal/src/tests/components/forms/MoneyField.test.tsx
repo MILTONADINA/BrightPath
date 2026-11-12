@@ -38,7 +38,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('MoneyField', () => {
   it('renders MoneyField without crashing', () => {
-    const { container } = wrap(<MoneyField />);
+    const { container } = wrap(<MoneyField label="Label" />);
     expect(container).toBeTruthy();
   });
 });

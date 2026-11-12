@@ -26,7 +26,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('LazyLoadBoundary', () => {
   it('renders LazyLoadBoundary without crashing', () => {
-    const { container } = wrap(<LazyLoadBoundary fallback={undefined as any} minHeight={undefined as any} />);
+    const { container } = wrap(<LazyLoadBoundary><span>content</span></LazyLoadBoundary>);
     expect(container).toBeTruthy();
   });
 });

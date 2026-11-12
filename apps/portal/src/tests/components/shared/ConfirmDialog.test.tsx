@@ -20,7 +20,7 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/components/ui/alert-dialog', () => ({
-  AlertDialog: ({ children, open, onOpenChange }: any) =>
+  AlertDialog: ({ children, open }: any) =>
     open ? <div data-testid="alert-dialog">{children}</div> : null,
   AlertDialogContent: ({ children }: any) => <div data-testid="alert-dialog-content">{children}</div>,
   AlertDialogHeader: ({ children }: any) => <div>{children}</div>,

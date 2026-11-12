@@ -43,7 +43,6 @@ describe('Loading', () => {
 
   it('renders CircularProgress for sm size', () => {
     const { container } = wrap(<Loading size="sm" />);
-    const svgOrCircle = container.querySelector('svg, [class*="CircularProgress"]') || container.querySelector('[role="progressbar"]');
     // MUI CircularProgress renders — we just check component doesn't crash
     expect(container.firstChild).toBeTruthy();
   });
@@ -86,7 +85,7 @@ describe('Loading', () => {
   });
 
   it('renders text with animation class reference', () => {
-    const { container } = wrap(<Loading text="Please wait" />);
+    wrap(<Loading text="Please wait" />);
     expect(screen.getByText('Please wait')).toBeTruthy();
   });
 });

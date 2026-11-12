@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -20,14 +20,14 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open, onOpenChange }: any) => (
+  Dialog: ({ children, open }: any) => (
     <div data-testid="dialog" data-open={open}>{children}</div>
   ),
   DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
   DialogHeader: ({ children }: any) => <div data-testid="dialog-header">{children}</div>,
   DialogTitle: ({ children }: any) => <div data-testid="dialog-title">{children}</div>,
   DialogDescription: ({ children }: any) => <div data-testid="dialog-description">{children}</div>,
-  DialogTrigger: ({ children, asChild }: any) => (
+  DialogTrigger: ({ children }: any) => (
     <div data-testid="dialog-trigger">{children}</div>
   ),
 }));
@@ -128,7 +128,7 @@ describe('ImportDialog', () => {
 
   it('shows Import button initially disabled (no file)', () => {
     wrap(<ImportDialog {...defaultProps} />);
-    const buttons = screen.getAllByTestId('button');
+    const buttons = screen.getAllByTestId<HTMLButtonElement>('button');
     const importActionBtn = buttons.find(
       (b: any) => b.textContent === 'Import' && !b.parentElement?.getAttribute('data-testid')?.includes('trigger')
     );

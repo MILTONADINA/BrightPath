@@ -30,7 +30,7 @@ vi.mock('@/components/ui/dropdown-menu', () => ({
     <div role="menuitem" onClick={onClick} {...props}>{children}</div>
   ),
   DropdownMenuSeparator: () => <hr />,
-  DropdownMenuTrigger: ({ children, asChild }: any) => (
+  DropdownMenuTrigger: ({ children }: any) => (
     <div data-testid="dropdown-trigger">{children}</div>
   ),
 }));

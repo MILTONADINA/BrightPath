@@ -30,7 +30,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('SearchInput', () => {
   it('renders SearchInput without crashing', () => {
-    const { container } = wrap(<SearchInput />);
+    const { container } = wrap(<SearchInput value="" onChange={vi.fn()} />);
     expect(container).toBeTruthy();
   });
 });

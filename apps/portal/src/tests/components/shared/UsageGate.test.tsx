@@ -36,7 +36,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('UsageGate', () => {
   it('renders UsageGate without crashing', () => {
-    const { container } = wrap(<UsageGate parameterKey={undefined as any} currentUsage={undefined as any} />);
+    const { container } = wrap(<UsageGate parameterKey="max_students" currentUsage={0}><span>content</span></UsageGate>);
     expect(container).toBeTruthy();
   });
 });

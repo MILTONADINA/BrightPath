@@ -3,7 +3,6 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
-import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import { lightTheme } from '@/theme/muiTheme';
@@ -178,7 +177,7 @@ describe('CreateDepartmentDialog', () => {
     const { rerender } = render(
       <QueryClientProvider client={queryClient}>
         <MuiThemeProvider theme={lightTheme}>
-          <CreateDepartmentDialog open={true} onOpenChange={vi.fn()} department={{ id: 'd1', name: 'Math', code: 'MATH' }} />
+          <CreateDepartmentDialog open={true} onOpenChange={vi.fn()} department={{ id: 'd1', school_id: 's1', name: 'Math', code: 'MATH', description: null, hod_id: null, created_at: '', updated_at: '' }} />
         </MuiThemeProvider>
       </QueryClientProvider>
     );

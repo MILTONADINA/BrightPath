@@ -22,17 +22,17 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('Collapsible', () => {
   it('renders Collapsible without crashing', () => {
-    const { container } = wrap(<Collapsible />);
+    const { container } = wrap(<Collapsible><span>content</span></Collapsible>);
     expect(container).toBeTruthy();
   });
 
   it('renders CollapsibleTrigger without crashing', () => {
-    const { container } = wrap(<CollapsibleTrigger />);
+    const { container } = wrap(<CollapsibleTrigger><span>content</span></CollapsibleTrigger>);
     expect(container).toBeTruthy();
   });
 
   it('renders CollapsibleContent without crashing', () => {
-    const { container } = wrap(<CollapsibleContent />);
+    const { container } = wrap(<CollapsibleContent><span>content</span></CollapsibleContent>);
     expect(container).toBeTruthy();
   });
 });

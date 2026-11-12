@@ -10,9 +10,11 @@ vi.mock('@/lib/api/boarding/exeats', async (importOriginal) => {
 });
 
 type ApproveInput = { id: string; custodySnapshotRef: string; intentId: string };
+// react-query's MutateOptions callbacks also receive (variables, context);
+// `never` rest params accept those while the test passes only the error.
 type ApproveOptions = {
-  onSuccess?: () => void;
-  onError?: (error: Error) => void;
+  onSuccess?: (...args: never[]) => void;
+  onError?: (error: Error, ...rest: never[]) => void;
 };
 type ApproveMutate = (input: ApproveInput, options?: ApproveOptions) => void;
 

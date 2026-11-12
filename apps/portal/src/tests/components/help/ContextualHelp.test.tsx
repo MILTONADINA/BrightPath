@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -37,7 +37,7 @@ vi.mock('lucide-react', () => ({
 // Mock Popover — render content always for easy testing
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children }: any) => <div data-testid="popover">{children}</div>,
-  PopoverTrigger: ({ children, asChild }: any) => <div data-testid="popover-trigger">{children}</div>,
+  PopoverTrigger: ({ children }: any) => <div data-testid="popover-trigger">{children}</div>,
   PopoverContent: ({ children }: any) => <div data-testid="popover-content">{children}</div>,
 }));
 

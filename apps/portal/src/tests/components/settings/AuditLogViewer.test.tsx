@@ -61,7 +61,7 @@ vi.mock('@/components/ui/input', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange, ...props }: any) => (
+  Select: ({ children, value, onValueChange }: any) => (
     <div data-testid="select">
       <select value={value} onChange={(e) => onValueChange?.(e.target.value)}>
         {children}
@@ -89,7 +89,7 @@ vi.mock('@/components/ui/calendar', () => ({
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children }: any) => <div data-testid="popover">{children}</div>,
   PopoverContent: ({ children }: any) => <div data-testid="popovercontent">{children}</div>,
-  PopoverTrigger: ({ children, asChild }: any) => <div data-testid="popovertrigger">{children}</div>,
+  PopoverTrigger: ({ children }: any) => <div data-testid="popovertrigger">{children}</div>,
 }));
 
 vi.mock('date-fns', () => ({

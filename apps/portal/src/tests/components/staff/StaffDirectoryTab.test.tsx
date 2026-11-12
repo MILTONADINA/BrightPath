@@ -91,7 +91,7 @@ vi.mock('@/hooks/queries/useStaff', () => ({
     data: mockStaffData,
     isLoading: false,
   }),
-  useStaffPage: (...args: unknown[]) => mockUseStaffPage(...args),
+  useStaffPage: (...args: Parameters<typeof mockUseStaffPage>) => mockUseStaffPage(...args),
   useDeleteStaff: () => ({
     mutateAsync: mockDeleteMutateAsync,
   }),
@@ -297,7 +297,7 @@ describe('StaffDirectoryTab', () => {
         React.createElement(
           QueryClientProvider,
           { client: queryClient },
-          React.createElement(StaffDirectoryTab, { createDialogRequest: 1 }),
+          <StaffDirectoryTab createDialogRequest={1} />,
         ),
       ),
     );
@@ -367,7 +367,7 @@ describe('StaffDirectoryTab', () => {
         React.createElement(
           QueryClientProvider,
           { client: queryClient },
-          React.createElement(StaffDirectoryTab, { initialRoleFilter: 'teacher' }),
+          <StaffDirectoryTab initialRoleFilter="teacher" />,
         ),
       ),
     );
@@ -383,7 +383,7 @@ describe('StaffDirectoryTab', () => {
         React.createElement(
           QueryClientProvider,
           { client: queryClient },
-          React.createElement(StaffDirectoryTab, { initialRoleFilter: 'non_teaching' }),
+          <StaffDirectoryTab initialRoleFilter="non_teaching" />,
         ),
       ),
     );

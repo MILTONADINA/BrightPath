@@ -275,7 +275,6 @@ describe('PlanPricingLogic', () => {
 
     it('group validation uses higher minimum', () => {
       const price = { monthly: '10000.00', annual: '108000.00', breakdown: { featureCost: '0.00', capacityCost: '10000.00', levelMultiplier: '1', subtotal: '10000.00', annualDiscount: '10' } };
-      const standaloneResult = getPriceValidation('standalone', price, standaloneParams, 'KES');
       const groupResult = getPriceValidation('group', price, groupParams, 'KES');
       // 10000 is above standalone min (5000) but may or may not be below group min (20000)
       expect(groupResult.valid).toBe(false);

@@ -71,6 +71,18 @@ import { UsageOverageManager } from '@/components/owner/billing/UsageOverageMana
 import { fetchLatestUsageSnapshot, generateOverageInvoice } from '@/lib/api/owner';
 import { fetchActivePlanInstance } from '@/lib/api/settings';
 
+type ActivePlan = NonNullable<Awaited<ReturnType<typeof fetchActivePlanInstance>>>;
+
+/** Only id and template_snapshot drive overage maths; the rest is inert. */
+const planInstance = (fields: Pick<ActivePlan, 'id' | 'template_snapshot'>): ActivePlan => ({
+  tenant_id: 't1',
+  status: 'active',
+  cadence: 'monthly',
+  monthly_price: '0.00',
+  start_date: '2026-01-01',
+  ...fields,
+});
+
 const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => (
   <QueryClientProvider client={makeQC()}>
@@ -86,10 +98,10 @@ describe('UsageOverageManager', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     usageMock.mockResolvedValue({ student_count: 50, storage_gb: 5 });
-    planMock.mockResolvedValue({
+    planMock.mockResolvedValue(planInstance({
       id: 'plan1',
       template_snapshot: { parameters: { max_students: 100, max_storage_gb: 10 } },
-    } as Awaited<ReturnType<typeof fetchActivePlanInstance>>);
+    }));
     invoiceMock.mockResolvedValue({ id: 'inv-overage' } as never);
   });
 
@@ -134,10 +146,10 @@ describe('UsageOverageManager', () => {
 
   it('preserves a verified genuine-zero snapshot as a real all-clear', async () => {
     usageMock.mockResolvedValue({ student_count: 0, storage_gb: 0 });
-    planMock.mockResolvedValue({
+    planMock.mockResolvedValue(planInstance({
       id: 'zero-plan',
       template_snapshot: { parameters: { max_students: 73, max_storage_gb: 19 } },
-    } as Awaited<ReturnType<typeof fetchActivePlanInstance>>);
+    }));
 
     render(wrap(<UsageOverageManager />));
 
@@ -169,7 +181,7 @@ describe('UsageOverageManager', () => {
         student_count: 130,
         storage_gb: 12.5,
       });
-      planMock.mockResolvedValue({
+      planMock.mockResolvedValue(planInstance({
         id: 'plan1',
         template_snapshot: {
           // Canonical persisted keys. Decoy legacy keys must be ignored.
@@ -180,7 +192,7 @@ describe('UsageOverageManager', () => {
             storage_gb: 9999,
           },
         },
-      } as Awaited<ReturnType<typeof fetchActivePlanInstance>>);
+      }));
     };
 
     it('the displayed total equals the sum of generateOverageInvoice item amounts', async () => {

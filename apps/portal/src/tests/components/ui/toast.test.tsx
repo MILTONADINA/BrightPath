@@ -27,7 +27,7 @@ describe('Toast', () => {
   });
 
   it('renders ToastProvider without crashing', () => {
-    const { container } = wrap(<ToastProvider />);
+    const { container } = wrap(<ToastProvider><span>content</span></ToastProvider>);
     expect(container).toBeTruthy();
   });
 
@@ -37,12 +37,12 @@ describe('Toast', () => {
   });
 
   it('renders ToastTitle without crashing', () => {
-    const { container } = wrap(<ToastTitle />);
+    const { container } = wrap(<ToastTitle><span>content</span></ToastTitle>);
     expect(container).toBeTruthy();
   });
 
   it('renders ToastDescription without crashing', () => {
-    const { container } = wrap(<ToastDescription />);
+    const { container } = wrap(<ToastDescription><span>content</span></ToastDescription>);
     expect(container).toBeTruthy();
   });
 
@@ -52,7 +52,7 @@ describe('Toast', () => {
   });
 
   it('renders ToastAction without crashing', () => {
-    const { container } = wrap(<ToastAction />);
+    const { container } = wrap(<ToastAction><span>content</span></ToastAction>);
     expect(container).toBeTruthy();
   });
 });

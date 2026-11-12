@@ -26,7 +26,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('FeatureFlagGate', () => {
   it('renders without crashing', () => {
-    const { container } = wrap(<FeatureFlagGate feature={undefined as any} fallback={undefined as any} showLoading={undefined as any} />);
+    const { container } = wrap(<FeatureFlagGate feature="attendance"><span>content</span></FeatureFlagGate>);
     expect(container).toBeTruthy();
   });
 });

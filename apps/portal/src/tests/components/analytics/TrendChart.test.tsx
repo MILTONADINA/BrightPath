@@ -30,7 +30,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('TrendChart', () => {
   it('renders TrendChart without crashing', () => {
-    const { container } = wrap(<TrendChart />);
+    const { container } = wrap(<TrendChart title="Trend" data={[]} />);
     expect(container).toBeTruthy();
   });
 });

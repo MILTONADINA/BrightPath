@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import React from 'react';
 
 const reads = vi.hoisted(() => ({
   offeringsError: null as Error | null,

@@ -90,7 +90,7 @@ describe('StripeProvider', () => {
 
   it('calls loadStripe with the publishable key', async () => {
     const stripeModule = await import('@stripe/stripe-js');
-    const loadStripeSpy = vi.spyOn(stripeModule, 'loadStripe');
+    vi.spyOn(stripeModule, 'loadStripe');
     // Re-render so the spy captures the call
     wrap(
       <StripeProvider {...defaultProps} publishableKey="pk_test_spy_check">

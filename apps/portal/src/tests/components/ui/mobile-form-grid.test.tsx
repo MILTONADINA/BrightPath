@@ -94,7 +94,7 @@ describe('MobileFormGrid', () => {
   });
 
   it('passes extra HTML attributes', () => {
-    const { container } = wrap(
+    wrap(
       <MobileFormGrid data-testid="grid-wrapper">
         <div>content</div>
       </MobileFormGrid>

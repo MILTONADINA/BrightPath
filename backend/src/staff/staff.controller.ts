@@ -20,6 +20,16 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { StaffService } from './staff.service';
+import { StaffCoreCrudService } from './staff-core-crud.service';
+import {
+  EmploymentRelationshipsStaffExitQueryDto,
+  StaffCreateContract,
+  StaffExitContract,
+  StaffUpdateContract,
+  staffMutationIntent,
+  withNoAccessGranted,
+} from './staff-mutation-contract.helper';
+import { staffExitArguments } from './staff-offboarding.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -37,23 +47,22 @@ import { requireActorId } from '../common/require-actor-id';
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StaffController {
-  constructor(private readonly staffService: StaffService) {}
+  constructor(
+    private readonly staffService: StaffService,
+    private readonly crudService: StaffCoreCrudService,
+  ) {}
 
   @Post()
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Create a new staff member' })
-  @ApiResponse({ status: 400, description: 'Invalid input data' })
-  create(@Body() data: CreateStaffDto, @Req() req: RoleScopedRequest) {
-    return this.staffService.create(
+  @StaffCreateContract()
+  async create(@Body() data: CreateStaffDto, @Req() req: RoleScopedRequest) {
+    const created = await this.staffService.create(
       data,
       requireActorId(req.user?.sub),
       req.user?.tenant_id,
-      String(
-        req.headers?.['idempotency-key'] ??
-          req.headers?.['x-idempotency-key'] ??
-          '',
-      ),
+      staffMutationIntent(req),
     );
+    return withNoAccessGranted(created, data.role);
   }
 
   @Get('stats')
@@ -110,14 +119,7 @@ export class StaffController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
-  @ApiOperation({ summary: 'Update a staff member' })
-  @ApiResponse({
-    status: 200,
-    description: 'Staff member updated successfully',
-  })
-  @ApiResponse({ status: 400, description: 'Invalid input data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Staff member not found' })
+  @StaffUpdateContract()
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateStaffDto,
@@ -128,22 +130,18 @@ export class StaffController {
       requireTenantId(req.user?.tenant_id),
       data,
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      requireActorId(req.user?.sub),
     );
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a staff member' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Staff member not found' })
+  @StaffExitContract()
   remove(
     @Param('id', ParseUUIDPipe) id: string,
+    @Query() exit: EmploymentRelationshipsStaffExitQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.staffService.remove(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      requireActorId(req.user?.sub),
-    );
+    return this.crudService.remove(id, ...staffExitArguments(req, exit));
   }
 }

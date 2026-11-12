@@ -1,12 +1,4 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Req,
-  UseGuards,
-  HttpCode,
-  HttpStatus,
-} from '@nestjs/common';
+import { Controller, Post, Body, Req, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -32,17 +24,20 @@ import { requireActorId } from '../common/require-actor-id';
 import { quarantinedConfirmation } from './files-download.helper';
 import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
+import { DurableProcessAdmissionGuard as Admission, DurableProcessOperation as Op } from '../common/durable-process/durable-process-admission.guard';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('files')
-@UseGuards(SupabaseGuard, RolesGuard)
+// FR-018: release admission runs before authentication on every route.
+@UseGuards(Admission, SupabaseGuard, RolesGuard)
 export class FilesController {
   constructor(private readonly filesService: FilesService) {}
 
   @Post('upload-url')
+  @Op('file.legacy.upload-url')
   @UseGuards(UploadAdmissionGuard)
   // FR-003: superseded by POST /files/reservations; closed, never reopened.
   @LegacyFilePath()
@@ -90,6 +85,7 @@ export class FilesController {
   }
 
   @Post('confirm')
+  @Op('file.legacy.confirm')
   @UseGuards(UploadAdmissionGuard)
   // FR-003: superseded by POST /files/reservations/:id/confirm.
   @LegacyFilePath()

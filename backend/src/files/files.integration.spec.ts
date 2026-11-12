@@ -37,6 +37,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FileCategory, FILE_SIZE_LIMITS } from './dto/upload-url.dto';
 import { LegacyFilePathGuard } from '../common/guards/legacy-file-path.guard';
 import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
+import { DurableProcessAdmissionGuard } from '../common/durable-process/durable-process-admission.guard';
 
 // ── Shared mock values ─────────────────────────────────────────────────────
 
@@ -207,6 +208,11 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       // signed profile enables uploads (proved in fr-001/us-54-1); it is
       // opened here for the same reason, to reach the validation contract.
       .overrideGuard(UploadAdmissionGuard)
+      .useValue({ canActivate: () => true })
+      // FR-018 release admission denies both legacy operations first (proved
+      // in common/durable-process/fr-018-disabled-operations.spec.ts); opened
+      // here for the same reason.
+      .overrideGuard(DurableProcessAdmissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

@@ -10,6 +10,8 @@ import { lazyWithRetry } from "@/utils/lazyWithRetry";
 // Platform Admin lazy imports
 const PlatformAdminDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformDashboard"), "PlatformAdminDashboard");
 const Tenants = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "Tenants");
+const TenantProvisioningStatus = lazyWithRetry(() => import("@/pages/platform/tenant-lifecycle/ProvisioningStatusPage"), "TenantProvisioningStatus");
+const TenantLifecycle = lazyWithRetry(() => import("@/pages/platform/tenant-lifecycle/TenantLifecyclePage"), "TenantLifecycle");
 const Subscriptions = lazyWithRetry(() => import("@/pages/platform/PlatformSubscriptions"), "Subscriptions");
 const Transfers = lazyWithRetry(() => import("@/pages/platform/PlatformTransfers"), "Transfers");
 const Presets = lazyWithRetry(() => import("@/pages/platform/CountryPresets"), "Presets");
@@ -71,6 +73,9 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
   rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
   rbacRoute("/platform-admin/tenants", Tenants),
+  rbacRoute("/platform-admin/tenants/provisioning", TenantProvisioningStatus),
+  rbacRoute("/platform-admin/tenants/lifecycle", TenantLifecycle),
+  rbacRoute("/platform-admin/tenants/:tenantId/lifecycle", TenantLifecycle),
   rbacRoute("/platform-admin/tenants/:id", TenantDetailPage),
   rbacRoute("/platform-admin/tenants/:id/restriction", PlatformTenantRestriction),
   // Feature 36: operator lifecycle timeline/actions and the versioned offer catalogue.

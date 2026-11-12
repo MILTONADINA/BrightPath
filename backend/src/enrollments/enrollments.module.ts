@@ -12,6 +12,8 @@ import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 import { StudentEnrollmentsCompatController } from './student-enrollments-compat.controller';
 import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
+import { EnrolmentExitController } from './enrolment-exit.controller';
+import { EnrolmentExitService } from './enrolment-exit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
@@ -22,6 +24,7 @@ import { PrismaService } from '../prisma/prisma.service';
     EnrollmentsBatchWithdrawController,
     EnrollmentsMutationsController,
     StudentEnrollmentsCompatController,
+    EnrolmentExitController,
   ],
   providers: [
     EnrollmentsService,
@@ -31,6 +34,7 @@ import { PrismaService } from '../prisma/prisma.service';
     EnrollmentsBulkService,
     EnrollmentsPromotionsService,
     StudentEnrollmentsCompatService,
+    EnrolmentExitService,
     PrismaService,
   ],
   exports: [EnrollmentsService],

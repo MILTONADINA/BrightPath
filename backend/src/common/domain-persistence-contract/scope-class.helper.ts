@@ -1,0 +1,145 @@
+/**
+ * FR-014 scope-class check for the feature 14 persistence-contract gate.
+ *
+ * Every tenant-scoped table carries a NOT NULL tenant_id; a school or resource
+ * row also carries the ADR-006 leaf organization_id (NOT NULL: a NULL leaf is
+ * never a wildcard); a table without tenant_id must declare an approved closed
+ * catalogue class with an owner AND have an independently reviewed
+ * authorization contract recorded in REVIEWED_CLOSED_CATALOGUE_CONTRACTS.
+ * Omission is never an implicit wildcard. Pure: callers pass parsed facts.
+ */
+
+import {
+  CLOSED_CATALOGUE_CLASSES,
+  classifyTableScope,
+  type ScopeClass,
+} from '../graph-domain-persistence-policy-helper';
+import type { ContractFinding } from './contract-findings.helper';
+import type { ScopeClassDeclaration } from './migration-replay.helper';
+import { columnOf, type PrismaModelFacts } from './prisma-schema-parser.helper';
+
+export interface ReviewedClosedCatalogueContract {
+  table: string;
+  scopeClass: ScopeClass;
+  /** Path of the reviewed authorization contract (ADR or spec section). */
+  contract: string;
+  /** Who reviewed it independently of the author. */
+  reviewedBy: string;
+  reviewedOn: string;
+}
+
+/**
+ * Independently reviewed closed-catalogue authorization contracts.
+ *
+ * EMPTY by design: feature 14 names the classes and owners in the migration
+ * header but no independent review of any closed-class table is recorded, and
+ * neither the spec nor BLUEPRINT.md names the reviewer. Every closed-class
+ * table is therefore reported as CLOSED_CLASS_CONTRACT_UNREVIEWED (recorded
+ * debt in the baseline) until an entry is added here in a reviewed diff.
+ */
+export const REVIEWED_CLOSED_CATALOGUE_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [];
+
+/** Only application tables are in scope; Supabase-owned `auth` tables are not. */
+export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
+
+export type ScopeReason =
+  | 'MISSING_TENANT_WITHOUT_CLOSED_CLASS'
+  | 'UNKNOWN_SCOPE_CLASS'
+  | 'CLOSED_CLASS_WITHOUT_OWNER'
+  | 'CLOSED_CLASS_WITH_TENANT_ID'
+  | 'CLOSED_CLASS_CONTRACT_UNREVIEWED'
+  | 'NULLABLE_TENANT_ID'
+  | 'NULLABLE_LEAF_ORGANIZATION'
+  | 'SCHOOL_SCOPE_WITHOUT_LEAF_ORGANIZATION'
+  | 'RESOURCE_SCOPE_WITHOUT_LEAF_ORGANIZATION';
+
+export const TENANT_COLUMN = 'tenant_id';
+export const LEAF_ORGANIZATION_COLUMN = 'organization_id';
+
+function finding(table: string, reason: ScopeReason, detail: string): ContractFinding {
+  return { rule: 'FR-014', subject: table, reason, detail };
+}
+
+export function reviewModelScope(
+  model: PrismaModelFacts,
+  declaration: ScopeClassDeclaration | undefined,
+  reviewed: readonly ReviewedClosedCatalogueContract[] = REVIEWED_CLOSED_CATALOGUE_CONTRACTS,
+): ContractFinding[] {
+  const tenant = columnOf(model, TENANT_COLUMN);
+  const leaf = columnOf(model, LEAF_ORGANIZATION_COLUMN);
+  const declared = declaration?.declaredClass ?? null;
+  const verdict = classifyTableScope({
+    table: model.table,
+    hasTenantId: tenant !== undefined,
+    hasOrganizationId: leaf !== undefined,
+    declaredClass: declared,
+    owner: declaration?.owner ?? null,
+  });
+  if (!verdict.ok) {
+    return [
+      finding(
+        model.table,
+        verdict.reason,
+        declared
+          ? `declared ${declared} in ${declaration?.file}`
+          : 'no tenant_id and no closed catalogue class declared in a migration header',
+      ),
+    ];
+  }
+
+  const findings: ContractFinding[] = [];
+  const closed = CLOSED_CATALOGUE_CLASSES.includes(verdict.scopeClass);
+  if (closed) {
+    const contract = reviewed.find(
+      (entry) => entry.table === model.table && entry.scopeClass === verdict.scopeClass,
+    );
+    if (!contract) {
+      findings.push(
+        finding(
+          model.table,
+          'CLOSED_CLASS_CONTRACT_UNREVIEWED',
+          `${verdict.scopeClass} declared in ${declaration?.file} without an independently reviewed authorization contract`,
+        ),
+      );
+    }
+    return findings;
+  }
+
+  if (tenant?.optional) {
+    findings.push(
+      finding(model.table, 'NULLABLE_TENANT_ID', 'tenant_id is nullable on a tenant-scoped table'),
+    );
+  }
+  if (declared === 'SCHOOL' && !leaf) {
+    findings.push(
+      finding(model.table, 'SCHOOL_SCOPE_WITHOUT_LEAF_ORGANIZATION', 'declared SCHOOL without organization_id'),
+    );
+  }
+  if (declared === 'RESOURCE' && !leaf) {
+    findings.push(
+      finding(model.table, 'RESOURCE_SCOPE_WITHOUT_LEAF_ORGANIZATION', 'declared RESOURCE without organization_id'),
+    );
+  }
+  if (leaf?.optional) {
+    findings.push(
+      finding(
+        model.table,
+        'NULLABLE_LEAF_ORGANIZATION',
+        'organization_id is nullable; a NULL leaf is never a wildcard (ADR-006)',
+      ),
+    );
+  }
+  return findings;
+}
+
+export function reviewSchemaScopes(
+  models: readonly PrismaModelFacts[],
+  declarations: ReadonlyMap<string, ScopeClassDeclaration>,
+  reviewed: readonly ReviewedClosedCatalogueContract[] = REVIEWED_CLOSED_CATALOGUE_CONTRACTS,
+): ContractFinding[] {
+  return models
+    // A model without @@schema is treated as public (fail closed).
+    .filter((model) => SCOPE_CHECKED_SCHEMAS.includes(model.schema ?? 'public'))
+    .flatMap((model) => reviewModelScope(model, declarations.get(model.table), reviewed));
+}

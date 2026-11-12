@@ -18633,3 +18633,123 @@ model placement_log_sync_records {
   @@index([tenant_id, organization_id, placement_id], map: "idx_placement_log_sync_scope")
   @@schema("public")
 }
+
+/// BPA-DOMAIN-PERSISTENCE (feature 14). Mirrors
+/// supabase/migrations/20261110184417_14_domain_persistence.sql. Closed class PROVISIONING (operator-only);
+/// the live-subject partial unique index and checks live in the migration.
+model tenant_provisioning_intents {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  intent_id             String   @unique(map: "tenant_provisioning_intents_intent_key") @db.Uuid
+  provider_subject_hash String   @db.VarChar(64)
+  request_digest        String   @db.VarChar(64)
+  topology              String
+  state                 String   @default("PENDING")
+  tenant_id             String?  @db.Uuid
+  organization_ids      String[] @default([]) @db.Uuid
+  entitlement_state     String   @default("PENDING")
+  failure_code          String?
+  recovery_owner        String
+  operator_id           String   @db.Uuid
+  expires_at            DateTime @db.Timestamptz(6)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([provider_subject_hash, intent_id], map: "tenant_provisioning_intents_subject_intent_key")
+  @@index([tenant_id], map: "idx_tenant_provisioning_tenant")
+  @@schema("public")
+}
+
+/// BPA-DOMAIN-PERSISTENCE (feature 14). Closed class CONTROL_PLANE; append-only
+/// (trigger) with the allowed-edge check in the migration.
+model tenant_lifecycle_transitions {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  version        Int
+  from_state     String?
+  to_state       String
+  actor_id       String   @db.Uuid
+  reason         String
+  effective_at   DateTime @db.Timestamptz(6)
+  intent_id      String   @db.Uuid
+  request_digest String   @db.VarChar(64)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tenant_lifecycle_intent_key")
+  @@unique([tenant_id, version], map: "tenant_lifecycle_version_key")
+  @@schema("public")
+}
+
+/// BPA-DOMAIN-PERSISTENCE (feature 14). School-scoped versioned tenant override;
+/// append-only. `value` is a validated, versioned JSON extension.
+model tenant_config_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  key             String   @db.VarChar(100)
+  value           Json
+  schema_version  Int
+  version         Int
+  effective_from  DateTime @db.Date
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, key, version], map: "tenant_config_versions_version_key")
+  @@unique([tenant_id, intent_id], map: "tenant_config_versions_intent_key")
+  @@index([tenant_id, organization_id, key, effective_from(sort: Desc)], map: "idx_tenant_config_versions_lookup")
+  @@schema("public")
+}
+
+/// BPA-DOMAIN-PERSISTENCE (feature 14). One withdrawal transition per enrolment;
+/// append-only. Financial, academic and audit history is never touched.
+model enrolment_exits {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  enrolment_id    String   @unique(map: "enrolment_exits_enrolment_key") @db.Uuid
+  student_id      String   @db.Uuid
+  effective_at    DateTime @db.Timestamptz(6)
+  reason_code     String
+  reason_text     String?
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "enrolment_exits_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "enrolment_exits_scope_key")
+  @@index([tenant_id, organization_id, student_id], map: "idx_enrolment_exits_scope_student")
+  @@schema("public")
+}
+
+/// BPA-DOMAIN-PERSISTENCE (feature 14). One row per membership a withdrawal closed.
+model membership_end_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  exit_id         String   @db.Uuid
+  membership_kind String
+  membership_id   String   @db.Uuid
+  ended_at        DateTime @db.Timestamptz(6)
+  reason_code     String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([exit_id, membership_kind, membership_id], map: "membership_end_events_key")
+  @@index([tenant_id, organization_id, exit_id], map: "idx_membership_end_events_scope_exit")
+  @@schema("public")
+}
+
+/// BPA-DOMAIN-PERSISTENCE (feature 14). Closed class CONTROL_PLANE build metadata;
+/// the receipts-required check lives in the migration.
+model release_labels {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  artifact_ref      String
+  claim             String
+  required_receipts String[] @default(["signing", "domain", "provider", "legal", "activation"])
+  present_receipts  String[] @default([])
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([artifact_ref, created_at(sort: Desc)], map: "idx_release_labels_artifact")
+  @@schema("public")
+}

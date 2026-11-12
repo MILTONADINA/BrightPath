@@ -1,0 +1,122 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  intentReused,
+  isUniqueViolation,
+  persistenceNotFound,
+  requestDigest,
+  type DomainPersistenceActor,
+} from '../domain-persistence/domain-persistence-identity.helper';
+import type { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
+import type { EnrolmentExitView } from './dto/enrolment-exit-response.dto';
+import {
+  readEnrolmentExit,
+  resolveEnrolmentExitCtx,
+  toEnrolmentExitView,
+  type EnrolmentExitCtx,
+} from './enrolment-exit-scope.helper';
+import { writeEnrolmentExit } from './enrolment-exit-write.helper';
+
+/**
+ * BP-PROGRESSION-WITHDRAW-001 (feature 14): end ONE active enrolment at an
+ * explicit effective time and reason. Only active operational memberships
+ * close; financial, academic and audit history is retained; a replay of the
+ * same intent_id returns the same body.
+ */
+@Injectable()
+export class EnrolmentExitService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async withdraw(
+    actor: DomainPersistenceActor,
+    enrolmentId: string,
+    dto: WithdrawEnrollmentDto,
+  ): Promise<EnrolmentExitView> {
+    const ctx = await resolveEnrolmentExitCtx(this.prisma, actor, enrolmentId);
+    const effectiveAt = new Date(dto.effective_at);
+    const digest = requestDigest({
+      enrolment_id: enrolmentId,
+      effective_at: effectiveAt.toISOString(),
+      reason_code: dto.reason_code,
+      reason_text: dto.reason_text ?? null,
+    });
+    const replay = await this.replay(ctx, dto.intent_id, digest);
+    if (replay) return replay;
+    const now = new Date();
+    if (effectiveAt.getTime() > now.getTime()) {
+      // Scheduling a future cutoff is not specified; only past/now is applied.
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'effective_at must not be in the future',
+      );
+    }
+    const effectiveDay = await startOfTenantLocalDay(
+      this.prisma,
+      ctx.tenantId,
+      effectiveAt,
+    );
+    try {
+      const { exit, events } = await this.prisma.$transaction((tx) =>
+        writeEnrolmentExit(tx, this.audit, {
+          ctx,
+          dto,
+          digest,
+          effectiveAt,
+          effectiveDay,
+          now,
+        }),
+      );
+      return toEnrolmentExitView(exit, events);
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      // A concurrent request with the same intent committed first: replay it.
+      const raced = await this.replay(ctx, dto.intent_id, digest);
+      if (raced) return raced;
+      throw new DomainException(
+        ErrorCode.ENROLMENT_EXIT_NOT_ACTIVE,
+        'Enrollment already has a recorded exit',
+      );
+    }
+  }
+
+  async read(
+    actor: DomainPersistenceActor,
+    enrolmentId: string,
+  ): Promise<EnrolmentExitView> {
+    const ctx = await resolveEnrolmentExitCtx(this.prisma, actor, enrolmentId);
+    const exit = await readEnrolmentExit(this.prisma, ctx, {
+      enrolment_id: ctx.enrolmentId,
+    });
+    if (!exit) throw persistenceNotFound('Enrollment exit');
+    return toEnrolmentExitView(exit, exit.events);
+  }
+
+  private async replay(
+    ctx: EnrolmentExitCtx,
+    intentId: string,
+    digest: string,
+  ): Promise<EnrolmentExitView | null> {
+    const prior = await this.prisma.enrolment_exits.findFirst({
+      where: { tenant_id: ctx.tenantId, intent_id: intentId },
+      select: { organization_id: true, enrolment_id: true, request_digest: true },
+    });
+    if (!prior) return null;
+    if (
+      prior.organization_id !== ctx.organizationId ||
+      prior.enrolment_id !== ctx.enrolmentId ||
+      prior.request_digest !== digest
+    ) {
+      throw intentReused();
+    }
+    const exit = await readEnrolmentExit(this.prisma, ctx, { intent_id: intentId });
+    if (!exit) throw intentReused();
+    return toEnrolmentExitView(exit, exit.events);
+  }
+}

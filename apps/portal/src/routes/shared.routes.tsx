@@ -25,7 +25,7 @@ import {
   ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager, AssessmentDetail,
   GradeVerificationPage, GradeScaleSnapshotPage,
   AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail,
-  GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
+  GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager, WithdrawLearnerPage,
   AssessmentPolicyManager, AssessmentDefinitionForm,
   CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
   SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
@@ -227,6 +227,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/academic/calendar", AcademicCalendarManager),
   rbacRoute("/academic/data", AcademicDataManager),
   rbacRoute("/academic/credits", CourseCreditsPage),
+  rbacRoute("/academic/enrollments/:enrolmentId/withdraw", WithdrawLearnerPage),
   rbacRoute("/academic/enrollments/:classId?", EnrollmentsManager),
   // BP-ASSESSMENT-POLICY-001 (publish/supersede) and BP-ASSESSMENT-DEFINE-001 (define)
   rbacRoute("/academic/assessment-policies", AssessmentPolicyManager),

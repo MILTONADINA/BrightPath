@@ -46,6 +46,8 @@ describe('generated sync client contract', () => {
       },
     };
     const prisma = {
+      // FR-011 archive gate: no lifecycle transition => tenant not archived.
+      tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           id: CLASS_ID,

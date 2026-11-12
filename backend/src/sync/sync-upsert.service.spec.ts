@@ -144,6 +144,8 @@ describe('SyncUpsertService', () => {
       },
     };
     prisma = {
+      // FR-011 archive gate: no lifecycle transition => tenant not archived.
+      tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           id: U.class,

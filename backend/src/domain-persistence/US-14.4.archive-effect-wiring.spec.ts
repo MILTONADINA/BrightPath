@@ -1,0 +1,265 @@
+/**
+ * US-14.4 / FR-011 / BP-TENANT-ARCHIVE-AC-001 wiring: each of the four effect
+ * kinds is refused after archive THROUGH ITS REAL CALL SITE (SupabaseGuard,
+ * JobDrainService.drain, dispatchExternalDeliveryOnce, SyncUpsertService and
+ * SyncDeleteAuthzService), admitted before archive and after restore, and a
+ * job or provider reconcile of an effect initiated before the archive still
+ * passes. ARCHIVE_ALLOWED_FROM is empty (undecided), so the transition rows
+ * are injected directly into the mocked lifecycle store.
+ */
+import { ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { SentryService } from '../common/monitoring/sentry.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { JobDrainService } from '../queues/job-drain.service';
+import { dispatchExternalDeliveryOnce } from '../queues/job-external-effect.helper';
+import { JobReaperService } from '../queues/job-reaper.service';
+import { EmailProcessor } from '../queues/processors/email.processor';
+import { ImportProcessor } from '../queues/processors/import.processor';
+import { ReportProcessor } from '../queues/processors/report.processor';
+import { SmsProcessor } from '../queues/processors/sms.processor';
+import { SyncDeleteAuthzService } from '../sync/sync-delete-authz.service';
+import { SyncUpsertService } from '../sync/sync-upsert.service';
+import { ARCHIVE_ALLOWED_FROM } from '../common/graph-domain-persistence-policy-helper';
+import {
+  admitTenantSession,
+  jobEffectRequest,
+} from './tenant-archive-admission.helper';
+import {
+  resetTenantArchiveBlockedEffects,
+  tenantArchiveBlockedEffectsSnapshot,
+} from './tenant-effect-gate.helper';
+
+const TENANT = '00000000-0000-4000-8000-0000000000a1';
+const HOUR = 60 * 60 * 1000;
+const ARCHIVED_AT = new Date(Date.now() - 2 * HOUR);
+const BEFORE_ARCHIVE = new Date(ARCHIVED_AT.getTime() - HOUR);
+const AFTER_ARCHIVE = new Date(ARCHIVED_AT.getTime() + HOUR);
+
+const archived = {
+  tenant_id: TENANT,
+  version: 3,
+  from_state: 'CANCELED',
+  to_state: 'ARCHIVED',
+  effective_at: ARCHIVED_AT,
+  created_at: ARCHIVED_AT,
+  request_digest: 'd',
+};
+const restored = {
+  ...archived,
+  version: 4,
+  from_state: 'ARCHIVED',
+  to_state: 'CANCELED',
+  effective_at: new Date(Date.now() - HOUR),
+};
+const PHASES = [
+  ['before archive', null, true],
+  ['after archive', archived, false],
+  ['after restore', restored, true],
+] as const;
+
+function lifecycle(latest: unknown) {
+  return { findFirst: jest.fn().mockResolvedValue(latest) };
+}
+
+async function codeOf(p: Promise<unknown>): Promise<string | undefined> {
+  try {
+    await p;
+    return undefined;
+  } catch (error) {
+    return error instanceof DomainException ? error.code : `OTHER:${(error as Error).message}`;
+  }
+}
+
+const ARCHIVED_CODE = ErrorCode.TENANT_ARCHIVED_EFFECT_DENIED;
+
+describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
+  beforeEach(() => resetTenantArchiveBlockedEffects());
+
+  it('precondition: every archive edge is still undecided, so rows are injected', () => {
+    expect(ARCHIVE_ALLOWED_FROM).toHaveLength(0);
+  });
+
+  describe('session: SupabaseGuard tenant-scoped principal admission', () => {
+    function guardFor(latest: unknown) {
+      const reflector = { getAllAndOverride: jest.fn().mockReturnValue(false) };
+      const guard = new SupabaseGuard(reflector as unknown as Reflector, {
+        tenant_lifecycle_transitions: lifecycle(latest),
+      } as never);
+      const passportProto = Object.getPrototypeOf(Object.getPrototypeOf(guard));
+      Object.defineProperty(passportProto, 'canActivate', {
+        value: jest.fn().mockResolvedValue(true),
+        configurable: true,
+        writable: true,
+      });
+      return guard;
+    }
+    const ctx = (method: string) =>
+      ({
+        getHandler: () => undefined,
+        getClass: () => class {},
+        switchToHttp: () => ({
+          getRequest: () => ({ method, headers: {}, user: { sub: 'u-1', tenant_id: TENANT } }),
+        }),
+      }) as unknown as ExecutionContext;
+
+    it.each(PHASES)('%s', async (_label, latest, admitted) => {
+      const code = await codeOf(guardFor(latest).canActivate(ctx('POST')));
+      expect(code).toBe(admitted ? undefined : ARCHIVED_CODE);
+    });
+
+    it('reads (audit and recovery state included) never go through the gate', async () => {
+      const store = { tenant_lifecycle_transitions: lifecycle(archived) };
+      await admitTenantSession(store as never, { method: 'GET', user: { tenant_id: TENANT } });
+      expect(store.tenant_lifecycle_transitions.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when no lifecycle store is available', async () => {
+      expect(await codeOf(admitTenantSession(undefined, { method: 'POST', user: { tenant_id: TENANT } }))).toBe(
+        ARCHIVED_CODE,
+      );
+    });
+  });
+
+  describe('job: JobDrainService claim -> gate -> handler', () => {
+    async function drainWith(latest: unknown, job: Record<string, unknown> = {}) {
+      const update = jest.fn().mockResolvedValue({});
+      const report = { process: jest.fn().mockResolvedValue({}) };
+      const row = {
+        id: 'job-1', queue: 'report', name: 'generate-report', payload: {},
+        attempts: 0, max_attempts: 3, tenant_id: TENANT, ...job,
+      };
+      const queryRaw = jest.fn().mockResolvedValueOnce([row]).mockResolvedValue([]);
+      const prisma = {
+        tenant_lifecycle_transitions: lifecycle(latest),
+        $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+          cb({ $queryRaw: queryRaw, $executeRaw: jest.fn().mockResolvedValue(1) }),
+        ),
+        job_queue: { update, count: jest.fn().mockResolvedValue(0) },
+      };
+      const moduleRef = await Test.createTestingModule({
+        providers: [
+          JobDrainService,
+          { provide: PrismaService, useValue: prisma },
+          { provide: JobReaperService, useValue: { reclaimOrphaned: jest.fn().mockResolvedValue(0) } },
+          { provide: EmailProcessor, useValue: { process: jest.fn() } },
+          { provide: SmsProcessor, useValue: { process: jest.fn() } },
+          { provide: ReportProcessor, useValue: report },
+          { provide: ImportProcessor, useValue: { process: jest.fn() } },
+          { provide: SentryService, useValue: { captureException: jest.fn() } },
+        ],
+      }).compile();
+      await moduleRef.get(JobDrainService).drain(1);
+      return { report, update };
+    }
+
+    it.each(PHASES)('%s', async (_label, latest, admitted) => {
+      const { report, update } = await drainWith(latest);
+      expect(report.process).toHaveBeenCalledTimes(admitted ? 1 : 0);
+      if (!admitted) {
+        // Refused before the handler and kept for retry, so restore resumes it.
+        expect(update).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ status: 'pending' }) }),
+        );
+        expect(tenantArchiveBlockedEffectsSnapshot().job).toBe(1);
+      }
+    });
+
+    it('a reconcile job for an effect initiated before the archive still runs', async () => {
+      const { report } = await drainWith(archived, {
+        name: 'reconcile.report-delivery',
+        payload: { reconcile_initiated_at: BEFORE_ARCHIVE.toISOString() },
+      });
+      expect(report.process).toHaveBeenCalledTimes(1);
+    });
+
+    it('a reconcile job for an effect initiated after the archive is a new effect', async () => {
+      const { report } = await drainWith(archived, {
+        name: 'reconcile.report-delivery',
+        payload: { reconcile_initiated_at: AFTER_ARCHIVE.toISOString() },
+      });
+      expect(report.process).not.toHaveBeenCalled();
+    });
+
+    it('a reconcile marker on an ordinary job name is ignored', () => {
+      expect(
+        jobEffectRequest('job', { name: 'send-email', payload: { reconcile_initiated_at: BEFORE_ARCHIVE.toISOString() } }),
+      ).toEqual({ kind: 'job' });
+    });
+  });
+
+  describe('provider: dispatchExternalDeliveryOnce outbound effect', () => {
+    function run(latest: unknown, job: Record<string, unknown> = {}) {
+      const prisma = {
+        tenant_lifecycle_transitions: lifecycle(latest),
+        job_queue: { update: jest.fn().mockResolvedValue({}) },
+      };
+      const dispatch = jest.fn().mockResolvedValue({ success: true });
+      const outcome = dispatchExternalDeliveryOnce(
+        prisma as never,
+        { id: 'job-2', queue: 'email', name: 'send-email', payload: {}, tenant_id: TENANT, ...job },
+        dispatch,
+        jest.fn(),
+      );
+      return { prisma, dispatch, outcome };
+    }
+
+    it.each(PHASES)('%s', async (_label, latest, admitted) => {
+      const { prisma, dispatch, outcome } = run(latest);
+      const code = await codeOf(outcome);
+      expect(code === ARCHIVED_CODE).toBe(!admitted);
+      expect(dispatch).toHaveBeenCalledTimes(admitted ? 1 : 0);
+      // A refused provider effect never writes the at-most-once marker.
+      if (!admitted) expect(prisma.job_queue.update).not.toHaveBeenCalled();
+    });
+
+    it('a provider reconcile of an effect initiated before the archive still dispatches', async () => {
+      const { dispatch, outcome } = run(archived, {
+        name: 'reconcile.delivery-status',
+        payload: { reconcile_initiated_at: BEFORE_ARCHIVE.toISOString() },
+      });
+      expect(await codeOf(outcome)).not.toBe(ARCHIVED_CODE);
+      expect(dispatch).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('local_client: offline sync push/replay and delete', () => {
+    it.each(PHASES)('push %s', async (_label, latest, admitted) => {
+      const prisma = { tenant_lifecycle_transitions: lifecycle(latest) };
+      const service = new SyncUpsertService(prisma as never, { log: jest.fn() } as never);
+      // students is read-only for sync: an admitted push reaches that 400.
+      const code = await codeOf(service.upsert('students', {}, 'u-1', TENANT, ['admin']));
+      expect(code === ARCHIVED_CODE).toBe(!admitted);
+    });
+
+    it.each(PHASES)('delete %s', async (_label, latest, admitted) => {
+      const prisma = {
+        tenant_lifecycle_transitions: lifecycle(latest),
+        students: { findFirst: jest.fn().mockResolvedValue({ id: 's-1' }) },
+      };
+      const service = new SyncDeleteAuthzService(prisma as never);
+      const code = await codeOf(service.assertCanDelete('students', 's-1', TENANT, 'u-1', ['admin']));
+      expect(code).toBe(admitted ? undefined : ARCHIVED_CODE);
+      expect(prisma.students.findFirst).toHaveBeenCalledTimes(admitted ? 1 : 0);
+    });
+
+    it('a local client never gets the reconcile allowance', async () => {
+      const prisma = { tenant_lifecycle_transitions: lifecycle(archived) };
+      const service = new SyncUpsertService(prisma as never, { log: jest.fn() } as never);
+      expect(await codeOf(service.upsert('students', {}, 'u-1', TENANT, ['admin']))).toBe(ARCHIVED_CODE);
+    });
+  });
+
+  it('denials are counted by kind only', async () => {
+    const prisma = { tenant_lifecycle_transitions: lifecycle(archived) };
+    await codeOf(new SyncUpsertService(prisma as never, { log: jest.fn() } as never).upsert('students', {}, 'u', TENANT, []));
+    const snapshot = tenantArchiveBlockedEffectsSnapshot();
+    expect(Object.keys(snapshot).sort()).toEqual(['job', 'local_client', 'provider', 'session']);
+    expect(snapshot.local_client).toBe(1);
+    expect(JSON.stringify(snapshot)).not.toContain(TENANT);
+  });
+});

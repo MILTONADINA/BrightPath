@@ -1,10 +1,13 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { QUEUE_NAMES } from './queue.constants';
 import { persistJobCompletion } from './job-completion';
+import { admitTenantProviderEffect } from '../domain-persistence/tenant-archive-admission.helper';
 
 interface ExternalEffectJob {
   id: string;
   queue: string;
+  name?: string;
+  tenant_id?: string | null;
 }
 
 export function isExternalDelivery(job: ExternalEffectJob): boolean {
@@ -22,6 +25,9 @@ export async function dispatchExternalDeliveryOnce(
   dispatch: () => Promise<unknown>,
   reportUncertain: (stage: 'dispatch' | 'completion') => void,
 ): Promise<'done' | 'failed'> {
+  // FR-011: an archived tenant starts no new outbound provider effect; the
+  // denial precedes the marker, so nothing is left `dispatching`.
+  await admitTenantProviderEffect(prisma, job);
   await prisma.job_queue.update({
     where: { id: job.id },
     data: {

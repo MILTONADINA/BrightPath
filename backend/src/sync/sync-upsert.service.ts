@@ -20,6 +20,7 @@ import {
 import { upsertClinicVisit } from './sync-clinic.runner';
 import { upsertSecurityRound } from './sync-security-round.runner';
 import { assertSyncUpsertAuthorized } from './sync-upsert-authz';
+import { admitTenantLocalClient } from '../domain-persistence/tenant-archive-admission.helper';
 
 export type { SyncUpsertResult } from './sync-upsert.runners';
 
@@ -52,6 +53,7 @@ export class SyncUpsertService {
     // NURSE may push clinic visits but not forge attendance). grades is absent
     // (self-authorized in upsertGrade). Applied on BOTH create and update.
     assertSyncUpsertAuthorized(table, roles);
+    await admitTenantLocalClient(this.prisma, tenantId); // FR-011: archived tenant => no replay
     if (table === 'attendance_records') {
       const dto = await validateSyncDto(SyncPushAttendanceDto, raw);
       return upsertAttendance(

@@ -16,6 +16,7 @@ import {
   dispatchExternalDeliveryOnce,
   isExternalDelivery,
 } from './job-external-effect.helper';
+import { admitTenantJob } from '../domain-persistence/tenant-archive-admission.helper';
 
 interface ClaimedJob {
   id: string;
@@ -94,6 +95,7 @@ export class JobDrainService {
 
   private async runJob(job: ClaimedJob): Promise<'done' | 'failed' | 'retry'> {
     try {
+      await admitTenantJob(this.prisma, job); // FR-011: archived tenant => no new job effect
       if (isExternalDelivery(job)) {
         return dispatchExternalDeliveryOnce(
           this.prisma,

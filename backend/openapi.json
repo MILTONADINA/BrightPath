@@ -49533,6 +49533,7 @@
             "in": "query",
             "schema": {
               "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           },
@@ -51179,6 +51180,7 @@
             "description": "Return versions below this version number",
             "schema": {
               "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -61113,7 +61115,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CaseNoteVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61171,7 +61202,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CaseNotePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61210,7 +61270,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReferralStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61261,7 +61350,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReferralPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61310,7 +61428,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DisclosureRequestDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61368,7 +61515,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DisclosureDecisionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61419,7 +61595,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReceivedDisclosurePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61479,7 +61684,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HoldPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61526,7 +61760,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HoldDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61584,7 +61847,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HoldDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61623,7 +61915,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PolicyDraftDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61672,7 +61993,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PolicyVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61721,7 +62071,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CaseSummaryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61770,7 +62149,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CaseAssignmentDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61819,7 +62227,36 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SupportPlanDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61868,7 +62305,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SupportActionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61965,7 +62431,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SafetyActionRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -67808,6 +68303,7 @@
             "in": "query",
             "description": "Return versions below this number",
             "schema": {
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -84911,6 +85407,7 @@
             "description": "Exact event version to publish",
             "schema": {
               "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           },
@@ -103200,6 +103697,7 @@
             "description": "Return versions with a version number lower than this one",
             "schema": {
               "minimum": 2,
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -111852,6 +112350,7 @@
             "in": "query",
             "description": "Return versions after this number",
             "schema": {
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -111968,6 +112467,7 @@
             "in": "query",
             "description": "Return versions after this number",
             "schema": {
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -118667,6 +119167,7 @@
             "description": "Return versions below this version_no.",
             "schema": {
               "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -118907,6 +119408,7 @@
             "description": "Return versions below this version_no.",
             "schema": {
               "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -126823,6 +127325,7 @@
             "description": "Published version; default the latest",
             "schema": {
               "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -139067,6 +139570,7 @@
             "in": "query",
             "description": "Pointer version of the caller cache, for gap detection",
             "schema": {
+              "maximum": 2147483647,
               "type": "number"
             }
           },
@@ -148062,6 +148566,7 @@
     },
     "/api/v1/onboarding/invitation/{token}": {
       "get": {
+        "deprecated": true,
         "operationId": "OnboardingInvitationsController_getInvitationByToken",
         "parameters": [
           {
@@ -163588,6 +164093,7 @@
             "in": "query",
             "description": "Exclusive version_no cursor.",
             "schema": {
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -171029,6 +171535,7 @@
             "description": "Return versions strictly older than this version number",
             "schema": {
               "minimum": 2,
+              "maximum": 2147483647,
               "type": "number"
             }
           }
@@ -171403,6 +171910,7 @@
             "description": "Return versions below this number",
             "schema": {
               "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           },
@@ -181175,6 +181683,7 @@
             "description": "Return versions below this",
             "schema": {
               "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           },
@@ -182654,6 +183163,7 @@
             "description": "Return versions below this number",
             "schema": {
               "minimum": 1,
+              "maximum": 2147483647,
               "type": "number"
             }
           },
@@ -186518,6 +187028,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Receipt version the operator reviewed"
           },
           "outcome": {
@@ -186837,6 +187348,7 @@
           },
           "version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Compare-and-set version"
           },
@@ -187111,6 +187623,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version read before withdrawing"
           }
@@ -190223,7 +190736,8 @@
             "format": "uuid"
           },
           "offer_version": {
-            "type": "number"
+            "type": "number",
+            "maximum": 2147483647
           },
           "terms_digest": {
             "type": "string",
@@ -190252,7 +190766,8 @@
             "format": "uuid"
           },
           "offer_version": {
-            "type": "number"
+            "type": "number",
+            "maximum": 2147483647
           },
           "terms_digest": {
             "type": "string",
@@ -190279,6 +190794,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Current display-name version (0 when none recorded yet)"
           },
           "intent_id": {
@@ -190474,6 +190990,7 @@
           },
           "map_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Approved entitlement-operation map version the operator reviewed"
           },
@@ -190619,6 +191136,7 @@
           },
           "policy_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Approved cancellation policy version reviewed"
           },
@@ -192635,6 +193153,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Version the actor last read",
             "minimum": 1
           },
@@ -206877,6 +207396,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Version the resolver saw (compare-and-set)"
           }
         },
@@ -207086,6 +207606,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version the caller last read"
           },
@@ -207375,6 +207896,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Current version when superseding; omit for the first"
           },
@@ -210990,6 +211512,7 @@
         "properties": {
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Version the caller last read (compare-and-set)",
             "minimum": 1
           },
@@ -211074,6 +211597,7 @@
         "properties": {
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Version the caller last read (compare-and-set)",
             "minimum": 1
           }
@@ -212297,7 +212821,7 @@
           "notice"
         ]
       },
-      "CommModerationRestrictionDto": {
+      "CommModerationRestrictionItemDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -212347,7 +212871,7 @@
             "$ref": "#/components/schemas/CommModerationStepResponseDto"
           },
           "restriction": {
-            "$ref": "#/components/schemas/CommModerationRestrictionDto"
+            "$ref": "#/components/schemas/CommModerationRestrictionItemDto"
           }
         },
         "required": [
@@ -213911,6 +214435,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 9007199254740991,
             "minimum": 1,
             "nullable": true,
             "description": "Authoritative base version the caller last read (the draft version_no). The transition, operation and contract version are server-derived and never read from the request. Under the current report-only contract entry a missing or stale value is logged, not refused."
@@ -214027,7 +214552,8 @@
           },
           "exam_version": {
             "type": "number",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 2147483647
           },
           "rule_id": {
             "type": "string",
@@ -214040,6 +214566,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Current chain version (0 when none)"
           },
@@ -214351,6 +214878,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Current late-policy version (0 when none)"
           },
@@ -214721,7 +215249,8 @@
           },
           "exam_version": {
             "type": "number",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 2147483647
           },
           "rule_id": {
             "type": "string",
@@ -214883,6 +215412,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version of the target the appeal is against"
           },
@@ -214972,6 +215502,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Current outcome version of the appeal (0 when none)"
           },
@@ -215311,6 +215842,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Current decision version (0 when undecided)"
           },
@@ -215699,6 +216231,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version number the editor reviewed"
           }
@@ -215816,6 +216349,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version number the editor reviewed"
           },
@@ -215853,6 +216387,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "effective_to": {
@@ -216140,6 +216675,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version number the editor reviewed"
           }
@@ -220893,6 +221429,7 @@
           },
           "protocol_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Approved protocol version"
           },
@@ -220930,6 +221467,7 @@
           },
           "protocol_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Approved protocol version"
           },
@@ -220944,6 +221482,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version the correction is based on"
           }
@@ -221019,6 +221558,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version the update is based on"
           }
@@ -221538,6 +222078,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Version the amendment was written against (0 when the case has no note yet). A stale value returns 409."
           },
@@ -221550,6 +222091,62 @@
         "required": [
           "body",
           "intent_id"
+        ]
+      },
+      "CaseNoteVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "prev_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "author_principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "prev_version_id",
+          "author_principal_id",
+          "body",
+          "created_at"
+        ]
+      },
+      "CaseNotePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseNoteVersionDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
         ]
       },
       "CreateReferralDto": {
@@ -221579,6 +222176,49 @@
           "learner_id",
           "category_code",
           "intent_id"
+        ]
+      },
+      "ReferralStatusDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "submitted"
+            ]
+          },
+          "status_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "status_at"
+        ]
+      },
+      "ReferralPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferralStatusDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
         ]
       },
       "RequestDisclosureDto": {
@@ -221626,6 +222266,25 @@
           "intent_id"
         ]
       },
+      "DisclosureRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ]
+      },
       "DecideDisclosureDto": {
         "type": "object",
         "properties": {
@@ -221651,6 +222310,158 @@
           "decision",
           "policy_reason_code",
           "intent_id"
+        ]
+      },
+      "DisclosureDecisionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "decided_at"
+        ]
+      },
+      "ReceivedDisclosureDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "lawful_basis_code": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "recipient",
+          "lawful_basis_code",
+          "fields",
+          "decided_at"
+        ]
+      },
+      "ReceivedDisclosurePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivedDisclosureDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "HoldDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "retention_authority_ref": {
+            "type": "string"
+          },
+          "legal_hold": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "RELEASED",
+              "EXPIRED"
+            ]
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "released_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Expiry from an approved retention value. Null while no published counseling policy version supplies retention (FR-005); a legal hold blocks expiry."
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "retention_authority_ref",
+          "legal_hold",
+          "state",
+          "placed_at",
+          "released_at",
+          "expires_at"
+        ]
+      },
+      "HoldPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoldDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
         ]
       },
       "PlaceHoldDto": {
@@ -221729,6 +222540,23 @@
           "intent_id"
         ]
       },
+      "PolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "example": "DRAFT"
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ]
+      },
       "PublishPolicyDraftDto": {
         "type": "object",
         "properties": {
@@ -221748,6 +222576,37 @@
           "intent_id"
         ]
       },
+      "PolicyVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "lawful_bases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "separation_of_duty_required": {
+            "type": "boolean"
+          },
+          "approved_by_ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "lawful_bases",
+          "separation_of_duty_required",
+          "approved_by_ref"
+        ]
+      },
       "OpenCaseDto": {
         "type": "object",
         "properties": {
@@ -221765,6 +222624,28 @@
         "required": [
           "assignee_principal_id",
           "intent_id"
+        ]
+      },
+      "CaseSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referral_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "example": "open"
+          }
+        },
+        "required": [
+          "id",
+          "referral_id",
+          "state"
         ]
       },
       "ReassignCaseDto": {
@@ -221798,6 +222679,33 @@
           "intent_id"
         ]
       },
+      "CaseAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "case_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professional_principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "case_id",
+          "professional_principal_id",
+          "effective_from"
+        ]
+      },
       "UpsertSupportPlanDto": {
         "type": "object",
         "properties": {
@@ -221812,6 +222720,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Version the caller edited; stale base returns 409"
           },
           "intent_id": {
@@ -221823,6 +222732,29 @@
         "required": [
           "goals",
           "intent_id"
+        ]
+      },
+      "SupportPlanDto": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "case_id",
+          "version",
+          "goals"
         ]
       },
       "ShareSupportActionDto": {
@@ -221856,6 +222788,28 @@
           "intent_id"
         ]
       },
+      "SupportActionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient_principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "example": "SHARED"
+          }
+        },
+        "required": [
+          "id",
+          "recipient_principal_id",
+          "state"
+        ]
+      },
       "SafetyActionDto": {
         "type": "object",
         "properties": {
@@ -221881,25 +222835,29 @@
           "intent_id"
         ]
       },
-      "CaseSummaryDto": {
+      "SafetyActionRecordDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "referral_id": {
+          "action_code": {
+            "type": "string"
+          },
+          "recipient_principal_id": {
             "type": "string",
             "format": "uuid"
           },
           "state": {
             "type": "string",
-            "example": "open"
+            "example": "RECORDED"
           }
         },
         "required": [
           "id",
-          "referral_id",
+          "action_code",
+          "recipient_principal_id",
           "state"
         ]
       },
@@ -223813,6 +224771,7 @@
           },
           "schedule_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Approved fee schedule version; must exceed the superseded version"
           }
@@ -224611,6 +225570,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Base version the edit was made against (0 = none yet)"
           },
           "effective_from": {
@@ -224718,6 +225678,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Latest schedule version the draft is based on (0 = none)"
           },
           "effective_from": {
@@ -224974,7 +225935,8 @@
             "format": "uuid"
           },
           "expected_version": {
-            "type": "number"
+            "type": "number",
+            "maximum": 2147483647
           },
           "reviewed_entry_ids": {
             "description": "Disputed, unresolved and leave-overlap entries explicitly reviewed",
@@ -225031,7 +225993,8 @@
             "format": "uuid"
           },
           "expected_version": {
-            "type": "number"
+            "type": "number",
+            "maximum": 2147483647
           },
           "reason": {
             "type": "string",
@@ -225102,7 +226065,8 @@
             "format": "uuid"
           },
           "expected_version": {
-            "type": "number"
+            "type": "number",
+            "maximum": 2147483647
           },
           "grounds": {
             "type": "string",
@@ -225463,6 +226427,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Current version when correcting"
           }
         },
@@ -225484,7 +226449,8 @@
             "format": "uuid"
           },
           "version": {
-            "type": "number"
+            "type": "number",
+            "maximum": 2147483647
           },
           "kind": {
             "type": "string",
@@ -225513,7 +226479,8 @@
             "format": "uuid"
           },
           "version": {
-            "type": "number"
+            "type": "number",
+            "maximum": 2147483647
           },
           "grounds": {
             "type": "string",
@@ -227656,6 +228623,7 @@
           },
           "offer_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Offer version the respondent read"
           }
@@ -228691,6 +229659,7 @@
         "properties": {
           "application_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Application version read"
           },
@@ -228947,6 +229916,7 @@
           },
           "base_offer_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Offer version the issuer read (0 when none is current)"
           }
@@ -229006,6 +229976,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Application version the corrector read"
           },
@@ -233139,6 +234110,7 @@
         "properties": {
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version the caller last read (CAS)"
           },
@@ -234798,6 +235770,7 @@
           },
           "workOrderVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "example": 3,
             "description": "Work-order version completed against"
           },
@@ -234939,6 +235912,7 @@
           },
           "workOrderVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "example": 3,
             "description": "Work-order version completed against"
           },
@@ -235089,6 +236063,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Compare-and-set version"
           },
@@ -235124,6 +236099,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           }
         },
@@ -235959,6 +236935,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Posting version the decision was made on (CAS)"
           }
@@ -236065,6 +237042,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           }
         },
@@ -236341,6 +237319,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Version of the current choice for compare-and-set (0 when none exists)",
             "minimum": 0
           }
@@ -236596,6 +237575,7 @@
           },
           "event_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Event version the operator is working",
             "minimum": 1
           },
@@ -236737,6 +237717,7 @@
           },
           "event_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "participant_id": {
@@ -236761,6 +237742,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Current decision version for compare-and-set (0 when none)",
             "minimum": 0
           }
@@ -236947,6 +237929,7 @@
           },
           "version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "audience": {
@@ -238823,6 +239806,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "CAS: the current version"
           },
@@ -238930,6 +239914,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "CAS: the current version"
           }
@@ -239043,6 +240028,7 @@
           },
           "event_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Exact published event version"
           },
@@ -239117,6 +240103,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "CAS: current decision version (0 when none)"
           }
@@ -239294,6 +240281,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Proposal version (compare-and-set)"
           },
@@ -239937,6 +240925,7 @@
           },
           "expected_revision": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Draft revision being edited."
           }
@@ -239955,6 +240944,7 @@
           },
           "reviewed_revision": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The draft revision the publisher reviewed (stale review is refused)."
           }
@@ -240343,6 +241333,7 @@
           },
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The application version being corrected; a newer version refuses."
           },
@@ -240490,11 +241481,13 @@
           },
           "application_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The application version reviewed."
           },
           "criteria_revision": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The published requisition revision whose criteria were used."
           },
@@ -240537,6 +241530,7 @@
           },
           "criterion_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The approved requisition revision whose criteria are scored."
           },
@@ -241094,6 +242088,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Case version the reviewer decided against"
           },
           "outcome": {
@@ -241159,6 +242154,7 @@
           },
           "offer_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Exact offer (decision base) version being answered"
           },
           "applicant_ref": {
@@ -243953,6 +244949,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Decision version the appellant read; must be current",
             "minimum": 1
           },
@@ -243978,6 +244975,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Decision version the appellant read; must be current",
             "minimum": 1
           },
@@ -245047,6 +246045,7 @@
         "properties": {
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Roll version the submitter based the marks on",
             "minimum": 1
           },
@@ -246866,6 +247865,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Placement version the approver read; stale values are refused",
             "minimum": 1,
             "example": 1
@@ -247067,6 +248067,7 @@
           },
           "version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Next obligations version (current + 1)"
           },
@@ -247120,6 +248121,7 @@
           },
           "requirement_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Next requirement version (current + 1)"
           },
@@ -247165,6 +248167,7 @@
           },
           "version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Next version for this subject and class (current + 1)",
             "minimum": 1
           },
@@ -247233,6 +248236,7 @@
         "properties": {
           "entry_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "The entry version the attester read; a stale value is refused with PLACEMENT.ENTRY_VERSION.STALE",
             "minimum": 1,
             "example": 1
@@ -247303,6 +248307,7 @@
         "properties": {
           "entry_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "example": 1
           },
@@ -247423,6 +248428,7 @@
           },
           "schema_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Next schema version for the programme (current + 1)"
           },
@@ -247474,6 +248480,7 @@
           },
           "schema_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The schema version the assessor read; a stale value is refused with WORKFLOW.VERSION.STALE"
           },
@@ -247634,6 +248641,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The placement version the decider read; a stale value is refused with WORKFLOW.VERSION.STALE"
           },
@@ -247682,6 +248690,7 @@
           },
           "base_result_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "The latest result version number the publisher read (0 when none is published); a stale value is refused with WORKFLOW.VERSION.STALE"
           },
@@ -247976,6 +248985,7 @@
           },
           "base_result_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The appealed (latest) result version number; a stale value is refused with WORKFLOW.VERSION.STALE"
           },
@@ -248072,6 +249082,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The placement version the operator read; a stale value is refused with WORKFLOW.VERSION.STALE"
           },
@@ -248298,6 +249309,7 @@
           },
           "base_case_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The case version the decider read; a stale value is refused with WORKFLOW.VERSION.STALE"
           },
@@ -248737,6 +249749,7 @@
         "properties": {
           "entry_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "The entry version the learner read; a stale value is refused with PLACEMENT.ENTRY_VERSION.STALE",
             "minimum": 1,
             "example": 1
@@ -248774,6 +249787,7 @@
         "properties": {
           "entry_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "The entry version the learner read; a stale value is refused with PLACEMENT.ENTRY_VERSION.STALE",
             "minimum": 1,
             "example": 1
@@ -249194,6 +250208,7 @@
           },
           "base_version": {
             "type": "object",
+            "maximum": 2147483647,
             "nullable": true,
             "minimum": 1,
             "description": "Latest version number, or null for the first version"
@@ -250095,6 +251110,7 @@
           },
           "base_version": {
             "type": "integer",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version the change is based on"
           }
@@ -250248,6 +251264,7 @@
         "properties": {
           "base_version": {
             "type": "integer",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "value": {
@@ -251000,6 +252017,7 @@
           },
           "expectedStateVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "example": 1,
             "description": "state_version the caller observed (RELEASE and CONSUME)"
           }
@@ -251321,6 +252339,7 @@
           },
           "baseCustodyVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Custody version the caller read"
           }
@@ -251356,6 +252375,7 @@
           },
           "baseCustodyVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "reason": {
@@ -251523,6 +252543,7 @@
           },
           "baseCustodyVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           }
         },
@@ -251589,6 +252610,7 @@
           },
           "baseCustodyVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           }
         },
@@ -251947,6 +252969,7 @@
           },
           "deviceSequence": {
             "type": "number",
+            "maximum": 9007199254740991,
             "minimum": 0
           },
           "assetId": {
@@ -251960,6 +252983,7 @@
           },
           "baseVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Custody version seen at capture"
           },
@@ -256130,6 +257154,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Version this change was based on (optimistic).",
             "minimum": 1
           },
@@ -256287,6 +257312,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "nullable": true,
             "description": "Current version_no, or null for the first version."
           },
@@ -259515,6 +260541,7 @@
         "properties": {
           "expected_row_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "title": {
@@ -259822,6 +260849,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Draft version the publication compares against"
           },
@@ -260056,6 +261084,7 @@
           },
           "version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The exact published version the learner opened"
           }
@@ -261892,6 +262921,7 @@
           },
           "base_version": {
             "type": "object",
+            "maximum": 2147483647,
             "description": "Version this revision extends; null for the first draft",
             "minimum": 1,
             "nullable": true
@@ -262380,6 +263410,7 @@
           },
           "proposal_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Proposal version the approval examined (must be current)",
             "minimum": 1
           },
@@ -262679,6 +263710,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "The examined version this correction is made against",
             "minimum": 1
           },
@@ -263147,6 +264179,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Number of registration aggregates the caller validated against for this learner, year and semester",
             "minimum": 0
           },
@@ -263367,6 +264400,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Registration version the caller based this transition on (aggregates plus transitions for the learner, year and semester)"
           },
@@ -263382,6 +264416,7 @@
           },
           "capacity_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Enrolled count the caller observed on the offering the transition acts on (the target for correct). A later change refuses the transition; it is a staleness token, never an authority input."
           },
@@ -263562,6 +264597,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Registration version the caller based this transition on (aggregates plus transitions for the learner, year and semester)"
           },
@@ -263577,6 +264613,7 @@
           },
           "capacity_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Enrolled count the caller observed on the offering the transition acts on (the target for correct). A later change refuses the transition; it is a staleness token, never an authority input."
           }
@@ -263893,6 +264930,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Latest version the author read for this course key in this school (0 when none exists)"
           },
@@ -263953,6 +264991,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Latest version the author read for this programme key in this school (0 when none exists)"
           },
@@ -264098,6 +265137,7 @@
           },
           "catalogue_publication_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Catalogue publication version read"
           },
@@ -264107,6 +265147,7 @@
           },
           "programme_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Programme version read"
           },
@@ -264116,6 +265157,7 @@
           },
           "period_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Academic period version read"
           },
@@ -264189,6 +265231,7 @@
           },
           "override_rule_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Workload rule version an authorised override applies to; refused unless it is the effective version"
           }
@@ -264252,6 +265295,7 @@
           },
           "policy_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Placement policy version the caller read; a changed policy refuses"
           }
@@ -264316,6 +265360,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Draft version replaced; 0 when no draft exists yet"
           },
@@ -264363,6 +265408,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Draft version discarded"
           }
@@ -264398,6 +265444,7 @@
           },
           "catalogue_publication_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Catalogue publication version the client read; a different live version yields a stale-catalogue outcome"
           }
@@ -264472,16 +265519,19 @@
         "properties": {
           "catalogue": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Latest catalogue publication version read"
           },
           "achievement": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Number of the learner's achievement versions read"
           },
           "timetable": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Number of published offering slots read for the learner term"
           }
@@ -264514,6 +265564,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Number of registration aggregates the caller validated against for this learner, year and semester",
             "minimum": 0
           },
@@ -267609,6 +268660,7 @@
           },
           "base_revision": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Draft revision the editor last saw"
           },
@@ -267643,6 +268695,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Draft revision that was validated"
           }
@@ -267699,6 +268752,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Publication pointer version the caller last observed"
           },
@@ -267756,6 +268810,7 @@
           },
           "accommodation_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Accommodation policy version drafted under"
           },
@@ -268027,6 +269082,7 @@
           },
           "accommodation_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "max_slots_per_version": {
@@ -269928,6 +270984,7 @@
           },
           "base_version": {
             "type": "integer",
+            "maximum": 2147483647,
             "nullable": true,
             "description": "Version the caller last read; stale answers 409."
           },
@@ -270273,6 +271330,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The version you reviewed (compare-and-set)"
           }
@@ -270453,6 +271511,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The version you reviewed (compare-and-set)"
           }
@@ -270476,6 +271535,7 @@
           },
           "base_version_no": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           }
         },
@@ -273833,11 +274893,13 @@
           },
           "from_sequence": {
             "type": "number",
+            "maximum": 9007199254740991,
             "minimum": 1,
             "description": "Live range start (when no manifest)"
           },
           "through_sequence": {
             "type": "number",
+            "maximum": 9007199254740991,
             "minimum": 1,
             "description": "Live range end (at most 100,000 facts per call)"
           }
@@ -278221,6 +279283,7 @@
           },
           "version": {
             "type": "integer",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Ticket version the caller last read (compare-and-set)"
           }
@@ -278248,6 +279311,7 @@
           },
           "version": {
             "type": "integer",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Ticket version the caller last read (compare-and-set)"
           },
@@ -278512,6 +279576,7 @@
           },
           "expected_version": {
             "type": "integer",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Device version the caller read"
           },
@@ -278823,6 +279888,7 @@
           },
           "version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version the caller last read (compare-and-set)"
           },
@@ -279060,6 +280126,7 @@
           },
           "version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version the reviewer read (compare-and-set)"
           },
@@ -279111,6 +280178,7 @@
           },
           "version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version the caller read (compare-and-set)"
           }
@@ -280753,6 +281821,7 @@
           },
           "expected_prior_generation": {
             "type": "number",
+            "maximum": 9007199254740991,
             "minimum": 0,
             "description": "Generation the caller saw (compare-and-swap)."
           }
@@ -280777,6 +281846,7 @@
           },
           "expected_prior_generation": {
             "type": "number",
+            "maximum": 9007199254740991,
             "minimum": 0,
             "description": "Generation the caller saw (compare-and-swap)."
           }
@@ -281261,6 +282331,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Compare-and-set against the draft assignment_version."
           }
@@ -281516,6 +282587,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The draft assignment_version."
           },
@@ -281601,6 +282673,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "kind": {
@@ -282200,6 +283273,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The object version the caller acted on."
           },
@@ -282230,6 +283304,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The object version the caller acted on."
           },
@@ -282260,6 +283335,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The object version the caller acted on."
           },
@@ -282296,6 +283372,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The object version the caller acted on."
           },
@@ -282332,6 +283409,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The object version the caller acted on."
           },
@@ -282381,6 +283459,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           }
         },
@@ -282422,6 +283501,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The object version the caller acted on."
           },
@@ -282663,6 +283743,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The object version the caller acted on."
           },
@@ -282693,6 +283774,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The object version the caller acted on."
           },
@@ -282723,6 +283805,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The object version the caller acted on."
           },
@@ -282924,6 +284007,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Current graph version (0 when none exists)."
           },
@@ -283034,6 +284118,7 @@
           },
           "corrected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "The corrected graph or completion-evidence version."
           },
@@ -283422,6 +284507,7 @@
         "properties": {
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "reason": {
@@ -283774,6 +284860,7 @@
         "properties": {
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "state_version the caller last read"
           },
@@ -283799,6 +284886,7 @@
         "properties": {
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "state_version the caller last read"
           },
@@ -283814,6 +284902,7 @@
           },
           "reply_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           }
         },
@@ -286414,6 +287503,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version the edit was based on"
           },
@@ -288366,6 +289456,7 @@
           },
           "baseVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Version the caller last read"
           },
@@ -288421,6 +289512,7 @@
           },
           "baseVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           }
         },
@@ -288468,6 +289560,7 @@
           },
           "baseVersion": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           }
         },
@@ -289081,6 +290174,7 @@
           },
           "expected_period_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Exam period version the caller read; a different current version is refused with 409",
             "example": 1,
             "minimum": 1
@@ -290091,6 +291185,7 @@
           },
           "policy_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Policy version, strictly next"
           },
@@ -290395,6 +291490,7 @@
           },
           "timetable_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Timetable version the batch was drafted from"
           },
@@ -290468,6 +291564,7 @@
           },
           "timetable_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Timetable version the publisher reviewed"
           }
@@ -290995,16 +292092,19 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Aggregate base version the lecturer saw"
           },
           "roster_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Roster version stamped on the opened roster"
           },
           "policy_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 0,
             "description": "Attendance policy version stamped on the roster"
           },
@@ -291177,6 +292277,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Record version being superseded"
           },
@@ -291223,6 +292324,7 @@
           },
           "prior_version": {
             "type": "number",
+            "maximum": 2147483647,
             "nullable": true,
             "minimum": 0,
             "description": "Current remark version the writer saw; null when no remark exists yet"
@@ -292056,6 +293158,7 @@
           },
           "base_version": {
             "type": "object",
+            "maximum": 2147483647,
             "nullable": true,
             "description": "Version the client edited; omitted/null only for the first draft. A stale base is a conflict."
           },
@@ -292086,6 +293189,7 @@
           },
           "version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           }
         },
@@ -292832,6 +293936,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "description": "Version the caller read (0 when none exists)"
           },
           "organization_id": {
@@ -293316,6 +294421,7 @@
           },
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "intent_id": {
@@ -293334,6 +294440,7 @@
         "properties": {
           "base_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "intent_id": {
@@ -294008,6 +295115,7 @@
         "properties": {
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Case version read by the handler (compare-and-set)"
           },
@@ -294076,6 +295184,7 @@
         "properties": {
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Case version read by the handler (compare-and-set)"
           },
@@ -294128,6 +295237,7 @@
         "properties": {
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1,
             "description": "Case version read by the handler (compare-and-set)"
           },
@@ -294167,6 +295277,7 @@
         "properties": {
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "notice": {
@@ -294582,6 +295693,7 @@
         "properties": {
           "expected_version": {
             "type": "number",
+            "maximum": 2147483647,
             "minimum": 1
           },
           "reason": {

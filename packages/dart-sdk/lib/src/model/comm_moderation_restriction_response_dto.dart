@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/comm_moderation_step_response_dto.dart';
-import 'package:brightpath_api/src/model/comm_moderation_restriction_dto.dart';
+import 'package:brightpath_api/src/model/comm_moderation_restriction_item_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -26,7 +26,7 @@ abstract class CommModerationRestrictionResponseDto
   CommModerationStepResponseDto get step;
 
   @BuiltValueField(wireName: r'restriction')
-  CommModerationRestrictionDto get restriction;
+  CommModerationRestrictionItemDto get restriction;
 
   CommModerationRestrictionResponseDto._();
 
@@ -66,7 +66,7 @@ class _$CommModerationRestrictionResponseDtoSerializer
     yield r'restriction';
     yield serializers.serialize(
       object.restriction,
-      specifiedType: const FullType(CommModerationRestrictionDto),
+      specifiedType: const FullType(CommModerationRestrictionItemDto),
     );
   }
 
@@ -105,8 +105,8 @@ class _$CommModerationRestrictionResponseDtoSerializer
         case r'restriction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(CommModerationRestrictionDto),
-          ) as CommModerationRestrictionDto;
+            specifiedType: const FullType(CommModerationRestrictionItemDto),
+          ) as CommModerationRestrictionItemDto;
           result.restriction.replace(valueDes);
           break;
         default:

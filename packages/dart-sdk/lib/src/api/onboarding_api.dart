@@ -1061,6 +1061,7 @@ class OnboardingApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
+  @Deprecated('This operation has been deprecated')
   Future<Response<void>> onboardingInvitationsControllerGetInvitationByToken({
     required String token,
     CancelToken? cancelToken,

@@ -7,9 +7,9 @@ import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'comm_moderation_restriction_dto.g.dart';
+part 'comm_moderation_restriction_item_dto.g.dart';
 
-/// CommModerationRestrictionDto
+/// CommModerationRestrictionItemDto
 ///
 /// Properties:
 /// * [id]
@@ -20,17 +20,17 @@ part 'comm_moderation_restriction_dto.g.dart';
 /// * [expiresAt]
 /// * [appealAvailable] - The restricted party may appeal; always true
 @BuiltValue()
-abstract class CommModerationRestrictionDto
+abstract class CommModerationRestrictionItemDto
     implements
         Built<
-          CommModerationRestrictionDto,
-          CommModerationRestrictionDtoBuilder
+          CommModerationRestrictionItemDto,
+          CommModerationRestrictionItemDtoBuilder
         > {
   @BuiltValueField(wireName: r'id')
   String get id;
 
   @BuiltValueField(wireName: r'scope')
-  CommModerationRestrictionDtoScopeEnum get scope;
+  CommModerationRestrictionItemDtoScopeEnum get scope;
   // enum scopeEnum {  message,  conversation_send,  };
 
   @BuiltValueField(wireName: r'conditions')
@@ -49,34 +49,34 @@ abstract class CommModerationRestrictionDto
   @BuiltValueField(wireName: r'appeal_available')
   bool get appealAvailable;
 
-  CommModerationRestrictionDto._();
+  CommModerationRestrictionItemDto._();
 
-  factory CommModerationRestrictionDto([
-    void updates(CommModerationRestrictionDtoBuilder b),
-  ]) = _$CommModerationRestrictionDto;
+  factory CommModerationRestrictionItemDto([
+    void updates(CommModerationRestrictionItemDtoBuilder b),
+  ]) = _$CommModerationRestrictionItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CommModerationRestrictionDtoBuilder b) => b;
+  static void _defaults(CommModerationRestrictionItemDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CommModerationRestrictionDto> get serializer =>
-      _$CommModerationRestrictionDtoSerializer();
+  static Serializer<CommModerationRestrictionItemDto> get serializer =>
+      _$CommModerationRestrictionItemDtoSerializer();
 }
 
-class _$CommModerationRestrictionDtoSerializer
-    implements PrimitiveSerializer<CommModerationRestrictionDto> {
+class _$CommModerationRestrictionItemDtoSerializer
+    implements PrimitiveSerializer<CommModerationRestrictionItemDto> {
   @override
   final Iterable<Type> types = const [
-    CommModerationRestrictionDto,
-    _$CommModerationRestrictionDto,
+    CommModerationRestrictionItemDto,
+    _$CommModerationRestrictionItemDto,
   ];
 
   @override
-  final String wireName = r'CommModerationRestrictionDto';
+  final String wireName = r'CommModerationRestrictionItemDto';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    CommModerationRestrictionDto object, {
+    CommModerationRestrictionItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'id';
@@ -87,7 +87,7 @@ class _$CommModerationRestrictionDtoSerializer
     yield r'scope';
     yield serializers.serialize(
       object.scope,
-      specifiedType: const FullType(CommModerationRestrictionDtoScopeEnum),
+      specifiedType: const FullType(CommModerationRestrictionItemDtoScopeEnum),
     );
     yield r'conditions';
     yield serializers.serialize(
@@ -119,7 +119,7 @@ class _$CommModerationRestrictionDtoSerializer
   @override
   Object serialize(
     Serializers serializers,
-    CommModerationRestrictionDto object, {
+    CommModerationRestrictionItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -134,7 +134,7 @@ class _$CommModerationRestrictionDtoSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required CommModerationRestrictionDtoBuilder result,
+    required CommModerationRestrictionItemDtoBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -152,9 +152,9 @@ class _$CommModerationRestrictionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              CommModerationRestrictionDtoScopeEnum,
+              CommModerationRestrictionItemDtoScopeEnum,
             ),
-          ) as CommModerationRestrictionDtoScopeEnum;
+          ) as CommModerationRestrictionItemDtoScopeEnum;
           result.scope = valueDes;
           break;
         case r'conditions':
@@ -201,12 +201,12 @@ class _$CommModerationRestrictionDtoSerializer
   }
 
   @override
-  CommModerationRestrictionDto deserialize(
+  CommModerationRestrictionItemDto deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = CommModerationRestrictionDtoBuilder();
+    final result = CommModerationRestrictionItemDtoBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(
@@ -221,21 +221,21 @@ class _$CommModerationRestrictionDtoSerializer
   }
 }
 
-class CommModerationRestrictionDtoScopeEnum extends EnumClass {
+class CommModerationRestrictionItemDtoScopeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'message')
-  static const CommModerationRestrictionDtoScopeEnum message =
-      _$commModerationRestrictionDtoScopeEnum_message;
+  static const CommModerationRestrictionItemDtoScopeEnum message =
+      _$commModerationRestrictionItemDtoScopeEnum_message;
   @BuiltValueEnumConst(wireName: r'conversation_send')
-  static const CommModerationRestrictionDtoScopeEnum conversationSend =
-      _$commModerationRestrictionDtoScopeEnum_conversationSend;
+  static const CommModerationRestrictionItemDtoScopeEnum conversationSend =
+      _$commModerationRestrictionItemDtoScopeEnum_conversationSend;
 
-  static Serializer<CommModerationRestrictionDtoScopeEnum> get serializer =>
-      _$commModerationRestrictionDtoScopeEnumSerializer;
+  static Serializer<CommModerationRestrictionItemDtoScopeEnum> get serializer =>
+      _$commModerationRestrictionItemDtoScopeEnumSerializer;
 
-  const CommModerationRestrictionDtoScopeEnum._(String name) : super(name);
+  const CommModerationRestrictionItemDtoScopeEnum._(String name) : super(name);
 
-  static BuiltSet<CommModerationRestrictionDtoScopeEnum> get values =>
-      _$commModerationRestrictionDtoScopeEnumValues;
-  static CommModerationRestrictionDtoScopeEnum valueOf(String name) =>
-      _$commModerationRestrictionDtoScopeEnumValueOf(name);
+  static BuiltSet<CommModerationRestrictionItemDtoScopeEnum> get values =>
+      _$commModerationRestrictionItemDtoScopeEnumValues;
+  static CommModerationRestrictionItemDtoScopeEnum valueOf(String name) =>
+      _$commModerationRestrictionItemDtoScopeEnumValueOf(name);
 }

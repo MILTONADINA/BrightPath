@@ -12,9 +12,24 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/add_session_note_dto.dart';
 import 'package:brightpath_api/src/model/complete_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_cancel_session_dto.dart';
-import 'package:brightpath_api/src/model/counseling_case_summary_controller_read_summary200_response.dart';
+import 'package:brightpath_api/src/model/counseling_case_notes_controller_append_note201_response.dart';
+import 'package:brightpath_api/src/model/counseling_case_notes_controller_list_notes200_response.dart';
+import 'package:brightpath_api/src/model/counseling_cases_controller_open_case201_response.dart';
+import 'package:brightpath_api/src/model/counseling_cases_controller_reassign201_response.dart';
 import 'package:brightpath_api/src/model/counseling_create_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/counseling_create_session_dto.dart';
+import 'package:brightpath_api/src/model/counseling_disclosures_controller_decide_disclosure200_response.dart';
+import 'package:brightpath_api/src/model/counseling_disclosures_controller_request_disclosure201_response.dart';
+import 'package:brightpath_api/src/model/counseling_disclosures_received_controller_list_received200_response.dart';
+import 'package:brightpath_api/src/model/counseling_policy_controller_create_draft201_response.dart';
+import 'package:brightpath_api/src/model/counseling_policy_controller_publish_draft201_response.dart';
+import 'package:brightpath_api/src/model/counseling_referrals_controller_create_referral201_response.dart';
+import 'package:brightpath_api/src/model/counseling_referrals_controller_list_mine200_response.dart';
+import 'package:brightpath_api/src/model/counseling_safeguarding_controller_list_holds200_response.dart';
+import 'package:brightpath_api/src/model/counseling_safeguarding_controller_place_hold201_response.dart';
+import 'package:brightpath_api/src/model/counseling_safety_action_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/counseling_support_plan_controller_share201_response.dart';
+import 'package:brightpath_api/src/model/counseling_support_plan_controller_upsert_plan200_response.dart';
 import 'package:brightpath_api/src/model/counseling_update_session_dto.dart';
 import 'package:brightpath_api/src/model/create_case_note_dto.dart';
 import 'package:brightpath_api/src/model/create_referral_dto.dart';
@@ -341,9 +356,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingCaseNotesControllerAppendNote201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingCaseNotesControllerAppendNote({
+  Future<Response<CounselingCaseNotesControllerAppendNote201Response>>
+  counselingCaseNotesControllerAppendNote({
     required String caseId,
     required CreateCaseNoteDto createCaseNoteDto,
     CancelToken? cancelToken,
@@ -402,7 +418,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingCaseNotesControllerAppendNote201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingCaseNotesControllerAppendNote201Response,
+              ),
+            ) as CounselingCaseNotesControllerAppendNote201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingCaseNotesControllerAppendNote201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List case note versions, newest first
@@ -419,9 +466,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingCaseNotesControllerListNotes200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingCaseNotesControllerListNotes({
+  Future<Response<CounselingCaseNotesControllerListNotes200Response>>
+  counselingCaseNotesControllerListNotes({
     required String caseId,
     num? limit = 25,
     String? cursor,
@@ -478,7 +526,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingCaseNotesControllerListNotes200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingCaseNotesControllerListNotes200Response,
+              ),
+            ) as CounselingCaseNotesControllerListNotes200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingCaseNotesControllerListNotes200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read the minimum summary of a case assigned to the caller
@@ -493,9 +572,9 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [CounselingCaseSummaryControllerReadSummary200Response] as data
+  /// Returns a [Future] containing a [Response] with a [CounselingCasesControllerOpenCase201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<CounselingCaseSummaryControllerReadSummary200Response>>
+  Future<Response<CounselingCasesControllerOpenCase201Response>>
   counselingCaseSummaryControllerReadSummary({
     required String caseId,
     CancelToken? cancelToken,
@@ -535,7 +614,7 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    CounselingCaseSummaryControllerReadSummary200Response? _responseData;
+    CounselingCasesControllerOpenCase201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -544,9 +623,9 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingCaseSummaryControllerReadSummary200Response,
+                CounselingCasesControllerOpenCase201Response,
               ),
-            ) as CounselingCaseSummaryControllerReadSummary200Response;
+            ) as CounselingCasesControllerOpenCase201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -557,7 +636,7 @@ class CounselingApi {
       );
     }
 
-    return Response<CounselingCaseSummaryControllerReadSummary200Response>(
+    return Response<CounselingCasesControllerOpenCase201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -582,9 +661,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingCasesControllerOpenCase201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingCasesControllerOpenCase({
+  Future<Response<CounselingCasesControllerOpenCase201Response>>
+  counselingCasesControllerOpenCase({
     required String referralId,
     required OpenCaseDto openCaseDto,
     CancelToken? cancelToken,
@@ -640,7 +720,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingCasesControllerOpenCase201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingCasesControllerOpenCase201Response,
+              ),
+            ) as CounselingCasesControllerOpenCase201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingCasesControllerOpenCase201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reassign a case: closes the prior interval, opens the new one
@@ -656,9 +767,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingCasesControllerReassign201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingCasesControllerReassign({
+  Future<Response<CounselingCasesControllerReassign201Response>>
+  counselingCasesControllerReassign({
     required String caseId,
     required ReassignCaseDto reassignCaseDto,
     CancelToken? cancelToken,
@@ -714,7 +826,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingCasesControllerReassign201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingCasesControllerReassign201Response,
+              ),
+            ) as CounselingCasesControllerReassign201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingCasesControllerReassign201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Schedule / record a counseling session
@@ -935,9 +1078,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingDisclosuresControllerDecideDisclosure200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingDisclosuresControllerDecideDisclosure({
+  Future<Response<CounselingDisclosuresControllerDecideDisclosure200Response>>
+  counselingDisclosuresControllerDecideDisclosure({
     required String caseId,
     required String disclosureId,
     required DecideDisclosureDto decideDisclosureDto,
@@ -1009,7 +1153,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingDisclosuresControllerDecideDisclosure200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingDisclosuresControllerDecideDisclosure200Response,
+              ),
+            ) as CounselingDisclosuresControllerDecideDisclosure200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingDisclosuresControllerDecideDisclosure200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Request an authorized minimum disclosure (stays PENDING)
@@ -1025,9 +1200,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingDisclosuresControllerRequestDisclosure201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingDisclosuresControllerRequestDisclosure({
+  Future<Response<CounselingDisclosuresControllerRequestDisclosure201Response>>
+  counselingDisclosuresControllerRequestDisclosure({
     required String caseId,
     required RequestDisclosureDto requestDisclosureDto,
     CancelToken? cancelToken,
@@ -1086,7 +1262,40 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingDisclosuresControllerRequestDisclosure201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingDisclosuresControllerRequestDisclosure201Response,
+              ),
+            ) as CounselingDisclosuresControllerRequestDisclosure201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      CounselingDisclosuresControllerRequestDisclosure201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List approved disclosures addressed to me (recorded elements only)
@@ -1102,9 +1311,12 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingDisclosuresReceivedControllerListReceived200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingDisclosuresReceivedControllerListReceived({
+  Future<
+    Response<CounselingDisclosuresReceivedControllerListReceived200Response>
+  >
+  counselingDisclosuresReceivedControllerListReceived({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -1151,7 +1363,41 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingDisclosuresReceivedControllerListReceived200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingDisclosuresReceivedControllerListReceived200Response,
+              ),
+            ) as CounselingDisclosuresReceivedControllerListReceived200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      CounselingDisclosuresReceivedControllerListReceived200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Draft the counseling policy values (not in force)
@@ -1166,9 +1412,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingPolicyControllerCreateDraft201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingPolicyControllerCreateDraft({
+  Future<Response<CounselingPolicyControllerCreateDraft201Response>>
+  counselingPolicyControllerCreateDraft({
     required CounselingCreatePolicyDraftDto counselingCreatePolicyDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1217,7 +1464,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingPolicyControllerCreateDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingPolicyControllerCreateDraft201Response,
+              ),
+            ) as CounselingPolicyControllerCreateDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingPolicyControllerCreateDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish a draft as the next immutable policy version
@@ -1233,9 +1511,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingPolicyControllerPublishDraft201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingPolicyControllerPublishDraft({
+  Future<Response<CounselingPolicyControllerPublishDraft201Response>>
+  counselingPolicyControllerPublishDraft({
     required String draftId,
     required PublishPolicyDraftDto publishPolicyDraftDto,
     CancelToken? cancelToken,
@@ -1295,7 +1574,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingPolicyControllerPublishDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingPolicyControllerPublishDraft201Response,
+              ),
+            ) as CounselingPolicyControllerPublishDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingPolicyControllerPublishDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// A student&#39;s counseling history
@@ -1520,9 +1830,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingReferralsControllerCreateReferral201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingReferralsControllerCreateReferral({
+  Future<Response<CounselingReferralsControllerCreateReferral201Response>>
+  counselingReferralsControllerCreateReferral({
     required CreateReferralDto createReferralDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1571,7 +1882,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingReferralsControllerCreateReferral201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingReferralsControllerCreateReferral201Response,
+              ),
+            ) as CounselingReferralsControllerCreateReferral201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingReferralsControllerCreateReferral201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List my referrals (status projection only)
@@ -1587,9 +1929,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingReferralsControllerListMine200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingReferralsControllerListMine({
+  Future<Response<CounselingReferralsControllerListMine200Response>>
+  counselingReferralsControllerListMine({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -1636,7 +1979,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingReferralsControllerListMine200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingReferralsControllerListMine200Response,
+              ),
+            ) as CounselingReferralsControllerListMine200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingReferralsControllerListMine200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List safeguarding holds for a case
@@ -1653,9 +2027,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingSafeguardingControllerListHolds200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingSafeguardingControllerListHolds({
+  Future<Response<CounselingSafeguardingControllerListHolds200Response>>
+  counselingSafeguardingControllerListHolds({
     required String caseId,
     num? limit = 25,
     String? cursor,
@@ -1713,7 +2088,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingSafeguardingControllerListHolds200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSafeguardingControllerListHolds200Response,
+              ),
+            ) as CounselingSafeguardingControllerListHolds200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingSafeguardingControllerListHolds200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Place a safeguarding evidence hold
@@ -1729,9 +2135,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingSafeguardingControllerPlaceHold201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingSafeguardingControllerPlaceHold({
+  Future<Response<CounselingSafeguardingControllerPlaceHold201Response>>
+  counselingSafeguardingControllerPlaceHold({
     required String caseId,
     required PlaceHoldDto placeHoldDto,
     CancelToken? cancelToken,
@@ -1788,7 +2195,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingSafeguardingControllerPlaceHold201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSafeguardingControllerPlaceHold201Response,
+              ),
+            ) as CounselingSafeguardingControllerPlaceHold201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingSafeguardingControllerPlaceHold201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Release a safeguarding hold (refused under legal hold)
@@ -1805,9 +2243,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingSafeguardingControllerPlaceHold201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingSafeguardingControllerReleaseHold({
+  Future<Response<CounselingSafeguardingControllerPlaceHold201Response>>
+  counselingSafeguardingControllerReleaseHold({
     required String caseId,
     required String holdId,
     required ReleaseHoldDto releaseHoldDto,
@@ -1876,7 +2315,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingSafeguardingControllerPlaceHold201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSafeguardingControllerPlaceHold201Response,
+              ),
+            ) as CounselingSafeguardingControllerPlaceHold201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingSafeguardingControllerPlaceHold201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an authorized safety action
@@ -1892,9 +2362,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingSafetyActionControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingSafetyActionControllerRecord({
+  Future<Response<CounselingSafetyActionControllerRecord201Response>>
+  counselingSafetyActionControllerRecord({
     required String caseId,
     required SafetyActionDto safetyActionDto,
     CancelToken? cancelToken,
@@ -1951,7 +2422,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingSafetyActionControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSafetyActionControllerRecord201Response,
+              ),
+            ) as CounselingSafetyActionControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingSafetyActionControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Share one action with one recipient (no case detail returned)
@@ -1967,9 +2469,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingSupportPlanControllerShare201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingSupportPlanControllerShare({
+  Future<Response<CounselingSupportPlanControllerShare201Response>>
+  counselingSupportPlanControllerShare({
     required String caseId,
     required ShareSupportActionDto shareSupportActionDto,
     CancelToken? cancelToken,
@@ -2029,7 +2532,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingSupportPlanControllerShare201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSupportPlanControllerShare201Response,
+              ),
+            ) as CounselingSupportPlanControllerShare201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingSupportPlanControllerShare201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Save a support plan version against a base
@@ -2045,9 +2579,10 @@ class CounselingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CounselingSupportPlanControllerUpsertPlan200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> counselingSupportPlanControllerUpsertPlan({
+  Future<Response<CounselingSupportPlanControllerUpsertPlan200Response>>
+  counselingSupportPlanControllerUpsertPlan({
     required String caseId,
     required UpsertSupportPlanDto upsertSupportPlanDto,
     CancelToken? cancelToken,
@@ -2106,7 +2641,38 @@ class CounselingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CounselingSupportPlanControllerUpsertPlan200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSupportPlanControllerUpsertPlan200Response,
+              ),
+            ) as CounselingSupportPlanControllerUpsertPlan200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CounselingSupportPlanControllerUpsertPlan200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw a shared action from its recipient

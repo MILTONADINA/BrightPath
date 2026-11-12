@@ -106,7 +106,7 @@ export function RevenueForecastCard({ invoices }: { invoices: CurrencyBillingInv
                 tickFormatter={(value) => `${(value / 1000).toFixed(0)}K`}
               />
               <Tooltip 
-                formatter={(value: number) => [formatSubscriptionMoney(value), '']}
+                formatter={(value) => [formatSubscriptionMoney(value), '']}
               />
               <Legend />
               <Line 

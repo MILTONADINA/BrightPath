@@ -9,7 +9,6 @@ import { ThemeProvider, CssBaseline } from '@mui/material';
 import { SnackbarProvider } from 'notistack';
 import { createAppTheme, TenantBranding, AppThemeVariant } from '@/theme/muiTheme';
 import { useTheme } from '@/components/theme-provider';
-import { ToastInitializer } from '@/components/ui/sonner';
 
 const HIGH_CONTRAST_CLASS = 'high-contrast';
 const PREFERS_CONTRAST_QUERY = '(prefers-contrast: more)';
@@ -59,13 +58,11 @@ export const MuiThemeProvider: React.FC<MuiThemeProviderProps> = ({
   const { theme: themeMode } = useTheme();
   const highContrast = useHighContrastPreference();
 
-  // Determine actual variant (high contrast wins, then 'system' preference)
+  // Determine actual variant (high contrast wins). The theme context is
+  // light-only, so there is no 'system' preference to resolve.
   const resolvedMode = React.useMemo<AppThemeVariant>(() => {
     if (highContrast) return 'high_contrast';
-    if (themeMode === 'system') {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    return themeMode as 'light' | 'dark';
+    return themeMode;
   }, [themeMode, highContrast]);
 
   // Create theme with resolved mode and tenant branding
@@ -86,7 +83,6 @@ export const MuiThemeProvider: React.FC<MuiThemeProviderProps> = ({
         }}
         preventDuplicate
       >
-        <ToastInitializer />
         {children}
       </SnackbarProvider>
     </ThemeProvider>

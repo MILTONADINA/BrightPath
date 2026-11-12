@@ -9,10 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { formatCurrency } from "@/lib/utils";
 import { downloadFile } from "@/lib/utils/download";
-import { Invoice } from "@/types/common";
+import { compareExactMoney, sumExactMoney } from "@/lib/exact-money";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { fetchStudentInvoices, fetchStudentInvoicePdf } from "@/lib/api/parent";
+import { fetchStudentInvoices, fetchStudentInvoicePdf, type StudentInvoice } from "@/lib/api/parent";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface FeePaymentCardProps {
@@ -23,7 +23,7 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
-  const handleDownload = async (invoice: Invoice) => {
+  const handleDownload = async (invoice: StudentInvoice) => {
     setDownloadingId(invoice.id);
     try {
       const url = await fetchStudentInvoicePdf(studentId, invoice.id);
@@ -42,13 +42,12 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
   const { data: invoices = [], isLoading } = useQuery({
     queryKey: ["student-invoices", studentId],
     queryFn: async () => {
-      const data = await fetchStudentInvoices(studentId);
-      return data as unknown as Invoice[];
+      return fetchStudentInvoices(studentId);
     },
     enabled: !!studentId,
   });
 
-  const totalBalance = invoices.reduce((sum, inv) => sum + (inv.balance || 0), 0);
+  const totalBalance = sumExactMoney(invoices.map((inv) => inv.balance), "invoice balance");
   const earliestUnpaidInvoice = invoices.find(inv => inv.status !== "paid");
 
   if (isLoading) {
@@ -78,7 +77,7 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
             </Box>
             <Button
               onClick={() => setShowPaymentDialog(true)}
-              disabled={totalBalance <= 0}
+              disabled={compareExactMoney(totalBalance, "0.00") !== 1}
             >
               <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Make Payment

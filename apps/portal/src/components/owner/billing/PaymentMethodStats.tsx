@@ -72,7 +72,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
                   fill="hsl(var(--primary))"
                   dataKey="value"
                   label={({ name, percent }) =>
-                    `${name} ${(percent * 100).toFixed(0)}%`
+                    `${name} ${((percent ?? 0) * 100).toFixed(0)}%`
                   }
                 >
                   {chartData.map((entry, index) => (
@@ -83,7 +83,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number) => formatSubscriptionMoney(value)}
+                  formatter={(value) => formatSubscriptionMoney(value)}
                 />
               </PieChart>
             </ResponsiveContainer>

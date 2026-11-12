@@ -27,7 +27,15 @@ import { OfflinePacksService, OfflinePackView } from './offline-packs.service';
 import { CreateOfflinePackDto } from './dto/create-offline-pack.dto';
 import { RecordDownloadDto } from './dto/record-download.dto';
 import { PwaInstallDto } from './dto/pwa-install.dto';
-import { assertPwaInstallAdmitted } from './offline-boundaries.helper';
+import {
+  assertOfflinePacksAdmitted,
+  assertPwaInstallAdmitted,
+} from './offline-boundaries.helper';
+
+const DISABLED_404 = {
+  status: 404,
+  description: 'RELEASE.OPERATION.DISABLED: no admitted offline journey',
+} as const;
 
 interface AuthedRequest extends Request {
   user?: { sub: string; tenant_id?: string | null };
@@ -65,39 +73,45 @@ export class OfflineController {
   @SkipRoles()
   @ApiOperation({ summary: 'List offline content packs for the tenant' })
   @ApiResponse({ status: 200, description: 'Packs returned' })
+  @ApiResponse(DISABLED_404)
   list(
     @Request() req: AuthedRequest,
     @Query('classId') classId?: string,
   ): Promise<OfflinePackView[]> {
-    return this.packs.list(this.tenant(req), classId);
+    const tenantId = this.tenant(req);
+    // Feature 27 FR-010: admission after the JWT-derived scope, before any read.
+    assertOfflinePacksAdmitted('offline.packs.list');
+    return this.packs.list(tenantId, classId);
   }
 
   @Post('offline/packs')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Create an offline content pack (staff only)' })
   @ApiResponse({ status: 201, description: 'Pack created' })
+  @ApiResponse(DISABLED_404)
   create(
     @Request() req: AuthedRequest,
     @Body() dto: CreateOfflinePackDto,
   ): Promise<OfflinePackView> {
-    return this.packs.create(this.tenant(req), dto);
+    const tenantId = this.tenant(req);
+    assertOfflinePacksAdmitted('offline.packs.create');
+    return this.packs.create(tenantId, dto);
   }
 
   @Post('offline/packs/:id/download')
   @SkipRoles()
   @ApiOperation({ summary: 'Record an offline pack download' })
   @ApiResponse({ status: 201, description: 'Download recorded' })
+  @ApiResponse(DISABLED_404)
   async download(
     @Request() req: AuthedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordDownloadDto,
   ): Promise<{ success: true }> {
-    await this.packs.recordDownload(
-      this.tenant(req),
-      requireActorId(req.user?.sub),
-      id,
-      dto.device_info,
-    );
+    const tenantId = this.tenant(req);
+    const actorId = requireActorId(req.user?.sub);
+    assertOfflinePacksAdmitted('offline.packs.download');
+    await this.packs.recordDownload(tenantId, actorId, id, dto.device_info);
     return { success: true };
   }
 

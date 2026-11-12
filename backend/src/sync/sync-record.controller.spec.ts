@@ -7,8 +7,11 @@ import { SyncUpsertService } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import * as admission from './sync-offline-admission.helper';
+import { FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY } from '../common/graph-offline-boundaries-policy.helper';
 
 describe('SyncRecordController', () => {
+  let admissionSpy: jest.SpyInstance;
   let controller: SyncRecordController;
 
   const mockHelper = {
@@ -44,6 +47,11 @@ describe('SyncRecordController', () => {
       .compile();
 
     controller = module.get<SyncRecordController>(SyncRecordController);
+    // Feature 27: the legacy behaviour cases below run as if the record type's
+    // operation were admitted; the admission describe restores the real gate.
+    admissionSpy = jest
+      .spyOn(admission, 'assertSyncReplayAdmitted')
+      .mockImplementation(() => undefined);
     // Default: authorized. Delete tests that assert rejection override this with
     // mockRejectedValueOnce so the implementation does not leak across tests
     // (clearAllMocks resets calls, not mockRejectedValue implementations).
@@ -52,6 +60,7 @@ describe('SyncRecordController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+    admissionSpy.mockRestore();
   });
 
   it('should be defined', () => {
@@ -251,5 +260,45 @@ describe('SyncRecordController', () => {
         await controller.syncRecordDelete(mockReq, 'classes', 'id1'),
       ).toEqual({ success: true });
     });
+  });
+
+  it('primitive: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data', async () => {
+    // Real gate, compiled FIRST_SCHOOL_PORTAL_V1 profile: no custody approval,
+    // no admitted journey, no admitted native operation.
+    admissionSpy.mockRestore();
+    const deny = { status: 404, response: { code: 'RELEASE.OPERATION.DISABLED' } };
+    // A record type inside the generated allowlist but not admitted is refused.
+    await expect(
+      controller.syncRecordCreate(mockReq, 'attendance_records', { id: 'a1' } as any),
+    ).rejects.toMatchObject(deny);
+    await expect(
+      controller.syncRecordUpdate(mockReq, 'grades', 'g1', {} as any),
+    ).rejects.toMatchObject(deny);
+    await expect(
+      controller.syncRecordDelete(mockReq, 'classes', 'c1'),
+    ).rejects.toMatchObject(deny);
+    // A record type outside the generated allowlist (an arbitrary HTTP
+    // replay target) is refused the same way and never reaches a handler.
+    for (const table of ['messages', 'payments', 'http', '__proto__', 'constructor']) {
+      await expect(
+        controller.syncRecordCreate(mockReq, table, { id: 'x' } as any),
+      ).rejects.toMatchObject(deny);
+    }
+    expect(mockUpsert.upsert).not.toHaveBeenCalled();
+    expect(mockDeleteAuthz.assertCanDelete).not.toHaveBeenCalled();
+    expect(mockHelper.softDeleteSafe).not.toHaveBeenCalled();
+
+    // Admitting attendance offline admits only that record type: the
+    // projection or a client can never widen it to another table.
+    const profile = {
+      ...FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
+      nativeOperations: [
+        { catalogueOperationId: 'attendance.capture.commit', offline: true, effectfulProvider: false },
+      ],
+    };
+    expect(admission.syncReplayAdmitted('attendance_records', profile)).toBe(true);
+    expect(admission.syncReplayAdmitted('grades', profile)).toBe(false);
+    expect(admission.syncReplayAdmitted('messages', profile)).toBe(false);
+    expect(admission.syncReplayAdmitted('toString', profile)).toBe(false);
   });
 });

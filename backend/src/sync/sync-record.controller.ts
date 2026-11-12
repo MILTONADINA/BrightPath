@@ -30,6 +30,10 @@ import {
   SyncPushRecordDto,
 } from './dto/sync-push-record.dto';
 import { ApiSyncPushBody } from './sync-push-body.decorator';
+import {
+  ApiSyncOperationDisabled,
+  assertSyncReplayAdmitted,
+} from './sync-offline-admission.helper';
 
 /**
  * Flutter native POST/PATCH/DELETE /sync/record/:table[/:id] endpoints. Shares
@@ -41,9 +45,7 @@ import { ApiSyncPushBody } from './sync-push-body.decorator';
 @ApiSyncReplayIdentity()
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
-// Offline writes (attendance/grades/students/classes) are staff-only. Was
-// @SkipRoles() — any authenticated student/parent could forge grades or
-// soft-delete records.
+// Offline writes are staff-only (was @SkipRoles(): students/parents could forge).
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncRecordController {
   constructor(
@@ -59,12 +61,12 @@ export class SyncRecordController {
   @ApiResponse({ status: 201, description: 'Sync record pushed' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncOperationDisabled('push')
   @ApiSyncPushBody()
   async syncRecordCreate(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
-    // The aggregate DTO powers the global whitelist; SyncUpsertService then
-    // applies the selected table's stricter required-field DTO.
+    // Aggregate DTO whitelist; the upsert applies the table's stricter DTO.
     @Body() data: SyncPushRecordDto,
   ) {
     return this.handleSyncPush(req, table, data);
@@ -77,6 +79,7 @@ export class SyncRecordController {
   @ApiResponse({ status: 200, description: 'Sync record updated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncOperationDisabled('push')
   @ApiSyncPushBody()
   async syncRecordUpdate(
     @Request() req: AuthenticatedRequest,
@@ -94,11 +97,13 @@ export class SyncRecordController {
   @ApiResponse({ status: 200, description: 'Sync record deleted' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncOperationDisabled()
   async syncRecordDelete(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
     @Param('id') id: string,
   ) {
+    assertSyncReplayAdmitted(table); // feature 27: admission before any read
     const tenantId = requireSyncRecordTenant(req, table);
     // The coarse @Roles(...SYNC_WRITE_ROLES) allowlist is NOT authorization for
     // THIS row: mirror the online REST DELETE per-table role gate + per-record
@@ -126,6 +131,7 @@ export class SyncRecordController {
     table: string,
     data: SyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
+    assertSyncReplayAdmitted(table); // feature 27: admission before any read
     const tenantId = requireSyncRecordTenant(req, table);
     // Persist the offline record. DomainException (409 conflict / 400 missing-FK
     // / validation) propagates to the global exception filter so the client

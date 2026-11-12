@@ -80,6 +80,27 @@ export function assertPreloadAdmitted(
   assertOfflineOperationAdmitted(admitted, 'offline.preload.read');
 }
 
+export type OfflinePackOperation =
+  | 'offline.packs.list'
+  | 'offline.packs.create'
+  | 'offline.packs.download';
+
+/**
+ * FR-010 / API Requirements: offline content packs (list, create, download)
+ * exist only to feed an admitted offline journey. They are admitted only while
+ * a PWA journey or a native offline operation is admitted by the compiled
+ * profile; in FIRST_SCHOOL_PORTAL_V1 every pack route is disabled. Called
+ * before any read or write, like the PWA install gate.
+ */
+export function assertOfflinePacksAdmitted(
+  operation: OfflinePackOperation,
+  profile: OfflineBoundaryProfile = FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
+): void {
+  const admitted =
+    pwaRegistrationAllowed(profile) || nativeOfflineOperationIds(profile).length > 0;
+  assertOfflineOperationAdmitted(admitted, operation);
+}
+
 /**
  * Reads the control-plane `surface_offline_boundary` projection for the
  * compiled profile. Closed control-plane class (INV-AUTHZ-028): no tenant or

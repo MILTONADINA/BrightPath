@@ -6,8 +6,12 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import * as admission from './sync-offline-admission.helper';
+import { assertOfflineOperationAdmitted } from '../offline/offline-boundaries.helper';
+import { FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY } from '../common/graph-offline-boundaries-policy.helper';
 
 describe('SyncController', () => {
+  let admissionSpy: jest.SpyInstance;
   let controller: SyncController;
 
   const mockUpsert = {
@@ -41,10 +45,16 @@ describe('SyncController', () => {
       .compile();
 
     controller = module.get<SyncController>(SyncController);
+    // Feature 27: the legacy behaviour cases below run as if the record type's
+    // operation were admitted; the admission describe restores the real gate.
+    admissionSpy = jest
+      .spyOn(admission, 'assertSyncReplayAdmitted')
+      .mockImplementation(() => undefined);
   });
 
   afterEach(() => {
     jest.clearAllMocks();
+    admissionSpy.mockRestore();
   });
 
   it('should be defined', () => {
@@ -151,6 +161,50 @@ describe('SyncController', () => {
       await expect(
         controller.syncTable(mockReq, 'grades', data),
       ).rejects.toThrow('DB error');
+    });
+  });
+
+  describe('feature 27: release admission (FIRST_SCHOOL_PORTAL_V1 admits no native operation)', () => {
+    beforeEach(() => admissionSpy.mockRestore());
+
+    it.each(['attendance_records', 'grades', 'clinic_visits', 'security_rounds', 'students', 'classes', 'arbitrary_http'])(
+      'POST /sync/%s answers RELEASE.OPERATION.DISABLED before any tenant check or write',
+      async (table) => {
+        await expect(
+          controller.syncTable(mockReqNoTenant, table, { id: 'r1' } as any),
+        ).rejects.toMatchObject({
+          status: 404,
+          response: { code: 'RELEASE.OPERATION.DISABLED' },
+        });
+        expect(mockUpsert.upsert).not.toHaveBeenCalled();
+      },
+    );
+
+    it('an admitted offline attendance operation reaches the existing tenant-scoped upsert', async () => {
+      const profile = {
+        ...FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
+        nativeOperations: [
+          { catalogueOperationId: 'attendance.capture.commit', offline: true, effectfulProvider: false },
+        ],
+      };
+      // Same gate, evaluated against an admitting profile (no recursion: the
+      // pure predicate is called, not the spied assertion).
+      admissionSpy = jest
+        .spyOn(admission, 'assertSyncReplayAdmitted')
+        .mockImplementation((table: string) =>
+          assertOfflineOperationAdmitted(
+            admission.syncReplayAdmitted(table, profile),
+            'test',
+          ),
+        );
+      mockUpsert.upsert.mockResolvedValue(okResult);
+      await expect(
+        controller.syncTable(mockReq, 'attendance_records', { id: 'rec-1' } as any),
+      ).resolves.toEqual(okResult);
+      await expect(
+        controller.syncTable(mockReq, 'grades', { id: 'g1' } as any),
+      ).rejects.toMatchObject({ status: 404 });
+      expect(mockUpsert.upsert).toHaveBeenCalledTimes(1);
     });
   });
 });

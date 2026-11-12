@@ -1,4 +1,15 @@
 import { OfflinePreloadService } from './offline-preload.service';
+import { admittedBoundaryKeys, assertPreloadAdmitted } from './offline-boundaries.helper';
+import {
+  FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
+  OfflineBoundaryProfile,
+} from '../common/graph-offline-boundaries-policy.helper';
+import {
+  pwaCacheViolations,
+  pwaPartitionViolations,
+  pwaRegistrationAllowed,
+  pwaReplayViolations,
+} from '../common/graph-offline-boundaries-journeys.helper';
 
 const D = new Date('2026-01-01T00:00:00.000Z');
 
@@ -221,5 +232,80 @@ describe('OfflinePreloadService', () => {
         prisma.attendance_entries.findMany.mock.calls[0][0].where.students,
       ).toEqual({ tenant_id: 't1', deleted_at: null });
     });
+  });
+});
+
+describe('feature 27 FR-009/FR-010/FR-011: PWA preload retention boundary', () => {
+  const journey = {
+    journeyId: 'timetable.view',
+    stores: ['bp-pwa-timetable-projection'],
+    projectionTypes: ['timetable.week.projection'],
+    intentTypes: ['timetable.view.ack'],
+    cacheResources: ['/assets/timetable-3f9a1c2b.js'],
+    retentionRule: 'until_profile_change',
+    purgeRule: 'sign_out_or_revocation',
+  };
+  const admitted: OfflineBoundaryProfile = {
+    ...FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
+    profileId: 'TEST_PWA_ONE_JOURNEY',
+    pwaMode: 'on',
+    pwaJourneys: [journey],
+  };
+
+  it('primitive: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent', () => {
+    // FIRST_SCHOOL_PORTAL_V1: PWA mode off, so preload is refused with the
+    // typed disabled code and the PWA surface admits no boundary key at all.
+    let code: string | undefined;
+    try {
+      assertPreloadAdmitted(FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY);
+    } catch (e) {
+      code = (e as { response?: { code?: string } }).response?.code;
+    }
+    expect(code).toBe('RELEASE.OPERATION.DISABLED');
+    expect(admittedBoundaryKeys('pwa', FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY).size).toBe(0);
+
+    // A profile admitting exactly one journey with a declared projection/intent.
+    expect(pwaRegistrationAllowed(admitted)).toBe(true);
+    expect(pwaPartitionViolations(admitted.pwaJourneys)).toEqual([]);
+    expect(() => assertPreloadAdmitted(admitted)).not.toThrow();
+    expect([...admittedBoundaryKeys('pwa', admitted)]).toEqual(['timetable.view|*|*']);
+
+    // The user earlier opened unrelated routes and a signed private file URL:
+    // only the journey's declared resource survives the cache inventory.
+    const signed =
+      '/storage/v1/object/sign/reports/r1.pdf?token=abc&expires=1700000000';
+    const evicted = pwaCacheViolations(
+      [
+        { url: '/assets/timetable-3f9a1c2b.js' },
+        { url: '/portal/finance/invoices' },
+        { url: '/api/v1/students?page=1' },
+        { url: signed },
+      ],
+      admitted,
+    ).map((e) => e.url);
+    expect(evicted).toEqual(['/portal/finance/invoices', '/api/v1/students?page=1', signed]);
+
+    // Replay holds only the journey's declared intent type; a generic write
+    // or another journey's intent is rejected.
+    const rejected = pwaReplayViolations(
+      [
+        { journeyId: 'timetable.view', intentType: 'timetable.view.ack' },
+        { journeyId: 'timetable.view', intentType: 'http.post' },
+        { journeyId: 'finance.pay', intentType: 'payment.initiate' },
+      ],
+      admitted,
+    );
+    expect(rejected).toEqual([
+      { journeyId: 'timetable.view', intentType: 'http.post' },
+      { journeyId: 'finance.pay', intentType: 'payment.initiate' },
+    ]);
+
+    // Turning PWA mode off evicts and refuses everything (FR-011).
+    const off: OfflineBoundaryProfile = { ...admitted, pwaMode: 'off' };
+    expect(pwaCacheViolations([{ url: '/assets/timetable-3f9a1c2b.js' }], off)).toHaveLength(1);
+    expect(
+      pwaReplayViolations([{ journeyId: 'timetable.view', intentType: 'timetable.view.ack' }], off),
+    ).toHaveLength(1);
+    expect(() => assertPreloadAdmitted(off)).toThrow();
   });
 });

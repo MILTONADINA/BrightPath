@@ -55,6 +55,7 @@ import { SmsModule } from './sms/sms.module';
 import { SmsSenderService } from './sms/sms-sender.service';
 import { CommModerationService } from './moderation/comm-moderation.service';
 import { CommModerationController } from './moderation/comm-moderation.controller';
+import { CommModerationDecisionsController } from './moderation/comm-moderation-decisions.controller';
 import { CommPreferenceService } from './comm-preference.service';
 import { CommPreferenceController } from './comm-preference.controller';
 import { CommOutboxService } from './outbox/comm-outbox.service';
@@ -144,6 +145,7 @@ import {
     CommOutboxDrainController,
     CommPreferenceController,
     CommModerationController,
+    CommModerationDecisionsController,
   ],
   exports: [CommunicationService, EmailModule],
 })

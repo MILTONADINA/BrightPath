@@ -15,6 +15,8 @@ export interface ModerationCase {
     evidence_digest: string;
   };
   parties: { reporterId: string; senderId: string };
+  /** The reported message and its conversation, for restoration rechecks (FR-009). */
+  target: { conversationId: string; messageId: string };
   steps: ModerationStepRow[];
 }
 
@@ -37,6 +39,7 @@ export async function loadModerationCase(
       evidence_digest: true,
       reporter_id: true,
       message_id: true,
+      conversation_id: true,
     },
   });
   if (!report) return null;
@@ -67,6 +70,10 @@ export async function loadModerationCase(
       evidence_digest: report.evidence_digest,
     },
     parties: { reporterId: report.reporter_id, senderId: message.sender_id },
+    target: {
+      conversationId: report.conversation_id,
+      messageId: report.message_id,
+    },
     steps,
   };
 }

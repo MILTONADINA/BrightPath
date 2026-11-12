@@ -1694,6 +1694,52 @@ model comm_moderation_steps {
   @@schema("public")
 }
 
+/// features/feature-09 FR-010. Terms of one RESTRICTION step. Append-only (trigger).
+/// Migration: supabase/migrations/20261112070750_09_comm_moderation_emergency_dispatch.sql
+model comm_moderation_restrictions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  step_id          String   @db.Uuid
+  report_id        String   @db.Uuid
+  decision_step_id String   @db.Uuid
+  subject_id       String   @db.Uuid
+  conversation_id  String   @db.Uuid
+  message_id       String   @db.Uuid
+  scope            String   @db.Text
+  conditions       String   @db.Text
+  notice           String   @db.Text
+  starts_at        DateTime @db.Timestamptz(6)
+  expires_at       DateTime @db.Timestamptz(6)
+  appeal_available Boolean  @default(true)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, step_id], map: "comm_moderation_restrictions_step_key")
+  @@index([tenant_id, report_id, starts_at(sort: Desc)], map: "comm_moderation_restrictions_case_idx")
+  @@index([tenant_id, subject_id, expires_at], map: "comm_moderation_restrictions_subject_idx")
+  @@schema("public")
+}
+
+/// features/feature-09 FR-009. One remedy recorded by a RESTORATION step with the result of
+/// its recheck against current data. Append-only (trigger).
+model comm_moderation_remedies {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  step_id     String   @db.Uuid
+  report_id   String   @db.Uuid
+  ordinal     Int
+  remedy_kind String   @db.Text
+  target_ref  String   @db.Uuid
+  purpose     String?  @db.Text
+  result      String   @db.Text
+  checked_at  DateTime @db.Timestamptz(6)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, step_id, remedy_kind, target_ref], map: "comm_moderation_remedies_target_key")
+  @@unique([tenant_id, step_id, ordinal], map: "comm_moderation_remedies_ordinal_key")
+  @@index([tenant_id, report_id], map: "comm_moderation_remedies_case_idx")
+  @@schema("public")
+}
+
 /// Content of a message as it stood when its evidence hold was placed. Append-only.
 model comm_evidence_snapshots {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

@@ -15,6 +15,10 @@ import type {
   CommModerationAppealOutcomeDto,
   CommModerationCaseResponseDto,
   CommModerationDecisionDto,
+  CommModerationRestorationResponseDto,
+  CommModerationRestoreDto,
+  CommModerationRestrictDto,
+  CommModerationRestrictionResponseDto,
   CommModerationStepResponseDto,
   CommModerationTriageDto,
 } from '../dto/comm-moderation.dto';
@@ -30,12 +34,15 @@ import {
   appendModerationStep,
   type ModerationStepRequest,
 } from './comm-moderation-step.helper';
+import { applyModerationRestriction } from './comm-moderation-restrict.helper';
+import { applyModerationRestoration } from './comm-moderation-restore.helper';
 
 /**
- * features/feature-09 FR-007, FR-008, FR-011. Triage, decision, appeal and appeal outcome
- * are separate append-only steps, each behind its own capability and a conflict check.
- * A report is never a finding; the case state is derived from the steps. Tenant predicate
- * on every query; each step and its audit row commit in one transaction.
+ * features/feature-09 FR-007, FR-008, FR-011, FR-010, FR-009. Triage, decision,
+ * restriction, appeal, appeal outcome and restoration are separate append-only steps,
+ * each behind its own capability and a conflict check. A report is never a finding; the
+ * case state is derived from the steps. Tenant predicate on every query; each step and
+ * its audit row commit in one transaction.
  */
 @Injectable()
 export class CommModerationService {
@@ -105,18 +112,47 @@ export class CommModerationService {
     });
   }
 
+  /** FR-010: authority checked on admission and again at the effect. */
+  restrict(
+    t: string,
+    actor: string,
+    decisionId: string,
+    dto: CommModerationRestrictDto,
+  ): Promise<CommModerationRestrictionResponseDto> {
+    return applyModerationRestriction(
+      this.prisma,
+      this.grants,
+      t,
+      actor,
+      decisionId,
+      dto,
+    );
+  }
+
+  /** FR-009: every remedy is rechecked; revoked access is never recreated. */
+  restore(
+    t: string,
+    actor: string,
+    decisionId: string,
+    dto: CommModerationRestoreDto,
+  ): Promise<CommModerationRestorationResponseDto> {
+    return applyModerationRestoration(
+      this.prisma,
+      this.grants,
+      t,
+      actor,
+      decisionId,
+      dto,
+    );
+  }
+
   /** The minimum evidence view. A conflicted actor is refused. */
   async view(
     tenantId: string,
     actorId: string,
     reportId: string,
   ): Promise<CommModerationCaseResponseDto> {
-    await requireCommCapability(this.grants, {
-      tenantId,
-      organizationId: null,
-      actorId,
-      capability: 'communication.moderation.view',
-    });
+    await this.admit(tenantId, actorId, 'communication.moderation.view');
     const found = await loadModerationCase(this.prisma, tenantId, reportId);
     if (!found) throw new NotFoundException(MODERATION_CASE_UNAVAILABLE);
     if (isConflictedActor(actorId, found.parties)) {
@@ -139,14 +175,20 @@ export class CommModerationService {
     reportId: string,
     req: ModerationStepRequest,
   ): Promise<CommModerationStepResponseDto> {
-    if (req.capability) {
-      await requireCommCapability(this.grants, {
-        tenantId,
-        organizationId: null,
-        actorId,
-        capability: req.capability,
-      });
-    }
+    if (req.capability) await this.admit(tenantId, actorId, req.capability);
     return appendModerationStep(this.prisma, tenantId, actorId, reportId, req);
+  }
+
+  private admit(
+    tenantId: string,
+    actorId: string,
+    capability: NonNullable<ModerationStepRequest['capability']>,
+  ): Promise<void> {
+    return requireCommCapability(this.grants, {
+      tenantId,
+      organizationId: null,
+      actorId,
+      capability,
+    });
   }
 }

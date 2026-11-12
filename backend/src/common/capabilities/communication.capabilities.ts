@@ -11,6 +11,8 @@ export const COMMUNICATION_CAPABILITIES = [
   'communication.moderation.triage',
   'communication.moderation.decide',
   'communication.moderation.appeal.resolve',
+  'communication.moderation.restrict',
+  'communication.moderation.restore',
 ] as const;
 
 export type CommunicationCapability =

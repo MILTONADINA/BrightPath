@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -36,7 +37,11 @@ import { IdentityAccountService } from './identity-account.service';
 /**
  * Feature 21 account-level operations. Every handler answers the release gate
  * before any domain read (FR-005); FIRST_SCHOOL_PORTAL_V1 enables none of
- * these rows (spec "Release Status").
+ * these rows (spec "Release Status"). Bind, status and authority transition
+ * stay server-denied while DECISION::BP-PRINCIPAL-BIND-001,
+ * DECISION::BP-ACCOUNT-STATUS-001 and DECISION::BP-ACCOUNT-AGE-TRANSITION-001
+ * are OPEN. Context selection is bound to the session behind the server flag
+ * identity.context-selection (default OFF).
  */
 @ApiTags('Identity')
 @ApiBearerAuth('supabase-jwt')
@@ -95,6 +100,9 @@ export class IdentityAccountController {
     summary: 'Select one live context after revalidation (US-21.6)',
   })
   @ApiOkResponse({ type: IdentityContextDto })
+  @ApiConflictResponse({
+    description: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+  })
   selectContext(
     @Body() body: IdentityContextSelectDto,
     @Req() req: RoleScopedRequest,

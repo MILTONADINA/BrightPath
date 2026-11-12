@@ -15,10 +15,8 @@ import {
   isSelfReactivationForbidden,
   parseAccountStatus,
 } from './identity-account-status.rules';
-import {
-  contextsFromRoleRows,
-  selectContext,
-} from './identity-contexts.helper';
+import { contextsFromRoleRows } from './identity-contexts.helper';
+import { selectBoundContext } from './identity-context-selection.helper';
 import type {
   IdentityAccountStatusTransitionDto,
   IdentityAuthorityTransitionDto,
@@ -39,6 +37,9 @@ import type {
  *   changeContact here has no route and stays a denying entry point;
  * - authority transition: DECISION::BP-ACCOUNT-AGE-TRANSITION-001 (LB-08);
  * - status: DECISION::BP-ACCOUNT-STATUS-001 (the edge table is empty).
+ * The records these will write (identity_principals, identity_provider_
+ * bindings, identity_account_status_events, identity_authority_transitions)
+ * exist empty; no success path writes them until the decision is made.
  */
 @Injectable()
 export class IdentityAccountService {
@@ -132,7 +133,18 @@ export class IdentityAccountService {
       tenantId,
       this.actor(req),
     );
-    return selectContext(tenantId, rows, body.organization_id ?? null);
+    // Session id from the verified token only (never body or header).
+    return selectBoundContext(
+      { prisma: this.prisma },
+      {
+        tenantId,
+        principalId: this.actor(req),
+        sessionId: req.user?.sessionId ?? null,
+        now: new Date(),
+      },
+      rows,
+      body,
+    );
   }
 
   private actor(req: RoleScopedRequest): string {

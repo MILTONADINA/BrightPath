@@ -8996,3 +8996,85 @@ model identity_contact_change_code_issues {
   @@index([tenant_id, principal_id, created_at], map: "identity_contact_change_code_issues_budget_idx")
   @@schema("public")
 }
+
+model identity_principals {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String   @db.Uuid
+  status     String   @default("pending") @db.Text
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, id], map: "identity_principals_scope_key")
+  @@schema("public")
+}
+
+model identity_provider_bindings {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  principal_id String   @db.Uuid
+  provider     String   @db.Text
+  subject      String   @db.Text
+  bound_via    String   @db.Text
+  bound_at     DateTime @db.Timestamptz(6)
+  intent_id    String   @db.Uuid
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([provider, subject], map: "identity_provider_bindings_provider_subject_key")
+  @@unique([tenant_id, intent_id], map: "identity_provider_bindings_intent_key")
+  @@index([tenant_id, principal_id], map: "identity_provider_bindings_principal_idx")
+  @@schema("public")
+}
+
+model identity_account_status_events {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  principal_id   String   @db.Uuid
+  from_status    String   @db.Text
+  to_status      String   @db.Text
+  effective_at   DateTime @db.Timestamptz(6)
+  actor_id       String   @db.Uuid
+  reason         String   @db.Text
+  intent_id      String   @db.Uuid
+  request_digest String   @db.Text
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "identity_account_status_events_intent_key")
+  @@index([tenant_id, principal_id, effective_at], map: "identity_account_status_events_principal_idx")
+  @@schema("public")
+}
+
+model identity_authority_transitions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  learner_id       String   @db.Uuid
+  effective_at     DateTime @db.Timestamptz(6)
+  jurisdiction_ref String   @db.Text
+  state            String   @db.Text
+  actor_id         String   @db.Uuid
+  intent_id        String   @db.Uuid
+  request_digest   String   @db.Text
+  version          Int      @default(1)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "identity_authority_transitions_intent_key")
+  @@index([tenant_id, organization_id, learner_id, effective_at], map: "identity_authority_transitions_learner_idx")
+  @@schema("public")
+}
+
+model identity_context_selections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  scope           String   @db.Text
+  principal_id    String   @db.Uuid
+  session_id      String   @db.Text
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Text
+  selected_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, principal_id, intent_id], map: "identity_context_selections_intent_key")
+  @@index([tenant_id, principal_id, session_id, selected_at], map: "identity_context_selections_session_idx")
+  @@schema("public")
+}

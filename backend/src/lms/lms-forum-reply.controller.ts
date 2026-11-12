@@ -29,6 +29,10 @@ import {
   forumActorOf,
 } from './lms-forum-actor.helper';
 import { LmsForumTopicService } from './lms-forum-topic.service';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 
 const CONFLICTS =
   'LMS.REPLY.TRANSITION_INVALID, LMS.FORUM.VERSION_CONFLICT or ' +
@@ -42,8 +46,9 @@ const CONFLICTS =
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms/replies')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
 @Roles(...LMS_FORUM_AUTHOR_ROLES)
+@RequireLmsCapability('discussion')
 export class LmsForumReplyController {
   constructor(private readonly service: LmsForumTopicService) {}
 

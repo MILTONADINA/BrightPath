@@ -35,6 +35,10 @@ import { LmsDiscussionBlockService } from './lms-discussion-block.service';
 import { LmsDiscussionModerationService } from './lms-discussion-moderation.service';
 import { LmsDiscussionSafeguardingService } from './lms-discussion-safeguarding.service';
 import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 
 /**
  * Moderation transitions of feature 67 (FR-002, FR-003, FR-004, FR-007,
@@ -44,7 +48,8 @@ import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
 @ApiTags('LMS Discussion')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, LmsDiscussionCapabilityGuard)
+@UseGuards(SupabaseGuard, LmsCapabilityGuard, LmsDiscussionCapabilityGuard)
+@RequireLmsCapability('discussion')
 export class LmsDiscussionUnlockingController {
   constructor(
     private readonly moderation: LmsDiscussionModerationService,

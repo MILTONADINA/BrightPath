@@ -39,12 +39,17 @@ import { LmsDiscussionPublishService } from './lms-discussion-publish.service';
 import { LmsDiscussionReadService } from './lms-discussion-read.service';
 import { LmsDiscussionReplyService } from './lms-discussion-reply.service';
 import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 
 /** Topic draft/publish, reply, correction and the server-filtered thread read. */
 @ApiTags('LMS Discussion')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, LmsDiscussionCapabilityGuard)
+@UseGuards(SupabaseGuard, LmsCapabilityGuard, LmsDiscussionCapabilityGuard)
+@RequireLmsCapability('discussion')
 export class LmsDiscussionThreadController {
   constructor(
     private readonly topics: LmsDiscussionPublishService,

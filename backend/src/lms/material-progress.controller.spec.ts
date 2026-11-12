@@ -80,8 +80,11 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
     // enablement guard ahead of the capability guard, and the only bound
     // enablement source refuses.
     for (const controller of [LmsUnlockingController, LmsUnlockingReadController]) {
+      // Feature 66 FR-001: the shared LMS capability-profile guard (the
+      // 'discussion' release-profile capability) runs first.
       expect(Reflect.getMetadata(GUARDS_METADATA, controller)).toEqual([
         SupabaseGuard,
+        LmsCapabilityGuard,
         LmsUnlockingEnablementGuard,
         LmsDiscussionCapabilityGuard,
       ]);

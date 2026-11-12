@@ -33,12 +33,17 @@ import { LmsDiscussionCurationService } from './lms-discussion-curation.service'
 import { LmsDiscussionLockService } from './lms-discussion-lock.service';
 import { LmsDiscussionRetentionService } from './lms-discussion-retention.service';
 import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 
 /** Pin, lock, reopen and endorse (each its own capability) and retention execution. */
 @ApiTags('LMS Discussion')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, LmsDiscussionCapabilityGuard)
+@UseGuards(SupabaseGuard, LmsCapabilityGuard, LmsDiscussionCapabilityGuard)
+@RequireLmsCapability('discussion')
 export class LmsDiscussionCurationController {
   constructor(
     private readonly curation: LmsDiscussionCurationService,

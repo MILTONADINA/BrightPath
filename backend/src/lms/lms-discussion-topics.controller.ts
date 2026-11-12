@@ -30,6 +30,10 @@ import {
 } from './lms-discussion-capability.guard';
 import { LmsDiscussionTopicsReadService } from './lms-discussion-topics-read.service';
 import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 
 /**
  * Forum list and topic list reads of feature 67 (FR-001, US-67.1). The
@@ -41,7 +45,8 @@ import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
 @ApiTags('LMS Discussion')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, LmsDiscussionCapabilityGuard)
+@UseGuards(SupabaseGuard, LmsCapabilityGuard, LmsDiscussionCapabilityGuard)
+@RequireLmsCapability('discussion')
 export class LmsDiscussionTopicsController {
   constructor(private readonly reads: LmsDiscussionTopicsReadService) {}
 

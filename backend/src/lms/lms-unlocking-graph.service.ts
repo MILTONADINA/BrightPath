@@ -38,7 +38,7 @@ function versionConflict(): never {
 export class LmsUnlockingGraphService {
   constructor(private readonly prisma: PrismaService) {}
 
-  saveGraph(
+  async saveGraph(
     actor: LmsDiscussionActor,
     courseId: string,
     dto: LmsUnlockingGraphDto,

@@ -109,7 +109,7 @@ export class LmsContentController {
     description:
       'LMS.CONTENT_POLICY.VERSION_CONFLICT (stale base_version) or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
   })
-  signPolicy(
+  async signPolicy(
     @Req() req: RoleScopedRequest,
     @Body() dto: LmsContentPolicySignDto,
     @Headers('idempotency-key') key?: string,

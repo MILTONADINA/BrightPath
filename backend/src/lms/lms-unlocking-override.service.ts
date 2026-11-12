@@ -22,7 +22,7 @@ import {
 export class LmsUnlockingOverrideService {
   constructor(private readonly prisma: PrismaService) {}
 
-  override(
+  async override(
     actor: LmsDiscussionActor,
     courseId: string,
     dto: LmsUnlockingOverrideDto,

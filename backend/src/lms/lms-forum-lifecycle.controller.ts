@@ -39,6 +39,10 @@ import {
   forumActorOf,
 } from './lms-forum-actor.helper';
 import { LmsForumLifecycleService } from './lms-forum-lifecycle.service';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 
 /**
  * Forum lifecycle (BP-BLUEPRINT-0650-001). Route roles only admit staff; each
@@ -47,8 +51,9 @@ import { LmsForumLifecycleService } from './lms-forum-lifecycle.service';
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms/forums')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
 @Roles(...LMS_FORUM_AUTHOR_ROLES)
+@RequireLmsCapability('discussion')
 export class LmsForumLifecycleController {
   constructor(private readonly service: LmsForumLifecycleService) {}
 

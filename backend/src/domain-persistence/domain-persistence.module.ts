@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SchoolCalendarReader } from './school-calendar-read.helper';
 import { TenantConfigController } from './tenant-config.controller';
 import { TenantConfigVersionService } from './tenant-config-version.service';
 import { TenantLifecycleService } from './tenant-lifecycle.service';
@@ -18,6 +19,7 @@ import {
     TenantProvisioningService,
     TenantLifecycleService,
     TenantConfigVersionService,
+    SchoolCalendarReader,
     {
       provide: PROVISIONING_SUBJECT_VERIFIER,
       useClass: UnboundProvisioningSubjectVerifier,

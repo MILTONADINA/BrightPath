@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsDefined, IsInt, IsUUID, Matches, Min } from 'class-validator';
 
+const CIVIL_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
 export class DomainPersistenceTenantConfigKeyParamsDto {
   @ApiProperty({ maxLength: 100 })
   @Matches(/^[a-z][a-z0-9_.]{1,99}$/)
@@ -49,4 +51,29 @@ export class DomainPersistenceTenantConfigVersionView {
 
   @ApiProperty({ description: 'Validated override value' })
   value!: unknown;
+}
+
+/** FR-012: which school calendar version was effective on a civil day. */
+export class DomainPersistenceSchoolCalendarQueryDto {
+  @ApiProperty({ format: 'uuid', description: 'Leaf school (organization)' })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiProperty({ format: 'date', example: '2026-03-10', description: 'School civil date (YYYY-MM-DD), never a client-local instant' })
+  @Matches(CIVIL_DATE)
+  on!: string;
+}
+
+export class DomainPersistenceSchoolCalendarVersionView {
+  @ApiProperty({ format: 'uuid' })
+  organization_id!: string;
+
+  @ApiProperty({ format: 'date' })
+  on!: string;
+
+  @ApiProperty({ type: Number, nullable: true, description: 'Null when no version had started by this day' })
+  version!: number | null;
+
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  effective_from!: string | null;
 }

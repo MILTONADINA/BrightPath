@@ -35,6 +35,39 @@ export interface InvitationAcceptSession {
 export interface InvitationAcceptDeps {
   prisma: PrismaService;
   ports: InvitationPolicyPorts;
+  /**
+   * FR-026: minimum elapsed time of every refusal, measured from before the
+   * token-hash lookup. Defaults to INVITATION_REFUSAL_FLOOR_MS; tests inject a
+   * smaller value. Never read from the environment or the request.
+   */
+  refusalFloorMs?: number;
+  /** Monotonic clock in milliseconds; injectable for tests. */
+  monotonicNow?: () => number;
+}
+
+/**
+ * FR-026 response-time floor for refusals. The unknown-token path writes no
+ * tenant-scoped fact (audit_logs.tenant_id is NOT NULL) and the lost
+ * compare-and-set path runs one transaction, so the work is equal by
+ * construction everywhere else and padded up to this floor for those two.
+ * Engineering value chosen above the expected lookup + ceiling read + audit
+ * write latency; LB-33 staging measurements recalibrate it.
+ */
+export const INVITATION_REFUSAL_FLOOR_MS = 250;
+
+function defaultMonotonicNow(): number {
+  return globalThis.performance.now();
+}
+
+async function padToFloor(
+  startedAt: number,
+  floorMs: number,
+  now: () => number,
+): Promise<void> {
+  const remaining = floorMs - (now() - startedAt);
+  if (remaining > 0) {
+    await new Promise<void>((resolve) => setTimeout(resolve, remaining));
+  }
 }
 
 interface PendingRow {
@@ -50,28 +83,32 @@ interface PendingRow {
   version: number;
 }
 
-/** Ordered checks; the first failing one names the internal reason class. */
+/**
+ * Ordered checks; the first failing one names the internal reason class.
+ * FR-026: every check (including the contact digest) is evaluated for every
+ * row before the first failure is chosen, so the computation does not end
+ * earlier for one reason than for another.
+ */
 export function acceptanceRefusalReason(
   row: PendingRow,
   session: InvitationAcceptSession,
 ): InvitationRefusalReason | null {
-  if (row.state === 'consumed') {
-    return row.consumed_by_subject === session.subjectId
-      ? 'replayed'
-      : 'consumed';
-  }
-  if (row.state !== 'pending') return 'revoked';
-  if (row.expires_at.getTime() <= session.now.getTime()) return 'expired';
-  if (session.tenantId !== null && session.tenantId !== row.tenant_id) {
-    return 'wrong_tenant';
-  }
-  if (
-    !session.verifiedEmail ||
-    digestInvitationContact(session.verifiedEmail) !==
-      row.intended_contact_digest
-  ) {
-    return 'wrong_subject';
-  }
+  const consumed = row.state === 'consumed';
+  const replayed = consumed && row.consumed_by_subject === session.subjectId;
+  const notPending = row.state !== 'pending';
+  const expired = row.expires_at.getTime() <= session.now.getTime();
+  const wrongTenant =
+    session.tenantId !== null && session.tenantId !== row.tenant_id;
+  const sessionDigest = session.verifiedEmail
+    ? digestInvitationContact(session.verifiedEmail)
+    : null;
+  const wrongSubject =
+    sessionDigest === null || sessionDigest !== row.intended_contact_digest;
+  if (consumed) return replayed ? 'replayed' : 'consumed';
+  if (notPending) return 'revoked';
+  if (expired) return 'expired';
+  if (wrongTenant) return 'wrong_tenant';
+  if (wrongSubject) return 'wrong_subject';
   return null;
 }
 
@@ -80,6 +117,21 @@ export async function acceptIdentityInvitation(
   session: InvitationAcceptSession,
   body: IdentityInvitationAcceptDto,
 ): Promise<{ invitation_id: string; grant_id: string }> {
+  const now = deps.monotonicNow ?? defaultMonotonicNow;
+  const floorMs = deps.refusalFloorMs ?? INVITATION_REFUSAL_FLOOR_MS;
+  // FR-026: the clock starts before the lookup; no path returns before it.
+  const startedAt = now();
+  const refuseWith = async (args: {
+    tenantId: string | null;
+    invitationId: string | null;
+    reason: InvitationRefusalReason;
+  }): Promise<never> => {
+    try {
+      return await refuseInvitation(deps.prisma, args);
+    } finally {
+      await padToFloor(startedAt, floorMs, now);
+    }
+  };
   const row = (await deps.prisma.identity_invitations.findUnique({
     where: { token_hash: hashInvitationToken(body.token) },
     select: {
@@ -96,26 +148,29 @@ export async function acceptIdentityInvitation(
     },
   })) as PendingRow | null;
   if (!row) {
-    return refuseInvitation(deps.prisma, {
+    return refuseWith({
       tenantId: null,
       invitationId: null,
       reason: 'unknown_token',
     });
   }
   const refuse = (reason: InvitationRefusalReason) =>
-    refuseInvitation(deps.prisma, {
-      tenantId: row.tenant_id,
-      invitationId: row.id,
-      reason,
-    });
+    refuseWith({ tenantId: row.tenant_id, invitationId: row.id, reason });
+  // FR-026: the inviter-ceiling read runs for every resolved row, whatever
+  // the earlier checks found, so a resolved refusal always does the same
+  // lookup, the same ceiling read and the same audit write.
   const reason = acceptanceRefusalReason(row, session);
+  // A failing ceiling read fails closed into the generic refusal instead of
+  // a distinguishable 500.
+  const inviterStillAuthorized = await deps.ports
+    .withinInviterCeiling({
+      tenantId: row.tenant_id,
+      inviterId: row.issued_by,
+      organizationId: row.organization_id,
+      capabilityCeilingRef: row.capability_ceiling_ref,
+    })
+    .catch(() => false);
   if (reason) return refuse(reason);
-  const inviterStillAuthorized = await deps.ports.withinInviterCeiling({
-    tenantId: row.tenant_id,
-    inviterId: row.issued_by,
-    organizationId: row.organization_id,
-    capabilityCeilingRef: row.capability_ceiling_ref,
-  });
   if (!inviterStillAuthorized) return refuse('inviter_narrowed');
 
   const outcome = await deps.prisma.$transaction(async (tx) => {

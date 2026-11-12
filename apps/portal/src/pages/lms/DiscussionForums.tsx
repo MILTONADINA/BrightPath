@@ -39,6 +39,7 @@ import {
 import { useDiscussionForums, useCreateForum } from "@/hooks/queries/useLMS";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
+import { LmsOfflineBanner } from "@/components/lms-offline/LmsOfflineBanner";
 
 import Box from "@mui/material/Box";
 
@@ -115,6 +116,7 @@ export default function DiscussionForums() {
   }
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <LmsOfflineBanner />
       <PageHeader
         title="Discussion Forums"
         description="Engage in course discussions and collaborate with peers"

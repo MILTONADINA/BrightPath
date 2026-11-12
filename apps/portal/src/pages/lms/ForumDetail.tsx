@@ -16,6 +16,7 @@ import Box from "@mui/material/Box";
 import { format } from "date-fns";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { LmsOfflineBanner } from "@/components/lms-offline/LmsOfflineBanner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -74,16 +75,20 @@ export default function ForumDetail() {
 
   if (error && !forumsUnavailable) {
     return (
-      <ErrorState
-        error={error}
-        title="Failed to load forum"
-        message="Please try again or contact support."
-      />
+      <>
+        <LmsOfflineBanner />
+        <ErrorState
+          error={error}
+          title="Failed to load forum"
+          message="Please try again or contact support."
+        />
+      </>
     );
   }
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <LmsOfflineBanner />
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <Button variant="ghost" size="sm" onClick={() => { void navigate("/lms/forums"); /* navigate result is handled by the router */ }} aria-label="Back to forums">
           <ArrowBackIcon sx={{ height: 16, width: 16, mr: 0.5 }} />

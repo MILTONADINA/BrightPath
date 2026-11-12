@@ -24,6 +24,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Textarea } from "@/components/ui/textarea";
 import { useAssignmentSubmissions, useGradeSubmission } from "@/hooks/queries/useLMS";
 import { format } from "date-fns";
+import { LmsOfflineBanner } from "@/components/lms-offline/LmsOfflineBanner";
 
 import Box from "@mui/material/Box";
 
@@ -61,12 +62,13 @@ export default function AssignmentSubmissions() {
   // INV-TRUTH-001: a failed submissions read is not zero total/graded/pending,
   // a 0% average, or proof that no student submitted work.
   if (assignmentId && submissionsError) {
-    return <ErrorState error={submissionsError} title="Failed to load submissions"
-      retry={() => void refetchSubmissions()} />;
+    return <><LmsOfflineBanner /><ErrorState error={submissionsError} title="Failed to load submissions"
+      retry={() => void refetchSubmissions()} /></>;
   }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <LmsOfflineBanner />
       <PageHeader title="Assignment Submissions" description="View and grade student submissions" />
 
       <Alert severity="info">

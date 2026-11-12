@@ -25,15 +25,25 @@ void showAttendanceSaveSnackBar(
   } else if (result.success && result.savedOffline) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(context.l10n.savedOfflineWillSync),
-        backgroundColor: Colors.orange.shade700,
+        // Feature 40 FR-018: the pending state is carried by an icon plus
+        // text in the theme's snack bar colours; a raw palette colour
+        // (formerly orange) is never the only signal and never overrides
+        // the contrast-checked theme.
+        content: Row(
+          children: [
+            Icon(
+              Icons.cloud_upload_outlined,
+              color: Theme.of(context).colorScheme.onInverseSurface,
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(context.l10n.savedOfflineWillSync)),
+          ],
+        ),
       ),
     );
   } else {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(context.l10n.failedSaveAttendance),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.failedSaveAttendance)));
   }
 }

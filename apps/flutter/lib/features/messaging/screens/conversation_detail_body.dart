@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../l10n/l10n_context.dart';
 import '../providers/messages_providers.dart';
 import '../widgets/message_list.dart';
@@ -51,9 +52,11 @@ class ConversationDetailBody extends StatelessWidget {
       children: [
         if (embedded)
           Container(
-            height: 56,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.centerLeft,
+            // Feature 40 FR-002: grows with text scale (min 56 dp) and
+            // aligns to the start edge so it mirrors in right-to-left.
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
+            alignment: AlignmentDirectional.centerStart,
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
@@ -64,8 +67,9 @@ class ConversationDetailBody extends StatelessWidget {
             ),
             child: Text(
               context.l10n.conversation,
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         Expanded(

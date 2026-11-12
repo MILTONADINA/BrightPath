@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../../../core/validation/sync_text_constraints.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/widgets/image_picker_widget.dart';
@@ -26,9 +27,10 @@ class MessageInput extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: EdgeInsets.only(
-        left: 12,
-        right: 8,
+      // Feature 40 FR-002: directional so the bar mirrors in right-to-left.
+      padding: EdgeInsetsDirectional.only(
+        start: 12,
+        end: 8,
         top: 8,
         bottom: MediaQuery.of(context).viewInsets.bottom > 0 ? 8 : 24,
       ),
@@ -47,12 +49,10 @@ class MessageInput extends StatelessWidget {
           children: [
             // Attachment button
             IconButton(
-              icon: Icon(
-                attachmentActive ? Icons.close : Icons.attach_file,
-              ),
+              icon: Icon(attachmentActive ? Icons.close : Icons.attach_file),
               onPressed: onAttachmentTap,
               iconSize: 22,
-              visualDensity: VisualDensity.compact,
+              // No compact density: the control keeps its 48 dp target.
               color: attachmentActive ? theme.colorScheme.primary : null,
               tooltip: attachmentActive
                   ? context.l10n.closeAttachment

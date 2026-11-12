@@ -16,6 +16,7 @@ import 'attendance_header.dart';
 import 'attendance_models.dart';
 import 'attendance_save_bar.dart';
 import 'attendance_save_service.dart';
+import 'attendance_status_display.dart';
 import 'attendance_student_row.dart';
 
 part 'attendance_marking_conflict_refresh.dart';
@@ -136,9 +137,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
           useAllPresentLabel: widget.useAllPresentLabel,
           date: DateTime.parse(_loadedCalendarDay!),
         ),
-        AttendanceSearchBar(
-          onChanged: (v) => setState(() => _searchQuery = v),
-        ),
+        AttendanceSearchBar(onChanged: (v) => setState(() => _searchQuery = v)),
         Expanded(
           child: ListView.builder(
             itemCount: filtered.length,
@@ -150,8 +149,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
                 isPresent: status == 'present',
                 status: status,
                 onToggle: () => setState(
-                  () => _attendance[s.id] =
-                      status == 'present' ? 'absent' : 'present',
+                  () => _attendance[s.id] = nextToggledAttendance(status),
                 ),
               );
             },
@@ -173,7 +171,11 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, size: 48, color: Colors.red),
+          Icon(
+            Icons.error_outline,
+            size: 48,
+            color: Theme.of(context).colorScheme.error,
+          ),
           const SizedBox(height: 16),
           Text(context.l10n.failedLoadStudents),
           const SizedBox(height: 8),

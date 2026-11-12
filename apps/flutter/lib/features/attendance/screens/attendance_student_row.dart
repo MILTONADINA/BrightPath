@@ -1,13 +1,24 @@
 import 'package:flutter/material.dart';
 
-import '../../../l10n/l10n_context.dart';
-
+import '../../../core/ux/bidi_identifier.dart';
+import '../../../core/ux/person_name_display.dart';
+import '../../../core/ux/semantic_status_badge.dart';
+import '../../../core/ux/semantic_status_tokens.dart';
 import 'attendance_models.dart';
+import 'attendance_status_display.dart';
 
-/// A single row in the student attendance list.
+/// A single row in the learner attendance list (Feature 40 FR-002, FR-018,
+/// US-40.3).
 ///
-/// Displays the student name with a present/absent icon and an "ABSENT" badge
-/// when the student is marked absent. Tapping the row toggles the status.
+/// - The learner name renders through [PersonNameText], so a single-part
+///   name shows unchanged and the full name stays the accessible name.
+/// - The admission number is a Latin identifier isolated with
+///   [sanitizeIdentifier]/[isolatedInline] so it keeps its order in RTL.
+/// - The status is a [SemanticStatusBadge] (icon plus text from theme
+///   tokens), never colour alone.
+/// - The whole row is one toggle control, at least 56 dp tall (gloves
+///   friendly, above the 48 dp floor) and growing with text scale instead of
+///   clipping.
 class AttendanceStudentRow extends StatelessWidget {
   final AttendanceStudent student;
   final bool isPresent;
@@ -22,71 +33,67 @@ class AttendanceStudentRow extends StatelessWidget {
     required this.onToggle,
   });
 
+  /// Gloves-friendly row height (Screen Requirements: Native); above the
+  /// 48 dp `kMinTapTarget` floor.
+  static const double minRowHeight = 56;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final wire = status ?? (isPresent ? 'present' : 'absent');
+    final semantic = attendanceSemanticStatus(wire);
+    final label = attendanceStatusLabel(context, wire);
+    final token = BrightPathStatusTokens.of(context).tokenFor(semantic);
+    final admission = sanitizeIdentifier(student.admissionNumber);
 
-    return InkWell(
-      onTap: onToggle,
-      child: Container(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: theme.dividerColor, width: 0.5),
-          ),
-          color: isPresent ? null : Colors.red.withValues(alpha: 0.05),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              isPresent ? Icons.check_circle : Icons.cancel,
-              color: isPresent ? Colors.green : Colors.red,
-              size: 24,
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onToggle,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: minRowHeight),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 16,
+              vertical: 6,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                student.name,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
-                  decoration: isPresent ? null : TextDecoration.lineThrough,
-                  color: isPresent ? null : Colors.red,
-                ),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: theme.dividerColor, width: 0.5),
               ),
+              color: isPresent ? null : token.background,
             ),
-            if (!isPresent) _AttendanceStatusBadge(status ?? 'absent'),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AttendanceStatusBadge extends StatelessWidget {
-  final String status;
-
-  const _AttendanceStatusBadge(this.status);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: Colors.red.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        switch (status) {
-          'late' => context.l10n.late,
-          'excused' => context.l10n.excused,
-          _ => context.l10n.absent,
-        }
-            .toUpperCase(),
-        style: const TextStyle(
-          color: Colors.red,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PersonNameText(
+                        student.name,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (admission.isNotEmpty)
+                        Text(
+                          isolatedInline(admission),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          semanticsLabel: admission,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SemanticStatusBadge(status: semantic, label: label),
+              ],
+            ),
+          ),
         ),
       ),
     );

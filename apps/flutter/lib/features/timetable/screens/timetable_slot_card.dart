@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/ux/bidi_identifier.dart';
+import '../../../core/ux/person_name_display.dart';
+import '../../../core/ux/scaled_extent.dart';
 import '../../../l10n/l10n_context.dart';
 import '../timetable_time.dart';
 
@@ -18,7 +21,8 @@ class TimetableSlotCard extends StatelessWidget {
     // (staff.profiles.full_name) — there is NO flat subject_name/teacher_name.
     // Fall back to any legacy flat keys, then to a sensible default.
     final subjects = slot['subjects'];
-    final subject = (subjects is Map ? subjects['name'] as String? : null) ??
+    final subject =
+        (subjects is Map ? subjects['name'] as String? : null) ??
         slot['subject_name'] as String? ??
         slot['subject'] as String? ??
         context.l10n.classFallback;
@@ -26,42 +30,54 @@ class TimetableSlotCard extends StatelessWidget {
     final profiles = staff is Map ? staff['profiles'] : null;
     final teacher =
         (profiles is Map ? profiles['full_name'] as String? : null) ??
-            slot['teacher_name'] as String? ??
-            '';
-    final room = slot['room'] as String? ?? '';
+        slot['teacher_name'] as String? ??
+        '';
+    // A room code is a Latin identifier: isolate it so it keeps its order
+    // inside a right-to-left line (Feature 40 FR-012 / US-40.3).
+    final room = sanitizeIdentifier(slot['room'] as String? ?? '');
+    final meta = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
 
+    // Feature 40 FR-002: directional padding mirrors in RTL; the time column
+    // grows with text scale so a 200 percent "08:00" is never clipped.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsetsDirectional.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 50,
+            width: scaledExtent(context, 50),
             child: Text(
               startTime,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           Expanded(
             child: Card(
               margin: EdgeInsets.zero,
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsetsDirectional.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       subject,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    if (teacher.isNotEmpty || room.isNotEmpty)
+                    // The staff name renders through PersonNameText, so a
+                    // single-part name shows unchanged (US-40.3).
+                    if (teacher.isNotEmpty)
+                      PersonNameText(teacher, style: meta),
+                    if (room.isNotEmpty)
                       Text(
-                        '$teacher${room.isNotEmpty ? ' · $room' : ''}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        isolatedInline(room),
+                        semanticsLabel: room,
+                        style: meta,
                       ),
                   ],
                 ),

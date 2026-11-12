@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../l10n/l10n_context.dart';
 import '../providers/messages_providers.dart';
 import '../../../core/auth/auth_service.dart';
@@ -23,9 +24,7 @@ class MobileMessagesView extends ConsumerWidget {
     final currentUserId = authState.user?.id ?? '';
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.messages),
-      ),
+      appBar: AppBar(title: Text(context.l10n.messages)),
       floatingActionButton: FloatingActionButton(
         tooltip: context.l10n.newConversation,
         onPressed: () => context.push('/messages/new'),
@@ -115,14 +114,14 @@ class ConversationCompletenessNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        color: Theme.of(context).colorScheme.tertiaryContainer,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Text(
-          context.l10n.partialResultsNotice(conversationListServerCap),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      );
+    width: double.infinity,
+    color: Theme.of(context).colorScheme.tertiaryContainer,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    child: Text(
+      context.l10n.partialResultsNotice(conversationListServerCap),
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
+  );
 }
 
 // ── Master panel header ─────────────────────────────────────────────────
@@ -137,14 +136,15 @@ class MasterHeader extends StatelessWidget {
     return Container(
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Row(
         children: [
           Expanded(
             child: Text(
               context.l10n.messages,
-              style: theme.textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           IconButton(

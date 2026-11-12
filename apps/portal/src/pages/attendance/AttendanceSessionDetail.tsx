@@ -5,7 +5,8 @@ import Box from '@mui/material/Box';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
+import { StatusChip } from '@/components/ux';
+import { AttendanceCountTiles } from './attendance-status-ux';
 import { fetchAttendanceSession, type AttendanceSession } from '@/lib/api/attendance';
 
 /**
@@ -37,8 +38,8 @@ export default function AttendanceSessionDetail() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Button variant="ghost" size="icon" onClick={() => { void navigate(-1); }} aria-label="Back">
-          <ArrowBackIcon sx={{ height: 16, width: 16 }} />
+        <Button variant="ghost" size="icon" onClick={() => { void navigate(-1); }} aria-label="Back" sx={{ minHeight: '48px', minWidth: '48px' }}>
+          <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
         </Button>
         <Box>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
@@ -54,11 +55,11 @@ export default function AttendanceSessionDetail() {
 
       {sessionQuery.isError && (
         <Card>
-          <CardContent sx={{ p: 4, textAlign: 'center', color: 'error.main' }}>
-            Could not load this session.{' '}
+          <CardContent role="alert" sx={{ p: 4, textAlign: 'center' }}>
+            <StatusChip tone="error" label="Could not load this session" size="small" />{' '}
             {(sessionQuery.error as Error)?.message || 'Please try again.'}
             <Box sx={{ mt: 2 }}>
-              <Button variant="outline" onClick={() => { void sessionQuery.refetch(); }}>
+              <Button variant="outline" onClick={() => { void sessionQuery.refetch(); }} sx={{ minHeight: '48px', minWidth: '48px' }}>
                 Retry
               </Button>
             </Box>
@@ -86,55 +87,18 @@ export default function AttendanceSessionDetail() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Box
-              sx={{
-                display: 'grid',
-                gap: 2,
-                gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
-              }}
-            >
-              <Box>
-                <Box
-                  sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'uppercase' }}
-                >
-                  Total
-                </Box>
-                <Box sx={{ fontWeight: 700, fontSize: '1.5rem' }}>{total}</Box>
-              </Box>
-              <Box>
-                <Box
-                  sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'uppercase' }}
-                >
-                  Present
-                </Box>
-                <Box sx={{ fontWeight: 700, fontSize: '1.5rem', color: 'success.main' }}>
-                  {present}
-                </Box>
-              </Box>
-              <Box>
-                <Box
-                  sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'uppercase' }}
-                >
-                  Absent
-                </Box>
-                <Box sx={{ fontWeight: 700, fontSize: '1.5rem', color: 'error.main' }}>
-                  {absent}
-                </Box>
-              </Box>
-              <Box>
-                <Box
-                  sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'uppercase' }}
-                >
-                  Late
-                </Box>
-                <Box sx={{ fontWeight: 700, fontSize: '1.5rem', color: 'warning.main' }}>
-                  {late}
-                </Box>
-              </Box>
-            </Box>
+            <AttendanceCountTiles
+              label="Session totals"
+              tiles={[
+                { key: 'total', label: 'Total', value: total },
+                { key: 'present', label: 'Present', value: present, status: 'present' },
+                { key: 'absent', label: 'Absent', value: absent, status: 'absent' },
+                { key: 'late', label: 'Late', value: late, status: 'late' },
+              ]}
+            />
             {total > 0 && (
               <Box sx={{ mt: 2 }}>
-                <Badge variant="outline">{Math.round((present / total) * 100)}% attendance</Badge>
+                <StatusChip tone="info" label={`${Math.round((present / total) * 100)}% attendance`} size="small" />
               </Box>
             )}
           </CardContent>

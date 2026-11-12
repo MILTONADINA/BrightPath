@@ -29,11 +29,11 @@ const Analytics = () => {
         </div>
 
         {/* Quick Stats */}
-        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' } }}>
+        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } }}>
           <Card>
             <CardHeader sx={{ pb: 1.5, p: { md: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <PeopleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                <PeopleIcon aria-hidden="true" sx={{ height: 16, width: 16, color: 'primary.main' }} />
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Students</Box>
               </Box>
             </CardHeader>
@@ -44,7 +44,7 @@ const Analytics = () => {
           <Card>
             <CardHeader sx={{ pb: 1.5, p: { md: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <MenuBookIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+                <MenuBookIcon aria-hidden="true" sx={{ height: 16, width: 16, color: 'success.main' }} />
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Academic</Box>
               </Box>
             </CardHeader>
@@ -55,7 +55,7 @@ const Analytics = () => {
           <Card>
             <CardHeader sx={{ pb: 1.5, p: { md: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <CreditCardIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+                <CreditCardIcon aria-hidden="true" sx={{ height: 16, width: 16, color: 'warning.main' }} />
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Financial</Box>
               </Box>
             </CardHeader>
@@ -66,7 +66,7 @@ const Analytics = () => {
           <Card>
             <CardHeader sx={{ pb: 1.5, p: { md: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                <CalendarTodayIcon aria-hidden="true" sx={{ height: 16, width: 16, color: 'primary.main' }} />
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance</Box>
               </Box>
             </CardHeader>
@@ -78,12 +78,12 @@ const Analytics = () => {
 
         {/* Tabs */}
         <Tabs defaultValue="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <TabsList sx={{ overflowX: 'auto', flexWrap: 'wrap', gap: 0.5, p: { md: 0.5 }, height: { md: 40 } }}>
-            <TabsTrigger value="overview" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Overview</TabsTrigger>
-            <TabsTrigger value="students" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Students</TabsTrigger>
-            <TabsTrigger value="academic" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Academic</TabsTrigger>
-            <TabsTrigger value="financial" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Financial</TabsTrigger>
-            <TabsTrigger value="attendance" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Attendance</TabsTrigger>
+          <TabsList sx={{ flexWrap: 'wrap', gap: 0.5, p: { md: 0.5 }, height: 'auto' }}>
+            <TabsTrigger value="overview" sx={{ fontSize: { md: '0.875rem' }, minHeight: '48px', px: { md: 1.5 }, flex: 1 }}>Overview</TabsTrigger>
+            <TabsTrigger value="students" sx={{ fontSize: { md: '0.875rem' }, minHeight: '48px', px: { md: 1.5 }, flex: 1 }}>Students</TabsTrigger>
+            <TabsTrigger value="academic" sx={{ fontSize: { md: '0.875rem' }, minHeight: '48px', px: { md: 1.5 }, flex: 1 }}>Academic</TabsTrigger>
+            <TabsTrigger value="financial" sx={{ fontSize: { md: '0.875rem' }, minHeight: '48px', px: { md: 1.5 }, flex: 1 }}>Financial</TabsTrigger>
+            <TabsTrigger value="attendance" sx={{ fontSize: { md: '0.875rem' }, minHeight: '48px', px: { md: 1.5 }, flex: 1 }}>Attendance</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

@@ -1,32 +1,28 @@
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import HowToRegIcon from "@mui/icons-material/HowToReg";
-import PersonOffIcon from "@mui/icons-material/PersonOff";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+/**
+ * Attendance register table (feature 40 FR-004, FR-015, FR-017).
+ *
+ * One layout for every width (360 / 768 / 1280 px, 200 percent text): the
+ * shared ResponsiveDataTable keeps the learner name in a sticky identifier
+ * column, scrolls sideways only inside a labelled, focusable region and
+ * never hides a column. Marks are always-visible 48 px toggles (no
+ * hover-only select menu). Rows are keyed by learner id, so focus stays on
+ * the control a teacher is using while the draft re-renders; registers over
+ * 100 learners are paged with visible controls, never silently cut, and
+ * focus moves to the register region after a page change.
+ */
 import Box from "@mui/material/Box";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import type {
-  AttendanceDraft,
-  AttendanceDraftStatus,
-} from "./attendance-marking-guard";
+import Button from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { useEffect, useRef, useState } from "react";
+import { ResponsiveDataTable, type UxTableColumn } from "@/components/ux";
+import type { AttendanceDraft, AttendanceDraftStatus } from "./attendance-marking-guard";
+import { AttendanceStatusToggle } from "./attendance/AttendanceStatusToggle";
+import { AttendanceCountTiles, AttendanceStatusChip } from "./attendance/attendance-status-ux";
+import { registerPage } from "./attendance/register-paging";
 
-interface Enrollment {
+export interface Enrollment {
   student_id: string;
   students?: {
     admission_number?: string;
@@ -40,116 +36,107 @@ interface AttendanceTableProps {
   attendance: AttendanceDraft;
   onStatusChange: (studentId: string, status: AttendanceDraftStatus) => void;
   onRemarksChange: (studentId: string, remarks: string) => void;
+  /** True while a save is unconfirmed: the register is read-only, not hidden. */
+  disabled?: boolean;
 }
 
-const statusSelectOptions = [
-  { value: "unmarked", label: "Not marked", icon: null },
-  { value: "present", label: "Present", icon: <HowToRegIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> },
-  { value: "absent", label: "Absent", icon: <PersonOffIcon sx={{ height: 16, width: 16, color: 'error.main' }} /> },
-  { value: "late", label: "Late", icon: <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} /> },
-  { value: "excused", label: "Excused", icon: <CheckCircleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} /> },
-];
+export function learnerName(enrollment: Enrollment): string {
+  return enrollment.students?.profiles?.full_name?.trim() || "Name not recorded";
+}
 
-export function AttendanceTable({ enrollments, attendance, onStatusChange, onRemarksChange }: AttendanceTableProps) {
+export function AttendanceTable({ enrollments, attendance, onStatusChange, onRemarksChange, disabled = false }: AttendanceTableProps) {
+  const [requestedPage, setRequestedPage] = useState(0);
+  const regionRef = useRef<HTMLDivElement | null>(null);
+  const pageChanged = useRef(false);
+  const view = registerPage(enrollments, requestedPage);
+
+  useEffect(() => {
+    if (!pageChanged.current) return;
+    pageChanged.current = false;
+    regionRef.current?.querySelector<HTMLElement>("[data-ux-table-scroll]")?.focus();
+  }, [view.page]);
+
+  const goTo = (page: number) => {
+    pageChanged.current = true;
+    setRequestedPage(page);
+  };
+
+  const entry = (studentId: string) => attendance[studentId] ?? { status: "unmarked" as const, remarks: "" };
+
+  const columns: ReadonlyArray<UxTableColumn<Enrollment>> = [
+    {
+      key: "admission",
+      label: "Admission No.",
+      render: (e) => (
+        <Box component="span" dir="ltr" sx={{ fontFamily: "monospace" }}>
+          {e.students?.admission_number || "—"}
+        </Box>
+      ),
+    },
+    {
+      key: "current",
+      label: "Current mark",
+      render: (e) => <AttendanceStatusChip status={entry(e.student_id).status} />,
+    },
+    {
+      key: "status",
+      label: "Mark",
+      render: (e) => (
+        <AttendanceStatusToggle
+          learnerName={learnerName(e)}
+          value={entry(e.student_id).status}
+          disabled={disabled}
+          onChange={(status) => onStatusChange(e.student_id, status)}
+        />
+      ),
+    },
+    {
+      key: "remarks",
+      label: "Remarks",
+      render: (e) => (
+        <TextField
+          size="medium"
+          value={entry(e.student_id).remarks}
+          disabled={disabled}
+          placeholder="Optional"
+          onChange={(ev) => onRemarksChange(e.student_id, ev.target.value)}
+          slotProps={{ htmlInput: { "aria-label": `Remarks: ${learnerName(e)}`, autoComplete: "off" } }}
+          sx={{ minWidth: 160, "& .MuiInputBase-root": { minHeight: 48 } }}
+        />
+      ),
+    },
+  ];
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Student Attendance</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {/* Desktop Table */}
-        <Box sx={{ display: { xs: 'none', md: 'block' }, overflowX: 'auto' }}>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead sx={{ width: '60px' }}>#</TableHead>
-                <TableHead>Student</TableHead>
-                <TableHead>Admission No.</TableHead>
-                <TableHead sx={{ width: '180px' }}>Status</TableHead>
-                <TableHead>Remarks</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {enrollments.map((enrollment, index) => {
-                const studentId = enrollment.student_id;
-                const attendanceData = attendance[studentId] || { status: "unmarked", remarks: "" };
-                return (
-                  <TableRow key={studentId}>
-                    <TableCell>{index + 1}</TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>
-                      {enrollment.students?.profiles?.full_name || "N/A"}
-                    </TableCell>
-                    <TableCell>{enrollment.students?.admission_number}</TableCell>
-                    <TableCell>
-                      <Select value={attendanceData.status} onValueChange={(value) => onStatusChange(studentId, value as AttendanceDraftStatus)}>
-                        <SelectTrigger sx={{ minHeight: '44px' }}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {statusSelectOptions.map((opt) => (
-                            <SelectItem key={opt.value} value={opt.value}>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                {opt.icon} {opt.label}
-                              </Box>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        placeholder="Optional remarks..."
-                        value={attendanceData.remarks}
-                        onChange={(e) => onRemarksChange(studentId, e.target.value)}
-                        sx={{ minHeight: '44px' }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+    <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, minWidth: 0 }} ref={regionRef}>
+      <Typography component="h2" variant="h6" sx={{ mb: 1 }}>
+        Student Attendance
+      </Typography>
+      <ResponsiveDataTable<Enrollment>
+        caption={`Register: ${view.total} learners`}
+        rows={view.rows}
+        getRowId={(e) => e.student_id}
+        getRowName={learnerName}
+        identifierLabel="Learner"
+        columns={columns}
+        emptyMessage="No learners are enrolled in this class. Check the class roster."
+        firstRowIndex={view.firstRowIndex}
+        totalRows={view.total}
+      />
+      {view.pageCount > 1 ? (
+        <Box component="nav" aria-label="Register pages" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mt: 2 }}>
+          <Button variant="outlined" disabled={view.page === 0} onClick={() => goTo(view.page - 1)} sx={{ minHeight: 48, minWidth: 48 }}>
+            Previous learners
+          </Button>
+          <Typography component="span" aria-live="polite">
+            {`Learners ${view.firstRowIndex}–${view.firstRowIndex + view.rows.length - 1} of ${view.total}`}
+          </Typography>
+          <Button variant="outlined" disabled={view.page >= view.pageCount - 1} onClick={() => goTo(view.page + 1)} sx={{ minHeight: 48, minWidth: 48 }}>
+            Next learners
+          </Button>
         </Box>
-
-        {/* Mobile Card Layout */}
-        <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 2 }}>
-          {enrollments.map((enrollment, index) => {
-            const studentId = enrollment.student_id;
-            const ad = attendance[studentId] || { status: "unmarked", remarks: "" };
-            return (
-              <Card key={studentId} sx={{ p: 2 }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <Box component="p" sx={{ fontWeight: 500 }}>{enrollment.students?.profiles?.full_name || "N/A"}</Box>
-                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>#{enrollment.students?.admission_number}</Box>
-                    </div>
-                    <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>#{index + 1}</Box>
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label sx={{ fontSize: '0.875rem' }}>Status</Label>
-                    <Select value={ad.status} onValueChange={(v) => onStatusChange(studentId, v as AttendanceDraftStatus)}>
-                      <SelectTrigger sx={{ minHeight: '48px', width: '100%' }}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {statusSelectOptions.map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{opt.icon} {opt.label}</Box>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label sx={{ fontSize: '0.875rem' }}>Remarks (Optional)</Label>
-                    <Input placeholder="Add remarks..." value={ad.remarks} onChange={(e) => onRemarksChange(studentId, e.target.value)} sx={{ minHeight: '48px' }} />
-                  </Box>
-                </Box>
-              </Card>
-            );
-          })}
-        </Box>
-      </CardContent>
-    </Card>
+      ) : null}
+    </Paper>
   );
 }
 
@@ -160,25 +147,15 @@ interface AttendanceStatsProps {
 
 export function AttendanceStatsCards({ enrollmentCount, stats }: AttendanceStatsProps) {
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
-      {[
-        { label: "Total Students", value: enrollmentCount, color: undefined, icon: null },
-        { label: "Present", value: stats.present, color: 'success.main', icon: <HowToRegIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> },
-        { label: "Absent", value: stats.absent, color: 'error.main', icon: <PersonOffIcon sx={{ height: 16, width: 16, color: 'error.main' }} /> },
-        { label: "Late", value: stats.late, color: 'warning.main', icon: <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} /> },
-      ].map((stat) => (
-        <Card key={stat.label}>
-          <CardHeader sx={{ pb: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              {stat.icon}
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{stat.label}</Box>
-            </Box>
-          </CardHeader>
-          <CardContent>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: stat.color }}>{stat.value}</Box>
-          </CardContent>
-        </Card>
-      ))}
-    </Box>
+    <AttendanceCountTiles
+      label="Register summary"
+      tiles={[
+        { key: "total", label: "Total Students", value: enrollmentCount },
+        { key: "present", label: "Present", value: stats.present, status: "present" },
+        { key: "absent", label: "Absent", value: stats.absent, status: "absent" },
+        { key: "late", label: "Late", value: stats.late, status: "late" },
+        { key: "excused", label: "Excused", value: stats.excused, status: "excused" },
+      ]}
+    />
   );
 }

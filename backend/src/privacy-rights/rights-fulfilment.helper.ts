@@ -41,6 +41,11 @@ export interface AccessExport {
   readonly digest: string;
 }
 
+/** Canonical JSON (sorted keys): the stable-export serialisation (FR-015). */
+export function stableJson(value: unknown): string {
+  return stable(value);
+}
+
 function stable(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;

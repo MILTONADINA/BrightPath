@@ -21,6 +21,10 @@ import { RightsCaseIntakeService } from './rights-case-intake.service';
 import { RightsCaseDecisionService } from './rights-case-decision.service';
 import { privacyActor } from './privacy-actor.helper';
 import {
+  IDEMPOTENCY_HEADER,
+  RightsCaseTransition,
+} from './rights-case-api-helper';
+import {
   PrivacyListRightsCasesQueryDto,
   PrivacyOpenRightsCaseDto,
   PrivacyRightsIntakeAcknowledgementDto,
@@ -30,13 +34,6 @@ import {
   PrivacyDecideRightsCaseDto,
   PrivacyVerifyRightsCaseDto,
 } from './dto/privacy-rights-decision.dto';
-
-const IDEMPOTENCY_HEADER = {
-  name: 'Idempotency-Key',
-  required: true,
-  description:
-    'Required on every mutation; same key with a different payload is 409',
-};
 
 /**
  * Feature 83 rights cases (BP-PRIVACY-RIGHTS-001). Deferred in release 1:
@@ -104,18 +101,10 @@ export class RightsCasesController {
   }
 
   @Post(':id/verify')
-  @HttpCode(200)
-  @Roles(...privacyGrants('privacy.rights_case.verify'))
-  @ApiHeader(IDEMPOTENCY_HEADER)
-  @ApiOperation({
-    summary:
-      'Record identity and authority; unrelated requesters are denied without disclosure',
-  })
-  @ApiResponse({ status: 200, description: 'Updated case' })
-  @ApiResponse({
-    status: 409,
-    description: 'RIGHTS.CASE.VERSION_STALE or RIGHTS.CASE.TRANSITION_INVALID',
-  })
+  @RightsCaseTransition(
+    'privacy.rights_case.verify',
+    'Record identity and authority; unrelated requesters are denied without disclosure',
+  )
   verify(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,
@@ -126,17 +115,10 @@ export class RightsCasesController {
   }
 
   @Post(':id/decide')
-  @HttpCode(200)
-  @Roles(...privacyGrants('privacy.rights_case.decide'))
-  @ApiHeader(IDEMPOTENCY_HEADER)
-  @ApiOperation({
-    summary: 'Decide the case and plan its per-store work items',
-  })
-  @ApiResponse({ status: 200, description: 'Updated case' })
-  @ApiResponse({
-    status: 409,
-    description: 'RIGHTS.CASE.VERSION_STALE or RIGHTS.CASE.TRANSITION_INVALID',
-  })
+  @RightsCaseTransition(
+    'privacy.rights_case.decide',
+    'Decide the case and plan its per-store work items',
+  )
   decide(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,
@@ -147,11 +129,11 @@ export class RightsCasesController {
   }
 
   @Post(':id/appeal')
-  @HttpCode(200)
-  @Roles(...privacyGrants('privacy.rights_case.appeal'))
-  @ApiHeader(IDEMPOTENCY_HEADER)
-  @ApiOperation({ summary: 'Record an appeal against a decision or closure' })
-  @ApiResponse({ status: 200, description: 'Updated case' })
+  @RightsCaseTransition(
+    'privacy.rights_case.appeal',
+    'Record an appeal against a decision or closure',
+    null,
+  )
   appeal(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,

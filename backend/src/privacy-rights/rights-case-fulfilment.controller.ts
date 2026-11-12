@@ -17,6 +17,7 @@ import { AuthUser } from '../auth/authenticated-request.interface';
 import { privacyGrants } from '../common/capabilities/privacy-rights.capabilities';
 import { RightsCaseFulfilmentService } from './rights-case-fulfilment.service';
 import { privacyActor } from './privacy-actor.helper';
+import { IDEMPOTENCY_HEADER } from './rights-case-api-helper';
 import {
   PrivacyAppendCorrectionDto,
   PrivacyCloseRightsCaseDto,
@@ -24,12 +25,6 @@ import {
   PrivacyWorkItemParamsDto,
 } from './dto/privacy-rights-fulfilment.dto';
 
-const IDEMPOTENCY_HEADER = {
-  name: 'Idempotency-Key',
-  required: true,
-  description:
-    'Required on every mutation; same key with a different payload is 409',
-};
 
 /** Feature 83 US-83.9 / US-83.11: work items, corrections and closure. */
 @ApiTags('privacy')

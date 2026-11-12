@@ -18,10 +18,14 @@ export const PRIVACY_RIGHTS_CAPABILITIES = [
   'privacy.rights_case.fulfil',
   'privacy.rights_case.close',
   'privacy.rights_case.appeal',
+  'privacy.rights_case.export.prepare',
+  'privacy.rights_case.export.issue',
+  'privacy.rights_case.export.redeem',
   'privacy.correction.append',
   'privacy.restriction.apply',
   'privacy.restriction.lift',
   'privacy.restriction.read',
+  'telemetry.signal_health.read',
 ] as const;
 export type PrivacyRightsCapability =
   (typeof PRIVACY_RIGHTS_CAPABILITIES)[number];
@@ -36,10 +40,15 @@ export const PRIVACY_RIGHTS_GRANTS: Readonly<
   'privacy.rights_case.fulfil': [],
   'privacy.rights_case.close': [],
   'privacy.rights_case.appeal': [],
+  'privacy.rights_case.export.prepare': [],
+  'privacy.rights_case.export.issue': [],
+  'privacy.rights_case.export.redeem': [],
   'privacy.correction.append': [],
   'privacy.restriction.apply': [],
   'privacy.restriction.lift': [],
   'privacy.restriction.read': [],
+  // OWNER-OPS-001 names no operator role yet: deny by default.
+  'telemetry.signal_health.read': [],
 };
 
 export function privacyGrants(capability: PrivacyRightsCapability): AppRole[] {

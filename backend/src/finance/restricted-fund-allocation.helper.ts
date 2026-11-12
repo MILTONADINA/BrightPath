@@ -177,7 +177,7 @@ export async function allocateToRestrictedFund(
     return { row } as const;
   });
   // Refusals are audited after the rollback so nothing partial survives.
-  if ('refused' in outcome) {
+  if ('refused' in outcome && outcome.refused !== undefined) {
     if (outcome.refused === ErrorCode.RESOURCE_NOT_FOUND) throw notFound();
     return refuse(deps, actor, 'fund.allocate', { code: outcome.refused });
   }
@@ -241,7 +241,7 @@ export async function correctFundAllocation(
     );
     return { row } as const;
   });
-  if ('refused' in outcome) return refuse(deps, actor, 'fund.correct', { code: outcome.refused });
+  if ('refused' in outcome && outcome.refused !== undefined) return refuse(deps, actor, 'fund.correct', { code: outcome.refused });
   return project(outcome.row);
 }
 

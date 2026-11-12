@@ -33,7 +33,7 @@ describe('MockProvider', () => {
   describe('initiate', () => {
     it('returns success with MOCK_ prefixed transactionId', async () => {
       const result = await provider.initiate({
-        amount: 500,
+        amount: '500',
         currency: 'KES',
         reference: 'INV-001',
         description: 'Test payment',
@@ -47,7 +47,7 @@ describe('MockProvider', () => {
     it('throws InitiationError for negative amounts', async () => {
       await expect(
         provider.initiate({
-          amount: -100,
+          amount: '-100',
           currency: 'NGN',
           reference: 'INV-002',
           description: 'Negative',
@@ -57,13 +57,13 @@ describe('MockProvider', () => {
 
     it('throws InitiationError with correct message for negative amounts', async () => {
       await expect(
-        provider.initiate({ amount: -1, currency: 'NGN', reference: 'x', description: 'x' })
+        provider.initiate({ amount: '-1', currency: 'NGN', reference: 'x', description: 'x' })
       ).rejects.toThrow('Amount cannot be negative');
     });
 
     it('returns failure response for "fail" scenario metadata', async () => {
       const result = await provider.initiate({
-        amount: 100,
+        amount: '100',
         currency: 'KES',
         reference: 'INV-003',
         description: 'Failing',
@@ -76,7 +76,7 @@ describe('MockProvider', () => {
 
     it('succeeds for zero amount', async () => {
       const result = await provider.initiate({
-        amount: 0,
+        amount: '0',
         currency: 'KES',
         reference: 'INV-004',
         description: 'Zero',
@@ -87,7 +87,7 @@ describe('MockProvider', () => {
 
     it('includes provider name in response', async () => {
       const result = await provider.initiate({
-        amount: 200,
+        amount: '200',
         currency: 'GHS',
         reference: 'INV-005',
         description: 'Fee',

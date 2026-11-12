@@ -2,7 +2,7 @@
  * Installation Testing Suite
  * Verifies fresh installation and dependency setup
  */
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "fs";
 import path from "path";
 

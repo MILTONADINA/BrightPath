@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { lightTheme } from '@/theme/muiTheme';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 describe('Compatibility Tests - Cross-Browser and Device', () => {

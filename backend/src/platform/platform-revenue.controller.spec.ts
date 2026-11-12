@@ -3,6 +3,7 @@ import { PlatformRevenueController } from './platform-revenue.controller';
 import { PlatformRevenueService } from './platform-revenue.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AuditDisclosureGuard } from '../audit/audit-disclosure.guard';
 
 describe('PlatformRevenueController', () => {
   let controller: PlatformRevenueController;
@@ -38,6 +39,10 @@ describe('PlatformRevenueController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // Feature 78 FR-013: the disclosure guard is proved in
+      // security-audit-fr-013.spec.ts; this spec proves delegation only.
+      .overrideGuard(AuditDisclosureGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

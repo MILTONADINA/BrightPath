@@ -177,12 +177,17 @@ describe('PlatformInsightsService', () => {
 
       const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
       expect(where.action).toBe('UPDATE');
-      expect(where.resource_type).toBe('Tenant');
+      // Feature 37 FR-002: entity_type narrows the closed control-plane allowlist.
+      expect(where.resource_type).toEqual({ in: ['Tenant'] });
+      // Feature 78 FR-013: authoritative facts only.
+      expect(where.fact_class).toBe('AUTHORITATIVE');
       expect(where.tenant_id).toBe('t1');
       expect(where.user_id).toBe('u1');
       expect(where.created_at.gte).toBeInstanceOf(Date);
       expect(where.created_at.lte).toBeInstanceOf(Date);
       expect(where.OR).toHaveLength(2);
+      // Feature 37 FR-001/FR-002: metadata only; the operator never receives a
+      // payload, IP address or user agent.
       expect(result.data[0]).toEqual({
         id: 'a1',
         tenant_id: 't1',
@@ -190,16 +195,16 @@ describe('PlatformInsightsService', () => {
         action: 'UPDATE',
         entity_type: 'Tenant',
         entity_id: 'r1',
-        old_values: { name: 'A' },
-        new_values: { name: 'B' },
-        metadata: { old: { name: 'A' }, new: { name: 'B' } },
-        ip_address: '1.2.3.4',
-        user_agent: 'jest',
+        old_values: null,
+        new_values: null,
+        metadata: null,
+        ip_address: null,
+        user_agent: null,
         created_at: '2026-01-01T00:00:00.000Z',
       });
     });
 
-    it('returns empty where clause and null-safe mapping with no filters', async () => {
+    it('applies only the control-plane allowlist and authoritative predicate with no filters', async () => {
       prisma.audit_logs.findMany.mockResolvedValue([
         {
           ...baseRow,
@@ -214,7 +219,10 @@ describe('PlatformInsightsService', () => {
       const result = await service.searchAuditLogs({});
 
       const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
-      expect(where).toEqual({});
+      expect(where).toEqual({
+        resource_type: { in: ['Tenant', 'SubscriptionPlan', 'entitlement'] },
+        fact_class: 'AUTHORITATIVE',
+      });
       expect(result.data[0].tenant_id).toBeNull();
       expect(result.data[0].old_values).toBeNull();
       expect(result.data[0].new_values).toBeNull();
@@ -308,10 +316,7 @@ describe('PlatformInsightsService', () => {
       prisma.$queryRaw.mockImplementation((query: { strings: string[] }) => {
         const sql = query.strings.join(' ');
         if (sql.includes('FROM subscription_invoices'))
-          return Promise.resolve([
-            { currency: 'USD', mrr: '150.00' },
-            { currency: 'KES', mrr: '999.00' },
-          ]);
+          return Promise.resolve([{ currency: 'USD', mrr: '150.00' }]);
         if (sql.includes('FROM payments p'))
           return Promise.resolve([{ currency: 'KES', revenue: '100.00' }]);
         return Promise.reject(new Error(`Unexpected query: ${sql}`));
@@ -324,12 +329,34 @@ describe('PlatformInsightsService', () => {
       expect(result.growth_rate).toBe(0);
       expect(result.projected_arr).toBe('1800.00');
       expect(result.previous_mrr_currency).toBe('USD');
-      expect(result.previous_mrr_unconverted_currencies).toEqual(['KES']);
+      expect(result.previous_mrr_unconverted_currencies).toEqual([]);
       const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
       expect(sql.strings.join(' ')).toContain('FROM subscription_invoices');
       expect(sql.strings.join(' ')).not.toContain('FROM payments p');
       expect(sql.strings.join(' ')).toContain('billing_period_start');
       expect(sql.strings.join(' ')).toContain("NOT LIKE 'OVG-%'");
+    });
+
+    it('feature 19 FR-009: mixed-currency history with no named reporting currency picks no default and sums nothing', async () => {
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { plan_catalog: { monthly_price_cents: 15000 } },
+      ]);
+      prisma.$queryRaw.mockImplementation((query: { strings: string[] }) => {
+        const sql = query.strings.join(' ');
+        if (sql.includes('FROM subscription_invoices'))
+          return Promise.resolve([
+            { currency: 'USD', mrr: '150.00' },
+            { currency: 'KES', mrr: '999.00' },
+          ]);
+        return Promise.reject(new Error(`Unexpected query: ${sql}`));
+      });
+
+      const result = await service.getMrr();
+
+      expect(result.previous_mrr).toBe('0.00');
+      expect(result.previous_mrr_currency).toBeNull();
+      expect(result.previous_mrr_unconverted_currencies).toEqual(['KES', 'USD']);
+      expect(result.growth_rate).toBe(0);
     });
 
     it('returns 0 growth when previous month revenue is 0', async () => {

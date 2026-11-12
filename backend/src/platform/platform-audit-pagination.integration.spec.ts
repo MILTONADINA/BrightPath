@@ -19,7 +19,8 @@ const rows = Array.from({ length: 201 }, (_, index) => ({
   tenant_id: null,
   user_id: null,
   action: `TAGGED_ACTION_${index + 1}`,
-  resource_type: 'SecurityEvent',
+  // Feature 37 FR-002: only control-plane resource types are searchable.
+  resource_type: 'Tenant',
   resource_id: null,
   changes: { tag: `beyond-page-${index + 1}` },
   ip_address: null,
@@ -95,7 +96,7 @@ describe('GET /platform/audit-logs/search pagination contract', () => {
     const collected: Array<{
       id: string;
       action: string;
-      metadata: { tag: string };
+      metadata: unknown;
     }> = [];
     let after: string | undefined;
     let total = 0;
@@ -116,8 +117,11 @@ describe('GET /platform/audit-logs/search pagination contract', () => {
     expect([
       collected[0].action,
       collected[99].action,
-      collected[200].metadata.tag,
-    ]).toEqual(['TAGGED_ACTION_1', 'TAGGED_ACTION_100', 'beyond-page-201']);
+      collected[200].action,
+    ]).toEqual(['TAGGED_ACTION_1', 'TAGGED_ACTION_100', 'TAGGED_ACTION_201']);
+    // Feature 37 FR-001: the operator receives metadata only, never the payload.
+    expect(collected.every((row) => row.metadata === null)).toBe(true);
+    expect(JSON.stringify(collected)).not.toContain('beyond-page-');
     expect(total).toBe(collected.length);
   });
 });

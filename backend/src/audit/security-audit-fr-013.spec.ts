@@ -153,7 +153,9 @@ describe('FR-013 audit reads return authoritative facts only (audit_logs)', () =
     await new PlatformAuditJobsService(prisma as unknown as PrismaService).getLiveActivityFeed(500);
     const [strings, ...values] = prisma.$queryRaw.mock.calls[0];
     expect((strings as TemplateStringsArray).join('?')).toMatch(/WHERE \?/);
-    const predicate = values.find((v: unknown) => v instanceof Prisma.Sql) as Prisma.Sql;
+    // Prisma 7 exports the Sql type only; the runtime class is the constructor of a Prisma.sql value.
+    const SqlClass = Prisma.sql`x`.constructor as abstract new (...args: never[]) => Prisma.Sql;
+    const predicate = values.find((v: unknown) => v instanceof SqlClass) as Prisma.Sql;
     expect(predicate.sql).toBe('fact_class = ?');
     expect(predicate.values).toEqual(['AUTHORITATIVE']);
     expect(values).toContain(100);

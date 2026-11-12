@@ -321,7 +321,9 @@ describe('graph-alumni-contribution-model acceptance', () => {
       signal: 'finance_reference_unreconciled',
     });
 
-    // Mutation: a claim rule that proves an absent settlement is detected.
+    // Mutation: a claim rule that wrongly proves an absent settlement is
+    // still contained by the link's own fail-closed settlement re-check: a
+    // typed refusal and no received-money row (defense in depth).
     jest.spyOn(rules, 'reconcileFinanceClaim').mockReturnValue({
       proved: true,
       received_money_created: true,
@@ -329,12 +331,16 @@ describe('graph-alumni-contribution-model acceptance', () => {
       signal: null,
     });
     const mutant = makeWorld();
-    await linkFinanceContribution(
-      { prisma: mutant.prisma as never, audit: mutant.auditService, ports: ports(null) },
-      ctx,
-      body,
-    );
-    expect(mutant.tables.alumni_contribution_families).toHaveLength(1);
+    await expect(
+      linkFinanceContribution(
+        { prisma: mutant.prisma as never, audit: mutant.auditService, ports: ports(null) },
+        ctx,
+        body,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'finance_reference_unreconciled' },
+    });
+    expect(mutant.tables.alumni_contribution_families).toHaveLength(0);
   });
 
   it('BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time', async () => {

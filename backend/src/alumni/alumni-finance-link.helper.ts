@@ -163,7 +163,15 @@ export async function linkFinanceContribution(
       code: 'finance_reference_unreconciled',
     });
   }
-  // reconcileFinanceClaim proved settlement is non-null and well-formed.
+  // reconcileFinanceClaim proves settlement is non-null and well-formed; this
+  // re-check keeps the write fail-closed (a typed refusal, never a TypeError
+  // or a received-money row) even if that rule ever proves an absent one.
+  if (!settlement) {
+    await refuse(deps, ctx, 'finance_reference_unreconciled');
+    throw new UnprocessableEntityException({
+      code: 'finance_reference_unreconciled',
+    });
+  }
   const settledAt = (settlement as FinanceSettlementFacts).settled_at;
 
   // One settlement backs one contribution. The same alumnus repeating the

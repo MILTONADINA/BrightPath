@@ -5,6 +5,10 @@ import {
   endTenantAssuranceInTransaction,
 } from '../../security/factor-removal-revocation.helper';
 import { assertTenantActive } from '../tenant-active.guard';
+import {
+  evaluateLifecycleBoundary,
+  resolveBoundaryPrincipal,
+} from '../../tenancy-lifecycle/lifecycle-boundary.helper';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const TENANT = '44444444-4444-4444-8444-444444444444';
@@ -93,16 +97,51 @@ describe('FR-016 password change, role removal and tenant suspension revoke or f
     ).toBeUndefined();
   });
 
+  // Feature 36 FR-023 / FR-010: a suspended tenant authenticates WITH its
+  // lifecycle state so retained paths (export, dispute, safety, recovery) stay
+  // reachable; the global LifecycleBoundaryGuard then fences every dependent
+  // operation. FR-016 "revoke or fence" is met by that fence. Terminal states
+  // still refuse authentication outright.
   it('a suspended tenant is fenced at the next authentication boundary for both channels', async () => {
-    const prisma = {
-      tenants: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ status: 'suspended', is_active: true }),
-      },
-    };
+    const tenantRow = (status: string, is_active: boolean | null) => ({
+      tenants: { findUnique: jest.fn().mockResolvedValue({ status, is_active }) },
+    });
     await expect(
-      assertTenantActive(prisma as never, TENANT),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+      assertTenantActive(tenantRow('suspended', false) as never, TENANT),
+    ).resolves.toEqual({ tenantId: TENANT, lifecycle: 'suspended' });
+
+    // Both channels reach the boundary guard as an attached principal: the BFF
+    // intake (cookie) and the bearer strategy each stamp tenant_lifecycle, and
+    // an attached principal without it is re-read from the tenant row.
+    const channels = [
+      { sub: USER, tenant_id: TENANT, tenant_lifecycle: 'suspended' as const },
+      { sub: USER, tenant_id: TENANT },
+    ];
+    for (const user of channels) {
+      const principal = await resolveBoundaryPrincipal(
+        tenantRow('suspended', false) as never,
+        { user },
+      );
+      expect(principal).toEqual({ userId: USER, tenantId: TENANT, lifecycle: 'suspended' });
+      const state = {
+        tenantLifecycle: principal!.lifecycle,
+        restrictions: [],
+        suspensions: [],
+        cancellation: null,
+      };
+      const now = new Date();
+      expect(evaluateLifecycleBoundary(state, {}, now, TENANT)).toMatchObject({
+        verdict: 'deny',
+      });
+      expect(
+        evaluateLifecycleBoundary(state, { operationId: 'GRADES_PUBLISH' }, now, TENANT),
+      ).toMatchObject({ verdict: 'deny' });
+    }
+
+    for (const status of ['decommissioned', 'cancelled', 'terminated']) {
+      await expect(
+        assertTenantActive(tenantRow(status, true) as never, TENANT),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    }
   });
 });

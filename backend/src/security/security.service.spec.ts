@@ -74,6 +74,11 @@ describe('SecurityService', () => {
             profiles: {
               findUnique: jest.fn().mockResolvedValue({ tenant_id: 't-prof' }),
             },
+            // Feature 42 FR-010: a factor change ends the principal's
+            // elevations in the same transaction.
+            session_elevations: {
+              updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
             backup_codes: {
               findFirst: jest.fn(),
               create: jest.fn(),
@@ -946,6 +951,7 @@ describe('SecurityService', () => {
   describe('disableMFA', () => {
     it('should disable all MFA methods for user', async () => {
       prisma.user_mfa.updateMany.mockResolvedValue({ count: 1 });
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 0 });
       const result = await service.disableMFA('u1');
       expect(result.count).toBe(1);
       expect(prisma.user_mfa.updateMany).toHaveBeenCalledWith({
@@ -955,6 +961,12 @@ describe('SecurityService', () => {
           verified_at: null,
           updated_at: expect.any(Date),
         },
+      });
+      // FR-010 / US-42.4: the changed factor ends the principal's elevations
+      // in the profile's tenant, inside the same transaction.
+      expect(prisma.session_elevations.updateMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't-prof', user_id: 'u1', revoked_at: null },
+        data: { revoked_at: expect.any(Date) },
       });
     });
   });

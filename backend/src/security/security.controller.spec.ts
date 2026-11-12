@@ -11,6 +11,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { SecuritySettingsService } from './security-settings.service';
+import { AuditDisclosureGuard } from '../audit/audit-disclosure.guard';
 
 const requestFor = (user: Record<string, string>): Request => {
   const base: Request = Object.create(null);
@@ -87,6 +88,10 @@ describe('SecurityController', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(SameTenantUserGuard)
+      .useValue({ canActivate: () => true })
+      // Audit-log disclosure is enforced (and tested) by the guard itself in
+      // audit/audit.controller.spec.ts and security-audit-fr-*.spec.ts.
+      .overrideGuard(AuditDisclosureGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

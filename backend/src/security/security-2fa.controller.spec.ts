@@ -13,6 +13,7 @@ describe('Security2faController', () => {
     enable: jest.fn().mockResolvedValue({ enabled: true }),
     verify: jest.fn().mockResolvedValue({ valid: true }),
     regenerateBackupCodes: jest.fn().mockResolvedValue({ codes: ['a'] }),
+    disable: jest.fn().mockResolvedValue({ success: true }),
   };
   const req = {
     user: { sub: 'user-1', sessionId: 'session-1' },
@@ -60,9 +61,12 @@ describe('Security2faController', () => {
     expect(twoFactor.regenerateBackupCodes).toHaveBeenCalledWith('user-1');
   });
 
-  it('disable calls disableMFA and returns success', async () => {
+  // Feature 42 FR-010: disable runs through Security2faService.disable, which
+  // ends the session's assurance in the same transaction as the factor change.
+  it('disable delegates with the caller sub and returns success', async () => {
     const r = await controller.disable(req);
     expect(r).toEqual({ success: true });
-    expect(security.disableMFA).toHaveBeenCalledWith('user-1');
+    expect(twoFactor.disable).toHaveBeenCalledWith('user-1');
+    expect(security.disableMFA).not.toHaveBeenCalled();
   });
 });

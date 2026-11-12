@@ -10,6 +10,7 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('SecurityWriteController', () => {
   let controller: SecurityWriteController;
   let twofa: Security2faController;
+  const twofaDisable = jest.fn();
 
   const writes = {
     processGatePass: jest.fn(),
@@ -33,6 +34,7 @@ describe('SecurityWriteController', () => {
   } as never;
 
   beforeEach(async () => {
+    twofaDisable.mockReset();
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SecurityWriteController, Security2faController],
       providers: [
@@ -44,6 +46,7 @@ describe('SecurityWriteController', () => {
             enable: jest.fn(),
             verify: jest.fn(),
             regenerateBackupCodes: jest.fn(),
+            disable: twofaDisable,
           },
         },
       ],
@@ -145,9 +148,11 @@ describe('SecurityWriteController', () => {
   });
 
   it('2fa disable operates on the caller and returns success', async () => {
-    security.disableMFA.mockResolvedValue(undefined);
+    twofaDisable.mockResolvedValue({ success: true });
     const res = await twofa.disable(req);
-    expect(security.disableMFA).toHaveBeenCalledWith('u-1');
+    // Feature 42 FR-010: the factor change and assurance end go through
+    // Security2faService.disable in one transaction.
+    expect(twofaDisable).toHaveBeenCalledWith('u-1');
     expect(res).toEqual({ success: true });
   });
 });

@@ -124,7 +124,7 @@ describe('R124 OpenAPI contract fidelity', () => {
     );
     expect(propertyNames('ResolveAlertDto')).toEqual(['resolution']);
     expect(propertyNames('DismissAlertDto')).toEqual(['reason']);
-    expect(propertyNames('EndImpersonationDto')).toEqual(['notes']);
+    expect(propertyNames('EndImpersonationDto')).toEqual(['notes', 'intent_id']);
     expect(propertyNames('WithdrawCourseEnrollmentDto')).toEqual(['reason']);
     expect(propertyNames('PwaInstallDto')).toEqual([
       'device_info',

@@ -29,6 +29,8 @@ interface SessionManagerCallbacks {
     accessToken?: string,
     options?: UserDataLoadOptions,
   ) => Promise<UserDataLoadResult | undefined>;
+  /** FR-005: false in BFF mode, where this provider-session listener must not run. */
+  enabled?: boolean;
 }
 
 /**
@@ -50,9 +52,11 @@ export function useSessionManager({
   resetAuthorityVersion,
   transitionAuthority,
   fetchUserData,
+  enabled = true,
 }: SessionManagerCallbacks) {
   // Auth state listener + initial session check
   useEffect(() => {
+    if (!enabled) return;
     let isMounted = true;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let activeUserId: string | null = null;
@@ -192,6 +196,7 @@ export function useSessionManager({
       }
     };
   }, [
+    enabled,
     fetchUserData,
     invalidateUserData,
     resetAuthorityVersion,

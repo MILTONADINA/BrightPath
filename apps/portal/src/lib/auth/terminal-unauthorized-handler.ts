@@ -58,12 +58,19 @@ async function purgeRevokedSession(): Promise<void> {
 
 // A hard redirect normally reloads this module. Reset explicitly after a later
 // real sign-in as well, so SPA/test environments can handle another revocation.
+/**
+ * Reset after a later real sign-in (feature 82 FR-005 callers invoke this
+ * from their sign-in path; the web-session listener below also calls it).
+ */
+export function noteSignedInAfterRevocation(): void {
+  if (!resetOnNextSignIn) return;
+  handledErrors = new WeakSet<object>();
+  terminalCleanup = null;
+  resetOnNextSignIn = false;
+}
+
 onWebSessionChange((event) => {
-  if (event === "SIGNED_IN" && resetOnNextSignIn) {
-    handledErrors = new WeakSet<object>();
-    terminalCleanup = null;
-    resetOnNextSignIn = false;
-  }
+  if (event === "SIGNED_IN") noteSignedInAfterRevocation();
 });
 
 // Register after the transport's refresh interceptor. A retried 401 therefore

@@ -3,7 +3,7 @@
  * Logs security-related events for audit trails and compliance
  */
 
-import { supabase } from '@/lib/auth/supabase-client'; // auth only
+import { getPortalAuthUser } from '@/lib/bff/web-session/principal-identity'; // FR-005
 import { backendApi } from '@/lib/api/backendApi';
 import { prodConsole } from '@/lib/production-logger';
 import {
@@ -53,11 +53,11 @@ export interface SecurityEvent {
 export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
   // Get current user context if available. This ID only binds a durable retry to
   // the same browser actor; the backend always derives audit attribution from JWT.
-  const { data, error: authError } = await supabase.auth.getUser();
+  const { user: authUser, error: authError } = await getPortalAuthUser();
   if (authError) {
     prodConsole.warn('Could not resolve security-audit retry owner:', authError);
   }
-  const userId = data.user?.id || event.user_id;
+  const userId = authUser?.id || event.user_id;
 
   // Get client IP and user agent (best effort - may not always be available)
   const metadata: Record<string, unknown> = {

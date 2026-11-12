@@ -11,7 +11,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 
 import { useToast } from '@/hooks/useToast';
 import { useMFA } from '@/hooks/useMFA';
-import { supabase } from '@/lib/auth/supabase-client';
+import { supabase } from '@/lib/auth/supabase-client'; // transitional path only
+import { ceremonyUnavailable } from '@/lib/bff/web-session/provider-ceremony';
+import { isBffSessionMode } from '@/lib/bff/web-session/session-mode.config';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,7 +55,10 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
     setIsSaving(true);
     try {
       // Rotate the (possibly temporary) password to the user's chosen one.
-      const { error } = await supabase.auth.updateUser({ password: data.password });
+      // FR-005: no BFF password-update ceremony yet; BFF mode fails closed.
+      const { error } = isBffSessionMode()
+        ? ceremonyUnavailable('password-update')
+        : await supabase.auth.updateUser({ password: data.password });
       if (error) throw error;
       // Enroll real MFA now instead of pretending it happens "later".
       if (data.enableMFA) {

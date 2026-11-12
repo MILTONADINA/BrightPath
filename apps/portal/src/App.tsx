@@ -4,6 +4,7 @@ import Box from '@mui/material/Box';
 import { CacheProvider } from '@emotion/react';
 import { cspEmotionCache } from '@/lib/csp-emotion-cache';
 import { LauncherErrorBoundary } from '@/components/LauncherErrorBoundary';
+import { StepUpProvider } from '@/components/auth/StepUpProvider';
 import Index from '@/pages/Index';
 
 const AuthenticatedApplication = lazy(() => import('@/AuthenticatedApplication'));
@@ -54,7 +55,7 @@ const App = () => (
   <CacheProvider value={cspEmotionCache}>
     <BrowserRouter>
       <LauncherErrorBoundary>
-        <RoutedApplication />
+        <StepUpProvider><RoutedApplication /></StepUpProvider>
       </LauncherErrorBoundary>
     </BrowserRouter>
   </CacheProvider>

@@ -10,6 +10,9 @@ import { createAuthenticatedApiClient } from '@brightpath/shared/api';
 import { toast } from 'sonner';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
+// Feature 82 FR-007/FR-011: step-up and support-elevation-expiry signals.
+import { emitStepUpRequired, emitSupportElevationExpired } from '@/lib/api/step-up-signal';
+import { stepUpFromError, supportElevationExpiryFromError } from '@/lib/bff/bff-transport';
 import { currentCsrfToken, webSessionRefresh } from './auth/web-session';
 import { CSRF_HEADER, WEB_SESSION_BASE } from './auth/web-session-helpers';
 
@@ -158,6 +161,16 @@ backendApi.interceptors.request.use((requestConfig) => {
 backendApi.interceptors.response.use(
     (response) => response,
     (error: unknown) => {
+        const stepUp = stepUpFromError(error);
+        if (stepUp) {
+            emitStepUpRequired({ code: stepUp.code, correlationId: stepUp.correlationId });
+            return Promise.reject(error);
+        }
+        const expiry = supportElevationExpiryFromError(error);
+        if (expiry) {
+            emitSupportElevationExpired(expiry);
+            return Promise.reject(error);
+        }
         if (hasCanonicalMfaError(error)) redirectToMfa();
         if (isSubscriptionInactive(error)) redirectToSubscriptionRequired();
         return Promise.reject(error);

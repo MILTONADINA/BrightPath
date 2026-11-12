@@ -108,6 +108,8 @@ describe('SupabaseStrategy', () => {
               email: 'target@example.test',
               status: 'active',
               target_organization_id: null,
+              // Feature 82 FR-011: an active elevation always carries an expiry.
+              expires_at: new Date(Date.now() + 30 * 60_000),
             },
           ],
     );
@@ -594,6 +596,78 @@ describe('SupabaseStrategy', () => {
           role: 'authenticated',
         }),
       ).rejects.toThrow('locked');
+    });
+  });
+  /**
+   * Feature 82 D3 anchor (FR-012..FR-014, US-82.6). A provider-signed token
+   * may still CARRY a local-factor amr entry, a device-risk flag or store /
+   * channel metadata (custom access-token hook, client-writable
+   * user_metadata). None of it may reach req.user as a factor, role,
+   * elevation or permission.
+   */
+  describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
+    it('BP-NATIVE-SECURITY-AC-001 Local presence, transport trust, device risk and distribution metadata manufacture no server authority', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        status: 'active',
+      });
+      const passwordAmr = { method: 'password', timestamp: 1_786_729_200 };
+      const result = await strategy.validate({
+        sub: 'native-user',
+        email: 'native@example.com',
+        role: 'authenticated',
+        iat: 1_786_729_200,
+        aal: 'aal2',
+        amr: [
+          passwordAmr,
+          { method: 'biometric', timestamp: 1_786_729_201 },
+          { method: 'device', timestamp: 1_786_729_201 },
+          'face_id',
+        ],
+        app_metadata: {
+          provider: 'email',
+          roles: ['platform_admin'],
+          device_risk: 'low',
+          mfa: true,
+          elevated: true,
+          store: 'play',
+          channel: 'production',
+        },
+        user_metadata: {
+          name: 'Native',
+          biometric: 'SUCCESS',
+          rooted: false,
+          certificate_chain_valid: true,
+          role: 'owner',
+        },
+      });
+
+      // Only the provider-verified password factor survives.
+      expect(result.amr).toEqual([passwordAmr]);
+      // Provider keys only: no role, MFA, elevation, risk or store claim.
+      expect(result.appMetadata).toEqual({ provider: 'email' });
+      // Profile data stays; every native/authority signal is removed.
+      expect(result.userMetadata).toEqual({ name: 'Native' });
+      // Authority still comes only from the server: role is the provider
+      // session role and tenant from the profiles row.
+      expect(result.role).toBe('authenticated');
+      expect(result.tenant_id).toBe('tenant-1');
+      expect(result).not.toHaveProperty('aal');
+      expect(result).not.toHaveProperty('mfa');
+    });
+
+    it('BP-NATIVE-SECURITY-AC-001 a token with ONLY a local factor carries no amr factor at all', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        status: 'active',
+      });
+      const result = await strategy.validate({
+        sub: 'native-user',
+        email: 'native@example.com',
+        role: 'authenticated',
+        amr: [{ method: 'biometric', timestamp: 1 }],
+      });
+      expect(result.amr).toEqual([]);
     });
   });
 });

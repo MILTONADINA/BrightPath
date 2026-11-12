@@ -1,12 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
+  ExecutionContext,
   ForbiddenException,
   NotFoundException,
+  UnauthorizedException,
   BadRequestException,
   InternalServerErrorException,
 } from '@nestjs/common';
 import { ImpersonationService } from './impersonation.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  AuthHookSecretGuard,
+  AUTH_HOOK_SECRET_ENV,
+} from './auth-hook-secret.guard';
 
 describe('ImpersonationService', () => {
   let service: ImpersonationService;
@@ -446,7 +452,7 @@ describe('ImpersonationService', () => {
       expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });
 
-    it('should throw 400 when session already expired (F-035)', async () => {
+    it('FR-011 should throw 403 SUPPORT_ELEVATION_EXPIRED when session already expired', async () => {
       const pastDate = new Date(Date.now() - 1000);
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: pastDate, ended_at: null },
@@ -459,7 +465,10 @@ describe('ImpersonationService', () => {
           'tenant-1',
           TENANT_WIDE,
         ),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
     });
 
     it('should throw 400 when session already ended (F-035)', async () => {
@@ -478,19 +487,24 @@ describe('ImpersonationService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('should proceed when expires_at is null (no expiration set)', async () => {
+    it('FR-011 refuses a session with a null expires_at as expired (no non-expiring elevation)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: null, ended_at: null },
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await service.endImpersonation(
-        'session-1',
-        'admin-1',
-        'tenant-1',
-        TENANT_WIDE,
-      );
-      expect(result.success).toBe(true);
+      await expect(
+        service.endImpersonation(
+          'session-1',
+          'admin-1',
+          'tenant-1',
+          TENANT_WIDE,
+        ),
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });
 
     it('should end session successfully', async () => {
@@ -598,7 +612,7 @@ describe('ImpersonationService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('should throw ForbiddenException when session expired', async () => {
+    it('FR-011 should throw 403 SUPPORT_ELEVATION_EXPIRED when session expired', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: new Date(Date.now() - 1000), ended_at: null },
       ]);
@@ -607,7 +621,10 @@ describe('ImpersonationService', () => {
         service.logImpersonationAction('session-1', 'admin-1', 'tenant-1', {
           action: 'view.profile',
         }),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toMatchObject({
+          status: 403,
+          response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+        });
     });
 
     it('should log action successfully for active session', async () => {
@@ -643,22 +660,22 @@ describe('ImpersonationService', () => {
       expect(values).toContain('session-1');
     });
 
-    it('should proceed when expires_at is null (session never expires)', async () => {
+    it('FR-011 refuses an action on a session with a null expires_at (closed hole)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: null, ended_at: null },
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await service.logImpersonationAction(
-        'session-1',
-        'admin-1',
-        'tenant-1',
-        {
+      await expect(
+        service.logImpersonationAction('session-1', 'admin-1', 'tenant-1', {
           action: 'view.profile',
           details: 'test',
-        },
-      );
-      expect(result.success).toBe(true);
+        }),
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });
 
     it('should throw 500 on DB error during logging (F-035)', async () => {
@@ -687,5 +704,105 @@ describe('ImpersonationService', () => {
         }),
       ).rejects.toThrow(InternalServerErrorException);
     });
+  });
+});
+
+/**
+ * Feature 82 D3 anchor (BP-BLUEPRINT-0421-AC-001): the support elevation and
+ * the provider callback each fail their OWN contract; neither inherits a
+ * public or platform wildcard.
+ */
+describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
+  it('BP-BLUEPRINT-0421-AC-001 Expired support elevation and an unauthenticated provider callback each fail their own contract', async () => {
+    const prisma: Record<string, jest.Mock> = {
+      $queryRaw: jest.fn(),
+      $executeRaw: jest.fn(),
+    };
+    const service = new ImpersonationService(
+      prisma as unknown as PrismaService,
+    );
+    prisma.$queryRaw.mockResolvedValueOnce([
+      {
+        started_at: new Date(Date.now() - 61 * 60_000),
+        expires_at: new Date(Date.now() - 60_000),
+        ended_at: null,
+      },
+    ]);
+    await expect(
+      service.logImpersonationAction('session-1', 'admin-1', 'tenant-1', {
+        action: 'view.profile',
+      }),
+    ).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+    });
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+
+    const previous = process.env[AUTH_HOOK_SECRET_ENV];
+    process.env[AUTH_HOOK_SECRET_ENV] = 'feature-82-test-secret';
+    try {
+      const unauthenticated = {
+        switchToHttp: () => ({ getRequest: () => ({ headers: {} }) }),
+      } as unknown as ExecutionContext;
+      expect(() => new AuthHookSecretGuard().canActivate(unauthenticated)).toThrow(
+        UnauthorizedException,
+      );
+    } finally {
+      if (previous === undefined) delete process.env[AUTH_HOOK_SECRET_ENV];
+      else process.env[AUTH_HOOK_SECRET_ENV] = previous;
+    }
+  });
+
+  it('FR-011 start writes a mandatory server-clocked expiry within the 60-minute ceiling and raises the start alert', async () => {
+    const prisma: Record<string, unknown> = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ role: 'admin', organization_id: null }])
+        .mockResolvedValueOnce([{ role: 'teacher' }])
+        .mockResolvedValueOnce([{ id: 'session-82' }]),
+      $executeRaw: jest.fn(),
+      profiles: {
+        findFirst: jest.fn().mockResolvedValue({
+          tenant_id: 'tenant-1',
+          organization_id: 'school-a',
+          school_id: 'school-a',
+        }),
+      },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }),
+      },
+    };
+    const service = new ImpersonationService(prisma as unknown as PrismaService);
+    const logger = (service as unknown as { logger: { warn: () => void } })
+      .logger;
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    const previous = process.env.SUPPORT_ELEVATION_MAX_MINUTES;
+    process.env.SUPPORT_ELEVATION_MAX_MINUTES = '240';
+    try {
+      const result = (await service.startImpersonation('user-1', 'tenant-1', {
+        targetUserId: 'target-1',
+        reason: 'debugging',
+      })) as { session: { started_at: Date; expires_at: Date } };
+      expect(
+        result.session.expires_at.getTime() -
+          result.session.started_at.getTime(),
+      ).toBe(60 * 60_000);
+      const insert = (prisma.$queryRaw as jest.Mock).mock.calls[2];
+      expect(insert).toContain(result.session.started_at);
+      expect(insert).toContain(result.session.expires_at);
+      const alert = warn.mock.calls
+        .map((call) => String(call[0]))
+        .find((line) => line.includes('support_elevation.started'));
+      expect(JSON.parse(alert as string)).toEqual({
+        event: 'support_elevation.started',
+        alert: true,
+        session: 'session-82',
+        expires_at: result.session.expires_at.toISOString(),
+      });
+    } finally {
+      if (previous === undefined) delete process.env.SUPPORT_ELEVATION_MAX_MINUTES;
+      else process.env.SUPPORT_ELEVATION_MAX_MINUTES = previous;
+      warn.mockRestore();
+    }
   });
 });

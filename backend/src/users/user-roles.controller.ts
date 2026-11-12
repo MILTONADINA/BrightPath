@@ -54,10 +54,9 @@ export class UserRolesController {
   @ApiResponse({ status: 201, description: 'Role assigned' })
   @ApiResponse({ status: 400, description: 'Invalid role' })
   @ApiResponse({
-    status: 401,
-    description: 'Recent re-authentication required',
+    status: 403,
+    description: 'Forbidden — insufficient role, or AUTH.REAUTH.REQUIRED step-up',
   })
-  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   assignRole(
     @CurrentUser() user: UsersAdminPrincipal,
     @Body() dto: AssignUserRoleDto,
@@ -101,10 +100,9 @@ export class UserRolesController {
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'Profile and roles updated' })
   @ApiResponse({
-    status: 401,
-    description: 'Recent re-authentication required',
+    status: 403,
+    description: 'Forbidden role change, or AUTH.REAUTH.REQUIRED step-up',
   })
-  @ApiResponse({ status: 403, description: 'Forbidden role change' })
   updateAccount(
     @CurrentUser() user: UsersAdminPrincipal,
     @Param('id', ParseUUIDPipe) id: string,
@@ -129,10 +127,9 @@ export class UserRolesController {
   @ApiResponse({ status: 200, description: 'Roles updated' })
   @ApiResponse({ status: 400, description: 'Invalid role in set' })
   @ApiResponse({
-    status: 401,
-    description: 'Recent re-authentication required',
+    status: 403,
+    description: 'Forbidden — insufficient role, or AUTH.REAUTH.REQUIRED step-up',
   })
-  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   setRoles(
     @CurrentUser() user: UsersAdminPrincipal,
     @Param('id', ParseUUIDPipe) id: string,

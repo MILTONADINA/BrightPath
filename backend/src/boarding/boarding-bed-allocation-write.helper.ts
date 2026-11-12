@@ -90,7 +90,7 @@ export async function allocateBedAtomic(
           // The outer tenant guard can go stale if withdrawal commits during the
           // preflight reads. Lock/recheck here so no occupied row is inserted after
           // the withdrawal cascade has already finished.
-          await lockLiveBoardingStudent(tx, data.studentId, data.tenantId);
+          await lockLiveBoardingStudent(tx, data.studentId, data.tenantId, scope);
           await lockCurrentBoardingAcademicYear(
             tx,
             currentYear.id,
@@ -132,10 +132,15 @@ export async function allocateBedAtomic(
             digest,
           );
           if (replay) return replay;
+          // FR-011: the read is pinned to the tenant and the leaf school of the
+          // scoped, locked room, never a tenant-only relation filter.
           const room = await tx.dormitory_rooms.findFirst({
             where: {
               id: data.roomId,
-              dormitories: { tenant_id: data.tenantId },
+              dormitories: {
+                tenant_id: data.tenantId,
+                organization_id: lockedRoom.organization_id,
+              },
             },
             include: {
               dormitories: {

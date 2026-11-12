@@ -42,6 +42,8 @@ export class ConversationSendPolicyService {
     senderId: string,
     tenantId: string,
   ): Promise<ReadonlySet<string>> {
+    // FR-024: the capability is asked before any read (moderation, participants).
+    await this.requireSendCapability(senderId, tenantId);
     // FR-010/FR-023: a conversation_send restriction in force refuses the send.
     await assertConversationSendNotRestricted(
       this.prisma,
@@ -68,6 +70,7 @@ export class ConversationSendPolicyService {
     senderId: string,
     tenantId: string,
   ): Promise<void> {
+    await this.requireSendCapability(senderId, tenantId);
     await this.assertCanAddressRecipients(
       recipientIds,
       senderId,
@@ -82,16 +85,7 @@ export class ConversationSendPolicyService {
     tenantId: string,
     claimDailySlot: boolean,
   ): Promise<ReadonlySet<string>> {
-    // FR-024: the explicit capability is the authority; a role label or the legacy
-    // role matrix never grants a send. Conversations carry no school id, so the
-    // grant is requested tenant-wide. The participant, relationship and tenant
-    // policy checks below still apply after a grant.
-    await requireCommCapability(this.grants, {
-      tenantId,
-      organizationId: null,
-      actorId: senderId,
-      capability: 'communication.message.send',
-    });
+    // FR-024: capability already required by the caller; the checks below still apply.
     const targets = [...new Set(recipientIds.filter((id) => id !== senderId))];
     // FR-001: a block suppresses delivery per recipient; the send is refused only
     // when nobody addressed remains deliverable. Nothing is written before this.
@@ -161,6 +155,16 @@ export class ConversationSendPolicyService {
       );
     }
     return suppressed;
+  }
+
+  /** FR-024: capability, never a role label or matrix; tenant-wide (no school id). */
+  private requireSendCapability(senderId: string, tenantId: string): Promise<void> {
+    return requireCommCapability(this.grants, {
+      tenantId,
+      organizationId: null,
+      actorId: senderId,
+      capability: 'communication.message.send',
+    });
   }
 
   /**

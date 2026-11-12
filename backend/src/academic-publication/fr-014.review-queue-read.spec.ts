@@ -51,8 +51,8 @@ function makeDb() {
     assessments: {
       findFirst: jest.fn().mockResolvedValue({
         id: ASSESSMENT,
-        class_section_id: null,
-        subject_id: null,
+        class_section_id: '88888888-8888-4888-8888-888888888888',
+        subject_id: '99999999-9999-4999-8999-999999999999',
         max_marks_exact: new Prisma.Decimal('20'),
       }),
     },

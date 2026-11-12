@@ -22,7 +22,14 @@ describe('ConversationsCrudService', () => {
       findFirst: jest.Mock;
       updateMany: jest.Mock;
     };
-    conversation_participants: { createMany: jest.Mock; updateMany: jest.Mock };
+    conversation_participants: {
+      createMany: jest.Mock;
+      updateMany: jest.Mock;
+      findMany: jest.Mock;
+    };
+    comm_user_blocks: { findMany: jest.Mock };
+    comm_moderation_restrictions: { findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
     conversation_message_versions: { findFirst: jest.Mock; create: jest.Mock };
     conversation_messages: {
       findMany: jest.Mock;
@@ -58,7 +65,16 @@ describe('ConversationsCrudService', () => {
       conversation_participants: {
         createMany: jest.fn().mockResolvedValue({ count: 2 }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        // FR-001 history visibility: counterparts of the conversation.
+        findMany: jest.fn().mockResolvedValue([]),
       },
+      // FR-001 hidden counterparts: no active block in either direction.
+      comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+      // FR-010 moderation: no live message restriction by default.
+      comm_moderation_restrictions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
       conversation_messages: {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn(),

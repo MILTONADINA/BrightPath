@@ -11,6 +11,8 @@ import { africasTalkingIdentity } from './communication-provider-admission.helpe
 import { SmsSenderService } from './sms/sms-sender.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EntitlementsService } from '../entitlements/entitlements.service';
+import type { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+import type { SmsProviderGate } from './sms/sms-provider-decision-gate.helper';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -21,6 +23,15 @@ const PHONE = '+254700000001';
 const BODY = 'Fee reminder canary body 7731';
 
 type Row = Record<string, unknown>;
+
+const SMS_BUDGET = {
+  version: 1,
+  max_bytes_per_message: 1120,
+  max_segments_per_message: 10,
+  period_segment_allowance: 1000,
+  period_start: new Date('2000-01-01T00:00:00.000Z'),
+  period_end: new Date('2100-01-01T00:00:00.000Z'),
+};
 
 function decisionRow(operation: string, overrides: Row = {}): Row {
   return {
@@ -66,6 +77,22 @@ function fakePrisma(decisions: Row[], opts: { failDecisions?: boolean } = {}) {
       }),
     },
     broadcast_logs: { create: jest.fn(async () => ({})) },
+    // Feature 09 FR-017 / FR-023: an approved SMS budget, locked FOR UPDATE inside a
+    // transaction for every tenant send; it never decides the cases below.
+    $transaction: jest.fn(
+      (run: (tx: unknown) => unknown): unknown => run(prisma),
+    ),
+    $queryRaw: jest.fn(async () => [SMS_BUDGET]),
+    communication_sms_budget_policies: {
+      findFirst: jest.fn(async () => SMS_BUDGET),
+    },
+    comm_outbox: {
+      aggregate: jest.fn(async () => ({ _sum: { reserved_segments: 0 } })),
+    },
+    communication_provider_acceptances: {
+      aggregate: jest.fn(async () => ({ _sum: { segments: 0 } })),
+      create: jest.fn(async () => ({})),
+    },
   };
   return { prisma: prisma as unknown as PrismaService, raw: prisma, audit };
 }
@@ -157,7 +184,16 @@ describe('FR-015 SMS provider dispatch is admitted per channel before the provid
     const service = new SmsSenderService(
       fake.prisma,
       entitlements as unknown as EntitlementsService,
-      undefined, // feature 73 SmsProviderGate (not under test here)
+      // Feature 83 dependent-processing gate (not under test here): admits.
+      {
+        check: jest.fn(async () => ({
+          run: true,
+          code: 'PRIVACY.DISPATCH.SUBJECT_UNBOUND',
+          exceptions: [],
+        })),
+      } as unknown as DependentProcessingGate,
+      // Feature 73 SmsProviderGate (not under test here): admits.
+      { admit: jest.fn(async () => 'dec-73') } as unknown as SmsProviderGate,
       new CommunicationProviderAdmissionService(fake.prisma),
     );
     const send = jest.fn(async () => ({

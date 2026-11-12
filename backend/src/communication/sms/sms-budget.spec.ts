@@ -49,7 +49,7 @@ function harness(options: {
   withSdk?: boolean;
   segmentsUsed?: number;
 }) {
-  const findFirst = jest.fn(async () => {
+  const coveringPolicy = () => {
     if (options.budgetLookupFails) throw new Error('db unavailable');
     const sorted = [...options.budgets].sort((a, b) => b.version - a.version);
     const latest = sorted[0];
@@ -61,13 +61,27 @@ function harness(options: {
       period_end: new Date('2100-01-01T00:00:00.000Z'),
       ...latest,
     };
+  };
+  const findFirst = jest.fn(async () => coveringPolicy());
+  const budgetLock = jest.fn(async () => {
+    const policy = coveringPolicy();
+    return policy ? [policy] : [];
   });
+  // The usage reservation: the effect these cases prove is never reached.
+  const reservation = jest.fn(async () => [
+    { entitled: true, limit_value: null, reserved: true },
+  ]);
   const prisma = {
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue([
-        { entitled: true, limit_value: null, reserved: true },
-      ]),
+    // FR-023: the direct send locks the covering budget row (FOR UPDATE) inside
+    // a transaction; every other raw query is the usage reservation.
+    $transaction: jest.fn(
+      (run: (tx: unknown) => unknown): unknown => run(prisma),
+    ),
+    $queryRaw: jest.fn(async (query: { sql?: string }) =>
+      String(query.sql ?? '').includes('communication_sms_budget_policies')
+        ? budgetLock()
+        : reservation(),
+    ),
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
@@ -84,7 +98,26 @@ function harness(options: {
     },
     broadcast_logs: { create: jest.fn() },
   };
-  const sender = new SmsSenderService(prisma as never, {} as never);
+  // Later-feature collaborators, all admitting so only the case under test decides:
+  // feature 83 dependent-processing gate, feature 73 provider-decision gate,
+  // feature 75 exact-channel admission.
+  const sender = new SmsSenderService(
+    prisma as never,
+    {} as never,
+    {
+      check: jest.fn().mockResolvedValue({
+        run: true,
+        code: 'PRIVACY.DISPATCH.SUBJECT_UNBOUND',
+        exceptions: [],
+      }),
+    } as never,
+    { admit: jest.fn().mockResolvedValue('decision-1') } as never,
+    {
+      admit: jest
+        .fn()
+        .mockResolvedValue({ admitted: true, decisionId: 'decision-1' }),
+    } as never,
+  );
   const send = jest.fn(async (options: { to: string[] }) => ({
     SMSMessageData: {
       Message: 'sent',
@@ -99,14 +132,14 @@ function harness(options: {
     options.withSdk === false
       ? null
       : ({ SMS: { send } } as unknown as typeof sender.africastalking);
-  return { prisma, sender, send, findFirst };
+  return { prisma, sender, send, findFirst, reservation };
 }
 
 describe('FR-017 BP-COMMS-SMS-BUDGET-001: SMS send is refused without an approved budget', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('refuses a tenant send with no budget version, before reservation or provider effect', async () => {
-    const { prisma, sender, send } = harness({ budgets: [] });
+    const { prisma, sender, send, reservation } = harness({ budgets: [] });
 
     const results = await sender.sendSms(
       [{ phone: PHONE_A }],
@@ -124,12 +157,12 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: SMS send is refused without an approve
       { success: false, error: SMS_BUDGET_NOT_CONFIGURED },
     ]);
     expect(send).not.toHaveBeenCalled();
-    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(reservation).not.toHaveBeenCalled();
     expect(prisma.broadcast_logs.create).not.toHaveBeenCalled();
   });
 
   it('fails closed when the budget cannot be read', async () => {
-    const { prisma, sender, send } = harness({
+    const { prisma, sender, send, reservation } = harness({
       budgets: [{ version: 1, period_segment_allowance: 10 }],
       budgetLookupFails: true,
     });
@@ -150,7 +183,7 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: SMS send is refused without an approve
       { success: false, error: SMS_BUDGET_UNAVAILABLE },
     ]);
     expect(send).not.toHaveBeenCalled();
-    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(reservation).not.toHaveBeenCalled();
   });
 });
 
@@ -159,7 +192,7 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: a set budget bounds each send', () => 
 
   it('accepts a send within budget through the sandbox adapter', async () => {
     // One segment to two recipients is two segments against a budget of three.
-    const { prisma, sender, send } = harness({
+    const { prisma, sender, send, reservation } = harness({
       budgets: [{ version: 1, period_segment_allowance: 3 }],
     });
 
@@ -177,12 +210,12 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: a set budget bounds each send', () => 
 
     expect(results.map((r) => r.success)).toEqual([true, true]);
     expect(send).toHaveBeenCalledTimes(2);
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(reservation).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a send whose total segments exceed the budget, before any provider call', async () => {
     // Two segments to two recipients is four segments against a budget of three.
-    const { prisma, sender, send } = harness({
+    const { prisma, sender, send, reservation } = harness({
       budgets: [{ version: 1, period_segment_allowance: 3 }],
     });
 
@@ -203,7 +236,7 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: a set budget bounds each send', () => 
       { success: false, error: SMS_BUDGET_EXCEEDED },
     ]);
     expect(send).not.toHaveBeenCalled();
-    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(reservation).not.toHaveBeenCalled();
     expect(prisma.broadcast_logs.create).not.toHaveBeenCalled();
   });
 

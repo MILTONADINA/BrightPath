@@ -1,5 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { boardingStudentWhere } from './boarding-organization-scope.helper';
 
 type LeavePolicyReader = Pick<
   Prisma.TransactionClient,
@@ -17,9 +19,11 @@ export async function currentLeavePolicyVersion(
   tx: LeavePolicyReader,
   tenantId: string,
   studentId: string,
+  scope: ActorOrganizationScope,
 ): Promise<number> {
+  // FR-011: the learner is read under the caller's tenant and leaf-school scope.
   const student = await tx.students.findFirst({
-    where: { id: studentId, tenant_id: tenantId },
+    where: { id: studentId, ...boardingStudentWhere(tenantId, scope, false) },
     select: { organization_id: true },
   });
   const policy = student

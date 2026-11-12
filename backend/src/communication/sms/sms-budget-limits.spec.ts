@@ -41,31 +41,41 @@ function harness(options: {
   aggregateFails?: boolean;
 }) {
   const configured: Limits | null | undefined = options.limits;
+  // Honours the period predicate: a version whose period does not cover now
+  // is not returned, exactly as the database filter would not return it.
+  const coveringPolicy = () => {
+    const row =
+      configured === undefined
+        ? { version: 1, ...LIMITS }
+        : configured
+          ? { version: 1, ...configured }
+          : null;
+    const now = new Date();
+    if (!row || row.period_start > now || row.period_end <= now) {
+      return null;
+    }
+    return row;
+  };
   const prisma = {
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue([
-        { entitled: true, limit_value: null, reserved: true },
-      ]),
+    // FR-023: the direct send locks the covering budget row (FOR UPDATE) inside
+    // a transaction; every other raw query is the usage reservation.
+    $transaction: jest.fn(
+      (run: (tx: unknown) => unknown): unknown => run(prisma),
+    ),
+    $queryRaw: jest.fn(async (query: { sql?: string }) => {
+      if (String(query.sql ?? '').includes('communication_sms_budget_policies')) {
+        const policy = coveringPolicy();
+        return policy ? [policy] : [];
+      }
+      return [{ entitled: true, limit_value: null, reserved: true }];
+    }),
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
     communication_sms_budget_policies: {
       // Honours the period predicate: a version whose period does not cover now
       // is not returned, exactly as the database filter would not return it.
-      findFirst: jest.fn(async () => {
-        const row =
-          configured === undefined
-            ? { version: 1, ...LIMITS }
-            : configured
-              ? { version: 1, ...configured }
-              : null;
-        const now = new Date();
-        if (!row || row.period_start > now || row.period_end <= now) {
-          return null;
-        }
-        return row;
-      }),
+      findFirst: jest.fn(async () => coveringPolicy()),
     },
     comm_outbox: {
       aggregate: jest
@@ -82,7 +92,26 @@ function harness(options: {
     },
     broadcast_logs: { create: jest.fn().mockResolvedValue({}) },
   };
-  const sender = new SmsSenderService(prisma as never, {} as never);
+  // Later-feature collaborators, all admitting so only the budget decides:
+  // feature 83 dependent-processing gate, feature 73 provider-decision gate,
+  // feature 75 exact-channel admission.
+  const sender = new SmsSenderService(
+    prisma as never,
+    {} as never,
+    {
+      check: jest.fn().mockResolvedValue({
+        run: true,
+        code: 'PRIVACY.DISPATCH.SUBJECT_UNBOUND',
+        exceptions: [],
+      }),
+    } as never,
+    { admit: jest.fn().mockResolvedValue('decision-1') } as never,
+    {
+      admit: jest
+        .fn()
+        .mockResolvedValue({ admitted: true, decisionId: 'decision-1' }),
+    } as never,
+  );
   const send = jest.fn(async (request: { to: string[] }) => ({
     SMSMessageData: {
       Message: 'sent',

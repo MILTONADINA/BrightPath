@@ -272,7 +272,8 @@ describe('FR-013', () => {
             true,
             'r',
           );
-          expect(JSON.stringify(decision)).not.toMatch(/read/i);
+          // A read state is any `read...` token; ALREADY_* reason codes are not one.
+          expect(JSON.stringify(decision)).not.toMatch(/(?<![a-z])read/i);
         }
       }
     });

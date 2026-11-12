@@ -1,4 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { SportsEventsQueryDto } from './dto/activities.dto';
 import {
   UnauthorizedException,
   ForbiddenException,
@@ -1299,8 +1302,16 @@ describe('ActivitiesController', () => {
       );
     });
 
-    it('getSportsEvents with limit=0 (falsy)', () => {
-      controller.getSportsEvents(mockReq, { limit: '' } as any);
+    it('getSportsEvents with limit=0 (falsy)', async () => {
+      // Feature 79 FR-014: the bound DTO refuses a non-positive or empty limit
+      // before the handler, so an absent limit is the only defaulting case.
+      for (const limit of ['', '0']) {
+        const errors = await validate(
+          plainToInstance(SportsEventsQueryDto, { limit }),
+        );
+        expect(errors.map((e) => e.property)).toContain('limit');
+      }
+      controller.getSportsEvents(mockReq, {} as any);
       expect(mockActivitiesService.getSportsEvents).toHaveBeenCalledWith(
         'tenant-1',
         { upcoming: false, limit: 15 },

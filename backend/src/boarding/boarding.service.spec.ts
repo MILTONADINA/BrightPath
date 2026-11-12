@@ -77,6 +77,8 @@ describe('BoardingService', () => {
       findMany: jest.fn().mockResolvedValue([]),
     },
     boarding_return_discrepancies: {
+      // FR-008: no earlier discrepancy under the same intent by default.
+      findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn(),
     },
     boarding_placement_policy_versions: {

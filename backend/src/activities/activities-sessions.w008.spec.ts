@@ -11,6 +11,8 @@ describe('ActivitiesSessionsService W008 regressions', () => {
     id: 'session-W008',
     tenant_id: 'tenant-W008',
     activity_id: 'activity-W008',
+    // FR-008: the session's leaf school; a NULL-leaf session is not found.
+    organization_id: 'org-W008',
     session_date: new Date('2026-08-16T00:00:00.000Z'),
     session_time: new Date('1970-01-01T09:00:00.000Z'),
     duration_minutes: 120,

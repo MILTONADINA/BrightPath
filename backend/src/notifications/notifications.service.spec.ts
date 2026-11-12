@@ -445,6 +445,8 @@ describe('NotificationService', () => {
           to: 'user@example.com',
           subject: 'Test',
         }),
+        // FR-001: enqueued on the same transaction client as the notification row.
+        mockPrismaService,
       );
     });
 
@@ -488,6 +490,8 @@ describe('NotificationService', () => {
         expect.objectContaining({
           to: '+254712345678',
         }),
+        // FR-001: enqueued on the same transaction client as the notification row.
+        mockPrismaService,
       );
     });
 

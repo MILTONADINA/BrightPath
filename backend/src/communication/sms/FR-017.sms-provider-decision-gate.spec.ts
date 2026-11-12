@@ -14,6 +14,7 @@ import {
   buildSmsProviderRequest,
 } from './sms-provider-decision-gate.helper';
 import { createSmsDispatchContext } from './sms-dispatch-governance.helper';
+import type { DependentProcessingGate } from '../../privacy-rights/dependent-processing-gate.helper';
 import { SmsSenderService } from './sms-sender.service';
 
 /**
@@ -230,9 +231,12 @@ describe('FR-017 SMS dispatch is gated on an exact provider decision', () => {
       broadcast_logs: { create: jest.fn() },
     };
     const entitlements = { incrementUsage: jest.fn() };
+    const privacyGate = { check: jest.fn() };
     const sender = new SmsSenderService(
       prisma as unknown as PrismaService,
       entitlements as unknown as EntitlementsService,
+      // Feature 83 dependent-processing gate: never reached, the decision refuses first.
+      privacyGate as unknown as DependentProcessingGate,
       gate,
     );
     const send = jest.fn();
@@ -256,6 +260,7 @@ describe('FR-017 SMS dispatch is gated on an exact provider decision', () => {
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
     expect(prisma.broadcast_logs.create).not.toHaveBeenCalled();
     expect(entitlements.incrementUsage).not.toHaveBeenCalled();
+    expect(privacyGate.check).not.toHaveBeenCalled();
   });
 
   it('keeps the separately admitted email contract usable beside a denied SMS', async () => {

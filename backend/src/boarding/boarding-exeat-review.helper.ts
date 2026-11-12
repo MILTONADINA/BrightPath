@@ -86,6 +86,7 @@ export async function approveExeatWithCustodyCheck(
       tx,
       tenantId,
       request.student_id,
+      scope,
     );
     if (!request.custody_fingerprint) {
       throw custodyRefusal(
@@ -187,6 +188,7 @@ export async function recordCustodyReview(
       tx,
       tenantId,
       request.student_id,
+      scope,
     );
     const transitioned = await tx.exeat_requests.updateMany({
       where: { id, tenant_id: tenantId, status: 'pending', students },

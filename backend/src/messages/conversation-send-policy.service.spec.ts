@@ -13,6 +13,7 @@ describe('ConversationSendPolicyService', () => {
     communication_role_permissions: { findMany: jest.Mock };
     conversation_participants: { findMany: jest.Mock };
     comm_user_blocks: { findMany: jest.Mock };
+    comm_moderation_restrictions: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
   };
   let settings: { getSettings: jest.Mock };
@@ -39,6 +40,8 @@ describe('ConversationSendPolicyService', () => {
       },
       // FR-001: no active block between the sender and the recipient.
       comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+      // FR-010: no conversation_send moderation restriction is in force.
+      comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn(async (query: { strings?: readonly string[] }) => {
         const sql = query.strings?.join(' ') ?? '';
         return sql.includes('INSERT INTO public.rate_limit')

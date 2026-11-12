@@ -1,3 +1,4 @@
+import { COMM_CAPABILITY_NOT_GRANTED } from './outbox/comm-capability-grants';
 import {
   BadRequestException,
   ForbiddenException,
@@ -193,12 +194,20 @@ describe('communication current canonical coverage closure', () => {
         switchToHttp: () => ({ getRequest: () => request }),
       };
 
+      // FR-024: a capability is held by an actor, so a request with no sender
+      // identity is refused before the grant source, the matrix or any slot.
+      const grants = { isGranted: jest.fn().mockResolvedValue(true) };
       await expect(
         new CommSendPermissionGuard(
           reflector as never,
           prisma as never,
+          grants,
         ).canActivate(context as never),
-      ).rejects.toThrow('Unable to identify the sender');
+      ).rejects.toThrow(COMM_CAPABILITY_NOT_GRANTED);
+      expect(grants.isGranted).not.toHaveBeenCalled();
+      expect(
+        prisma.communication_role_permissions.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('returns no recipients for an empty explicit audience', async () => {
@@ -268,6 +277,10 @@ describe('communication current canonical coverage closure', () => {
             updated_at: null,
           }),
         },
+        // tenancy-lifecycle FR-003: the change bumps the tenant authority
+        // generation and audits the bump in the same transaction.
+        $queryRaw: jest.fn().mockResolvedValue([{ generation: BigInt(2) }]),
+        audit_logs: { create: jest.fn().mockResolvedValue({}) },
       };
       const prisma = {
         $transaction: jest.fn(
@@ -334,6 +347,17 @@ describe('communication current canonical coverage closure', () => {
           ]),
           count: jest.fn().mockResolvedValue(1),
         },
+        // FR-001 hidden-counterpart lookups: no block, no counterpart roles, so
+        // nothing is hidden from the sender's view.
+        message_recipients: {
+          findMany: jest.fn().mockResolvedValue([
+            { recipient_id: 'recipient-a' },
+            { recipient_id: 'recipient-b' },
+          ]),
+        },
+        comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+        user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+        $queryRaw: jest.fn().mockResolvedValue([]),
       };
 
       const result = await listMessages(

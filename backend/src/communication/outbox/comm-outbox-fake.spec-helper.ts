@@ -171,6 +171,8 @@ export function buildFake(options: FakeOptions = {}): Fake {
           not_before: null,
           suppression_reason: null,
           released_at: null,
+          // FR-013: the nullable column defaults to null, as in the database.
+          delivery_state: null,
           created_at: new Date(),
           ...data,
         });

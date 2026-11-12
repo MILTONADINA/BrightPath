@@ -23,8 +23,14 @@ describe('FR-001 US-09.1 suppressed messages are excluded from the blocking read
     const prisma = {
       conversation_participants: {
         findFirst: jest.fn().mockResolvedValue({ user_id: READER }),
+        // FR-001 history visibility: no other counterparts.
+        findMany: jest.fn().mockResolvedValue([]),
       },
       conversation_messages: { findMany },
+      // FR-028 current-reader re-check and FR-001 hidden counterparts.
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     const service = new MessagesConversationsService(
       prisma as never,
@@ -51,8 +57,14 @@ describe('FR-001 US-09.1 suppressed messages are excluded from the blocking read
   it('excludes suppressed messages from the unread count', async () => {
     const queryRaw = jest.fn().mockResolvedValue([{ unread: 0 }]);
 
+    // FR-001: the per-sender counts are then filtered by the hidden-counterpart
+    // check (no active block, no counterpart roles here).
     await countUnreadConversationMessages(
-      { $queryRaw: queryRaw } as never,
+      {
+        $queryRaw: queryRaw,
+        comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+        user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      } as never,
       READER,
       TENANT,
     );

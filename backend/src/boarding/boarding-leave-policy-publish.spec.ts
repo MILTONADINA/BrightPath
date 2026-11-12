@@ -198,6 +198,7 @@ describe('FR-005 leave policy versions (BP-BOARDING-LEAVE-APPROVE-001)', () => {
       fake.tx as never,
       TENANT,
       'student-1',
+      SCOPE,
     ).catch((e: unknown) => e);
 
     expect(err).toBeInstanceOf(ConflictException);
@@ -229,7 +230,16 @@ describe('FR-005 leave policy versions (BP-BOARDING-LEAVE-APPROVE-001)', () => {
     });
 
     await expect(
-      currentLeavePolicyVersion(fake.tx as never, TENANT, 'student-1'),
+      currentLeavePolicyVersion(fake.tx as never, TENANT, 'student-1', SCOPE),
     ).resolves.toBe(2);
+    // FR-011: the learner is read under the caller's tenant and leaf school.
+    expect(fake.tx.students.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'student-1',
+        tenant_id: TENANT,
+        organization_id: { in: [SCHOOL] },
+      },
+      select: { organization_id: true },
+    });
   });
 });

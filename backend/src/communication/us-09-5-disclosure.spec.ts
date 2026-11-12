@@ -1,4 +1,5 @@
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { minimumWakeData } from '../common/custody/push-wake-hint.helper';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { readdirSync, readFileSync, statSync } from 'fs';
@@ -84,9 +85,11 @@ describe('US-09.5', () => {
           SENSITIVE_MESSAGE,
           undefined,
           't-1',
+          // FR-023 refuses route-originated direct sends outright; the preview
+          // boundary is proved on the remaining direct producer, a system notification.
           createSmsDispatchContext({
-            actorId: 'user-1',
-            actorKind: 'route',
+            actorId: 'system:notification',
+            actorKind: 'system_notification',
             audience: 'send',
           }),
         )
@@ -179,14 +182,17 @@ describe('US-09.5', () => {
       push.fcmEnabled = true;
       await push.sendPushNotification(notification);
       const payload = mockSendEachForMulticast.mock.calls[0][0] as {
-        notification: { title: string; body: string };
+        notification?: { title: string; body: string };
         data: Record<string, string>;
       };
-      const visible = `${payload.notification.title}\n${payload.notification.body}`;
-      expect(findSensitivePreviewCategories(visible)).toEqual([]);
+      // Feature 26 FR-027 (BP-PUSH-WAKE-001) tightened the wake hint: no visible
+      // title or body leaves at all, only the minimum wake data.
+      expect(payload.notification).toBeUndefined();
+      expect(findSensitivePreviewCategories(JSON.stringify(payload))).toEqual([]);
       expect(JSON.stringify(payload)).not.toContain('Ama');
       expect(JSON.stringify(payload)).not.toContain('asthma');
-      expect(payload.data).toEqual({ notificationId: 'n-1' });
+      expect(JSON.stringify(payload)).not.toContain('tenant-1');
+      expect(payload.data).toEqual(minimumWakeData('fee', 'n-1'));
     });
   });
 

@@ -39,15 +39,36 @@ function read(relative: string): string {
   return readFileSync(join(COMM_DIR, relative), 'utf8');
 }
 
-/** Class name -> class body text for every exported class of a source file. */
+/**
+ * Class name -> class body text for every exported class of a source file. A class
+ * that extends another class of the same file carries the members it inherits, so
+ * the body includes every ancestor's body (a shared step base declares intent_id once).
+ */
 function classes(source: string): Map<string, string> {
-  const out = new Map<string, string>();
-  const pattern = /export class (\w+)/g;
+  const pattern = /(export )?class (\w+)(?: extends (\w+))?/g;
   const marks = [...source.matchAll(pattern)];
+  const own = new Map<string, { body: string; parent?: string; exported: boolean }>();
   marks.forEach((m, i) => {
     const end = i + 1 < marks.length ? marks[i + 1].index : source.length;
-    out.set(m[1], source.slice(m.index, end));
+    own.set(m[2], {
+      body: source.slice(m.index, end),
+      parent: m[3],
+      exported: Boolean(m[1]),
+    });
   });
+  const out = new Map<string, string>();
+  for (const [name, entry] of own) {
+    if (!entry.exported) continue;
+    let body = entry.body;
+    const seen = new Set([name]);
+    let parent = entry.parent;
+    while (parent && own.has(parent) && !seen.has(parent)) {
+      seen.add(parent);
+      body += own.get(parent)!.body;
+      parent = own.get(parent)!.parent;
+    }
+    out.set(name, body);
+  }
   return out;
 }
 
@@ -156,6 +177,8 @@ describe('FR-026', () => {
     const UPSTREAM: Record<string, string> = {
       'outbox/comm-outbox-effect.helper.ts': 'outbox/comm-outbox.service.ts',
       'sms/sms-sender.service.ts': 'sms/sms.service.ts',
+      // The per-recipient provider send extracted from sms-sender.service.ts (god-file cap).
+      'sms/sms-sender-provider-send.helper.ts': 'sms/sms.service.ts',
       'sms/sms-provider-adapter.ts': 'sms/sms.service.ts',
     };
 

@@ -411,21 +411,27 @@ describe('BPA-BOARDING US-06.7 / FR-007 handover (BP-BOARDING-HANDOVER-001)', ()
       user: { tenant_id: TENANT, sub: HOUSE },
       organizationScope: SCOPE,
     };
+    // The route is POST /boarding/handovers; the leave is named in the body.
     const row = await controller.recordHandover(
-      LEAVE,
-      Object.assign(new RecordHandoverDto(), handoverInput()),
+      Object.assign(new RecordHandoverDto(), {
+        ...handoverInput(),
+        leave_id: LEAVE,
+      }),
       req as RoleScopedRequest,
     );
     expect(row).toMatchObject({ exeat_id: LEAVE });
 
     const withContact = plainToInstance(RecordHandoverDto, {
       ...handoverInput(),
+      // A well-formed body, so the contact field is the only rejected property.
+      intent_id: '11111111-1111-4111-8111-111111111111',
+      leave_id: '22222222-2222-4222-8222-222222222222',
       recipient_phone: '+255700000000',
     });
     const errors = await validate(withContact, {
       whitelist: true,
       forbidNonWhitelisted: true,
     });
-    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.map((e) => e.property)).toContain('recipient_phone');
   });
 });

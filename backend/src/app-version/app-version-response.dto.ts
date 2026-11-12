@@ -98,6 +98,13 @@ export class VersionCheckErrorDetailDto {
 
   @ApiProperty({ example: 'show_field_errors' })
   client_transition!: string;
+
+  // Feature 40 FR-009/FR-010: typed user-facing key + safe next action.
+  @ApiProperty({ example: 'errors.validation.failed' })
+  user_key!: string;
+
+  @ApiProperty({ example: 'CORRECT_FIELDS' })
+  next_action!: string;
   // `details` (registry-allowlisted safe details) is declared once above.
 }
 

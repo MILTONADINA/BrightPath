@@ -16,6 +16,10 @@ import { CommunicationsInboxController } from './communications-inbox.controller
 import { CommunicationsController } from './communications.controller';
 import { MessagesController } from './messages.controller';
 import { SmsController } from './sms/sms.controller';
+import { SmsService } from './sms/sms.service';
+import type { SmsSenderService } from './sms/sms-sender.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 type ControllerClass = new (...args: never[]) => object;
 interface IdentityCase {
@@ -104,10 +108,18 @@ const CASES: IdentityCase[] = [
     actor: [],
   },
   {
+    // features/feature-09 FR-023: both SMS routes refuse every request before any
+    // identity is read; they are proved below with the real SmsService.
     controller: SmsController,
-    tenant: ['sendSms', 'sendBulkSms'],
+    tenant: [],
     actor: [],
   },
+];
+
+/** FR-023: the SMS routes refuse before any sender/provider is reached. */
+const SMS_ROUTE_REFUSALS: Array<[string, string]> = [
+  ['sendSms', ErrorCode.SMS_DIRECT_ROUTE_SEND_REFUSED],
+  ['sendBulkSms', ErrorCode.SMS_BULK_OUTBOX_REQUIRED],
 ];
 
 /**
@@ -211,6 +223,23 @@ describe('communication request identity (fail closed)', () => {
       await expect(
         invoke(c.controller, name, { sub: 'u-1', userId: 'u-1' }),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    },
+  );
+
+  it.each(SMS_ROUTE_REFUSALS)(
+    'SmsController.%s refuses a request without a tenant and never reaches the sender',
+    async (name, code) => {
+      const controller = new SmsController(
+        new SmsService(unreachableDependency() as SmsSenderService),
+      );
+      const handler = (controller as unknown as Record<string, () => Promise<unknown>>)[name];
+      const refusal = (async () =>
+        handler.apply(
+          controller,
+          buildArgs(SmsController, name, { user: { sub: 'u-1', userId: 'u-1' } }) as [],
+        ))();
+      await expect(refusal).rejects.toBeInstanceOf(DomainException);
+      await expect(refusal).rejects.toMatchObject({ code });
     },
   );
 

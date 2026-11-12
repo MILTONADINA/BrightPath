@@ -53,14 +53,13 @@ export function useAlumniStats() {
   });
 }
 
-export function useAlumni(filters?: { search?: string; graduationYear?: number; limit?: number }) {
+export function useAlumni(filters?: { graduationYear?: number; limit?: number }) {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ['alumni', profile?.tenant_id, filters],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error('No tenant');
       return alumniApi.fetchAlumni({
-        search: filters?.search,
         graduationYear: filters?.graduationYear,
         limit: filters?.limit ?? 50,
       });
@@ -112,19 +111,11 @@ export function useCreateAlumni() {
   });
 }
 
-export function useAlumniDirectory(searchTerm?: string, limit = 50) {
-  const { profile } = useAuth();
-  return useQuery({
-    queryKey: ['alumni-directory', profile?.tenant_id, searchTerm, limit],
-    queryFn: async () => {
-      if (!profile?.tenant_id) throw new Error('No tenant');
-      return alumniApi.fetchAlumni({ search: searchTerm, limit });
-    },
-    enabled: !!profile?.tenant_id,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    retry: 2,
-  });
-}
+// Feature 45 FR-001/FR-002/US-45.1: useAlumniDirectory (free-text `search`
+// over GET /alumni) was removed. Directory use is the grant-bound
+// GET /alumni/directory operation (lib/api/alumni-directory.ts, rendered by
+// pages/alumni/directory/AlumniDirectorySearch); the legacy route answers
+// 404 RELEASE.OPERATION.DISABLED for any `search` term.
 
 export function useAlumniEvents(_limit = 10) {
   const { profile } = useAuth();

@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
 } from '@nestjs/swagger';
 import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -33,6 +34,7 @@ import { AlumniListQueryDto } from './dto/alumni-list-query.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { admitLegacyAlumniListQuery } from './alumni-legacy-directory.helper';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -59,13 +61,15 @@ export class AlumniController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List all alumni' })
   @ApiResponse({ status: 200, description: 'List of alumni' })
+  @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED: `search` (directory use) moved to GET /alumni/directory (feature 45)' })
   findAllAlumni(
     @Req() req: RoleScopedRequest,
     @Query() query: AlumniListQueryDto = {},
   ) {
+    const admitted = admitLegacyAlumniListQuery(query);
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.alumniService
-      .findAllAlumni(tenantId, query, ...alumniRouteScopeArgs(req))
+      .findAllAlumni(tenantId, admitted, ...alumniRouteScopeArgs(req))
       .then((result) => ({
         success: true,
         data: result.data,

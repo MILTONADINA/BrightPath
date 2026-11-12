@@ -114,13 +114,14 @@ describe('api/alumni', () => {
         meta: { hasMore: false, nextCursor: null },
       });
 
-    const result = await fetchAlumni({ search: 'Ada' });
+    const result = await fetchAlumni({ graduationYear: 2020 });
 
     expect(result.map((row) => row.id)).toEqual(['al1', 'al101']);
+    // FR-002 (feature 45): the record list never sends a directory `search`.
+    expect(mockGet.mock.calls[1][1].params).not.toHaveProperty('search');
     expect(mockGet).toHaveBeenNthCalledWith(2, '/alumni', {
       params: {
-        graduationYear: undefined,
-        search: 'Ada',
+        graduationYear: 2020,
         limit: 100,
         after: 'alumni-page-2',
       },

@@ -17,6 +17,11 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
 import { AlumniOnboardingEventsContributionController } from './alumni-onboarding-events-contribution.controller';
 import { ALUMNI_OEC_PROVIDERS } from './alumni-oec.providers';
 import { AlumniServiceContributionsController } from './alumni-service-contributions.controller';
+import { AlumniEventPublicationController } from './alumni-event-publication.controller';
+import { AlumniEventCheckInController } from './alumni-event-checkin.controller';
+import { AlumniEventMediaController } from './alumni-event-media.controller';
+import { AlumniEventFeedbackController } from './alumni-event-feedback.controller';
+import { AlumniEventThanksController } from './alumni-event-thanks.controller';
 
 @Module({
   imports: [PrismaModule],
@@ -28,6 +33,14 @@ import { AlumniServiceContributionsController } from './alumni-service-contribut
     // Feature 48 static routes (invitations, me/...) before AlumniController's :id.
     AlumniOnboardingEventsContributionController,
     AlumniServiceContributionsController,
+    // Feature 48 event operations (FR-008..FR-014). Each is flag-gated by
+    // `alumni.eventops.enabled` and answers RELEASE.OPERATION.DISABLED until
+    // admitted; all sit before AlumniController's :id.
+    AlumniEventPublicationController,
+    AlumniEventCheckInController,
+    AlumniEventMediaController,
+    AlumniEventFeedbackController,
+    AlumniEventThanksController,
     AlumniContributionsController,
     AlumniContributionModelController,
     AlumniContributionIndexController,

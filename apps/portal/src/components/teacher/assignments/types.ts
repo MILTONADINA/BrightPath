@@ -16,7 +16,7 @@ export const assignmentSchema = z.object({
   course_id: z.string().min(1, "Course is required"),
   class_id: z.string().min(1, "Class is required"),
   term_id: z.string().min(1, "Term is required"),
-  due_date: z.date({ required_error: "Due date is required" }),
+  due_date: z.date({ error: "Due date is required" }),
   due_time: z.string().default("23:59"),
   close_date: z.date().optional(),
   total_points: z.number().min(1).default(100),

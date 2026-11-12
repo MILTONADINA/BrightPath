@@ -26,7 +26,7 @@ export const addStudentFormSchema = z
           'Other',
         ],
         {
-          errorMap: () => ({ message: 'Please select a valid relationship' }),
+          error: 'Please select a valid relationship',
         }
       )
       .optional(),

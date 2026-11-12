@@ -21,6 +21,8 @@ import { printTimetable, exportTimetableToExcel } from "@/lib/timetable-export";
 import { exportTimetableToCSV } from "@/lib/timetable-csv";
 import { useAuth } from "@/contexts/AuthContext";
 import { TimetableGeneratorDialog } from "./TimetableGeneratorDialog";
+import { toExportSlots } from "./timetable-export-slots";
+import { programLabel } from "@/components/shared/program-label";
 import { DAYS_OF_WEEK } from "@/types/timetable";
 import { Box } from "@mui/material";
 
@@ -60,7 +62,7 @@ export function ClassTimetableTab() {
     const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
 
     try {
-      printTimetable(timetable, className, profile?.school_id ? "School Timetable" : undefined);
+      printTimetable(toExportSlots(timetable), className, profile?.school_id ? "School Timetable" : undefined);
       toast({
         title: "Preparing to print",
         description: "A new window will open with the printable timetable",
@@ -87,7 +89,7 @@ export function ClassTimetableTab() {
     const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
 
     try {
-      await exportTimetableToExcel(timetable, className);
+      await exportTimetableToExcel(toExportSlots(timetable), className);
       toast({
         title: "Export successful",
         description: "Timetable has been exported to Excel",
@@ -146,7 +148,7 @@ export function ClassTimetableTab() {
                 <SelectContent>
                   {classSections?.map((section) => (
                     <SelectItem key={section.id} value={section.id}>
-                      {section.name} {section.programs?.name && `(${section.programs.name})`}
+                      {section.name} {programLabel(section.programs) && `(${programLabel(section.programs)})`}
                     </SelectItem>
                   ))}
                 </SelectContent>

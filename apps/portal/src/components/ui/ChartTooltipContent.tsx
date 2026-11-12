@@ -6,6 +6,7 @@ import { useChart, getPayloadConfigFromPayload } from "./chart";
 export const ChartTooltipContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
+    Partial<Pick<RechartsPrimitive.TooltipContentProps, "payload" | "label">> &
     React.ComponentProps<"div"> & {
       hideLabel?: boolean;
       hideIndicator?: boolean;
@@ -135,7 +136,7 @@ export const ChartTooltipContent = React.forwardRef<
                             }),
                             "--color-bg": indicatorColor,
                             "--color-border": indicatorColor,
-                          } as React.CSSProperties & Record<string, string>}
+                          }}
                         />
                       )
                     )}

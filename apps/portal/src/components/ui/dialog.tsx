@@ -207,16 +207,19 @@ export const DialogTitle = ({ children, className, id, sx }: DialogTitleProps) =
 export interface DialogDescriptionProps {
   children: React.ReactNode;
   className?: string;
+  id?: string;
   sx?: SxProps<Theme>;
 }
 
 export const DialogDescription = ({
   children,
   className,
+  id,
   sx,
 }: DialogDescriptionProps) => (
   <Typography
     variant="body2"
+    id={id}
     className={className}
     sx={[{ color: "text.secondary", mt: 0.5 }, ...(Array.isArray(sx) ? sx : [sx])]}
   >

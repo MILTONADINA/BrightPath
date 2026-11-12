@@ -127,7 +127,7 @@ export function useDraftEditor(draftId: string) {
       if (normalized.code === 'TIMETABLE.VALIDATION_FAILED') setPublishIssues(normalized.validationErrors);
       if (!normalized.outcomeUnknown) {
         // The server re-validated at commit; show its current view of the draft.
-        void queryClient.invalidateQueries({ queryKey: timetableDraftKeys.draft(profile?.tenant_id, draft.id) });
+        void queryClient.invalidateQueries({ queryKey: timetableDraftKeys.draft(profile?.tenant_id ?? undefined, draft.id) });
       }
     }
   }, [draft, fail, profile?.tenant_id, publishMutation, queryClient]);

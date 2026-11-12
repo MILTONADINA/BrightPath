@@ -89,7 +89,7 @@ export function useEffectConfirmation({ preview, onCommit, onCommitted, onUnknow
           setPhase('field_errors');
           break;
         default:
-          setEnvelope(outcome.envelope);
+          setEnvelope('envelope' in outcome ? outcome.envelope : null);
           setPhase('failed');
       }
     }

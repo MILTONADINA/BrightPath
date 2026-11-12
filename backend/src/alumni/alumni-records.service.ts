@@ -25,6 +25,7 @@ import {
   assertStudentInAlumniScope,
 } from './alumni-organization-scope.helper';
 import { acknowledgeAlumniContribution } from './alumni-contribution-acknowledgment.helper';
+import { withoutImplicitAlumniEnrolment } from './alumni-community-capability.helper';
 
 @Injectable()
 export class AlumniRecordsService {
@@ -40,7 +41,9 @@ export class AlumniRecordsService {
       String(data.student_id),
       scope,
     );
-    return this.prisma.alumni.create({ data });
+    return this.prisma.alumni.create({
+      data: withoutImplicitAlumniEnrolment(data),
+    });
   }
 
   findAllAlumni(
@@ -138,7 +141,7 @@ export class AlumniRecordsService {
     await assertStudentInAlumniScope(this.prisma, tenantId, studentId, scope);
 
     const existing = await this.prisma.alumni.findFirst({
-      where: { student_id: studentId },
+      where: { student_id: studentId, tenant_id: tenantId },
     });
     if (existing)
       throw new BadRequestException('Student already converted to alumni');
@@ -148,6 +151,7 @@ export class AlumniRecordsService {
         student_id: studentId,
         current_email: null,
         current_phone: null,
+        is_contactable: false, // FR-012: graduation never enrols a directory
         graduation_year: graduationYear,
         tenant_id: tenantId,
       },

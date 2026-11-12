@@ -4,6 +4,10 @@ import { AlumniRecordsService } from './alumni-records.service';
 import { AlumniEventsService } from './alumni-events.service';
 import { AlumniListQuery } from './alumni-list.helper';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertNoImplicitAlumniEnrolmentUpdate,
+  redactAlumniContact,
+} from './alumni-community-capability.helper';
 
 @Injectable()
 export class AlumniService {
@@ -27,7 +31,9 @@ export class AlumniService {
     return this.records.findAllAlumni(tenantId, scope, query);
   }
   findAlumniById(id: string, tenantId: string, scope?: ActorOrganizationScope) {
-    return this.records.findAlumniById(id, tenantId, scope);
+    return this.records
+      .findAlumniById(id, tenantId, scope)
+      .then((row) => redactAlumniContact(row));
   }
   updateAlumni(
     id: string,
@@ -35,6 +41,7 @@ export class AlumniService {
     data: Prisma.alumniUncheckedUpdateInput,
     scope?: ActorOrganizationScope,
   ) {
+    assertNoImplicitAlumniEnrolmentUpdate(data);
     return this.records.updateAlumni(id, tenantId, data, scope);
   }
   deleteAlumni(id: string, tenantId: string, scope?: ActorOrganizationScope) {

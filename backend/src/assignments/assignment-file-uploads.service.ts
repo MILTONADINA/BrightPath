@@ -19,6 +19,7 @@ import { assertSubmissionFileMutationAllowed } from './assignment-submission-acc
 import { assertCanGradeAssignment } from './assignment-grade-authz';
 import { createAssignmentFileLocked } from './assignment-file-create.helper';
 import {
+  assertUploadReservation,
   assertUploadedFile,
   safeUploadName,
   type UploadedFileLike,
@@ -95,6 +96,7 @@ export class AssignmentFileUploadsService {
     // Before any domain read: no object, row or signed capability exists when disabled.
     assertFilePurposesEnabled(this.fileProfile);
     assertUploadedFile(file);
+    assertUploadReservation(this.fileProfile, file);
     const tenantId = await this.tenant(userId);
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
@@ -112,8 +114,11 @@ export class AssignmentFileUploadsService {
       userId,
       roles,
     });
-    // Persist the SANITISED type so the DB record + read path match the stored
-    // object's (downgraded) Content-Type — never the raw client mimetype.
+    const held = await this.prisma.assignment_files.count({
+      where: { tenant_id: tenantId, assignment_id: assignmentId },
+    });
+    assertUploadReservation(this.fileProfile, file, held);
+    // Persist the SANITISED type (never the raw client mimetype).
     const type = safeContentType(file.mimetype);
     const { path, url } = await this.putObject(
       `${tenantId}/assignments/${assignmentId}`,
@@ -154,6 +159,7 @@ export class AssignmentFileUploadsService {
   ): Promise<UploadedFileDto> {
     assertFilePurposesEnabled(this.fileProfile);
     assertUploadedFile(file);
+    assertUploadReservation(this.fileProfile, file);
     const tenantId = await this.tenant(userId);
     await assertSubmissionFileMutationAllowed(this.prisma, {
       tenantId,
@@ -161,8 +167,10 @@ export class AssignmentFileUploadsService {
       roles,
       submissionId,
     });
-    // Persist the SANITISED type so the DB record + read path match the stored
-    // object's (downgraded) Content-Type — never the raw client mimetype.
+    const held = await this.prisma.submission_files.count({
+      where: { tenant_id: tenantId, submission_id: submissionId },
+    });
+    assertUploadReservation(this.fileProfile, file, held);
     const type = safeContentType(file.mimetype);
     const { path, url } = await this.putObject(
       `${tenantId}/submissions/${submissionId}`,

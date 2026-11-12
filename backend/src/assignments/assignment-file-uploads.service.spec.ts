@@ -11,10 +11,20 @@ import {
   UploadedFileLike,
 } from './assignment-file-uploads.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { safeUploadName } from './assignment-file-upload-guards.helper';
+import { LmsAssignmentPublishService } from '../lms/lms-assignment-publish.service';
+import { currentCreatorAssignmentVersion } from '../lms/lms-creator-assignment-version.helper';
+import { buildFakePrisma } from '../lms/lms-model-fake-prisma.spec-helper';
+import {
+  assertLmsFileAttachable,
+  assertLmsFileReservation,
+  nextLmsFileObjectState,
+} from '../lms/lms-assignment-file-reservation.helper';
 import { SupabaseService } from '../supabase/supabase.service';
 
 function makeFile(overrides: Partial<UploadedFileLike> = {}): UploadedFileLike {
-  const buffer = overrides.buffer ?? Buffer.from('hello world');
+  // A real PDF signature (11 bytes): FR-003 sniffs the leading bytes.
+  const buffer = overrides.buffer ?? Buffer.from('%PDF-1.4 hw');
   return {
     originalname: 'my report!.pdf',
     mimetype: 'application/pdf',
@@ -78,8 +88,14 @@ describe('AssignmentFileUploadsService', () => {
           .fn()
           .mockResolvedValue({ department_id: 'dept-science' }),
       },
-      assignment_files: { create: jest.fn() },
-      submission_files: { create: jest.fn() },
+      assignment_files: {
+        create: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      submission_files: {
+        create: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+      },
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'a1' }]),
       $transaction: jest.fn((fn: any) => fn(prisma)),
     };
@@ -292,44 +308,38 @@ describe('AssignmentFileUploadsService', () => {
       const result = await service.uploadAssignmentFile(
         'u1',
         'a1',
-        makeFile({ mimetype: '', buffer: Buffer.from('abc') }),
+        makeFile({ buffer: Buffer.from('%PDF-') }),
       );
 
       expect(upload.mock.calls[0][2]).toEqual({
-        contentType: 'application/octet-stream',
+        contentType: 'application/pdf',
         upsert: false,
       });
-      expect(result.type).toBe('application/octet-stream');
-      expect(result.size).toBe(3);
+      expect(result.type).toBe('application/pdf');
+      expect(result.size).toBe(5);
     });
 
-    it('sanitises a script-capable stored Content-Type (stored-XSS guard)', async () => {
+    it('refuses a script-capable file before storage (stored-XSS guard, FR-003)', async () => {
       // `uploads` is a public bucket; a text/html (or svg) object would execute
-      // inline on the storage origin. It must be stored + recorded as a
-      // non-rendering octet-stream.
+      // inline on the storage origin. FR-003 refuses it before any object exists.
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.lms_assignments.findFirst.mockResolvedValue({
         id: 'a1',
         created_by: 'u1',
       });
-      prisma.assignment_files.create.mockResolvedValue({
-        id: 'f1',
-        file_name: 'evil.html',
-        file_size: 5,
-        mime_type: 'application/octet-stream',
-      });
-      await service.uploadAssignmentFile(
-        'u1',
-        'a1',
-        makeFile({ mimetype: 'text/html', originalname: 'evil.html' }),
-      );
-      expect(upload.mock.calls[0][2].contentType).toBe(
-        'application/octet-stream',
-      );
-      // the persisted mime_type is the sanitised type, not the raw text/html
-      expect(
-        prisma.assignment_files.create.mock.calls[0][0].data.mime_type,
-      ).toBe('application/octet-stream');
+      await expect(
+        service.uploadAssignmentFile(
+          'u1',
+          'a1',
+          makeFile({
+            mimetype: 'text/html',
+            originalname: 'evil.html',
+            buffer: Buffer.from('<script>x</script>'),
+          }),
+        ),
+      ).rejects.toMatchObject({ code: 'FILE.TYPE_NOT_ALLOWED' });
+      expect(upload).not.toHaveBeenCalled();
+      expect(prisma.assignment_files.create).not.toHaveBeenCalled();
     });
 
     it('throws BadRequest when no file is provided', async () => {
@@ -430,28 +440,21 @@ describe('AssignmentFileUploadsService', () => {
       expect(remove).toHaveBeenCalledWith([uploadedPath]);
     });
 
-    it('sanitises an all-illegal filename to "file"', async () => {
+    it('sanitises an all-illegal filename to "file" and refuses an extensionless upload', async () => {
+      expect(safeUploadName('***')).toBe('file');
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.lms_assignments.findFirst.mockResolvedValue({
         id: 'a1',
         created_by: 'u1',
       });
-      prisma.assignment_files.create.mockResolvedValue({
-        id: 'f1',
-        file_name: 'file',
-        file_size: 1,
-        mime_type: 'text/plain',
-      });
-      await service.uploadAssignmentFile(
-        'u1',
-        'a1',
-        makeFile({ originalname: '***', mimetype: 'text/plain' }),
-      );
-      expect(prisma.assignment_files.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ file_name: 'file' }),
-        }),
-      );
+      await expect(
+        service.uploadAssignmentFile(
+          'u1',
+          'a1',
+          makeFile({ originalname: '***', mimetype: 'text/plain' }),
+        ),
+      ).rejects.toMatchObject({ code: 'FILE.TYPE_NOT_ALLOWED' });
+      expect(upload).not.toHaveBeenCalled();
     });
   });
 
@@ -765,5 +768,194 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
         ),
       ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
     }
+  });
+
+  it('BP-BLUEPRINT-0636-AC-001: Submit a prohibited file type under an otherwise valid format', async () => {
+    // Given an assignment allows the file format and a staff creator with a current
+    // assignment version, and file purposes are enabled in a TEST profile only.
+    const enabled = { filePurposesEnabled: true };
+    const { prisma: fake, tables } = buildFakePrisma();
+    tables.profiles.rows.push({ id: 'u-teacher', tenant_id: 'tenant-1' });
+    tables.user_roles.rows.push({
+      user_id: 'u-teacher',
+      tenant_id: 'tenant-1',
+      role: 'admin',
+      organization_id: null,
+    });
+    const draft = (id: string): Record<string, unknown> => ({
+      id,
+      tenant_id: 'tenant-1',
+      organization_id: 'school-x',
+      anchor_kind: 'class_subject',
+      class_id: 'cl1',
+      subject_id: 's1',
+      course_offering_id: null,
+      course_id: null,
+      lifecycle_state: 'draft',
+      policy_version: null,
+      assignment_version: 1,
+      created_by: 'u-teacher',
+      submission_format: null,
+      title: 'Essay',
+      description: 'd',
+      instructions: null,
+      max_score: null,
+      due_date: null,
+      allow_late_submission: false,
+      late_penalty_percent: null,
+      is_published: false,
+      created_at: new Date('2026-11-01T00:00:00Z'),
+      updated_at: new Date('2026-11-01T00:00:00Z'),
+    });
+    const filePolicy = {
+      allowed_categories: ['pdf'],
+      max_files: 1,
+      max_bytes: 1024 * 1024,
+      accessibility_text_required: false,
+      transfer_mode: 'reserved_upload',
+    };
+    const body = (n: number) =>
+      ({
+        intent_id: `00000000-0000-4000-9636-${String(n).padStart(12, '0')}`,
+        base_version: 1,
+        max_score: '100',
+        score_unit: 'points',
+        score_precision: 2,
+        due_local: '2026-11-20T14:00',
+        submission_format: 'file_upload',
+        file_policy: filePolicy,
+        attempts_allowed: 1,
+        accommodation_rule_ref: 'acc-v1',
+        extension_rule_ref: 'ext-v1',
+        lateness_rule_ref: 'none',
+        correction_rule_ref: 'corr-v1',
+        appeal_rule_ref: 'appeal-v1',
+      }) as never;
+    const admin = [{ role: 'admin', organization_id: null }];
+    const current = draft('asg-file');
+    current.creator_assignment_version = await currentCreatorAssignmentVersion(
+      fake as never,
+      'tenant-1',
+      current as never,
+    );
+    tables.lms_assignments.rows.push(current);
+    const publish = new LmsAssignmentPublishService(fake as never, enabled);
+    const published = await publish.publish(
+      'u-teacher',
+      'asg-file',
+      body(1),
+      admin,
+    );
+    expect(published.policy).toMatchObject({
+      submission_format: 'file_upload',
+      file_policy: filePolicy,
+    });
+
+    // When a learner reserves an executable renamed to .pdf, or a file above the byte limit.
+    const prisma: any = {
+      profiles: { findUnique: jest.fn() },
+      submission_files: { create: jest.fn(), count: jest.fn() },
+      assignment_files: { create: jest.fn(), count: jest.fn() },
+    };
+    const upload = jest.fn();
+    const supabase = {
+      getClient: () => ({
+        storage: {
+          from: () => ({ upload, getPublicUrl: jest.fn(), remove: jest.fn() }),
+        },
+      }),
+    };
+    const service = new AssignmentFileUploadsService(
+      prisma,
+      supabase as never,
+      enabled,
+    );
+    const mz = Buffer.concat([
+      Buffer.from([0x4d, 0x5a, 0x90, 0x00]),
+      Buffer.alloc(60),
+    ]);
+    const renamedExe = {
+      originalname: 'homework.pdf',
+      mimetype: 'application/pdf',
+      buffer: mz,
+      size: mz.length,
+    };
+    const pdf = Buffer.from('%PDF-1.7 essay');
+    const oversized = { ...renamedExe, buffer: pdf, size: 60 * 1024 * 1024 };
+
+    // Then reservation, scan and category policy refuse it and the uploader role grants
+    // no exception: admin, teacher and student alike, before any domain read or object.
+    for (const role of ['admin', 'teacher', 'student']) {
+      await expect(
+        service.uploadSubmissionFile('u-student', 'sub-1', renamedExe, [role]),
+      ).rejects.toMatchObject({ code: 'FILE.TYPE_NOT_ALLOWED' });
+      await expect(
+        service.uploadAssignmentFile('u-teacher', 'asg-file', renamedExe, [
+          role,
+        ]),
+      ).rejects.toMatchObject({ code: 'FILE.TYPE_NOT_ALLOWED' });
+      await expect(
+        service.uploadSubmissionFile('u-student', 'sub-1', oversized, [role]),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+    expect(prisma.submission_files.create).not.toHaveBeenCalled();
+    expect(prisma.assignment_files.create).not.toHaveBeenCalled();
+    // The bound policy's own byte limit (1 MB) refuses at reservation, and its category
+    // list refuses an otherwise-valid png; an uploader title changes nothing.
+    const reserve = (over: Record<string, unknown>) =>
+      Promise.resolve().then(() =>
+        assertLmsFileReservation(enabled, filePolicy, {
+          declared_name: 'homework.pdf',
+          declared_mime: 'application/pdf',
+          byte_size: 2048,
+          leading_bytes: Uint8Array.from(pdf),
+          accepted_count: 0,
+          transfer_mode: 'reserved_upload',
+          uploader: { role: 'admin', title: 'Principal' },
+          ...over,
+        }),
+      );
+    await expect(reserve({ byte_size: 1024 * 1024 + 1 })).rejects.toMatchObject(
+      {
+        code: 'FILE.SIZE_EXCEEDED',
+      },
+    );
+    await expect(
+      reserve({ leading_bytes: Uint8Array.from(mz) }),
+    ).rejects.toMatchObject({ code: 'FILE.TYPE_NOT_ALLOWED' });
+    await expect(
+      reserve({
+        declared_name: 'photo.png',
+        declared_mime: 'image/png',
+        leading_bytes: Uint8Array.from([
+          0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+        ]),
+      }),
+    ).rejects.toMatchObject({ code: 'FILE.TYPE_NOT_ALLOWED' });
+    // A scan failure is terminal: the object never becomes attachable.
+    const scanned = nextLmsFileObjectState('transferred', 'scan_failed');
+    expect(() => assertLmsFileAttachable(scanned)).toThrow(
+      expect.objectContaining({ code: 'FILE.NOT_ACCEPTED' }),
+    );
+
+    // And a creator whose staff assignment went stale cannot publish the assignment.
+    const stale = draft('asg-stale');
+    stale.creator_assignment_version = await currentCreatorAssignmentVersion(
+      fake as never,
+      'tenant-1',
+      stale as never,
+    );
+    tables.lms_assignments.rows.push(stale);
+    tables.user_roles.rows.length = 0; // the creator's role rows were revoked
+    const error = await publish
+      .publish('u-teacher', 'asg-stale', body(2), admin)
+      .catch((e) => e);
+    expect(error).toMatchObject({ code: 'ASSIGNMENT_CREATOR_STALE' });
+    expect(
+      tables.lms_assignments.rows.find((r) => r.id === 'asg-stale')
+        ?.lifecycle_state,
+    ).toBe('draft');
   });
 });

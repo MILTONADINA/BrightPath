@@ -258,7 +258,10 @@ export async function allocateBedAtomic(
           // A racing request with the same intent won the unique key. Replay
           // its effect when the payload matches; otherwise it is a conflict.
           const winner = await prisma.bed_allocations.findFirst({
-            where: { tenant_id: data.tenantId, intent_id: data.intentId },
+            where: {
+              intent_id: data.intentId,
+              ...boardingBedAllocationWhere(data.tenantId, scope),
+            },
           });
           if (winner?.effect_digest === digest) return winner;
           throw intentConflict();

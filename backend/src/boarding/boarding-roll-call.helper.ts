@@ -47,6 +47,7 @@ export async function openRollCall(
     const existing = await tx.boarding_roll_calls.findFirst({
       where: {
         tenant_id: tenantId,
+        organization_id: dormitory.organization_id,
         dormitory_id: dormitory.id,
         roll_date: rollDate,
       },
@@ -137,6 +138,7 @@ export async function submitRollCall(
     const replay = await tx.boarding_roll_call_submissions.findFirst({
       where: {
         tenant_id: tenantId,
+        organization_id: rollCall.organization_id,
         intent_id: dto.intent_id,
         roll_call_id: rollCall.id,
       },
@@ -156,6 +158,7 @@ export async function submitRollCall(
       where: {
         roll_call_id: rollCall.id,
         tenant_id: tenantId,
+        organization_id: rollCall.organization_id,
         student_id: { in: learnerIds },
       },
     });
@@ -199,6 +202,7 @@ export async function submitRollCall(
       where: {
         id: rollCall.id,
         tenant_id: tenantId,
+        organization_id: rollCall.organization_id,
         version: rollCall.version,
       },
       data: { version: { increment: 1 } },
@@ -212,6 +216,7 @@ export async function submitRollCall(
         where: {
           roll_call_id: rollCall.id,
           tenant_id: tenantId,
+          organization_id: rollCall.organization_id,
           student_id: entry.learner_id,
         },
         data: {
@@ -290,6 +295,7 @@ export async function getRollCall(
     where: {
       roll_call_id: rollCall.id,
       tenant_id: tenantId,
+      organization_id: rollCall.organization_id,
       ...(query.after ? { student_id: { gt: query.after } } : {}),
     },
     select: {
@@ -304,7 +310,12 @@ export async function getRollCall(
   const hasMore = entries.length > limit;
   const page = hasMore ? entries.slice(0, limit) : entries;
   const conflicts = await prisma.boarding_roll_call_submissions.findMany({
-    where: { roll_call_id: rollCall.id, tenant_id: tenantId, outcome: 'STALE' },
+    where: {
+      roll_call_id: rollCall.id,
+      tenant_id: tenantId,
+      organization_id: rollCall.organization_id,
+      outcome: 'STALE',
+    },
     select: {
       id: true,
       base_version: true,

@@ -78,6 +78,7 @@ export async function listBedAllocations(
     prisma,
     tenantId,
     rows.map((row) => row.student_id),
+    scope,
   );
   const projected = rows.map((row) => ({
     ...row,

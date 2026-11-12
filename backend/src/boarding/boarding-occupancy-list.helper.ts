@@ -52,6 +52,7 @@ export async function listDormitoryOccupancy(
     prisma,
     tenantId,
     page.data.map((row) => row.student_id),
+    scope,
   );
   return {
     ...page,

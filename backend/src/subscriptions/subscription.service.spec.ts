@@ -601,6 +601,7 @@ describe('SubscriptionService', () => {
       (prisma as any).tenant_subscription = {
         findMany: jest.fn().mockRejectedValue('string error'),
         updateMany: jest.fn().mockResolvedValue({}),
+        count: jest.fn().mockResolvedValue(0),
       };
 
       try {
@@ -689,9 +690,9 @@ describe('SubscriptionService', () => {
       prisma.tenant_subscription.findMany.mockResolvedValue([
         { tenant_id: 'tn1', current_period_end: fifteenDaysAgo },
       ]);
-      prisma.tenant_subscription.updateMany.mockRejectedValueOnce(
-        'string error',
-      );
+      // FR-010: the suspend tier no longer writes, so the non-Error fault is
+      // injected through the per-tenant settings read instead.
+      prisma.tenant_settings.findUnique.mockRejectedValueOnce('string error');
       try {
         await service.handleExpiration();
       } catch (_) {}

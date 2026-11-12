@@ -8,6 +8,7 @@ import {
   MINIMUM_RIGHTS_OPERATIONS,
   isRetainedDuringRestriction,
 } from '../common/graph-workflow-account-release-recovery-policy-helper';
+import { assertNoUpsertReactivation } from '../platform/platform-subscription-transition.guard-helper';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -129,6 +130,9 @@ describe('SubscriptionLifecycleService dunning', () => {
       before.unavailable + 3,
     );
     expect(feature93Metrics.auto_suspend_denied_total).toBe(before.denied + 1);
+    // FR-013/FR-014: an in-place move from past_due to active through the
+    // legacy platform upsert would fabricate settlement; it is refused.
+    expect(() => assertNoUpsertReactivation('past_due', 'active')).toThrow();
     // Minimum rights stay available without any policy.
     for (const op of [
       'auth.sign_in',

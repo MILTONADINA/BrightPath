@@ -135,5 +135,11 @@
   "hoursAgo": "{count}h ago", "@hoursAgo": {"placeholders": {"count": {"type": "int"}}},
   "selectClassToMarkAttendance": "Select a class to mark attendance", "attendanceAlreadyMarked": "Attendance already marked",
   "daysAgo": "{count}d ago", "@daysAgo": {"placeholders": {"count": {"type": "int"}}},
-  "partialResultsNotice": "Showing the first {count} results. More may exist.", "@partialResultsNotice": {"placeholders": {"count": {"type": "int"}}}
+  "partialResultsNotice": "Showing the first {count} results. More may exist.", "@partialResultsNotice": {"placeholders": {"count": {"type": "int"}}},
+  "profileUnavailableTitle": "This is not available for your school profile",
+  "profileUnavailableBody": "Contact your administrator if you need it.",
+  "profileUnavailableContactAdmin": "Contact your administrator",
+  "profileUnavailableGoHome": "Go to home",
+  "profileUnavailableSemantics": "Not available for your school profile",
+  "syncProfileUnavailableNote": "Not available for your school profile. Your work is kept; it has not been saved."
 }

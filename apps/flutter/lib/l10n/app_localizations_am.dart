@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -694,4 +695,26 @@ class AppLocalizationsAm extends AppLocalizations {
   String partialResultsNotice(int count) {
     return 'የመጀመሪያዎቹ $count ውጤቶች እየታዩ ነው። ተጨማሪ ሊኖሩ ይችላሉ።';
   }
+
+  @override
+  String get profileUnavailableTitle =>
+      'This is not available for your school profile';
+
+  @override
+  String get profileUnavailableBody =>
+      'Contact your administrator if you need it.';
+
+  @override
+  String get profileUnavailableContactAdmin => 'Contact your administrator';
+
+  @override
+  String get profileUnavailableGoHome => 'Go to home';
+
+  @override
+  String get profileUnavailableSemantics =>
+      'Not available for your school profile';
+
+  @override
+  String get syncProfileUnavailableNote =>
+      'Not available for your school profile. Your work is kept; it has not been saved.';
 }

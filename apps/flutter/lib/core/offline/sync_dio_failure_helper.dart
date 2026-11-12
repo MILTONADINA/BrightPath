@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 
+import 'profile_unavailable_outcome.dart';
 import 'sync_queue.dart';
 import 'sync_rate_limit_bucket.dart';
 import 'sync_retry_policy.dart';
@@ -12,6 +13,12 @@ Future<bool> handleSyncDioFailure(
   SyncOperation op,
   DioException error,
 ) async {
+  if (isProfileUnavailableError(error)) {
+    // FR-003 typed unavailable outcome, decided by body code before any status
+    // branch: never retried, never dropped; the intent stays visible.
+    await moveProfileUnavailableToAttention(queue, op);
+    return false;
+  }
   final status = error.response?.statusCode;
   if (status == 401) {
     // Refresh may be unavailable or credentials may require sign-in. Neither

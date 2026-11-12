@@ -68,7 +68,7 @@ import 'app_localizations_yo.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -91,11 +91,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -105,7 +105,7 @@ abstract class AppLocalizations {
     Locale('fr'),
     Locale('ha'),
     Locale('sw'),
-    Locale('yo')
+    Locale('yo'),
   ];
 
   /// The application title
@@ -1355,6 +1355,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing the first {count} results. More may exist.'**
   String partialResultsNotice(int count);
+
+  /// No description provided for @profileUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not available for your school profile'**
+  String get profileUnavailableTitle;
+
+  /// No description provided for @profileUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your administrator if you need it.'**
+  String get profileUnavailableBody;
+
+  /// No description provided for @profileUnavailableContactAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your administrator'**
+  String get profileUnavailableContactAdmin;
+
+  /// No description provided for @profileUnavailableGoHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to home'**
+  String get profileUnavailableGoHome;
+
+  /// No description provided for @profileUnavailableSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for your school profile'**
+  String get profileUnavailableSemantics;
+
+  /// No description provided for @syncProfileUnavailableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for your school profile. Your work is kept; it has not been saved.'**
+  String get syncProfileUnavailableNote;
 }
 
 class _AppLocalizationsDelegate
@@ -1368,14 +1404,14 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) => <String>[
-        'am',
-        'ar',
-        'en',
-        'fr',
-        'ha',
-        'sw',
-        'yo'
-      ].contains(locale.languageCode);
+    'am',
+    'ar',
+    'en',
+    'fr',
+    'ha',
+    'sw',
+    'yo',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -1401,8 +1437,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

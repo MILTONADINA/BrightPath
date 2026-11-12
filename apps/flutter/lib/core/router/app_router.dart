@@ -23,6 +23,7 @@ import '../../features/security/screens/security_log_screen.dart';
 import 'auth_compliance_routes.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
 import 'app_router_redirect.dart';
+import '../offline/profile_unavailable_view.dart';
 import '../monitoring/sentry_service.dart';
 export 'app_router_redirect.dart'
     show matchesRoute, redirectForAuthState, roleGuards;
@@ -48,6 +49,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       final authState = ref.read(authProvider);
       return redirectForAuthState(authState, state.matchedLocation);
     },
+    // FR-003 / US-28.2: an unknown deep link renders the same typed
+    // unavailable screen as an operation the school profile does not admit,
+    // so a link cannot be used to probe which operations other profiles have.
+    errorBuilder: (context, _) => ProfileUnavailableView(
+      onContactSupport: () =>
+          GoRouter.of(context).go(profileUnavailableSupportRoute),
+      onGoHome: () => GoRouter.of(context).go('/home'),
+    ),
     routes: [
       GoRoute(path: '/login', builder: (context, _) => const LoginScreen()),
       GoRoute(

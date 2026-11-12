@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'profile_unavailable_outcome.dart';
 import 'sync_queue.dart';
 
 /// Builds a recoverable, owner-scoped export of terminal offline mutations.
@@ -30,6 +31,9 @@ String? buildFailedOperationsCopyText({
       for (final operation in failed)
         {
           'operationId': operation.id,
+          'outcome': isProfileUnavailableOperation(operation)
+              ? 'unavailable'
+              : 'failed',
           'operationType': operation.type.name,
           'table': operation.table,
           'entityId': operation.entityId,

@@ -41,7 +41,7 @@ vi.mock('@/components/ui/input', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, onValueChange, defaultValue, value }: any) => (
+  Select: ({ children }: any) => (
     <div data-testid="select">{children}</div>
   ),
   SelectTrigger: ({ children, ...props }: any) => <div data-testid="select-trigger" {...props}>{children}</div>,
@@ -152,6 +152,9 @@ describe('AddStudentMedicalAndEnrollmentFields', () => {
     const { container } = wrap(
       <AddStudentMedicalAndEnrollmentFields
         form={mockForm}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
         classSections={classSections}
         academicYears={academicYears}
       />
@@ -163,6 +166,9 @@ describe('AddStudentMedicalAndEnrollmentFields', () => {
     wrap(
       <AddStudentMedicalAndEnrollmentFields
         form={mockForm}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
         classSections={classSections}
         academicYears={academicYears}
       />
@@ -174,6 +180,9 @@ describe('AddStudentMedicalAndEnrollmentFields', () => {
     wrap(
       <AddStudentMedicalAndEnrollmentFields
         form={mockForm}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
         classSections={classSections}
         academicYears={academicYears}
       />
@@ -185,6 +194,9 @@ describe('AddStudentMedicalAndEnrollmentFields', () => {
     wrap(
       <AddStudentMedicalAndEnrollmentFields
         form={mockForm}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
         classSections={classSections}
         academicYears={academicYears}
       />
@@ -196,6 +208,9 @@ describe('AddStudentMedicalAndEnrollmentFields', () => {
     wrap(
       <AddStudentMedicalAndEnrollmentFields
         form={mockForm}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
         classSections={classSections}
         academicYears={academicYears}
       />
@@ -207,6 +222,9 @@ describe('AddStudentMedicalAndEnrollmentFields', () => {
     wrap(
       <AddStudentMedicalAndEnrollmentFields
         form={mockForm}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
         classSections={classSections}
         academicYears={academicYears}
       />
@@ -218,6 +236,9 @@ describe('AddStudentMedicalAndEnrollmentFields', () => {
     wrap(
       <AddStudentMedicalAndEnrollmentFields
         form={mockForm}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
         classSections={classSections}
         academicYears={academicYears}
       />
@@ -230,6 +251,9 @@ describe('AddStudentMedicalAndEnrollmentFields', () => {
     wrap(
       <AddStudentMedicalAndEnrollmentFields
         form={mockForm}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
         classSections={classSections}
         academicYears={academicYears}
       />
@@ -242,6 +266,9 @@ describe('AddStudentMedicalAndEnrollmentFields', () => {
     wrap(
       <AddStudentMedicalAndEnrollmentFields
         form={mockForm}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
         classSections={classSections}
         academicYears={academicYears}
       />
@@ -253,6 +280,9 @@ describe('AddStudentMedicalAndEnrollmentFields', () => {
     wrap(
       <AddStudentMedicalAndEnrollmentFields
         form={mockForm}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
         classSections={undefined}
         academicYears={undefined}
       />

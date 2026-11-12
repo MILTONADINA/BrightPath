@@ -20,7 +20,7 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useValidatedForm', () => ({
-  useValidatedForm: ({ onSubmit, initialValues }: any) => ({
+  useValidatedForm: ({ initialValues }: any) => ({
     values: initialValues || {},
     handleChange: vi.fn(),
     handleSubmit: vi.fn((e: Event) => { e?.preventDefault?.(); }),
@@ -36,19 +36,19 @@ vi.mock('@/lib/validations/student', () => ({
 }));
 
 vi.mock('@/components/students/StudentPersonalInfoSection', () => ({
-  StudentPersonalInfoSection: ({ values }: any) => (
+  StudentPersonalInfoSection: () => (
     <div data-testid="personal-info-section">PersonalInfoSection</div>
   ),
 }));
 
 vi.mock('@/components/students/StudentGuardianSection', () => ({
-  StudentGuardianSection: ({ values }: any) => (
+  StudentGuardianSection: () => (
     <div data-testid="guardian-section">GuardianSection</div>
   ),
 }));
 
 vi.mock('@/components/students/StudentMedicalSection', () => ({
-  StudentMedicalSection: ({ values }: any) => (
+  StudentMedicalSection: () => (
     <div data-testid="medical-section">MedicalSection</div>
   ),
 }));

@@ -27,6 +27,10 @@ interface State {
   policies: Row[];
   permissions: Row[];
   audit: Row[];
+  /** FR-009 revalidation sources: learner, registration policy, course rules. */
+  students: Row[];
+  registrationPolicies: Row[];
+  courseVersions: Row[];
   seq: number;
 }
 
@@ -48,6 +52,14 @@ function matches(row: Row, where: Record<string, unknown>): boolean {
         (cond as { has: unknown }).has,
       );
     }
+    if (cond && typeof cond === 'object' && 'lte' in (cond as object)) {
+      return (
+        (row[key] as Date).getTime() <= (cond as { lte: Date }).lte.getTime()
+      );
+    }
+    if (cond && typeof cond === 'object' && 'not' in (cond as object)) {
+      return (row[key] ?? null) !== (cond as { not: unknown }).not;
+    }
     return (row[key] ?? null) === cond;
   });
 }
@@ -56,6 +68,8 @@ function table(rows: () => Row[], prefix: string, state: State) {
   return {
     findFirst: ({ where }: { where: Row }) =>
       rows().find((r) => matches(r, where)) ?? null,
+    findMany: ({ where }: { where: Row }) =>
+      rows().filter((r) => matches(r, where)),
     count: ({ where }: { where: Row }) =>
       rows().filter((r) => matches(r, where)).length,
     create: ({ data }: { data: Row }) => {
@@ -81,7 +95,9 @@ function buildPrisma(state: State) {
     course_offerings: {
       ...table(() => state.offerings, 'off', state),
       findMany: ({ where }: { where: Row }) =>
-        state.offerings.filter((o) => matches(o, where)),
+        state.offerings
+          .filter((o) => matches(o, where))
+          .map((o) => ({ ...o, courses: { course_code: o.course_code } })),
     },
     tertiary_course_reservations: {
       ...table(() => state.reservations, 'res', state),
@@ -123,6 +139,18 @@ function buildPrisma(state: State) {
       state,
     ),
     audit_logs: table(() => state.audit, 'audit', state),
+    students: table(() => state.students, 'stu', state),
+    tertiary_registration_policies: table(
+      () => state.registrationPolicies,
+      'rpol',
+      state,
+    ),
+    tertiary_course_versions: table(() => state.courseVersions, 'cv', state),
+    tertiary_achievement_evidence: table(() => [], 'ev', state),
+    tertiary_prerequisite_waivers: table(() => [], 'wv', state),
+    tertiary_catalogue_publications: table(() => [], 'cat', state),
+    tertiary_offering_publications: table(() => [], 'pub', state),
+    tertiary_academic_period_versions: table(() => [], 'per', state),
     $queryRaw: () => Promise.resolve([]),
   };
   return {
@@ -148,6 +176,7 @@ function offering(id: string, overrides: Row = {}): Row {
     organization_id: SCHOOL,
     max_enrollment: 2,
     current_enrollment: 0,
+    course_code: `${id}-code`,
     ...overrides,
   };
 }
@@ -233,6 +262,7 @@ function lateState(): State {
       {
         id: 'agg-0',
         tenant_id: TENANT,
+        organization_id: SCHOOL,
         student_id: STUDENT,
         academic_year_id: YEAR,
         semester: 1,
@@ -242,6 +272,34 @@ function lateState(): State {
     policies: [policy()],
     permissions: [permission()],
     audit: [],
+    students: [
+      {
+        id: STUDENT,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        deleted_at: null,
+        current_status: 'active',
+      },
+    ],
+    // A configured registration policy with no declared load kinds.
+    registrationPolicies: [
+      {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        version: 1,
+        effective_from: new Date(now - 60 * DAY),
+        load_limits: {},
+      },
+    ],
+    courseVersions: ['off-a-code', 'off-b-code'].map((code) => ({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      course_key: code,
+      version: 1,
+      prerequisites: [],
+      corequisites: [],
+      load_units: {},
+    })),
     seq: 1,
   };
 }
@@ -417,6 +475,17 @@ describe('FR-009 / BP-BLUEPRINT-0508-AC-001 Late swap with stale capacity and an
     expect(result.status).toBe('applied');
     expect(result.late_override?.policy_version).toBe(3);
     expect(enrolledIn(state, 'off-a')).toBe(0);
+  });
+
+  it('US-88.6 FR-009 a late swap still revalidates the gained course: an unmet prerequisite refuses and consumes nothing', async () => {
+    state.courseVersions[1].prerequisites = ['MA100'];
+    const code = await refusalCode(
+      service.transition('swap', context(), swapBody()),
+    );
+    expect(code).toBe('REGISTRATION_PREDICATE_REFUSED');
+    expect(state.permissions[0].consumed_transition_id).toBeNull();
+    expect(state.transitions).toHaveLength(0);
+    expect(enrolledIn(state, 'off-a')).toBe(1);
   });
 
   describe('deny by default', () => {

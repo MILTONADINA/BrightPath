@@ -8,6 +8,9 @@ import { SubmitTertiaryRegistrationDto } from './dto/tertiary-registration-submi
 import { TertiaryRegistrationSubmitController } from './tertiary-registration-submit.controller';
 import { UniversityRegistrationSubmitService } from './university-registration-submit.service';
 import { UniversityTertiaryRegistrationService } from './university-registration-commit.service';
+import { UniversityRegistrationEvaluateService } from './university-registration-evaluate.service';
+import { TertiaryRegistrationEvaluateController } from './tertiary-registration-evaluate.controller';
+import { EvaluateTertiaryRegistrationDto } from './dto/tertiary-registration-evaluate.dto';
 import {
   buildTertiaryPrisma,
   type Tables,
@@ -29,6 +32,9 @@ const LEARNER = 'learner-1';
 const LEARNER_TWO = 'learner-2';
 const OFF_A = 'off-a';
 const OFF_B = 'off-b';
+const ACC = 'acc-1';
+const AUTHORITY = 'disability_services_office';
+const PERIOD = 'tertiary-2026-s1';
 const submitIntent = (n: number) => `intent-submit-${n}`;
 
 const offering = (
@@ -84,6 +90,7 @@ function fixture(): Tables {
         organization_id: SCHOOL,
         version: 1,
         load_limits: { credit: 10 },
+        accommodation_authority: AUTHORITY,
         effective_from: new Date('2020-01-01'),
       },
     ],
@@ -117,6 +124,8 @@ function fixture(): Tables {
         tenant_id: TENANT,
         organization_id: SCHOOL,
         offering_id: OFF_A,
+        period_key: PERIOD,
+        period_version: 1,
         slot_starts_at: new Date('2026-11-10T08:00:00Z'),
         slot_ends_at: new Date('2026-11-10T10:00:00Z'),
       },
@@ -124,8 +133,38 @@ function fixture(): Tables {
         tenant_id: TENANT,
         organization_id: SCHOOL,
         offering_id: OFF_B,
+        period_key: PERIOD,
+        period_version: 1,
         slot_starts_at: new Date('2026-11-10T10:00:00Z'),
         slot_ends_at: new Date('2026-11-10T12:00:00Z'),
+      },
+    ],
+    tertiary_academic_period_versions: [
+      {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        period_key: PERIOD,
+        version: 1,
+        timezone: 'Africa/Accra',
+        registration_start: new Date('2020-01-01'),
+        registration_end: new Date('2099-12-30'),
+        add_drop_end: new Date('2099-12-31'),
+      },
+    ],
+    tertiary_registration_accommodations: [
+      {
+        id: ACC,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        student_id: LEARNER,
+        offering_id: OFF_A,
+        policy_version: 1,
+        authority: AUTHORITY,
+        status: 'approved',
+        approved_by: 'officer-1',
+        approved_at: new Date('2026-01-01T00:00:00Z'),
+        expires_at: new Date('2099-12-31T00:00:00Z'),
+        consumed_aggregate_id: null,
       },
     ],
     tertiary_registration_aggregates: [],
@@ -139,10 +178,14 @@ async function setup() {
   const tables = fixture();
   const prisma = buildTertiaryPrisma(tables);
   const moduleRef = await Test.createTestingModule({
-    controllers: [TertiaryRegistrationSubmitController],
+    controllers: [
+      TertiaryRegistrationSubmitController,
+      TertiaryRegistrationEvaluateController,
+    ],
     providers: [
       UniversityRegistrationSubmitService,
       UniversityTertiaryRegistrationService,
+      UniversityRegistrationEvaluateService,
       { provide: PrismaService, useValue: prisma },
     ],
   })
@@ -152,6 +195,7 @@ async function setup() {
     .useValue({ canActivate: () => true })
     .compile();
   const controller = moduleRef.get(TertiaryRegistrationSubmitController);
+  const evaluator = moduleRef.get(TertiaryRegistrationEvaluateController);
   const asRegistrar = (school: string | null = null) =>
     universityTestRequest(TENANT, 'registrar-1', 'registrar', school);
   const body = (n: number, over: Record<string, unknown> = {}) =>
@@ -161,11 +205,12 @@ async function setup() {
       academic_year_id: YEAR,
       semester: 1,
       base_version: 0,
+      all_or_none: true,
       offering_ids: [OFF_A, OFF_B],
       validated_versions: { catalogue: 2, achievement: 1, timetable: 2 },
       ...over,
     }) as SubmitTertiaryRegistrationDto;
-  return { tables, controller, asRegistrar, body };
+  return { tables, controller, evaluator, asRegistrar, body };
 }
 
 type Harness = Awaited<ReturnType<typeof setup>>;
@@ -211,7 +256,8 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
     [
       'window',
       (h: Harness) => {
-        h.tables.semesters[0].add_drop_deadline = new Date('2020-02-01');
+        h.tables.tertiary_academic_period_versions[0].registration_end =
+          new Date('2020-02-01');
       },
     ],
     [
@@ -246,21 +292,32 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
         h.tables.students[0].organization_id = OTHER_SCHOOL;
       },
     ],
+    [
+      'accommodation',
+      (h: Harness) => {
+        h.tables.tertiary_registration_accommodations[0].expires_at = new Date(
+          '2020-01-01T00:00:00Z',
+        );
+      },
+    ],
   ] as const)(
     'FR-004 a failing %s predicate refuses before any reservation and restoring it restores the valid result',
     async (predicate, breakIt) => {
       const h = await setup();
       const snapshot = structuredClone(h.tables);
       breakIt(h);
+      const claim = {
+        accommodations: [{ offering_id: OFF_A, accommodation_id: ACC }],
+      };
       const refused = await refusal(
-        h.controller.submit(h.body(1), h.asRegistrar()),
+        h.controller.submit(h.body(1, claim), h.asRegistrar()),
       );
       expect(refused?.code).toBe('REGISTRATION_PREDICATE_REFUSED');
       expect(refused?.predicates).toContain(predicate);
       expect(writes(h)).toBe(0);
       Object.assign(h.tables, snapshot);
       expect(
-        await h.controller.submit(h.body(2), h.asRegistrar()),
+        await h.controller.submit(h.body(2, claim), h.asRegistrar()),
       ).toMatchObject({ status: 'committed' });
     },
   );
@@ -357,7 +414,7 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
         h.asRegistrar(),
       ),
     );
-    expect(second?.code).toBe('REGISTRATION_CAPACITY_FULL');
+    expect(second?.code).toBe('TERTIARY.REGISTRATION.CAPACITY_CONFLICT');
     expect(h.tables.tertiary_course_reservations).toHaveLength(1);
     expect(h.tables.tertiary_registration_aggregates).toHaveLength(1);
   });
@@ -403,6 +460,7 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
       academic_year_id: '22222222-2222-4222-8222-222222222222',
       semester: 1,
       base_version: 0,
+      all_or_none: true,
       offering_ids: ['33333333-3333-4333-8333-333333333333'],
     };
     expect(
@@ -426,5 +484,149 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
         }),
       ),
     ).toHaveLength(0);
+  });
+});
+
+describe('FR-004 / US-88.3 accommodation predicate on submit (authority: disability_services_office)', () => {
+  const claim = { accommodations: [{ offering_id: OFF_A, accommodation_id: ACC }] };
+
+  it('FR-004 a current accommodation commits and is consumed once with an audit row', async () => {
+    const h = await setup();
+    const result = await h.controller.submit(h.body(1, claim), h.asRegistrar());
+    expect(result.status).toBe('committed');
+    expect(h.tables.tertiary_registration_accommodations[0]).toMatchObject({
+      consumed_aggregate_id: result.aggregate_id,
+    });
+    expect(
+      h.tables.audit_logs.filter(
+        (a) => a.action === 'tertiary.registration.accommodation_consumed',
+      ),
+    ).toHaveLength(1);
+    const reused = await refusal(
+      h.controller.submit(
+        h.body(2, { ...claim, offering_ids: [OFF_A], base_version: 1 }),
+        h.asRegistrar(),
+      ),
+    );
+    expect(reused?.predicates).toContain('accommodation');
+  });
+
+  it('FR-004 a replayed intent does not consume the accommodation a second time', async () => {
+    const h = await setup();
+    await h.controller.submit(h.body(1, claim), h.asRegistrar());
+    const again = await h.controller.submit(h.body(1, claim), h.asRegistrar());
+    expect(again.status).toBe('replayed');
+    expect(
+      h.tables.audit_logs.filter(
+        (a) => a.action === 'tertiary.registration.accommodation_consumed',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    ['consumed (stale)', { consumed_aggregate_id: 'aggregate-9' }],
+    ['revoked (stale)', { status: 'revoked' }],
+    ['approved under a superseded policy version (stale)', { policy_version: 0 }],
+    ['approved by another authority (unauthorised)', { authority: 'head_of_department' }],
+    ['bound to another learner', { student_id: LEARNER_TWO }],
+  ] as const)(
+    'FR-004 an accommodation %s refuses before reservation and restoring it commits',
+    async (_name, change) => {
+      const h = await setup();
+      const row = h.tables.tertiary_registration_accommodations[0];
+      const valid = { ...row };
+      Object.assign(row, change);
+      const refused = await refusal(
+        h.controller.submit(h.body(1, claim), h.asRegistrar()),
+      );
+      expect(refused?.code).toBe('REGISTRATION_PREDICATE_REFUSED');
+      expect(refused?.predicates).toEqual(['accommodation']);
+      expect(writes(h)).toBe(0);
+      // The double restores cloned tables on a refused transaction: re-read the row.
+      Object.assign(h.tables.tertiary_registration_accommodations[0], valid);
+      expect(
+        await h.controller.submit(h.body(2, claim), h.asRegistrar()),
+      ).toMatchObject({ status: 'committed' });
+    },
+  );
+
+  it('FR-004 a policy naming no accommodation authority refuses every claim, and the error carries no accommodation detail', async () => {
+    const h = await setup();
+    h.tables.tertiary_registration_policies[0].accommodation_authority = null;
+    const refused = await refusal(
+      h.controller.submit(h.body(1, claim), h.asRegistrar()),
+    );
+    expect(refused?.predicates).toEqual(['accommodation']);
+    expect(JSON.stringify(refused)).not.toContain(ACC);
+    expect(JSON.stringify(refused)).not.toContain(AUTHORITY);
+    expect(writes(h)).toBe(0);
+  });
+});
+
+describe('FR-003 effective period window on submit', () => {
+  it('FR-003 published offerings use the period version window even when the legacy semester is closed', async () => {
+    const h = await setup();
+    h.tables.semesters[0].add_drop_deadline = new Date('2020-02-01');
+    expect(
+      await h.controller.submit(h.body(1), h.asRegistrar()),
+    ).toMatchObject({ status: 'committed' });
+  });
+
+  it('FR-003 offerings bound to different period versions refuse the window predicate', async () => {
+    const h = await setup();
+    h.tables.tertiary_offering_publications[1].period_version = 2;
+    const refused = await refusal(
+      h.controller.submit(h.body(1), h.asRegistrar()),
+    );
+    expect(refused?.predicates).toContain('window');
+    expect(writes(h)).toBe(0);
+  });
+
+  it('FR-003 with no published offering the legacy semester window decides', async () => {
+    const h = await setup();
+    h.tables.tertiary_offering_publications.length = 0;
+    const versions = { catalogue: 2, achievement: 1, timetable: 0 };
+    h.tables.semesters[0].add_drop_deadline = new Date('2020-02-01');
+    const refused = await refusal(
+      h.controller.submit(
+        h.body(1, { validated_versions: versions }),
+        h.asRegistrar(),
+      ),
+    );
+    expect(refused?.predicates).toContain('window');
+    h.tables.semesters[0].add_drop_deadline = new Date('2099-12-31');
+    expect(
+      await h.controller.submit(
+        h.body(2, { validated_versions: versions }),
+        h.asRegistrar(),
+      ),
+    ).toMatchObject({ status: 'committed' });
+  });
+});
+
+describe('US-88.3 evaluate then submit against the same live snapshot', () => {
+  it('US-88.3 the versions evaluate returns are the versions submit validates, so the evaluated registration commits', async () => {
+    const h = await setup();
+    const evaluated = await h.evaluator.evaluateRegistration(
+      plainToInstance(EvaluateTertiaryRegistrationDto, {
+        student_id: LEARNER,
+        academic_year_id: YEAR,
+        semester: 1,
+        offering_ids: [OFF_A, OFF_B],
+        accommodations: [{ offering_id: OFF_A, accommodation_id: ACC }],
+      }),
+      h.asRegistrar(),
+    );
+    expect(evaluated.eligible).toBe(true);
+    expect(writes(h)).toBe(0);
+    const result = await h.controller.submit(
+      h.body(1, {
+        base_version: evaluated.membership_version,
+        validated_versions: evaluated.validated_versions,
+        accommodations: [{ offering_id: OFF_A, accommodation_id: ACC }],
+      }),
+      h.asRegistrar(),
+    );
+    expect(result.status).toBe('committed');
   });
 });

@@ -20,6 +20,10 @@ export interface CourseRule {
 export interface RegistrationSources {
   /** null: no policy version is configured for the school. */
   loadLimits: Record<string, number> | null;
+  /** The effective policy version read; null when none is configured. */
+  policyVersion?: number | null;
+  /** The accommodation authority the effective policy names; null when none. */
+  accommodationAuthority?: string | null;
   catalogueLive: number;
   achievementCount: number;
   /** Slotted offering publications of the school; changes when a timetable is published. */
@@ -145,6 +149,8 @@ export async function loadRegistrationSources(
   }
   return {
     loadLimits: policy ? numberRecord(policy.load_limits) : null,
+    policyVersion: policy?.version ?? null,
+    accommodationAuthority: policy?.accommodation_authority ?? null,
     catalogueLive: catalogue?.publication_version ?? 0,
     achievementCount,
     timetableCount,
@@ -160,7 +166,10 @@ export async function loadRegistrationSources(
 export async function loadSubmitRows(
   tx: Prisma.TransactionClient,
   tenantId: string,
-  dto: SubmitTertiaryRegistrationDto,
+  dto: Pick<
+    SubmitTertiaryRegistrationDto,
+    'student_id' | 'academic_year_id' | 'semester'
+  >,
   requested: string[],
 ) {
   const [student, semester, offerings] = await Promise.all([

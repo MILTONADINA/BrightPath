@@ -1,46 +1,31 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { commitRegistrationAgainstSnapshot } from '../academic/tertiary-registration.helper';
-import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { SubmitTertiaryRegistrationDto } from './dto/tertiary-registration-submit.dto';
-import {
-  checkOfferingScope,
-  registrationScopeError,
-  type CommitOfferingRow,
-} from './university-registration-commit.helper';
 import {
   UniversityTertiaryRegistrationService,
   type RegistrationCommitResult,
 } from './university-registration-commit.service';
 import {
-  isRegistrationWindowOpen,
-  membershipVersion,
-} from './university-registration-transition.helper';
-import {
-  loadRegistrationSources,
-  loadSubmitRows,
-} from './university-registration-sources.helper';
-import {
-  liveVersions,
+  prepareRegistration,
   registrationRefusal,
-  snapshotOf,
 } from './university-registration-snapshot.helper';
+import { consumeAccommodations } from './university-registration-accommodation.helper';
 
 /**
- * UniversityRegistrationSubmitService — FR-003 / FR-005 / BP-BLUEPRINT-0505-001.
+ * UniversityRegistrationSubmitService — FR-003 / FR-004 / FR-005 / BP-BLUEPRINT-0505-001.
  * One Serializable transaction is the one consistent snapshot: the offerings are
- * locked, the learner, window, policy, rule versions, held seats, slots and live
- * versions are read, every predicate is evaluated and the versions the caller
- * validated against are compared with the live ones. Only then is the aggregate
- * committed through the FR-007 commit in the same transaction, so a stale check is
- * never combined with newer capacity or evidence; any change is an explicit conflict.
+ * locked, then prepareRegistration reads the learner, the effective period window,
+ * policy and load kinds, rule versions, held seats, slots, accommodation claims and
+ * live versions under the tenant and leaf school; every predicate is evaluated and
+ * the versions the caller validated against are compared with the live ones. Only
+ * then is the aggregate committed through the FR-007 commit in the same
+ * transaction, and each claimed accommodation of a committed course is consumed
+ * with an audit row, so a stale check is never combined with newer capacity or
+ * evidence; any change is an explicit conflict. A capacity-only refusal is left to
+ * the commit's FR-008 per-course outcome plan.
  */
 @Injectable()
 export class UniversityRegistrationSubmitService {
@@ -86,101 +71,43 @@ export class UniversityRegistrationSubmitService {
     if (prior) return this.commits.commitInTransaction(tx, context, dto);
 
     await tx.$queryRaw`SELECT id FROM public.course_offerings WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${requested}::uuid[]) ORDER BY id FOR UPDATE`;
-    const { student, semester, offerings } = await loadSubmitRows(
-      tx,
-      tenantId,
-      dto,
-      requested,
-    );
-    if (!student) {
-      throw new NotFoundException({
-        code: 'STUDENT_NOT_FOUND',
-        message: 'Learner not found',
-      });
-    }
-    const scoped: CommitOfferingRow[] = offerings;
-    const scope = checkOfferingScope(
-      scoped,
-      requested.length,
-      context.organizationScope,
-    );
-    if (!scope.ok) throw registrationScopeError(scope.refusal);
-    const leaf = { tenant_id: tenantId, organization_id: scope.organizationId };
-    const sources = await loadRegistrationSources(
-      tx,
-      leaf,
-      dto.student_id,
-      { academic_year_id: dto.academic_year_id, semester: dto.semester },
-      offerings,
-      new Date(),
-    );
-    if (sources.loadLimits === null) {
-      throw new UnprocessableEntityException({
-        code: 'REGISTRATION_POLICY_UNCONFIGURED',
-        message: 'No registration policy version is configured for this school',
-      });
-    }
-    const membership = await membershipVersion(
-      tx,
-      tenantId,
-      dto.student_id,
-      dto.academic_year_id,
-      dto.semester,
-    );
-    const live = liveVersions(sources, membership);
-    const validated = {
-      ...dto.validated_versions,
-      membership: dto.base_version,
-    };
+    const now = new Date();
+    const prepared = await prepareRegistration(tx, context, dto, {
+      now,
+      validated: { ...dto.validated_versions, membership: dto.base_version },
+    });
+    const { leaf, live, offerings } = prepared;
     const heldCount = await tx.tertiary_course_reservations.groupBy({
       by: ['offering_id'],
-      where: {
-        tenant_id: tenantId,
-        offering_id: { in: requested },
-        outcome: 'reserved',
-      },
+      where: { ...leaf, offering_id: { in: requested }, outcome: 'reserved' },
       _count: { _all: true },
     });
-    const heldIds = new Set(sources.held.map((h) => h.offeringId));
-    for (const offering of sources.requested) {
-      const snapshot = await snapshotOf(
-        tx,
-        leaf,
-        dto.student_id,
-        sources,
-        offering,
-        {
-          authorityOk:
-            student.organization_id === scope.organizationId &&
-            scopeCoversOrganization(
-              context.organizationScope,
-              student.organization_id,
-            ),
-          membershipOk: student.current_status === 'active',
-          windowOpen: semester
-            ? isRegistrationWindowOpen(semester, new Date())
-            : false,
-          alreadyHeld: heldIds.has(offering.offeringId),
-          validated,
-        },
-      );
-      const row = offerings.find((o) => o.id === offering.offeringId);
-      const taken = heldCount.find(
-        (h) => h.offering_id === offering.offeringId,
-      );
+    for (const { offeringId, snapshot } of prepared.snapshots) {
+      const row = offerings.find((o) => o.id === offeringId);
+      const taken = heldCount.find((h) => h.offering_id === offeringId);
       const verdict = commitRegistrationAgainstSnapshot({
         snapshot,
         liveVersions: live,
         seatsRemaining: (row?.max_enrollment ?? 0) - (taken?._count._all ?? 0),
       });
-      if (verdict.status === 'refused') {
-        throw registrationRefusal(
-          verdict.reason,
-          offering.offeringId,
-          snapshot,
-        );
+      // FR-008: a full course is decided by the commit's per-course outcome plan
+      // (all_or_none refuses with diagnostics for every course; otherwise only
+      // that course is recorded not committed). Every other refusal stays whole.
+      if (verdict.status === 'refused' && verdict.reason !== 'capacity_full') {
+        throw registrationRefusal(verdict.reason, offeringId, snapshot);
       }
     }
-    return this.commits.commitInTransaction(tx, context, dto);
+    const result = await this.commits.commitInTransaction(tx, context, dto);
+    if (result.status !== 'replayed') {
+      await consumeAccommodations(tx, leaf, {
+        studentId: dto.student_id,
+        userId: context.userId,
+        aggregateId: result.aggregate_id,
+        committedOfferingIds: result.reservations.map((r) => r.offering_id),
+        claims: dto.accommodations,
+        now,
+      });
+    }
+    return result;
   }
 }

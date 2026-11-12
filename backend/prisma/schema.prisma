@@ -4579,6 +4579,16 @@ model org_users {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model organizations {
   valuation_policy_versions   valuation_policy_versions[]
+  tertiary_registration_course_outcomes tertiary_registration_course_outcomes[]
+  tertiary_registration_fee_obligations tertiary_registration_fee_obligations[]
+  tertiary_academic_period_versions tertiary_academic_period_versions[]
+  tertiary_course_versions tertiary_course_versions[]
+  tertiary_programme_versions tertiary_programme_versions[]
+  tertiary_catalogue_publications tertiary_catalogue_publications[]
+  tertiary_registration_transitions tertiary_registration_transitions[]
+  course_offerings course_offerings[]
+  tertiary_registration_aggregates tertiary_registration_aggregates[]
+  tertiary_course_reservations tertiary_course_reservations[]
   id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String                        @db.Uuid
   name                        String                        @db.VarChar(255)
@@ -4646,14 +4656,6 @@ model organizations {
   academic_effect_intents        academic_effect_intents[]
   alumni_contribution_families   alumni_contribution_families[]
   conduct_allegations                 conduct_allegations[]
-  tertiary_academic_period_versions tertiary_academic_period_versions[]
-  tertiary_course_versions tertiary_course_versions[]
-  tertiary_programme_versions tertiary_programme_versions[]
-  tertiary_catalogue_publications tertiary_catalogue_publications[]
-  tertiary_registration_transitions tertiary_registration_transitions[]
-  course_offerings course_offerings[]
-  tertiary_registration_aggregates tertiary_registration_aggregates[]
-  tertiary_course_reservations tertiary_course_reservations[]
   placement_log_sync_records placement_log_sync_records[]
   placement_conflict_declarations placement_conflict_declarations[]
   placement_log_attestations placement_log_attestations[]
@@ -6499,6 +6501,10 @@ model student_subject_combinations {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model students {
+  tertiary_registration_fee_obligations tertiary_registration_fee_obligations[]
+  tertiary_registration_transitions tertiary_registration_transitions[]
+  tertiary_registration_aggregates tertiary_registration_aggregates[]
+  tertiary_course_reservations tertiary_course_reservations[]
   id                           String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                    String                         @db.Uuid
   organization_id              String                         @db.Uuid
@@ -6587,9 +6593,6 @@ model students {
   university_applications      university_applications[]
   paymentPlans                 payment_plans[]
   conduct_allegations          conduct_allegations[]
-  tertiary_registration_transitions tertiary_registration_transitions[]
-  tertiary_registration_aggregates tertiary_registration_aggregates[]
-  tertiary_course_reservations tertiary_course_reservations[]
 
   @@unique([tenant_id, admission_number])
   @@unique([tenant_id, organization_id, id], map: "idx_students_tenant_org_identity")
@@ -6992,6 +6995,8 @@ model tenants {
   conduct_allegations                 conduct_allegations[]
   conduct_hearing_receipts            conduct_hearing_receipts[]
   conduct_case_facts                  conduct_case_facts[]
+  tertiary_registration_course_outcomes tertiary_registration_course_outcomes[]
+  tertiary_registration_fee_obligations tertiary_registration_fee_obligations[]
   tertiary_academic_period_versions tertiary_academic_period_versions[]
   tertiary_course_versions tertiary_course_versions[]
   tertiary_programme_versions tertiary_programme_versions[]
@@ -17203,25 +17208,80 @@ model university_exam_sitting_attendance {
 /// FR-007 / BP-BLUEPRINT-0507-001: one idempotent, versioned registration aggregate.
 /// This table is managed by supabase/migrations (RLS deny-direct, tenant_id + organization_id).
 model tertiary_registration_aggregates {
-  id                           String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id                    String                         @db.Uuid
-  organization_id              String                         @db.Uuid
-  student_id                   String                         @db.Uuid
-  academic_year_id             String                         @db.Uuid
-  semester                     Int
-  intent_id                    String                         @db.VarChar(128)
-  base_version                 Int
-  status                       String                         @default("committed")
-  created_by                   String                         @db.Uuid
-  created_at                   DateTime                       @default(now()) @db.Timestamptz(6)
-  tenants                      tenants                        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  organizations                organizations                  @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  students                     students                       @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  academic_years               academic_years                 @relation(fields: [academic_year_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  tertiary_course_reservations tertiary_course_reservations[]
+  id                                    String                                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                             String                                  @db.Uuid
+  organization_id                       String                                  @db.Uuid
+  student_id                            String                                  @db.Uuid
+  academic_year_id                      String                                  @db.Uuid
+  semester                              Int
+  intent_id                             String                                  @db.VarChar(128)
+  base_version                          Int
+  /// 'committed' | 'partial' (CHECK in migration; an all-or-none aggregate is never partial)
+  status                                String                                  @default("committed")
+  /// FR-008 explicit all-or-none flag; legacy rows default true
+  all_or_none                           Boolean                                 @default(true)
+  /// 'no_approved_fee_policy' | 'not_required' | 'obligation_recorded'
+  fee_decision                          String                                  @default("no_approved_fee_policy") @db.VarChar(32)
+  created_by                            String                                  @db.Uuid
+  created_at                            DateTime                                @default(now()) @db.Timestamptz(6)
+  tenants                               tenants                                 @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations                         organizations                           @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  students                              students                                @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  academic_years                        academic_years                          @relation(fields: [academic_year_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  tertiary_course_reservations          tertiary_course_reservations[]
+  tertiary_registration_course_outcomes tertiary_registration_course_outcomes[]
+  tertiary_registration_fee_obligations tertiary_registration_fee_obligations[]
 
   @@unique([id, tenant_id], map: "tertiary_registration_aggregates_id_tenant_key")
+  @@unique([id, tenant_id, organization_id], map: "tertiary_registration_aggregates_id_scope_key")
   @@unique([tenant_id, intent_id], map: "tertiary_registration_aggregates_intent_key")
+  @@schema("public")
+}
+
+/// FR-007 / BP-BLUEPRINT-0507-001: one persisted outcome per REQUESTED course of an aggregate,
+/// so a partial schedule can never read as complete. RLS deny-direct; tenant_id + organization_id.
+model tertiary_registration_course_outcomes {
+  id              String                           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                           @db.Uuid
+  organization_id String                           @db.Uuid
+  aggregate_id    String                           @db.Uuid
+  offering_id     String                           @db.Uuid
+  /// 'committed' | 'not_committed'
+  outcome         String                           @db.VarChar(16)
+  /// NULL when committed; 'capacity_full' | 'committed_nothing' otherwise
+  reason          String?                          @db.VarChar(32)
+  created_at      DateTime                         @default(now()) @db.Timestamptz(6)
+  tenants         tenants                          @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations   organizations                    @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  aggregate       tertiary_registration_aggregates @relation(fields: [aggregate_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Cascade, onUpdate: NoAction, map: "tertiary_registration_course_outcomes_aggregate_fk")
+
+  @@unique([aggregate_id, offering_id], map: "tertiary_registration_course_outcomes_aggregate_offering_key")
+  @@index([tenant_id, organization_id, aggregate_id], map: "idx_tertiary_course_outcomes_scope_aggregate")
+  @@schema("public")
+}
+
+/// FR-007 / FR-008: a conditional exact-money obligation identity, created only when an approved
+/// fee policy requires one. status is only 'conditional'; never a paid status. Money is Decimal.
+model tertiary_registration_fee_obligations {
+  id                 String                           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String                           @db.Uuid
+  organization_id    String                           @db.Uuid
+  aggregate_id       String                           @db.Uuid
+  offering_id        String                           @db.Uuid
+  student_id         String                           @db.Uuid
+  fee_policy_key     String                           @db.VarChar(64)
+  fee_policy_version Int
+  amount             Decimal                          @db.Decimal(15, 3)
+  currency           String                           @db.Char(3)
+  status             String                           @default("conditional") @db.VarChar(16)
+  created_at         DateTime                         @default(now()) @db.Timestamptz(6)
+  tenants            tenants                          @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations      organizations                    @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  students           students                         @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  aggregate          tertiary_registration_aggregates @relation(fields: [aggregate_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Cascade, onUpdate: NoAction, map: "tertiary_registration_fee_obligations_aggregate_fk")
+
+  @@unique([aggregate_id, offering_id], map: "tertiary_registration_fee_obligations_aggregate_offering_key")
+  @@index([tenant_id, organization_id, aggregate_id], map: "idx_tertiary_fee_obligations_scope_aggregate")
   @@schema("public")
 }
 
@@ -17650,35 +17710,73 @@ model tertiary_waitlist_positions {
   @@schema("public")
 }
 
-/// FR-015: at most one offer per released seat (unique release_id); enrols nobody.
+/// FR-015: at most one CURRENT offer per released seat (partial unique index in the migration);
+/// a learner is offered a release once; enrols nobody.
 model tertiary_waitlist_offers {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String   @db.Uuid
-  organization_id String   @db.Uuid
-  offering_id     String   @db.Uuid
-  student_id      String   @db.Uuid
-  release_id      String   @db.Uuid
-  status          String   @db.VarChar(24)
-  expires_at      DateTime @db.Timestamptz(6)
-  actor_id        String   @db.Uuid
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  offering_id        String    @db.Uuid
+  student_id         String    @db.Uuid
+  release_id         String    @db.Uuid
+  /// 'offered' | 'notification_pending' | 'accepted' | 'declined' | 'expired'
+  status             String    @db.VarChar(24)
+  expires_at         DateTime  @db.Timestamptz(6)
+  actor_id           String    @db.Uuid
+  responded_at       DateTime? @db.Timestamptz(6)
+  response_intent_id String?   @db.VarChar(128)
+  responded_by       String?   @db.Uuid
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
 
-  @@unique([tenant_id, release_id], map: "tertiary_waitlist_offers_release_key")
+  // The partial unique index (tenant_id, release_id) WHERE status IN
+  // ('offered','notification_pending','accepted') is managed by supabase/migrations.
+  @@unique([tenant_id, response_intent_id], map: "tertiary_waitlist_offers_response_intent_key")
+  @@unique([tenant_id, release_id, student_id], map: "tertiary_waitlist_offers_release_student_key")
+  @@index([tenant_id, organization_id, offering_id], map: "idx_tertiary_waitlist_offers_scope_offering")
   @@schema("public")
 }
 
 /// BP-BLUEPRINT-0505-001 (FR-003, FR-004): versioned registration policy with the
 /// school's declared load kinds; no default.
 model tertiary_registration_policies {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String   @db.Uuid
-  organization_id String   @db.Uuid
-  version         Int
-  load_limits     Json
-  effective_from  DateTime @db.Date
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  id                      String                                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String                                 @db.Uuid
+  organization_id         String                                 @db.Uuid
+  version                 Int
+  load_limits             Json
+  /// FR-004: the accommodation authority this policy version names; null = none configured (every claim refuses).
+  accommodation_authority String?                                @db.VarChar(64)
+  effective_from          DateTime                               @db.Date
+  created_at              DateTime                               @default(now()) @db.Timestamptz(6)
+  accommodations          tertiary_registration_accommodations[]
 
   @@unique([tenant_id, organization_id, version], map: "tertiary_registration_policies_version_key")
+  @@schema("public")
+}
+
+/// FR-003 / FR-004 / BP-BLUEPRINT-0505-001: an approved initial-registration accommodation bound
+/// to one tenant, leaf school, learner and offering, approved by the authority the registration
+/// policy version names, unexpired and consumed at most once by the committing aggregate.
+/// Special-category (health) data: only the predicate result leaves this table.
+model tertiary_registration_accommodations {
+  id                    String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                         @db.Uuid
+  organization_id       String                         @db.Uuid
+  student_id            String                         @db.Uuid
+  offering_id           String                         @db.Uuid
+  policy_version        Int
+  authority             String                         @db.VarChar(64)
+  status                String                         @db.VarChar(16)
+  approved_by           String?                        @db.Uuid
+  approved_at           DateTime?                      @db.Timestamptz(6)
+  expires_at            DateTime                       @db.Timestamptz(6)
+  consumed_aggregate_id String?                        @db.Uuid
+  consumed_at           DateTime?                      @db.Timestamptz(6)
+  created_at            DateTime                       @default(now()) @db.Timestamptz(6)
+  policy                tertiary_registration_policies @relation(fields: [tenant_id, organization_id, policy_version], references: [tenant_id, organization_id, version], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([id, tenant_id], map: "tertiary_registration_accommodations_id_tenant_key")
+  @@index([tenant_id, organization_id, student_id, offering_id], map: "tertiary_registration_accommodations_learner_idx")
   @@schema("public")
 }
 

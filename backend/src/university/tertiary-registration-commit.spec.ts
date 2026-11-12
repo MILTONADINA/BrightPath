@@ -168,6 +168,7 @@ const body = (overrides: Record<string, unknown> = {}) => ({
   academic_year_id: YEAR,
   semester: 1,
   base_version: 0,
+  all_or_none: true,
   offering_ids: ['off-a', 'off-b'],
   ...overrides,
 });

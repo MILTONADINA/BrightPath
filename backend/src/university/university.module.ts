@@ -43,6 +43,12 @@ import { TertiaryRegistrationSubmitController } from './tertiary-registration-su
 import { UniversityRegistrationSubmitService } from './university-registration-submit.service';
 import { UniversityWaitlistJoinService } from './university-waitlist-join.service';
 import { UniversityWaitlistOfferService } from './university-waitlist-offer.service';
+import { TertiaryWaitlistResponseController } from './tertiary-waitlist-response.controller';
+import { UniversityWaitlistResponseService } from './university-waitlist-response.service';
+import {
+  TertiaryRegistrationFeePolicy,
+  UnboundTertiaryRegistrationFeePolicy,
+} from './university-registration-fee-policy';
 import {
   TertiaryWaitlistNotifier,
   UndeliveredTertiaryWaitlistNotifier,
@@ -179,6 +185,7 @@ const UNIVERSITY_CONTROLLERS = [
     TertiaryPrerequisiteEvaluationController,
     TertiaryWaitlistController,
     TertiaryRegistrationSubmitController,
+    TertiaryWaitlistResponseController,
 ];
 
 @Module({
@@ -249,6 +256,11 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityWaitlistJoinService,
     UniversityRegistrationSubmitService,
     UniversityWaitlistOfferService,
+    UniversityWaitlistResponseService,
+    {
+      provide: TertiaryRegistrationFeePolicy,
+      useClass: UnboundTertiaryRegistrationFeePolicy,
+    },
     {
       provide: TertiaryWaitlistNotifier,
       useClass: UndeliveredTertiaryWaitlistNotifier,

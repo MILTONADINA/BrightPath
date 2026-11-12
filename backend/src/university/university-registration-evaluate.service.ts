@@ -1,23 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   evaluateRegistrationPredicates,
   type RegistrationPredicate,
 } from '../academic/tertiary-registration.helper';
-import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { EvaluateTertiaryRegistrationDto } from './dto/tertiary-registration-evaluate.dto';
-import {
-  checkOfferingScope,
-  registrationScopeError,
-  type CommitOfferingRow,
-} from './university-registration-commit.helper';
-import {
-  isRegistrationWindowOpen,
-  membershipVersion,
-} from './university-registration-transition.helper';
-import { snapshotForOffering } from './university-registration-evaluate.helper';
+import { prepareRegistration } from './university-registration-snapshot.helper';
 
 export interface RegistrationEvaluateResult {
   status: 'evaluated';
@@ -25,17 +15,27 @@ export interface RegistrationEvaluateResult {
   academic_year_id: string;
   semester: number;
   membership_version: number;
+  validated_versions: { catalogue: number; achievement: number; timetable: number };
+  window: {
+    open: boolean;
+    source: 'period_version' | 'semester';
+    period_key: string | null;
+    period_version: number | null;
+  };
   eligible: boolean;
   offerings: { offering_id: string; failing: RegistrationPredicate[] }[];
 }
 
 /**
- * UniversityRegistrationEvaluateService — FR-003 / FR-004 / BP-BLUEPRINT-0507-001.
- * Reads the learner, semester window, offerings and held seats in one
- * Serializable transaction so every predicate sees one consistent snapshot,
- * then reports each failing predicate per offering. Read-only: no write occurs.
- * Every query is predicated on the tenant; offerings are also predicated on the
- * academic year and semester and checked against the caller's school scope.
+ * UniversityRegistrationEvaluateService — FR-003 / FR-004 / US-88.3 / BP-BLUEPRINT-0505-001.
+ * Reads exactly the sources the submit decides from (prepareRegistration: learner,
+ * offerings in the caller's school scope, policy and declared load kinds, rule
+ * versions, achievements, slots, held seats, membership version, the effective
+ * period window and accommodation claims) in one Serializable transaction, under
+ * the tenant and leaf school, and reports each failing predicate per offering.
+ * Read-only: it creates, reserves and consumes nothing. Because every predicate
+ * comes from a live source, restoring the exact mutated source restores the valid
+ * result; the live versions are returned so a later submit can detect any change.
  */
 @Injectable()
 export class UniversityRegistrationEvaluateService {
@@ -56,90 +56,27 @@ export class UniversityRegistrationEvaluateService {
     context: UniversityAuthorizationContext,
     dto: EvaluateTertiaryRegistrationDto,
   ): Promise<RegistrationEvaluateResult> {
-    const tenantId = context.tenantId;
-    const requested = [...dto.offering_ids].sort();
-
-    const student = await tx.students.findFirst({
-      where: { id: dto.student_id, tenant_id: tenantId, deleted_at: null },
-      select: { id: true, organization_id: true, current_status: true },
+    const prepared = await prepareRegistration(tx, context, dto, {
+      now: new Date(),
     });
-    if (!student) {
-      throw new NotFoundException({
-        code: 'STUDENT_NOT_FOUND',
-        message: 'Learner not found',
-      });
-    }
-
-    const semester = await tx.semesters.findFirst({
-      where: {
-        tenant_id: tenantId,
-        academic_year_id: dto.academic_year_id,
-        semester_number: dto.semester,
-      },
-      select: { registration_start: true, add_drop_deadline: true },
-    });
-    const offerings: CommitOfferingRow[] = await tx.course_offerings.findMany({
-      where: {
-        tenant_id: tenantId,
-        id: { in: requested },
-        academic_year_id: dto.academic_year_id,
-        semester: dto.semester,
-        is_active: true,
-      },
-      select: { id: true, organization_id: true, max_enrollment: true },
-    });
-    const scope = checkOfferingScope(
-      offerings,
-      requested.length,
-      context.organizationScope,
-    );
-    if (!scope.ok) throw registrationScopeError(scope.refusal);
-
-    const held = await tx.tertiary_course_reservations.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_id: dto.student_id,
-        offering_id: { in: requested },
-        outcome: 'reserved',
-      },
-      select: { offering_id: true },
-    });
-    const heldIds = new Set(held.map((h) => h.offering_id));
-    const authorityOk =
-      student.organization_id === scope.organizationId &&
-      scopeCoversOrganization(
-        context.organizationScope,
-        student.organization_id,
-      );
-    const windowOpen = semester
-      ? isRegistrationWindowOpen(semester, new Date())
-      : false;
-    const version = await membershipVersion(
-      tx,
-      tenantId,
-      dto.student_id,
-      dto.academic_year_id,
-      dto.semester,
-    );
-
-    const rows = requested.map((offeringId) => ({
+    const rows = prepared.snapshots.map(({ offeringId, snapshot }) => ({
       offering_id: offeringId,
-      failing: evaluateRegistrationPredicates(
-        snapshotForOffering({
-          studentActive: student.current_status === 'active',
-          authorityOk,
-          windowOpen,
-          alreadyHeld: heldIds.has(offeringId),
-        }),
-      ),
+      failing: evaluateRegistrationPredicates(snapshot),
     }));
-
+    const { catalogue, achievement, timetable } = prepared.live;
     return {
       status: 'evaluated',
       student_id: dto.student_id,
       academic_year_id: dto.academic_year_id,
       semester: dto.semester,
-      membership_version: version,
+      membership_version: prepared.membership,
+      validated_versions: { catalogue, achievement, timetable },
+      window: {
+        open: prepared.window.open,
+        source: prepared.window.source,
+        period_key: prepared.window.periodKey,
+        period_version: prepared.window.periodVersion,
+      },
       eligible: rows.every((r) => r.failing.length === 0),
       offerings: rows,
     };

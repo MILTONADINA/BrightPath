@@ -1,44 +1,44 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  applyRegistrationTransition,
-  type RegistrationTransitionRequest,
-} from '../academic/tertiary-registration.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { TertiaryRegistrationLateTransitionDto } from './dto/tertiary-registration-transition.dto';
 import {
   transitionResultOf,
-  intentReused,
-  isRegistrationWindowOpen,
   membershipVersion,
-  sameTransitionIntent,
-  seatsFromReservations,
   transitionRefusalError,
   type RegistrationTransitionResult,
 } from './university-registration-transition.helper';
 import {
+  decidePureTransition,
   loadTransitionState,
-  type TransitionState,
+  replayPriorTransition,
 } from './university-registration-transition-state.helper';
 import {
   writeTransitionEffects,
   type WiredTransitionKind,
 } from './university-registration-transition-write.helper';
-import { resolveTransitionWindow } from './university-registration-late-override.helper';
+import {
+  lateOverrideColumns,
+  resolveTransitionWindow,
+} from './university-registration-late-override.helper';
+import { revalidateTransitionConsequences } from './university-registration-transition-checks.helper';
 
 export type { WiredTransitionKind } from './university-registration-transition-write.helper';
 export type { RegistrationTransitionResult } from './university-registration-transition.helper';
 
 /**
  * UniversityRegistrationTransitionService — FR-009 / BP-BLUEPRINT-0508-001.
- * Correct, drop and withdraw are distinct idempotent versioned transitions. One
- * Serializable transaction replays by intent, loads and locks the offerings,
- * applies the pure transition rules, then writes the transition row, seat
- * changes, the checked enrolled projection and the audit row. A refusal throws
- * before any write. After the add/drop deadline a drop or swap proceeds only
- * under an approved late permission and its published override policy; capacity
- * is still revalidated against the caller's base in the same transaction.
+ * Add, drop, swap, withdraw and correct are distinct idempotent versioned
+ * transitions. One Serializable transaction replays by intent, loads and locks
+ * the offerings, judges the effective-dated window, applies the pure transition
+ * rules, revalidates prerequisite, co-requisite, repeat, load and timetable
+ * consequences of the offering held afterwards (FR-010..FR-014), then writes
+ * the transition row, seat changes, the checked enrolled projection and the
+ * audit row. A refusal throws before any write. After the add/drop deadline a
+ * drop or swap proceeds only under an approved late permission and its
+ * published override policy; capacity, load, prerequisite and timetable are
+ * still revalidated against the caller's base in the same transaction.
  */
 @Injectable()
 export class UniversityRegistrationTransitionService {
@@ -89,21 +89,16 @@ export class UniversityRegistrationTransitionService {
       ...new Set([dto.offering_id, targetId ?? dto.offering_id]),
     ];
 
-    const prior = await tx.tertiary_registration_transitions.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id },
-    });
-    if (prior) {
-      if (!sameTransitionIntent(prior, kind, dto, targetId ?? null)) {
-        throw intentReused();
-      }
-      return transitionResultOf(prior, 'replayed');
-    }
-    const aggregateReuse = await tx.tertiary_registration_aggregates.count({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id },
-    });
-    if (aggregateReuse > 0) throw intentReused();
+    const replay = await replayPriorTransition(
+      tx,
+      context,
+      kind,
+      dto,
+      targetId ?? null,
+    );
+    if (replay) return replay;
 
-    const state: TransitionState = await loadTransitionState(tx, context, {
+    const state = await loadTransitionState(tx, context, {
       studentId: dto.student_id,
       academicYearId: dto.academic_year_id,
       semester: dto.semester,
@@ -115,8 +110,8 @@ export class UniversityRegistrationTransitionService {
       dto.student_id,
       dto.academic_year_id,
       dto.semester,
+      state.organizationId,
     );
-    const actedOn = targetId ?? dto.offering_id;
     const now = new Date();
     const window = await resolveTransitionWindow(tx, {
       tenantId,
@@ -126,37 +121,30 @@ export class UniversityRegistrationTransitionService {
       offeringId: dto.offering_id,
       targetOfferingId: targetId ?? null,
       latePermissionId: dto.late_permission_id,
-      windowOpen: isRegistrationWindowOpen(state.windowSemester, now),
+      offeringIds,
       windowSemester: state.windowSemester,
       now,
     });
-    const request: RegistrationTransitionRequest = {
-      kind,
-      intentId: dto.intent_id,
-      actorId: context.userId,
-      // loadTransitionState refuses every caller outside the offerings' school.
-      authorised: true,
-      baseVersion: dto.base_version,
+    const outcome = decidePureTransition(kind, context, dto, {
+      state,
+      version,
       windowOpen: window.windowOpen,
+      targetId,
+    });
+
+    const checks = await revalidateTransitionConsequences(tx, {
+      tenantId,
+      organizationId: state.organizationId,
+      kind,
+      studentId: dto.student_id,
+      academicYearId: dto.academic_year_id,
+      semester: dto.semester,
       offeringId: dto.offering_id,
-      targetOfferingId: targetId,
-      capacityVersion: dto.capacity_version,
-      liveCapacityVersion:
-        state.offerings.find((o) => o.id === actedOn)?.current_enrollment ?? 0,
-      seatsRemaining: state.seatsRemaining,
-    };
-    const outcome = applyRegistrationTransition(
-      {
-        learnerId: dto.student_id,
-        version,
-        seats: seatsFromReservations(state.seats),
-        history: [],
-      },
-      request,
-    );
-    if (outcome.status === 'refused')
-      throw transitionRefusalError(outcome.reason);
-    if (outcome.status === 'replayed') throw intentReused();
+      targetOfferingId: targetId ?? null,
+      windowOpen: window.windowOpen,
+      membershipVersion: version,
+      now,
+    });
 
     await writeTransitionEffects(tx, {
       tenantId,
@@ -172,8 +160,8 @@ export class UniversityRegistrationTransitionService {
       targetOfferingId: targetId ?? null,
       fromVersion: version,
       lateOverride: window.lateOverride,
+      loadConsequence: checks.load,
     });
-    const late = window.lateOverride;
     return transitionResultOf(
       {
         transition_id: outcome.transitionId,
@@ -184,13 +172,10 @@ export class UniversityRegistrationTransitionService {
         student_id: dto.student_id,
         academic_year_id: dto.academic_year_id,
         semester: dto.semester,
-        late_policy_version: late?.policyVersion ?? null,
-        late_permission_id: late?.permissionId ?? null,
-        academic_notation: late?.academicNotation ?? null,
-        notice_decision: late?.noticeDecision ?? null,
-        refund_decision: late?.refundDecision ?? null,
+        ...lateOverrideColumns(window.lateOverride),
       },
       'applied',
+      checks.load,
     );
   }
 }

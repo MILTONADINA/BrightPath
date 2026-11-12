@@ -34,6 +34,9 @@ const AcademicStanding = lazyWithRetry(() => import("@/pages/tertiary/AcademicSt
 const TranscriptRequests = lazyWithRetry(() => import("@/pages/tertiary/TranscriptRequests"), "TranscriptRequests");
 const CourseOfferingsPage = lazyWithRetry(() => import("@/pages/tertiary/CourseOfferingsPage"), "CourseOfferingsPage");
 const ProgramCatalog = lazyWithRetry(() => import("@/pages/tertiary/ProgramCatalog"), "ProgramCatalog");
+// Feature 88 staff screens (US-88.8 offerings, US-88.9 catalogue); backend capability grants decide every action
+const TertiaryOfferingPublicationPage = lazyWithRetry(() => import("@/pages/tertiary/staff/OfferingPublicationPage"), "TertiaryOfferingPublicationPage");
+const TertiaryCatalogueAuthoringPage = lazyWithRetry(() => import("@/pages/tertiary/staff/CatalogueAuthoringPage"), "TertiaryCatalogueAuthoringPage");
 
 // Tertiary Examinations (feature 87). Staff screens; every write is refused by the
 // backend until an exam capability grant source exists (OWNER-GRANT-001).
@@ -144,6 +147,8 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tertiary/exams/results", ExamResultsPage),
   rbacRoute("/tertiary/exams/custody", ExamCustodyPage),
   rbacRoute("/tertiary/exams/reports", ExamReportsPage),
+  rbacRoute("/tertiary/offerings/publish", TertiaryOfferingPublicationPage),
+  rbacRoute("/tertiary/catalogue", TertiaryCatalogueAuthoringPage),
 
   // University Admin Routes
   rbacRoute("/university/vc/dashboard", VCDashboard),

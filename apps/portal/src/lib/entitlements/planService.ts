@@ -7,6 +7,11 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
+import {
+  SaasOperationUnavailableError,
+  assertOperationAdmitted,
+} from "@/lib/api/saas-lifecycle/operation-gate";
+import { SAAS_OPERATION } from "@/lib/api/saas-lifecycle/types";
 
 export interface PlanCatalog {
   id: string;
@@ -76,41 +81,30 @@ export async function getTenantSubscription(tenantId: string): Promise<TenantSub
 }
 
 /**
- * Subscribe tenant to a plan
- */
-export async function subscribeToPlan(
-  tenantId: string,
-  planId: string,
-  startTrial: boolean = true
-): Promise<TenantSubscription> {
-  // The backend uses the JWT tenant_id, so tenantId param is for API compatibility
-  void tenantId;
-  return subscribeCurrentTenantToPlan(planId, startTrial);
-}
-
-/**
- * Subscribe the tenant identified by the authenticated backend session.
+ * Feature 93 (US-93.2, FR-003, BP-BLUEPRINT-0488-001): the prototype routes
+ * POST /entitlements/subscription (saas.subscription.create) and
+ * POST /entitlements/subscription/cancel (saas.subscription.cancel_legacy)
+ * have no accepted requirement, acceptance or ADR, so no portal surface may
+ * advertise or call them. The former `subscribeToPlan` and
+ * `cancelSubscription` exports are removed; cancellation is now the
+ * profile-gated POST /subscription/cancellations in
+ * `@/lib/api/saas-lifecycle`, rendered only when the server admits it.
  *
- * Onboarding can run before the freshly-created tenant has been reflected back
- * into AuthContext, so callers must not gate this request on cached profile
- * state. The backend remains authoritative and derives tenant_id from the JWT.
+ * `subscribeCurrentTenantToPlan` is kept only so existing importers compile
+ * until the integrator removes them. It never sends a request: the gate below
+ * defaults to absent and nothing in the portal can admit a prototype
+ * operation (PROTOTYPE_OPERATIONS always refuses).
+ *
+ * @deprecated No UI may call this; it always throws SaasOperationUnavailableError.
  */
 export async function subscribeCurrentTenantToPlan(
   planId: string,
   startTrial: boolean = true,
+  admittedOperations: readonly string[] = [],
 ): Promise<TenantSubscription> {
-  const { data } = await backendApi.post<TenantSubscription>('/entitlements/subscription', {
-    planId,
-    startTrial,
-  });
-  return data;
-}
-
-/**
- * Cancel subscription (at period end)
- */
-export async function cancelSubscription(tenantId: string): Promise<void> {
-  // The backend uses the JWT tenant_id
-  void tenantId;
-  await backendApi.post('/entitlements/subscription/cancel');
+  void planId;
+  void startTrial;
+  assertOperationAdmitted(admittedOperations, SAAS_OPERATION.subscriptionCreate);
+  // Unreachable: PROTOTYPE_OPERATIONS is never admitted (see operation-gate.ts).
+  throw new SaasOperationUnavailableError(SAAS_OPERATION.subscriptionCreate);
 }

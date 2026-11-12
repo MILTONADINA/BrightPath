@@ -37,7 +37,7 @@ vi.mock('@/lib/services/rpcService', () => ({
 }));
 
 vi.mock('@/lib/entitlements/planService', () => ({
-  subscribeToPlan: vi.fn(),
+  subscribeCurrentTenantToPlan: vi.fn(),
 }));
 
 vi.mock('@/lib/backend-api', () => ({
@@ -89,7 +89,7 @@ import { SetupWizard } from '@/components/auth/SetupWizard';
 import { fetchUserProfile } from '@/lib/api/auth';
 import { fetchCountryPresetById } from '@/lib/api/settings';
 import { initializeTenantForSignup } from '@/lib/services/rpcService';
-import { subscribeToPlan } from '@/lib/entitlements/planService';
+import { subscribeCurrentTenantToPlan } from '@/lib/entitlements/planService';
 import { backendApi } from '@/lib/backend-api';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -121,7 +121,6 @@ describe('SetupWizard', () => {
     // Advance through the wizard steps to reach the school form.
     await waitFor(() => getByTestId('select-country'));
     fireEvent.click(getByTestId('select-country'));
-    fireEvent.click(getByTestId('select-plan'));
     fireEvent.click(getByTestId('submit-school'));
 
     await waitFor(() => {
@@ -142,7 +141,7 @@ describe('SetupWizard', () => {
     expect(body).not.toHaveProperty('school_id');
   });
 
-  it('persists the selected plan after tenant initialization', async () => {
+  it('feature 93 FR-003: offers no plan step and never subscribes through the prototype route', async () => {
     vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as any);
     vi.mocked(fetchCountryPresetById).mockResolvedValue({
       currency: 'KES',
@@ -153,17 +152,15 @@ describe('SetupWizard', () => {
       tenant_id: 't1',
       school_id: 's1',
     } as any);
-    vi.mocked(subscribeToPlan).mockResolvedValue({ status: 'trial' } as any);
 
-    const { getByTestId } = wrap(<SetupWizard />);
+    const { getByTestId, queryByTestId } = wrap(<SetupWizard />);
 
     await waitFor(() => getByTestId('select-country'));
     fireEvent.click(getByTestId('select-country'));
-    fireEvent.click(getByTestId('select-plan'));
+    expect(queryByTestId('select-plan')).toBeNull();
     fireEvent.click(getByTestId('submit-school'));
 
-    await waitFor(() => {
-      expect(subscribeToPlan).toHaveBeenCalledWith('t1', 'pro', true);
-    });
+    await waitFor(() => expect(initializeTenantForSignup).toHaveBeenCalled());
+    expect(subscribeCurrentTenantToPlan).not.toHaveBeenCalled();
   });
 });

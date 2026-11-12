@@ -58,6 +58,8 @@ const EventManagement = lazyWithRetry(() => import("@/pages/admin/EventManagemen
 const StaffLeaveRequests = lazyWithRetry(() => import("@/pages/hr/StaffLeaveRequests"), "StaffLeaveRequests");
 const SchoolCalendar = lazyWithRetry(() => import("@/pages/admin/SchoolCalendar"), "SchoolCalendar");
 const GuardianManagement = lazyWithRetry(() => import("@/pages/admin/GuardianManagement"), "GuardianManagement");
+// Feature 93 (FR-010): tenant SaaS standing / minimum-rights page; under /settings/billing so the 402 redirect exemption applies.
+const SubscriptionStandingPage = lazyWithRetry(() => import("@/pages/billing/saas-standing/SubscriptionStandingPage"), "SubscriptionStandingPage");
 const AcademicYearManagement = lazyWithRetry(() => import("@/pages/admin/AcademicYearManagement"), "AcademicYearManagement");
 const GradeLevelManagement = lazyWithRetry(() => import("@/pages/admin/GradeLevelManagement"), "GradeLevelManagement");
 const ClassesManagement = lazyWithRetry(() => import("@/pages/admin/ClassesManagement"), "ClassesManagement");
@@ -185,6 +187,7 @@ export const adminRoutes: RouteObject[] = [
   { path: "/admin/settings/admission-numbers", element: <Navigate to="/settings" replace /> },
   { path: "/admin/settings/contracts", element: <Navigate to="/settings" replace /> },
   { path: "/owner/settings/subscription", element: <RedirectPreservingQuery to="/owner/billing" /> },
+  rbacRoute("/settings/billing/standing", SubscriptionStandingPage),
   { path: "/settings/billing", element: <RedirectPreservingQuery to="/finance/subscription-billing" /> },
   { path: "/settings/subscription", element: <RedirectPreservingQuery to="/finance/subscription-billing" /> },
 ];

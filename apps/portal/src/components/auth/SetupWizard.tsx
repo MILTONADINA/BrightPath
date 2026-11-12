@@ -14,9 +14,7 @@ import {
 } from "@/components/ui/card";
 import { toast } from "sonner";
 import { CountrySelectionStep } from "@/components/onboarding/CountrySelectionStep";
-import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { getErrorMessage } from "@/lib/error-utils";
-import { subscribeToPlan } from "@/lib/entitlements/planService";
 import { Box } from "@mui/material";
 import { SetupWizardSchoolForm } from "./SetupWizardSchoolForm";
 
@@ -28,7 +26,6 @@ export function SetupWizard() {
   const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState("");
-  const [selectedPlan, setSelectedPlan] = useState("");
   const [formData, setFormData] = useState({
     schoolName: "",
     currency: "KES",
@@ -86,27 +83,21 @@ export function SetupWizard() {
     void fetchUserData(); // void: fetchUserData catches and logs its own errors
   }, [user]);
 
+  // Feature 93 (US-93.2, FR-003): the wizard no longer offers a plan step or
+  // calls the prototype POST /entitlements/subscription
+  // (saas.subscription.create). That operation has no accepted requirement,
+  // acceptance or ADR, so it is absent from navigation and denied by the
+  // server. The controlled-release subscription is activated by a BrightPath
+  // operator (BP-SAAS-ACTIVATE-001); until then billing shows
+  // "No subscription - contact BrightPath".
   const handleCountrySelect = (countryId: string) => {
     setSelectedCountry(countryId);
     setStep(1);
   };
 
-  const handlePlanSelect = (planId: string, isCustom?: boolean) => {
-    if (isCustom) {
-      void navigate("/contact"); // void: router navigation does not reject unhandled
-      return;
-    }
-    setSelectedPlan(planId);
-    setStep(2);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    if (!selectedPlan) {
-      toast.error("Choose a subscription plan before continuing.");
-      return;
-    }
 
     setIsLoading(true);
     try {
@@ -141,10 +132,6 @@ export function SetupWizard() {
       if (!result?.tenant_id) {
         throw new Error("Organization setup did not return a tenant identifier.");
       }
-
-      // The backend activates zero-cost Starter or starts a 30-day paid trial.
-      // Do not complete setup until that subscription row is persisted.
-      await subscribeToPlan(result.tenant_id, selectedPlan, true);
 
       if (result?.school_id && result?.tenant_id) {
         // 1. Create grade scale from country preset
@@ -233,11 +220,9 @@ export function SetupWizard() {
         <CardHeader>
           <CardTitle>Complete Your Setup</CardTitle>
           <CardDescription>
-            Step {step + 1} of 3 -{" "}
+            Step {step + 1} of 2 -{" "}
             {step === 0
               ? "Country"
-              : step === 1
-              ? "Plan"
               : isGroup
               ? "Organization Details"
               : "School Details"}
@@ -246,18 +231,12 @@ export function SetupWizard() {
         <CardContent>
           {step === 0 && <CountrySelectionStep onNext={handleCountrySelect} />}
           {step === 1 && (
-            <PlanSelectionStep
-              onNext={handlePlanSelect}
-              onBack={() => setStep(0)}
-            />
-          )}
-          {step === 2 && (
             <SetupWizardSchoolForm
               formData={formData}
               setFormData={setFormData}
               isGroup={isGroup}
               isLoading={isLoading}
-              onBack={() => setStep(1)}
+              onBack={() => setStep(0)}
               onSubmit={(e) => { void handleSubmit(e); }}
             />
           )}

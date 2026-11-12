@@ -12,6 +12,9 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/platform-admin/feature-flags',
       '/platform-admin/audit-logs',
       '/platform-admin/announcements',
+      // Feature 93: exact paths only (no '/platform' prefix over-grant).
+      '/platform/saas-lifecycle/subscriptions',
+      '/platform/saas-lifecycle/release-operations',
     ],
     features: ['manage_tenants', 'manage_subscriptions', 'manage_platform_settings', 'view_all_data', 'manage_feature_flags'],
     actions: ['create_tenant', 'edit_tenant', 'suspend_tenant', 'manage_plans', 'view_audit_logs', 'impersonate_support'],
@@ -27,7 +30,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
     actions: ['view_subscriptions', 'view_transfers', 'export_financial_data'],
   },
   school_owner: {
-    routes: ['/owner', '/owner/dashboard', '/owner/console', '/owner/schools', '/owner/assign-principals', '/owner/transfer-requests', '/owner/billing', '/owner/settings', '/owner/analytics', '/owner/policies', '/owner/network', '/finance/bank-transfers', '/resources/shared'],
+    routes: ['/owner', '/owner/dashboard', '/owner/console', '/owner/schools', '/owner/assign-principals', '/owner/transfer-requests', '/owner/billing', '/owner/settings', '/owner/analytics', '/owner/policies', '/owner/network', '/finance/bank-transfers', '/resources/shared', '/settings/billing/standing'],
     features: ['manage_network', 'view_organization_analytics', 'manage_schools', 'assign_principals', 'manage_org_billing'],
     actions: ['add_school', 'assign_principal', 'create_transfer_request', 'view_org_billing', 'manage_org_settings'],
   },

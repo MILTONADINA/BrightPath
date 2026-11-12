@@ -22,18 +22,8 @@ vi.mock('@/lib/entitlements/planService', () => ({
   subscribeCurrentTenantToPlan: vi.fn(),
 }));
 
-vi.mock('@/components/onboarding/PlanSelectionStep', () => ({
-  PlanSelectionStep: ({ onNext, onBack }: { onNext: (id: string, custom?: boolean) => Promise<void>; onBack?: () => void }) => (
-    <>
-      <button onClick={() => void onNext('paid-plan', false)}>choose paid</button>
-      <button onClick={() => void onNext('custom', true)}>choose custom</button>
-      {onBack && <button onClick={onBack}>go back</button>}
-    </>
-  ),
-}));
-
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, disabled }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+  Button: ({ children, onClick, disabled }: React.ButtonHTMLAttributes<HTMLButtonElement> & { sx?: unknown; variant?: string }) => (
     <button onClick={onClick} disabled={disabled}>{children}</button>
   ),
 }));
@@ -65,64 +55,42 @@ const props = (onNext = vi.fn(), onSkip = vi.fn()) => ({
   totalSteps: 12,
 });
 
-describe('PlanStepAdapter', () => {
+describe('PlanStepAdapter (feature 93 US-93.2 / FR-003)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getActivePlans).mockResolvedValue([starter]);
-    vi.mocked(subscribeCurrentTenantToPlan).mockResolvedValue({ status: 'trial' } as never);
   });
 
-  it('advances only after the selected plan has been persisted', async () => {
-    let finishPersistence!: () => void;
-    vi.mocked(subscribeCurrentTenantToPlan).mockReturnValueOnce(
-      new Promise((resolve) => {
-        finishPersistence = () => resolve({ status: 'trial' } as never);
-      }),
-    );
-    const onNext = vi.fn();
-    render(<PlanStepAdapter {...props(onNext)} />);
+  it('renders no plan picker or subscribe control and never calls the prototype route', () => {
+    render(<PlanStepAdapter {...props()} />);
 
-    fireEvent.click(screen.getByText('choose paid'));
-
-    expect(subscribeCurrentTenantToPlan).toHaveBeenCalledWith('paid-plan', true);
-    expect(onNext).not.toHaveBeenCalled();
-    finishPersistence();
-    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1));
-  });
-
-  it('uses the canonical free Starter before recording a skip', async () => {
-    const onSkip = vi.fn();
-    render(<PlanStepAdapter {...props(vi.fn(), onSkip)} />);
-
-    fireEvent.click(screen.getByText('Use Free Starter'));
-
-    await waitFor(() => {
-      expect(getActivePlans).toHaveBeenCalledTimes(1);
-      expect(subscribeCurrentTenantToPlan).toHaveBeenCalledWith('starter-plan', true);
-      expect(onSkip).toHaveBeenCalledWith('Using the free Starter plan');
-    });
-  });
-
-  it('routes custom requirements to Contact Sales without creating a subscription', async () => {
-    const onNext = vi.fn();
-    render(<PlanStepAdapter {...props(onNext)} />);
-
-    fireEvent.click(screen.getByText('choose custom'));
-
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/contact'));
+    expect(screen.getByTestId('operator-activation-notice')).toBeTruthy();
+    expect(screen.queryByText('Use Free Starter')).toBeNull();
+    expect(screen.queryByTestId('select-plan')).toBeNull();
     expect(subscribeCurrentTenantToPlan).not.toHaveBeenCalled();
-    expect(onNext).not.toHaveBeenCalled();
+    expect(getActivePlans).not.toHaveBeenCalled();
+  });
+
+  it('continues onboarding without creating a subscription', async () => {
+    const onNext = vi.fn();
+    render(<PlanStepAdapter {...props(onNext)} />);
+
+    fireEvent.click(screen.getByText('Continue'));
+
+    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1));
+    expect(subscribeCurrentTenantToPlan).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('passes a real back action through and hides it when none exists', () => {
     const onBack = vi.fn();
     const first = render(<PlanStepAdapter {...props()} onBack={onBack} />);
-    fireEvent.click(screen.getByText('go back'));
+    fireEvent.click(screen.getByText('Back'));
     expect(onBack).toHaveBeenCalledTimes(1);
     first.unmount();
 
     render(<PlanStepAdapter {...props()} />);
-    expect(screen.queryByText('go back')).toBeNull();
+    expect(screen.queryByText('Back')).toBeNull();
   });
 });
 

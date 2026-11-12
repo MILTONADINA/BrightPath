@@ -15,9 +15,8 @@ import {
   getPlanFeatures,
   getTenantSubscription,
   subscribeCurrentTenantToPlan,
-  subscribeToPlan,
-  cancelSubscription,
 } from '@/lib/entitlements/planService';
+import { SaasOperationUnavailableError } from '@/lib/api/saas-lifecycle/operation-gate';
 
 const MOCK_PLAN = {
   id: 'plan-starter',
@@ -159,70 +158,20 @@ describe('planService', () => {
     });
   });
 
-  // ------------------------------------------------------------------ subscribeToPlan
-  describe('subscribeToPlan', () => {
-    it('supports onboarding without a cached tenant id', async () => {
-      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
-      const result = await subscribeCurrentTenantToPlan('plan-starter', true);
-      expect(result).toEqual(MOCK_SUBSCRIPTION);
-      expect(mockPost).toHaveBeenCalledWith('/entitlements/subscription', {
-        planId: 'plan-starter',
-        startTrial: true,
-      });
+  // ------------------------------------------------------------------ prototype subscribe (feature 93 FR-003)
+  describe('subscribeCurrentTenantToPlan (prototype saas.subscription.create)', () => {
+    it('refuses without sending a request', async () => {
+      await expect(subscribeCurrentTenantToPlan('plan-starter', true)).rejects.toBeInstanceOf(
+        SaasOperationUnavailableError,
+      );
+      expect(mockPost).not.toHaveBeenCalled();
     });
 
-    it('returns new subscription after subscribing', async () => {
-      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
-      const result = await subscribeToPlan('tenant-1', 'plan-starter');
-      expect(result).toEqual(MOCK_SUBSCRIPTION);
-    });
-
-    it('posts to /entitlements/subscription with planId and startTrial', async () => {
-      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
-      await subscribeToPlan('tenant-1', 'plan-starter', true);
-      expect(mockPost).toHaveBeenCalledWith('/entitlements/subscription', {
-        planId: 'plan-starter',
-        startTrial: true,
-      });
-    });
-
-    it('defaults startTrial to true', async () => {
-      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
-      await subscribeToPlan('tenant-1', 'plan-pro');
-      const call = mockPost.mock.calls[0];
-      expect(call[1].startTrial).toBe(true);
-    });
-
-    it('respects startTrial = false', async () => {
-      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
-      await subscribeToPlan('tenant-1', 'plan-starter', false);
-      const call = mockPost.mock.calls[0];
-      expect(call[1].startTrial).toBe(false);
-    });
-
-    it('throws on backend error (not caught)', async () => {
-      mockPost.mockRejectedValue(new Error('plan not found'));
-      await expect(subscribeToPlan('tenant-1', 'invalid-plan')).rejects.toThrow('plan not found');
-    });
-  });
-
-  // ------------------------------------------------------------------ cancelSubscription
-  describe('cancelSubscription', () => {
-    it('posts to /entitlements/subscription/cancel', async () => {
-      mockPost.mockResolvedValue({ data: {} });
-      await cancelSubscription('tenant-1');
-      expect(mockPost).toHaveBeenCalledWith('/entitlements/subscription/cancel');
-    });
-
-    it('resolves without a return value', async () => {
-      mockPost.mockResolvedValue({ data: {} });
-      const result = await cancelSubscription('tenant-1');
-      expect(result).toBeUndefined();
-    });
-
-    it('throws on backend error (not caught)', async () => {
-      mockPost.mockRejectedValue(new Error('already cancelled'));
-      await expect(cancelSubscription('tenant-1')).rejects.toThrow('already cancelled');
+    it('still refuses when a caller lists the prototype id as admitted', async () => {
+      await expect(
+        subscribeCurrentTenantToPlan('plan-starter', true, ['saas.subscription.create']),
+      ).rejects.toBeInstanceOf(SaasOperationUnavailableError);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 });

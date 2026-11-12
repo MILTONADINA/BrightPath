@@ -57,6 +57,9 @@ const PrincipalTransferPage = lazyWithRetry(() => import("@/pages/platform/Princ
 const NetworkManagement = lazyWithRetry(() => import("@/pages/platform/NetworkManagement"), "NetworkManagement");
 const NetworkWizard = lazyWithRetry(() => import("@/pages/platform/NetworkWizard"), "NetworkWizard");
 const NetworkDetail = lazyWithRetry(() => import("@/pages/platform/NetworkDetail"), "NetworkDetail");
+// Feature 93 (US-93.1, US-93.7): operator SaaS lifecycle console and read-only release operations viewer.
+const SaasSubscriptionConsole = lazyWithRetry(() => import("@/pages/platform/saas-lifecycle/SaasSubscriptionConsole"), "SaasSubscriptionConsole");
+const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saas-lifecycle/ReleaseOperationsViewer"), "ReleaseOperationsViewer");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -121,4 +124,6 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/networks", NetworkManagement),
   rbacRoute("/platform/networks/create", NetworkWizard),
   rbacRoute("/platform/networks/:id", NetworkDetail),
+  rbacRoute("/platform/saas-lifecycle/subscriptions", SaasSubscriptionConsole),
+  rbacRoute("/platform/saas-lifecycle/release-operations", ReleaseOperationsViewer),
 ];

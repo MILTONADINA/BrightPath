@@ -65,6 +65,7 @@ const LeaveBalanceManagement = lazyWithRetry(() => import("@/pages/hr/LeaveBalan
 const AlumniManagement = lazyWithRetry(() => import("@/pages/admin/AlumniManagement"), "AlumniManagement");
 const AnnouncementsManagement = lazyWithRetry(() => import("@/pages/admin/AnnouncementsManagement"), "AnnouncementsManagement");
 const AttendanceReports = lazyWithRetry(() => import("@/pages/analytics/AttendanceReports"), "AttendanceReports");
+const ExportsAndSubmissions = lazyWithRetry(() => import("@/pages/exchange/ExportsAndSubmissions"), "ExportsAndSubmissions");
 const AIAssistant = lazyWithRetry(() => import("@/pages/admin/AIAssistant"), "AIAssistant");
 const HousesList = lazyWithRetry(() => import("@/pages/admin/HouseManagement"), "HousesList");
 const StudentBulkImport = lazyWithRetry(() => import("@/pages/admin/StudentBulkImport"), "StudentBulkImport");
@@ -178,6 +179,8 @@ export const adminRoutes: RouteObject[] = [
   // Analytics routes under admin
   rbacRoute("/analytics/onboarding", OnboardingAnalytics),
   rbacRoute("/analytics/attendance-reports", AttendanceReports),
+  // Feature 74: presentation-only guard; NestJS capabilities (deny-by-default) authorize.
+  rbacRoute("/reports/exchange", ExportsAndSubmissions),
 
   // E2E Test Compatibility: Settings route aliases
   { path: "/admin/settings", element: <Navigate to="/settings" replace /> },

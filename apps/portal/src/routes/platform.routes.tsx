@@ -48,6 +48,7 @@ const CustomReportBuilder = lazyWithRetry(() => import("@/pages/platform/CustomR
 const TenantNotesCRM = lazyWithRetry(() => import("@/pages/platform/TenantNotesCRM"), "TenantNotesCRM");
 const InvoiceManagement = lazyWithRetry(() => import("@/pages/platform/InvoiceManagement"), "InvoiceManagement");
 const AuditLogs = lazyWithRetry(() => import("@/pages/platform/PlatformAuditLogs"), "AuditLogs");
+const DiagnosticsSettings = lazyWithRetry(() => import("@/pages/platform/diagnostics/DiagnosticsSettings"), "DiagnosticsSettings");
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlans"), "SubscriptionPlans");
 const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
@@ -90,6 +91,8 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/changelog", ChangelogManager),
   rbacRoute("/platform-admin/integrations", IntegrationStatusMonitor),
   rbacRoute("/platform-admin/audit-logs", AuditLogs),
+  // Feature 74 operator-only diagnostics settings (presentation guard; backend gates).
+  rbacRoute("/platform-admin/diagnostics", DiagnosticsSettings),
   rbacRoute("/platform-admin/activity-feed", LiveActivityFeed),
   rbacRoute("/platform-admin/contracts", LicenseContractManagement),
   rbacRoute("/platform-admin/gdpr", GDPRDataExportTools),

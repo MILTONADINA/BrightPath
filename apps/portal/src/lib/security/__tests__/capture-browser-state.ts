@@ -7,7 +7,7 @@ import {
   emptyBrowserState,
   type BrowserStateSnapshot,
   type IndexedDbSnapshot,
-} from './credential-canary-sweep';
+} from '../credential-canary-sweep';
 
 function dumpStorage(storage: Storage | undefined): Record<string, string> {
   const out: Record<string, string> = {};

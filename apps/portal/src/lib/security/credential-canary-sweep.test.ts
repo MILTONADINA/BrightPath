@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBffSessionClient } from '@/lib/bff/bff-session-client';
-import { captureBrowserState } from './capture-browser-state';
+import { captureBrowserState } from './__tests__/capture-browser-state';
 import {
   emptyBrowserState,
   sessionCookieVisibleToScript,

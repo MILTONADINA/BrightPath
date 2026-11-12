@@ -35,14 +35,7 @@
     "apps/portal/src/types/database.types.ts"
   ],
   "nativeProviderPaths": [],
-  "surfaceFindings": [
-    "surface_journey_unapproved|pwa:/dashboard",
-    "surface_journey_unapproved|pwa:/grades",
-    "surface_journey_unapproved|pwa:/students",
-    "surface_journey_unapproved|pwa:/teacher/attendance",
-    "surface_journey_unapproved|pwa:share:/share",
-    "surface_journey_unapproved|pwa:sw-cache:apps/portal/src/lib/offline/cache-strategy.ts"
-  ],
+  "surfaceFindings": [],
   "contractFindings": [
     "contract_projection_missing|typescript",
     "contract_projection_stale|dart:source",

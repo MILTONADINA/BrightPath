@@ -453,3 +453,378 @@ REVOKE TRUNCATE ON public.finance_obligation_batch_items FROM PUBLIC, anon, auth
 REVOKE TRUNCATE ON public.finance_due_policies FROM PUBLIC, anon, authenticated, service_role;
 
 COMMIT;
+
+-- ===== section: ledger_settlements_allocations =====
+
+-- feature-19 finance collection: the separate exact-money ledger
+-- (FR-010, FR-018, FR-022, FR-028, US-19.4, US-19.5, US-19.9).
+--
+-- ledger_settlements: settlement is its own state. Only state 'captured'
+--   (conclusive authenticated provider evidence) or 'manual' (a manual
+--   recording) is settled value; 'accepted' and 'indeterminate' are not and
+--   allocate nothing. Amount, currency, learner, payer and school never change.
+-- ledger_allocations: explicit, append-only allocation facts from one settlement
+--   to one obligation (invoice). kind 'unwind' is an appended reversal of an
+--   earlier allocation; nothing is updated or deleted. Total net allocation is
+--   bounded by the settlement's remaining value and the obligation headroom
+--   (deferred constraint trigger backstop for the service compare-and-set).
+--   No row may carry an automatic policy reference: no allocation policy is
+--   approved, so every allocation is an explicit actor decision.
+-- ledger_adjustments: credit / waiver / refund / reversal facts. A credit is
+--   never payment and never writes invoices.amount_paid. The approver differs
+--   from the requester. Only the single decision transition
+--   requested -> applied | rejected is permitted; facts are never deleted.
+-- Backend-only (service_role bypasses RLS); client roles are denied directly.
+-- Reversible: drop the three tables and the four functions (no existing table
+-- is altered).
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.ledger_settlements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
+  student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE RESTRICT,
+  payer_ref uuid NULL,
+  amount numeric(15, 2) NOT NULL CHECK (amount > 0),
+  currency varchar(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  state varchar(20) NOT NULL CHECK (state IN ('accepted', 'indeterminate', 'captured', 'manual', 'failed')),
+  origin varchar(20) NOT NULL CHECK (origin IN ('manual', 'provider')),
+  source_payment_id uuid NULL REFERENCES public.payments(id) ON DELETE RESTRICT,
+  provider_account_ref varchar(120) NULL,
+  evidence_ref varchar(200) NULL,
+  bank_reference varchar(255) NULL,
+  intent_id uuid NOT NULL,
+  semantic_digest varchar(64) NOT NULL CHECK (semantic_digest ~ '^[0-9a-f]{64}$'),
+  recorded_by uuid NULL,
+  version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT uq_ledger_settlements_intent UNIQUE (tenant_id, intent_id),
+  CONSTRAINT uq_ledger_settlements_bank_reference UNIQUE (tenant_id, organization_id, bank_reference),
+  CONSTRAINT ledger_settlements_origin_shape CHECK (
+    (origin = 'manual' AND state = 'manual' AND recorded_by IS NOT NULL)
+    OR (origin = 'provider' AND state <> 'manual' AND provider_account_ref IS NOT NULL
+        AND (state NOT IN ('captured') OR evidence_ref IS NOT NULL))
+  )
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_ledger_settlements_scope_id
+  ON public.ledger_settlements (tenant_id, organization_id, id);
+CREATE INDEX IF NOT EXISTS idx_ledger_settlements_student
+  ON public.ledger_settlements (tenant_id, organization_id, student_id, state);
+CREATE INDEX IF NOT EXISTS idx_ledger_settlements_currency
+  ON public.ledger_settlements (tenant_id, organization_id, currency, state);
+
+CREATE TABLE IF NOT EXISTS public.ledger_adjustments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
+  kind varchar(20) NOT NULL CHECK (kind IN ('credit', 'waiver', 'refund', 'reversal')),
+  origin varchar(20) NOT NULL CHECK (origin IN ('manual', 'provider', 'credit_note')),
+  source_id uuid NULL,
+  obligation_id uuid NULL REFERENCES public.invoices(id) ON DELETE RESTRICT,
+  settlement_id uuid NULL,
+  student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE RESTRICT,
+  payer_ref uuid NULL,
+  amount numeric(15, 2) NOT NULL CHECK (amount > 0),
+  currency varchar(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  status varchar(20) NOT NULL DEFAULT 'requested' CHECK (status IN ('requested', 'applied', 'rejected')),
+  reason text NOT NULL CHECK (char_length(btrim(reason)) BETWEEN 3 AND 500),
+  correction_of varchar(120) NULL,
+  evidence_ref varchar(200) NULL,
+  headroom_ref varchar(80) NOT NULL,
+  unwind_plan jsonb NULL CHECK (unwind_plan IS NULL OR jsonb_typeof(unwind_plan) = 'array'),
+  intent_id uuid NOT NULL,
+  semantic_digest varchar(64) NOT NULL CHECK (semantic_digest ~ '^[0-9a-f]{64}$'),
+  requested_by uuid NULL,
+  requested_at timestamptz NOT NULL DEFAULT now(),
+  approved_by uuid NULL,
+  decided_at timestamptz NULL,
+  decision_intent_id uuid NULL,
+  decision_digest varchar(64) NULL,
+  version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT uq_ledger_adjustments_intent UNIQUE (tenant_id, intent_id),
+  CONSTRAINT uq_ledger_adjustments_decision_intent UNIQUE (tenant_id, decision_intent_id),
+  CONSTRAINT fk_ledger_adjustments_settlement FOREIGN KEY (tenant_id, organization_id, settlement_id)
+    REFERENCES public.ledger_settlements (tenant_id, organization_id, id) ON DELETE RESTRICT,
+  -- Credits target an obligation; refunds and reversals target a settlement.
+  CONSTRAINT ledger_adjustments_target_shape CHECK (
+    (kind IN ('credit', 'waiver') AND obligation_id IS NOT NULL AND settlement_id IS NULL)
+    OR (kind IN ('refund', 'reversal') AND settlement_id IS NOT NULL AND obligation_id IS NULL)
+  ),
+  -- A human request names its requester; only a provider fact may omit it,
+  -- and then it must name authenticated evidence.
+  CONSTRAINT ledger_adjustments_authority_shape CHECK (
+    (origin <> 'provider' AND requested_by IS NOT NULL)
+    OR (origin = 'provider' AND evidence_ref IS NOT NULL)
+  ),
+  -- Separation of duties: approver differs from requester.
+  CONSTRAINT ledger_adjustments_decision_shape CHECK (
+    (status = 'requested' AND approved_by IS NULL AND decided_at IS NULL AND decision_intent_id IS NULL)
+    OR (status <> 'requested' AND decided_at IS NOT NULL
+        AND (approved_by IS NULL OR requested_by IS NULL OR approved_by <> requested_by)
+        AND (origin = 'credit_note' OR origin = 'provider' OR approved_by IS NOT NULL))
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_ledger_adjustments_obligation
+  ON public.ledger_adjustments (tenant_id, organization_id, obligation_id, kind, status);
+CREATE INDEX IF NOT EXISTS idx_ledger_adjustments_settlement
+  ON public.ledger_adjustments (tenant_id, organization_id, settlement_id, kind, status);
+
+CREATE TABLE IF NOT EXISTS public.ledger_allocations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
+  settlement_id uuid NOT NULL,
+  obligation_id uuid NOT NULL REFERENCES public.invoices(id) ON DELETE RESTRICT,
+  student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE RESTRICT,
+  kind varchar(10) NOT NULL CHECK (kind IN ('allocate', 'unwind')),
+  amount numeric(15, 2) NOT NULL CHECK (amount > 0),
+  currency varchar(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  intent_id uuid NOT NULL,
+  semantic_digest varchar(64) NOT NULL CHECK (semantic_digest ~ '^[0-9a-f]{64}$'),
+  cause_adjustment_id uuid NULL REFERENCES public.ledger_adjustments(id) ON DELETE RESTRICT,
+  -- No allocation policy is approved: every row is an explicit actor decision.
+  policy_ref varchar(120) NULL CHECK (policy_ref IS NULL),
+  allocated_by uuid NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT uq_ledger_allocations_intent UNIQUE (tenant_id, intent_id, obligation_id, kind),
+  CONSTRAINT fk_ledger_allocations_settlement FOREIGN KEY (tenant_id, organization_id, settlement_id)
+    REFERENCES public.ledger_settlements (tenant_id, organization_id, id) ON DELETE RESTRICT,
+  CONSTRAINT ledger_allocations_authority_shape CHECK (
+    (kind = 'allocate' AND allocated_by IS NOT NULL AND cause_adjustment_id IS NULL)
+    OR (kind = 'unwind' AND cause_adjustment_id IS NOT NULL)
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_ledger_allocations_settlement
+  ON public.ledger_allocations (tenant_id, organization_id, settlement_id, id);
+CREATE INDEX IF NOT EXISTS idx_ledger_allocations_obligation
+  ON public.ledger_allocations (tenant_id, organization_id, obligation_id);
+
+-- Allocation facts are append-only.
+CREATE OR REPLACE FUNCTION public.ledger_allocations_append_only()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  RAISE EXCEPTION 'ledger_allocations is append-only' USING ERRCODE = '42501';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ledger_allocations_append_only ON public.ledger_allocations;
+CREATE TRIGGER trg_ledger_allocations_append_only
+  BEFORE UPDATE OR DELETE ON public.ledger_allocations
+  FOR EACH ROW EXECUTE FUNCTION public.ledger_allocations_append_only();
+
+-- Adjustments: one decision transition only; the fact itself never changes.
+CREATE OR REPLACE FUNCTION public.ledger_adjustments_guard_transition()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'ledger_adjustments is append-only' USING ERRCODE = '42501';
+  END IF;
+  IF OLD.status <> 'requested'
+     OR NEW.status NOT IN ('applied', 'rejected')
+     OR NEW.kind IS DISTINCT FROM OLD.kind
+     OR NEW.origin IS DISTINCT FROM OLD.origin
+     OR NEW.amount IS DISTINCT FROM OLD.amount
+     OR NEW.currency IS DISTINCT FROM OLD.currency
+     OR NEW.obligation_id IS DISTINCT FROM OLD.obligation_id
+     OR NEW.settlement_id IS DISTINCT FROM OLD.settlement_id
+     OR NEW.student_id IS DISTINCT FROM OLD.student_id
+     OR NEW.payer_ref IS DISTINCT FROM OLD.payer_ref
+     OR NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
+     OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
+     OR NEW.requested_by IS DISTINCT FROM OLD.requested_by
+     OR NEW.intent_id IS DISTINCT FROM OLD.intent_id THEN
+    RAISE EXCEPTION 'ledger adjustment facts admit only one decision transition'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ledger_adjustments_guard_transition ON public.ledger_adjustments;
+CREATE TRIGGER trg_ledger_adjustments_guard_transition
+  BEFORE UPDATE OR DELETE ON public.ledger_adjustments
+  FOR EACH ROW EXECUTE FUNCTION public.ledger_adjustments_guard_transition();
+
+-- Settlements: identity and money never change; only a provider settlement
+-- may move accepted/indeterminate -> captured/failed/indeterminate. No delete.
+CREATE OR REPLACE FUNCTION public.ledger_settlements_guard_transition()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'ledger_settlements is append-only' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.amount IS DISTINCT FROM OLD.amount
+     OR NEW.currency IS DISTINCT FROM OLD.currency
+     OR NEW.student_id IS DISTINCT FROM OLD.student_id
+     OR NEW.payer_ref IS DISTINCT FROM OLD.payer_ref
+     OR NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
+     OR NEW.organization_id IS DISTINCT FROM OLD.organization_id
+     OR NEW.origin IS DISTINCT FROM OLD.origin
+     OR NEW.intent_id IS DISTINCT FROM OLD.intent_id
+     OR (NEW.state IS DISTINCT FROM OLD.state
+         AND NOT (OLD.state IN ('accepted', 'indeterminate')
+                  AND NEW.state IN ('indeterminate', 'captured', 'failed'))) THEN
+    RAISE EXCEPTION 'ledger settlement facts admit only a provider outcome transition'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ledger_settlements_guard_transition ON public.ledger_settlements;
+CREATE TRIGGER trg_ledger_settlements_guard_transition
+  BEFORE UPDATE OR DELETE ON public.ledger_settlements
+  FOR EACH ROW EXECUTE FUNCTION public.ledger_settlements_guard_transition();
+
+-- Headroom backstop (deferred to commit, so a reversal plus its unwinds commit
+-- together). For every touched settlement and obligation:
+--   settlement: net allocated + applied/pending refunds and reversals <= amount,
+--               and nothing is allocated from a non-settled state;
+--   obligation: net allocated + credits/waivers (applied or pending)
+--               + legacy amount_paid <= total_amount, in one currency.
+CREATE OR REPLACE FUNCTION public.ledger_assert_headroom()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_settlement_id uuid;
+  v_obligation_id uuid;
+  v_amount numeric(15, 2);
+  v_state varchar(20);
+  v_used numeric(15, 2);
+  v_total numeric(15, 2);
+  v_legacy numeric(15, 2);
+  v_currency varchar(3);
+BEGIN
+  -- Both ledger_allocations and ledger_adjustments carry these two columns.
+  v_settlement_id := NEW.settlement_id;
+  v_obligation_id := NEW.obligation_id;
+
+  IF v_settlement_id IS NOT NULL THEN
+    SELECT s.amount, s.state, s.currency INTO v_amount, v_state, v_currency
+      FROM public.ledger_settlements s
+     WHERE s.id = v_settlement_id AND s.tenant_id = NEW.tenant_id
+       AND s.organization_id = NEW.organization_id;
+    IF v_currency IS DISTINCT FROM NEW.currency THEN
+      RAISE EXCEPTION 'ledger currency differs from the settlement currency' USING ERRCODE = '23514';
+    END IF;
+    SELECT COALESCE(SUM(CASE WHEN a.kind = 'allocate' THEN a.amount ELSE -a.amount END), 0)
+      INTO v_used
+      FROM public.ledger_allocations a
+     WHERE a.settlement_id = v_settlement_id AND a.tenant_id = NEW.tenant_id
+       AND a.organization_id = NEW.organization_id;
+    IF v_used > 0 AND v_state NOT IN ('captured', 'manual') THEN
+      RAISE EXCEPTION 'allocation from a non-settled settlement' USING ERRCODE = '23514';
+    END IF;
+    -- Applied returns count in full; a pending return reserves its amount net
+    -- of the allocations its explicit unwind plan releases on approval.
+    v_used := v_used + COALESCE((
+      SELECT SUM(j.amount) FROM public.ledger_adjustments j
+       WHERE j.settlement_id = v_settlement_id AND j.tenant_id = NEW.tenant_id
+         AND j.organization_id = NEW.organization_id
+         AND j.kind IN ('refund', 'reversal') AND j.status IN ('requested', 'applied')
+    ), 0) - COALESCE((
+      SELECT SUM((e.value ->> 'amount')::numeric(15, 2))
+        FROM public.ledger_adjustments j
+        CROSS JOIN LATERAL jsonb_array_elements(
+          CASE WHEN jsonb_typeof(j.unwind_plan) = 'array' THEN j.unwind_plan ELSE '[]'::jsonb END
+        ) AS e(value)
+       WHERE j.settlement_id = v_settlement_id AND j.tenant_id = NEW.tenant_id
+         AND j.organization_id = NEW.organization_id
+         AND j.kind IN ('refund', 'reversal') AND j.status = 'requested'
+    ), 0);
+    IF v_used > v_amount THEN
+      RAISE EXCEPTION 'settlement headroom exceeded' USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  IF v_obligation_id IS NOT NULL THEN
+    SELECT i.total_amount, COALESCE(i.amount_paid, 0), i.currency
+      INTO v_total, v_legacy, v_currency
+      FROM public.invoices i
+     WHERE i.id = v_obligation_id AND i.tenant_id = NEW.tenant_id;
+    IF v_currency IS DISTINCT FROM NEW.currency THEN
+      RAISE EXCEPTION 'ledger currency differs from the obligation currency' USING ERRCODE = '23514';
+    END IF;
+    v_used := v_legacy
+      + COALESCE((
+          SELECT SUM(CASE WHEN a.kind = 'allocate' THEN a.amount ELSE -a.amount END)
+            FROM public.ledger_allocations a
+           WHERE a.obligation_id = v_obligation_id AND a.tenant_id = NEW.tenant_id
+             AND a.organization_id = NEW.organization_id), 0)
+      + COALESCE((
+          SELECT SUM(j.amount) FROM public.ledger_adjustments j
+           WHERE j.obligation_id = v_obligation_id AND j.tenant_id = NEW.tenant_id
+             AND j.organization_id = NEW.organization_id
+             AND j.kind IN ('credit', 'waiver') AND j.status IN ('requested', 'applied')), 0)
+      + COALESCE((
+          SELECT SUM(w.amount) FROM public.finance_waivers w
+           WHERE w.invoice_id = v_obligation_id AND w.tenant_id = NEW.tenant_id
+             AND w.organization_id = NEW.organization_id
+             AND w.status IN ('requested', 'applied')), 0);
+    IF v_used > v_total THEN
+      RAISE EXCEPTION 'obligation headroom exceeded' USING ERRCODE = '23514';
+    END IF;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_ledger_allocations_headroom ON public.ledger_allocations;
+CREATE CONSTRAINT TRIGGER trg_ledger_allocations_headroom
+  AFTER INSERT ON public.ledger_allocations
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.ledger_assert_headroom();
+
+DROP TRIGGER IF EXISTS trg_ledger_adjustments_headroom ON public.ledger_adjustments;
+CREATE CONSTRAINT TRIGGER trg_ledger_adjustments_headroom
+  AFTER INSERT OR UPDATE ON public.ledger_adjustments
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.ledger_assert_headroom();
+
+REVOKE ALL ON FUNCTION public.ledger_allocations_append_only() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.ledger_adjustments_guard_transition() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.ledger_settlements_guard_transition() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.ledger_assert_headroom() FROM PUBLIC, anon, authenticated;
+
+ALTER TABLE public.ledger_settlements ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ledger_settlements_deny_direct ON public.ledger_settlements;
+CREATE POLICY ledger_settlements_deny_direct ON public.ledger_settlements
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+REVOKE ALL ON public.ledger_settlements FROM anon, authenticated;
+
+ALTER TABLE public.ledger_adjustments ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ledger_adjustments_deny_direct ON public.ledger_adjustments;
+CREATE POLICY ledger_adjustments_deny_direct ON public.ledger_adjustments
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+REVOKE ALL ON public.ledger_adjustments FROM anon, authenticated;
+
+ALTER TABLE public.ledger_allocations ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ledger_allocations_deny_direct ON public.ledger_allocations;
+CREATE POLICY ledger_allocations_deny_direct ON public.ledger_allocations
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+REVOKE ALL ON public.ledger_allocations FROM anon, authenticated;
+
+COMMIT;

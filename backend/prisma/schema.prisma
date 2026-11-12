@@ -9049,3 +9049,102 @@ model finance_due_policies {
   @@unique([tenant_id, policy_key, version], map: "uq_finance_due_policies_version")
   @@schema("public")
 }
+
+/// feature-19 FR-010/FR-022: settlement is its own state. Only 'captured'
+/// (authenticated provider evidence) or 'manual' is settled value.
+/// Migration: supabase/migrations/20261112071607_19_finance_collection_fees_ledger_provider.sql
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ledger_settlements {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  student_id           String    @db.Uuid
+  payer_ref            String?   @db.Uuid
+  amount               Decimal   @db.Decimal(15, 2)
+  currency             String    @db.VarChar(3)
+  state                String    @db.VarChar(20)
+  origin               String    @db.VarChar(20)
+  source_payment_id    String?   @db.Uuid
+  provider_account_ref String?   @db.VarChar(120)
+  evidence_ref         String?   @db.VarChar(200)
+  bank_reference       String?   @db.VarChar(255)
+  intent_id            String    @db.Uuid
+  semantic_digest      String    @db.VarChar(64)
+  recorded_by          String?   @db.Uuid
+  version              Int       @default(1)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "uq_ledger_settlements_intent")
+  @@unique([tenant_id, organization_id, bank_reference], map: "uq_ledger_settlements_bank_reference")
+  @@unique([tenant_id, organization_id, id], map: "uq_ledger_settlements_scope_id")
+  @@index([tenant_id, organization_id, student_id, state], map: "idx_ledger_settlements_student")
+  @@index([tenant_id, organization_id, currency, state], map: "idx_ledger_settlements_currency")
+  @@schema("public")
+}
+
+/// feature-19 FR-022: explicit append-only allocation facts (kind allocate | unwind).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ledger_allocations {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  settlement_id       String   @db.Uuid
+  obligation_id       String   @db.Uuid
+  student_id          String   @db.Uuid
+  kind                String   @db.VarChar(10)
+  amount              Decimal  @db.Decimal(15, 2)
+  currency            String   @db.VarChar(3)
+  intent_id           String   @db.Uuid
+  semantic_digest     String   @db.VarChar(64)
+  cause_adjustment_id String?  @db.Uuid
+  policy_ref          String?  @db.VarChar(120)
+  allocated_by        String?  @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id, obligation_id, kind], map: "uq_ledger_allocations_intent")
+  @@index([tenant_id, organization_id, settlement_id, id], map: "idx_ledger_allocations_settlement")
+  @@index([tenant_id, organization_id, obligation_id], map: "idx_ledger_allocations_obligation")
+  @@schema("public")
+}
+
+/// feature-19 FR-018/FR-028: credit / waiver / refund / reversal facts. A credit
+/// is never payment. Approver differs from requester; one decision transition.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ledger_adjustments {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  kind               String    @db.VarChar(20)
+  origin             String    @db.VarChar(20)
+  source_id          String?   @db.Uuid
+  obligation_id      String?   @db.Uuid
+  settlement_id      String?   @db.Uuid
+  student_id         String    @db.Uuid
+  payer_ref          String?   @db.Uuid
+  amount             Decimal   @db.Decimal(15, 2)
+  currency           String    @db.VarChar(3)
+  status             String    @default("requested") @db.VarChar(20)
+  reason             String
+  correction_of      String?   @db.VarChar(120)
+  evidence_ref       String?   @db.VarChar(200)
+  headroom_ref       String    @db.VarChar(80)
+  unwind_plan        Json?
+  intent_id          String    @db.Uuid
+  semantic_digest    String    @db.VarChar(64)
+  requested_by       String?   @db.Uuid
+  requested_at       DateTime  @default(now()) @db.Timestamptz(6)
+  approved_by        String?   @db.Uuid
+  decided_at         DateTime? @db.Timestamptz(6)
+  decision_intent_id String?   @db.Uuid
+  decision_digest    String?   @db.VarChar(64)
+  version            Int       @default(1)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "uq_ledger_adjustments_intent")
+  @@unique([tenant_id, decision_intent_id], map: "uq_ledger_adjustments_decision_intent")
+  @@index([tenant_id, organization_id, obligation_id, kind, status], map: "idx_ledger_adjustments_obligation")
+  @@index([tenant_id, organization_id, settlement_id, kind, status], map: "idx_ledger_adjustments_settlement")
+  @@schema("public")
+}

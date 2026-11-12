@@ -284,7 +284,15 @@ export async function applyCreditNoteRedemption(
         },
         select: { id: true },
       });
-      await creditLockedInvoiceOrFail(tx, lockedInvoice, amount);
+      // FR-018: a ledger credit fact, never an amount_paid increment.
+      await creditLockedInvoiceOrFail(tx, lockedInvoice, amount, {
+        creditNoteId: args.creditNoteId,
+        applicationId: application.id,
+        currency: normalizeCurrencyCode(
+          note.currency || PLATFORM_DEFAULT_CURRENCY,
+        ),
+        actorId: args.actorId,
+      });
       return {
         success: true,
         applicationId: application.id,

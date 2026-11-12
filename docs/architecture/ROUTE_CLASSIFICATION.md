@@ -390,6 +390,34 @@ accepted product and architecture contract before they may be published.
 | `/security/events` | SecurityEvents.tsx | **PRT** | desktop-heavy | Security events |
 | `/security/audit-logs` | AuditLogs.tsx | **PRT** | desktop-heavy | Audit logs |
 | `/security/impersonation` | ImpersonationAudit.tsx | **PRT** | desktop-heavy | Impersonation audit |
+| `/settings/locale` | LocaleSettingsPage.tsx | **PRT** | desktop-heavy | Feature 11 country profile selection, contact try-out, label sets and tenant timezone/currency. Online-only (LB-18); profile status shown truthfully, never "enabled". |
+| `/settings/validation` | ValidationRulesPage.tsx | **PRT** | desktop-heavy | Feature 11 plain-language phone/address/name rules of the selected profile. Read-only for tenants: no free-form regex editing (FR-004). |
+| `/settings/country` | CountryPresetPage.tsx | **PRT** | desktop-heavy | Legacy `country_presets` inventory. A preset is a seed, never an evidenced profile (feature 11 Assumptions). |
+| `/settings/translations` | TranslationsManager.tsx | **PRT** | desktop-heavy | Translation management. Languages stay candidate until reviewed (see `docs/L10N_COVERAGE.md`). |
+
+### 17a. Settings and country-profile API (feature 11)
+
+Backend routes behind the settings pages above. The paths are relative to
+`/api/v1`. All of them are NestJS-only: the portal calls them through the
+same-origin BFF and never through Supabase. The authority column follows
+feature 11 API Requirements. Capabilities are deny-by-default until
+OWNER-GRANT-001 is decided.
+
+| Method | Path | Class | Authorization predicate | Notes |
+|--------|------|-------|-------------------------|-------|
+| `GET` | `/settings/country-profiles` | PLATFORM_CATALOGUE read | authenticated; tenant-agnostic | Paginated (max 100). Only `EVIDENCED` rows unless the caller is the platform operator. |
+| `GET` | `/settings/country-profiles/{code}/versions/{version}` | PLATFORM_CATALOGUE read | authenticated; tenant-agnostic | One immutable catalogue version. |
+| `GET` | `/settings/country-profile` | tenant + school | caller's tenant and leaf organization from the verified principal | Current `tenant_country_profile_selections` row. |
+| `PUT` | `/settings/country-profile` | tenant + school mutation | `settings.country_profile.select` at the leaf; profile `EVIDENCED` and admitted by the active release profile | `Idempotency-Key` + `intent_id`; `409` on stale base. |
+| `POST` | `/settings/locale/validate-contact` | tenant + school read | authenticated; rules from the caller's selected profile | No national pattern outside a profile rule set. |
+| `POST` | `/settings/locale/validate-name` | tenant + school read | authenticated | Never normalizes; single-part names are valid. |
+| `PUT` | `/settings/locale/labels` | tenant + school mutation | `settings.labels.manage`; purpose required | Versioned tenant label sets. |
+| `PUT` | `/platform/country-profiles/{code}` | PLATFORM_CATALOGUE write | platform operator only; server-derived scope | Evidence refs required; never sets `ENABLED`. |
+| `PATCH` | `/settings/tenants` | tenant (caller tenant from JWT) | existing settings write rule | Validated IANA timezone and canonical currency. Free-form `settings` refuses phone/address/name rules and regular expressions (`noNationalContactPattern`, FR-004). |
+
+There is no route for research, journey-study or device-envelope records.
+They are repository evidence under `docs/product/country-evidence/`, checked
+by `backend/src/common/country-profiles/evidence-records.cli.ts`.
 
 ---
 

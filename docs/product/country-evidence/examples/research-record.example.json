@@ -1,0 +1,28 @@
+{
+  "schema": "bp.country-evidence.v1",
+  "kind": "RESEARCH_RECORD",
+  "id": "example-research-record",
+  "evidential": false,
+  "status": "PROPOSAL",
+  "non_evidential_notice": "TEMPLATE ONLY. NOT EVIDENCE. Contains no real school, person, cohort or measurement data and can never be cited by a requirement or a target-profile proposal. Copy it, replace every <placeholder>, set evidential to true and have the named approver review it.",
+  "claim_scope": {
+    "scope": "SINGLE_COUNTRY",
+    "country_codes": []
+  },
+  "record": {
+    "cohort": {
+      "label": "<named cohort, for example: rural public primary teachers in one district>",
+      "country_codes": []
+    },
+    "recruitment": "<how participants were found and invited, who was excluded and why, incentives offered>",
+    "setting": "<where and when sessions ran: school type, rural/peri-urban/urban, connectivity and power available>",
+    "devices": ["<device class actually used by participants, for example: shared low-end Android phone, at most 3 GB RAM>"],
+    "languages": ["<language(s) sessions ran in, as BCP 47 tags>"],
+    "method": "<FIELD_OBSERVATION, STRUCTURED_INTERVIEWS, USABILITY_STUDY, STRUCTURED_SURVEY or DIARY_STUDY, with session length and protocol reference>",
+    "limitations": ["<what this cohort cannot speak for: other countries, institution types, languages, devices or roles>"],
+    "conflicts": [],
+    "approver": "<role of the reviewer who approved this record, for example: product owner>",
+    "dated_at": null,
+    "source_kind": "<one of FIELD_OBSERVATION | STRUCTURED_INTERVIEWS | USABILITY_STUDY | STRUCTURED_SURVEY | DIARY_STUDY>"
+  }
+}

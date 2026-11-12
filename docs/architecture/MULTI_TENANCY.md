@@ -41,6 +41,40 @@ is subject to them. No one layer is described as sufficient by itself.
 | `profiles` | Tenant | User profiles |
 | `students` | School | Student records |
 | `staff` | School | Staff records |
+| `country_profile_versions` | Platform catalogue (`PLATFORM_CATALOGUE`) | Feature 11 versioned country profiles; no tenant data |
+| `tenant_country_profile_selections` | School (tenant + leaf organization) | The exact profile version a school uses |
+
+---
+
+## Catalogue Versus Tenant Selection (Feature 11)
+
+Country profiles mix a platform-owned catalogue with tenant-owned
+selections. Feature 11 (`features/feature-11-country-profiles.md`, Data
+Ownership & Isolation) defines the two classes:
+
+| | `country_profile_versions` | `tenant_country_profile_selections` |
+|---|---|---|
+| Class | Closed catalogue class `PLATFORM_CATALOGUE` (control plane) | Tenant transactional, school-scoped |
+| Scope columns | None: no `tenant_id`, and no tenant data is ever stored | `tenant_id` and the ADR-006 leaf `organization_id`, with same-scope foreign keys |
+| Key | Unique `(country_code, version)`; ISO 3166-1 alpha-2 from the closed African catalogue | Unique `(tenant_id, organization_id, effective_from)`; history retained |
+| Who writes | The platform operator only, through a reviewed operation with server-derived scope (`PUT /platform/country-profiles/{code}`). Evidence refs are required. | A principal holding `settings.country_profile.select` at the leaf (`PUT /settings/country-profile`). `ADMIN`/`PRINCIPAL` labels grant nothing alone. |
+| Who reads | Any authenticated caller, tenant-agnostic. Tenants see only `EVIDENCED` rows. | Only the caller's own tenant and school, both predicated from the verified principal. |
+| Mutability | Immutable once `EVIDENCED`; a change is a new version. `ENABLED` is not a catalogue state. | Each change is a new row bound to `intent_id`, with an audit fact in the same transaction. |
+| RLS | Enabled with deny-direct policies. Tenants never write it. | Enabled with deny-direct policies. The backend still predicates both scopes explicitly because Prisma `service_role` bypasses RLS. |
+
+Rules that follow:
+
+- A null or forged tenant scope can never select a catalogue override. The
+  catalogue class is never an implicit wildcard for tenant data.
+- A tenant override of a rule set is versioned tenant-scoped data. Updating it
+  leaves the immutable catalogue unchanged.
+- Free-form `tenants.settings` may not carry phone, address or name rules or
+  regular expressions. Rule sets live only in catalogue versions (FR-004,
+  contradiction C3).
+- Research, journey-study and device-envelope evidence are repository
+  documents under `docs/product/country-evidence/`, not tenant rows.
+- The legacy `country_presets` table is global seed inventory. It is never
+  treated as an evidenced profile.
 
 ---
 

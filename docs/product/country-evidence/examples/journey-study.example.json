@@ -1,0 +1,30 @@
+{
+  "schema": "bp.country-evidence.v1",
+  "kind": "JOURNEY_STUDY",
+  "id": "example-journey-study",
+  "evidential": false,
+  "status": "PROPOSAL",
+  "non_evidential_notice": "TEMPLATE ONLY. NOT EVIDENCE. The observation below is a placeholder, not something any participant said or did. Participant references must stay pseudonymous codes; never record names, phone numbers, emails, addresses or national identifiers.",
+  "record": {
+    "journey": "TEACHER",
+    "consent_ref": "<reference to the signed consent protocol, stored outside this repository>",
+    "observations": [
+      {
+        "id": "obs-1",
+        "participant_ref": "EX-1",
+        "text": "<placeholder: what the participant tried, what they understood, where they hesitated, and whether they recovered>",
+        "contradicts_specification": false,
+        "spec_change_ref": null,
+        "ui_change": null
+      }
+    ],
+    "failures": [
+      {
+        "observation_id": "obs-1",
+        "description": "<placeholder: the failure observed in obs-1, or delete this entry and leave an empty list when none was observed>",
+        "recovered": true
+      }
+    ],
+    "triggered_spec_changes": []
+  }
+}

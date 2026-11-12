@@ -12,6 +12,8 @@ const Approvals = lazyWithRetry(() => import("@/pages/principal/Approvals"), "Ap
 const GradeRelease = lazyWithRetry(() => import("@/pages/principal/GradeRelease"), "GradeRelease");
 const Broadcast = lazyWithRetry(() => import("@/pages/principal/Broadcast"), "Broadcast");
 const PrincipalReports = lazyWithRetry(() => import("@/pages/principal/PrincipalReports"), "PrincipalReports");
+// Feature 37 US-37.4: one bounded report projection (GET /reports/:projection).
+const ReportProjectionView = lazyWithRetry(() => import("@/pages/principal/ReportProjectionView"), "ReportProjectionView");
 const HODAuditTool = lazyWithRetry(() => import("@/pages/principal/HODAuditTool"), "HODAuditTool");
 const CoursesManagement = lazyWithRetry(() => import("@/pages/courses/CoursesManagement"), "CoursesManagement");
 
@@ -55,6 +57,7 @@ export const principalRoutes: RouteObject[] = [
   rbacRoute("/principal/grade-release", GradeRelease),
   rbacRoute("/principal/broadcast", Broadcast),
   rbacRoute("/principal/reports", PrincipalReports),
+  rbacRoute("/principal/reports/projections/:projection", ReportProjectionView),
   rbacRoute("/principal/hod-audit", HODAuditTool),
   rbacRoute("/principal/courses", CoursesManagement),
 

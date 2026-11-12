@@ -48,6 +48,8 @@ const CustomReportBuilder = lazyWithRetry(() => import("@/pages/platform/CustomR
 const TenantNotesCRM = lazyWithRetry(() => import("@/pages/platform/TenantNotesCRM"), "TenantNotesCRM");
 const InvoiceManagement = lazyWithRetry(() => import("@/pages/platform/InvoiceManagement"), "InvoiceManagement");
 const AuditLogs = lazyWithRetry(() => import("@/pages/platform/PlatformAuditLogs"), "AuditLogs");
+// Feature 37 FR-002 / US-37.1: operator audit search, control-plane facts only.
+const OperatorControlPlaneAuditSearch = lazyWithRetry(() => import("@/pages/platform/OperatorControlPlaneAuditSearch"), "OperatorControlPlaneAuditSearch");
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlans"), "SubscriptionPlans");
 const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
@@ -90,6 +92,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/changelog", ChangelogManager),
   rbacRoute("/platform-admin/integrations", IntegrationStatusMonitor),
   rbacRoute("/platform-admin/audit-logs", AuditLogs),
+  rbacRoute("/platform-admin/audit-logs/control-plane", OperatorControlPlaneAuditSearch),
   rbacRoute("/platform-admin/activity-feed", LiveActivityFeed),
   rbacRoute("/platform-admin/contracts", LicenseContractManagement),
   rbacRoute("/platform-admin/gdpr", GDPRDataExportTools),

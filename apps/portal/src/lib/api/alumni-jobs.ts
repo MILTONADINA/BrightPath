@@ -205,3 +205,94 @@ export async function reportAlumniJob(
   );
   return data;
 }
+
+// ---- Staff moderation reads (backend/src/alumni/dto/alumni-job-moderation-queue.dto.ts) ----
+
+export type AlumniJobQueueState = 'PENDING' | 'APPROVED';
+
+export interface AlumniJobQueueItem {
+  id: string;
+  organization_id: string;
+  title: string;
+  company: string;
+  description: string;
+  poster_verified: boolean;
+  is_own_posting: boolean;
+  destination: {
+    result: string;
+    host: string | null;
+    scheme: string | null;
+    reason: string | null;
+    validated_at: string | null;
+  };
+  audience: { graduation_years: number[]; programme_count: number };
+  expires_at: string;
+  moderation_state: string;
+  version: number;
+  latest_decision: {
+    decision: string;
+    reason: string;
+    posting_version: number;
+    decided_at: string;
+  } | null;
+  report_count: number;
+}
+
+export interface AlumniJobReportItem {
+  id: string;
+  posting_id: string;
+  /** Per-posting pseudonym; the reporter's identity is never sent. */
+  reporter_ref: string;
+  reason: string;
+  reported_at: string;
+}
+
+export interface KeysetPage<T> {
+  items: T[];
+  next_cursor: string | null;
+}
+
+export interface ModerationPageParams {
+  organization_id: string;
+  cursor?: string | null;
+  limit?: number;
+}
+
+function moderationQuery(params: ModerationPageParams): Record<string, string | number> {
+  const requested = params.limit ?? ALUMNI_JOBS_DEFAULT_LIMIT;
+  const query: Record<string, string | number> = {
+    organization_id: params.organization_id,
+    limit: Math.min(Math.max(requested, 1), ALUMNI_JOBS_MAX_LIMIT),
+  };
+  if (params.cursor) query.cursor = params.cursor;
+  return query;
+}
+
+function toKeysetPage<T>(body: unknown): KeysetPage<T> {
+  const page = (body ?? {}) as Partial<KeysetPage<T>>;
+  return {
+    items: Array.isArray(page.items) ? page.items : [],
+    next_cursor: typeof page.next_cursor === 'string' ? page.next_cursor : null,
+  };
+}
+
+/** GET /alumni/jobs/moderation-queue — staff queue for one leaf school (alumni.job.moderate). */
+export async function listAlumniJobModerationQueue(
+  params: ModerationPageParams & { state?: AlumniJobQueueState },
+): Promise<KeysetPage<AlumniJobQueueItem>> {
+  const query = moderationQuery(params);
+  if (params.state) query.state = params.state;
+  const { data } = await backendApi.get<unknown>('/alumni/jobs/moderation-queue', { params: query });
+  return toKeysetPage<AlumniJobQueueItem>(data);
+}
+
+/** GET /alumni/jobs/:id/reports — append-only abuse reports (alumni.job.moderate). */
+export async function listAlumniJobReports(
+  postingId: string,
+  params: ModerationPageParams,
+): Promise<KeysetPage<AlumniJobReportItem>> {
+  const { data } = await backendApi.get<unknown>(jobPath(postingId, 'reports'), {
+    params: moderationQuery(params),
+  });
+  return toKeysetPage<AlumniJobReportItem>(data);
+}

@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { AlumniJobsPanel } from './index';
-import { LISTING, LISTING_2, POSTING_ID, SCHOOL, STAFF_ROW, apiError, UUID_RE } from './jobs-test-fixtures';
+import { LISTING, LISTING_2, POSTING_ID, POSTING_ID_2, QUEUE_ITEM, REPORT_ITEM, SCHOOL, apiError, UUID_RE } from './jobs-test-fixtures';
 
 // Row FR-001 (BP-BLUEPRINT-0720-001). Discovery is a moderated, keyset-paged
-// capability; moderation records a decision with a reason under CAS, the
-// poster cannot moderate their own posting (403 code surfaced) and a stale
-// version is the conflict state (409). A disabled operation renders nothing.
+// capability. The staff moderation queue is loaded from the server
+// (GET /alumni/jobs/moderation-queue) for the current leaf school; moderation
+// records a decision with a reason under CAS, the poster cannot moderate their
+// own posting (403 code surfaced) and a stale version (409) reloads the latest
+// version. A disabled operation renders nothing; a denied queue is absent.
 
 const { get, post, online } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), online: { value: true } }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get, post } }));
@@ -16,24 +18,28 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 vi.mock('@/hooks/useTenantConfig', () => ({ useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }) }));
 
-function fillDraft() {
-  fireEvent.change(screen.getByLabelText(/job title/i), { target: { value: STAFF_ROW.title } });
-  fireEvent.change(screen.getByLabelText(/^company/i), { target: { value: STAFF_ROW.company } });
-  fireEvent.change(screen.getByLabelText(/description/i), { target: { value: LISTING.description } });
-  fireEvent.change(screen.getByLabelText(/employer site link/i), { target: { value: 'https://careers.acme.example/jobs/1' } });
-  fireEvent.change(screen.getByLabelText(/graduation years/i), { target: { value: '2018' } });
-  fireEvent.change(screen.getByLabelText(/expires/i), { target: { value: '2099-01-31T12:00' } });
+const QUEUE_URL = '/alumni/jobs/moderation-queue';
+const REPORTS_URL = `/alumni/jobs/${POSTING_ID}/reports`;
+const QUEUE_PARAMS = { organization_id: SCHOOL, limit: 25, state: 'PENDING' };
+
+/** Routes GET by path; discovery stays empty unless a test queues a page. */
+function routeGets(queue: unknown = { items: [QUEUE_ITEM], next_cursor: null }) {
+  get.mockImplementation(async (url: string) => {
+    if (url === QUEUE_URL) {
+      if (queue instanceof Error) throw queue;
+      return { data: queue };
+    }
+    if (url === REPORTS_URL) return { data: { items: [REPORT_ITEM], next_cursor: null } };
+    return { data: { items: [], next_cursor: null } };
+  });
 }
 
-async function draftIntoQueue() {
+async function openQueue() {
   render(<AlumniJobsPanel />);
-  fireEvent.click(screen.getByRole('tab', { name: /draft a posting/i }));
-  fillDraft();
-  post.mockResolvedValueOnce({ data: STAFF_ROW });
-  fireEvent.click(screen.getByRole('button', { name: /save draft for moderation/i }));
-  await screen.findByText(/draft saved and sent for moderation/i);
   fireEvent.click(screen.getByRole('tab', { name: /moderation queue/i }));
 }
+
+const queueCalls = () => get.mock.calls.filter(([url]) => url === QUEUE_URL);
 
 function decide(decision: RegExp, reason: string) {
   fireEvent.click(screen.getByRole('radio', { name: decision }));
@@ -81,28 +87,44 @@ describe('FR-001 moderated job discovery and moderation', () => {
     expect(await screen.findByText(LISTING.title)).toBeInTheDocument();
   });
 
-  it('shows poster verification, link check and audience preview, then records a decision with a reason under CAS', async () => {
-    await draftIntoQueue();
-    const card = screen.getByRole('article', { name: /junior data analyst at acme analytics/i });
+  it('FR-001 moderation queue loads from the server for the current school and records a decision under CAS', async () => {
+    routeGets();
+    await openQueue();
+    const card = await screen.findByRole('article', { name: /junior data analyst at acme analytics/i });
+    expect(get).toHaveBeenCalledWith(QUEUE_URL, { params: QUEUE_PARAMS });
     expect(within(card).getByText('Poster: verified')).toBeInTheDocument();
-    expect(within(card).getByText('Employer link check: passed')).toBeInTheDocument();
-    expect(within(card).getByText(/audience: graduating classes 2018/i)).toBeInTheDocument();
+    expect(within(card).getByText(/employer link check: passed \(careers\.acme\.example\)/i)).toBeInTheDocument();
+    expect(within(card).getByText(/audience: graduating classes 2018; 1 programme/i)).toBeInTheDocument();
     expect(within(card).getByText(/waiting for a decision/i)).toBeInTheDocument();
-    expect(within(card).getByText(/abuse reports/i)).toBeInTheDocument();
+    expect(within(card).getByText('Abuse reports: 1.')).toBeInTheDocument();
+    expect(screen.queryByText(/cannot be listed here yet/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/only postings drafted in this session/i)).not.toBeInTheDocument();
 
     post.mockResolvedValueOnce({ data: { posting_id: POSTING_ID, decision: 'APPROVED', version: 2 } });
     decide(/approve/i, 'Employer confirmed by the careers office');
-    await within(card).findByText('Approved');
+    expect(await screen.findByText('Approved')).toBeInTheDocument();
 
-    const [url, body, config] = post.mock.calls[1];
+    const [url, body, config] = post.mock.calls[0];
     expect(url).toBe(`/alumni/jobs/${POSTING_ID}/moderation`);
     expect(body).toMatchObject({ decision: 'APPROVED', reason: 'Employer confirmed by the careers office', expected_version: 1 });
     expect(body.intent_id).toMatch(UUID_RE);
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
   });
 
-  it('surfaces the self-moderation refusal by its code and keeps the posting pending', async () => {
-    await draftIntoQueue();
+  it('FR-001 moderation queue lists the abuse reports with the reporter pseudonymised', async () => {
+    routeGets();
+    await openQueue();
+    const card = await screen.findByRole('article', { name: /junior data analyst/i });
+    fireEvent.click(within(card).getByRole('button', { name: /show abuse reports/i }));
+    expect(await within(card).findByText(REPORT_ITEM.reason)).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith(REPORTS_URL, { params: { organization_id: SCHOOL, limit: 25 } });
+    expect(within(card).getByText(new RegExp(`Reporter ${REPORT_ITEM.reporter_ref}`))).toBeInTheDocument();
+  });
+
+  it('FR-001 moderation queue surfaces the self-moderation refusal by its code and keeps the posting pending', async () => {
+    routeGets();
+    await openQueue();
+    await screen.findByRole('article', { name: /junior data analyst/i });
     post.mockRejectedValueOnce(apiError('ALUMNI.JOB.SELF_MODERATION'));
     decide(/approve/i, 'Looks fine to me');
     const alert = await screen.findByRole('alert');
@@ -111,21 +133,73 @@ describe('FR-001 moderated job discovery and moderation', () => {
     expect(screen.getByText(/waiting for a decision/i)).toBeInTheDocument();
   });
 
-  it('shows the conflict state on a stale version and does not claim the decision', async () => {
-    await draftIntoQueue();
-    post.mockRejectedValueOnce(apiError('ALUMNI.JOB.VERSION_CONFLICT'));
-    decide(/reject/i, 'Destination unclear');
-    expect(await screen.findByText(/your decision was not saved/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /record decision/i })).not.toBeInTheDocument();
-    expect(screen.queryByText('Rejected')).not.toBeInTheDocument();
+  it('FR-001 moderation queue hides the decision form on the moderator\'s own posting', async () => {
+    routeGets({ items: [{ ...QUEUE_ITEM, is_own_posting: true }], next_cursor: null });
+    await openQueue();
+    const card = await screen.findByRole('article', { name: /junior data analyst/i });
+    expect(within(card).getByText(/another moderator must make the decision/i)).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /record decision/i })).not.toBeInTheDocument();
   });
 
-  it('shows the empty and offline (connected-only) queue states', () => {
-    online.value = false;
+  it('FR-001 moderation queue: a stale version shows the conflict state and reloads the latest version', async () => {
+    routeGets();
+    await openQueue();
+    await screen.findByRole('article', { name: /junior data analyst/i });
+    routeGets({ items: [{ ...QUEUE_ITEM, version: 2, title: 'Junior data analyst (edited)' }], next_cursor: null });
+    post.mockRejectedValueOnce(apiError('ALUMNI.JOB.VERSION_CONFLICT'));
+    decide(/reject/i, 'Destination unclear');
+    expect(await screen.findByText(/latest version has been loaded/i)).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: /junior data analyst \(edited\)/i })).toBeInTheDocument();
+    expect(queueCalls()).toHaveLength(2);
+    expect(screen.queryByText('Rejected')).not.toBeInTheDocument();
+
+    post.mockResolvedValueOnce({ data: { posting_id: POSTING_ID, decision: 'REJECTED', version: 3 } });
+    decide(/reject/i, 'Destination unclear');
+    await screen.findByText('Rejected');
+    expect(post.mock.calls[1][1]).toMatchObject({ expected_version: 2 });
+  });
+
+  it('FR-001 moderation queue pages with the keyset cursor', async () => {
+    routeGets({ items: [QUEUE_ITEM], next_cursor: POSTING_ID });
+    await openQueue();
+    await screen.findByRole('article', { name: /junior data analyst/i });
+    routeGets({ items: [{ ...QUEUE_ITEM, id: POSTING_ID_2, title: 'Field engineer' }], next_cursor: null });
+    fireEvent.click(screen.getByRole('button', { name: /show more postings/i }));
+    expect(await screen.findByRole('article', { name: /field engineer/i })).toBeInTheDocument();
+    expect(get).toHaveBeenLastCalledWith(QUEUE_URL, { params: { ...QUEUE_PARAMS, cursor: POSTING_ID } });
+  });
+
+  it('FR-001 moderation queue: denied capability renders the queue absent, a disabled flag hides the panel', async () => {
+    routeGets(apiError('ALUMNI.CAPABILITY.DENIED'));
+    const first = render(<AlumniJobsPanel />);
+    fireEvent.click(screen.getByRole('tab', { name: /moderation queue/i }));
+    await waitFor(() => expect(queueCalls()).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /jobs moderation queue/i })).not.toBeInTheDocument());
+    expect(screen.getAllByRole('tab').length).toBeGreaterThan(0);
+    first.unmount();
+
+    routeGets(apiError('RELEASE.OPERATION.DISABLED'));
     render(<AlumniJobsPanel />);
     fireEvent.click(screen.getByRole('tab', { name: /moderation queue/i }));
-    expect(screen.getByText(/no postings are waiting for a decision/i)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryAllByRole('tab')).toHaveLength(0));
+  });
+
+  it('FR-001 moderation queue shows a distinct error with retry, and the empty state', async () => {
+    routeGets(apiError('INTERNAL_SERVER_ERROR'));
+    await openQueue();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/something went wrong/i);
+    routeGets({ items: [], next_cursor: null });
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(await screen.findByText(/no postings are waiting for a decision/i)).toBeInTheDocument();
+  });
+
+  it('FR-001 moderation queue is connected-only: offline makes no request', () => {
+    online.value = false;
+    routeGets();
+    render(<AlumniJobsPanel />);
+    fireEvent.click(screen.getByRole('tab', { name: /moderation queue/i }));
     expect(screen.getAllByText(/you are offline/i).length).toBeGreaterThan(0);
-    expect(get).not.toHaveBeenCalled();
+    expect(queueCalls()).toHaveLength(0);
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 });

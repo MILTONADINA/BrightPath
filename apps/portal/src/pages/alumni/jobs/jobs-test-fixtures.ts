@@ -3,6 +3,8 @@
 import type {
   AlumniJobHandoffNotice,
   AlumniJobListing,
+  AlumniJobQueueItem,
+  AlumniJobReportItem,
   AlumniJobStaffRow,
 } from '@/lib/api/alumni-jobs';
 
@@ -37,6 +39,38 @@ export const STAFF_ROW: AlumniJobStaffRow = {
   destination_result: 'VALID',
   expires_at: '2099-01-31T12:00:00.000Z',
   version: 1,
+};
+
+/** Server-loaded staff queue item (GET /alumni/jobs/moderation-queue). */
+export const QUEUE_ITEM: AlumniJobQueueItem = {
+  id: POSTING_ID,
+  organization_id: SCHOOL,
+  title: 'Junior data analyst',
+  company: 'Acme Analytics',
+  description: 'Work with the analytics team on reporting for regional clients.',
+  poster_verified: true,
+  is_own_posting: false,
+  destination: {
+    result: 'VALID',
+    host: 'careers.acme.example',
+    scheme: 'https',
+    reason: null,
+    validated_at: '2026-11-01T09:00:00.000Z',
+  },
+  audience: { graduation_years: [2018], programme_count: 1 },
+  expires_at: '2099-01-31T12:00:00.000Z',
+  moderation_state: 'PENDING',
+  version: 1,
+  latest_decision: null,
+  report_count: 1,
+};
+
+export const REPORT_ITEM: AlumniJobReportItem = {
+  id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  posting_id: POSTING_ID,
+  reporter_ref: 'a1b2c3d4e5f6',
+  reason: 'The employer link asks for a bank login',
+  reported_at: '2026-11-05T08:30:00.000Z',
 };
 
 export const NOTICE: AlumniJobHandoffNotice = {

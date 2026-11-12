@@ -1,97 +1,86 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { LeaveBalanceTxHelper } from './leave-balance-tx.helper';
+import { existsSync, readdirSync, readFileSync } from 'fs';
+import { join } from 'path';
+import { Prisma } from '@prisma/client';
+import { decideLeave } from '../work-leave/work-leave-leave-decision.helper';
+import { recordAccrual } from '../work-leave/work-leave-leave-policy.helper';
+import {
+  actor,
+  fakeDeps,
+  ORG,
+  STAFF_ID,
+  SUBJECT_USER,
+  TENANT,
+  uuid,
+} from '../work-leave/work-leave-fixture.spec-helper';
 
 /**
- * Direct branch coverage for LeaveBalanceTxHelper.adjust — drives the tx
- * upsert with every combination of the three branchy expressions:
- *   - line 31: DEFAULT_DAYS[leaveType] || 0  (known type vs unknown → 0)
- *   - line 32: sign === -1 ? days : 0        (debit on approve vs refund)
- *   - lines 54-63: update ternary             (debit arm vs refund arm)
+ * Feature 43 (FR-011, O-43-1(a)): the legacy LeaveBalanceTxHelper and its
+ * hard-coded DEFAULT_DAYS (annual 21, sick 14, ...) are retired. Accruals come
+ * only from the school's signed policy version and the guarded debit is a
+ * ledger entry written under the per-(staff, type) advisory lock.
  */
-describe('LeaveBalanceTxHelper', () => {
-  let helper: LeaveBalanceTxHelper;
-  let tx: { staff_leave_balances: { upsert: jest.Mock } };
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [LeaveBalanceTxHelper],
-    }).compile();
+const LEAVE_DIR = __dirname;
 
-    helper = module.get<LeaveBalanceTxHelper>(LeaveBalanceTxHelper);
-    tx = { staff_leave_balances: { upsert: jest.fn().mockResolvedValue({}) } };
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return sources(p);
+    return p.endsWith('.ts') && !p.endsWith('.spec.ts') ? [p] : [];
+  });
+}
+
+describe('LeaveBalanceTxHelper retirement (no universal leave defaults)', () => {
+  it('the legacy helper with DEFAULT_DAYS no longer exists', () => {
+    expect(existsSync(join(LEAVE_DIR, 'leave-balance-tx.helper.ts'))).toBe(false);
   });
 
-  afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => {
-    expect(helper).toBeDefined();
+  it('no leave source file carries a default allowance table', () => {
+    const offenders = [...sources(LEAVE_DIR), ...sources(join(LEAVE_DIR, '..', 'work-leave'))].filter((p) =>
+      /DEFAULT_DAYS|annual:\s*21|sick:\s*14/.test(readFileSync(p, 'utf8')),
+    );
+    expect(offenders).toEqual([]);
   });
 
-  it('debits a KNOWN leave type on approve (sign=-1): base from DEFAULT_DAYS, used+days, remaining base-days', async () => {
-    await helper.adjust(tx as any, 'staff-1', 'annual', 5, 'tenant-1', -1);
-
-    const arg = tx.staff_leave_balances.upsert.mock.calls[0][0];
-    const year = new Date().getFullYear();
-
-    // line 31: 'annual' resolves to 21 (truthy lookup arm, not the || 0 arm)
-    // line 32: sign === -1 → debit = days = 5
-    expect(arg.where.tenant_id_staff_id_leave_type_year).toEqual({
-      tenant_id: 'tenant-1',
-      staff_id: 'staff-1',
-      leave_type: 'annual',
-      year,
-    });
-    expect(arg.create).toEqual({
-      staff_id: 'staff-1',
-      leave_type: 'annual',
-      tenant_id: 'tenant-1',
-      year,
-      total_days: 21,
-      used_days: 5,
-      remaining_days: 16,
-    });
-    // lines 54-63: sign === -1 → the debit arm of the update ternary
-    expect(arg.update).toEqual({
-      used_days: { increment: 5 },
-      remaining_days: { decrement: 5 },
-    });
+  it('no leave source file writes or returns supporting_document_url', () => {
+    const offenders = [...sources(LEAVE_DIR), ...sources(join(LEAVE_DIR, '..', 'work-leave'))].filter((p) =>
+      /supporting_document_url/.test(readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')),
+    );
+    expect(offenders).toEqual([]);
   });
 
-  it('falls back to base 0 for an UNKNOWN leave type (line 31 || 0 arm)', async () => {
-    await helper.adjust(tx as any, 'staff-1', 'sabbatical', 3, 'tenant-1', -1);
-
-    const arg = tx.staff_leave_balances.upsert.mock.calls[0][0];
-    // line 31: unknown type → DEFAULT_DAYS lookup is undefined → || 0
-    expect(arg.create.total_days).toBe(0);
-    expect(arg.create.used_days).toBe(3);
-    expect(arg.create.remaining_days).toBe(-3);
+  it('an accrual with no signed policy version refuses instead of using a default', async () => {
+    const f = fakeDeps();
+    await expect(
+      recordAccrual(f.deps, actor, { intent_id: uuid(1), staff_id: STAFF_ID, leave_type_code: 'ANNUAL', days: '21' }),
+    ).rejects.toMatchObject({ code: 'WORK_LEAVE.POLICY.NOT_CONFIGURED' });
+    expect(f.prisma.leave_balance_ledger.create).not.toHaveBeenCalled();
   });
 
-  it('refunds on cancel (sign=+1): debit=0 on create and the refund arm of the update ternary', async () => {
-    await helper.adjust(tx as any, 'staff-2', 'sick', 4, 'tenant-2', 1);
-
-    const arg = tx.staff_leave_balances.upsert.mock.calls[0][0];
-    // line 32: sign !== -1 → debit = 0 (the else arm)
-    expect(arg.create.total_days).toBe(14); // 'sick' → 14
-    expect(arg.create.used_days).toBe(0);
-    expect(arg.create.remaining_days).toBe(14);
-    // lines 54-63: sign === +1 → the refund arm of the update ternary
-    expect(arg.update).toEqual({
-      used_days: { decrement: 4 },
-      remaining_days: { increment: 4 },
+  it('an accrual above the policy accrual_days refuses', async () => {
+    const f = fakeDeps();
+    f.prisma.leave_policy_versions.findFirst.mockResolvedValue({
+      id: uuid(50),
+      leave_types: [{ code: 'ANNUAL', category: 'ANNUAL', accrual_days: '1.75', half_days_allowed: false, notice_days: 0 }],
     });
+    await expect(
+      recordAccrual(f.deps, actor, { intent_id: uuid(1), staff_id: STAFF_ID, leave_type_code: 'ANNUAL', days: '21' }),
+    ).rejects.toMatchObject({ code: 'WORK_LEAVE.DECISION.INVALID' });
   });
 
-  it('refunds an UNKNOWN leave type (sign=+1 with base 0) — combined fallback arms', async () => {
-    await helper.adjust(tx as any, 'staff-3', 'jury_duty', 2, 'tenant-3', 1);
-
-    const arg = tx.staff_leave_balances.upsert.mock.calls[0][0];
-    expect(arg.create.total_days).toBe(0);
-    expect(arg.create.used_days).toBe(0);
-    expect(arg.create.remaining_days).toBe(0);
-    expect(arg.update).toEqual({
-      used_days: { decrement: 2 },
-      remaining_days: { increment: 2 },
+  it('the guarded debit locks, reads the ledger SUM and refuses an over-draw without writing', async () => {
+    const f = fakeDeps({ ports: { conflicts: { isConflicted: async () => false } } });
+    f.prisma.leave_requests.findFirst.mockResolvedValue({
+      id: uuid(9), tenant_id: TENANT, organization_id: ORG, staff_id: STAFF_ID, requester_user_id: SUBJECT_USER,
+      policy_version_id: uuid(50), leave_type_code: 'ANNUAL', category: 'ANNUAL', days: new Prisma.Decimal(3),
+      state: 'REQUESTED', version: 1,
     });
+    f.prisma.leave_balance_ledger.aggregate.mockResolvedValue({ _sum: { days: new Prisma.Decimal('2') } });
+    await expect(
+      decideLeave(f.deps, actor, uuid(9), { intent_id: uuid(2), expected_version: 1, outcome: 'APPROVED', reason: 'ok' }),
+    ).rejects.toMatchObject({ code: 'WORK_LEAVE.BALANCE.INSUFFICIENT' });
+    expect(f.prisma.$executeRaw).toHaveBeenCalled();
+    expect(f.prisma.leave_requests.updateMany).not.toHaveBeenCalled();
+    expect(f.prisma.leave_balance_ledger.create).not.toHaveBeenCalled();
   });
 });

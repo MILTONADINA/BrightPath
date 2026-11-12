@@ -1,150 +1,128 @@
-import { requireActorId } from '../../common/require-actor-id';
 import {
+  Body,
   Controller,
   Get,
-  Post,
-  Body,
+  HttpCode,
+  HttpStatus,
   Param,
-  Query,
-  UseGuards,
-  Req,
   ParseUUIDPipe,
-  ForbiddenException,
+  Post,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import {
-  ApiTags,
   ApiBearerAuth,
-  ApiUnauthorizedResponse,
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
-import { LeaveService } from './leave.service';
-import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';
-import { DenyLeaveRequestDto } from './dto/deny-leave-request.dto';
-import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
+import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
-import { Roles, UserRole } from '../../auth/roles.decorator';
-import type { AppRole } from '../../auth/app-roles';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
-import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
-import { PaginationQueryDto } from '../../common/dto/pagination.dto';
-import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
-import { requireTenantId } from '../../common/require-tenant-id';
 import { HrPrototypeContained } from '../hr-prototype-containment.guard';
-/** Express request carrying the RolesGuard-attached normalized tenant roles. */
-type LeaveAuthReq = Request & { userRoles?: AppRole[] };
+import { WorkLeaveDepsProvider, actorOf } from '../work-leave/work-leave-deps.provider';
+import {
+  cancelLeaveRequest,
+  createLeaveRequest,
+  listLeaveRequests,
+} from '../work-leave/work-leave-leave-request.helper';
+import { decideLeave } from '../work-leave/work-leave-leave-decision.helper';
+import { readLedgerBalance } from '../work-leave/work-leave-leave-policy.helper';
+import {
+  WorkLeaveCreateLeaveRequestDto,
+  WorkLeaveDecisionDto,
+  WorkLeaveLeaveListQueryDto,
+  WorkLeaveVersionedIntentDto,
+} from '../work-leave/dto/work-leave-leave.dto';
+import {
+  WorkLeaveLeaveBalanceViewDto,
+  WorkLeaveLeaveDecisionViewDto,
+  WorkLeaveLeaveRequestPageDto,
+  WorkLeaveLeaveRequestViewDto,
+} from '../work-leave/dto/work-leave-leave-response.dto';
+
+/**
+ * FR-011 / FR-012 / US-43.7: the /staff/leave routes, re-pointed onto the
+ * policy-versioned leave model. No role label grants authority here (the
+ * former @Roles(ADMIN/PRINCIPAL/HOD) gates are gone): self-service derives the
+ * caller's staff row from the principal, and every managed operation asks the
+ * deny-by-default grant port for a capability in the record's leaf school.
+ * The separate approve, reject and deny routes are merged into the single
+ * /decisions operation; no route writes or returns supporting_document_url,
+ * and unknown body fields (supporting_document_url, leave_days_default) are
+ * rejected with 400 by the global forbidNonWhitelisted pipe.
+ */
 @ApiTags('Staff Leave')
 @ApiBearerAuth('supabase-jwt')
+@ApiBadRequestResponse({ description: 'Validation failed or unknown field' })
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiForbiddenResponse({ description: 'Capability not granted or separation of duties' })
+@ApiNotFoundResponse({ description: 'Not found in caller scope' })
 @Controller('staff/leave')
 @UseGuards(SupabaseGuard, RolesGuard)
+@SkipRoles()
 export class LeaveController {
-  constructor(
-    private readonly leaveService: LeaveService,
-    private readonly selfStaff: LeaveSelfStaffHelper,
-  ) {}
+  constructor(private readonly ctx: WorkLeaveDepsProvider) {}
+
   @Post('requests')
-  @SkipRoles() // Any authenticated staff member can submit their OWN request
   @HrPrototypeContained('staff.leave.request.create')
-  async createRequest(@Body() dto: CreateLeaveRequestDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id;
-    const callerUserId = req.user?.sub;
-    if (!tenantId || !callerUserId) {
-      throw new ForbiddenException('User not associated with a tenant');
-    }
-    // R6-22: never trust the body staff_id. The client has no valid staff PK
-    // (the JWT subject is staff.user_id/profile_id, a different column), so the
-    // endpoint is self-authoritative: resolve the caller's own staff.id and
-    // stamp both ids server-side AFTER validation.
-    dto.tenant_id = tenantId;
-    dto.staff_id = await this.selfStaff.resolveSelfStaffId(callerUserId, tenantId); // prettier-ignore
-    return this.leaveService.createRequest(dto, callerUserId);
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Request leave for yourself under the effective signed policy version' })
+  @ApiCreatedResponse({ type: WorkLeaveLeaveRequestViewDto })
+  @ApiConflictResponse({ description: 'No signed policy version or leave type (no defaults)' })
+  createRequest(@Body() body: WorkLeaveCreateLeaveRequestDto, @Req() req: Request) {
+    return createLeaveRequest(this.ctx.deps, actorOf(req), body);
   }
+
   @Get('requests')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @HrPrototypeContained('staff.leave.request.list')
-  findAll(@Query() query: LeaveRequestQueryDto, @Req() req: Request) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.leaveService.findAll(tenantId, query);
-  }
-  @Get('requests/staff/:staffId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
-  @HrPrototypeContained('staff.leave.request.listByStaff')
-  async findByStaff(
-    @Param('staffId', ParseUUIDPipe) staffId: string,
-    @Query() query: PaginationQueryDto,
-    @Req() req: Request & { userRoles?: AppRole[] },
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    // Object-level authz: a non-manager (TEACHER) reads only their OWN row.
-    await this.selfStaff.assertManagerOrSelf(req, staffId);
-    return this.leaveService.findByStaff(staffId, tenantId, query);
-  }
-  @Post('requests/:id/approve')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @HrPrototypeContained('staff.leave.request.approve')
-  approve(@Param('id', ParseUUIDPipe) id: string, @Req() req: LeaveAuthReq) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const approverId = requireActorId(req.user?.sub);
-    // Pass caller roles so the service can bar a HOD self-approving (SoD).
-    return this.leaveService.approve(id, tenantId, approverId, req.userRoles);
+  @ApiOperation({ summary: 'Keyset list (<= 100); managed scope is category and dates only' })
+  @ApiOkResponse({ type: WorkLeaveLeaveRequestPageDto })
+  findAll(@Query() query: WorkLeaveLeaveListQueryDto, @Req() req: Request) {
+    return listLeaveRequests(this.ctx.deps, actorOf(req), query);
   }
 
-  @Post('requests/:id/reject')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @HrPrototypeContained('staff.leave.request.reject')
-  reject(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: RejectLeaveRequestDto,
-    @Req() req: LeaveAuthReq,
+  @Post('requests/:id/decisions')
+  @HrPrototypeContained('staff.leave.request.decide')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Approve, partly approve or reject with reason; ledger entry in one transaction' })
+  @ApiCreatedResponse({ type: WorkLeaveLeaveDecisionViewDto })
+  @ApiConflictResponse({ description: 'Stale version, double decision, insufficient balance or conflicted decider' })
+  decide(
+    @Param('id', ParseUUIDPipe) requestId: string,
+    @Body() body: WorkLeaveDecisionDto,
+    @Req() req: Request,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const approverId = requireActorId(req.user?.sub);
-    return this.leaveService.reject(id, tenantId, approverId, dto.reason, req.userRoles); // prettier-ignore
-  }
-
-  @Post('requests/:id/deny')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @HrPrototypeContained('staff.leave.request.deny')
-  deny(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: DenyLeaveRequestDto,
-    @Req() req: LeaveAuthReq,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const approverId = requireActorId(req.user?.sub);
-    const reason = dto.reason ?? 'Denied by approver';
-    return this.leaveService.reject(id, tenantId, approverId, reason, req.userRoles); // prettier-ignore
+    return decideLeave(this.ctx.deps, actorOf(req), requestId, body);
   }
 
   @Post('requests/:id/cancel')
-  @SkipRoles() // Any authenticated staff member can cancel their own request
   @HrPrototypeContained('staff.leave.request.cancel')
-  async cancel(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    // R39-01: the cancel ownership filter is staff_leave_requests.staff_id (the
-    // staff PK), NOT the JWT subject (== staff.user_id / profile_id). Resolve
-    // the caller's own staff.id from their sub first (mirrors the create path's
-    // assertSelf), or the legitimate owner's cancel always misses and 404s.
-    const staffId = await this.selfStaff.resolveSelfStaffId(
-      requireActorId(req.user?.sub),
-      tenantId,
-    );
-    return this.leaveService.cancel(id, tenantId, staffId);
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Cancel (owner or decider); a debit is refunded through the ledger' })
+  @ApiOkResponse({ type: WorkLeaveLeaveRequestViewDto })
+  @ApiConflictResponse({ description: 'Stale version or state not cancellable' })
+  cancel(
+    @Param('id', ParseUUIDPipe) requestId: string,
+    @Body() body: WorkLeaveVersionedIntentDto,
+    @Req() req: Request,
+  ) {
+    return cancelLeaveRequest(this.ctx.deps, actorOf(req), requestId, body);
   }
 
   @Get('balance/:staffId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   @HrPrototypeContained('staff.leave.balance.read')
-  async getBalance(
-    @Param('staffId', ParseUUIDPipe) staffId: string,
-    @Req() req: Request & { userRoles?: AppRole[] },
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    // Same object-level authz as findByStaff: non-managers see only self.
-    await this.selfStaff.assertManagerOrSelf(req, staffId);
-    return this.leaveService.getBalance(staffId, tenantId);
+  @ApiOperation({ summary: 'Exact balance per leave type as the ledger SUM (self or employment.leave.read)' })
+  @ApiOkResponse({ type: WorkLeaveLeaveBalanceViewDto })
+  getBalance(@Param('staffId', ParseUUIDPipe) staffId: string, @Req() req: Request) {
+    return readLedgerBalance(this.ctx.deps, actorOf(req), staffId);
   }
 }

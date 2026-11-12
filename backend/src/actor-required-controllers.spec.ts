@@ -10,9 +10,8 @@ import { ClassesController } from './classes/classes.controller';
 import { ClassesGradeLevelsController } from './classes/classes-grade-levels.controller';
 import { OfflinePacksService } from './offline/offline-packs.service';
 import { OfflineController } from './offline/offline.controller';
-import { LeaveService } from './staff/leave/leave.service';
-import { LeaveSelfStaffHelper } from './staff/leave/leave-self-staff.helper';
 import { LeaveController } from './staff/leave/leave.controller';
+import { WorkLeaveDepsProvider } from './staff/work-leave/work-leave-deps.provider';
 
 // INV-TENANCY-012: an authenticated request that carries a tenant but no `sub`
 // must be refused with 401 before any service runs (it used to be a TypeError
@@ -36,10 +35,7 @@ describe('controllers refuse a request without an actor', () => {
   const attendanceSessions = new AttendanceSessionsController(
     proto(AttendanceService),
   );
-  const leave = new LeaveController(
-    proto(LeaveService),
-    proto(LeaveSelfStaffHelper),
-  );
+  const leave = new LeaveController(proto(WorkLeaveDepsProvider));
   const offline = new OfflineController(proto(OfflinePacksService));
 
   const cases: Array<[string, () => unknown]> = [
@@ -70,8 +66,8 @@ describe('controllers refuse a request without an actor', () => {
       'attendance createSession',
       () => attendanceSessions.createSession(noActor, any()),
     ],
-    ['leave approve', () => leave.approve('id', noActor)],
-    ['leave cancel', () => leave.cancel('id', noActor)],
+    ['leave decide', () => leave.decide('id', any(), noActor)],
+    ['leave cancel', () => leave.cancel('id', any(), noActor)],
     ['offline install', () => offline.install(noActor, any())],
     ['offline download', () => offline.download(noActor, 'id', any())],
   ];

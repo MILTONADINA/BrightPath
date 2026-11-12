@@ -4,9 +4,14 @@ import {
   tenantLocalDateInstantRange,
 } from './tenant-timezone.util';
 import { normalizePaymentDateForWrite } from '../finance/payment-date-guard';
-import { deriveLeaveDays } from '../staff/leave/leave-request-create.helper';
+import { derivedDays } from '../staff/work-leave/work-leave-leave-request.helper';
 import { validateAndPrepareBulkImport } from '../import/bulk-import-validation.helper';
 import { PrismaService } from '../prisma/prisma.service';
+
+// Leave days are derived by the policy-versioned leave model (feature 43);
+// the legacy deriveLeaveDays helper was retired with the legacy leave service.
+const deriveLeaveDays = (start: string, end: string): number =>
+  derivedDays(start, end, false).toNumber();
 
 /**
  * Date.UTC(y, m, d) maps years 0-99 to 1900-1999, so every calendar parser that
@@ -147,15 +152,6 @@ describe('calendar parsers reject year 0000 (no such Postgres date)', () => {
         field: 'date_of_birth',
         message: 'Invalid date format (use YYYY-MM-DD)',
       });
-    },
-  );
-
-  it.each(['0000-01-01', '0000-12-31'])(
-    'deriveLeaveDays rejects %s as a leave bound',
-    (value) => {
-      expect(() => deriveLeaveDays(value, '0001-01-05')).toThrow(
-        'Invalid leave dates',
-      );
     },
   );
 

@@ -44,28 +44,10 @@ export const HR_PROTOTYPE_OPERATIONS: readonly HrPrototypeOperation[] = [
     summary: 'List all leave requests',
   },
   {
-    id: 'staff.leave.request.listByStaff',
-    method: 'GET',
-    route: 'staff/leave/requests/staff/:staffId',
-    summary: 'Get leave requests for a staff member',
-  },
-  {
-    id: 'staff.leave.request.approve',
+    id: 'staff.leave.request.decide',
     method: 'POST',
-    route: 'staff/leave/requests/:id/approve',
-    summary: 'Approve a leave request',
-  },
-  {
-    id: 'staff.leave.request.reject',
-    method: 'POST',
-    route: 'staff/leave/requests/:id/reject',
-    summary: 'Reject a leave request',
-  },
-  {
-    id: 'staff.leave.request.deny',
-    method: 'POST',
-    route: 'staff/leave/requests/:id/deny',
-    summary: 'Deny a leave request (reason optional)',
+    route: 'staff/leave/requests/:id/decisions',
+    summary: 'Decide a leave request (approve, partly approve or reject)',
   },
   {
     id: 'staff.leave.request.cancel',

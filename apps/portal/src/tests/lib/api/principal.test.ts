@@ -253,17 +253,15 @@ describe('api/principal', () => {
     });
   });
 
-  // ---- approveLeaveRequest ----
+  // ---- approveLeaveRequest / denyLeaveRequest (feature 43) ----
 
-  it('approveLeaveRequest posts to /staff/leave/requests/:id/approve', async () => {
-    await approveLeaveRequest('lr1');
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve');
+  it('approveLeaveRequest refuses locally: the approve route was retired', async () => {
+    await expect(approveLeaveRequest('lr1')).rejects.toThrow('manager leave queue');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
-  // ---- denyLeaveRequest ----
-
-  it('denyLeaveRequest posts to /staff/leave/requests/:id/deny', async () => {
-    await denyLeaveRequest('lr1');
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/deny');
+  it('denyLeaveRequest refuses locally: the deny route was retired', async () => {
+    await expect(denyLeaveRequest('lr1')).rejects.toThrow('manager leave queue');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 });

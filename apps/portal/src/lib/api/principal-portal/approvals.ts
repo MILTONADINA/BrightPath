@@ -5,6 +5,10 @@
 import { backendApi } from "../backendApi";
 import { principalPortalService } from './dashboard';
 
+/** Leave decisions moved to the manager leave queue (feature 43). */
+export const LEAVE_DECISION_MOVED =
+  'Leave decisions are made in the manager leave queue (Work and leave > Leave queue).';
+
 // Extend the service with approvals and broadcast methods
 Object.assign(principalPortalService, {
   async getPendingAssessments(_tenantId: string): Promise<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]> {
@@ -24,20 +28,17 @@ Object.assign(principalPortalService, {
     await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, { approved: true });
   },
 
-  async approveLeaveRequest(_tenantId: string, requestId: string, _approverId: string): Promise<void> {
-    // Canonical route is POST /staff/leave/requests/:id/approve — tenant &
-    // approver are derived server-side from the JWT, not sent by the client.
-    await backendApi.post(`/staff/leave/requests/${requestId}/approve`, {});
+  // Feature 43 retired POST /staff/leave/requests/:id/approve, /reject and
+  // /deny. A leave decision is now the single versioned /decisions operation
+  // (expected_version + intent_id + reason) made from the manager leave queue
+  // (/hr/work-leave/leave/queue). These refuse locally and call no route
+  // until this screen is re-pointed (open question s43).
+  async approveLeaveRequest(_tenantId: string, _requestId: string, _approverId: string): Promise<void> {
+    throw new Error(LEAVE_DECISION_MOVED);
   },
 
-  async denyLeaveRequest(_tenantId: string, requestId: string, _approverId: string, reason: string): Promise<void> {
-    // Canonical route is POST /staff/leave/requests/:id/reject (the backend
-    // models a denial as a rejection). tenant & approver come from the JWT.
-    const normalizedReason = reason.trim();
-    if (!normalizedReason) throw new Error('A denial reason is required');
-    await backendApi.post(`/staff/leave/requests/${requestId}/reject`, {
-      reason: normalizedReason,
-    });
+  async denyLeaveRequest(_tenantId: string, _requestId: string, _approverId: string, _reason: string): Promise<void> {
+    throw new Error(LEAVE_DECISION_MOVED);
   },
 
   async getRecipientCounts(_tenantId: string): Promise<{ staff: number; students: number; parents: number }> {

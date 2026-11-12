@@ -40,7 +40,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('AppWrapper', () => {
   it('renders AppWrapper without crashing', () => {
-    const { container } = wrap(<AppWrapper  />);
+    const { container } = wrap(<AppWrapper><span>content</span></AppWrapper>);
     expect(container).toBeTruthy();
   });
 });

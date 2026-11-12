@@ -53,7 +53,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, disabled, onClick, variant, size }: any) => (
+  Button: ({ children, disabled, onClick, variant }: any) => (
     <button data-testid="button" disabled={disabled} onClick={onClick} data-variant={variant}>{children}</button>
   ),
 }));
@@ -78,7 +78,7 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogDescription: ({ children }: any) => <p>{children}</p>,
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <h3>{children}</h3>,
-  DialogTrigger: ({ children, asChild }: any) => <div data-testid="dialog-trigger">{children}</div>,
+  DialogTrigger: ({ children }: any) => <div data-testid="dialog-trigger">{children}</div>,
 }));
 
 import { MFASetup } from '@/components/mfa/MFASetup';

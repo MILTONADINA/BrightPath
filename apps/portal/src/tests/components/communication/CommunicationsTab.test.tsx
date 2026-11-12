@@ -48,7 +48,7 @@ vi.mock('@/hooks/useCommunication', () => ({
 
 const communicationPages = vi.hoisted(() => ({
   current: {
-    data: undefined,
+    data: undefined as { pages: { data: unknown[] }[] } | undefined,
     isLoading: true,
     error: null as Error | null,
     refetch: vi.fn(),

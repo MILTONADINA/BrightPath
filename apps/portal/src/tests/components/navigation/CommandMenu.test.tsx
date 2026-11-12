@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   capabilities: {
     isCapabilityLoading: false,
     allowed: new Set<string>(),
-    canAccessRoute: vi.fn((path: string) => false),
+    canAccessRoute: vi.fn((_path: string) => false),
   },
   navigate: vi.fn(),
 }));

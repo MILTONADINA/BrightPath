@@ -38,7 +38,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('PhoneField', () => {
   it('renders PhoneField without crashing', () => {
-    const { container } = wrap(<PhoneField />);
+    const { container } = wrap(<PhoneField label="Label" />);
     expect(container).toBeTruthy();
   });
 });

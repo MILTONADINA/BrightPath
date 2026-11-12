@@ -88,7 +88,7 @@ vi.mock('@/components/ui/scroll-area', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, defaultValue }: any) => <div data-testid="tabs">{children}</div>,
+  Tabs: ({ children }: any) => <div data-testid="tabs">{children}</div>,
   TabsList: ({ children, ...props }: any) => <div data-testid="tabs-list" {...props}>{children}</div>,
   TabsTrigger: ({ children, value, ...props }: any) => <button data-testid={`tabs-trigger-${value}`} {...props}>{children}</button>,
   TabsContent: ({ children, value, ...props }: any) => <div data-testid={`tabs-content-${value}`} {...props}>{children}</div>,

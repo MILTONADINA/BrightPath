@@ -26,7 +26,7 @@ vi.mock('@/components/ui/switch', () => ({
 
 vi.mock('@/components/ui/form', () => ({
   FormControl: ({ children }: any) => <div data-testid="formcontrol">{children}</div>,
-  FormField: ({ render, control, name }: any) => render({ field: { value: false, onChange: vi.fn(), name, ref: vi.fn() } }),
+  FormField: ({ render, name }: any) => render({ field: { value: false, onChange: vi.fn(), name, ref: vi.fn() } }),
   FormItem: ({ children, ...props }: any) => <div data-testid="formitem" {...props}>{children}</div>,
   FormLabel: ({ children, ...props }: any) => <label data-testid="formlabel" {...props}>{children}</label>
 }));

@@ -35,7 +35,7 @@ vi.mock('@/components/library/bookSchema', () => ({
     safeParse: vi.fn(),
   },
   BOOK_CATEGORIES: ['Fiction', 'Non-Fiction', 'Science', 'Mathematics', 'History'],
-}), { virtual: true });
+}));
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
@@ -73,7 +73,7 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, onValueChange, defaultValue }: any) => (
+  Select: ({ children }: any) => (
     <div data-testid="select">{children}</div>
   ),
   SelectContent: ({ children }: any) => <>{children}</>,

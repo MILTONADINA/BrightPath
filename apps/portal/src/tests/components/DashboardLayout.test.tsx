@@ -76,7 +76,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('DashboardLayout', () => {
   it('renders DashboardLayout without crashing', () => {
-    const { container } = wrap(<DashboardLayout  />);
+    const { container } = wrap(<DashboardLayout><span>content</span></DashboardLayout>);
     expect(container).toBeTruthy();
   });
 });

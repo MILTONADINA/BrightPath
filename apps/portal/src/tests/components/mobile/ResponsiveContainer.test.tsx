@@ -22,7 +22,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('ResponsiveContainer', () => {
   it('renders ResponsiveContainer without crashing', () => {
-    const { container } = wrap(<ResponsiveContainer className="" />);
+    const { container } = wrap(<ResponsiveContainer className=""><span>content</span></ResponsiveContainer>);
     expect(container).toBeTruthy();
   });
 });

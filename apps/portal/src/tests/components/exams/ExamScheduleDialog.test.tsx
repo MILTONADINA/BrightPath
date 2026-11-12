@@ -12,7 +12,7 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('date-fns', () => ({
-  format: vi.fn((date: Date, fmt: string) => '01 Jan 2026')
+  format: vi.fn(() => '01 Jan 2026')
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -53,7 +53,7 @@ vi.mock('@/components/ui/calendar', () => ({
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children }: any) => <div data-testid="popover">{children}</div>,
   PopoverContent: ({ children, ...props }: any) => <div data-testid="popovercontent" {...props}>{children}</div>,
-  PopoverTrigger: ({ children, asChild }: any) => <div data-testid="popovertrigger">{children}</div>
+  PopoverTrigger: ({ children }: any) => <div data-testid="popovertrigger">{children}</div>
 }));
 
 import { CreateExamScheduleDialog } from '@/components/exams/ExamScheduleDialog';

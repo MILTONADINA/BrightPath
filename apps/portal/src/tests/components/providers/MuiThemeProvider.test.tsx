@@ -30,7 +30,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('MuiThemeProvider', () => {
   it('renders without crashing', () => {
-    const { container } = wrap(<MuiThemeProvider />);
+    const { container } = wrap(<MuiThemeProvider><span>content</span></MuiThemeProvider>);
     expect(container).toBeTruthy();
   });
 });

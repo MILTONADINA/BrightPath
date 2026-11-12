@@ -40,6 +40,11 @@ const GroupOrganization = lazyWithRetry(
   "GroupOrganization"
 );
 const GroupSchools = lazyWithRetry(() => import("@/pages/onboarding/GroupSchools"), "GroupSchools");
+// Feature 84: public-minimum certificate verification (valid, superseded, revoked or not found).
+const CertificateVerificationPage = lazyWithRetry(
+  () => import("@/pages/tertiary/graduation/CertificateVerificationPage"),
+  "CertificateVerificationPage"
+);
 
 interface LayoutProps {
   publicLayout: React.FC<{ children: React.ReactNode }>;
@@ -259,6 +264,17 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
             <OwnerOnboarding />
           </Suspense>
         </ProtectedPageLayout>
+      ),
+    },
+
+    {
+      path: "/verify-certificate/:hash",
+      element: (
+        <PublicPageLayout>
+          <Suspense fallback={<LoadingSpinner />}>
+            <CertificateVerificationPage />
+          </Suspense>
+        </PublicPageLayout>
       ),
     },
 

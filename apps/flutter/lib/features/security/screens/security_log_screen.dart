@@ -9,6 +9,7 @@ import '../models/security_incident.dart';
 import '../models/security_round.dart';
 import '../providers/security_providers.dart';
 import 'security_log_tiles.dart';
+import '../widgets/security_outage_panel.dart';
 
 /// Security log. Route: /security/log. Two tabs — Rounds and Incidents — each
 /// with a calm empty state after an authoritative empty response. Failed reads
@@ -31,8 +32,16 @@ class SecurityLogScreen extends ConsumerWidget {
             ],
           ),
         ),
-        body: const TabBarView(
-          children: [_RoundsTab(), _IncidentsTab()],
+        body: const Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SecurityOutagePanel(),
+            ),
+            Expanded(
+              child: TabBarView(children: [_RoundsTab(), _IncidentsTab()]),
+            ),
+          ],
         ),
       ),
     );

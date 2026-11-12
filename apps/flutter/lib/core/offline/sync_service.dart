@@ -8,6 +8,8 @@ import '../auth/sync_session_fence.dart';
 import '../domain_persistence/reconnect_authority_gate.dart';
 import '../../features/messaging/data/message_replay.dart'
     show MessageReplay, messageReplayProvider;
+import '../../features/security/data/observation_replay.dart'
+    show SecurityObservationReplay, securityObservationReplayProvider;
 import '../services/file_upload_service.dart'
     show
         FileUploadReplay,
@@ -48,6 +50,7 @@ class SyncService {
   final Set<String> _enabledLegacy;
   final TypedOutboxDrain? _typedDrain;
   final ReconnectAuthorityGate? _reconnectGate; // FR-002 cached authority
+  final SecurityObservationReplay? _observationReplay; // FR-012 typed replay
   Timer? _periodicSync;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   bool _isSyncing = false;
@@ -64,6 +67,7 @@ class SyncService {
     Set<String> enabledLegacyOperations = const <String>{},
     TypedOutboxDrain? typedDrain,
     ReconnectAuthorityGate? reconnectGate,
+    SecurityObservationReplay? observationReplay,
   })  : _api = api,
         _queue = queue,
         _currentUserId = currentUserId,
@@ -73,7 +77,8 @@ class SyncService {
         _messageReplay = messageReplay,
         _enabledLegacy = enabledLegacyOperations,
         _typedDrain = typedDrain,
-        _reconnectGate = reconnectGate;
+        _reconnectGate = reconnectGate,
+        _observationReplay = observationReplay;
 
   void startPeriodicSync() {
     _periodicSync?.cancel();
@@ -163,7 +168,8 @@ class SyncService {
             await executeLegacyOperation(_api, op,
                 enabledLegacy: _enabledLegacy,
                 uploadReplay: _uploadReplay,
-                messageReplay: _messageReplay);
+                messageReplay: _messageReplay,
+                observationReplay: _observationReplay);
           });
           if (requiresReadModelHandoff(op)) {
             await _queue.markCommitted(op.id);

@@ -24,7 +24,6 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SecurityOnpremService } from './security-onprem.service';
 import { SecuritySettingsService } from './security-settings.service';
 import {
-  ListVisitorsDto,
   ListGatePassesDto,
   ListIncidentsDto,
 } from './dto/security-onprem.dto';
@@ -58,18 +57,8 @@ export class SecurityOnpremController {
   getStats(@Req() req: Request) {
     return this.onprem.getStats(sub(req), securityOrganizationScope(req));
   }
-  @Get('visitors')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
-  @ApiOperation({ summary: 'List visitor logs' })
-  getVisitors(@Req() req: Request, @Query() q: ListVisitorsDto) {
-    return this.onprem.listVisitors(sub(req), q.search, q.limit ?? 50);
-  }
-  @Get('visitors/current')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
-  @ApiOperation({ summary: 'List visitors currently on site' })
-  getCurrentVisitors(@Req() req: Request) {
-    return this.onprem.listCurrentVisitors(sub(req));
-  }
+  // GET visitors and visitors/current live on SecurityVisitorsController behind
+  // the feature-33 `security.visitor.record` capability (FR-007).
   @Get('gate-passes')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
   @ApiOperation({ summary: 'List gate passes' })

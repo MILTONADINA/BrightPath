@@ -5,6 +5,8 @@ import 'package:workmanager/workmanager.dart';
 import '../../features/messaging/data/message_replay.dart' show MessageReplay;
 import '../../features/messaging/data/message_replay_dispatch.dart';
 import '../../features/messaging/repositories/messages_repository.dart';
+import '../../features/security/data/observation_replay.dart';
+import '../../features/security/data/round_observation_api.dart';
 import '../../features/security/data/security_api.dart';
 import '../../features/transport/data/transport_api.dart';
 import '../api/api_client.dart';
@@ -43,6 +45,7 @@ Future<int> runQueueFlush({
   CurrentTenantIdProvider? currentTenantId,
   FileUploadReplay? uploadReplay,
   MessageReplay? messageReplay,
+  SecurityObservationReplay? observationReplay,
 }) async {
   await queue.init();
   if (queue.pendingCount == 0) return 0;
@@ -56,6 +59,8 @@ Future<int> runQueueFlush({
     allowLegacyUnownedOperations: false,
     uploadReplay: uploadReplay ?? _backgroundUploadReplay(api, queue),
     messageReplay: messageReplay ?? _backgroundMessageReplay(api),
+    observationReplay:
+        observationReplay ?? buildObservationReplay(RoundObservationApi(api)),
   );
   return service.processQueue();
 }

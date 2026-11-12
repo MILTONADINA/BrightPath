@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../auth/auth_service.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/identity_unavailable_screen.dart';
@@ -22,6 +23,7 @@ import '../../features/security/screens/incident_form_screen.dart';
 import '../../features/security/screens/security_log_screen.dart';
 import 'transport_routes.dart';
 import '../../features/offline_attention/offline_attention_routes.dart';
+import '../../features/security/security_routes.dart';
 import 'auth_compliance_routes.dart';
 import '../../features/security_trust/secure_connection_unavailable_view.dart';
 export '../responsive/desktop_shell.dart' show AppShell;
@@ -176,6 +178,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ...transportRoutes,
           // Feature 25: "Needs attention", side states and their support route
           ...offlineAttentionRoutes,
+          // Feature 33: assigned rounds, observations, visitor entry
+          ...securityRoundRoutes,
         ],
       ),
     ],

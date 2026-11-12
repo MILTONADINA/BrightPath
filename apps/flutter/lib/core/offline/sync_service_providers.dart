@@ -37,6 +37,7 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     messageReplay: ref.read(messageReplayProvider), // offline chat send replay
     // FR-002: cached authority is revalidated before reconnect replay.
     reconnectGate: ref.read(reconnectAuthorityGateProvider),
+    observationReplay: ref.read(securityObservationReplayProvider), // FR-012
   );
   ref.onDispose(() => service.dispose());
   return service;

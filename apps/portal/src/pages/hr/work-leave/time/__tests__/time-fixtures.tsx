@@ -5,6 +5,7 @@
  * (readCaptureCapabilities). Not a test file itself.
  */
 import { fireEvent, screen } from '@testing-library/react';
+import type { WorkLeaveObservation } from '@/lib/api/work-leave/time';
 
 export const STAFF = '11111111-1111-4111-8111-111111111111';
 export const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -12,7 +13,7 @@ export const OBS_A = '33333333-3333-4333-8333-333333333333';
 export const OBS_B = '44444444-4444-4444-8444-444444444444';
 export const ACTOR = '55555555-5555-4555-8555-555555555555';
 
-export function observation(over: Record<string, unknown> = {}) {
+export function observation(over: Partial<WorkLeaveObservation> = {}): WorkLeaveObservation {
   return {
     id: OBS_A,
     staff_id: STAFF,

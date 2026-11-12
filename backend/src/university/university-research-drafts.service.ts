@@ -94,6 +94,7 @@ export class UniversityResearchDraftsService {
             organization_id: project.organizationId,
             project_id: project.id,
           },
+          take: 100,
         });
         const verdict = evaluateCollectionWrite(
           approvals.map((row) => toEthicsApproval(row)),

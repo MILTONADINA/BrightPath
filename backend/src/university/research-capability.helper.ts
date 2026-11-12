@@ -12,14 +12,15 @@
  * holder scope and passes the instant to check against.
  */
 
+import type { ResearchCapabilityId } from '../common/capabilities/research-supervision.capabilities';
+
 export const RESEARCH_CAPABILITY = {
   ETHICS_APPROVE: 'research.ethics.approve',
   SUPERVISOR_ASSIGN: 'research.supervisor.assign',
   RESULT_ISSUE: 'research.result.issue',
   EXAMINER_APPOINT: 'research.examiner.appoint',
-} as const;
-export type ResearchCapability =
-  (typeof RESEARCH_CAPABILITY)[keyof typeof RESEARCH_CAPABILITY];
+} as const satisfies Record<string, ResearchCapabilityId>;
+export type ResearchCapability = ResearchCapabilityId;
 
 export interface CapabilityGrantRow {
   readonly organization_id: string;

@@ -57,6 +57,12 @@ import { UniversityResearchDefenceService } from './university-research-defence.
 import { UniversityResearchDecisionService } from './university-research-decision.service';
 import { UniversityResearchDefenceController } from './university-research-defence.controller';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
+import { UniversityResearchAuthorityService } from './university-research-authority.service';
+import { UniversityResearchAuthorityController } from './university-research-authority.controller';
+import { UniversityResearchCapstoneService } from './university-research-capstone.service';
+import { UniversityResearchCapstoneController } from './university-research-capstone.controller';
+import { UniversityResearchReviewReceiptService } from './university-research-review-receipt.service';
+import { UniversityResearchReviewReceiptController } from './university-research-review-receipt.controller';
 import {
   RESEARCH_REMINDER_PROVIDER,
   SandboxResearchReminderProvider,
@@ -100,6 +106,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchSubmissionController,
     UniversityResearchCorrectionController,
     UniversityResearchDefenceController,
+    UniversityResearchReviewReceiptController,
+    UniversityResearchAuthorityController,
+    UniversityResearchCapstoneController,
     UniversityRegistrarController,
     UniversityExamInvigilatorsReadController,
     UniversityStructurePagesController,
@@ -132,6 +141,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchDefenceService,
     UniversityResearchDecisionService,
     UniversityResearchCapabilityService,
+    UniversityResearchReviewReceiptService,
+    UniversityResearchAuthorityService,
+    UniversityResearchCapstoneService,
     {
       provide: RESEARCH_REMINDER_PROVIDER,
       useClass: SandboxResearchReminderProvider,

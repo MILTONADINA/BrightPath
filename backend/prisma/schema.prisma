@@ -4828,6 +4828,57 @@ model examiner_appointments {
   @@schema("public")
 }
 
+model research_review_receipts {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  project_id       String   @db.Uuid
+  appointment_id   String   @db.Uuid
+  due_at           DateTime @db.Timestamptz(6)
+  receipt_received Boolean
+  viva_recorded    Boolean
+  recorded_by      String   @db.Uuid
+  intent_id        String   @db.Uuid
+  intent_digest    String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_review_receipts_intent_key")
+  @@index([tenant_id, appointment_id, created_at(sort: Desc)], map: "research_review_receipts_appointment_idx")
+  @@schema("public")
+}
+
+model research_family_activations {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  family          String
+  profile_version String
+  activated_at    DateTime  @db.Timestamptz(6)
+  revoked_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, profile_version], map: "research_family_activations_profile_key")
+  @@schema("public")
+}
+
+model capstone_rules {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  programme_id              String    @db.Uuid
+  version                   Int
+  duration_days             Int?
+  examiner_requirement      String?
+  required_authorities      String[]
+  award_includes_assessment Boolean?
+  valid_from                DateTime  @db.Timestamptz(6)
+  valid_to                  DateTime? @db.Timestamptz(6)
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, version], map: "capstone_rules_version_key")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model route_stops {

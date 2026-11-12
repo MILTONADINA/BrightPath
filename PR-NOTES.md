@@ -124,3 +124,39 @@ Spec gaps and open questions (not decided here):
 8. Migration order: scripts/check-migration-order.mjs reports six earlier research
    migrations on this branch (20261110102048 .. 20261110123631) as sorting before dev's
    20261110124002. Renaming existing migrations is forbidden; CTO decision needed.
+
+## Round 2026-11-10 (CTO 10:20 helper wiring) - what is wired and what is not
+
+Wired this round (each with a spec test named after its row):
+- evaluateReviewState: POST /university/research/:id/examiners/:aid/receipts and
+  GET /university/research/:id/examiners/:aid/review-state (FR-013, US-77.6). Table
+  research_review_receipts (append-only events, UNIQUE tenant+intent). Authority is the
+  research.examiner.appoint capability. A held receipt cannot be withdrawn.
+- research-authority.helper (6 exports): GET /university/research/:id/authority-status
+  (FR-001, FR-002, US-77.1). Moved from src/common to src/university. Grants are read from
+  the record that is each decision (approved proposal version, ethics approval, supervisor
+  assignment, examiner appointment, a result that consumed the award rule). Table
+  research_family_activations (no default row: BP-RESEARCH-001 and BP-TVET-COMPETENCY-001
+  stay inactive candidates).
+- research-capstone.helper (5 exports): GET /university/research/:id/capstone (FR-020,
+  FR-021, US-77.12); the presentation write (POST .../defences) is gated by the capstone
+  rule, required authorities and predecessor steps; the result write records the capstone
+  award contribution in its audit row. Table capstone_rules (nullable fields, no default).
+- Capability vocabulary moved to backend/src/common/capabilities/research-supervision.capabilities.ts.
+- Unbounded findMany sites from earlier rounds now carry take (unbounded-queries gate).
+
+Spec gaps and open questions (CTO to decide):
+1. No spec'd operation reads authority status, capstone status or review state, and none
+   writes capstone_rules, research_family_activations or examiner_rules. The three read
+   routes and the receipt write are the smallest surface that reaches the helpers.
+2. No source table exists for the safety, ip_disclosure, competency and employer_attestation
+   authorities, nor for the privacy, ip, accessibility and integrity capstone authorities.
+   They are never held, so the actions that need them stay denied.
+3. A capstone programme is a programme with a capstone_rules row; a programme with none is
+   not gated. Capstone steps are derived from records (approved proposal, current supervisor
+   assignment, progress record, thesis submission, attended defence); no step is written.
+4. The authorised assessment result is read as an issued research_results row. The spec does
+   not say how a result is approved for award contribution.
+5. The authority-status and capstone reads require a live supervision relationship; the
+   student and registrar relationships have no source table (FR-022 open question).
+6. review_receipts due_at has no spec'd source; the registrar supplies it with each event.

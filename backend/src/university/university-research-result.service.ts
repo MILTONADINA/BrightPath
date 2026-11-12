@@ -12,6 +12,7 @@ import { intentConflict } from './university-research-progress.helper';
 import { isUniqueViolation } from './university-research-review.helper';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
+import { capstoneAwardFor } from './university-research-capstone.helper';
 import {
   evaluateResearchResult,
   projectAwardFromResearch,
@@ -148,6 +149,9 @@ export class UniversityResearchResultService {
     // is configured the projection reads it as null and the award stays pending.
     const graduationRule: GraduationRule | null = null;
     const award = projectAwardFromResearch(graduationRule, false);
+    // FR-021 / US-77.12: a capstone presentation contributes to an award only through
+    // the exact published capstone rule; recorded with the rule version it used.
+    const capstone = await capstoneAwardFor(tx, project, new Date(), true);
     const row = await tx.research_results.create({
       data: {
         tenant_id: tenantId,
@@ -173,7 +177,12 @@ export class UniversityResearchResultService {
         resource_type: 'research_result',
         resource_id: row.id,
         school_id: project.organizationId,
-        changes: { version: row.version, award_projection: award.reason },
+        changes: {
+          version: row.version,
+          award_projection: award.reason,
+          capstone_rule_version: capstone.ruleVersion,
+          capstone_contributes: capstone.contributes,
+        },
         status: 'success',
       },
     });

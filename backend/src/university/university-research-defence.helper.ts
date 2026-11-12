@@ -6,6 +6,10 @@ import {
   type DefenceAttendance,
 } from './research-examination.helper';
 import type { ResearchSchoolInterval } from './research-school-time.helper';
+import {
+  capstoneDenial,
+  isCapstoneCode,
+} from './university-research-capstone.helper';
 import type {
   IssueDecisionDto,
   RecordDefenceDto,
@@ -108,7 +112,11 @@ export function toSchoolInterval(
 }
 
 /** Closed mapping from the pure defence verdict code to the registered error code. */
-export function defenceDenial(code: string): DomainException {
+export function defenceDenial(
+  code: string,
+  missing: readonly string[] = [],
+): DomainException {
+  if (isCapstoneCode(code)) return capstoneDenial(code, missing);
   if (code === EXAMINATION_CODES.RULE_NOT_CONFIGURED) {
     return new DomainException(
       ErrorCode.RESEARCH_RULE_NOT_CONFIGURED,

@@ -89,3 +89,10 @@ export function proposalDenial(
     { reason },
   );
 }
+
+export function notFoundVersion(): DomainException {
+  return new DomainException(
+    ErrorCode.RESOURCE_NOT_FOUND,
+    'Proposal version not found',
+  );
+}

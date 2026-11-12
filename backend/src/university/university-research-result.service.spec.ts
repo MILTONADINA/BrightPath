@@ -68,8 +68,13 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
   const mockTx = {
     $queryRaw: jest.fn(),
     research_results: { findFirst: jest.fn(), create: jest.fn() },
-    research_proposal_versions: { findFirst: jest.fn() },
+    research_proposal_versions: { findFirst: jest.fn(), count: jest.fn() },
     audit_logs: { create: jest.fn() },
+    capstone_rules: { findFirst: jest.fn() },
+    supervisor_assignments: { count: jest.fn() },
+    research_progress_records: { count: jest.fn() },
+    research_thesis_submissions: { count: jest.fn() },
+    research_defence_records: { count: jest.fn() },
   };
 
   const mockPrisma = {
@@ -98,6 +103,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
     );
     mockTx.$queryRaw.mockResolvedValue([{ id: PROJECT }]);
     mockTx.research_results.findFirst.mockResolvedValue(null);
+    mockTx.capstone_rules.findFirst.mockResolvedValue(null);
     mockTx.research_proposal_versions.findFirst.mockResolvedValue({
       id: 'approved-version',
     });
@@ -108,6 +114,52 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
         ...data,
       }),
     );
+  });
+
+  it('FR-021 US-77.12 records the capstone award contribution only through the exact published rule, never from the presentation alone', async () => {
+    mockTx.research_proposal_versions.count.mockResolvedValue(1);
+    mockTx.supervisor_assignments.count.mockResolvedValue(1);
+    mockTx.research_progress_records.count.mockResolvedValue(1);
+    mockTx.research_thesis_submissions.count.mockResolvedValue(1);
+    mockTx.research_defence_records.count.mockResolvedValue(1);
+    const rule = (awardIncludesAssessment: boolean | null) => ({
+      version: 3,
+      duration_days: 120,
+      examiner_requirement: 'none',
+      required_authorities: [],
+      award_includes_assessment: awardIncludesAssessment,
+    });
+
+    mockTx.capstone_rules.findFirst.mockResolvedValue(rule(true));
+    await service.issue(CONTEXT, PROJECT, dto());
+    expect(mockTx.audit_logs.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        action: 'research.result.issued',
+        changes: expect.objectContaining({
+          capstone_rule_version: '3',
+          capstone_contributes: true,
+        }),
+      }),
+    });
+
+    for (const included of [false, null]) {
+      mockTx.capstone_rules.findFirst.mockResolvedValue(rule(included));
+      await service.issue(CONTEXT, PROJECT, dto({ intent_id: OTHER_INTENT }));
+      expect(mockTx.audit_logs.create).toHaveBeenLastCalledWith({
+        data: expect.objectContaining({
+          changes: expect.objectContaining({ capstone_contributes: false }),
+        }),
+      });
+    }
+
+    mockTx.capstone_rules.findFirst.mockResolvedValue(rule(true));
+    mockTx.research_defence_records.count.mockResolvedValue(0);
+    await service.issue(CONTEXT, PROJECT, dto({ intent_id: OTHER_INTENT }));
+    expect(mockTx.audit_logs.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        changes: expect.objectContaining({ capstone_contributes: false }),
+      }),
+    });
   });
 
   it('FR-016 US-77.9 issues version 1 with source-bound reasons and leaves the award pending', async () => {

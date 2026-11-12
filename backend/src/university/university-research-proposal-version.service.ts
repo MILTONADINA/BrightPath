@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { loadProjectForCaller } from './university-research-project-scope.helper';
 import {
@@ -22,6 +20,7 @@ import {
 import {
   proposalDenial,
   proposalDigest,
+  notFoundVersion,
   proposalVersionView,
   toPureVersion,
   type ProposalVersionRow,
@@ -181,17 +180,17 @@ export class UniversityResearchProposalVersionService {
     const project = await loadProjectForCaller(this.prisma, context, projectId);
     const rows: ProposalVersionRow[] =
       await this.prisma.research_proposal_versions.findMany({
-        where: { tenant_id: context.tenantId, project_id: project.id },
-        orderBy: { version: 'asc' },
+        where: {
+          tenant_id: context.tenantId,
+          organization_id: project.organizationId,
+          project_id: project.id,
+          version,
+        },
+        take: 1,
       });
     const pure = findProposalVersion(rows.map(toPureVersion), version);
     const row = pure ? rows.find((r) => r.version === pure.version) : undefined;
-    if (!row) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Proposal version not found',
-      );
-    }
+    if (!row) throw notFoundVersion();
     return proposalVersionView(row);
   }
 }

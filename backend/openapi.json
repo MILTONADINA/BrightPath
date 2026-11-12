@@ -68922,6 +68922,345 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}/examiners/{aid}/receipts": {
+      "post": {
+        "operationId": "UniversityResearchReviewReceiptController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "aid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchReviewReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchReviewStateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Project or appointment not found"
+          },
+          "409": {
+            "description": "RESEARCH.VERSION.CONFLICT, RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an examiner receipt event and return the review state",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/examiners/{aid}/review-state": {
+      "get": {
+        "operationId": "UniversityResearchReviewReceiptController_state",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "aid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchReviewStateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Project or appointment not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the review state: pending (named reason) or completed, examiner identity minimised",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/authority-status": {
+      "get": {
+        "operationId": "UniversityResearchAuthorityController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Limit the verdict to one dependent action",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "collect_participant_data",
+                "disclose_ip",
+                "supervise",
+                "examine",
+                "award_competency",
+                "attest_employer",
+                "grant_award"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchAuthorityStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Per-action authority verdicts naming the missing decision (supervisor relationship)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/capstone": {
+      "get": {
+        "operationId": "UniversityResearchCapstoneController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchCapstoneStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Capstone progression, rule and authority verdict and award contribution (supervisor relationship)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -119758,6 +120097,297 @@
           "defence_record_id",
           "label",
           "reasons"
+        ]
+      },
+      "ResearchReviewReceiptDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "due_at": {
+            "type": "string",
+            "description": "Review deadline for this appointment (ISO 8601 instant)",
+            "format": "date-time"
+          },
+          "receipt_received": {
+            "type": "boolean",
+            "description": "Whether the examiner's receipt is held (a lost receipt is false)"
+          },
+          "viva_recorded": {
+            "type": "boolean",
+            "description": "Whether the viva the programme rule requires is recorded"
+          }
+        },
+        "required": [
+          "intent_id",
+          "due_at",
+          "receipt_received",
+          "viva_recorded"
+        ]
+      },
+      "ResearchReviewExaminerDto": {
+        "type": "object",
+        "properties": {
+          "examinerRef": {
+            "type": "string",
+            "description": "Stable minimised examiner reference"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "examination"
+            ]
+          }
+        },
+        "required": [
+          "examinerRef",
+          "purpose"
+        ]
+      },
+      "ResearchReviewStateDto": {
+        "type": "object",
+        "properties": {
+          "appointment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "pending"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "receipt_missing",
+              "viva_missing",
+              "rule_not_configured"
+            ],
+            "description": "Why the review is pending; absent when completed"
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "The deadline has passed without completion"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "examiner": {
+            "$ref": "#/components/schemas/ResearchReviewExaminerDto"
+          }
+        },
+        "required": [
+          "appointment_id",
+          "state",
+          "overdue",
+          "due_at",
+          "examiner"
+        ]
+      },
+      "ResearchAuthorityActionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "collect_participant_data",
+              "disclose_ip",
+              "supervise",
+              "examine",
+              "award_competency",
+              "attest_employer",
+              "grant_award"
+            ]
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "missing": {
+            "type": "array",
+            "description": "Every separate decision still missing",
+            "items": {
+              "type": "string",
+              "enum": [
+                "proposal",
+                "ethics",
+                "safety",
+                "supervision",
+                "examination",
+                "ip_disclosure",
+                "competency",
+                "employer_attestation",
+                "award"
+              ]
+            }
+          },
+          "pending_decision": {
+            "type": "string",
+            "enum": [
+              "proposal",
+              "ethics",
+              "safety",
+              "supervision",
+              "examination",
+              "ip_disclosure",
+              "competency",
+              "employer_attestation",
+              "award"
+            ],
+            "nullable": true,
+            "description": "The decision the pending state waits for"
+          }
+        },
+        "required": [
+          "action",
+          "allowed",
+          "missing",
+          "pending_decision"
+        ]
+      },
+      "ResearchAuthorityFamilyDto": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string",
+            "enum": [
+              "BP-RESEARCH-001",
+              "BP-TVET-COMPETENCY-001"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "example": "candidate"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "True only by an explicit profile activation"
+          }
+        },
+        "required": [
+          "family",
+          "status",
+          "active"
+        ]
+      },
+      "ResearchAuthorityStatusDto": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "proposal_version": {
+            "type": "number"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchAuthorityActionDto"
+            }
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchAuthorityFamilyDto"
+            }
+          }
+        },
+        "required": [
+          "project_id",
+          "proposal_version",
+          "actions",
+          "families"
+        ]
+      },
+      "ResearchCapstoneActivityDto": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "RULE_NOT_CONFIGURED",
+              "AUTHORITY_MISSING"
+            ],
+            "description": "Why the activity is blocked; null when allowed"
+          },
+          "missing": {
+            "type": "array",
+            "description": "Required authorities not held",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ethics",
+                "safety",
+                "privacy",
+                "ip",
+                "accessibility",
+                "integrity"
+              ]
+            }
+          }
+        },
+        "required": [
+          "allowed",
+          "code",
+          "missing"
+        ]
+      },
+      "ResearchCapstoneStatusDto": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rule_version": {
+            "type": "string",
+            "nullable": true,
+            "description": "Version of the capstone rule in force; null when none is current"
+          },
+          "steps": {
+            "type": "object",
+            "description": "State of each step: done, open or pending a predecessor",
+            "example": {
+              "proposal": "open",
+              "supervisor_assignment": "open",
+              "research_or_development": "open",
+              "report_submission": "open",
+              "presentation": "open"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "done",
+                "open",
+                "pending"
+              ]
+            }
+          },
+          "activity": {
+            "$ref": "#/components/schemas/ResearchCapstoneActivityDto"
+          },
+          "award_contributes": {
+            "type": "boolean",
+            "description": "True only when the published rule includes the assessment and an approved result exists"
+          }
+        },
+        "required": [
+          "project_id",
+          "rule_version",
+          "steps",
+          "activity",
+          "award_contributes"
         ]
       },
       "ReplaceTimetableEntryDto": {

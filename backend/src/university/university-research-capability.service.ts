@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { RESEARCH_CAPABILITY_IDS } from '../common/capabilities/research-supervision.capabilities';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import {
   isCapabilityGrantCurrent,
@@ -24,6 +25,10 @@ export class UniversityResearchCapabilityService {
     organizationId: string,
   ): Promise<boolean> {
     const { tenantId, userId } = context;
+    // Closed vocabulary: an id outside the catalogue is never held (fail closed).
+    if (!(RESEARCH_CAPABILITY_IDS as readonly string[]).includes(capability)) {
+      return false;
+    }
     const grants = await this.prisma.research_capability_grants.findMany({
       where: {
         tenant_id: tenantId,
@@ -31,6 +36,7 @@ export class UniversityResearchCapabilityService {
         organization_id: organizationId,
         capability,
       },
+      take: 100,
     });
     const nowMs = Date.now();
     return grants.some((grant) =>

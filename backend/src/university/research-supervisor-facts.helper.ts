@@ -43,10 +43,13 @@ export async function supervisionVerdict(
   });
   const qualifications = await tx.staff_research_qualifications.findMany({
     where: { ...scope, staff_id: dto.supervisor_id },
+    take: 100,
   });
   const conflicts = await tx.supervisor_conflict_declarations.findMany({
     where: { ...scope, staff_id: dto.supervisor_id },
     select: { person_id: true },
+    // Bounded, and far above any declared-relations list; a conflict is never paged away.
+    take: 1000,
   });
   const currentLoad = await tx.supervisor_assignments.count({
     where: { ...scope, supervisor_id: dto.supervisor_id, AND: current },

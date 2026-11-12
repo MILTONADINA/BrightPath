@@ -118,6 +118,7 @@ describe('FR-014 / US-77.7 defence and decision', () => {
     research_defence_records: { findFirst: jest.fn(), create: jest.fn() },
     research_examination_decisions: { create: jest.fn() },
     audit_logs: { create: jest.fn() },
+    capstone_rules: { findFirst: jest.fn(), count: jest.fn() },
   };
 
   const mockPrisma = {
@@ -158,6 +159,9 @@ describe('FR-014 / US-77.7 defence and decision', () => {
       async (fn: (tx: unknown) => unknown) => fn(mockTx),
     );
     mockTx.$queryRaw.mockResolvedValue([{ id: PROJECT }]);
+    // Not a capstone programme: no capstone rule row exists, so the gate does not apply.
+    mockTx.capstone_rules.findFirst.mockResolvedValue(null);
+    mockTx.capstone_rules.count.mockResolvedValue(0);
     mockTx.research_calendar_intervals.findFirst.mockResolvedValue(interval);
     mockTx.decision_vocabularies.findFirst.mockResolvedValue(vocabularyRow);
     mockTx.research_defence_records.findFirst.mockResolvedValue(defenceRow());

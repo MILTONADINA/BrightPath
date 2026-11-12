@@ -916,8 +916,16 @@ import 'package:brightpath_api/src/model/request_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/request_upload_url_dto.dart';
 import 'package:brightpath_api/src/model/requisition_page_response_dto.dart';
 import 'package:brightpath_api/src/model/research_access_result_dto.dart';
+import 'package:brightpath_api/src/model/research_authority_action_dto.dart';
+import 'package:brightpath_api/src/model/research_authority_family_dto.dart';
+import 'package:brightpath_api/src/model/research_authority_status_dto.dart';
+import 'package:brightpath_api/src/model/research_capstone_activity_dto.dart';
+import 'package:brightpath_api/src/model/research_capstone_status_dto.dart';
 import 'package:brightpath_api/src/model/research_projects_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/research_projects_page_response_dto.dart';
+import 'package:brightpath_api/src/model/research_review_examiner_dto.dart';
+import 'package:brightpath_api/src/model/research_review_receipt_dto.dart';
+import 'package:brightpath_api/src/model/research_review_state_dto.dart';
 import 'package:brightpath_api/src/model/resend_verification_dto.dart';
 import 'package:brightpath_api/src/model/resolve_alert_dto.dart';
 import 'package:brightpath_api/src/model/resolve_handover_dto.dart';
@@ -1144,6 +1152,9 @@ import 'package:brightpath_api/src/model/trigger_fee_reminders_dto.dart';
 import 'package:brightpath_api/src/model/trip_assignment_view_dto.dart';
 import 'package:brightpath_api/src/model/university_courses_read_controller_list_course_offerings200_response.dart';
 import 'package:brightpath_api/src/model/university_research_access_controller_read_project200_response.dart';
+import 'package:brightpath_api/src/model/university_research_authority_controller_status200_response.dart';
+import 'package:brightpath_api/src/model/university_research_capstone_controller_status200_response.dart';
+import 'package:brightpath_api/src/model/university_research_review_receipt_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/unregister_device_token_dto.dart';
 import 'package:brightpath_api/src/model/update_ai_settings_detailed_dto.dart';
 import 'package:brightpath_api/src/model/update_academic_year_dto.dart';
@@ -2229,8 +2240,16 @@ part 'serializers.g.dart';
   RequestUploadUrlDto,
   RequisitionPageResponseDto,
   ResearchAccessResultDto,
+  ResearchAuthorityActionDto,
+  ResearchAuthorityFamilyDto,
+  ResearchAuthorityStatusDto,
+  ResearchCapstoneActivityDto,
+  ResearchCapstoneStatusDto,
   ResearchProjectsControllerFindAll200Response,
   ResearchProjectsPageResponseDto,
+  ResearchReviewExaminerDto,
+  ResearchReviewReceiptDto,
+  ResearchReviewStateDto,
   ResendVerificationDto,
   ResolveAlertDto,
   ResolveHandoverDto,
@@ -2457,6 +2476,9 @@ part 'serializers.g.dart';
   TripAssignmentViewDto,
   UniversityCoursesReadControllerListCourseOfferings200Response,
   UniversityResearchAccessControllerReadProject200Response,
+  UniversityResearchAuthorityControllerStatus200Response,
+  UniversityResearchCapstoneControllerStatus200Response,
+  UniversityResearchReviewReceiptControllerRecord201Response,
   UnregisterDeviceTokenDto,
   UpdateAISettingsDetailedDto,
   UpdateAcademicYearDto,

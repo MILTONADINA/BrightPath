@@ -11,6 +11,7 @@ import { isUniqueViolation } from './university-research-review.helper';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { evaluateDefenceRecord } from './research-examination.helper';
+import { capstonePresentationGate } from './university-research-capstone.helper';
 import {
   defenceDenial,
   defenceDigest,
@@ -23,7 +24,8 @@ import type { RecordDefenceDto } from './dto/university-research-defence.dto';
 type Db = Prisma.TransactionClient;
 
 type Decision =
-  { kind: 'written'; row: DefenceRecordRow } | { kind: 'denied'; code: string };
+  | { kind: 'written'; row: DefenceRecordRow }
+  | { kind: 'denied'; code: string; missing?: readonly string[] };
 
 /**
  * UniversityResearchDefenceService - FR-014 / US-77.7. A defence is recorded against
@@ -66,7 +68,8 @@ export class UniversityResearchDefenceService {
       const decision = await this.prisma.$transaction((tx: Db) =>
         this.decide(tx, context, project, dto, digest),
       );
-      if (decision.kind === 'denied') throw defenceDenial(decision.code);
+      if (decision.kind === 'denied')
+        throw defenceDenial(decision.code, decision.missing);
       return defenceView(decision.row);
     } catch (error) {
       if (isUniqueViolation(error)) throw intentConflict();
@@ -116,6 +119,13 @@ export class UniversityResearchDefenceService {
     if (!verdict.ok) {
       await this.auditDenied(tx, project, userId, verdict.code);
       return { kind: 'denied', code: verdict.code };
+    }
+    // FR-020 / FR-021: a presentation for a capstone programme needs the rule, its
+    // required authorities and every predecessor step.
+    const gate = await capstonePresentationGate(tx, project, now);
+    if (!gate.ok) {
+      await this.auditDenied(tx, project, userId, gate.code);
+      return { kind: 'denied', code: gate.code, missing: gate.missing };
     }
     const row = await tx.research_defence_records.create({
       data: {

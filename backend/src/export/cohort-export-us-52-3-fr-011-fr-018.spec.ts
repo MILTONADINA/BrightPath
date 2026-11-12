@@ -261,8 +261,8 @@ describe('FR-016 minimum notice and physical custody', () => {
     const n = buildMinimumDeliveryNotice('e1', 'ADMINISTRATIVE_REPORT', NOW);
     expect(Object.keys(n).sort()).toEqual([
       'capability_expires_at',
-      'export_id',
       'expiry_statement',
+      'export_id',
       'irreversibility_notice_key',
       'purpose',
     ]);

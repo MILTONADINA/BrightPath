@@ -84,7 +84,13 @@ async function inWorld(run: (world: QuizWorld) => Promise<void>, fakeClock = fal
   }
 }
 
-const storedAttempt = (world: QuizWorld, id: string): WorldRow => world.tables.lms_quiz_attempts.find((a) => a.id === id);
+// A read returns a COPY, as Prisma does: handing the live table row to a
+// transition would let the fake's in-place CAS update move the caller's
+// `row_version` too, so the next compare-and-set would compare a stale value.
+const storedAttempt = (world: QuizWorld, id: string): WorldRow => {
+  const row = world.tables.lms_quiz_attempts.find((a) => a.id === id);
+  return row ? { ...row } : row;
+};
 
 // ------------------------------------------------------------------ 0642
 /** US-71.1: Create a quiz with no audience anchor or a cross-school class and subject. */

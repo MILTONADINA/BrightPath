@@ -26,7 +26,7 @@ describe('TeacherService', () => {
     $queryRaw: jest
       .fn()
       .mockResolvedValue([
-        { id: 'assessment-1', status: 'draft', max_marks: 100 },
+        { id: 'assessment-1', status: 'draft', max_marks: 100, max_marks_exact: '100' },
       ]),
     $executeRaw: jest.fn().mockResolvedValue(1),
     staff: {
@@ -164,7 +164,7 @@ describe('TeacherService', () => {
     mockPrismaService.$queryRaw
       .mockReset()
       .mockResolvedValue([
-        { id: 'assessment-1', status: 'draft', max_marks: 100 },
+        { id: 'assessment-1', status: 'draft', max_marks: 100, max_marks_exact: '100' },
       ]);
     mockPrismaService.$executeRaw.mockReset().mockResolvedValue(1);
     mockPrismaService.$transaction.mockImplementation((arg: unknown) =>

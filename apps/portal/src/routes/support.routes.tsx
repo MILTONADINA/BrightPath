@@ -48,6 +48,9 @@ const WardenDashboard = lazyWithRetry(() => import("@/pages/support/warden/Dashb
 const LibrarianDashboard = lazyWithRetry(() => import("@/pages/support/librarian/Dashboard"), "LibrarianDashboard");
 const BursarDashboard = lazyWithRetry(() => import("@/pages/support/bursar/Dashboard"), "BursarDashboard");
 const AlumniDashboard = lazyWithRetry(() => import("@/pages/support/alumni/Dashboard"), "AlumniDashboard");
+// Feature 45: alumni mentorship review queue and relationship detail (server-authoritative capabilities)
+const MentorshipReviewQueue = lazyWithRetry(() => import("@/pages/alumni/mentorship/MentorshipReviewQueue"), "MentorshipReviewQueue");
+const MentorshipRelationshipDetail = lazyWithRetry(() => import("@/pages/alumni/mentorship/MentorshipRelationshipDetail"), "MentorshipRelationshipDetail");
 const SportsCoachDashboard = lazyWithRetry(() => import("@/pages/support/sports/Dashboard"), "SportsCoachDashboard");
 const LabTechnicianDashboard = lazyWithRetry(() => import("@/pages/support/lab/Dashboard"), "LabTechnicianDashboard");
 const TransportOfficerDashboard = lazyWithRetry(() => import("@/pages/support/transport/Dashboard"), "TransportOfficerDashboard");
@@ -98,6 +101,8 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/librarian/dashboard", LibrarianDashboard),
   rbacRoute("/bursar/dashboard", BursarDashboard),
   rbacRoute("/alumni/dashboard", AlumniDashboard),
+  rbacRoute("/alumni/mentorship/review", MentorshipReviewQueue),
+  rbacRoute("/alumni/mentorship/relationships/:id", MentorshipRelationshipDetail),
   rbacRoute("/sports/dashboard", SportsCoachDashboard),
   rbacRoute("/lab/dashboard", LabTechnicianDashboard),
   rbacRoute("/transport/dashboard", TransportOfficerDashboard),

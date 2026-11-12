@@ -68,7 +68,7 @@ export function LatenessReviewDialog({ open, attemptId, learnerName, fact, onClo
 
   const submit = () => {
     setTouched(true);
-    if (!ready || outcome === '' || !check.ok) return;
+    if (outcome === '' || !check.ok || !ready) return;
     // Same attempt + fact version + outcome + reason is one intent; a retry replays it.
     const intent_id = intentFor(JSON.stringify(['lateness-review', attemptId, fact.factVersion, outcome, check.code]));
     review.mutate({ intent_id, outcome, reasonCode: check.code, factVersion: fact.factVersion });

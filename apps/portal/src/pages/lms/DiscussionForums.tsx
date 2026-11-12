@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AddIcon from "@mui/icons-material/Add";
+import { LmsOfflineBanner } from "@/components/lms-offline/LmsOfflineBanner";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -33,6 +34,7 @@ export default function DiscussionForums() {
 
   return (
     <Box component="section" aria-label="Discussion forums" sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <LmsOfflineBanner />
       <PageHeader
         title="Discussion Forums"
         description="Class discussions. New forums stay private drafts until they are reviewed and published."

@@ -1,99 +1,172 @@
-import { BadRequestException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
-import { OfflineController } from './offline.controller';
-import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { ErrorCode } from '../common/errors/error-codes';
+import { LmsOfflineIdempotencyGuard } from '../lms/lms-offline-idempotency.guard';
+import {
+  LMS_OFFLINE_OPERATION_KEY,
+  LmsOfflineProfileGuard,
+} from '../lms/lms-offline-profile.guard';
+import {
+  LMS_OFFLINE_RATE_BUCKET_KEY,
+  LmsOfflineRateLimitGuard,
+} from '../lms/lms-offline-rate-limit.guard';
+import { OfflineController } from './offline.controller';
 
-describe('OfflineController', () => {
+const TENANT = '11111111-1111-4111-8111-111111111111';
+const ORG = '22222222-2222-4222-8222-222222222222';
+const ACTOR = '33333333-3333-4333-8333-333333333333';
+const PACK = '44444444-4444-4444-8444-444444444444';
+const INTENT = '55555555-5555-4555-8555-555555555555';
+const STAMP = { profile_id: 'FIXTURE_PROFILE', profile_generation: 1 };
+
+describe('OfflineController (feature 69 legacy routes)', () => {
   let packs: {
     list: jest.Mock;
     create: jest.Mock;
-    recordDownload: jest.Mock;
-    logInstall: jest.Mock;
+    assertDownloadAdmitted: jest.Mock;
   };
+  let gate: { assertSchoolGrant: jest.Mock; download: jest.Mock };
   let controller: OfflineController;
   const req = (tenant?: string | null) =>
-    ({ user: { sub: 'u1', tenant_id: tenant } }) as never;
+    ({ user: { sub: ACTOR, tenant_id: tenant } }) as never;
 
   beforeEach(() => {
     packs = {
       list: jest.fn().mockResolvedValue([]),
-      create: jest.fn().mockResolvedValue({ id: 'p1' }),
-      recordDownload: jest.fn().mockResolvedValue(undefined),
-      logInstall: jest.fn().mockResolvedValue(undefined),
+      create: jest.fn().mockResolvedValue({ id: PACK }),
+      assertDownloadAdmitted: jest.fn().mockResolvedValue(STAMP),
     };
-    controller = new OfflineController(packs as never);
+    gate = {
+      assertSchoolGrant: jest.fn().mockResolvedValue(ORG),
+      download: jest.fn().mockResolvedValue({ success: true }),
+    };
+    controller = new OfflineController(packs as never, gate as never);
   });
 
-  it('rejects a request with no tenant context', () => {
-    expect(() => controller.list(req(null))).toThrow(BadRequestException);
-    expect(() => controller.list({ user: undefined } as never)).toThrow(
-      BadRequestException,
+  it('fails closed with no tenant context and never reaches the service', async () => {
+    await expect(
+      controller.list(req(null), { organization_id: ORG }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(gate.assertSchoolGrant).not.toHaveBeenCalled();
+    expect(packs.list).not.toHaveBeenCalled();
+  });
+
+  it('lists one school only after the school grant check', async () => {
+    const query = { organization_id: ORG, classId: PACK, limit: 10 };
+    await controller.list(req(TENANT), query);
+    expect(gate.assertSchoolGrant).toHaveBeenCalledWith(
+      { tenantId: TENANT, actorId: ACTOR },
+      ORG,
+      'lms.offline.pack.list',
+    );
+    expect(packs.list).toHaveBeenCalledWith(TENANT, ORG, query, ACTOR);
+  });
+
+  it('does not list when the grant is refused', async () => {
+    gate.assertSchoolGrant.mockRejectedValueOnce(new NotFoundException());
+    await expect(
+      controller.list(req(TENANT), { organization_id: ORG }),
+    ).rejects.toThrow(NotFoundException);
+    expect(packs.list).not.toHaveBeenCalled();
+  });
+
+  it('creates a pack under the gate-verified school, never the body tenant', async () => {
+    const dto = { name: 'X', school_id: ORG, tenant_id: 'other' };
+    await controller.create(req(TENANT), dto);
+    expect(gate.assertSchoolGrant).toHaveBeenCalledWith(
+      { tenantId: TENANT, actorId: ACTOR },
+      ORG,
+      'lms.offline.pack.create',
+    );
+    expect(packs.create).toHaveBeenCalledWith(TENANT, ORG, dto, ACTOR);
+  });
+
+  it('admits the feature-28 stamp, then delegates download to the lease-bound gate', async () => {
+    const dto = { intent_id: INTENT, organization_id: ORG, device_id: 'd1' };
+    await controller.download(req(TENANT), PACK, dto);
+    expect(packs.assertDownloadAdmitted).toHaveBeenCalledWith(
+      TENANT,
+      ACTOR,
+      PACK,
+    );
+    expect(gate.download).toHaveBeenCalledWith(
+      { tenantId: TENANT, actorId: ACTOR },
+      PACK,
+      dto,
+      STAMP,
     );
   });
 
-  it('lists packs, forwarding the class filter', async () => {
-    await controller.list(req('t1'), 'cls-1');
-    expect(packs.list).toHaveBeenCalledWith('t1', 'cls-1', 'u1');
+  it('PWA install is disabled and writes nothing', () => {
+    try {
+      controller.install({ device_info: { platform: 'android' } });
+      throw new Error('expected a disabled-operation refusal');
+    } catch (err) {
+      expect(err).toBeInstanceOf(NotFoundException);
+      expect((err as NotFoundException).getResponse()).toMatchObject({
+        code: ErrorCode.RELEASE_OPERATION_DISABLED,
+      });
+    }
+    expect(packs.create).not.toHaveBeenCalled();
+    expect(gate.download).not.toHaveBeenCalled();
   });
 
-  it('creates a pack scoped to the JWT tenant', async () => {
-    await controller.create(req('t1'), { name: 'X' });
-    expect(packs.create).toHaveBeenCalledWith('t1', { name: 'X' }, 'u1');
-  });
-
-  it('records a download using the JWT user + tenant', async () => {
-    const out = await controller.download(req('t1'), 'pack-1', {
-      device_info: { device_id: 'd1' },
-    });
-    expect(packs.recordDownload).toHaveBeenCalledWith('t1', 'u1', 'pack-1', {
-      device_id: 'd1',
-    });
-    expect(out).toEqual({ success: true });
-  });
-
-  it('logs a PWA install using the JWT user + tenant', async () => {
-    const out = await controller.install(req('t1'), {
-      device_info: { platform: 'android' },
-      install_source: 'browser',
-    });
-    expect(packs.logInstall).toHaveBeenCalledWith('t1', 'u1', {
-      platform: 'android',
-    });
-    expect(out).toEqual({ success: true });
-  });
-
-  describe('RBAC posture (guard metadata)', () => {
+  describe('guard metadata', () => {
     const reflector = new Reflector();
-    // Mirror RolesGuard.canActivate: SKIP_ROLES is resolved [handler, class]
-    // first and short-circuits, so a class-level skip would defeat any
-    // method @Roles(). These assertions prove the skip is NOT on the class.
-    const skip = (method: keyof OfflineController) =>
-      reflector.getAllAndOverride<boolean>(SKIP_ROLES_KEY, [
+    const meta = <T>(key: string, method: keyof OfflineController) =>
+      reflector.getAllAndOverride<T>(key, [
         OfflineController.prototype[method],
         OfflineController,
       ]);
-    const roles = (method: keyof OfflineController) =>
-      reflector.getAllAndOverride<string[]>(ROLES_KEY, [
+    const handlerGuards = (method: keyof OfflineController) =>
+      (Reflect.getMetadata(
+        GUARDS_METADATA,
         OfflineController.prototype[method],
-        OfflineController,
-      ]);
+      ) ?? []) as unknown[];
 
-    it('does NOT apply @SkipRoles() at the class level', () => {
+    it('runs the LMS offline profile guard on the class', () => {
+      const guards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        OfflineController,
+      ) as unknown[];
+      expect(guards).toContain(LmsOfflineProfileGuard);
+    });
+
+    it('declares a closed operation id on every route', () => {
+      expect(meta(LMS_OFFLINE_OPERATION_KEY, 'list')).toBe(
+        'lms.offline.pack.list',
+      );
+      expect(meta(LMS_OFFLINE_OPERATION_KEY, 'create')).toBe(
+        'lms.offline.pack.create',
+      );
+      expect(meta(LMS_OFFLINE_OPERATION_KEY, 'download')).toBe(
+        'lms.offline.pack.download',
+      );
+      expect(meta(LMS_OFFLINE_OPERATION_KEY, 'install')).toBe(
+        'lms.pwa.install',
+      );
+    });
+
+    it('draws download from the FR-012 preload bucket with idempotency', () => {
+      expect(meta(LMS_OFFLINE_RATE_BUCKET_KEY, 'download')).toBe('preload');
+      expect(handlerGuards('download')).toEqual(
+        expect.arrayContaining([
+          LmsOfflineIdempotencyGuard,
+          LmsOfflineRateLimitGuard,
+        ]),
+      );
+      expect(handlerGuards('create')).toContain(LmsOfflineIdempotencyGuard);
+    });
+
+    it('keeps @SkipRoles off the class and the staff gate on create', () => {
       expect(reflector.get(SKIP_ROLES_KEY, OfflineController)).toBeUndefined();
-    });
-
-    it('keeps consumer routes (list/download/install) auth-only via @SkipRoles', () => {
-      expect(skip('list')).toBe(true);
-      expect(skip('download')).toBe(true);
-      expect(skip('install')).toBe(true);
-      // No role policy on consumer routes (skip is sufficient).
-      expect(roles('list')).toBeUndefined();
-    });
-
-    it('gates the authoring write (create) behind staff roles, never skipped', () => {
-      expect(skip('create')).toBeUndefined();
-      expect(roles('create')).toEqual([
+      expect(meta(SKIP_ROLES_KEY, 'list')).toBe(true);
+      expect(meta(SKIP_ROLES_KEY, 'download')).toBe(true);
+      expect(meta(SKIP_ROLES_KEY, 'create')).toBeUndefined();
+      expect(meta(ROLES_KEY, 'create')).toEqual([
         UserRole.ADMIN,
         UserRole.PRINCIPAL,
         UserRole.TEACHER,

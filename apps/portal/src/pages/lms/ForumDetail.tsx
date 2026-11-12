@@ -23,6 +23,7 @@ import { ForumDenied, OnlineOnlyNotice } from "@/components/lms/forum/ForumNotic
 import { TopicComposer } from "@/components/lms/forum/TopicComposer";
 import { TopicThread } from "@/components/lms/forum/TopicThread";
 import { FORUM_PAGE_LIMIT, useLmsForums } from "@/hooks/queries/useLmsForumModel";
+import { LmsOfflineBanner } from "@/components/lms-offline/LmsOfflineBanner";
 
 export default function ForumDetail() {
   const { forumId } = useParams<{ forumId: string }>();
@@ -56,6 +57,7 @@ export default function ForumDetail() {
     return (
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {back}
+        <LmsOfflineBanner />
         <Alert severity="error" role="alert">
           This forum could not be loaded. Check your connection and try again.
         </Alert>
@@ -70,6 +72,7 @@ export default function ForumDetail() {
   return (
     <Box component="section" aria-label="Forum" sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       {back}
+      <LmsOfflineBanner />
       <Box role="status" aria-live="polite" data-testid="forum-detail-live-region" sx={{ position: "absolute", left: -10000 }}>
         {announcement}
       </Box>

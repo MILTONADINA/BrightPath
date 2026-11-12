@@ -16,6 +16,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCourseMaterials, useDownloadCourseMaterial } from "@/hooks/useCourseMaterials";
 import { format } from "date-fns";
+import { useState } from "react";
+import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutline";
+import { MaterialOfflineSection } from "@/components/lms-offline/sections/MaterialOfflineSection";
+import { LMS_OFFLINE_COPY } from "@/components/lms-offline/lms-offline-copy";
 
 import Box from "@mui/material/Box";
 
@@ -24,6 +28,8 @@ interface CourseMaterial { id: string; title: string; description?: string | nul
 export default function CourseMaterialsPage() {
   const { data: materials, isLoading, error, } = useCourseMaterials();
   const downloadMaterial = useDownloadCourseMaterial();
+  // One selected material at a time; the feature 69 section mounts once for it (no per-row fan-out).
+  const [selected, setSelected] = useState<{ id: string; title: string } | null>(null);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -111,6 +117,9 @@ export default function CourseMaterialsPage() {
                       <Button size="sm" variant="outline" onClick={() => downloadMaterial.mutate({ id: m.id, filePath: m.file_url || '', fileName: fileNameOf(m) })}>
                         <DownloadIcon sx={{ height: 16, width: 16 }} />
                       </Button>
+                      <Button size="sm" variant="outline" aria-label={LMS_OFFLINE_COPY.materialOptionsFor(m.title)} data-testid={`material-options-${m.id}`} onClick={() => setSelected({ id: m.id, title: m.title })} sx={{ ml: 1 }}>
+                        <PlayCircleOutlineIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -119,6 +128,7 @@ export default function CourseMaterialsPage() {
           ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><FolderIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No materials</p></Box>)}
         </CardContent>
       </Card>
+      <MaterialOfflineSection materialId={selected?.id ?? null} materialTitle={selected?.title ?? null} onClose={() => setSelected(null)} />
     </Box>
   );
 }

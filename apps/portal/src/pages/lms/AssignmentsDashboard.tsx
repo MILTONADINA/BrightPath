@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { useTeacherAssignments } from "@/hooks/useAssignments";
 import { ParticipationPanel } from "./ParticipationPanel";
 import { format } from "date-fns";
+import { LmsOfflineBanner } from "@/components/lms-offline/LmsOfflineBanner";
+import { AssignmentsDashboardOfflineSection } from "@/components/lms-offline/sections/AssignmentsDashboardOfflineSection";
 
 import Box from "@mui/material/Box";
 
@@ -34,11 +36,14 @@ export default function AssignmentsDashboard() {
   // Error state
   if (error) {
     return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
+      <>
+        <LmsOfflineBanner />
+        <ErrorState
+          error={error}
+          title="Failed to load"
+          message="Please try again or contact support."
+        />
+      </>
     );
   }
   const typedAssignments = (assignments || []) as Assignment[];
@@ -49,6 +54,7 @@ export default function AssignmentsDashboard() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <LmsOfflineBanner />
       <PageHeader title="Assignments Dashboard" description="View and manage assignments and submissions" />
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
@@ -101,6 +107,7 @@ export default function AssignmentsDashboard() {
       <Card>
         <CardContent><ParticipationPanel /></CardContent>
       </Card>
+      <AssignmentsDashboardOfflineSection />
     </Box>
   );
 }

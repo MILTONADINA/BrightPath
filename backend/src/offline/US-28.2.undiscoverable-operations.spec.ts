@@ -111,8 +111,8 @@ describe('US-28.2 unsupported-profile operations are undiscoverable', () => {
     });
 
     for (const attempt of [
-      packs.list('t-ug', undefined, 'u-ug'),
-      packs.recordDownload('t-ug', 'u-ug', '33333333-3333-4333-8333-333333333333'),
+      packs.list('t-ug', 'org-ug', {}, 'u-ug'),
+      packs.assertDownloadAdmitted('t-ug', 'u-ug', '33333333-3333-4333-8333-333333333333'),
       preload.preload('u-ug'),
     ]) {
       await expect(responseOf(attempt)).resolves.toEqual(unknown);

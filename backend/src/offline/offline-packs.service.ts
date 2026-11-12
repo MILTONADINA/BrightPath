@@ -23,7 +23,10 @@ import {
   projectOfflinePackManifest,
   stampOfflinePackManifest,
 } from './offline-recovery-issuance.helper';
-import type { OfflineRecoveryIssuance } from './offline-recovery-issuance.helper';
+import type {
+  OfflineRecoveryIssuance,
+  OfflineRecoveryProfileStamp,
+} from './offline-recovery-issuance.helper';
 
 export type { OfflinePackView } from './offline-packs-view.helper';
 
@@ -52,10 +55,14 @@ export class OfflinePacksService {
     this.issuance = issuance ?? new OfflineRecoveryIssuancePolicy(prisma);
   }
 
-  /** Admitted packs of the caller's schools, newest first, bounded at 100. */
+  /**
+   * One gate-verified school's admitted packs (feature 69 grant + feature 28
+   * profile stamp), newest first, one bounded page (max 100).
+   */
   async list(
     tenantId: string,
-    classId?: string,
+    organizationId: string,
+    page: { classId?: string; limit?: number; offset?: number },
     actorUserId?: string,
   ): Promise<OfflinePackView[]> {
     const ctx = await this.issuance.admit(
@@ -63,8 +70,14 @@ export class OfflinePacksService {
       actorUserId,
       'offline.pack.list',
     );
-    const classFilter = classId
-      ? Prisma.sql`AND p.manifest->>'class_id' = ${classId}`
+    const org = resolveOfflinePackOrganization(ctx, organizationId);
+    const limit = Math.min(
+      Math.max(page.limit ?? 25, 1),
+      OFFLINE_PACK_LIST_LIMIT,
+    );
+    const offset = Math.max(page.offset ?? 0, 0);
+    const classFilter = page.classId
+      ? Prisma.sql`AND p.manifest->>'class_id' = ${page.classId}`
       : Prisma.empty;
     const rows = await this.prisma.$queryRaw<OfflinePackRow[]>(Prisma.sql`
       SELECT p.id, p.tenant_id, p.name, p.version, p.data_size_bytes,
@@ -75,12 +88,12 @@ export class OfflinePacksService {
                AS download_count
       FROM offline_packs p
       WHERE p.tenant_id = ${tenantId}::uuid
-        AND p.organization_id = ANY(${[...ctx.organizationIds]}::uuid[])
+        AND p.organization_id = ${org}::uuid
         AND p.profile_id = ${ctx.stamp.profile_id}
         AND p.profile_generation = ${ctx.stamp.profile_generation}
         ${classFilter}
-      ORDER BY p.created_at DESC
-      LIMIT ${OFFLINE_PACK_LIST_LIMIT}`);
+      ORDER BY p.created_at DESC, p.id DESC
+      LIMIT ${limit} OFFSET ${offset}`);
     const views = rows
       .filter((r) => this.issuance.isCurrent(r, ctx))
       .map((r) => {
@@ -92,18 +105,17 @@ export class OfflinePacksService {
         );
         return view;
       });
-    await attachOfflinePackRelations(
-      this.prisma,
-      tenantId,
-      ctx.organizationIds,
-      views,
-    );
+    await attachOfflinePackRelations(this.prisma, tenantId, [org], views);
     return views;
   }
 
-  /** FR-001: issue a pack stamped with the profile in force. */
+  /**
+   * FR-001: issue a pack stamped with the profile in force. The school comes
+   * from the gate-verified organization (feature 69), never the body alone.
+   */
   async create(
     tenantId: string,
+    organizationId: string,
     dto: CreateOfflinePackDto,
     actorUserId?: string,
   ): Promise<OfflinePackView> {
@@ -112,7 +124,10 @@ export class OfflinePacksService {
       actorUserId,
       'offline.pack.create',
     );
-    const organizationId = resolveOfflinePackOrganization(ctx, dto.school_id);
+    const organizationId = resolveOfflinePackOrganization(
+      ctx,
+      organizationId,
+    );
     const manifest = stampOfflinePackManifest(
       {
         ...(dto.manifest ?? {}),
@@ -143,16 +158,17 @@ export class OfflinePacksService {
   }
 
   /**
-   * Records a download. The pack is read with tenant AND school predicates
-   * first (a foreign pack_id is not found); a stale or unstamped pack refuses
-   * with RELEASE.OPERATION.DISABLED; the download row carries the stamp.
+   * Feature 28 admission for a pack download, checked before the feature-69
+   * lease-bound write in OfflineLmsPackGate.download: the pack is read with
+   * tenant AND school predicates (a foreign pack_id is not found) and a stale
+   * or unstamped pack refuses with RELEASE.OPERATION.DISABLED. Returns the
+   * stamp the gate records on the download row.
    */
-  async recordDownload(
+  async assertDownloadAdmitted(
     tenantId: string,
     userId: string,
     packId: string,
-    deviceInfo?: Record<string, unknown>,
-  ): Promise<void> {
+  ): Promise<OfflineRecoveryProfileStamp> {
     const ctx = await this.issuance.admit(
       tenantId,
       userId,
@@ -167,28 +183,6 @@ export class OfflinePacksService {
       LIMIT 1`);
     if (!owned.length) throw new NotFoundException('Offline pack not found');
     this.issuance.assertCurrent(owned[0], ctx);
-    const deviceId =
-      deviceInfo && typeof deviceInfo.device_id === 'string'
-        ? deviceInfo.device_id
-        : null;
-    await this.prisma.$executeRaw(Prisma.sql`
-      INSERT INTO offline_pack_downloads
-        (tenant_id, pack_id, user_id, device_id, profile_id, profile_generation)
-      VALUES (${tenantId}::uuid, ${packId}::uuid, ${userId}::uuid, ${deviceId},
-              ${ctx.stamp.profile_id}, ${ctx.stamp.profile_generation}::int)`);
-  }
-
-  async logInstall(
-    tenantId: string,
-    userId: string,
-    deviceInfo?: Record<string, unknown>,
-  ): Promise<void> {
-    const pick = (k: string): string | null =>
-      deviceInfo && typeof deviceInfo[k] === 'string' ? deviceInfo[k] : null;
-    await this.prisma.$executeRaw(Prisma.sql`
-      INSERT INTO pwa_installations
-        (tenant_id, user_id, device_id, platform, browser)
-      VALUES (${tenantId}::uuid, ${userId}::uuid, ${pick('device_id')},
-              ${pick('platform')}, ${pick('browser')})`);
+    return ctx.stamp;
   }
 }

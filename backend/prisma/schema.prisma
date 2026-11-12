@@ -18788,3 +18788,155 @@ model lms_safeguarding_evidence_refs {
   @@index([tenant_id, organization_id, reply_id], map: "idx_lms_safeguarding_evidence_refs_scope")
   @@schema("public")
 }
+
+/// Feature 69 (BPB-LMS-OFFLINE-EXPERIENCE): bounded preload authorization (FR-001). Dormant.
+model lms_offline_authorizations {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  principal_id        String   @db.Uuid
+  resource_kind       String   @db.VarChar(40)
+  resource_id         String   @db.Uuid
+  resource_version    String   @db.VarChar(64)
+  data_class          String   @db.VarChar(64)
+  byte_bound          BigInt
+  item_bound          Int
+  expires_at          DateTime @db.Timestamptz(6)
+  integrity_hash      String   @db.VarChar(64)
+  revocation_rule_ref String   @db.VarChar(128)
+  custody_key_ref     String   @db.VarChar(128)
+  recovery_rule_ref   String   @db.VarChar(128)
+  intent_id           String   @db.Uuid
+  request_digest      String   @db.VarChar(64)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, principal_id, resource_kind, resource_id, resource_version], map: "uq_lms_offline_auth_scope")
+  @@unique([tenant_id, intent_id], map: "uq_lms_offline_auth_intent")
+  @@index([tenant_id, organization_id, principal_id], map: "idx_lms_offline_auth_principal")
+  @@schema("public")
+}
+
+/// Feature 69: time-bounded lease on one device; revoked rows are immutable (trigger).
+model lms_offline_leases {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  authorization_id      String    @db.Uuid
+  principal_id          String    @db.Uuid
+  device_id             String    @db.VarChar(128)
+  byte_bound            BigInt
+  issued_at             DateTime  @db.Timestamptz(6)
+  expires_at            DateTime  @db.Timestamptz(6)
+  superseded_at         DateTime? @db.Timestamptz(6)
+  renewed_from_lease_id String?   @db.Uuid
+  revoked_at            DateTime? @db.Timestamptz(6)
+  revoke_reason         String?   @db.VarChar(40)
+  revoked_by            String?   @db.Uuid
+  revoke_intent_id      String?   @db.Uuid
+  revoke_digest         String?   @db.VarChar(64)
+  intent_id             String    @db.Uuid
+  request_digest        String    @db.VarChar(64)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "uq_lms_offline_lease_intent")
+  @@index([tenant_id, organization_id, principal_id, device_id], map: "idx_lms_offline_lease_partition")
+  @@index([tenant_id, organization_id, authorization_id], map: "idx_lms_offline_lease_auth")
+  @@schema("public")
+}
+
+/// Feature 69: profile-projected offline-quiz proof receipts (FR-002); no rows = unavailable.
+model lms_offline_quiz_proofs {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  profile_id      String   @db.VarChar(64)
+  proof_kind      String   @db.VarChar(40)
+  receipt_ref     String   @db.VarChar(128)
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, profile_id, proof_kind], map: "uq_lms_offline_quiz_proof")
+  @@schema("public")
+}
+
+/// Feature 69: CONTROL_PLANE measurement evidence (FR-003); no tenant_id, append-only, no learner data.
+model lms_measurement_evidence {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_id          String   @db.VarChar(64)
+  journey             String   @db.VarChar(64)
+  artifact_hash       String   @db.VarChar(64)
+  device_model        String   @db.VarChar(128)
+  device_ram_mb       Int
+  network_profile     String   @db.VarChar(64)
+  downlink_kbps       Int
+  rtt_ms              Int
+  bytes               BigInt?
+  latency_ms          Int?
+  memory_mb           Int?
+  battery_pct         Decimal? @db.Decimal(5, 2)
+  accessibility_mode  Boolean
+  accessibility_checks Json?
+  thresholds_version  String   @db.VarChar(64)
+  passed              Boolean
+  recorded_by_tool    String   @db.VarChar(64)
+  recorded_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([profile_id, journey, recorded_at(sort: Desc)], map: "idx_lms_measurement_profile_journey")
+  @@schema("public")
+}
+
+/// Feature 69: measured media representations with their text/transcript alternative (FR-004).
+model lms_media_representations {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String    @db.Uuid
+  organization_id          String    @db.Uuid
+  material_id              String    @db.Uuid
+  profile_id               String    @db.VarChar(64)
+  codec                    String    @db.VarChar(16)
+  container                String    @db.VarChar(16)
+  measured_compatible      Boolean   @default(false)
+  decode_cost_ok           Boolean   @default(false)
+  byte_size                BigInt
+  licence_download_allowed Boolean   @default(false)
+  privacy_download_allowed Boolean   @default(false)
+  download_expires_at      DateTime? @db.Timestamptz(6)
+  storage_authority_ref    String?   @db.VarChar(128)
+  alternative_ref          String?   @db.VarChar(128)
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, material_id], map: "idx_lms_media_rep_material")
+  @@schema("public")
+}
+
+/// Feature 69: per-category transfer limit projected from the signed profile (FR-005).
+model lms_transfer_limits {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  profile_id         String   @db.VarChar(64)
+  category           String   @db.VarChar(64)
+  limit_bytes        BigInt
+  resumable_approved Boolean  @default(false)
+  evidence_ref       String   @db.VarChar(128)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, profile_id, category], map: "uq_lms_transfer_limit")
+  @@schema("public")
+}
+
+/// Feature 69: separately authorized SMS notice / USSD grade grants (FR-007).
+model lms_channel_authorizations {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  principal_id         String    @db.Uuid
+  channel              String    @db.VarChar(32)
+  identity_binding_ref String?   @db.VarChar(128)
+  disclosure_class     String?   @db.VarChar(32)
+  provider_ref         String?   @db.VarChar(64)
+  consent_ref          String?   @db.VarChar(128)
+  granted_at           DateTime  @default(now()) @db.Timestamptz(6)
+  revoked_at           DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, principal_id, channel], map: "uq_lms_channel_grant")
+  @@schema("public")
+}

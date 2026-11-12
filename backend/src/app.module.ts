@@ -102,6 +102,7 @@ import { EntitlementsModule } from './entitlements/entitlements.module';
 import { TenancyLifecycleModule } from './tenancy-lifecycle/tenancy-lifecycle.module';
 import { PlatformTenantLifecycleModule } from './platform/tenant-lifecycle/platform-tenant-lifecycle.module';
 import { LmsModule } from './lms/lms.module';
+import { LmsOfflineExperienceModule } from './lms/lms-offline-experience.module';
 import { OfflineModule } from './offline/offline.module';
 import { AdminModule } from './admin/admin.module';
 import { AuthCalendarBillingModule } from './auth-calendar-billing/auth-calendar-billing.module';
@@ -275,6 +276,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     TenancyLifecycleModule,
     PlatformTenantLifecycleModule,
     LmsModule,
+    LmsOfflineExperienceModule,
     OfflineModule,
     AdminModule,
     AuthCalendarBillingModule,

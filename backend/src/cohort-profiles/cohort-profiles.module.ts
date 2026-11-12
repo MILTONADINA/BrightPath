@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { RELEASE_OPERATION_ADMITTER } from '../common/decorators/release-operation.decorator';
+import { ReleaseOperationAdmissionGuard } from '../common/guards/release-operation-admission.guard';
 import {
   PINNED_RELEASE_TRUST_REGISTRY,
   RELEASE_TRUST_REGISTRY,
@@ -51,6 +53,14 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
     ReleaseManifestTransitionService,
     ReleaseControlReadService,
     ReleaseOperationAdmissionService,
+    // FR-006: per-operation admission that the global ReleaseAdmissionGuard
+    // delegates to. The catalogue and profile sets are empty, so every
+    // non-probe route stays refused in a release-restricted runtime.
+    ReleaseOperationAdmissionGuard,
+    {
+      provide: RELEASE_OPERATION_ADMITTER,
+      useExisting: ReleaseOperationAdmissionGuard,
+    },
     {
       provide: COHORT_PROFILE_CAPABILITY_GRANTS,
       useClass: DenyAllCohortProfilesCapabilityGrants,
@@ -67,6 +77,11 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
         new AncestryReleaseProvenance(new UnavailableReleaseAncestryFacts()),
     },
   ],
-  exports: [OpsSignalEmitterService, ReleaseOperationAdmissionService],
+  exports: [
+    OpsSignalEmitterService,
+    ReleaseOperationAdmissionService,
+    ReleaseOperationAdmissionGuard,
+    RELEASE_OPERATION_ADMITTER,
+  ],
 })
 export class CohortProfilesModule {}

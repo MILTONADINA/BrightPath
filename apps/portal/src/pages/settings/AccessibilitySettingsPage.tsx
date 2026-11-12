@@ -1,103 +1,132 @@
 /**
- * Accessibility Settings Page
- * Manage accessibility preferences
+ * Accessibility Settings Page (feature 08 FR-003, Screen Requirements:
+ * accessibility settings). Only preference options backed by an EVIDENCED
+ * release-profile cell render; an option without one is absent, not shown
+ * disabled (INV-TRUTH-003). WCAG 2.2 AA behaviour of the portal itself is not
+ * a preference and is never switched off here. Online-only.
+ *
+ * OPEN QUESTION: the claims projection has no fixed dimension key for
+ * accessibility preferences; "accessibility" and "a11y_preference" are read,
+ * with the preference key below as the cell subject. With neither present no
+ * option renders (deny by default).
  */
-
+import type { ElementType } from "react";
+import Box from "@mui/material/Box";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Paper from "@mui/material/Paper";
+import Switch from "@mui/material/Switch";
+import Typography from "@mui/material/Typography";
 import AccessibilityNewIcon from "@mui/icons-material/AccessibilityNew";
-import { ErrorState } from "@/components/shared/ErrorState";
-import TextFieldsIcon from "@mui/icons-material/TextFields";
 import ContrastIcon from "@mui/icons-material/Contrast";
 import SlowMotionVideoIcon from "@mui/icons-material/SlowMotionVideo";
-import CircularProgress from "@mui/material/CircularProgress";
+import TextFieldsIcon from "@mui/icons-material/TextFields";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { useAccessibility } from "@/hooks/useAccessibility";
+import { classifyCohortError } from "@/hooks/cohort-profiles/cohort-profiles-api";
+import { useProfileEvidenceCells } from "@/hooks/cohort-profiles/useProfileEvidenceCells";
+import {
+  OnlineOnlyNotice,
+  ProfileEvidenceGate,
+  profileLine,
+} from "@/components/cohort-profiles/ProfileEvidenceGate";
+import {
+  CohortEmpty,
+  CohortError,
+  CohortLoading,
+} from "@/pages/platform/cohort-profiles/CohortProfileStates";
 
-import Box from "@mui/material/Box";
+interface PreferenceOption {
+  key: string;
+  label: string;
+  description: string;
+  icon: ElementType;
+}
+
+export const ACCESSIBILITY_OPTIONS: readonly PreferenceOption[] = [
+  { key: "large_text", label: "Large text", description: "Increase text size for readability", icon: TextFieldsIcon },
+  { key: "high_contrast", label: "High contrast", description: "Use the high-contrast theme", icon: ContrastIcon },
+  { key: "focus_indicators", label: "Stronger focus indicators", description: "Make the keyboard focus outline more visible", icon: AccessibilityNewIcon },
+  { key: "keyboard_navigation", label: "Keyboard navigation aids", description: "Show keyboard shortcuts and skip links", icon: AccessibilityNewIcon },
+  { key: "screen_reader_optimized", label: "Screen reader optimisation", description: "Reduce decorative content for screen readers", icon: AccessibilityNewIcon },
+  { key: "reduce_motion", label: "Reduce motion", description: "Reduce animations and motion", icon: SlowMotionVideoIcon },
+];
 
 export default function AccessibilitySettingsPage() {
-
+  const evidence = useProfileEvidenceCells();
   const { preferences, isLoading, updatePreference, isUpdating, error } = useAccessibility();
+  const values = preferences as unknown as Record<string, boolean | undefined>;
 
-  if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
-  }
-
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
+  let body;
+  if (evidence.state !== "ready") {
+    body = (
+      <ProfileEvidenceGate evidence={evidence} loadingLabel="Loading accessibility evidence">
+        {null}
+      </ProfileEvidenceGate>
+    );
+  } else if (isLoading) {
+    body = <CohortLoading label="Loading your accessibility preferences" />;
+  } else if (error) {
+    body = <CohortError kind={classifyCohortError(error)} />;
+  } else {
+    const options = ACCESSIBILITY_OPTIONS.filter((o) =>
+      evidence.isEvidenced("accessibility", o.key),
+    );
+    body = (
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <Typography variant="body2">{profileLine(evidence.profile)}</Typography>
+        {options.length === 0 ? (
+          <CohortEmpty
+            title="No accessibility preference is available yet"
+            message="The release profile evidences no accessibility preference. The portal still follows its WCAG 2.2 AA baseline and your browser and system settings."
+          />
+        ) : (
+          <Paper variant="outlined" component="section" aria-labelledby="a11y-prefs" sx={{ p: 2 }}>
+            <Typography id="a11y-prefs" variant="h6" component="h2" sx={{ mb: 1 }}>
+              Preferences
+            </Typography>
+            <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+              {options.map((option) => {
+                const Icon = option.icon;
+                const descriptionId = `a11y-${option.key}-description`;
+                return (
+                  <Box component="li" key={option.key} sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+                    <Icon aria-hidden="true" sx={{ color: "text.secondary" }} />
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            checked={!!values[option.key]}
+                            disabled={isUpdating}
+                            inputProps={{ "aria-describedby": descriptionId }}
+                            onChange={(_e, checked) => updatePreference({ [option.key]: checked })}
+                          />
+                        }
+                        label={option.label}
+                        labelPlacement="start"
+                        sx={{ ml: 0, justifyContent: "space-between", width: "100%" }}
+                      />
+                      <Typography id={descriptionId} variant="body2" color="text.secondary">
+                        {option.description}
+                      </Typography>
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Box>
+          </Paper>
+        )}
+      </Box>
     );
   }
-  const settings = [
-    { key: "large_text", label: "Large Text", description: "Increase text size for better readability", icon: TextFieldsIcon, color: "text-blue-500" },
-    { key: "high_contrast", label: "High Contrast", description: "Enable high contrast mode", icon: ContrastIcon, color: "text-purple-500" },
-    { key: "focus_indicators", label: "Focus Indicators", description: "Show visible focus indicators", icon: AccessibilityNewIcon, color: "text-green-500" },
-    { key: "keyboard_navigation", label: "Keyboard Navigation", description: "Enable keyboard navigation support", icon: AccessibilityNewIcon, color: "text-orange-500" },
-    { key: "screen_reader_optimized", label: "Screen Reader", description: "Optimize for screen readers", icon: AccessibilityNewIcon, color: "text-cyan-500" },
-    { key: "reduce_motion", label: "Reduce Motion", description: "Reduce animations and motion", icon: SlowMotionVideoIcon, color: "text-red-500" },
-  ];
-
-  const enabledCount = settings.filter(s => preferences[s.key as keyof typeof preferences]).length;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Accessibility Settings" description="Manage your accessibility preferences" />
-
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Settings</CardTitle>
-            <AccessibilityNewIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{enabledCount}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Large Text</CardTitle>
-            <TextFieldsIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{preferences.large_text ? "On" : "Off"}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>High Contrast</CardTitle>
-            <ContrastIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{preferences.high_contrast ? "On" : "Off"}</Box></CardContent>
-        </Card>
-      </Box>
-
-      <Card>
-        <CardHeader><CardTitle>Preferences</CardTitle><CardDescription>Customize your accessibility experience</CardDescription></CardHeader>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {settings.map((setting) => {
-            const Icon = setting.icon;
-            return (
-              <Box key={setting.key} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'gray.50', borderRadius: '8px' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <Icon className={`h-6 w-6 ${setting.color}`} />
-                  <div>
-                    <Label sx={{ fontWeight: 500 }}>{setting.label}</Label>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{setting.description}</Box>
-                  </div>
-                </Box>
-                <Switch 
-                  checked={!!preferences[setting.key as keyof typeof preferences]} 
-                  onCheckedChange={(checked) => updatePreference({ [setting.key]: checked })}
-                  disabled={isUpdating}
-                />
-              </Box>
-            );
-          })}
-        </CardContent>
-      </Card>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <PageHeader
+        title="Accessibility settings"
+        description="Preferences the release profile evidences"
+      />
+      {evidence.state !== "offline" && <OnlineOnlyNotice offline={false} />}
+      {body}
     </Box>
   );
 }

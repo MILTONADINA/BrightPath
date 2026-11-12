@@ -11,6 +11,10 @@ import {
 import { Reflector } from '@nestjs/core';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
 import { RELEASE_OPERATION_DISABLED_KEY } from '../decorators/release-operation-disabled.decorator';
+import {
+  RELEASE_OPERATION_ADMITTER,
+  type ReleaseOperationAdmitter,
+} from '../decorators/release-operation.decorator';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 import {
   RELEASE_EVIDENCE_READER,
@@ -46,6 +50,10 @@ import {
  *
  * This guard is containment, not the future release-authority implementation.
  * It intentionally has no environment switch that can enable business routes.
+ * Feature 08 FR-006: when the per-operation admitter is provided (feature 08
+ * CohortProfilesModule), a non-probe route is delegated to it and passes only
+ * on an explicit catalogue + signed manifest + profile admit; without it the
+ * blanket refusal below stands.
  */
 @Injectable()
 export class ReleaseAdmissionGuard implements CanActivate {
@@ -56,9 +64,12 @@ export class ReleaseAdmissionGuard implements CanActivate {
     @Optional()
     @Inject(RELEASE_EVIDENCE_READER)
     private readonly evidence?: ReleaseEvidenceReader,
+    @Optional()
+    @Inject(RELEASE_OPERATION_ADMITTER)
+    private readonly operationAdmitter?: ReleaseOperationAdmitter,
   ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> {
     // FR-009: an operation the profile does not admit has no success path in
     // any runtime. Checked first, so it never reaches a domain read.
     const disabledOperation = this.reflector.getAllAndOverride<
@@ -92,6 +103,12 @@ export class ReleaseAdmissionGuard implements CanActivate {
     const decision = this.decide(journeyId);
     // Unreachable while SIGNED_RELEASE_PROFILE_AUTHORITY is false.
     if (decision.serve) return true;
+
+    // Feature 08 FR-006: the per-operation admitter (when provided) decides
+    // non-probe routes on catalogue + signed manifest + profile admit.
+    if (this.operationAdmitter) {
+      return this.operationAdmitter.admitRestricted(context);
+    }
 
     // Denial signal without identifiers or payloads (CLAUDE.md rule 8).
     this.logger.warn(

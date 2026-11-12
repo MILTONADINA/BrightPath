@@ -23,6 +23,9 @@ import {
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get, post } }));
 
+// The reply composer renders only with the exact server-granted capability.
+const REPLY_GRANT = { viewer_capabilities: ['lms.discussion.reply'] };
+
 const field = () => screen.getByRole('textbox', { name: /your reply/i });
 const postButton = () => screen.getByRole('button', { name: /post reply/i });
 
@@ -34,7 +37,7 @@ describe('FR-011 reply composer', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('posts one reply and reuses the intent id when the same reply is retried', async () => {
-    serverThread(get).set(threadPage([rootTopic()]));
+    serverThread(get).set(threadPage([rootTopic()], REPLY_GRANT));
     renderThread();
     await screen.findByText(/why do leaves/i);
     post.mockRejectedValueOnce(lostResponse()).mockResolvedValueOnce({ data: { transition_id: 'x' } });
@@ -52,7 +55,7 @@ describe('FR-011 reply composer', () => {
   });
 
   it('sends the parent id when replying to a contribution', async () => {
-    serverThread(get).set(threadPage([rootTopic(), contribution()]));
+    serverThread(get).set(threadPage([rootTopic(), contribution()], REPLY_GRANT));
     renderThread();
     await screen.findByText(REPLY_BODY);
     post.mockResolvedValueOnce({ data: { transition_id: 'x' } });
@@ -64,7 +67,7 @@ describe('FR-011 reply composer', () => {
   });
 
   it('shows a persistent lock notice and disables replying after a THREAD_LOCKED refusal', async () => {
-    serverThread(get).set(threadPage([rootTopic()]));
+    serverThread(get).set(threadPage([rootTopic()], REPLY_GRANT));
     renderThread();
     await screen.findByText(/why do leaves/i);
     post.mockRejectedValueOnce(refusal('LMS.DISCUSSION.THREAD_LOCKED', 422));
@@ -77,7 +80,7 @@ describe('FR-011 reply composer', () => {
 
   it('says nothing is saved or queued while offline and never posts', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    serverThread(get).set(threadPage([rootTopic()]));
+    serverThread(get).set(threadPage([rootTopic()], REPLY_GRANT));
     renderThread();
     await screen.findByText(/why do leaves/i);
     expect(screen.getByText(/nothing you write here is saved or queued/i)).toBeInTheDocument();

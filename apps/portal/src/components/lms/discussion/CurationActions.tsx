@@ -81,7 +81,7 @@ const SPECS: Record<CurationKey, CurationSpec> = {
 
 export type CurationTarget =
   | { kind: 'contribution'; item: LmsContributionView }
-  /** `thread` is null while the backend does not return lock state (OQ-67-P2). */
+  /** `thread` is null when the server returned no lock state: lock/reopen stay disabled. */
   | { kind: 'thread'; thread: LmsThreadState | null };
 
 export interface CurationActionsProps {

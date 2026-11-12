@@ -57,8 +57,9 @@ export function ThreadView({ topicId }: ThreadViewProps) {
   // The server's lock state wins when it is returned; otherwise a
   // THREAD_LOCKED refusal is the server telling us the thread is locked.
   const locked = threadState ? threadState.locked : learnedLocked;
-  // Replies: hidden only when the server returns a grant list without reply.
-  const canReply = !Array.isArray(firstPage?.viewer_capabilities) || can(grants, LMS_DISCUSSION_CAP.REPLY);
+  // Replies need the exact server-granted reply capability; a missing grant
+  // list grants nothing (deny by default).
+  const canReply = can(grants, LMS_DISCUSSION_CAP.REPLY);
 
   const liveRegion = (
     <Box role="status" aria-live="polite" aria-atomic="true">
@@ -142,6 +143,11 @@ export function ThreadView({ topicId }: ThreadViewProps) {
               {thread.isFetchingNextPage ? 'Loading…' : 'Load more replies'}
             </Button>
           </Box>
+        )}
+        {!canReply && !locked && (
+          <Typography component="p" variant="body2" color="text.secondary">
+            You can read this discussion. Replying is not available to you here.
+          </Typography>
         )}
         {!canReply && locked && (
           <Alert severity="info" icon={<LockIcon />}>

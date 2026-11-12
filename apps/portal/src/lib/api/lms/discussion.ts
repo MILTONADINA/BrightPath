@@ -22,14 +22,16 @@ import { backendApi } from '../backendApi';
 export type LmsContributionState = 'visible' | 'quarantined' | 'withheld';
 
 /**
- * Summary of a moderation decision affecting the caller's own contribution.
- * PROPOSED (open question OQ-67-P3): the backend thread read does not return
- * it yet, so the appeal control stays disabled while it is absent. It never
- * carries a reason, evidence or safeguarding detail.
+ * Safe summary of a moderation decision affecting one contribution. The
+ * server returns it only to the contribution's author and to moderators; it
+ * never carries a reason, evidence or safeguarding detail.
  */
 export interface LmsModerationSummary {
   transition_id: string;
   operation: 'quarantine' | 'block';
+  state: 'in_effect' | 'appealed';
+  /** True only when the server allows an appeal of this decision now. */
+  appealable: boolean;
   recorded_at: string;
 }
 
@@ -44,21 +46,16 @@ export interface LmsContributionView {
   state: LmsContributionState;
   pinned: boolean;
   endorsed_version: number | null;
-  /** PROPOSED (OQ-67-P3); absent today. */
+  /** Author/moderator only; absent or null for everyone else. */
   moderation?: LmsModerationSummary | null;
   /**
-   * PROPOSED (OQ-67-P4): current version of the author's participant
-   * interaction in this thread, the base version a block needs. Absent today,
-   * so block stays disabled.
+   * Current version of the author's participant interaction in this thread,
+   * the base version a block needs. Missing means block stays disabled.
    */
   participant_version?: number | null;
 }
 
-/**
- * PROPOSED (OQ-67-P2): thread lock state and the topic version that lock and
- * reopen need as their base. Absent today: the composer then learns a lock
- * only from a THREAD_LOCKED refusal, and lock/reopen stay disabled.
- */
+/** Thread lock state and the topic version lock and reopen need as base. */
 export interface LmsThreadState {
   locked: boolean;
   version: number;
@@ -73,12 +70,11 @@ export interface LmsThreadPage {
   items: LmsContributionView[];
   next_cursor: LmsThreadCursor | null;
   /**
-   * PROPOSED (OQ-67-P1): the exact feature-67 capability ids the server grants
-   * the caller for this thread. Absent today, so every moderation and curation
-   * control stays hidden (deny by default).
+   * The exact feature-67 capability ids the server grants the caller for this
+   * thread. A missing list grants nothing (deny by default).
    */
   viewer_capabilities?: string[];
-  /** PROPOSED (OQ-67-P2); absent today. */
+  /** Missing means lock state is unknown: lock and reopen stay disabled. */
   thread?: LmsThreadState | null;
 }
 

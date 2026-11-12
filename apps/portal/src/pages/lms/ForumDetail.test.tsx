@@ -33,10 +33,13 @@ import {
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get, post } }));
-vi.mock('@/hooks/queries/useLMS', () => ({
-  useDiscussionForums: () => ({
-    data: [{ id: FORUM, title: 'Biology forum', description: 'Form 2 discussion' }],
-  }),
+// The forum's topic list (GET /lms/forums/:forumId/topics) is covered by
+// components/lms/topics/fr-001-us-67-1-topic-list.test.tsx; here it is a fixed
+// server answer so `get` serves only the thread read.
+const TOPIC_ROW = { id: TOPIC, forum_id: FORUM, author_id: TOPIC, created_at: '2026-11-01T08:00:00.000Z', version: 1, excerpt: 'Leaves in the dry season', published: true, locked: false };
+vi.mock('@/hooks/queries/useLmsTopics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/queries/useLmsTopics')>()),
+  useLmsForumTopics: () => ({ isLoading: false, isError: false, hasNextPage: false, data: { pages: [{ items: [TOPIC_ROW], next_cursor: null }] } }),
 }));
 
 function renderPage(topicId: string = TOPIC) {
@@ -97,7 +100,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
       state: 'quarantined',
       body: null,
       version: 4,
-      moderation: { transition_id: DECISION, operation: 'quarantine', recorded_at: '2026-11-02T10:00:00.000Z' },
+      moderation: { transition_id: DECISION, operation: 'quarantine', state: 'in_effect', appealable: true, recorded_at: '2026-11-02T10:00:00.000Z' },
     });
     server.set(threadPage([rootTopic(), moderated], { viewer_capabilities: ['lms.discussion.appeal'] }));
     const first = renderPage();

@@ -41,18 +41,6 @@ export interface AssignmentSubmission {
   created_at: string; updated_at: string;
 }
 
-export interface DiscussionForum {
-  id: string; tenant_id: string; course_id?: string | null; subject_id?: string | null;
-  class_id?: string | null; title: string; description?: string | null;
-  created_by: string; is_locked: boolean; created_at: string; updated_at: string;
-}
-
-export interface ForumPost {
-  id: string; tenant_id: string; forum_id: string; parent_post_id?: string | null;
-  author_id: string; content: string; attachments?: Record<string, unknown>;
-  is_pinned: boolean; created_at: string; updated_at: string;
-}
-
 // ============================================================================
 // COURSE MATERIALS
 // ============================================================================
@@ -118,23 +106,11 @@ export async function fetchMySubmission(assignmentId: string): Promise<Assignmen
 }
 
 // ============================================================================
-// DISCUSSION FORUMS
+// DISCUSSION FORUMS — retired (feature 67)
 // ============================================================================
-
-export async function createDiscussionForum(input: Omit<DiscussionForum, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>, _userId?: string): Promise<DiscussionForum> {
-  const { data } = await backendApi.post<DiscussionForum>('/lms/forums', input); return data;
-}
-
-export async function fetchDiscussionForums(params: { courseId?: string; classId?: string }): Promise<DiscussionForum[]> {
-  // LMS discussion forums are a documented product deferral — degrade to [].
-  return backendApi.get<DiscussionForum[]>('/lms/forums', { params }).then((r) => r.data ?? []).catch(() => []);
-}
-
-export async function createForumPost(forumId: string, _userId: string, input: { content: string; parent_post_id?: string; attachments?: Record<string, unknown> }): Promise<ForumPost> {
-  const { data } = await backendApi.post<ForumPost>(`/lms/forums/${forumId}/posts`, input); return data;
-}
-
-export async function fetchForumPosts(forumId: string): Promise<ForumPost[]> {
-  // Deferred with the forums feature — degrade to [].
-  return backendApi.get<ForumPost[]>(`/lms/forums/${forumId}/posts`).then((r) => r.data ?? []).catch(() => []);
-}
+// The legacy forum callers (createDiscussionForum, fetchDiscussionForums,
+// createForumPost, fetchForumPosts) are removed. Forum and topic lists, topic
+// draft/publish and replies now go only through lib/api/lms/topics.ts and
+// lib/api/lms/discussion.ts, which carry intent ids and render the server's
+// moderation projection. The old list read swallowed every failure into [],
+// which hid denials and outages; the new reads surface coded refusals.

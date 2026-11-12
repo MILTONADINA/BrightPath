@@ -4,8 +4,8 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { uploadCourseMaterial, fetchCourseMaterials, createLMSAssignment, fetchLMSAssignments, submitAssignment, gradeAssignmentSubmission, fetchAssignmentSubmissions, createDiscussionForum, fetchDiscussionForums, createForumPost, fetchForumPosts } from '@/lib/api/lms';
-import type { CourseMaterial, LMSAssignment, DiscussionForum } from '@/lib/api/lms';
+import { uploadCourseMaterial, fetchCourseMaterials, createLMSAssignment, fetchLMSAssignments, submitAssignment, gradeAssignmentSubmission, fetchAssignmentSubmissions } from '@/lib/api/lms';
+import type { CourseMaterial, LMSAssignment } from '@/lib/api/lms';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
@@ -14,24 +14,18 @@ type MaterialInput = Omit<CourseMaterial, 'id' | 'tenant_id' | 'created_at' | 'u
 type AssignmentInput = Omit<LMSAssignment, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
 type SubmissionInput = { submission_text?: string; file_urls?: string[] };
 type GradeInput = { score: number; feedback?: string };
-type ForumInput = Omit<DiscussionForum, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
-type PostInput = { content: string; parent_post_id?: string; attachments?: Record<string, unknown> };
 
 export const lmsKeys = {
   all: ['lms'] as const,
   materials: (params: LMSQueryParams) => [...lmsKeys.all, 'materials', params] as const,
   assignments: (params: LMSQueryParams) => [...lmsKeys.all, 'assignments', params] as const,
   submissions: (assignmentId: string) => [...lmsKeys.all, 'submissions', assignmentId] as const,
-  forums: (params: LMSQueryParams) => [...lmsKeys.all, 'forums', params] as const,
-  posts: (forumId: string) => [...lmsKeys.all, 'posts', forumId] as const,
 };
 
 // Queries
 export function useCourseMaterials(params: { courseId?: string; subjectId?: string; classId?: string }) { return useQuery({ queryKey: lmsKeys.materials(params), queryFn: () => fetchCourseMaterials(params), enabled: !!(params.courseId || params.subjectId || params.classId) }); }
 export function useLMSAssignments(params: { courseId?: string; classId?: string; isPublished?: boolean }) { return useQuery({ queryKey: lmsKeys.assignments(params), queryFn: () => fetchLMSAssignments(params) }); }
 export function useAssignmentSubmissions(assignmentId: string) { return useQuery({ queryKey: lmsKeys.submissions(assignmentId), queryFn: () => fetchAssignmentSubmissions(assignmentId), enabled: !!assignmentId }); }
-export function useDiscussionForums(params: { courseId?: string; classId?: string }, options?: { enabled?: boolean }) { return useQuery({ queryKey: lmsKeys.forums(params), queryFn: () => fetchDiscussionForums(params), enabled: options?.enabled ?? true }); }
-export function useForumPosts(forumId: string) { return useQuery({ queryKey: lmsKeys.posts(forumId), queryFn: () => fetchForumPosts(forumId), enabled: !!forumId }); }
 
 // Mutations
 export function useUploadCourseMaterial() {
@@ -94,32 +88,7 @@ export function useGradeSubmission() {
   });
 }
 
-export function useCreateForum() {
-  const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
-  return useMutation({
-    mutationFn: async (input: ForumInput) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "create", "discussion_forums");
-      const result = await createDiscussionForum(input, user?.id || '');
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "discussion_forum.created", entityType: "discussion_forum", entityId: result?.id, details: { title: input.title } });
-      return result;
-    },
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: lmsKeys.all }); },
-  });
-}
-
-export function useCreateForumPost() {
-  const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
-  return useMutation({
-    mutationFn: async ({ forumId, input }: { forumId: string; input: PostInput }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "create", "forum_posts");
-      const result = await createForumPost(forumId, user?.id || '', input);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "forum_post.created", entityType: "forum_post", entityId: result?.id, details: { forumId } });
-      return result;
-    },
-    onSuccess: (_, variables) => { void queryClient.invalidateQueries({ queryKey: lmsKeys.posts(variables.forumId) }); },
-  });
-}
+// Discussion forum hooks (useDiscussionForums, useForumPosts, useCreateForum,
+// useCreateForumPost) are retired by feature 67: use useLmsForums /
+// useLmsForumTopics / useDraftLmsTopic (hooks/queries/useLmsTopics.ts) and
+// useLmsThread / useLmsDiscussionAction (hooks/queries/useLmsDiscussion.ts).

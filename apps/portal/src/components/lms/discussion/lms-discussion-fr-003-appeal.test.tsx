@@ -28,7 +28,7 @@ const decided = (over = {}) =>
     state: 'quarantined',
     body: null,
     version: 6,
-    moderation: { transition_id: DECISION, operation: 'quarantine', recorded_at: '2026-11-03T12:00:00.000Z' },
+    moderation: { transition_id: DECISION, operation: 'quarantine', state: 'in_effect', appealable: true, recorded_at: '2026-11-03T12:00:00.000Z' },
     ...over,
   });
 
@@ -65,7 +65,7 @@ describe('FR-003 appeal', () => {
 
   it('keeps a block appeal disabled while the participant version is absent', async () => {
     serverThread(get).set(
-      threadPage([rootTopic(), decided({ state: 'visible', body: 'text', moderation: { transition_id: DECISION, operation: 'block', recorded_at: '2026-11-03T12:00:00.000Z' } })], {
+      threadPage([rootTopic(), decided({ state: 'visible', body: 'text', moderation: { transition_id: DECISION, operation: 'block', state: 'in_effect', appealable: true, recorded_at: '2026-11-03T12:00:00.000Z' } })], {
         viewer_capabilities: ['lms.discussion.appeal'],
       }),
     );

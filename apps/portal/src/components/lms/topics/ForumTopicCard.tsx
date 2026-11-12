@@ -5,6 +5,11 @@
  * the server receipts of this session; nothing is stored in the browser.
  * Opening the forum and starting a topic are separate buttons, so no
  * interactive control is nested inside another.
+ *
+ * "New topic" renders only when the server lists the exact
+ * `lms.discussion.topic.draft` capability on this forum, and each publish
+ * control only with `lms.discussion.topic.publish`; a missing list grants
+ * nothing (deny by default). The server still re-checks both.
  */
 
 import { useRef, useState } from 'react';
@@ -16,31 +21,26 @@ import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import AddIcon from '@mui/icons-material/Add';
-import ChatBubbleIcon from '@mui/icons-material/ChatBubble';
 import ForumIcon from '@mui/icons-material/Forum';
 import LockIcon from '@mui/icons-material/Lock';
-import PersonIcon from '@mui/icons-material/Person';
-import type { DiscussionForum } from '@/lib/api/lms/materials';
-import type { LmsTransitionView } from '@/lib/api/lms/topics';
+import type { LmsForumView, LmsTransitionView } from '@/lib/api/lms/topics';
 import { PublishTopicButton } from './PublishTopicButton';
 import { TopicDraftDialog } from './TopicDraftDialog';
 
-export type ForumCardData = DiscussionForum & {
-  post_count?: number | null;
-  participant_count?: number | null;
-  last_post_at?: string | null;
-};
+export type ForumCardData = LmsForumView;
+
+export const LMS_TOPIC_CAP = {
+  DRAFT: 'lms.discussion.topic.draft',
+  PUBLISH: 'lms.discussion.topic.publish',
+} as const;
+
+export function forumGrants(forum: LmsForumView, cap: string): boolean {
+  return Array.isArray(forum.viewer_capabilities) && forum.viewer_capabilities.includes(cap);
+}
 
 export interface ForumTopicCardProps {
   forum: ForumCardData;
   onOpen: (forumId: string) => void;
-}
-
-function lastActivity(value?: string | null): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function ForumTopicCard({ forum, onOpen }: ForumTopicCardProps) {
@@ -48,7 +48,8 @@ export function ForumTopicCard({ forum, onOpen }: ForumTopicCardProps) {
   const newTopicRef = useRef<HTMLButtonElement | null>(null);
   const [drafts, setDrafts] = useState<LmsTransitionView[]>([]);
   const [announcement, setAnnouncement] = useState('');
-  const activity = lastActivity(forum.last_post_at);
+  const mayDraft = forumGrants(forum, LMS_TOPIC_CAP.DRAFT);
+  const mayPublish = forumGrants(forum, LMS_TOPIC_CAP.PUBLISH);
   const titleId = `forum-card-title-${forum.id}`;
 
   const onDrafted = (draft: LmsTransitionView) => {
@@ -69,7 +70,7 @@ export function ForumTopicCard({ forum, onOpen }: ForumTopicCardProps) {
               {forum.title}
             </Typography>
           </Box>
-          {forum.is_locked && (
+          {forum.forum_locked && (
             <Chip size="small" icon={<LockIcon aria-hidden />} label="Locked" variant="outlined" />
           )}
         </Box>
@@ -80,26 +81,17 @@ export function ForumTopicCard({ forum, onOpen }: ForumTopicCardProps) {
         >
           {forum.description || 'No description'}
         </Typography>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <ChatBubbleIcon sx={{ height: 16, width: 16 }} aria-hidden />
-            <span>{forum.post_count ?? 0} posts</span>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <PersonIcon sx={{ height: 16, width: 16 }} aria-hidden />
-            <span>{forum.participant_count ?? 0} participants</span>
-          </Box>
-        </Box>
-        {activity && (
-          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
-            Last activity: {activity}
-          </Typography>
-        )}
         {drafts.length > 0 && (
           <Box component="ul" aria-label={`Topic drafts in ${forum.title}`} sx={{ listStyle: 'none', p: 0, m: 0, mt: 2, display: 'grid', gap: 2 }}>
             {drafts.map((draft) => (
               <Box component="li" key={draft.object_id}>
-                <PublishTopicButton topicId={draft.object_id} baseVersion={draft.result_version} />
+                {mayPublish ? (
+                  <PublishTopicButton topicId={draft.object_id} baseVersion={draft.result_version} />
+                ) : (
+                  <Typography variant="body2" color="text.secondary">
+                    Draft saved. Publishing it is not available to you here.
+                  </Typography>
+                )}
               </Box>
             ))}
           </Box>
@@ -116,25 +108,29 @@ export function ForumTopicCard({ forum, onOpen }: ForumTopicCardProps) {
         <Button size="small" onClick={() => onOpen(forum.id)} aria-describedby={titleId}>
           Open forum
         </Button>
-        <Button
-          ref={newTopicRef}
-          size="small"
-          startIcon={<AddIcon aria-hidden />}
-          onClick={() => setDialogOpen(true)}
-          aria-haspopup="dialog"
-          aria-describedby={titleId}
-        >
-          New topic
-        </Button>
+        {mayDraft && (
+          <Button
+            ref={newTopicRef}
+            size="small"
+            startIcon={<AddIcon aria-hidden />}
+            onClick={() => setDialogOpen(true)}
+            aria-haspopup="dialog"
+            aria-describedby={titleId}
+          >
+            New topic
+          </Button>
+        )}
       </CardActions>
-      <TopicDraftDialog
-        open={dialogOpen}
-        forumId={forum.id}
-        forumTitle={forum.title}
-        onClose={() => setDialogOpen(false)}
-        onDrafted={onDrafted}
-        returnFocusRef={newTopicRef}
-      />
+      {mayDraft && (
+        <TopicDraftDialog
+          open={dialogOpen}
+          forumId={forum.id}
+          forumTitle={forum.title}
+          onClose={() => setDialogOpen(false)}
+          onDrafted={onDrafted}
+          returnFocusRef={newTopicRef}
+        />
+      )}
     </Card>
   );
 }

@@ -123,3 +123,113 @@ export async function publishLmsTopic(input: LmsTopicPublishInput): Promise<LmsT
   );
   return data;
 }
+
+// ============================================================================
+// FORUM AND TOPIC LISTS (feature 67, FR-001, US-67.1)
+//
+// Both reads are keyset-paged (at most 100 per page) and server-filtered: the
+// server returns only the forums and published topics the caller's current
+// audience may see, so the portal never filters for authority. A forum or
+// topic the caller may not see is simply absent; a denied list answers one
+// coded refusal with no existence leak. `viewer_capabilities` lists the exact
+// feature-67 capability ids the server grants the caller for that object;
+// a missing list grants nothing (deny by default).
+// ============================================================================
+
+/** Keyset cursor shared by the forum, topic and thread reads. */
+export interface LmsKeysetCursor {
+  after_created_at: string;
+  after_id: string;
+}
+
+export const LMS_LIST_PAGE_SIZE = 25;
+export const LMS_LIST_PAGE_MAX = 100;
+
+/**
+ * One forum the caller may see (GET /lms/forums; mirrors backend
+ * LmsDiscussionForumItemDto). `course_id`, `course_title` and
+ * `viewer_capabilities` are not returned by the backend yet (open questions
+ * OQ-67-P7, OQ-67-P8): while absent, the course-scoped Module access section
+ * has no course to offer and "New topic" stays hidden (deny by default).
+ */
+export interface LmsForumView {
+  id: string;
+  title: string;
+  description: string | null;
+  class_id: string;
+  created_at: string;
+  /** Legacy forum-level lock flag (read-only); thread locks are transitions. */
+  forum_locked: boolean;
+  course_id?: string | null;
+  course_title?: string | null;
+  viewer_capabilities?: string[];
+}
+
+export interface LmsForumPage {
+  items: LmsForumView[];
+  next_cursor: LmsKeysetCursor | null;
+}
+
+/**
+ * One topic the caller may see (GET /lms/forums/:forumId/topics; mirrors
+ * backend LmsDiscussionTopicItemDto). `published` is false only for the
+ * caller's own draft; other drafts are never listed.
+ */
+export interface LmsTopicSummary {
+  id: string;
+  forum_id: string;
+  author_id: string;
+  created_at: string;
+  /** Bounded plain-text opening of the topic body, made by the server. */
+  excerpt: string;
+  published: boolean;
+  locked: boolean;
+  version: number;
+}
+
+export interface LmsTopicPage {
+  items: LmsTopicSummary[];
+  next_cursor: LmsKeysetCursor | null;
+}
+
+function keysetParams(cursor: LmsKeysetCursor | null, limit: number): Record<string, string | number> {
+  const params: Record<string, string | number> = {
+    limit: Math.max(1, Math.min(limit, LMS_LIST_PAGE_MAX)),
+  };
+  if (cursor) {
+    params.after_created_at = cursor.after_created_at;
+    params.after_id = cursor.after_id;
+  }
+  return params;
+}
+
+function normalisePage<T>(data: { items?: unknown; next_cursor?: LmsKeysetCursor | null } | undefined) {
+  return {
+    items: (Array.isArray(data?.items) ? data.items : []) as T[],
+    next_cursor: data?.next_cursor ?? null,
+  };
+}
+
+/** GET /lms/forums — one keyset page of the forums the caller may see. */
+export async function fetchLmsForums(
+  cursor: LmsKeysetCursor | null,
+  limit: number = LMS_LIST_PAGE_SIZE,
+): Promise<LmsForumPage> {
+  const { data } = await backendApi.get<LmsForumPage>('/lms/forums', {
+    params: keysetParams(cursor, limit),
+  });
+  return normalisePage<LmsForumView>(data);
+}
+
+/** GET /lms/forums/:forumId/topics — one keyset page of visible published topics. */
+export async function fetchLmsForumTopics(
+  forumId: string,
+  cursor: LmsKeysetCursor | null,
+  limit: number = LMS_LIST_PAGE_SIZE,
+): Promise<LmsTopicPage> {
+  const { data } = await backendApi.get<LmsTopicPage>(
+    `/lms/forums/${encodeURIComponent(forumId)}/topics`,
+    { params: keysetParams(cursor, limit) },
+  );
+  return normalisePage<LmsTopicSummary>(data);
+}

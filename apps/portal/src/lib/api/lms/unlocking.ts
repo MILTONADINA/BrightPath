@@ -28,7 +28,63 @@ export interface LmsUnlockStateView {
   course_id: string;
   graph_version: number;
   modules: LmsModuleUnlock[];
+  /**
+   * The exact unlocking capability ids the server grants the caller for this
+   * course. A missing list grants nothing (deny by default).
+   */
+  viewer_capabilities?: string[];
 }
+
+/** Exact unlocking capability ids (backend lms-discussion.capabilities.ts). */
+export const LMS_UNLOCKING_CAP = {
+  GRAPH_WRITE: 'lms.unlocking.graph.write',
+  STATE_READ: 'lms.unlocking.state.read',
+  OVERRIDE: 'lms.unlocking.override',
+} as const;
+
+/** True only when the server listed the exact capability id. */
+export function hasUnlockingCap(view: LmsUnlockStateView | undefined, cap: string): boolean {
+  const listed = view?.viewer_capabilities;
+  return Array.isArray(listed) && listed.includes(cap);
+}
+
+/**
+ * GET /lms/courses/:id/prerequisites — the saved graph the editor starts from
+ * (backend LmsUnlockingPrerequisitesResponseDto; `graph_version` 0 = none).
+ */
+export interface LmsPrerequisiteGraphView {
+  graph_version: number;
+  edges: LmsPrerequisiteEdge[];
+}
+
+/**
+ * One retained override record (GET /lms/courses/:id/overrides; mirrors
+ * backend LmsUnlockingOverrideRecordResponseDto). Returned only to callers the
+ * server authorizes for override history.
+ */
+export interface LmsUnlockOverrideRecord {
+  id: string;
+  kind: LmsUnlockOverrideKind;
+  module_id: string;
+  learner_id: string | null;
+  corrected_version: number;
+  reason: string;
+  actor_id: string;
+  supersedes_id: string | null;
+  created_at: string;
+}
+
+export interface LmsOverrideCursor {
+  after_created_at: string;
+  after_id: string;
+}
+
+export interface LmsOverrideHistoryPage {
+  items: LmsUnlockOverrideRecord[];
+  next_cursor: LmsOverrideCursor | null;
+}
+
+export const LMS_OVERRIDE_PAGE_SIZE = 25;
 
 export interface LmsGraphSaveResult {
   graph_version: number;
@@ -116,4 +172,44 @@ export async function recordLmsUnlockOverride(input: LmsUnlockOverrideInput): Pr
     intentHeaders(input.intentId),
   );
   return data;
+}
+
+/** GET /lms/courses/:id/prerequisites — base version and edges for the editor. */
+export async function fetchLmsPrerequisiteGraph(
+  courseId: string,
+  organizationId: string,
+): Promise<LmsPrerequisiteGraphView> {
+  const { data } = await backendApi.get<LmsPrerequisiteGraphView>(
+    `/lms/courses/${encodeURIComponent(courseId)}/prerequisites`,
+    { params: { organization_id: organizationId } },
+  );
+  return {
+    graph_version: typeof data?.graph_version === 'number' ? data.graph_version : 0,
+    edges: Array.isArray(data?.edges) ? data.edges : [],
+  };
+}
+
+/** GET /lms/courses/:id/overrides — one keyset page of retained history (max 100). */
+export async function fetchLmsOverrideHistory(
+  courseId: string,
+  organizationId: string,
+  cursor: LmsOverrideCursor | null,
+  limit: number = LMS_OVERRIDE_PAGE_SIZE,
+): Promise<LmsOverrideHistoryPage> {
+  const params: Record<string, string | number> = {
+    organization_id: organizationId,
+    limit: Math.max(1, Math.min(limit, 100)),
+  };
+  if (cursor) {
+    params.after_created_at = cursor.after_created_at;
+    params.after_id = cursor.after_id;
+  }
+  const { data } = await backendApi.get<LmsOverrideHistoryPage>(
+    `/lms/courses/${encodeURIComponent(courseId)}/overrides`,
+    { params },
+  );
+  return {
+    items: Array.isArray(data?.items) ? data.items : [],
+    next_cursor: data?.next_cursor ?? null,
+  };
 }

@@ -4,9 +4,10 @@
  * The ids mirror backend/src/common/capabilities/lms-discussion.capabilities.ts.
  * A control is shown ONLY when the server's thread response lists the exact
  * capability id. A role label, a teacher title or a client-side permission map
- * grants nothing here. The backend does not return `viewer_capabilities` yet
- * (open question OQ-67-P1), so today every moderation and curation control is
- * hidden: deny by default.
+ * grants nothing here. The thread read returns `viewer_capabilities`; a
+ * missing or malformed list grants nothing, so every control, including the
+ * reply composer, is hidden (deny by default). The browser never hides
+ * content on this basis: grants decide controls, the server decides bytes.
  */
 
 import type { LmsThreadPage } from '@/lib/api/lms/discussion';

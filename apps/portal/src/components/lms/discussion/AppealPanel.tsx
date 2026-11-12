@@ -5,9 +5,10 @@
  * safeguarding detail; those never reach this page.
  *
  * The summary renders only when the server returns `moderation` on the
- * contribution (proposed field, OQ-67-P3; the server is expected to return it
- * only to the affected participant). The appeal control additionally needs
- * the exact appeal capability in the server's grant list.
+ * contribution (the server returns it only to the author and moderators).
+ * The appeal control needs BOTH the exact appeal capability in the server's
+ * grant list AND `moderation.appealable === true`; anything missing keeps it
+ * disabled (deny by default).
  */
 
 import Alert from '@mui/material/Alert';
@@ -39,9 +40,10 @@ const STORED = [
   'Your reason and, if given, the evidence reference',
 ];
 
-function safeDate(iso: string): string {
+function safeDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? 'an earlier date' : format(d, 'd MMM yyyy, HH:mm');
+  return Number.isNaN(d.getTime()) ? null : format(d, 'd MMM yyyy, HH:mm');
 }
 
 export function AppealPanel({ topicId, item, grants, offline, announce }: AppealPanelProps) {
@@ -51,8 +53,9 @@ export function AppealPanel({ topicId, item, grants, offline, announce }: Appeal
 
   const version =
     decision.operation === 'block' ? (item.participant_version ?? null) : item.version;
-  const mayAppeal = can(grants, LMS_DISCUSSION_CAP.APPEAL);
+  const mayAppeal = can(grants, LMS_DISCUSSION_CAP.APPEAL) && decision.appealable === true;
   const label = DECISION_LABEL[decision.operation] ?? 'made a moderation decision about this contribution';
+  const when = safeDate(decision.recorded_at);
 
   const submit = (values: ReasonDialogValues) => {
     if (!dialog.active) return;
@@ -74,7 +77,12 @@ export function AppealPanel({ topicId, item, grants, offline, announce }: Appeal
     <Box sx={{ mt: 1 }}>
       <Alert severity="info" variant="outlined">
         <AlertTitle>Moderation decision</AlertTitle>
-        A moderator {label} on {safeDate(decision.recorded_at)}. The reason and any evidence are not shown here.
+        A moderator {label}{when ? ` on ${when}` : ''}. The reason and any evidence are not shown here.
+        {decision.state === 'appealed' && (
+          <Box component="p" sx={{ mt: 1, mb: 0 }}>
+            An appeal of this decision is under review.
+          </Box>
+        )}
         {mayAppeal && version !== null && (
           <Box sx={{ mt: 1 }}>
             <Button

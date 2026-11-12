@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { CASE_ID, REPLY_BODY, contribution, refusal, renderThread, rootTopic, serverThread, threadPage } from './discussionTestKit';
+import { CASE_ID, DECISION, REPLY_BODY, contribution, refusal, renderThread, rootTopic, serverThread, threadPage } from './discussionTestKit';
 
 // FR-002 (BP-BLUEPRINT-0661-001): moderation is a server transition. The page
 // renders the server's visibility state, offers no control the server did not
@@ -80,5 +80,35 @@ describe('FR-002 moderation visibility', () => {
     fireEvent.click(retry);
     await waitFor(() => expect(screen.getByText(/why do leaves/i)).toBeInTheDocument());
     expect(within(document.body).queryByText(/could not load/i)).not.toBeInTheDocument();
+  });
+
+  it('without a server grant list offers no reply, appeal, block, lock or endorse control (deny by default)', async () => {
+    const decided = contribution({
+      state: 'quarantined',
+      body: null,
+      participant_version: 2,
+      moderation: { transition_id: DECISION, operation: 'quarantine', state: 'in_effect', appealable: true, recorded_at: '2026-11-03T12:00:00.000Z' },
+    });
+    serverThread(get).set(threadPage([rootTopic(), decided], { thread: { locked: false, version: 4 } }));
+    renderThread();
+    expect(await screen.findAllByText(/a moderator quarantined this contribution\./i)).not.toHaveLength(0);
+    expect(screen.queryByRole('textbox', { name: /your reply/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /appeal this decision/i })).not.toBeInTheDocument();
+    for (const name of CONTROLS) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    expect(screen.getByText(/replying is not available to you here/i)).toBeInTheDocument();
+  });
+
+  it('offers appeal only when the server grants it AND marks the decision appealable', async () => {
+    const decided = (appealable: boolean) =>
+      contribution({ state: 'quarantined', body: null, moderation: { transition_id: DECISION, operation: 'quarantine', state: 'in_effect', appealable, recorded_at: '2026-11-03T12:00:00.000Z' } });
+    const server = serverThread(get);
+    server.set(threadPage([rootTopic(), decided(false)], { viewer_capabilities: ['lms.discussion.appeal'] }));
+    const first = renderThread();
+    await screen.findByText(/the reason and any evidence are not shown here/i);
+    expect(screen.queryByRole('button', { name: /appeal this decision/i })).not.toBeInTheDocument();
+    first.unmount();
+    server.set(threadPage([rootTopic(), decided(true)], { viewer_capabilities: ['lms.discussion.appeal'] }));
+    renderThread();
+    expect(await screen.findByRole('button', { name: /appeal this decision/i })).toBeEnabled();
   });
 });

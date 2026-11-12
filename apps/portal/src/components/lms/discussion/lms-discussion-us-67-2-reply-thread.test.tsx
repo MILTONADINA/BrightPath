@@ -20,6 +20,9 @@ import {
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get, post } }));
 
+// The reply composer renders only with the exact server-granted capability.
+const REPLY_GRANT = { viewer_capabilities: ['lms.discussion.reply'] };
+
 const field = () => screen.getByRole('textbox', { name: /your reply/i });
 const postButton = () => screen.getByRole('button', { name: /post reply/i });
 
@@ -30,7 +33,7 @@ describe('US-67.2 reply within an authorized thread', () => {
   });
 
   it('renders a locked thread from the server state with replying disabled and history readable', async () => {
-    serverThread(get).set(threadPage([rootTopic(), contribution()], { thread: { locked: true, version: 3 } }));
+    serverThread(get).set(threadPage([rootTopic(), contribution()], { ...REPLY_GRANT, thread: { locked: true, version: 3 } }));
     renderThread();
     await screen.findByText(REPLY_BODY);
     expect(screen.getByText('This thread is locked')).toBeInTheDocument();
@@ -45,7 +48,7 @@ describe('US-67.2 reply within an authorized thread', () => {
     ['LMS.DISCUSSION.AUDIENCE_DENIED', 403, /not available to you/i],
     ['LMS.DISCUSSION.CONTENT_REJECTED', 400, /use plain text only/i],
   ])('shows the %s refusal and keeps the draft text', async (code, status, message) => {
-    serverThread(get).set(threadPage([rootTopic()]));
+    serverThread(get).set(threadPage([rootTopic()], REPLY_GRANT));
     renderThread();
     await screen.findByText(/why do leaves/i);
     post.mockRejectedValueOnce(refusal(code, status));
@@ -56,7 +59,7 @@ describe('US-67.2 reply within an authorized thread', () => {
   });
 
   it('sends one intent id as both the Idempotency-Key header and the body intent_id', async () => {
-    serverThread(get).set(threadPage([rootTopic()]));
+    serverThread(get).set(threadPage([rootTopic()], REPLY_GRANT));
     renderThread();
     await screen.findByText(/why do leaves/i);
     post.mockResolvedValueOnce({ data: { transition_id: 'x' } });

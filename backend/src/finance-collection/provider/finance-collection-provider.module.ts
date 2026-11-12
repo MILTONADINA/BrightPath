@@ -1,0 +1,33 @@
+import { Module } from '@nestjs/common';
+import { PrismaModule } from '../../prisma/prisma.module';
+import { FinanceCollectionCapabilityGuard } from '../finance-collection-capability.guard';
+import { FinanceCollectionCapabilityService } from '../finance-collection-capability.service';
+import { ProviderAdapterRegistry } from './provider-adapter.registry';
+import { ProviderAdmissionService } from './provider-admission.service';
+import { ProviderCallbackController } from './provider-callback.controller';
+import { ProviderCallbackService } from './provider-callback.service';
+import { ProviderIntentController } from './provider-intent.controller';
+import { ProviderIntentService } from './provider-intent.service';
+import { ProviderSettlementService } from './provider-settlement.service';
+
+/**
+ * feature-19 provider intents, evidence intake and settlement facts
+ * (FR-011, FR-012, FR-023, FR-025, FR-029). No adapter and no admission is
+ * provided, so every provider path is denied. `ProviderSettlementService` is
+ * exported for the ledger group's allocation path.
+ */
+@Module({
+  imports: [PrismaModule],
+  controllers: [ProviderIntentController, ProviderCallbackController],
+  providers: [
+    FinanceCollectionCapabilityService,
+    FinanceCollectionCapabilityGuard,
+    ProviderAdapterRegistry,
+    ProviderAdmissionService,
+    ProviderIntentService,
+    ProviderCallbackService,
+    ProviderSettlementService,
+  ],
+  exports: [ProviderSettlementService],
+})
+export class FinanceCollectionProviderModule {}

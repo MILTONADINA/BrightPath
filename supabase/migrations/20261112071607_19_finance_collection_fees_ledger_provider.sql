@@ -828,3 +828,190 @@ CREATE POLICY ledger_allocations_deny_direct ON public.ledger_allocations
 REVOKE ALL ON public.ledger_allocations FROM anon, authenticated;
 
 COMMIT;
+
+-- ===== section: provider_intents_evidence_settlements =====
+
+-- feature-19 finance collection: FR-011/012/023/025/029 provider intents,
+-- authenticated provider evidence and provider settlement facts.
+--
+-- provider_intents: one reservation per client intent with ZERO_OR_ONE charge
+--   effect; amount, currency, account and effect_id are server-derived.
+-- provider_evidence: authenticated callback evidence, replay-guarded by
+--   (provider_account_ref, provider_event_id); stores only the canonical
+--   digest of the raw bytes, never the payload, card data or a credential.
+--   Evidence is never settlement by itself. Append-only.
+-- provider_settlements: one fact per intent, only from conclusive verified
+--   success evidence of the same account, amount and currency. Append-only.
+-- Backend-only (service_role bypasses RLS); client roles are denied directly.
+-- Reversible: drop the three tables and two functions (nothing existing is altered).
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.provider_intents (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
+  catalogue_operation_id varchar(120) NOT NULL CHECK (catalogue_operation_id ~ '^[a-z0-9][a-z0-9._-]{2,119}$'),
+  operation_kind varchar(30) NOT NULL CHECK (operation_kind IN ('inbound_collection', 'payout', 'recurring_mandate', 'refund')),
+  provider_account_ref varchar(120) NOT NULL CHECK (char_length(btrim(provider_account_ref)) >= 1),
+  mode varchar(10) NOT NULL CHECK (mode IN ('sandbox', 'live')),
+  invoice_id uuid NOT NULL REFERENCES public.invoices(id) ON DELETE RESTRICT,
+  payer_student_id uuid NOT NULL REFERENCES public.students(id) ON DELETE RESTRICT,
+  intent_id uuid NOT NULL,
+  idempotency_key varchar(255) NOT NULL CHECK (idempotency_key ~ '^[A-Za-z0-9._:-]{8,255}$'),
+  semantic_digest varchar(64) NOT NULL CHECK (semantic_digest ~ '^[0-9a-f]{64}$'),
+  effect_id uuid NOT NULL,
+  state varchar(20) NOT NULL DEFAULT 'reserved' CHECK (state IN ('reserved', 'indeterminate', 'settled', 'failed')),
+  reserved_amount numeric(15, 2) NOT NULL CHECK (reserved_amount > 0),
+  currency varchar(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  requested_by uuid NOT NULL,
+  dispatched_at timestamptz NULL,
+  provider_reference varchar(200) NULL,
+  evidence_conflict varchar(40) NULL CHECK (evidence_conflict IS NULL OR evidence_conflict IN (
+    'contradictory_evidence', 'wrong_account_evidence', 'amount_or_currency_mismatch', 'late_success_after_failure')),
+  version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT uq_provider_intents_intent UNIQUE (tenant_id, intent_id),
+  CONSTRAINT uq_provider_intents_effect UNIQUE (tenant_id, effect_id),
+  CONSTRAINT uq_provider_intents_idempotency_key UNIQUE (tenant_id, idempotency_key),
+  CONSTRAINT uq_provider_intents_provider_reference UNIQUE (provider_account_ref, provider_reference),
+  CONSTRAINT uq_provider_intents_scope UNIQUE (id, tenant_id, organization_id),
+  -- An intent past `reserved` has been dispatched exactly once (write-ahead claim).
+  CONSTRAINT provider_intents_dispatch_shape CHECK (
+    state = 'reserved' AND dispatched_at IS NULL
+    OR state <> 'reserved'
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_provider_intents_obligation
+  ON public.provider_intents (tenant_id, organization_id, invoice_id, state);
+
+CREATE TABLE IF NOT EXISTS public.provider_evidence (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
+  catalogue_operation_id varchar(120) NOT NULL,
+  provider_account_ref varchar(120) NOT NULL,
+  reported_account_ref varchar(120) NOT NULL,
+  provider_event_id varchar(200) NOT NULL CHECK (char_length(provider_event_id) >= 1),
+  provider_intent_id uuid NULL,
+  canonical_digest varchar(64) NOT NULL CHECK (canonical_digest ~ '^[0-9a-f]{64}$'),
+  verification varchar(30) NOT NULL CHECK (verification IN ('verified', 'account_mismatch', 'amount_mismatch', 'unmatched_intent')),
+  kind varchar(20) NOT NULL CHECK (kind IN ('succeeded', 'failed', 'pending')),
+  reported_amount numeric(15, 2) NULL CHECK (reported_amount IS NULL OR reported_amount >= 0),
+  reported_currency varchar(3) NULL CHECK (reported_currency IS NULL OR reported_currency ~ '^[A-Z]{3}$'),
+  received_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT uq_provider_evidence_event UNIQUE (provider_account_ref, provider_event_id),
+  CONSTRAINT uq_provider_evidence_scope UNIQUE (id, tenant_id, organization_id),
+  CONSTRAINT fk_provider_evidence_intent_scope FOREIGN KEY (provider_intent_id, tenant_id, organization_id)
+    REFERENCES public.provider_intents (id, tenant_id, organization_id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_provider_evidence_intent
+  ON public.provider_evidence (tenant_id, organization_id, provider_intent_id, kind);
+
+CREATE TABLE IF NOT EXISTS public.provider_settlements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
+  provider_intent_id uuid NOT NULL,
+  provider_account_ref varchar(120) NOT NULL,
+  amount numeric(15, 2) NOT NULL CHECK (amount > 0),
+  currency varchar(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  evidence_id uuid NOT NULL,
+  recognized_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT uq_provider_settlements_intent UNIQUE (tenant_id, provider_intent_id),
+  CONSTRAINT uq_provider_settlements_evidence UNIQUE (evidence_id),
+  CONSTRAINT fk_provider_settlements_intent_scope FOREIGN KEY (provider_intent_id, tenant_id, organization_id)
+    REFERENCES public.provider_intents (id, tenant_id, organization_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_provider_settlements_evidence_scope FOREIGN KEY (evidence_id, tenant_id, organization_id)
+    REFERENCES public.provider_evidence (id, tenant_id, organization_id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_provider_settlements_scope
+  ON public.provider_settlements (tenant_id, organization_id);
+
+-- A settlement fact requires conclusive evidence: verified, succeeded, linked
+-- to the same intent, same account, exact reserved amount and currency.
+CREATE OR REPLACE FUNCTION public.provider_settlements_require_conclusive_evidence()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  ev public.provider_evidence%ROWTYPE;
+  pi public.provider_intents%ROWTYPE;
+BEGIN
+  SELECT * INTO ev FROM public.provider_evidence WHERE id = NEW.evidence_id;
+  SELECT * INTO pi FROM public.provider_intents WHERE id = NEW.provider_intent_id;
+  IF ev.id IS NULL OR pi.id IS NULL
+     OR ev.verification <> 'verified' OR ev.kind <> 'succeeded'
+     OR ev.provider_intent_id IS DISTINCT FROM pi.id
+     OR ev.provider_account_ref <> pi.provider_account_ref
+     OR NEW.provider_account_ref <> pi.provider_account_ref
+     OR ev.reported_currency IS DISTINCT FROM pi.currency
+     OR NEW.currency <> pi.currency
+     OR ev.reported_amount IS DISTINCT FROM pi.reserved_amount
+     OR NEW.amount <> pi.reserved_amount THEN
+    RAISE EXCEPTION 'provider settlement requires conclusive account-bound evidence'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_provider_settlements_conclusive ON public.provider_settlements;
+CREATE TRIGGER trg_provider_settlements_conclusive
+  BEFORE INSERT ON public.provider_settlements
+  FOR EACH ROW EXECUTE FUNCTION public.provider_settlements_require_conclusive_evidence();
+
+-- Evidence and settlement facts are append-only, for every role.
+CREATE OR REPLACE FUNCTION public.provider_facts_append_only()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  RAISE EXCEPTION 'provider evidence and settlement facts are append-only'
+    USING ERRCODE = '42501';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_provider_evidence_append_only ON public.provider_evidence;
+CREATE TRIGGER trg_provider_evidence_append_only
+  BEFORE UPDATE OR DELETE ON public.provider_evidence
+  FOR EACH ROW EXECUTE FUNCTION public.provider_facts_append_only();
+
+DROP TRIGGER IF EXISTS trg_provider_settlements_append_only ON public.provider_settlements;
+CREATE TRIGGER trg_provider_settlements_append_only
+  BEFORE UPDATE OR DELETE ON public.provider_settlements
+  FOR EACH ROW EXECUTE FUNCTION public.provider_facts_append_only();
+
+REVOKE ALL ON FUNCTION public.provider_settlements_require_conclusive_evidence() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.provider_facts_append_only() FROM PUBLIC, anon, authenticated;
+
+ALTER TABLE public.provider_intents ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS provider_intents_deny_direct ON public.provider_intents;
+CREATE POLICY provider_intents_deny_direct ON public.provider_intents
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+REVOKE ALL ON public.provider_intents FROM anon, authenticated;
+
+ALTER TABLE public.provider_evidence ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS provider_evidence_deny_direct ON public.provider_evidence;
+CREATE POLICY provider_evidence_deny_direct ON public.provider_evidence
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+REVOKE ALL ON public.provider_evidence FROM anon, authenticated;
+
+ALTER TABLE public.provider_settlements ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS provider_settlements_deny_direct ON public.provider_settlements;
+CREATE POLICY provider_settlements_deny_direct ON public.provider_settlements
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+REVOKE ALL ON public.provider_settlements FROM anon, authenticated;
+
+COMMIT;

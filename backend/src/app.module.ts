@@ -14,6 +14,7 @@ import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
 import { FinanceCollectionModule } from './finance-collection/finance-collection.module';
 import { FinanceLedgerModule } from './finance-collection/ledger/finance-ledger.module';
+import { FinanceCollectionProviderModule } from './finance-collection/provider/finance-collection-provider.module';
 import { CommunicationModule } from './communication/communication.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { CacheModule } from './cache/cache.module';
@@ -165,6 +166,7 @@ import { ImportModule } from './import/import.module';
     FinanceModule,
     FinanceCollectionModule,
     FinanceLedgerModule,
+    FinanceCollectionProviderModule,
     CommunicationModule,
     StudentsModule,
     StaffModule,

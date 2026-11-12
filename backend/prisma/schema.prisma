@@ -9148,3 +9148,85 @@ model ledger_adjustments {
   @@index([tenant_id, organization_id, settlement_id, kind, status], map: "idx_ledger_adjustments_settlement")
   @@schema("public")
 }
+
+/// feature-19 FR-025: one provider payment intent with ZERO_OR_ONE charge
+/// effect. state in reserved|indeterminate|settled|failed. Amount, currency,
+/// account and effect_id are server-derived. Relations are SQL-level only
+/// (composite same-scope FKs in the migration); no back-relation is added to
+/// invoices/students so no shared model block changes.
+model provider_intents {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  catalogue_operation_id String    @db.VarChar(120)
+  operation_kind         String    @db.VarChar(30)
+  provider_account_ref   String    @db.VarChar(120)
+  mode                   String    @db.VarChar(10)
+  invoice_id             String    @db.Uuid
+  payer_student_id       String    @db.Uuid
+  intent_id              String    @db.Uuid
+  idempotency_key        String    @db.VarChar(255)
+  semantic_digest        String    @db.VarChar(64)
+  effect_id              String    @db.Uuid
+  state                  String    @default("reserved") @db.VarChar(20)
+  reserved_amount        Decimal   @db.Decimal(15, 2)
+  currency               String    @db.VarChar(3)
+  requested_by           String    @db.Uuid
+  dispatched_at          DateTime? @db.Timestamptz(6)
+  provider_reference     String?   @db.VarChar(200)
+  evidence_conflict      String?   @db.VarChar(40)
+  version                Int       @default(1)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "uq_provider_intents_intent")
+  @@unique([tenant_id, effect_id], map: "uq_provider_intents_effect")
+  @@unique([tenant_id, idempotency_key], map: "uq_provider_intents_idempotency_key")
+  @@unique([provider_account_ref, provider_reference], map: "uq_provider_intents_provider_reference")
+  @@unique([id, tenant_id, organization_id], map: "uq_provider_intents_scope")
+  @@index([tenant_id, organization_id, invoice_id, state], map: "idx_provider_intents_obligation")
+  @@schema("public")
+}
+
+/// feature-19 FR-023: authenticated provider evidence. Never settlement by
+/// itself. Replay guard: unique (provider_account_ref, provider_event_id).
+/// The raw payload is never stored: only its canonical sha256 digest.
+model provider_evidence {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  catalogue_operation_id String    @db.VarChar(120)
+  provider_account_ref   String    @db.VarChar(120)
+  reported_account_ref   String    @db.VarChar(120)
+  provider_event_id      String    @db.VarChar(200)
+  provider_intent_id     String?   @db.Uuid
+  canonical_digest       String    @db.VarChar(64)
+  verification           String    @db.VarChar(30)
+  kind                   String    @db.VarChar(20)
+  reported_amount        Decimal?  @db.Decimal(15, 2)
+  reported_currency      String?   @db.VarChar(3)
+  received_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([provider_account_ref, provider_event_id], map: "uq_provider_evidence_event")
+  @@index([tenant_id, organization_id, provider_intent_id, kind], map: "idx_provider_evidence_intent")
+  @@schema("public")
+}
+
+/// feature-19 FR-029: one provider settlement fact per intent, created only
+/// from conclusive authenticated account-bound evidence. Append-only.
+model provider_settlements {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  provider_intent_id   String   @db.Uuid
+  provider_account_ref String   @db.VarChar(120)
+  amount               Decimal  @db.Decimal(15, 2)
+  currency             String   @db.VarChar(3)
+  evidence_id          String   @db.Uuid
+  recognized_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, provider_intent_id], map: "uq_provider_settlements_intent")
+  @@unique([evidence_id], map: "uq_provider_settlements_evidence")
+  @@index([tenant_id, organization_id], map: "idx_provider_settlements_scope")
+  @@schema("public")
+}

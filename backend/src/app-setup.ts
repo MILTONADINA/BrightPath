@@ -157,6 +157,11 @@ export function configureApp(
   app.setGlobalPrefix('api/v1');
 
   // Body parsing
+  // FR-023: provider callbacks are verified over their exact raw bytes.
+  app.use(
+    '/api/v1/payments/providers',
+    express.raw({ type: () => true, limit: '64kb' }),
+  );
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

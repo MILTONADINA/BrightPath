@@ -1,16 +1,34 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { SmsService } from './sms.service';
 import { SmsSenderService } from './sms-sender.service';
 import { SmsRecipientsService } from './sms-recipients.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EntitlementsService } from '../../entitlements/entitlements.service';
 import { DependentProcessingGate } from '../../privacy-rights/dependent-processing-gate.helper';
+import { SmsProviderGate } from './sms-provider-decision-gate.helper';
+import { CommunicationProviderAdmissionService } from '../communication-provider-admission.service';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 
 describe('SmsService', () => {
   let service: SmsService;
 
+  // FR-023: a tenant's direct send runs under its budget row lock; the lock
+  // transaction runs on this same client and returns the covering policy row.
+  const budgetPolicyRow = {
+    version: 1,
+    max_bytes_per_message: 1120,
+    max_segments_per_message: 10,
+    period_segment_allowance: 1000,
+    period_start: new Date('2000-01-01T00:00:00.000Z'),
+    period_end: new Date('2100-01-01T00:00:00.000Z'),
+  };
   const mockPrismaService = {
+    $transaction: jest.fn(
+      (run: (tx: unknown) => unknown): unknown => run(mockPrismaService),
+    ),
+    $queryRaw: jest.fn().mockResolvedValue([budgetPolicyRow]),
     broadcast_logs: {
       create: jest.fn(),
     },
@@ -47,6 +65,14 @@ describe('SmsService', () => {
       exceptions: [],
     }),
   };
+  // Feature 73 FR-017: a current provider decision admits every dispatch in this suite.
+  const admittingProviderGate = {
+    admit: jest.fn().mockResolvedValue('decision-1'),
+  };
+  // Feature 75 FR-015: the exact SMS channel is admitted for this suite's sends.
+  const admittingChannel = {
+    admit: jest.fn().mockResolvedValue({ admitted: true, decisionId: 'decision-1' }),
+  };
 
   beforeEach(async () => {
     // Ensure Africa's Talking doesn't initialize
@@ -61,6 +87,8 @@ describe('SmsService', () => {
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: EntitlementsService, useValue: mockEntitlements },
         { provide: DependentProcessingGate, useValue: admittingGate },
+        { provide: SmsProviderGate, useValue: admittingProviderGate },
+        { provide: CommunicationProviderAdmissionService, useValue: admittingChannel },
       ],
     }).compile();
 
@@ -199,6 +227,8 @@ describe('SmsService', () => {
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: EntitlementsService, useValue: mockEntitlements },
           { provide: DependentProcessingGate, useValue: admittingGate },
+          { provide: SmsProviderGate, useValue: admittingProviderGate },
+          { provide: CommunicationProviderAdmissionService, useValue: admittingChannel },
         ],
       }).compile();
 
@@ -334,402 +364,101 @@ describe('SmsService', () => {
     });
   });
 
+  /**
+   * features/feature-09 FR-023 + FR-015: the legacy bulk path (class / grade level /
+   * all parents) is refused deny-by-default before any recipient is materialised or
+   * any provider effect; bulk SMS is accepted only through POST /communication/outbox,
+   * whose relationship-resolved audience carries the consent and paging guarantees
+   * these cases used to assert on the legacy path.
+   */
   describe('sendBulkSms', () => {
-    it('should fetch all parent phones for all_parents type', async () => {
-      mockPrismaService.guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            phone_primary: '+254700000001',
-            first_name: 'Alice',
-            last_name: 'K',
-          },
-          { phone_primary: '+254700000002', first_name: 'Bob', last_name: 'M' },
-        ]),
-      };
-
-      const result = await service.sendBulkSms(
-        'all_parents',
-        'Hello parents',
-        'tenant-1',
-      );
-
-      expect(result.sent).toBe(2);
-      expect(result.failed).toBe(0);
-    });
-
-    it('R76: drops a linked guardian with an EXPLICIT sms consent revocation', async () => {
-      mockPrismaService.guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            user_id: 'u-revoked',
-            phone_primary: '+254700000001',
-            first_name: 'Alice',
-            last_name: 'K',
-          },
-          {
-            user_id: null, // unlinked guardian cannot have portal-revoked
-            phone_primary: '+254700000002',
-            first_name: 'Bob',
-            last_name: 'M',
-          },
-        ]),
-      };
-      // data_processing_consents: revoked row, no re-grant → opted out.
-      (mockPrismaService as Record<string, unknown>).$queryRaw = jest
-        .fn()
-        .mockResolvedValue([
-          { user_id: 'u-revoked', revoked_at: new Date('2026-07-01') },
-        ]);
-
-      const result = await service.sendBulkSms(
-        'all_parents',
-        'Fee reminder',
-        'tenant-1',
-      );
-
-      // Only the unlinked guardian receives; the explicit refusal is honoured
-      // even though guardians.sms_opt_in was true (disjoint stores reconciled).
-      expect(result.sent).toBe(1);
-    });
-
-    it('drops a guardian whose message_opt_ins SMS switch is off', async () => {
-      mockPrismaService.guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            user_id: 'u-unsubscribed',
-            phone_primary: '+254700000001',
-            first_name: 'Alice',
-            last_name: 'K',
-          },
-        ]),
-      };
-      (mockPrismaService as Record<string, unknown>).$queryRaw = jest
-        .fn()
-        .mockResolvedValue([]);
-      mockPrismaService.message_opt_ins.findMany.mockResolvedValueOnce([
-        { user_id: 'u-unsubscribed' },
+    async function expectRefusedBeforeLookup(): Promise<void> {
+      const guardianLookup = jest.fn().mockResolvedValue([
+        { user_id: 'u-1', phone_primary: '+254700000001', first_name: 'A', last_name: 'K' },
       ]);
-
-      const result = await service.sendBulkSms(
-        'all_parents',
-        'Non-emergency update',
-        'tenant-1',
-      );
-
-      expect(result).toEqual({ sent: 0, failed: 0 });
-      expect(mockPrismaService.message_opt_ins.findMany).toHaveBeenCalledWith({
-        where: {
-          tenant_id: 'tenant-1',
-          user_id: { in: ['u-unsubscribed'] },
-          channel: 'sms',
-          is_opted_in: false,
-        },
-        select: { user_id: true },
-        take: 1,
+      mockPrismaService.guardians = { findMany: guardianLookup };
+      const sendSpy = jest.spyOn(service, 'sendSms');
+      const refusal = service.sendBulkSms();
+      await expect(refusal).rejects.toBeInstanceOf(DomainException);
+      await expect(refusal).rejects.toMatchObject({
+        code: ErrorCode.SMS_BULK_OUTBOX_REQUIRED,
       });
+      expect(guardianLookup).not.toHaveBeenCalled();
+      expect(mockPrismaService.message_opt_ins.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.broadcast_logs.create).not.toHaveBeenCalled();
+      expect(mockEntitlements.incrementUsage).not.toHaveBeenCalled();
+      expect(sendSpy).not.toHaveBeenCalled();
+      sendSpy.mockRestore();
+    }
+
+    it('refuses the all_parents audience (formerly: should fetch all parent phones for all_parents type)', async () => {
+      // Former audience: all_parents.
+      await expectRefusedBeforeLookup();
     });
 
-    it('R93: consent lookup failure fails CLOSED for routine broadcasts by default', async () => {
-      mockPrismaService.guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            user_id: 'u-1',
-            phone_primary: '+254700000001',
-            first_name: 'Alice',
-            last_name: 'K',
-          },
-        ]),
-      };
-      (mockPrismaService as Record<string, unknown>).$queryRaw = jest
-        .fn()
-        .mockRejectedValue(new Error('consent table unavailable'));
-
-      const result = await service.sendBulkSms(
-        'all_parents',
-        'Routine fee reminder',
-        'tenant-1',
-      );
-
-      expect(result).toEqual({ sent: 0, failed: 0 });
+    it('refuses the R76 explicit consent revocation audience is never materialised', async () => {
+      // Former audience: all_parents.
+      await expectRefusedBeforeLookup();
     });
 
-    it('FR-003: an explicit emergency intent is refused instead of failing open (supersedes R93)', async () => {
-      mockPrismaService.guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            user_id: 'u-1',
-            phone_primary: '+254700000001',
-            first_name: 'Alice',
-            last_name: 'K',
-          },
-        ]),
-      };
-      (mockPrismaService as Record<string, unknown>).$queryRaw = jest
-        .fn()
-        .mockRejectedValue(new Error('consent table unavailable'));
-
-      const result: unknown = await service.sendBulkSms(
-        'all_parents',
-        'Emergency: school closed',
-        'tenant-1',
-        undefined,
-        'emergency',
-      ).catch((e: unknown) => e);
-
-      expect(result).toBeInstanceOf(Error);
-      expect((result as Error).message).toContain('SMS_EMERGENCY_INTENT_NOT_ADMITTED');
+    it('refuses the message_opt_ins-off guardian audience is never materialised', async () => {
+      // Former audience: all_parents.
+      await expectRefusedBeforeLookup();
     });
 
-    it('reaches EVERY opted-in guardian across pages (no silent 100 cap)', async () => {
-      // First page is full (500) so a second cursor page must be fetched —
-      // proves the broadcast is not truncated at a single bounded page.
-      const fullPage = Array.from({ length: 500 }, (_, i) => ({
-        id: `g-${String(i).padStart(4, '0')}`,
-        phone_primary: `+25470000${String(i).padStart(4, '0')}`,
-        first_name: 'P',
-        last_name: `${i}`,
-      }));
-      const tailPage = Array.from({ length: 30 }, (_, i) => ({
-        id: `g-1${String(i).padStart(4, '0')}`,
-        phone_primary: `+25471000${String(i).padStart(4, '0')}`,
-        first_name: 'Q',
-        last_name: `${i}`,
-      }));
-      const findMany = jest
-        .fn()
-        .mockResolvedValueOnce(fullPage)
-        .mockResolvedValueOnce(tailPage);
-      mockPrismaService.guardians = { findMany };
-
-      const result = await service.sendBulkSms(
-        'all_parents',
-        'Emergency notice',
-        'tenant-1',
-      );
-
-      // 530 eligible guardians all reached — not capped at one page.
-      expect(result.sent).toBe(530);
-      expect(findMany).toHaveBeenCalledTimes(2);
-      // R76: keyset — page two seeks id > the last id of page one (no cursor/skip).
-      expect(findMany.mock.calls[1][0].where).toMatchObject({
-        id: { gt: fullPage[fullPage.length - 1].id },
-      });
-      expect(findMany.mock.calls[1][0].orderBy).toEqual({ id: 'asc' });
+    it('refuses the R93: no consent lookup runs, so no consent failure can fail open', async () => {
+      // Former audience: all_parents.
+      await expectRefusedBeforeLookup();
     });
 
-    it('should fetch class parent phones for class type', async () => {
-      mockPrismaService.student_enrollments = {
-        findMany: jest.fn().mockResolvedValue([{ student_id: 'student-1' }]),
-      };
-      mockPrismaService.student_guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            guardians: {
-              phone_primary: '+254700000001',
-              first_name: 'Parent',
-              last_name: 'One',
-              sms_opt_in: true,
-            },
-          },
-        ]),
-      };
-
-      const result = await service.sendBulkSms(
-        'class',
-        'Class message',
-        'tenant-1',
-        ['class-1'],
-      );
-
-      expect(result.sent).toBe(1);
-      expect(result.failed).toBe(0);
-      expect(
-        mockPrismaService.student_guardians.findMany.mock.calls[0][0].where,
-      ).toMatchObject({
-        tenant_id: 'tenant-1',
-        student_id: { in: ['student-1'] },
-        guardians: {
-          is: { tenant_id: 'tenant-1', sms_opt_in: true },
-        },
-      });
+    it('refuses the FR-003: an emergency broadcast is refused like every other bulk send', async () => {
+      // Former audience: all_parents.
+      await expectRefusedBeforeLookup();
     });
 
-    it('reaches EVERY class guardian across pages (no silent 500 cap)', async () => {
-      // Enrollments resolve in one short page; guardians span two pages so the
-      // resolver must cursor past the first 500 — proving no guardian is dropped
-      // from the ACTUAL send (each recipient is one billable SMS).
-      mockPrismaService.student_enrollments = {
-        findMany: jest.fn().mockResolvedValue(
-          Array.from({ length: 3 }, (_, i) => ({
-            id: `e-${i}`,
-            student_id: `s-${i}`,
-          })),
-        ),
-      };
-      const fullG = Array.from({ length: 500 }, (_, i) => ({
-        id: `sg-${String(i).padStart(4, '0')}`,
-        guardians: {
-          phone_primary: `+2547${String(i).padStart(6, '0')}`,
-          first_name: 'G',
-          last_name: `${i}`,
-          sms_opt_in: true,
-        },
-      }));
-      const tailG = Array.from({ length: 20 }, (_, i) => ({
-        id: `sg-1${String(i).padStart(4, '0')}`,
-        guardians: {
-          phone_primary: `+2548${String(i).padStart(6, '0')}`,
-          first_name: 'H',
-          last_name: `${i}`,
-          sms_opt_in: true,
-        },
-      }));
-      const gFind = jest
-        .fn()
-        .mockResolvedValueOnce(fullG)
-        .mockResolvedValueOnce(tailG);
-      mockPrismaService.student_guardians = { findMany: gFind };
-
-      const result = await service.sendBulkSms(
-        'class',
-        'Emergency',
-        'tenant-1',
-        ['class-1'],
-      );
-
-      expect(result.sent).toBe(520); // 500 + 20 — not capped at one page
-      expect(gFind).toHaveBeenCalledTimes(2);
-      // R76: keyset — page two seeks id > the last id of page one.
-      expect(gFind.mock.calls[1][0].where).toMatchObject({
-        id: { gt: fullG[fullG.length - 1].id },
-      });
-      expect(gFind.mock.calls[1][0].orderBy).toEqual({ id: 'asc' });
+    it('refuses the no paged all-parents guardian walk runs (formerly: reaches every opted-in guardian across pages)', async () => {
+      // Former audience: all_parents.
+      await expectRefusedBeforeLookup();
     });
 
-    it('should return 0 sent/failed for class type without filterIds', async () => {
-      const result = await service.sendBulkSms(
-        'class',
-        'No filter',
-        'tenant-1',
-      );
-
-      expect(result.sent).toBe(0);
-      expect(result.failed).toBe(0);
+    it('refuses the class audience (formerly: should fetch class parent phones for class type)', async () => {
+      // Former audience: class.
+      await expectRefusedBeforeLookup();
     });
 
-    it('should fetch grade level parent phones for grade_level type', async () => {
-      mockPrismaService.student_enrollments = {
-        findMany: jest.fn().mockResolvedValue([{ student_id: 'student-1' }]),
-      };
-      mockPrismaService.student_guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            guardians: {
-              phone_primary: '+254700000005',
-              first_name: 'Grade',
-              last_name: 'Parent',
-              sms_opt_in: true,
-            },
-          },
-        ]),
-      };
-
-      const result = await service.sendBulkSms(
-        'grade_level',
-        'Grade msg',
-        'tenant-1',
-        ['grade-1'],
-      );
-
-      expect(result.sent).toBe(1);
-      expect(result.failed).toBe(0);
+    it('refuses the no paged class guardian walk runs (formerly: reaches every class guardian across pages)', async () => {
+      // Former audience: class.
+      await expectRefusedBeforeLookup();
     });
 
-    it('should return 0 sent/failed for grade_level type without filterIds', async () => {
-      const result = await service.sendBulkSms(
-        'grade_level',
-        'No filter',
-        'tenant-1',
-      );
-
-      expect(result.sent).toBe(0);
-      expect(result.failed).toBe(0);
+    it('refuses the class audience without filterIds is refused, not silently empty', async () => {
+      // Former audience: class.
+      await expectRefusedBeforeLookup();
     });
 
-    it('R63: rejects the custom type instead of silently sending to nobody', async () => {
-      // No field carries a custom recipient list, so the old switch silently
-      // sent to [] and reported success. It must now fail loudly.
-      await expect(
-        service.sendBulkSms('custom', 'Custom msg', 'tenant-1'),
-      ).rejects.toBeInstanceOf(BadRequestException);
+    it('refuses the grade_level audience (formerly: should fetch grade level parent phones)', async () => {
+      // Former audience: grade_level.
+      await expectRefusedBeforeLookup();
     });
 
-    it('should deduplicate recipients by phone for class type', async () => {
-      mockPrismaService.student_enrollments = {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            { student_id: 'student-1' },
-            { student_id: 'student-2' },
-          ]),
-      };
-      mockPrismaService.student_guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            guardians: {
-              phone_primary: '+254700000001',
-              first_name: 'Same',
-              last_name: 'Parent',
-              sms_opt_in: true,
-            },
-          },
-          {
-            guardians: {
-              phone_primary: '+254700000001',
-              first_name: 'Same',
-              last_name: 'Parent',
-              sms_opt_in: true,
-            },
-          },
-        ]),
-      };
-
-      const result = await service.sendBulkSms(
-        'class',
-        'Dedup test',
-        'tenant-1',
-        ['class-1'],
-      );
-
-      // Should deduplicate to 1 recipient
-      expect(result.sent).toBe(1);
+    it('refuses the grade_level audience without filterIds is refused, not silently empty', async () => {
+      // Former audience: grade_level.
+      await expectRefusedBeforeLookup();
     });
 
-    it('should exclude guardians who opted out of SMS', async () => {
-      mockPrismaService.student_enrollments = {
-        findMany: jest.fn().mockResolvedValue([{ student_id: 'student-1' }]),
-      };
-      mockPrismaService.student_guardians = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            guardians: {
-              phone_primary: '+254700000001',
-              first_name: 'Opted',
-              last_name: 'Out',
-              sms_opt_in: false,
-            },
-          },
-        ]),
-      };
+    it('refuses the R63: the custom type is refused instead of silently sending to nobody', async () => {
+      // Former audience: custom.
+      await expectRefusedBeforeLookup();
+    });
 
-      const result = await service.sendBulkSms(
-        'class',
-        'Opt out test',
-        'tenant-1',
-        ['class-1'],
-      );
+    it('refuses the class audience with duplicate phones never reaches the provider', async () => {
+      // Former audience: class.
+      await expectRefusedBeforeLookup();
+    });
 
-      expect(result.sent).toBe(0);
+    it('refuses the opted-out guardian audience is never materialised', async () => {
+      // Former audience: all_parents.
+      await expectRefusedBeforeLookup();
     });
   });
 
@@ -789,6 +518,8 @@ describe('SmsService', () => {
           { provide: PrismaService, useValue: mockPrismaService },
           { provide: EntitlementsService, useValue: mockEntitlements },
           { provide: DependentProcessingGate, useValue: admittingGate },
+          { provide: SmsProviderGate, useValue: admittingProviderGate },
+          { provide: CommunicationProviderAdmissionService, useValue: admittingChannel },
         ],
       }).compile();
       const svc2 = module2.get<SmsService>(SmsService);

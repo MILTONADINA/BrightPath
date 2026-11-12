@@ -7,6 +7,8 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { CommSendPermissionGuard } from '../comm-send-permission.guard';
 import { EntitlementsService } from '../../entitlements/entitlements.service';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 
 describe('SmsController', () => {
   let controller: SmsController;
@@ -43,6 +45,7 @@ describe('SmsController', () => {
   const mockSmsService = {
     sendSms: jest.fn(),
     sendBulkSms: jest.fn(),
+    refuseRouteDirectSend: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -138,98 +141,90 @@ describe('SmsController', () => {
     }
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  // features/feature-09 FR-023 + FR-015: both legacy routes are refused before any
+  // provider effect; raw-number and bulk SMS are accepted only through the
+  // communication outbox. The controller forwards no recipients, body or audience.
+  const directRefusal = () =>
+    new DomainException(
+      ErrorCode.SMS_DIRECT_ROUTE_SEND_REFUSED,
+      'A direct SMS to raw numbers is not accepted; use the communication outbox.',
+    );
+  const bulkRefusal = () =>
+    new DomainException(
+      ErrorCode.SMS_BULK_OUTBOX_REQUIRED,
+      'Bulk SMS is accepted only through the communication outbox.',
+    );
 
   describe('sendSms', () => {
-    it('should send SMS with tenant context', async () => {
-      mockSmsService.sendSms.mockResolvedValue({
-        success: true,
-        messageCount: 1,
-      });
+    it('refuses a raw-number send with tenant context (SMS.DIRECT_SEND.REFUSED)', async () => {
+      mockSmsService.refuseRouteDirectSend.mockRejectedValue(directRefusal());
       const dto: any = {
         recipients: ['+254700000000'],
         message: 'Hello',
         senderId: 'BrightPath',
       };
-      const result = await controller.sendSms(dto, req);
-      expect(mockSmsService.sendSms).toHaveBeenCalledWith(
-        ['+254700000000'],
-        'Hello',
-        'BrightPath',
-        't1',
-      );
-      expect(result.success).toBe(true);
+      await expect(controller.sendSms(dto)).rejects.toMatchObject({
+        code: ErrorCode.SMS_DIRECT_ROUTE_SEND_REFUSED,
+      });
+      expect(mockSmsService.refuseRouteDirectSend).toHaveBeenCalledTimes(1);
+      expect(mockSmsService.refuseRouteDirectSend).toHaveBeenCalledWith();
+      expect(mockSmsService.sendSms).not.toHaveBeenCalled();
     });
 
-    it('should handle multiple recipients', async () => {
-      mockSmsService.sendSms.mockResolvedValue({
-        success: true,
-        messageCount: 3,
-      });
+    it('refuses a multi-recipient raw-number send without dispatching any', async () => {
+      mockSmsService.refuseRouteDirectSend.mockRejectedValue(directRefusal());
       const dto: any = {
         recipients: ['+254700000001', '+254700000002', '+254700000003'],
         message: 'Bulk',
       };
-      const result = await controller.sendSms(dto, req);
-      expect(result.messageCount).toBe(3);
+      await expect(controller.sendSms(dto)).rejects.toBeInstanceOf(
+        DomainException,
+      );
+      expect(mockSmsService.sendSms).not.toHaveBeenCalled();
     });
   });
 
   describe('sendBulkSms', () => {
-    it('should send bulk SMS by recipient type', async () => {
-      mockSmsService.sendBulkSms.mockResolvedValue({
-        success: true,
-        recipientCount: 50,
-      });
+    it('refuses a recipient-type audience (SMS.BULK.OUTBOX_REQUIRED)', async () => {
+      mockSmsService.sendBulkSms.mockRejectedValue(bulkRefusal());
       const dto: any = {
         recipientType: 'parents',
         message: 'Meeting tomorrow',
       };
-      const result = await controller.sendBulkSms(dto, req);
-      expect(mockSmsService.sendBulkSms).toHaveBeenCalledWith(
-        'parents',
-        'Meeting tomorrow',
-        't1',
-        undefined,
-        'routine',
-      );
-      expect(result.recipientCount).toBe(50);
+      await expect(controller.sendBulkSms(dto)).rejects.toMatchObject({
+        code: ErrorCode.SMS_BULK_OUTBOX_REQUIRED,
+      });
+      expect(mockSmsService.sendBulkSms).toHaveBeenCalledTimes(1);
+      expect(mockSmsService.sendBulkSms).toHaveBeenCalledWith();
+      expect(mockSmsService.sendSms).not.toHaveBeenCalled();
     });
 
-    it('should pass filter IDs when provided', async () => {
-      mockSmsService.sendBulkSms.mockResolvedValue({ success: true });
+    it('forwards no filter IDs: a filtered audience is refused the same way', async () => {
+      mockSmsService.sendBulkSms.mockRejectedValue(bulkRefusal());
       const dto: any = {
         recipientType: 'students',
         message: 'Exam reminder',
         filterIds: ['class-1'],
       };
-      await controller.sendBulkSms(dto, req);
-      expect(mockSmsService.sendBulkSms).toHaveBeenCalledWith(
-        'students',
-        'Exam reminder',
-        't1',
-        ['class-1'],
-        'routine',
-      );
+      await expect(controller.sendBulkSms(dto)).rejects.toMatchObject({
+        code: ErrorCode.SMS_BULK_OUTBOX_REQUIRED,
+      });
+      expect(mockSmsService.sendBulkSms).toHaveBeenCalledWith();
+      expect(mockSmsService.sendSms).not.toHaveBeenCalled();
     });
 
-    it('should propagate an explicit emergency intent', async () => {
-      mockSmsService.sendBulkSms.mockResolvedValue({ success: true });
+    it('an explicit emergency intent is refused, never a bulk fail-open path', async () => {
+      mockSmsService.sendBulkSms.mockRejectedValue(bulkRefusal());
       const dto: any = {
         recipientType: 'all_parents',
         message: 'School closed immediately',
         intent: 'emergency',
       };
-
-      await controller.sendBulkSms(dto, req);
-
-      expect(mockSmsService.sendBulkSms).toHaveBeenCalledWith(
-        'all_parents',
-        'School closed immediately',
-        't1',
-        undefined,
-        'emergency',
-      );
+      await expect(controller.sendBulkSms(dto)).rejects.toMatchObject({
+        code: ErrorCode.SMS_BULK_OUTBOX_REQUIRED,
+      });
+      expect(mockSmsService.sendBulkSms).toHaveBeenCalledWith();
+      expect(mockSmsService.sendSms).not.toHaveBeenCalled();
     });
   });
 

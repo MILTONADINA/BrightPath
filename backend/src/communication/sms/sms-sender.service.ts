@@ -61,6 +61,11 @@ export class SmsSenderService {
     dispatchContext?: SmsDispatchContext,
     organizationId?: string | null,
   ): Promise<SendSmsResult[]> {
+    // FR-022 / feature 73 FR-017: an installed provider SDK must not open an
+    // ungoverned send path. Admitted before the budget lock so a refusal
+    // (PROVIDER.OPERATION.NOT_ADMITTED / PROVIDER.EVIDENCE.STALE) is thrown to the
+    // caller and never reported as an unavailable budget.
+    await admitSms(this.gate, this.africastalking, tenantId, dispatchContext);
     const state: SmsEffectState = { effected: false };
     const args = { recipients, message, senderId, dispatchContext, organizationId, state };
     if (!tenantId) return this.dispatch({ ...args, budgetClient: this.prisma });
@@ -78,8 +83,6 @@ export class SmsSenderService {
   ): Promise<SendSmsResult[]> {
     const { recipients, message, senderId, tenantId, state } = d;
     const { dispatchContext, organizationId } = d;
-    // FR-022: an installed provider SDK must not open an ungoverned send path.
-    await admitSms(this.gate, this.africastalking, tenantId, dispatchContext);
     // FR-015 / US-75.5: exact-channel provider-operation admission.
     const refused = await refuseUnadmittedSmsChannel(
       this.admission,

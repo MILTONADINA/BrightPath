@@ -23,29 +23,36 @@ const PROVIDER_REFERENCE = 'sandbox-msg-0001';
 
 type ProviderStatus = 'Success' | 'Failed';
 
+const BUDGET = {
+  version: 1,
+  max_bytes_per_message: 1120,
+  max_segments_per_message: 10,
+  period_segment_allowance: 1000,
+  period_start: new Date('2000-01-01T00:00:00.000Z'),
+  period_end: new Date('2100-01-01T00:00:00.000Z'),
+};
+
 function harness(options: {
   providerStatus?: ProviderStatus;
   withSdk?: boolean;
   acceptanceWriteFails?: boolean;
 }) {
   const prisma = {
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue([
-        { entitled: true, limit_value: null, reserved: true },
-      ]),
+    // FR-023: the direct send locks the covering budget row (FOR UPDATE) inside
+    // a transaction; every other raw query is the usage reservation.
+    $transaction: jest.fn(
+      (run: (tx: unknown) => unknown): unknown => run(prisma),
+    ),
+    $queryRaw: jest.fn(async (query: { sql?: string }) =>
+      String(query.sql ?? '').includes('communication_sms_budget_policies')
+        ? [BUDGET]
+        : [{ entitled: true, limit_value: null, reserved: true }],
+    ),
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
     communication_sms_budget_policies: {
-      findFirst: jest.fn().mockResolvedValue({
-        version: 1,
-        max_bytes_per_message: 1120,
-        max_segments_per_message: 10,
-        period_segment_allowance: 1000,
-        period_start: new Date('2000-01-01T00:00:00.000Z'),
-        period_end: new Date('2100-01-01T00:00:00.000Z'),
-      }),
+      findFirst: jest.fn().mockResolvedValue(BUDGET),
     },
     comm_outbox: {
       aggregate: jest
@@ -60,7 +67,26 @@ function harness(options: {
     },
     broadcast_logs: { create: jest.fn().mockResolvedValue({}) },
   };
-  const sender = new SmsSenderService(prisma as never, {} as never);
+  // Later-feature collaborators, all admitting so only the case under test decides:
+  // feature 83 dependent-processing gate, feature 73 provider-decision gate,
+  // feature 75 exact-channel admission.
+  const sender = new SmsSenderService(
+    prisma as never,
+    {} as never,
+    {
+      check: jest.fn().mockResolvedValue({
+        run: true,
+        code: 'PRIVACY.DISPATCH.SUBJECT_UNBOUND',
+        exceptions: [],
+      }),
+    } as never,
+    { admit: jest.fn().mockResolvedValue('decision-1') } as never,
+    {
+      admit: jest
+        .fn()
+        .mockResolvedValue({ admitted: true, decisionId: 'decision-1' }),
+    } as never,
+  );
   const send = jest.fn(async (request: { to: string[] }) => ({
     SMSMessageData: {
       Message: 'sent',

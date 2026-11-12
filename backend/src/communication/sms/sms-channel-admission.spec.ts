@@ -19,11 +19,44 @@ const PHONE = '+255700000001';
 
 function harness(withSdk: boolean) {
   const prisma = {
-    $queryRaw: jest.fn(),
+    // FR-023: a tenant's direct send locks its covering budget row inside a
+    // transaction; this approved budget never decides the cases below.
+    $transaction: jest.fn(
+      (run: (tx: unknown) => unknown): unknown => run(prisma),
+    ),
+    $queryRaw: jest.fn(async () => [
+      {
+        version: 1,
+        max_bytes_per_message: 1120,
+        max_segments_per_message: 10,
+        period_segment_allowance: 1000,
+        period_start: new Date('2000-01-01T00:00:00.000Z'),
+        period_end: new Date('2100-01-01T00:00:00.000Z'),
+      },
+    ]),
     sms_logs: { create: jest.fn() },
   };
   const entitlements = {};
-  const sender = new SmsSenderService(prisma as never, entitlements as never);
+  // Later-feature collaborators, all admitting so only the case under test decides:
+  // feature 83 dependent-processing gate, feature 73 provider-decision gate,
+  // feature 75 exact-channel admission.
+  const sender = new SmsSenderService(
+    prisma as never,
+    entitlements as never,
+    {
+      check: jest.fn().mockResolvedValue({
+        run: true,
+        code: 'PRIVACY.DISPATCH.SUBJECT_UNBOUND',
+        exceptions: [],
+      }),
+    } as never,
+    { admit: jest.fn().mockResolvedValue('decision-1') } as never,
+    {
+      admit: jest
+        .fn()
+        .mockResolvedValue({ admitted: true, decisionId: 'decision-1' }),
+    } as never,
+  );
   const send = jest.fn().mockResolvedValue({
     SMSMessageData: {
       Message: 'sent',

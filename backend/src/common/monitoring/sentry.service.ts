@@ -13,9 +13,30 @@
  */
 
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  DiagnosticsEventIn,
+  DiagnosticsEventOut,
+  maskDiagnosticsEvent,
+} from '../graph-provider-data-exchange-diagnostics-helper';
+import { diagnosticsProfileStore } from './diagnostics-profile.store';
 
-interface SentryEvent {
-  user?: { ip_address?: string; email?: string };
+type SentryEvent = DiagnosticsEventIn;
+
+/**
+ * US-74.3 / FR-007..FR-010: the DSN only names a destination; it is never
+ * authority to transmit. Every event passes the runtime gate (approved,
+ * enabled profile for this environment, kill switch off) and is rebuilt from
+ * an allowlist BEFORE provider code sends it, so credentials, bodies,
+ * breadcrumbs, user/device data and attachments never leave by default.
+ */
+export function gateDiagnosticsEvent(
+  event: SentryEvent,
+  random: () => number = Math.random,
+): DiagnosticsEventOut | null {
+  const decision = diagnosticsProfileStore.gate().decide();
+  if (!decision.transmit) return null;
+  if (random() >= decision.sampling) return null;
+  return maskDiagnosticsEvent(event);
 }
 
 interface SentryScope {
@@ -26,15 +47,19 @@ interface SentryInitOptions {
   dsn: string;
   environment: string;
   tracesSampleRate: number;
+  sendDefaultPii: boolean;
+  maxBreadcrumbs: number;
+  defaultIntegrations: false;
   integrations: unknown[];
-  beforeSend: (event: SentryEvent) => SentryEvent;
+  beforeBreadcrumb: () => null;
+  beforeSendTransaction: () => null;
+  beforeSend: (event: SentryEvent) => DiagnosticsEventOut | null;
 }
 
 // Structural type for the subset of @sentry/node we actually use. Loaded
 // via dynamic require() so the app still boots when the package is absent.
 interface SentryNodeModule {
   init: (opts: SentryInitOptions) => void;
-  httpIntegration: (opts: { tracing: boolean }) => unknown;
   captureException: (exception: unknown) => void;
   withScope: (cb: (scope: SentryScope) => void) => void;
   setUser: (user: { id: string } | null) => void;
@@ -77,18 +102,18 @@ export class SentryService implements OnModuleInit {
       SentryNode.init({
         dsn,
         environment,
-        // 10 % of transactions captured in production; 100 % elsewhere
-        tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
-        // Attach the request URL and user agent to all events
-        integrations: [SentryNode.httpIntegration({ tracing: true })],
-        beforeSend(event: SentryEvent) {
-          // Strip PII: remove IP addresses from user context
-          if (event.user) {
-            delete event.user.ip_address;
-            delete event.user.email;
-          }
-          return event;
-        },
+        // FR-007: crash diagnostics only; operational tracing is a separate
+        // channel and is never sent through the diagnostics provider.
+        tracesSampleRate: 0,
+        sendDefaultPii: false,
+        maxBreadcrumbs: 0,
+        // No library default integration may add request bodies, headers,
+        // breadcrumbs, context lines or device data (FR-009).
+        defaultIntegrations: false,
+        integrations: [],
+        beforeBreadcrumb: () => null,
+        beforeSendTransaction: () => null,
+        beforeSend: (event: SentryEvent) => gateDiagnosticsEvent(event),
       });
 
       this.sentry = SentryNode;

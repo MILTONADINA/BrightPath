@@ -9,7 +9,7 @@ export interface InvoiceRecord {
   tenant_id: string;
   invoice_number: string;
   amount: string;
-  currency: string;
+  currency: string | null;
   status: string;
   due_date: string;
   paid_at?: string;

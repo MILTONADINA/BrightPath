@@ -120,7 +120,7 @@ function op(
 }
 
 /** US-19.7 provider callbacks (FR-023): no session; replay-safe by provider event id. */
-const CALLBACK_CONTRACT: FinanceOperationContract = Object.freeze({
+const CALLBACK_CONTRACT: FinanceOperationContract = Object.freeze<FinanceOperationContract>({
   catalogueOperationId: 'finance.provider.callback',
   requirementId: 'BP-PAYMENT-CALLBACK-001',
   method: 'POST',

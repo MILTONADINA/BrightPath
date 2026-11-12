@@ -26,7 +26,8 @@ type PaymentByReference = {
   id: string;
   status: string;
   amount: string;
-  currency: string;
+  /** FR-009: null when the record has no recorded unit. */
+  currency: string | null;
   payment_reference: string | null;
   updated_at: string;
 } | null;

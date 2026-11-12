@@ -2,7 +2,8 @@ import { ConflictException } from '@nestjs/common';
 import type { CallHandler, ExecutionContext } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { from, lastValueFrom } from 'rxjs';
-import { RolesGuard } from '../auth/roles.guard';
+import { FinanceCollectionApplicabilityGuard } from '../finance-collection/applicability/finance-collection-applicability.guard';
+import { FinanceCollectionCapabilityGuard } from '../finance-collection/finance-collection-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -146,7 +147,10 @@ describe('fee-policy draft create replays under the idempotency interceptor', ()
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard)
+      // FR-015: capability authority is proven in the controller and guard specs.
+      .overrideGuard(FinanceCollectionApplicabilityGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FinanceCollectionCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     interceptor = moduleRef.get(IdempotencyInterceptor);

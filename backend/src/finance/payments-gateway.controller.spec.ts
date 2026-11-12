@@ -7,6 +7,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
+import { LegacyPromptAdmissionGuard } from './legacy-prompt-admission.guard';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 
 const REFUND_OPERATION = '22222222-2222-4222-8222-222222222222';
@@ -55,6 +56,9 @@ describe('PaymentsGatewayController', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(MobileMoneyEntitlementGuard)
+      .useValue({ canActivate: () => true })
+      // FR-006 PROMPT admission is driven for real in its own describe below / FR-006 spec.
+      .overrideGuard(LegacyPromptAdmissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(PaymentsGatewayController);

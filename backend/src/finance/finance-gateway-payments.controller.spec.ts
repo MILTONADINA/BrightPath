@@ -76,6 +76,9 @@ describe('FinanceGatewayPaymentsController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(MobileMoneyEntitlementGuard)
       .useValue({ canActivate: () => true })
+      // FR-006 PROMPT admission is driven for real in its own describe below / FR-006 spec.
+      .overrideGuard(LegacyPromptAdmissionGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(FinanceGatewayPaymentsController);
   });

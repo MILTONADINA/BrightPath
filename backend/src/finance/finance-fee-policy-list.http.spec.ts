@@ -12,7 +12,8 @@ import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { configureApp } from '../app-setup';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { FinanceCollectionApplicabilityGuard } from '../finance-collection/applicability/finance-collection-applicability.guard';
+import { FinanceCollectionCapabilityGuard } from '../finance-collection/finance-collection-capability.guard';
 import { FinanceFeePolicyController } from './finance-fee-policy.controller';
 import { FeePolicyService } from './fee-policy.service';
 import { FeePolicyPublishService } from './fee-policy-publish.service';
@@ -48,7 +49,10 @@ describe('GET fee-policy-drafts ?limit= over HTTP (real ValidationPipe)', () => 
           return true;
         },
       })
-      .overrideGuard(RolesGuard)
+      // FR-015: capability authority is proven in the controller and guard specs.
+      .overrideGuard(FinanceCollectionApplicabilityGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FinanceCollectionCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

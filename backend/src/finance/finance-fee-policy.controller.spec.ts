@@ -1,13 +1,27 @@
 import { UnauthorizedException, BadRequestException } from '@nestjs/common';
-import { PATH_METADATA } from '@nestjs/common/constants';
+import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ROLES_KEY } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { FinanceFeePolicyController } from './finance-fee-policy.controller';
 import { FeePolicyService } from './fee-policy.service';
 import { FeePolicyPublishService } from './fee-policy-publish.service';
+import {
+  FEE_POLICY_DRAFT_CAPABILITY,
+  FEE_POLICY_DRAFT_REQUIREMENT,
+  FEE_POLICY_PUBLISH_CAPABILITY,
+  FEE_POLICY_PUBLISH_REQUIREMENT,
+} from './fee-policy-controller.helper';
+import {
+  FINANCE_COLLECTION_REQUIREMENT_KEY,
+  FinanceCollectionApplicabilityGuard,
+} from '../finance-collection/applicability/finance-collection-applicability.guard';
+import {
+  FINANCE_COLLECTION_CAPABILITY_KEY,
+  FinanceCollectionCapabilityGuard,
+} from '../finance-collection/finance-collection-capability.guard';
 
 const passThroughGuard = { canActivate: () => true };
 
@@ -43,6 +57,18 @@ const rolesOf = (method: keyof FinanceFeePolicyController) =>
     FinanceFeePolicyController.prototype[method] as object,
   ) as string[];
 
+const capabilityOf = (method: keyof FinanceFeePolicyController) =>
+  Reflect.getMetadata(
+    FINANCE_COLLECTION_CAPABILITY_KEY,
+    FinanceFeePolicyController.prototype[method] as object,
+  ) as string | undefined;
+
+const requirementOf = (method: keyof FinanceFeePolicyController) =>
+  Reflect.getMetadata(
+    FINANCE_COLLECTION_REQUIREMENT_KEY,
+    FinanceFeePolicyController.prototype[method] as object,
+  ) as string | undefined;
+
 const pathOf = (method: keyof FinanceFeePolicyController) =>
   Reflect.getMetadata(
     PATH_METADATA,
@@ -63,33 +89,47 @@ const documentedHeadersOf = (method: keyof FinanceFeePolicyController) =>
     FinanceFeePolicyController.prototype[method] as object,
   ) ?? []) as Array<{ name: string; in?: string; required?: boolean }>;
 
-describe('FinanceFeePolicyController authority split (LB-06-F06)', () => {
-  it('lets finance draft and edit, but does not let finance publish', () => {
-    expect(rolesOf('createFeePolicy')).toEqual(
-      expect.arrayContaining([UserRole.FINANCE]),
-    );
-    expect(rolesOf('updateFeePolicy')).toEqual(
-      expect.arrayContaining([UserRole.FINANCE]),
-    );
-    expect(rolesOf('publishFeePolicy')).not.toContain(UserRole.FINANCE);
-  });
+/**
+ * Feature 19 (FR-015 / FR-016, capability table): authority is the declared
+ * finance-collection capability only; a role label never grants it. Drafting
+ * and publication are DISTINCT capabilities, so draft-edit authority alone
+ * cannot publish (BP-FEE-POLICY-PUBLISH-AC-001).
+ */
+describe('FinanceFeePolicyController authority split (FR-015 / FR-016)', () => {
+  const draftRoutes = [
+    'createFeePolicy',
+    'listFeePolicies',
+    'getFeePolicy',
+    'updateFeePolicy',
+  ] as const;
 
-  it('denies a teacher-type role from every fee policy route', () => {
-    for (const route of [
-      'createFeePolicy',
-      'listFeePolicies',
-      'getFeePolicy',
-      'updateFeePolicy',
-      'publishFeePolicy',
-    ] as const) {
-      expect(rolesOf(route)).not.toContain(UserRole.TEACHER);
+  it('requires finance.fee.draft on every draft route', () => {
+    for (const route of draftRoutes) {
+      expect(capabilityOf(route)).toBe(FEE_POLICY_DRAFT_CAPABILITY);
+      expect(requirementOf(route)).toBe(FEE_POLICY_DRAFT_REQUIREMENT);
     }
   });
 
-  it('publishes only for bursar or admin', () => {
-    expect([...rolesOf('publishFeePolicy')].sort()).toEqual(
-      [UserRole.ADMIN, UserRole.BURSAR].sort(),
-    );
+  it('requires the distinct finance.fee.publish capability to publish', () => {
+    expect(capabilityOf('publishFeePolicy')).toBe(FEE_POLICY_PUBLISH_CAPABILITY);
+    expect(requirementOf('publishFeePolicy')).toBe(FEE_POLICY_PUBLISH_REQUIREMENT);
+    expect(FEE_POLICY_PUBLISH_CAPABILITY).not.toBe(FEE_POLICY_DRAFT_CAPABILITY);
+  });
+
+  it('grants no route by role label: no roles metadata and no RolesGuard', () => {
+    for (const route of [...draftRoutes, 'publishFeePolicy'] as const) {
+      expect(rolesOf(route)).toBeUndefined();
+    }
+    const guards = (Reflect.getMetadata(
+      GUARDS_METADATA,
+      FinanceFeePolicyController,
+    ) ?? []) as unknown[];
+    expect(guards).toEqual([
+      SupabaseGuard,
+      FinanceCollectionApplicabilityGuard,
+      FinanceCollectionCapabilityGuard,
+    ]);
+    expect(guards).not.toContain(RolesGuard);
   });
 });
 
@@ -152,7 +192,9 @@ describe('FinanceFeePolicyController forwarding', () => {
       // Guards are not under test here (authority is asserted via metadata above).
       .overrideGuard(SupabaseGuard)
       .useValue(passThroughGuard)
-      .overrideGuard(RolesGuard)
+      .overrideGuard(FinanceCollectionApplicabilityGuard)
+      .useValue(passThroughGuard)
+      .overrideGuard(FinanceCollectionCapabilityGuard)
       .useValue(passThroughGuard)
       .compile();
     controller = moduleRef.get(FinanceFeePolicyController);

@@ -128,6 +128,7 @@ import { SecurityOpsModule } from './security-ops/security-ops.module';
 import { ContentModule } from './content/content.module';
 import { BillingModule } from './billing/billing.module';
 import { UniversityExamsModule } from './university/university-exams.module';
+import { TertiaryAttendanceModule } from './tertiary-attendance/tertiary-attendance.module';
 import { ExamTimetableSlotsModule } from './exams/exam-timetable-slots.module';
 import { KcseAnalyticsModule } from './analytics/kcse-analytics.module';
 import { SignupIntentsModule } from './auth/signup-intents.module';
@@ -299,6 +300,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
     ContentModule,
     BillingModule,
     UniversityExamsModule,
+    TertiaryAttendanceModule,
     ExamTimetableSlotsModule,
     KcseAnalyticsModule,
     SignupIntentsModule,

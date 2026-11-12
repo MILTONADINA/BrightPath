@@ -38,6 +38,14 @@ import { AssetPolicyVersionsController } from './asset-policy-versions.controlle
 import { AssetStockModelService } from './asset-stock-model.service';
 import { AssetStockModelController } from './asset-stock-model.controller';
 import { AssetStockModelLedgerController } from './asset-stock-model-ledger.controller';
+import { AssetAcquisitionService } from './asset-acquisition.service';
+import { AssetEvidenceController } from './asset-evidence.controller';
+import { AssetStockReconciliationController } from './asset-stock-reconciliation.controller';
+import { AssetStockReconciliationService } from './asset-stock-reconciliation.service';
+import { AssetMaintenanceController } from './asset-maintenance.controller';
+import { AssetMaintenanceService } from './asset-maintenance.service';
+import { AssetAccountingPolicyController } from './asset-accounting-policy.controller';
+import { AssetAccountingPolicyService } from './asset-accounting-policy.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -64,8 +72,12 @@ import { PrismaModule } from '../prisma/prisma.module';
     // FR-009/FR-011: ledger, reservations, balance, counts, corrections.
     AssetStockLedgerController,
     AssetStockCountsController,
+    // FR-009: POST /assets/stores/projection/reconcile, before AssetsController.
+    AssetStockReconciliationController,
     // FR-002/FR-013: policy versions and approval declarations.
     AssetPolicyVersionsController,
+    // FR-002: POST /assets/accounting-policy-versions.
+    AssetAccountingPolicyController,
     // FR-007: POST /assets/custody-handovers, before AssetsController's /:id routes.
     AssetCustodyController,
     // FR-008: POST /assets/ownership-transfers and its approval route.
@@ -74,6 +86,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     // history, handover outcomes and stock ledger reads, before /assets/:id.
     AssetStockModelController,
     AssetStockModelLedgerController,
+    // FR-004/FR-005: GET /assets/:id/acquisitions, GET /assets/:id/condition-history,
+    // POST /assets/:id/condition-events.
+    AssetEvidenceController,
+    // FR-006: GET /assets/:id/maintenance (work orders + completion chains).
+    AssetMaintenanceController,
     AssetsController,
     AssetsAssignmentsController,
   ],
@@ -100,6 +117,10 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetStockCountsService,
     AssetPolicyVersionsService,
     AssetStockModelService,
+    AssetAcquisitionService,
+    AssetStockReconciliationService,
+    AssetMaintenanceService,
+    AssetAccountingPolicyService,
   ],
   exports: [AssetsService],
 })

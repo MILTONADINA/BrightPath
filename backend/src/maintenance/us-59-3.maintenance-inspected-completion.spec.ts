@@ -35,7 +35,12 @@ function completion(over: Partial<CompleteWorkOrderDto> = {}) {
 
 /** One open, out-of-service work order and the tables a completion touches. */
 function world() {
-  const request = { status: 'in_progress', work_order_version: 2 };
+  const request = {
+    status: 'in_progress',
+    work_order_version: 2,
+    organization_id: SCHOOL,
+    asset_id: null as string | null,
+  };
   const completions: Record<string, unknown>[] = [];
   const db: any = {
     profiles: { findFirst: jest.fn().mockResolvedValue({ id: PERFORMER }) },
@@ -59,6 +64,10 @@ function world() {
       }),
     },
     assets: { update: jest.fn(), updateMany: jest.fn() },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
+    audit_logs: { create: jest.fn() },
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(db)),
   };
   return { db, request, completions, prisma: db as PrismaService };

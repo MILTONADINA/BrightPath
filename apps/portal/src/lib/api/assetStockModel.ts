@@ -250,3 +250,42 @@ export async function recordStockCount(input: StockCountInput) {
   const { data } = await backendApi.post('/assets/stores/counts', input, idem(input.intent_id));
   return data;
 }
+
+/** FR-006: one completion in a work order's chain; money is amount + currency. */
+export interface MaintenanceCompletion {
+  id: string;
+  work_order_version: number;
+  performer_ref: string;
+  performed_at: string;
+  performed_local_date: string | null;
+  performed_local_time: string | null;
+  performed_timezone: string | null;
+  findings: string | null;
+  cost: { amount: string | null; currency: string | null };
+  finance_ref: string;
+  inspection_ref: string;
+  next_due_rule: string;
+  accepted_by: string;
+  supersedes_completion_id: string | null;
+  superseded_by_completion_id: string | null;
+}
+export interface MaintenanceWorkOrder {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  work_order_version: number;
+  created_at: string;
+  completions: MaintenanceCompletion[];
+}
+export interface AssetMaintenancePage extends Page<MaintenanceWorkOrder> {
+  asset_id: string;
+  chains_complete: boolean;
+}
+
+export async function fetchAssetMaintenance(assetId: string, query: PageQuery = {}) {
+  const { data } = await backendApi.get<AssetMaintenancePage>(`/assets/${assetId}/maintenance`, {
+    params: query,
+  });
+  return data;
+}

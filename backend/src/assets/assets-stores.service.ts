@@ -8,8 +8,9 @@ import {
 import {
   resolveStoreActorContext,
   storeReadScopeSql,
-  storeWriteScopeSql,
 } from './assets-stores-scope.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { processScopedStoreRequisition } from './assets-stores-requisition.helper';
 import { listScopedStoreItems } from './assets-stores-items.helper';
 
@@ -86,8 +87,9 @@ export class AssetsStoresService {
       this.prisma,
       userId,
     );
-    // Backend is the single authoritative atomic path: stock validated +
-    // on-hand decremented/incremented inside one tx (see helper).
+    // Backend is the single authoritative atomic path: the signed ledger
+    // movement, the projection refresh and the legacy transaction row commit
+    // together in one tx (see helper).
     return createStoreTransactionAtomic(
       this.prisma,
       tenantId,
@@ -130,23 +132,18 @@ export class AssetsStoresService {
     return row;
   }
 
-  async updateItemQuantity(userId: string, itemId: string, quantity: number) {
-    const { tenantId, scope } = await resolveStoreActorContext(
-      this.prisma,
-      userId,
+  /**
+   * FR-009/FR-011: `current_quantity` is a projection of the stock ledger and
+   * is never overwritten. Any PATCH of the balance is refused with the typed
+   * STOCK.PROJECTION.READ_ONLY before any read, so the refusal reveals nothing
+   * about whether the item exists. Stock changes are signed movements; a count
+   * difference is a count, a variance and an authorized correction.
+   */
+  refuseBalanceOverwrite(): never {
+    throw new DomainException(
+      ErrorCode.STOCK_PROJECTION_READ_ONLY,
+      'On-hand stock is derived from the movement ledger and cannot be set. Record a receipt, issue or count instead.',
     );
-    // tenant_id is in the UPDATE … WHERE so another tenant's row never matches
-    // (no bare-id update). UPDATE … RETURNING is empty for a miss → 404.
-    const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
-      Prisma.sql`
-        UPDATE public.store_items
-        SET current_quantity = ${quantity}, updated_at = now()
-        WHERE id = ${itemId}::uuid AND tenant_id = ${tenantId}::uuid ${storeWriteScopeSql(scope)}
-        RETURNING *
-      `,
-    );
-    if (!row) throw new NotFoundException('Store item not found');
-    return row;
   }
 
   async processRequisition(

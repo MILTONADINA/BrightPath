@@ -6,6 +6,7 @@ import { assertAssetClassEnabled } from './asset-class-enablement.helper';
 import { stockBalance } from './asset-stock-balance.helper';
 import { appendStockMovementAtomic } from './asset-stock-movement.helper';
 import { applyStockReservation } from './asset-stock-reservation.helper';
+import { withNegativeAttemptSignal } from './asset-stock-signals.helper';
 import { lockStockItem, readStockItem } from './asset-stock-item.helper';
 import {
   AssetStockMovementDto,
@@ -36,7 +37,14 @@ export class AssetStockLedgerService {
       userId,
       'asset.stock.reservation.manage',
     );
-    return applyStockReservation(this.prisma, ctx, userId, dto);
+    // stock_negative_attempt_total: a hold or consumption refused with
+    // STOCK.BALANCE.NEGATIVE is counted; release/consume carry no item id, so
+    // the reservation id stands in for the (hashed) grouping key.
+    return withNegativeAttemptSignal(
+      'asset.stock.reservation.manage',
+      dto.itemId ?? dto.reservationId ?? 'unknown',
+      () => applyStockReservation(this.prisma, ctx, userId, dto),
+    );
   }
 
   async getBalance(userId: string, itemId: string) {

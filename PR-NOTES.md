@@ -1452,3 +1452,30 @@ S10 BACKEND GAPS (FR-005, FR-006, FR-008; coder, not tested, not run)
 - FR-006: the new CounselingShareRecheckService (internal provider only; no route, no cron) re-checks live shares for one tenant and school, optionally one case, in batches of 100. Each re-check uses the class-teacher predicate that share creation uses. A share whose recipient no longer holds that relationship, or whose case or learner cannot be resolved, is withdrawn through withdrawSupportShares (new optional id/school filter). The withdrawal and one audit fact commit in one transaction. Its database type excludes counseling_safety_actions.
 - FR-008: counseling-audit-fact.helper.ts builds every counseling audit `changes` object with category, scope, purpose and optional operation. Extras may only be closed codes, counts or flags. Free text becomes REDACTED, and content keys and learner ids are dropped. Services, helpers, the denial filter, case access and legacy access all use it. Three call sites are outside this coder's paths: counseling-profile.guard.ts, counseling-queries.controller.ts and counseling.access.ts. They are patched in the staged wiring.md. Existing specs that assert the old exact `changes` objects need the two new keys (list in wiring.md).
 - Open questions: (a) the trigger and cadence of the consent/assignment-change job (question 12 is now partly answered: the mechanism exists, but nothing invokes it); (b) a consent change has no stored consent state to re-check, because consent_ref is opaque, so only assignment change is re-checked; (c) what expiry does under an approved contract: this code marks the hold EXPIRED without destroying evidence, and the owner may choose otherwise; (d) who may call expireHold, and under which capability (internal, system actor, audit userId null); (e) whether expires_at should be immutable once set (this would need a trigger change, not done); (f) the student_enrollments predicate in referrerRelatesToLearner has no organization_id (it predicates staff in the school and the tenant); this code reuses it unchanged.
+4. FR-006 completion corrections: `POST /maintenance/work-orders/:id/completion-corrections`
+   is built (append-only superseding row, intent replay/409, audit in the same
+   transaction) but the spec's API table does not list it, so its capability
+   `asset.maintenance.completion.correct` has no grant source and every caller
+   is refused. Who may correct a completion, and must the corrector differ from
+   the original acceptor?
+5. FR-006 `GET /assets/:id/maintenance` (asset maintenance chain for the asset
+   detail screen) uses the new capability `asset.maintenance.read`, ungranted
+   like the other feature-59 reads (OWNER-GRANT-001). The portal tab shows the
+   denied state until a grant source exists.
+6. FR-006 return to service: the in-service statuses are taken from what the
+   backend writes today (available, assigned, in_use, in_storage); under_repair,
+   disposed and missing are out of service. Is in_storage "in service"?
+7. FR-006 school-local instant: organizations has no timezone column, so the
+   tenant timezone is used for every school of a tenant. Should schools carry
+   their own timezone?
+8. FR-002 accounting-policy versions: `public.accounting_policy_versions` and
+   `POST /assets/accounting-policy-versions` are built (immutable, leaf-scoped,
+   idempotent, audited), and a class policy can link one version
+   (`accountingPolicyVersionId`, same school and same `accountingPolicyRef`).
+   The method/rounding vocabulary is undecided (LB-07-FINANCE), so the publish
+   capability `asset.accounting.policy.publish` is ungranted and valuation
+   still answers POLICY_MISSING (new typed reasons
+   ACCOUNTING_VERSION_NOT_IN_FORCE and ACCOUNTING_METHOD_UNDECIDED); no
+   depreciation is computed. Versions are keyed by a `policy_ref` (the name
+   class policies already carry) so windows do not overlap per policy per
+   school: confirm that key, and the method and rounding vocabularies.

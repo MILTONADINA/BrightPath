@@ -30,8 +30,12 @@ describe('FR-006 BP-BLUEPRINT-0752-001: maintenance completion needs an inspecte
   const tx = {
     maintenance_completions: { findFirst: jest.fn(), create: jest.fn() },
     maintenance_requests: { findFirst: jest.fn(), updateMany: jest.fn() },
+    audit_logs: { create: jest.fn() },
   };
   const prisma = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     profiles: {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
       findFirst: jest.fn().mockResolvedValue({ id: PERFORMER }),
@@ -76,6 +80,8 @@ describe('FR-006 BP-BLUEPRINT-0752-001: maintenance completion needs an inspecte
     tx.maintenance_requests.findFirst.mockResolvedValue({
       status: 'in_progress',
       work_order_version: 3,
+      organization_id: 'school-1',
+      asset_id: null,
     });
     tx.maintenance_completions.findFirst.mockResolvedValue(null);
     tx.maintenance_completions.create.mockImplementation(
@@ -124,6 +130,8 @@ describe('FR-006 BP-BLUEPRINT-0752-001: maintenance completion needs an inspecte
     tx.maintenance_requests.findFirst.mockResolvedValueOnce({
       status: 'in_progress',
       work_order_version: 4,
+      organization_id: 'school-1',
+      asset_id: null,
     });
     await expect(
       service.complete(INSPECTOR, REQUEST, base()),

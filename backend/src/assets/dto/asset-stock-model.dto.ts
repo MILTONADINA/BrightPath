@@ -111,6 +111,8 @@ export class AssetStockModelValuationMissingDto {
       'UNVERSIONED',
       'NO_VERSION_IN_FORCE',
       'ACCOUNTING_POLICY_UNAVAILABLE',
+      'ACCOUNTING_VERSION_NOT_IN_FORCE',
+      'ACCOUNTING_METHOD_UNDECIDED',
     ],
   })
   reason!: string;

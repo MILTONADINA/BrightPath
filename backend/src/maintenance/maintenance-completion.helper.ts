@@ -14,13 +14,29 @@ import {
 import { completionDigest } from './maintenance-completion-digest.helper';
 import { UpdateMaintenanceRequestDto } from './dto/maintenance.dto';
 import { intentReusedWithDifferentRequest } from '../assets/asset-intent-conflict.helper';
+import { recordAssetModelSignal } from '../assets/asset-model-signals.helper';
+import {
+  assertIntentInScope,
+  findingsDetailJson,
+  requireWorkOrderSchool,
+  schoolLocalInstant,
+} from './maintenance-asset-binding.helper';
 
 /**
  * FR-006: a PATCH may not set a work order to completed. Completion is only the
  * inspected completion endpoint, which records the acceptance first.
  */
-export function assertPatchDoesNotComplete(dto: UpdateMaintenanceRequestDto) {
+export function assertPatchDoesNotComplete(
+  dto: UpdateMaintenanceRequestDto,
+  requestId?: string,
+) {
   if (dto.status === 'completed') {
+    // FR-016 AC-011: redacted maintenance_acceptance_missing_total signal.
+    recordAssetModelSignal(
+      'maintenance_acceptance_missing_total',
+      'maintenance.request.update',
+      requestId,
+    );
     throw new UnprocessableEntityException({
       code: 'MAINTENANCE.ACCEPTANCE.MISSING',
       message:
@@ -39,7 +55,10 @@ export function assertPatchDoesNotComplete(dto: UpdateMaintenanceRequestDto) {
  * In one transaction the completion row (with its acceptance) is inserted first
  * and the status moves to completed by a compare-and-set on the version; the
  * database trigger independently refuses a completed status without the row.
- * A replay of the same intent returns the original completion.
+ * The row binds the work order's school leaf and exact asset, the school-local
+ * date and time next to the canonical instant, and the structured findings; an
+ * audit row commits in the same transaction. A replay of the same intent
+ * returns the original completion (inside the caller's school scope only).
  */
 export async function completeWorkOrderAtomic(
   prisma: PrismaService,
@@ -51,6 +70,12 @@ export async function completeWorkOrderAtomic(
   const tenantId = ctx.tenantId;
   const scopeWhere = maintenanceScopeWhere(ctx);
   if (!dto.inspectionAccepted) {
+    // FR-016 AC-011: redacted maintenance_acceptance_missing_total signal.
+    recordAssetModelSignal(
+      'maintenance_acceptance_missing_total',
+      'maintenance.work_order.complete',
+      requestId,
+    );
     throw new UnprocessableEntityException({
       code: 'MAINTENANCE.ACCEPTANCE.MISSING',
       message: 'No accepted inspection; the work order stays in progress.',
@@ -71,11 +96,14 @@ export async function completeWorkOrderAtomic(
 
   const digest = completionDigest(requestId, dto);
   const now = new Date();
+  const performedAt = new Date(dto.performedAt);
+  const local = await schoolLocalInstant(prisma, tenantId, performedAt);
   return prisma.$transaction(async (tx) => {
     const prior = await tx.maintenance_completions.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
     if (prior) {
+      assertIntentInScope(ctx, prior.organization_id, 'completion');
       if (prior.intent_digest !== digest) {
         throw intentReusedWithDifferentRequest('completion');
       }
@@ -83,9 +111,15 @@ export async function completeWorkOrderAtomic(
     }
     const request = await tx.maintenance_requests.findFirst({
       where: { id: requestId, ...scopeWhere },
-      select: { status: true, work_order_version: true },
+      select: {
+        status: true,
+        work_order_version: true,
+        organization_id: true,
+        asset_id: true,
+      },
     });
     if (!request) throw new NotFoundException('Maintenance request not found');
+    const organizationId = requireWorkOrderSchool(request.organization_id);
     if (request.status === 'completed' || request.status === 'cancelled') {
       throw new ConflictException(`Work order is already ${request.status}`);
     }
@@ -99,13 +133,19 @@ export async function completeWorkOrderAtomic(
     const completion = await tx.maintenance_completions.create({
       data: {
         tenant_id: tenantId,
+        organization_id: organizationId,
         maintenance_request_id: requestId,
+        asset_id: request.asset_id,
         intent_id: dto.intent_id,
         intent_digest: digest,
         work_order_version: dto.workOrderVersion,
         performer_ref: dto.performerRef,
-        performed_at: new Date(dto.performedAt),
+        performed_at: performedAt,
+        performed_local_date: local.date,
+        performed_local_time: local.time,
+        performed_timezone: local.timezone,
         findings: dto.findings ?? null,
+        findings_detail: findingsDetailJson(dto.findingsDetail),
         cost_amount: dto.cost.amount,
         cost_currency: dto.cost.currency,
         finance_ref: dto.financeRef,
@@ -119,6 +159,7 @@ export async function completeWorkOrderAtomic(
       where: {
         id: requestId,
         ...scopeWhere,
+        organization_id: organizationId,
         status: request.status,
         work_order_version: dto.workOrderVersion,
       },
@@ -130,6 +171,23 @@ export async function completeWorkOrderAtomic(
         message: 'The work order changed; reload it and retry.',
       });
     }
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        school_id: organizationId,
+        user_id: actorId,
+        action: 'CREATE',
+        resource_type: 'MaintenanceCompletion',
+        resource_id: completion.id,
+        changes: {
+          event: 'maintenance.work_order.completed',
+          maintenance_request_id: requestId,
+          asset_id: request.asset_id,
+          work_order_version: dto.workOrderVersion,
+        },
+        status: 'success',
+      },
+    });
     return completion;
   });
 }

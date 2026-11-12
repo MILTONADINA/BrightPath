@@ -1,7 +1,11 @@
 import { PrismaService } from '../prisma/prisma.service';
 
 export type PolicyInForce =
-  | { state: 'IN_FORCE' }
+  | {
+      state: 'IN_FORCE';
+      id: string;
+      accountingPolicyVersionId: string | null;
+    }
   | { state: 'NO_VERSION_IN_FORCE' }
   | { state: 'UNVERSIONED' };
 
@@ -30,9 +34,15 @@ export async function policyInForce(
       effective_from: { lte: asOf },
       OR: [{ effective_to: null }, { effective_to: { gt: asOf } }],
     },
-    select: { id: true },
+    select: { id: true, accounting_policy_version_id: true },
   });
-  if (current) return { state: 'IN_FORCE' };
+  if (current) {
+    return {
+      state: 'IN_FORCE',
+      id: current.id,
+      accountingPolicyVersionId: current.accounting_policy_version_id ?? null,
+    };
+  }
   const any = await prisma.asset_class_policy_versions.findFirst({
     where: scope,
     select: { id: true },

@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsDateString,
   IsInt,
@@ -27,6 +29,72 @@ export class CompletionCostDto {
   @IsString()
   @Matches(ISO_4217, { message: 'currency must be ISO-4217' })
   currency!: string;
+}
+
+/** FR-015: a quantity is an exact decimal string with an explicit unit. */
+const DECIMAL_QUANTITY = /^-?\d{1,12}(\.\d{1,6})?$/;
+
+/** FR-006: one part used in the work, with its quantity and unit. */
+export class MaintenanceCompletionPartDto {
+  @ApiProperty({ example: 'Hinge 90mm', maxLength: 120 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  part!: string;
+
+  @ApiPropertyOptional({ example: 'PRT-0042', maxLength: 120, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  partRef?: string;
+
+  @ApiProperty({ example: '2', description: 'Exact decimal string' })
+  @IsString()
+  @Matches(DECIMAL_QUANTITY, { message: 'quantity must be an exact decimal' })
+  quantity!: string;
+
+  @ApiProperty({ example: 'each', maxLength: 20 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  unit!: string;
+}
+
+/** FR-006: one meter reading taken during the work, with its unit. */
+export class MaintenanceMeterReadingDto {
+  @ApiProperty({ example: 'run-hours', maxLength: 120 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  meter!: string;
+
+  @ApiProperty({ example: '1520.5', description: 'Exact decimal string' })
+  @IsString()
+  @Matches(DECIMAL_QUANTITY, { message: 'value must be an exact decimal' })
+  value!: string;
+
+  @ApiProperty({ example: 'h', maxLength: 20 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  unit!: string;
+}
+
+/** FR-006: structured parts and meter findings (stored as a jsonb object). */
+export class MaintenanceCompletionFindingsDto {
+  @ApiProperty({ type: [MaintenanceCompletionPartDto], maxItems: 50 })
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => MaintenanceCompletionPartDto)
+  parts!: MaintenanceCompletionPartDto[];
+
+  @ApiProperty({ type: [MaintenanceMeterReadingDto], maxItems: 50 })
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => MaintenanceMeterReadingDto)
+  meterReadings!: MaintenanceMeterReadingDto[];
 }
 
 /**
@@ -72,6 +140,16 @@ export class CompleteWorkOrderDto {
   @IsString()
   @MaxLength(2000)
   findings?: string;
+
+  @ApiPropertyOptional({
+    type: MaintenanceCompletionFindingsDto,
+    nullable: true,
+    description: 'Structured parts and meter findings, each with its unit',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => MaintenanceCompletionFindingsDto)
+  findingsDetail?: MaintenanceCompletionFindingsDto;
 
   @ApiProperty({ type: CompletionCostDto })
   @ValidateNested()

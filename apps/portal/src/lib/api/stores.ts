@@ -21,8 +21,11 @@ export interface StoreItem {
   category?: string | null;
   description?: string | null;
   unit?: string | null;
-  /** PostgreSQL DECIMAL(10,2) is serialized as an exact decimal string. */
-  current_quantity: string;
+  /**
+   * Read-only projection of the signed stock ledger (FR-009), serialized as an
+   * exact DECIMAL(10,2) string. Display it; never offer it as an editable field.
+   */
+  readonly current_quantity: string;
   min_stock_level: string | null;
   max_stock_level: string | null;
   /** PostgreSQL DECIMAL(10,2) is serialized as an exact decimal string. */
@@ -186,15 +189,12 @@ export async function fetchStoreItem(itemId: string): Promise<StoreItem> {
   return decodeStoreItem(data);
 }
 
-export async function updateStoreItemQuantity(
-  itemId: string,
-  newQuantity: number
-): Promise<StoreItem> {
-  const { data } = await backendApi.patch<unknown>(`/assets/stores/items/${itemId}`, {
-    current_quantity: newQuantity,
-  });
-  return decodeStoreItem(data);
-}
+// FR-009/FR-011 (BP-BLUEPRINT-0754-001, BP-BLUEPRINT-0755-001): there is no
+// client call that sets an item's on-hand quantity. `current_quantity` is a
+// read-only projection of the backend stock ledger; PATCH
+// /assets/stores/items/:id refuses it with STOCK.PROJECTION.READ_ONLY. Stock
+// changes go through adjustStock (one signed movement per intent) and count
+// differences through a count, variance and authorized correction.
 
 // ============================================
 // Store Transaction Functions
@@ -240,11 +240,11 @@ export async function adjustStock(
   reason: string,
   reference?: string
 ): Promise<StoreItem> {
-  // The backend records the movement ATOMICALLY (re-reads on-hand under
-  // FOR UPDATE, then increments/decrements current_quantity and writes the
-  // transaction row in one $transaction). It is the single source of truth for
-  // on-hand. We must NOT compute a new absolute from a stale client value and
-  // PATCH it back — that would clobber any concurrent movement (lost update).
+  // The backend appends one signed ledger movement ATOMICALLY (item locked
+  // FOR UPDATE, withdrawal checked against the ledger balance, projection
+  // refreshed from the ledger sum, transaction row written, one $transaction).
+  // The ledger is the single source of truth for on-hand; the client never
+  // computes or sends an absolute quantity.
   await createStoreTransaction(tenantId, {
     intent_id: crypto.randomUUID(),
     item_id: itemId,
@@ -254,8 +254,8 @@ export async function adjustStock(
     reference,
   });
 
-  // Re-fetch the authoritative item so callers see the backend's post-movement
-  // current_quantity rather than a client-computed absolute.
+  // Re-fetch the item so callers see the post-movement projection rather than
+  // a client-computed absolute.
   return fetchStoreItem(itemId);
 }
 

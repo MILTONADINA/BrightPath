@@ -6,6 +6,8 @@ import { isUniqueViolation } from './assets-identity.helper';
 import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
 import { negativeStock, stockBalance } from './asset-stock-balance.helper';
 import { stockMovementDigest } from './asset-stock-digest.helper';
+import { withNegativeAttemptSignal } from './asset-stock-signals.helper';
+import { refreshStockProjection } from './asset-stock-reconciliation.helper';
 import {
   assertStockItemOperable,
   lockStockItem,
@@ -82,7 +84,9 @@ async function appendInTransaction(
   const quantity = new Prisma.Decimal(dto.quantity);
   const bucket = dto.bucket ?? 'ON_HAND';
   if (quantity.isNegative()) {
-    await assertWithdrawalFits(tx, ctx.tenantId, item, bucket, quantity);
+    await withNegativeAttemptSignal('asset.stock.movement.append', item.id, () =>
+      assertWithdrawalFits(tx, ctx.tenantId, item, bucket, quantity),
+    );
   }
   const movement = await tx.stock_movements.create({
     data: {
@@ -104,6 +108,8 @@ async function appendInTransaction(
       created_by: actorId,
     },
   });
+  // FR-009/FR-011: current_quantity is a projection of the ON_HAND ledger.
+  await refreshStockProjection(tx, ctx.tenantId, item.organization_id, item.id);
   await tx.audit_logs.create({
     data: {
       tenant_id: ctx.tenantId,

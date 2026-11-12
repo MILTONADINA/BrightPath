@@ -5,11 +5,19 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Logger,
 } from '@nestjs/common';
 import { AssetsService } from './assets.service';
 import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AssetCustodyService } from './asset-custody.service';
+import { AssetPolicyVersionsService } from './asset-policy-versions.service';
+import { valueAsset } from './asset-valuation.helper';
+import { hashAssetRef } from './asset-model-signals.helper';
+import { isAssetClassEnabled } from './asset-class-enablement.helper';
+import { CustodyHandoverDto } from './dto/asset-custody.dto';
+import { AssetApprovalDeclarationDto } from './dto/asset-policy-versions.dto';
 
 // FR-003: a category with a complete, in-window policy and an enabled class.
 const COMPLETE_CATEGORY = {
@@ -1648,4 +1656,506 @@ describe('AssetsService', () => {
       await service.getStats();
     } catch (_) {}
   });
+});
+
+// ===================================================================
+// Feature 59 D3 anchors (FR-016). Each case is TOP-LEVEL so its Jest
+// fullName equals the Test Coverage Map anchor exactly, and each one drives
+// the real service over a stateful Prisma double: only the database is faked.
+// ===================================================================
+
+const D3_TENANT = '10000000-0000-4000-8000-000000000001';
+const D3_SCHOOL_A = '20000000-0000-4000-8000-000000000001';
+const D3_SCHOOL_B = '20000000-0000-4000-8000-000000000002';
+const D3_ACTOR = '40000000-0000-4000-8000-000000000001';
+const D3_ASSET = '80000000-0000-4000-8000-000000000001';
+
+/**
+ * A Prisma double: named delegates are explicit; any other model resolves to
+ * auto-mocks (find* -> null, count -> 0, anything else -> a row with an id), so
+ * history rows a write helper appends inside its transaction do not need to be
+ * listed here. $transaction runs the callback on the same double.
+ */
+function d3Db(models: Record<string, unknown>) {
+  const auto: Record<string, Record<string, jest.Mock>> = {};
+  const autoModel = (name: string) =>
+    new Proxy(
+      {},
+      {
+        get: (_t, op: string) => {
+          const ops = (auto[name] ??= {});
+          return (ops[op] ??= jest.fn(() =>
+            Promise.resolve(
+              op.startsWith('find')
+                ? null
+                : op === 'count'
+                  ? 0
+                  : { id: `${name}-1` },
+            ),
+          ));
+        },
+      },
+    );
+  const db: any = new Proxy(models, {
+    get: (target, key) => {
+      if (key in target) return (target as any)[key];
+      if (typeof key !== 'string' || key === 'then' || key.startsWith('$'))
+        return undefined;
+      return autoModel(key);
+    },
+  });
+  (models as any).$transaction = jest.fn((fn: (tx: unknown) => unknown) =>
+    fn(db),
+  );
+  return db;
+}
+
+function d3BaseModels(roles: Array<{ role: string; organization_id: string }>) {
+  return {
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({
+        id: D3_ACTOR,
+        tenant_id: D3_TENANT,
+        organization_id: D3_SCHOOL_A,
+        status: 'active',
+      }),
+      findFirst: jest.fn().mockResolvedValue({ id: D3_ACTOR }),
+    },
+    user_roles: { findMany: jest.fn().mockResolvedValue(roles) },
+    organizations: {
+      findFirst: jest.fn().mockResolvedValue({ id: D3_SCHOOL_A }),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+  };
+}
+
+function d3AssetsService(db: PrismaService) {
+  const categories = new AssetCategoriesService(db);
+  return new AssetsService(
+    db,
+    categories,
+    new AssetsReadsService(db, categories),
+  );
+}
+
+/** Captures the redacted ASSET_MODEL_SIGNAL lines emitted during `work`. */
+async function d3Signals(work: () => Promise<unknown>) {
+  const warn = jest
+    .spyOn(Logger.prototype, 'warn')
+    .mockImplementation(() => undefined);
+  try {
+    await work().catch(() => undefined);
+    return warn.mock.calls
+      .map((c) => String(c[0]))
+      .filter((line) => line.includes('ASSET_MODEL_SIGNAL'))
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+  } finally {
+    warn.mockRestore();
+  }
+}
+
+it('BP-BLUEPRINT-0749-001 BP-BLUEPRINT-0749-AC-001: Furniture can be enabled without enabling hazardous or clinical stock', async () => {
+  const models = {
+    ...d3BaseModels([{ role: 'admin', organization_id: D3_SCHOOL_A }]),
+    asset_categories: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: 'cat-furniture', ...data }),
+      ),
+    },
+    asset_class_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    assets: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
+  };
+  const db = d3Db(models);
+  const service = d3AssetsService(db);
+
+  // Enabling furniture: an ORDINARY_FURNITURE category is created.
+  await expect(
+    service.createCategory(
+      { category_name: 'Desks', asset_class_code: 'ORDINARY_FURNITURE' },
+      D3_ACTOR,
+    ),
+  ).resolves.toMatchObject({
+    asset_class_code: 'ORDINARY_FURNITURE',
+    tenant_id: D3_TENANT,
+  });
+
+  // ...enables no specialist class: hazardous, medical (clinical), laboratory
+  // and food stay refused with the typed reason, and nothing is written.
+  models.asset_categories.create.mockClear();
+  for (const specialist of ['HAZARDOUS', 'MEDICAL', 'LABORATORY', 'FOOD']) {
+    expect(isAssetClassEnabled(specialist)).toBe(false);
+    await expect(
+      service.createCategory(
+        { category_name: specialist, asset_class_code: specialist },
+        D3_ACTOR,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'ASSET.CLASS.NOT_ENABLED', asset_class: specialist },
+    });
+  }
+  expect(models.asset_categories.create).not.toHaveBeenCalled();
+
+  // An asset under a clinical category is refused at registration too.
+  models.asset_categories.findFirst.mockResolvedValue({
+    ...COMPLETE_CATEGORY,
+    id: 'cat-med',
+    asset_class_code: 'MEDICAL',
+  });
+  await expect(
+    service.create(
+      {
+        asset_name: 'Autoclave',
+        asset_category_id: 'cat-med',
+      } as unknown as Prisma.assetsCreateInput,
+      D3_ACTOR,
+    ),
+  ).rejects.toMatchObject({ response: { code: 'ASSET.CLASS.NOT_ENABLED' } });
+  expect(models.assets.create).not.toHaveBeenCalled();
+  expect(db.$transaction).not.toHaveBeenCalled();
+
+  // The furniture category itself reports operable; the clinical one does not.
+  models.asset_categories.findFirst.mockResolvedValue({
+    ...COMPLETE_CATEGORY,
+    id: 'cat-furniture',
+  });
+  await expect(
+    service.getCategoryPolicyStatus('cat-furniture', D3_ACTOR),
+  ).resolves.toMatchObject({ class_enabled: true, operable: true });
+  models.asset_categories.findFirst.mockResolvedValue({
+    ...COMPLETE_CATEGORY,
+    id: 'cat-med',
+    asset_class_code: 'MEDICAL',
+  });
+  await expect(
+    service.getCategoryPolicyStatus('cat-med', D3_ACTOR),
+  ).resolves.toMatchObject({ class_enabled: false, operable: false });
+});
+
+it('BP-BLUEPRINT-0750-001 BP-BLUEPRINT-0750-AC-001: Valuation uses approved policy versions, not a category label', async () => {
+  const models = {
+    ...d3BaseModels([{ role: 'admin', organization_id: D3_SCHOOL_A }]),
+    asset_categories: {
+      findFirst: jest.fn().mockResolvedValue({
+        ...COMPLETE_CATEGORY,
+        id: 'cat-1',
+        depreciation_rate: new Prisma.Decimal('10'),
+      }),
+    },
+    asset_class_policy_versions: { findFirst: jest.fn() },
+    assets: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: D3_ASSET,
+        organization_id: D3_SCHOOL_A,
+        asset_category_id: 'cat-1',
+        current_value: new Prisma.Decimal('999'),
+      }),
+      create: jest.fn(),
+    },
+  };
+  const db = d3Db(models);
+  const service = d3AssetsService(db);
+
+  // 1. Versions exist but none is in force on the date: the complete, labelled
+  //    category columns are NOT a fallback; registration is refused.
+  models.asset_class_policy_versions.findFirst
+    .mockResolvedValueOnce(null) // no version covers today
+    .mockResolvedValueOnce({ id: 'v-expired' }); // but the category is versioned
+  await expect(
+    service.create(
+      {
+        asset_name: 'Desk',
+        asset_category_id: 'cat-1',
+      } as unknown as Prisma.assetsCreateInput,
+      D3_ACTOR,
+    ),
+  ).rejects.toMatchObject({
+    response: { code: 'ASSET.POLICY.INCOMPLETE', missing: ['effective_window'] },
+  });
+  expect(db.$transaction).not.toHaveBeenCalled();
+  expect(models.assets.create).not.toHaveBeenCalled();
+
+  // 2. The valuation reads only the version in force, never the category's
+  //    depreciation_rate or the stored current_value: with a version in force
+  //    but no approved accounting policy it answers POLICY_MISSING, with no
+  //    amount, and emits the redacted asset_policy_missing_total signal.
+  models.asset_class_policy_versions.findFirst.mockReset();
+  models.asset_class_policy_versions.findFirst.mockResolvedValue({
+    id: 'v-current',
+  });
+  let result: unknown;
+  const signals = await d3Signals(async () => {
+    result = await valueAsset(
+      db,
+      { tenantId: D3_TENANT, leafIds: [D3_SCHOOL_A] },
+      D3_ACTOR,
+      D3_ASSET,
+      '2026-11-12',
+    );
+  });
+  expect(result).toEqual({
+    status: 'POLICY_MISSING',
+    reason: 'ACCOUNTING_POLICY_UNAVAILABLE',
+    asset_id: D3_ASSET,
+    as_of: '2026-11-12',
+  });
+  expect(result).not.toHaveProperty('amount');
+  const policyWhere =
+    models.asset_class_policy_versions.findFirst.mock.calls[0][0].where;
+  expect(policyWhere).toMatchObject({
+    tenant_id: D3_TENANT,
+    category_id: 'cat-1',
+    organization_id: D3_SCHOOL_A,
+  });
+  expect(signals).toEqual([
+    expect.objectContaining({
+      signal: 'asset_policy_missing_total',
+      operation: 'asset.valuation.read',
+      outcome: 'POLICY_MISSING',
+      reason: 'ACCOUNTING_POLICY_UNAVAILABLE',
+      asset_hash: hashAssetRef(D3_ASSET),
+    }),
+  ]);
+  expect(JSON.stringify(signals)).not.toContain(D3_ASSET);
+});
+
+it('BP-BLUEPRINT-0751-001 BP-BLUEPRINT-0751-AC-001: Value and evidence cannot be overwritten', async () => {
+  const models = {
+    ...d3BaseModels([{ role: 'admin', organization_id: D3_SCHOOL_A }]),
+    asset_categories: { findFirst: jest.fn().mockResolvedValue(null) },
+    assets: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: D3_ASSET,
+        tenant_id: D3_TENANT,
+        organization_id: D3_SCHOOL_A,
+        current_value: new Prisma.Decimal('100'),
+        photo_url: 'private/evidence/original.jpg',
+      }),
+      update: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: D3_ASSET, ...data }),
+      ),
+    },
+  };
+  const db = d3Db(models);
+  const service = d3AssetsService(db);
+
+  await service.update(
+    D3_ASSET,
+    {
+      asset_name: 'Teacher desk',
+      current_value: '999999.00',
+      photo_url: 'https://public.example/replaced.jpg',
+    } as Prisma.assetsUpdateInput,
+    D3_ACTOR,
+  );
+
+  expect(models.assets.update).toHaveBeenCalledTimes(1);
+  const call = models.assets.update.mock.calls[0][0] as unknown as {
+    where: Record<string, unknown>;
+    data: Record<string, unknown>;
+  };
+  expect(call.where).toEqual({
+    id: D3_ASSET,
+    tenant_id: D3_TENANT,
+    organization_id: D3_SCHOOL_A,
+  });
+  expect(call.data.asset_name).toBe('Teacher desk');
+  expect(call.data).not.toHaveProperty('current_value');
+  expect(call.data).not.toHaveProperty('photo_url');
+});
+
+it('BP-BLUEPRINT-0753-001 BP-BLUEPRINT-0753-AC-001: Custody handover never changes legal ownership', async () => {
+  const models = {
+    ...d3BaseModels([
+      { role: 'admin', organization_id: D3_SCHOOL_A },
+      { role: 'admin', organization_id: D3_SCHOOL_B },
+    ]),
+    asset_custody_handovers: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: 'handover-1', ...data }),
+      ),
+    },
+    asset_custody_events: { create: jest.fn().mockResolvedValue({}) },
+    asset_ownership_transactions: { create: jest.fn() },
+    assets: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValueOnce({
+          organization_id: D3_SCHOOL_A,
+          custody_version: 1,
+          asset_code: 'D-1',
+          barcode: null,
+          serial_number: null,
+        })
+        .mockResolvedValue(null),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      update: jest.fn(),
+    },
+  };
+  const db = d3Db(models);
+  const service = new AssetCustodyService(db, new AssetCategoriesService(db));
+  const dto = (over: Partial<CustodyHandoverDto> = {}) =>
+    Object.assign(new CustodyHandoverDto(), {
+      intent_id: '50000000-0000-4000-8000-000000000001',
+      assetId: D3_ASSET,
+      baseCustodyVersion: 1,
+      sourceOrganizationId: D3_SCHOOL_A,
+      destinationOrganizationId: D3_SCHOOL_B,
+      ...over,
+    });
+
+  await expect(service.handover(D3_ACTOR, dto())).resolves.toMatchObject({
+    replayed: false,
+  });
+  const move = models.assets.updateMany.mock.calls[0][0];
+  expect(move.where).toMatchObject({
+    id: D3_ASSET,
+    tenant_id: D3_TENANT,
+    organization_id: D3_SCHOOL_A,
+    custody_version: 1,
+  });
+  expect(move.data).toMatchObject({
+    organization_id: D3_SCHOOL_B,
+    custody_version: 3,
+  });
+  expect(move.data).not.toHaveProperty('legal_owner_organization_id');
+  expect(models.assets.update).not.toHaveBeenCalled();
+  expect(models.asset_ownership_transactions.create).not.toHaveBeenCalled();
+  expect(
+    models.asset_custody_events.create.mock.calls.map(
+      (c: [{ data: { event_type: string } }]) => c[0].data.event_type,
+    ),
+  ).toEqual(['RELEASED', 'RECEIVED']);
+
+  // A stale handover is refused, writes nothing, and emits the redacted
+  // asset_custody_conflict_total signal (AC-011).
+  models.assets.updateMany.mockClear();
+  models.asset_custody_events.create.mockClear();
+  models.assets.findFirst.mockReset();
+  models.assets.findFirst.mockResolvedValue({
+    organization_id: D3_SCHOOL_B,
+    custody_version: 3,
+    asset_code: 'D-1',
+    barcode: null,
+    serial_number: null,
+  });
+  let refusal: unknown;
+  const signals = await d3Signals(() =>
+    service
+      .handover(
+        D3_ACTOR,
+        dto({ intent_id: '50000000-0000-4000-8000-000000000002' }),
+      )
+      .catch((err: unknown) => {
+        refusal = err;
+      }),
+  );
+  expect(refusal).toMatchObject({
+    response: { code: 'ASSET.CUSTODY.STALE' },
+  });
+  expect(models.assets.updateMany).not.toHaveBeenCalled();
+  expect(models.asset_custody_events.create).not.toHaveBeenCalled();
+  expect(models.asset_ownership_transactions.create).not.toHaveBeenCalled();
+  expect(signals).toEqual([
+    expect.objectContaining({
+      signal: 'asset_custody_conflict_total',
+      operation: 'asset.custody.handover',
+      outcome: 'ASSET.CUSTODY.STALE',
+      asset_hash: hashAssetRef(D3_ASSET),
+    }),
+  ]);
+  expect(JSON.stringify(signals)).not.toContain(D3_ASSET);
+});
+
+it('BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared per asset class', async () => {
+  const models = {
+    ...d3BaseModels([{ role: 'admin', organization_id: D3_SCHOOL_A }]),
+    asset_class_approval_declarations: {
+      findFirst: jest.fn(),
+      aggregate: jest.fn().mockResolvedValue({ _max: { version_no: null } }),
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: `decl-${String(data.class_code)}`, ...data }),
+      ),
+    },
+  };
+  const db = d3Db(models);
+  const service = new AssetPolicyVersionsService(db);
+  const recipe = (over: Partial<AssetApprovalDeclarationDto>) =>
+    Object.assign(new AssetApprovalDeclarationDto(), {
+      intent_id: '50000000-0000-4000-8000-000000000011',
+      organizationId: D3_SCHOOL_A,
+      approverActors: ['head_teacher'],
+      statuses: ['REQUESTED', 'APPROVED'],
+      separationOfDuties: true,
+      offlineSemantics: 'queue request offline; approve online',
+      safetySemantics: 'none',
+      accountingSemantics: 'capitalised above threshold',
+      ...over,
+    });
+
+  // Furniture declares its own recipe.
+  models.asset_class_approval_declarations.findFirst
+    .mockResolvedValueOnce(null) // intent not seen
+    .mockResolvedValueOnce(null); // recipe not used by another class
+  await expect(
+    service.declareApproval(D3_ACTOR, 'ORDINARY_FURNITURE', recipe({})),
+  ).resolves.toMatchObject({
+    replayed: false,
+    declaration: { class_code: 'ORDINARY_FURNITURE', version_no: 1 },
+  });
+
+  // The furniture recipe cannot be reused for medical stock.
+  models.asset_class_approval_declarations.create.mockClear();
+  models.asset_class_approval_declarations.findFirst
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ class_code: 'ORDINARY_FURNITURE' });
+  await expect(
+    service.declareApproval(
+      D3_ACTOR,
+      'MEDICAL',
+      recipe({ intent_id: '50000000-0000-4000-8000-000000000012' }),
+    ),
+  ).rejects.toMatchObject({
+    response: {
+      code: 'ASSET.APPROVAL.GENERIC_REUSE',
+      reused_from_class: 'ORDINARY_FURNITURE',
+    },
+  });
+  expect(models.asset_class_approval_declarations.create).not.toHaveBeenCalled();
+  const reuseProbe =
+    models.asset_class_approval_declarations.findFirst.mock.calls[3][0].where;
+  expect(reuseProbe).toMatchObject({
+    tenant_id: D3_TENANT,
+    organization_id: D3_SCHOOL_A,
+    class_code: { not: 'MEDICAL' },
+  });
+
+  // Medical declares its own safety and accounting semantics; declaring a
+  // recipe never enables the class.
+  models.asset_class_approval_declarations.findFirst
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce(null);
+  await expect(
+    service.declareApproval(
+      D3_ACTOR,
+      'MEDICAL',
+      recipe({
+        intent_id: '50000000-0000-4000-8000-000000000013',
+        approverActors: ['nurse_lead', 'head_teacher'],
+        safetySemantics: 'expiry and cold-chain checks before issue',
+        accountingSemantics: 'expensed on issue',
+      }),
+    ),
+  ).resolves.toMatchObject({ declaration: { class_code: 'MEDICAL' } });
+  expect(isAssetClassEnabled('MEDICAL')).toBe(false);
+
+  // An unknown class is refused before any read.
+  models.asset_class_approval_declarations.findFirst.mockClear();
+  await expect(
+    service.declareApproval(D3_ACTOR, 'GENERIC', recipe({})),
+  ).rejects.toThrow('Unknown asset class');
+  expect(models.asset_class_approval_declarations.findFirst).not.toHaveBeenCalled();
 });

@@ -13,6 +13,8 @@ const REASON_TEXT: Record<string, string> = {
   UNVERSIONED: "This category has no published policy version.",
   NO_VERSION_IN_FORCE: "No policy version is in force on this date.",
   ACCOUNTING_POLICY_UNAVAILABLE: "No approved accounting policy (method, rate and useful life) exists yet.",
+  ACCOUNTING_VERSION_NOT_IN_FORCE: "The linked accounting policy is not in force on this date.",
+  ACCOUNTING_METHOD_UNDECIDED: "The depreciation method is not approved yet, so no value is calculated.",
 };
 
 function todayLocal(): string {

@@ -9079,3 +9079,88 @@ model internal_transfers {
   @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "idx_internal_transfers_source")
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// Feature 31 (record boundaries): report-card issues and attendance exports.
+// BP-REPORT-CARD-ISSUE-001 / BP-REPORT-CARD-REISSUE-001 / BP-ATTENDANCE-PROJECTION-001
+// Mirrors supabase/migrations/20261112071509_31_record_boundary_records.sql.
+// The partial unique index (one root issue per learner and term), the CHECK
+// constraints and the append-only triggers are DDL-only. Relation fields are
+// omitted, as for the other record-boundary models.
+// ---------------------------------------------------------------------------
+
+model report_card_issues {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  student_id        String   @db.Uuid
+  term_id           String   @db.Uuid
+  class_section_id  String   @db.Uuid
+  intent_id         String   @db.Uuid
+  intent_digest     String
+  content_digest    String
+  source_digests    Json
+  policy_digest     String
+  template_id       String
+  template_hash     String
+  locale            String
+  fields            String[]
+  document          Json
+  publication_state String   @default("PUBLISHED")
+  supersedes_id     String?  @db.Uuid
+  reason            String?
+  issued_by         String   @db.Uuid
+  issued_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "report_card_issues_scope_key")
+  @@unique([tenant_id, organization_id, content_digest], map: "report_card_issues_digest_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "report_card_issues_intent_key")
+  @@unique([tenant_id, organization_id, supersedes_id], map: "report_card_issues_successor_key")
+  @@index([tenant_id, organization_id, student_id, term_id], map: "idx_report_card_issues_student")
+  @@schema("public")
+}
+
+model report_card_issue_deliveries {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  issue_id        String   @db.Uuid
+  channel         String
+  state           String
+  failure_code    String?
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, issue_id, recorded_at(sort: Desc)], map: "idx_report_card_issue_deliveries_issue")
+  @@schema("public")
+}
+
+model attendance_exports {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  cohort_id          String   @db.Uuid
+  purpose            String
+  period_from        DateTime @db.Date
+  period_to          DateTime @db.Date
+  as_of              DateTime @db.Timestamptz(6)
+  intent_id          String   @db.Uuid
+  intent_digest      String
+  policy_version_ids String[] @db.Uuid
+  source_digest      String
+  artifact_digest    String
+  suppressed         Boolean
+  suppression_floor  Int
+  session_count      Int
+  learner_count      Int?
+  numerator          Int?
+  denominator        Int?
+  rate_basis         String
+  artifact           Json
+  generated_by       String   @db.Uuid
+  generated_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "attendance_exports_scope_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "attendance_exports_intent_key")
+  @@index([tenant_id, organization_id, cohort_id, generated_at(sort: Desc)], map: "idx_attendance_exports_cohort")
+  @@schema("public")
+}

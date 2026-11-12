@@ -31,6 +31,7 @@ import {
   ATTENDANCE_WRITE_ROLES,
 } from './attendance-access';
 import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
+import { refuseCourseSessionRequest } from './attendance-course-session.helper';
 
 /**
  * Sessions = the portal's read/write view over attendance_records (one record
@@ -98,7 +99,13 @@ export class AttendanceSessionsController {
     status: 403,
     description: 'Class section not found in tenant',
   })
+  @ApiResponse({
+    status: 409,
+    description:
+      'ATTENDANCE.COURSE_SESSION.UNAVAILABLE: the request names a course session (FR-009)',
+  })
   createSession(@Req() req: Request, @Body() dto: CreateAttendanceSessionDto) {
+    refuseCourseSessionRequest('capture', dto);
     return this.attendanceService.createSession(
       requireActorId(req.user?.sub),
       dto.class_section_id,

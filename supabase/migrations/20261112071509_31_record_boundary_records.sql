@@ -592,4 +592,203 @@ CREATE POLICY internal_transfers_deny_direct ON public.internal_transfers
 
 REVOKE ALL ON public.internal_transfers FROM anon, authenticated;
 
+-- ===== report-cards-exports (was 20261112070534_31_report_card_issues_exports.sql) =====
+-- Feature 31 (record boundaries): report-card issues/reissues and attendance exports.
+-- BP-REPORT-CARD-ISSUE-001 / BP-REPORT-CARD-REISSUE-001 (FR-030..FR-032, US-31.7)
+-- BP-ATTENDANCE-PROJECTION-001 (FR-016)
+--
+-- Every table is tenant- and school-scoped (tenant_id + ADR-006 leaf
+-- organization_id, composite same-scope foreign keys), RLS enabled with a
+-- static deny-direct policy per table: the backend (service_role) is the only
+-- writer and reader. All three tables are append-only: an issue, a delivery
+-- attempt and an export are never updated, deleted or truncated.
+
+CREATE OR REPLACE FUNCTION public.bp_record_boundary_append_only_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'record_boundary.append_only: % on % is not allowed', TG_OP, TG_TABLE_NAME
+    USING ERRCODE = 'check_violation';
+END;
+$$;
+
+-- 1. Report-card issues: one content-addressed projection per row, linked by
+--    supersedes_id. One root (first issue) per learner and term, one successor
+--    per issue, so "current" is the issue nothing supersedes.
+CREATE TABLE IF NOT EXISTS public.report_card_issues (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id    uuid NOT NULL,
+  student_id         uuid NOT NULL,
+  term_id            uuid NOT NULL,
+  class_section_id   uuid NOT NULL,
+  intent_id          uuid NOT NULL,
+  intent_digest      text NOT NULL CHECK (intent_digest ~ '^[0-9a-f]{64}$'),
+  content_digest     text NOT NULL CHECK (content_digest ~ '^[0-9a-f]{64}$'),
+  source_digests     jsonb NOT NULL CHECK (jsonb_typeof(source_digests) = 'array' AND jsonb_array_length(source_digests) >= 1),
+  policy_digest      text NOT NULL CHECK (policy_digest ~ '^[0-9a-f]{64}$'),
+  template_id        text NOT NULL CHECK (template_id ~ '^[a-z0-9-]{1,64}$'),
+  template_hash      text NOT NULL CHECK (template_hash ~ '^[0-9a-f]{64}$'),
+  locale             text NOT NULL CHECK (locale ~ '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$'),
+  fields             text[] NOT NULL,
+  document           jsonb NOT NULL CHECK (jsonb_typeof(document) = 'object'),
+  publication_state  text NOT NULL DEFAULT 'PUBLISHED' CHECK (publication_state IN ('PUBLISHED')),
+  supersedes_id      uuid,
+  reason             text CHECK (reason IS NULL OR (btrim(reason) <> '' AND char_length(reason) <= 500)),
+  issued_by          uuid NOT NULL,
+  issued_at          timestamptz NOT NULL DEFAULT now(),
+  -- A reissue carries its reason; a first issue has none.
+  CONSTRAINT report_card_issues_reason_ck CHECK ((supersedes_id IS NULL) = (reason IS NULL)),
+  -- No unapproved rank/GPA field can be stored (FR-031, FR-032).
+  CONSTRAINT report_card_issues_fields_ck CHECK (
+    fields <@ ARRAY['subject','assessment','marks_obtained','max_marks','percentage','letter_grade','remarks']::text[]
+  ),
+  CONSTRAINT report_card_issues_org_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE CASCADE,
+  CONSTRAINT report_card_issues_student_fk FOREIGN KEY (tenant_id, organization_id, student_id)
+    REFERENCES public.students (tenant_id, organization_id, id) ON DELETE RESTRICT,
+  CONSTRAINT report_card_issues_term_fk FOREIGN KEY (term_id, tenant_id)
+    REFERENCES public.terms (id, tenant_id) ON DELETE RESTRICT,
+  CONSTRAINT report_card_issues_scope_key UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT report_card_issues_supersedes_fk FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.report_card_issues (tenant_id, organization_id, id) ON DELETE RESTRICT,
+  CONSTRAINT report_card_issues_digest_key UNIQUE (tenant_id, organization_id, content_digest),
+  CONSTRAINT report_card_issues_intent_key UNIQUE (tenant_id, organization_id, intent_id),
+  CONSTRAINT report_card_issues_successor_key UNIQUE (tenant_id, organization_id, supersedes_id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_report_card_issues_one_root
+  ON public.report_card_issues (tenant_id, organization_id, student_id, term_id)
+  WHERE supersedes_id IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_report_card_issues_student
+  ON public.report_card_issues (tenant_id, organization_id, student_id, term_id);
+
+ALTER TABLE public.report_card_issues ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS report_card_issues_deny_direct ON public.report_card_issues;
+CREATE POLICY report_card_issues_deny_direct ON public.report_card_issues
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
+REVOKE ALL ON public.report_card_issues FROM anon, authenticated;
+
+DROP TRIGGER IF EXISTS report_card_issues_append_only ON public.report_card_issues;
+CREATE TRIGGER report_card_issues_append_only
+  BEFORE UPDATE OR DELETE ON public.report_card_issues
+  FOR EACH ROW EXECUTE FUNCTION public.bp_record_boundary_append_only_guard();
+
+DROP TRIGGER IF EXISTS report_card_issues_no_truncate ON public.report_card_issues;
+CREATE TRIGGER report_card_issues_no_truncate
+  BEFORE TRUNCATE ON public.report_card_issues
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_record_boundary_append_only_guard();
+
+-- 2. Report-card delivery attempts, per channel, separate from publication: a
+--    failed channel is a FAILED attempt row and never changes the issue.
+--    No writer exists in FIRST_SCHOOL_PORTAL_V1 (delivery disabled).
+CREATE TABLE IF NOT EXISTS public.report_card_issue_deliveries (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id        uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id  uuid NOT NULL,
+  issue_id         uuid NOT NULL,
+  channel          text NOT NULL CHECK (channel ~ '^[a-z][a-z0-9_]{0,39}$'),
+  state            text NOT NULL CHECK (state IN ('PENDING', 'SENT', 'FAILED')),
+  failure_code     text CHECK (failure_code IS NULL OR failure_code ~ '^[A-Z0-9_.]{1,80}$'),
+  recorded_at      timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT report_card_issue_deliveries_failure_ck CHECK ((state = 'FAILED') = (failure_code IS NOT NULL)),
+  CONSTRAINT report_card_issue_deliveries_org_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE CASCADE,
+  CONSTRAINT report_card_issue_deliveries_issue_fk FOREIGN KEY (tenant_id, organization_id, issue_id)
+    REFERENCES public.report_card_issues (tenant_id, organization_id, id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_report_card_issue_deliveries_issue
+  ON public.report_card_issue_deliveries (tenant_id, organization_id, issue_id, recorded_at DESC);
+
+ALTER TABLE public.report_card_issue_deliveries ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS report_card_issue_deliveries_deny_direct ON public.report_card_issue_deliveries;
+CREATE POLICY report_card_issue_deliveries_deny_direct ON public.report_card_issue_deliveries
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
+REVOKE ALL ON public.report_card_issue_deliveries FROM anon, authenticated;
+
+DROP TRIGGER IF EXISTS report_card_issue_deliveries_append_only ON public.report_card_issue_deliveries;
+CREATE TRIGGER report_card_issue_deliveries_append_only
+  BEFORE UPDATE OR DELETE ON public.report_card_issue_deliveries
+  FOR EACH ROW EXECUTE FUNCTION public.bp_record_boundary_append_only_guard();
+
+DROP TRIGGER IF EXISTS report_card_issue_deliveries_no_truncate ON public.report_card_issue_deliveries;
+CREATE TRIGGER report_card_issue_deliveries_no_truncate
+  BEFORE TRUNCATE ON public.report_card_issue_deliveries
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_record_boundary_append_only_guard();
+
+-- 3. Attendance exports: one as-of cohort artifact with its exact source and
+--    policy versions. A suppressed export (below the LB-08 floor) stores no
+--    learner count, numerator or denominator.
+CREATE TABLE IF NOT EXISTS public.attendance_exports (
+  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id           uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id     uuid NOT NULL,
+  cohort_id           uuid NOT NULL,
+  purpose             text NOT NULL CHECK (purpose IN ('STAFF_INTERNAL_COHORT_REGISTER')),
+  period_from         date NOT NULL,
+  period_to           date NOT NULL,
+  as_of               timestamptz NOT NULL,
+  intent_id           uuid NOT NULL,
+  intent_digest       text NOT NULL CHECK (intent_digest ~ '^[0-9a-f]{64}$'),
+  policy_version_ids  uuid[] NOT NULL,
+  source_digest       text NOT NULL CHECK (source_digest ~ '^[0-9a-f]{64}$'),
+  artifact_digest     text NOT NULL CHECK (artifact_digest ~ '^[0-9a-f]{64}$'),
+  suppressed          boolean NOT NULL,
+  suppression_floor   integer NOT NULL CHECK (suppression_floor >= 5),
+  session_count       integer NOT NULL CHECK (session_count >= 0),
+  learner_count       integer CHECK (learner_count IS NULL OR learner_count >= 0),
+  numerator           integer CHECK (numerator IS NULL OR numerator >= 0),
+  denominator         integer CHECK (denominator IS NULL OR denominator >= 0),
+  rate_basis          text NOT NULL,
+  artifact            jsonb NOT NULL CHECK (jsonb_typeof(artifact) = 'object'),
+  generated_by        uuid NOT NULL,
+  generated_at        timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT attendance_exports_period_ck CHECK (period_from <= period_to AND period_to - period_from < 366),
+  CONSTRAINT attendance_exports_suppression_ck CHECK (
+    (suppressed AND learner_count IS NULL AND numerator IS NULL AND denominator IS NULL)
+    OR (NOT suppressed AND learner_count >= suppression_floor AND numerator IS NOT NULL
+        AND denominator IS NOT NULL AND numerator <= denominator)
+  ),
+  CONSTRAINT attendance_exports_org_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE CASCADE,
+  CONSTRAINT attendance_exports_cohort_fk FOREIGN KEY (tenant_id, organization_id, cohort_id)
+    REFERENCES public.classes (tenant_id, organization_id, id) ON DELETE RESTRICT,
+  CONSTRAINT attendance_exports_scope_key UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT attendance_exports_intent_key UNIQUE (tenant_id, organization_id, intent_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_attendance_exports_cohort
+  ON public.attendance_exports (tenant_id, organization_id, cohort_id, generated_at DESC);
+
+ALTER TABLE public.attendance_exports ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS attendance_exports_deny_direct ON public.attendance_exports;
+CREATE POLICY attendance_exports_deny_direct ON public.attendance_exports
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
+REVOKE ALL ON public.attendance_exports FROM anon, authenticated;
+
+DROP TRIGGER IF EXISTS attendance_exports_append_only ON public.attendance_exports;
+CREATE TRIGGER attendance_exports_append_only
+  BEFORE UPDATE OR DELETE ON public.attendance_exports
+  FOR EACH ROW EXECUTE FUNCTION public.bp_record_boundary_append_only_guard();
+
+DROP TRIGGER IF EXISTS attendance_exports_no_truncate ON public.attendance_exports;
+CREATE TRIGGER attendance_exports_no_truncate
+  BEFORE TRUNCATE ON public.attendance_exports
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_record_boundary_append_only_guard();
+
 COMMIT;

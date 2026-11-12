@@ -28,6 +28,8 @@ import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
 import { AttendanceConfiguredModule } from './attendance/attendance-configured.module';
 import { AcademicVersionsModule } from './academic-versions/academic-versions.module';
+import { RecordBoundariesAttendanceExportsModule } from './record-boundaries/attendance-exports/attendance-exports.module';
+import { RecordBoundariesReportCardIssuesModule } from './record-boundaries/report-cards/report-card-issues.module';
 import { RecordBoundariesTransfersModule } from './record-boundaries/transfers/transfers.module';
 import { RecordBoundariesFinanceModule } from './record-boundaries/finance/record-boundaries-finance.module';
 import { RecordBoundariesMessagesModule } from './record-boundaries/messages/record-boundaries-messages.module';
@@ -176,6 +178,8 @@ import { ImportModule } from './import/import.module';
     RecordBoundariesMessagesModule,
     RecordBoundariesFinanceModule,
     RecordBoundariesTransfersModule,
+    RecordBoundariesReportCardIssuesModule,
+    RecordBoundariesAttendanceExportsModule,
     AnalyticsModule,
     GuardiansModule,
     MedicalRecordsModule,

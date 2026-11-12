@@ -36,6 +36,12 @@ export interface MaterialRepresentationsProps {
   materialId: string;
   /** Opens the text or transcript alternative for the returned reference. */
   onReadTranscript?: (textAlternativeRef: string) => void;
+  /**
+   * Explanation shown under the disabled transcript control when the server
+   * reports a transcript reference but the caller has no way to open it.
+   * Defaults to the generic "not available yet" text.
+   */
+  transcriptPendingText?: string;
   /** Starts the chosen video after the learner has seen the data-cost note. */
   onContinueWithVideo?: (representationId: string) => void;
   /** Starts a download the server offered, after the data-cost note. */
@@ -51,6 +57,7 @@ function describe(rep: LmsOfflineRepresentation): string {
 export function MaterialRepresentations({
   materialId,
   onReadTranscript,
+  transcriptPendingText,
   onContinueWithVideo,
   onDownload,
   canPlay,
@@ -114,7 +121,9 @@ export function MaterialRepresentations({
         </Button>
         {!transcriptReady && (
           <Typography id={transcriptNoteId} variant="body2" color="text.secondary">
-            {LMS_OFFLINE_COPY.transcriptUnavailable}
+            {transcriptRef && transcriptPendingText
+              ? transcriptPendingText
+              : LMS_OFFLINE_COPY.transcriptUnavailable}
           </Typography>
         )}
       </Box>

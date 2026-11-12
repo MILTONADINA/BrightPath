@@ -26,6 +26,12 @@ export const LMS_OFFLINE_COPY = {
   mediaEmpty: 'There are no video formats for this material.',
   readTranscript: 'Read the transcript',
   transcriptUnavailable: 'A transcript is not available for this material yet.',
+  transcriptNotServed:
+    'This material has a transcript, but it cannot be opened in the portal yet.',
+  /** Course materials page entry (staff-facing, /curriculum/materials). */
+  materialOptions: 'Media and print options',
+  materialOptionsFor: (title: string) => `Media and print options for ${title}`,
+  close: 'Close',
   continueWithVideo: 'Continue with video',
   download: 'Download',
   dataCost: (size: string) => `This video is about ${size} and may use mobile data.`,

@@ -7,7 +7,6 @@ import {
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
-import { safeContentType } from '../common/safe-content-type';
 import {
   putStorageObject,
   insertOrCompensate,
@@ -16,6 +15,7 @@ import {
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
 import { createAssignmentFileLocked } from './assignment-file-create.helper';
+import { admitAssignmentUpload } from './assignment-file-uploads-admission.helper';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
@@ -117,12 +117,12 @@ export class AssignmentFileUploadsService {
       userId,
       roles,
     });
-    // Persist the SANITISED type so the DB record + read path match the stored
-    // object's (downgraded) Content-Type — never the raw client mimetype.
-    const type = safeContentType(file.mimetype);
+    // Feature 79 FR-004: store + record the DETECTED type, never the label.
+    const admitted = admitAssignmentUpload(file);
+    const type = admitted.mimetype;
     const { path, url } = await this.putObject(
       `${tenantId}/assignments/${assignmentId}`,
-      file,
+      admitted,
     );
     const created = await this.persist(path, () =>
       createAssignmentFileLocked(this.prisma, {
@@ -165,12 +165,12 @@ export class AssignmentFileUploadsService {
       roles,
       submissionId,
     });
-    // Persist the SANITISED type so the DB record + read path match the stored
-    // object's (downgraded) Content-Type — never the raw client mimetype.
-    const type = safeContentType(file.mimetype);
+    // Feature 79 FR-004: store + record the DETECTED type, never the label.
+    const admitted = admitAssignmentUpload(file);
+    const type = admitted.mimetype;
     const { path, url } = await this.putObject(
       `${tenantId}/submissions/${submissionId}`,
-      file,
+      admitted,
     );
     const created = await this.persist(path, () =>
       this.prisma.submission_files.create({

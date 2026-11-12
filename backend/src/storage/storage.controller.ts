@@ -74,6 +74,10 @@ export class StorageController {
   @ApiOperation({ summary: 'Upload a file to a tenant-scoped bucket/path' })
   @ApiResponse({ status: 201, description: 'File uploaded' })
   @ApiResponse({ status: 400, description: 'Unsupported bucket / no file' })
+  @ApiResponse({
+    status: 415,
+    description: 'SECURITY.CONTENT_TYPE.UNSUPPORTED: executable, empty or unrecognised content; nothing stored',
+  })
   upload(
     @Body() dto: UploadBodyDto,
     @UploadedFile() file: UploadedFileLike | undefined,

@@ -66,6 +66,10 @@ export class LmsMaterialsCreateController {
   })
   @ApiOperation({ summary: 'Upload a material file and return its URL' })
   @ApiResponse({ status: 200, description: 'File stored; URL returned' })
+  @ApiResponse({
+    status: 415,
+    description: 'SECURITY.CONTENT_TYPE.UNSUPPORTED: executable, empty or unrecognised content; nothing stored',
+  })
   uploadFile(
     @UploadedFile() file: UploadedFileLike | undefined,
     @Req() req: AuthenticatedRequest,

@@ -9,6 +9,7 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { safeContentType } from '../common/safe-content-type';
+import { admitStorageUpload } from './storage-upload-admission.helper';
 
 /** Buckets the generic storage proxy may read/write (defence-in-depth). */
 const ALLOWED_BUCKETS = new Set<string>(['shared-resources', 'student-photos']);
@@ -114,22 +115,19 @@ export class StorageFilesService {
     if (file.size > MAX_FILE_BYTES || file.buffer.length > MAX_FILE_BYTES) {
       throw new BadRequestException('File exceeds the 50MB limit');
     }
+    // Feature 79 FR-004: the STORED type is the DETECTED type (octet-stream
+    // for script-capable markup or a label/bytes mismatch), never the client
+    // label; shared-resources is public, so a script-capable stored type would
+    // render inline on the storage origin. An executable is refused (415)
+    // before any byte is written.
+    const contentType = admitStorageUpload(file);
     const tenantId = await this.tenant(userId);
     // Force the object under the tenant prefix; a fresh uuid avoids overwrite.
     const objectPath = `${tenantId}/${this.safeSegment(path)}/${randomUUID()}-${this.safeFileName(file.originalname)}`;
     const client = this.supabase.getClient();
-    // SECURITY: sanitise the STORED Content-Type too, not just the download
-    // response. shared-resources is served via a public getPublicUrl(), so a
-    // script-capable stored type (text/html, image/svg+xml) would execute inline
-    // on the Supabase CDN origin when the returned URL is opened — the same
-    // stored-XSS class the download path guards. safeContentType downgrades
-    // those to a non-rendering octet-stream at rest.
     const { error } = await client.storage
       .from(bucket)
-      .upload(objectPath, file.buffer, {
-        contentType: StorageFilesService.safeContentType(file.mimetype),
-        upsert: false,
-      });
+      .upload(objectPath, file.buffer, { contentType, upsert: false });
     if (error) {
       this.logger.warn(
         `Storage upload failed for "${objectPath}": ${error.message}`,

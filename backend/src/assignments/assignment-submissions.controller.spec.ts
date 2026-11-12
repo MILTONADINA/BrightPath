@@ -102,7 +102,7 @@ describe('AssignmentSubmissionsController', () => {
   it('submit delegates with the JWT tenant + student, never the body', async () => {
     const saved = { id: 'sub-1', status: 'submitted' };
     service.create.mockResolvedValue(saved);
-    const dto = { intent_id: INTENT_ID, text_content: 'My answer', submission_notes: 'note' };
+    const dto = { text_content: 'My answer', submission_notes: 'note' };
     const result = await controller.submit('asg-1', dto, req);
     expect(service.create).toHaveBeenCalledWith('asg-1', 't1', dto, 'u1');
     expect(result).toBe(saved);
@@ -110,7 +110,7 @@ describe('AssignmentSubmissionsController', () => {
 
   it('submit rejects with 403 and never calls the service when req.user is absent', async () => {
     await expect(async () =>
-      controller.submit('asg-1', { intent_id: INTENT_ID }, {} as AuthenticatedRequest),
+      controller.submit('asg-1', {}, {} as AuthenticatedRequest),
     ).rejects.toThrow(ForbiddenException);
     expect(service.create).not.toHaveBeenCalled();
   });
@@ -227,7 +227,7 @@ describe('BP-BLUEPRINT-0654-001', () => {
       service as unknown as AssignmentSubmissionsService,
     );
     const req = { user: { sub: 'u1', tenant_id: 't1' }, headers: {} } as unknown as AuthenticatedRequest;
-    await expect(controller.submit('asg-1', { intent_id: INTENT_ID }, req)).rejects.toBe(refusal);
+    await expect(controller.submit('asg-1', {}, req)).rejects.toBe(refusal);
   });
 });
 

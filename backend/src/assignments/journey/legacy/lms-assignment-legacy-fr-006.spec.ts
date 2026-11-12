@@ -59,7 +59,7 @@ describe('FR-006 one attempt service behind both legacy submit routes', () => {
         submitStudentAssignment(asPrisma(prisma), {
           assignmentId: ASSIGNMENT,
           tenantId: TENANT,
-          dto: { intent_id: INTENT, text_content: 'essay' },
+          dto: { text_content: 'essay' },
           userId: LEARNER,
         }),
       ).rejects.toThrow(NotFoundException);

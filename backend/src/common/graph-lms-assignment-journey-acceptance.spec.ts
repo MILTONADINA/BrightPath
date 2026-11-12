@@ -5,9 +5,15 @@
 // Rows US-64.1..US-64.4.
 import { Prisma } from '@prisma/client';
 import { LmsAssignmentPublicationService } from '../assignments/journey/lms-assignment-publication.service';
-import { LmsAssignmentAttemptService } from '../assignments/journey/lms-assignment-attempt.service';
+// DC-1 (stage3 merge a39639c17): attempts, receipts, lateness facts and extensions are feature
+// 65's (lms_assignment_attempts and policy versions); the journey reads them and keeps the
+// typed lateness review (LmsAssignmentLatenessReviewService).
+import { LmsAttemptSubmitService } from '../lms/lms-attempt-submit.service';
+import { buildFakePrisma, seedPublishedAssignment } from '../lms/lms-model-fake-prisma.spec-helper';
+import { LmsAssignmentLearnerReadService } from '../assignments/journey/lms-assignment-learner-read.service';
+import { latestLatenessClassification } from '../assignments/journey/lms-assignment-attempt.helper';
 import { LmsAssignmentResultService } from '../assignments/journey/lms-assignment-result.service';
-import { LmsAssignmentExtensionService } from '../assignments/journey/lms-assignment-extension.service';
+import { LmsAssignmentLatenessReviewService } from '../assignments/journey/lms-assignment-lateness-review.service';
 import { LmsAssignmentGraderList } from '../assignments/journey/lms-assignment-grader-list.helper';
 import { LmsAssignmentDeliveryRetry } from '../assignments/journey/lms-assignment-delivery-retry.helper';
 import {
@@ -24,7 +30,7 @@ import type {
 import {
   ASSIGNMENT, ATTEMPT, INTENT, LEARNER, ORG, PUBLICATION, RESULT, STUDENT, TEACHER, TENANT, VERSION,
   type JourneyPrismaMock,
-  asPrisma, codeOf, journeyPrismaMock, withAssignment, withEnrolledLearner, withStaffAssignment,
+  asPrisma, codeOf, journeyPrismaMock, withAssignment, withEnrolledLearner, withScopedAttempt, withStaffAssignment,
 } from '../assignments/journey/lms-assignment-journey.spec-helper';
 
 const mockGrant = { held: true };
@@ -236,61 +242,56 @@ describe('graph lms-assignment-journey acceptance (feature 64 D5)', () => {
     const prisma = journeyPrismaMock();
     withAssignment(prisma);
     withEnrolledLearner(prisma);
-    prisma.tenants.findFirst.mockResolvedValue({ timezone: 'UTC' });
-    const ledger = transactional(prisma);
     const fileState: { current: JourneyFileState } = { current: 'TRANSFERRED' };
     const port: LmsJourneyFileStatePort = {
       statesFor: jest.fn(async (q: JourneyFileStateQuery) =>
         new Map<string, JourneyFileState>(q.fileIds.map((id) => [id, fileState.current]))),
     };
-    const service = new LmsAssignmentAttemptService(asPrisma(prisma), port);
+    const reads = new LmsAssignmentLearnerReadService(asPrisma(prisma), port);
 
     // The file is transferred, then quarantined, then USABLE; the learner does not submit.
     for (const state of ['TRANSFERRED', 'QUARANTINED', 'USABLE'] as JourneyFileState[]) {
       fileState.current = state;
-      const mine = await service.listMine(TENANT, LEARNER, ASSIGNMENT, {});
+      const mine = await reads.listMine(TENANT, LEARNER, ASSIGNMENT, {});
       expect(mine.data).toEqual([]);
     }
-    expect(prisma.assignment_attempts.create).not.toHaveBeenCalled();
-    expect(ledger.committed).toEqual([]);
 
-    // A file that is not USABLE cannot be attached, and nothing is written.
-    fileState.current = 'QUARANTINED';
-    expect(await codeOf(service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: SECOND_INTENT, fileIds: [FILE] })))
-      .toBe('LMS.ASSIGNMENT.FILE_NOT_USABLE');
-    expect(prisma.assignment_attempts.create).not.toHaveBeenCalled();
+    // A file that has not been accepted cannot be attached, and nothing is written.
+    const files = buildFakePrisma();
+    seedPublishedAssignment(files.tables, { submission_format: 'file_upload' });
+    const fileSubmit = new LmsAttemptSubmitService(files.prisma as never, { filePurposesEnabled: true } as never);
+    const refused = await fileSubmit
+      .submit('u-student', 'asg-1', { intent_id: SECOND_INTENT, file_id: FILE } as never, 'idem-0')
+      .then(() => undefined, (e: unknown) => e as { code?: string });
+    expect(refused).toMatchObject({ code: 'FILE.NOT_ACCEPTED' });
+    expect(files.tables.lms_assignment_attempts.rows).toHaveLength(0);
 
-    // The learner submits referencing only USABLE file ids; the commit answer is lost.
-    fileState.current = 'USABLE';
-    const row = { id: ATTEMPT, attempt_no: 1, state: 'COMMITTED', receipt_at: new Date('2026-11-10T09:00:00Z') };
-    prisma.assignment_attempts.create.mockResolvedValue(row);
-    ledger.control.failNext = new Prisma.PrismaClientUnknownRequestError('connection reset', { clientVersion: 'test' });
-    const lost = await service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT, fileIds: [FILE] });
-    expect(lost.body).toMatchObject({ attemptId: null, state: 'INDETERMINATE', submitted: false });
-    expect(ledger.of('assignment_attempts', 'create')).toHaveLength(0);
+    // The learner submits; the commit answer is lost and every row rolls back.
+    const { prisma: model, tables } = buildFakePrisma();
+    seedPublishedAssignment(tables);
+    const submit = new LmsAttemptSubmitService(model as never);
+    tables.audit_logs.create.mockRejectedValueOnce(new Prisma.PrismaClientUnknownRequestError('connection reset', { clientVersion: 'test' }));
+    await expect(submit.submit('u-student', 'asg-1', { intent_id: INTENT, text: 'w' } as never, 'idem-1')).rejects.toThrow('connection reset');
+    expect(tables.lms_assignment_attempts.rows).toHaveLength(0);
+    expect(tables.lms_submission_receipts.rows).toHaveLength(0);
 
-    // Retried with the same intent: one attempt, committed.
-    const committed = await service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT, fileIds: [FILE] });
-    expect(committed.body).toMatchObject({ attemptId: ATTEMPT, state: 'COMMITTED', submitted: true });
-    expect(ledger.of('assignment_attempts', 'create')).toHaveLength(1);
-    expect(ledger.of('assignment_attempt_files', 'createMany')[0].data).toEqual([
-      expect.objectContaining({ attempt_id: ATTEMPT, file_id: FILE, tenant_id: TENANT, organization_id: ORG }),
-    ]);
+    // Retried with the same intent: one attempt, submitted.
+    const committed = await submit.submit('u-student', 'asg-1', { intent_id: INTENT, text: 'w' } as never, 'idem-1');
+    expect(committed.attempt.state).toBe('submitted');
+    expect(tables.lms_assignment_attempts.rows).toHaveLength(1);
 
-    // That response is lost too and the request is retried: the same attempt, no second one.
-    const digest = (ledger.of('assignment_attempts', 'create')[0].data as { effect_digest: string }).effect_digest;
-    prisma.assignment_attempts.findFirst.mockResolvedValue({ ...row, effect_digest: digest });
-    prisma.assignment_lateness_facts.findFirst.mockResolvedValue({ classification: 'ON_TIME' });
-    const replay = await service.submit(TENANT, LEARNER, ASSIGNMENT, { intent_id: INTENT, fileIds: [FILE] });
-    expect(replay).toEqual({ replayed: true, body: { ...committed.body, lateness: 'ON_TIME' } });
-    expect(ledger.of('assignment_attempts', 'create')).toHaveLength(1);
+    // That response is lost too and the request is retried: the same attempt and receipt.
+    const replay = await submit.submit('u-student', 'asg-1', { intent_id: INTENT, text: 'w' } as never, 'idem-1');
+    expect(replay.attempt.id).toBe(committed.attempt.id);
+    expect(replay.receipt).toEqual(committed.receipt);
+    expect(tables.lms_assignment_attempts.rows).toHaveLength(1);
 
     // File state and submission state stay separate fields.
-    prisma.assignment_attempts.findMany.mockResolvedValue([row]);
-    prisma.assignment_attempt_files.findMany.mockResolvedValue([{ attempt_id: ATTEMPT, file_id: FILE }]);
+    prisma.lms_assignment_attempts.findMany.mockResolvedValue([{ id: ATTEMPT, attempt_no: 1, state: 'submitted' }]);
+    prisma.lms_attempt_versions.findFirst.mockResolvedValue({ file_id: FILE });
     fileState.current = 'SCANNING';
-    const mine = await service.listMine(TENANT, LEARNER, ASSIGNMENT, {});
-    expect(mine.data[0]).toMatchObject({ state: 'COMMITTED', submitted: true, files: [{ fileId: FILE, state: 'SCANNING' }] });
+    const mine = await reads.listMine(TENANT, LEARNER, ASSIGNMENT, {});
+    expect(mine.data[0]).toMatchObject({ state: 'submitted', submitted: true, files: [{ fileId: FILE, state: 'SCANNING' }] });
   });
 
   it('graph lms-assignment-journey acceptance BP-BLUEPRINT-0655-AC-001: Result delivery, learner read and corrections stay separate', async () => {
@@ -298,10 +299,7 @@ describe('graph lms-assignment-journey acceptance (feature 64 D5)', () => {
     withAssignment(prisma);
     withStaffAssignment(prisma);
     const ledger = transactional(prisma);
-    prisma.assignment_attempts.findFirst.mockResolvedValue({
-      id: ATTEMPT, assignment_id: ASSIGNMENT, version_id: VERSION, student_id: STUDENT, organization_id: ORG,
-    });
-    prisma.assignment_versions.findFirst.mockResolvedValue({ max_score: new Prisma.Decimal(20) });
+    withScopedAttempt(prisma, { maxScore: new Prisma.Decimal(20) }); // DC-1: feature 65 attempt
     mockPolicy.current = APPROVED_POLICY;
     const service = new LmsAssignmentResultService(asPrisma(prisma));
 
@@ -327,7 +325,7 @@ describe('graph lms-assignment-journey acceptance (feature 64 D5)', () => {
 
     // Learner projection: the published result, delivered, and not read.
     withEnrolledLearner(prisma);
-    prisma.assignment_attempts.findMany.mockResolvedValue([{ id: ATTEMPT }]);
+    prisma.lms_assignment_attempts.findMany.mockResolvedValue([{ id: ATTEMPT }]);
     const at = new Date('2026-11-10T10:00:00Z');
     const v1 = { id: RESULT, result_version: 1, score: new Prisma.Decimal(15), feedback: null, state: 'PUBLISHED', supersedes_id: null, delivery_state: 'DELIVERED', created_at: at };
     prisma.assignment_results.findMany.mockResolvedValue([v1]);
@@ -384,51 +382,52 @@ describe('graph lms-assignment-journey acceptance (feature 64 D5)', () => {
   });
 
   it('graph lms-assignment-journey acceptance BP-BLUEPRINT-0656-AC-001: Indeterminate delay routes to review instead of a penalty', async () => {
-    const now = Date.now();
-    const originalDue = new Date(now - 2 * 60 * 60 * 1000);
-    const extensionDue = new Date(now - 10 * 60 * 1000);
-    const transferStarted = new Date(now - 15 * 60 * 1000);
+    const DUE = new Date('2026-11-20T08:00:00Z');
+    const extensionDue = new Date('2026-11-20T09:50:00Z');
+    const transferStarted = new Date('2026-11-20T09:45:00Z');
+    jest.useFakeTimers({ now: new Date('2026-11-20T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
+    const { prisma: model, tables } = buildFakePrisma();
+    seedPublishedAssignment(tables, { due_instant: DUE });
+
+    // Given an authorized extension for the learner (a feature 65 extension policy version).
+    tables.lms_assignment_policy_versions.rows.push({
+      ...tables.lms_assignment_policy_versions.rows[0],
+      id: 'pol-2',
+      version: 2,
+      kind: 'extension',
+      due_instant: extensionDue,
+    });
+    tables.lms_assignments.rows[0].policy_version = 2;
+
+    // With no approved policy and a network interruption, the work arrives after the extension.
+    const submitted = await new LmsAttemptSubmitService(model as never).submit(
+      'u-student', 'asg-1',
+      { intent_id: INTENT, text: 'my essay', client_captured_at: transferStarted.toISOString() } as never,
+      'idem-1',
+    );
+    jest.useRealTimers();
+    // Accepted, never rejected; the lateness is a fact bound to the extension version.
+    expect(submitted.attempt.state).toBe('submitted');
+    const derived = tables.lms_lateness_facts.rows[0];
+    expect(derived).toMatchObject({ tenant_id: 'tenant-1', attempt_id: submitted.attempt.id, policy_version: 2, extension_version: 2, is_late: true });
+    // No misconduct label or penalty is written anywhere.
+    expect(Object.keys(derived).join(' ')).not.toMatch(/penalty|misconduct/i);
+    expect(tables.lms_lateness_consequences.rows).toHaveLength(0);
+
+    // The journey's typed review over an open lateness fact (journey mock).
     const prisma = journeyPrismaMock();
     withAssignment(prisma);
     withStaffAssignment(prisma);
-    withEnrolledLearner(prisma, originalDue);
-    prisma.tenants.findFirst.mockResolvedValue({ timezone: 'Africa/Nairobi' });
+    withScopedAttempt(prisma);
     const ledger = transactional(prisma);
-    const extensions = new LmsAssignmentExtensionService(asPrisma(prisma));
-
-    // Given an authorized extension for the learner.
-    prisma.assignment_extensions.create.mockResolvedValue({ id: 'ext-1', version_no: 1, due_at: extensionDue });
-    const granted = await extensions.grant(TENANT, TEACHER, ASSIGNMENT, {
-      intent_id: SECOND_INTENT, studentRef: STUDENT, dueInstant: extensionDue.toISOString(), reasonCode: 'NETWORK_OUTAGE',
-    });
-    expect(granted.body).toMatchObject({ extensionId: 'ext-1', version: 1 });
-    expect(ledger.of('assignment_extensions', 'create')).toHaveLength(1);
-
-    // With no approved policy and a network interruption, the work arrives after the original due.
-    prisma.assignment_extensions.findFirst.mockResolvedValue({ version_no: 1, due_at: extensionDue });
-    prisma.assignment_attempts.create.mockResolvedValue({ id: ATTEMPT, attempt_no: 1, state: 'COMMITTED', receipt_at: new Date() });
-    const attempts = new LmsAssignmentAttemptService(asPrisma(prisma), { statesFor: jest.fn() });
-    const submitted = await attempts.submit(TENANT, LEARNER, ASSIGNMENT, {
-      intent_id: INTENT, text: 'my essay', transferStartedAt: transferStarted.toISOString(),
-    });
-    // Accepted, never rejected; the lateness is a fact routed to review.
-    expect(submitted.body).toMatchObject({ state: 'COMMITTED', submitted: true, lateness: 'REVIEW_REQUIRED' });
-    const fact = ledger.of('assignment_lateness_facts', 'create')[0].data as Record<string, unknown>;
-    expect(fact).toMatchObject({
+    const extensions = new LmsAssignmentLatenessReviewService(asPrisma(prisma));
+    const fact = {
       tenant_id: TENANT, organization_id: ORG, attempt_id: ATTEMPT, fact_version: 1,
-      version_id: VERSION, extension_version: 1, classification: 'REVIEW_REQUIRED', review_state: 'OPEN',
-    });
-    expect(fact.receipt_at).toBeInstanceOf(Date);
-    expect(String(fact.school_local_receipt)).toMatch(/ Africa\/Nairobi$/);
-    // No misconduct label or penalty is written anywhere.
-    expect(Object.keys(fact).join(' ')).not.toMatch(/penalty|misconduct/i);
-    expect(prisma.assignment_results.create).not.toHaveBeenCalled();
-    expect(prisma.assignment_results.updateMany).not.toHaveBeenCalled();
+      receipt_at: new Date('2026-11-20T10:00:00Z'), school_local_receipt: '2026-11-20T13:00:00 Africa/Nairobi',
+      version_id: VERSION, extension_version: 2, classification: 'REVIEW_REQUIRED', review_state: 'OPEN',
+    };
 
     // A policy-applied outcome is refused while no approved effective policy exists.
-    prisma.assignment_attempts.findFirst.mockResolvedValue({
-      id: ATTEMPT, assignment_id: ASSIGNMENT, version_id: VERSION, student_id: STUDENT, organization_id: ORG,
-    });
     const openFact = { id: 'f1', review_outcome: null, reason_code: null, decided_by: null, ...fact };
     prisma.assignment_lateness_facts.findFirst.mockResolvedValue(openFact);
     expect(await codeOf(extensions.review(TENANT, TEACHER, ATTEMPT, {
@@ -441,7 +440,7 @@ describe('graph lms-assignment-journey acceptance (feature 64 D5)', () => {
     expect(await codeOf(extensions.review(TENANT, TEACHER, ATTEMPT, {
       intent_id: THIRD_INTENT, outcome: 'ACCEPT', reasonCode: 'NETWORK_DELAY', factVersion: 1,
     }))).toBe('LMS.ASSIGNMENT.CAPABILITY_REQUIRED');
-    expect(ledger.of('assignment_lateness_facts', 'create')).toHaveLength(1);
+    expect(ledger.of('assignment_lateness_facts', 'create')).toHaveLength(0);
 
     // An authorized actor records a reasoned override: a new fact version keeps the originals.
     mockGrant.held = true;
@@ -451,9 +450,9 @@ describe('graph lms-assignment-journey acceptance (feature 64 D5)', () => {
       intent_id: THIRD_INTENT, outcome: 'ACCEPT', reasonCode: 'NETWORK_DELAY', factVersion: 1,
     });
     expect(override.body).toEqual({ factVersion: 2, classification: 'REVIEW_REQUIRED', reviewState: 'REVIEWED', reviewOutcome: 'ACCEPT' });
-    expect(ledger.of('assignment_lateness_facts', 'create')[1].data).toMatchObject({
+    expect(ledger.of('assignment_lateness_facts', 'create')[0].data).toMatchObject({
       fact_version: 2, receipt_at: fact.receipt_at, school_local_receipt: fact.school_local_receipt,
-      version_id: VERSION, extension_version: 1, classification: 'REVIEW_REQUIRED',
+      version_id: VERSION, extension_version: 2, classification: 'REVIEW_REQUIRED',
       review_state: 'REVIEWED', review_outcome: 'ACCEPT', reason_code: 'NETWORK_DELAY', decided_by: TEACHER,
     });
 
@@ -463,7 +462,15 @@ describe('graph lms-assignment-journey acceptance (feature 64 D5)', () => {
       intent_id: THIRD_INTENT, outcome: 'REFER', reasonCode: 'CORRECTION', factVersion: 1,
     }))).toBe('LMS.ASSIGNMENT.REVIEW_NOT_OPEN');
     expect(prisma.assignment_lateness_facts.updateMany).not.toHaveBeenCalled();
-    expect(ledger.of('assignment_lateness_facts', 'create')).toHaveLength(2);
+    expect(ledger.of('assignment_lateness_facts', 'create')).toHaveLength(1);
     expect(prisma.assignment_results.create).not.toHaveBeenCalled();
+
+    // FR-012: the indeterminate delay itself MUST route the new attempt to a typed review. After
+    // DC-1 nothing opens a journey review fact for a feature 65 attempt (feature 65 derives
+    // is_late only), so the journey reads LATE: a recorded cross-area gap, left failing.
+    for (const row of tables.lms_lateness_facts.rows) row.organization_id = 'school-x'; // DB trigger stamp
+    (model as Record<string, unknown>).assignment_lateness_facts = { findFirst: jest.fn().mockResolvedValue(null) };
+    expect(await latestLatenessClassification(model as never, { tenantId: 'tenant-1', organizationId: 'school-x' }, submitted.attempt.id))
+      .toBe('REVIEW_REQUIRED');
   });
 });

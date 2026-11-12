@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { submitStudentAssignment } from '../../assignment-submit.helper';
-import { ASSIGNMENT, INTENT, LEARNER, STUDENT, TENANT, asPrisma, journeyPrismaMock } from '../lms-assignment-journey.spec-helper';
+import { ASSIGNMENT, LEARNER, STUDENT, TENANT, asPrisma, journeyPrismaMock } from '../lms-assignment-journey.spec-helper';
 
 /**
  * US-64.2 (legacy route after DC-1, stage3 merge a39639c17): the attempt contract is feature
@@ -37,7 +37,7 @@ function setup(legacyStatus: string | null = null, anchorKind = 'legacy') {
 const input = {
   assignmentId: ASSIGNMENT,
   tenantId: TENANT,
-  dto: { intent_id: INTENT, text_content: 't' },
+  dto: { text_content: 't' },
   userId: LEARNER,
 };
 

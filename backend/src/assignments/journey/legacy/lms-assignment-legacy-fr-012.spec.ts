@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { assertLmsSubmitAllowed, legacyLatenessProjection } from '../../../lms/lms-submit-policy.helper';
 import { submitStudentAssignment } from '../../assignment-submit.helper';
-import { ASSIGNMENT, INTENT, LEARNER, STUDENT, TENANT, asPrisma, journeyPrismaMock } from '../lms-assignment-journey.spec-helper';
+import { ASSIGNMENT, LEARNER, STUDENT, TENANT, asPrisma, journeyPrismaMock } from '../lms-assignment-journey.spec-helper';
 
 /**
  * FR-012 / LB-07-VALUES (legacy cutover): no penalty, mark reduction or refusal is applied to
@@ -61,7 +61,7 @@ describe('FR-012 legacy submit paths never penalise or refuse late work', () => 
       submitStudentAssignment(asPrisma(prisma), {
         assignmentId: ASSIGNMENT,
         tenantId: TENANT,
-        dto: { intent_id: INTENT, text_content: 'x' },
+        dto: { text_content: 'x' },
         userId: LEARNER,
       }),
     ).resolves.toMatchObject({ status: 'late' });

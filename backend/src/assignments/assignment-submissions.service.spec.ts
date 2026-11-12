@@ -130,7 +130,7 @@ describe('AssignmentSubmissionsService', () => {
       await service.create(
         ASG_ID,
         TENANT,
-        { intent_id: INTENT_ID, text_content: 'answer' },
+        { text_content: 'answer' },
         STUDENT_USER,
       );
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
@@ -159,7 +159,7 @@ describe('AssignmentSubmissionsService', () => {
         anchor_kind: 'legacy',
       });
       await expect(
-        service.create(ASG_ID, TENANT, { intent_id: INTENT_ID, text_content: 'answer' }, STUDENT_USER),
+        service.create(ASG_ID, TENANT, { text_content: 'answer' }, STUDENT_USER),
       ).resolves.toBeDefined();
       const data = prisma.assignment_submissions.create.mock.calls[0][0].data;
       expect(data).toMatchObject({ status: 'late' });
@@ -170,7 +170,7 @@ describe('AssignmentSubmissionsService', () => {
 
     it('403s when no authenticated student id is present, before any write', async () => {
       await expect(
-        service.create(ASG_ID, TENANT, { intent_id: INTENT_ID }, undefined),
+        service.create(ASG_ID, TENANT, {}, undefined),
       ).rejects.toThrow(ForbiddenException);
       expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
     });

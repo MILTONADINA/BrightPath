@@ -312,3 +312,117 @@ export function evaluateSlo(
   const ratio = successes / total;
   return { state: ratio >= target ? 'MET' : 'BREACHED', ratio };
 }
+
+// ------------------------------------------------- inventory review (FR-001/2)
+
+/**
+ * LB-26 Option A: the complete outbound list. Any other provider on a signal
+ * is a structural defect, so a new provider needs a reviewed decision first.
+ */
+export const LB26_OPTION_A_PROVIDERS = [
+  'vercel-runtime-logs',
+  'vercel-runtime-metrics',
+  'sentry-backend-scrubbed',
+  'synthetic-probe',
+] as const;
+export type Lb26Provider = (typeof LB26_OPTION_A_PROVIDERS)[number];
+
+/**
+ * FR-002: field names that reveal content, credentials, factor or recovery
+ * material, child identifiers or provider payloads. Opaque tenant and user
+ * ids are LB-26 log fields and stay admissible as FIELDS (never as labels).
+ */
+const FORBIDDEN_FIELD_PATTERN =
+  /password|passwd|secret|token|otp|recovery|factor|credential|cookie|authorization|content|body|payload|message|email|phone|student|learner|child|guardian|ip_?address|client_?ip/i;
+
+export type SignalStructuralDefect =
+  | {
+      readonly kind: 'LABEL_UNBOUNDED' | 'LABEL_IS_IDENTIFIER';
+      readonly signal: string;
+      readonly label: string;
+    }
+  | {
+      readonly kind: 'FIELD_FORBIDDEN';
+      readonly signal: string;
+      readonly field: string;
+    }
+  | {
+      readonly kind: 'PROVIDER_NOT_APPROVED';
+      readonly signal: string;
+      readonly provider: string;
+    }
+  | { readonly kind: 'DUPLICATE_SIGNAL'; readonly signal: string };
+
+export interface SignalInventoryReview {
+  /** Defect-free definitions: the only ones an emission may be admitted for. */
+  readonly ready: readonly SignalDefinition[];
+  /** Definitions still waiting on owner/counsel values (fail closed). */
+  readonly incomplete: ReadonlyArray<{
+    readonly signal: string;
+    readonly missingFields: readonly string[];
+  }>;
+  readonly structural: readonly SignalStructuralDefect[];
+}
+
+/**
+ * FR-001 / FR-002 review of a whole inventory (pure). Structural defects are
+ * code-review mistakes (an identifier as a label, an unbounded label, a
+ * forbidden field, an unapproved provider, a duplicate name); a missing
+ * owner/retention/threshold value only keeps that signal out of `ready`.
+ */
+export function reviewSignalInventory(
+  defs: readonly SignalDefinition[],
+): SignalInventoryReview {
+  const structural: SignalStructuralDefect[] = [];
+  const ready: SignalDefinition[] = [];
+  const incomplete: Array<{ signal: string; missingFields: string[] }> = [];
+  const seen = new Set<string>();
+  for (const def of defs) {
+    if (seen.has(def.name)) {
+      structural.push({ kind: 'DUPLICATE_SIGNAL', signal: def.name });
+    }
+    seen.add(def.name);
+    for (const field of def.fields) {
+      if (FORBIDDEN_FIELD_PATTERN.test(field)) {
+        structural.push({ kind: 'FIELD_FORBIDDEN', signal: def.name, field });
+      }
+    }
+    if (
+      def.provider !== null &&
+      !(LB26_OPTION_A_PROVIDERS as readonly string[]).includes(def.provider)
+    ) {
+      structural.push({
+        kind: 'PROVIDER_NOT_APPROVED',
+        signal: def.name,
+        provider: def.provider,
+      });
+    }
+    const missing: string[] = [];
+    for (const d of validateSignalDefinition(def)) {
+      if (d.kind === 'FIELD_MISSING') missing.push(d.field);
+      else structural.push({ kind: d.kind, signal: def.name, label: d.label });
+    }
+    if (missing.length > 0) {
+      incomplete.push({ signal: def.name, missingFields: missing });
+    } else {
+      ready.push(def);
+    }
+  }
+  return { ready, incomplete, structural };
+}
+
+/** Throws (fails closed at module start) when the review has structural defects. */
+export function assertSignalInventoryShape(
+  defs: readonly SignalDefinition[],
+): SignalInventoryReview {
+  const review = reviewSignalInventory(defs);
+  if (review.structural.length > 0) {
+    const summary = review.structural
+      .map((d) => `${d.kind}:${d.signal}`)
+      .join(', ');
+    throw new Error(
+      `Telemetry signal inventory rejected (FR-001/FR-002): ${summary}`,
+    );
+  }
+  return review;
+}

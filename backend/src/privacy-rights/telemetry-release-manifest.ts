@@ -12,6 +12,14 @@
  * Retention references stay null until counsel's matrix (LB-08-RETENTION).
  */
 import { TelemetryInventory } from './telemetry-inventory.helper';
+import type { AnalyticsEventInventoryEntry } from './analytics-event-policy.helper';
+
+/**
+ * Nest injection token for the inventories a runtime service evaluates. Absent
+ * (the normal case) the service uses TELEMETRY_RELEASE_MANIFEST; specs inject
+ * an approved fixture. Never bound to an HTTP-editable source.
+ */
+export const TELEMETRY_INVENTORIES = 'TELEMETRY_INVENTORIES';
 
 export const TELEMETRY_RELEASE_MANIFEST: readonly TelemetryInventory[] = [
   {
@@ -62,3 +70,13 @@ export function presentTelemetryKeys(
   }
   return keys;
 }
+
+/**
+ * FR-004 / FR-006: the versioned product-analytics event inventory. EMPTY in
+ * this release (BP-ANALYTICS-EVENT-001 is list C, disabled), so every event -
+ * including every LMS activity event - is ANALYTICS.EVENT.NOT_INVENTORIED even
+ * if an ANALYTICS inventory were approved. Adding an entry needs its purpose,
+ * lawful basis, minimum fields, audience, retention row and kill switch.
+ */
+export const ANALYTICS_EVENT_INVENTORY: readonly AnalyticsEventInventoryEntry[] =
+  [];

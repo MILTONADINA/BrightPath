@@ -228,3 +228,231 @@ export function replayQueuedCrashes<T>(
   const send = queue.filter(admitted);
   return { send, dropped: queue.length - send.length };
 }
+
+// ------------------------------------------- backend Sentry wiring (FR-010/11)
+
+function objectKeys(value: unknown): string[] {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? Object.keys(value as Record<string, unknown>)
+    : [];
+}
+
+/**
+ * FR-011: the payload field NAMES a raw Sentry event carries outside the
+ * allowlist (extras, tags, contexts' custom keys, request data). A denied
+ * class among them (grade, health, fingerprint, source map, ...) denies the
+ * whole diagnostic at collection; values are never inspected or copied.
+ */
+export function sentryPayloadFieldNames(
+  event: Readonly<Record<string, unknown>>,
+): string[] {
+  const request = event.request as { data?: unknown } | undefined;
+  return [
+    ...objectKeys(event.extra),
+    ...objectKeys(event.tags),
+    ...objectKeys(request?.data),
+  ];
+}
+
+/** Rebuilds the CrashDiagnostic view of an already minimised Sentry event. */
+export function crashDiagnosticFromSentryEvent(
+  minimised: Readonly<Record<string, unknown>>,
+): CrashDiagnostic {
+  const exception = minimised.exception as
+    | {
+        values?: Array<{
+          type?: unknown;
+          stacktrace?: { frames?: CrashFrame[] };
+        }>;
+      }
+    | undefined;
+  const first = exception?.values?.[0];
+  const frames = (exception?.values ?? []).flatMap(
+    (v) => v.stacktrace?.frames ?? [],
+  );
+  const user = minimised.user as { id?: string } | undefined;
+  return {
+    exceptionClass: safeClass(first?.type),
+    frames,
+    routeTemplate:
+      typeof minimised.transaction === 'string' ? minimised.transaction : null,
+    releaseSha:
+      typeof minimised.release === 'string' ? minimised.release : null,
+    opaqueIds: user?.id ? { userId: user.id } : {},
+  };
+}
+
+/** A capture held in process until the crash transport is ready. */
+export interface PendingCrash {
+  readonly exception: unknown;
+  /** Extra field NAMES only; values never enter the queue. */
+  readonly payloadFieldNames: readonly string[];
+  /** Opaque subject id (UUID) when known; used for consent withdrawal. */
+  readonly subjectId: string | null;
+  readonly requestId: string | null;
+}
+
+/** Bounded queue: the oldest capture is dropped first when full. */
+export const MAX_PENDING_CRASHES = 50;
+/** Bounded withdrawn-subject cache; overflow fails closed (all crashes off). */
+export const MAX_WITHDRAWN_SUBJECTS = 10_000;
+
+/** Keeps only an opaque UUID; anything else becomes null. */
+export function opaqueId(value: unknown): string | null {
+  return typeof value === 'string' && UUID.test(value) ? value : null;
+}
+
+/**
+ * FR-011: on a subject's withdrawal, that subject's queued crashes are dropped
+ * through `replayQueuedCrashes` (withdrawn = true); others stay queued.
+ */
+export function dropWithdrawnSubjectCrashes(
+  queue: readonly PendingCrash[],
+  subjectId: string,
+): { readonly kept: PendingCrash[]; readonly dropped: number } {
+  const own = queue.filter((q) => q.subjectId === subjectId);
+  const { dropped } = replayQueuedCrashes(own, true, () => true);
+  return { kept: queue.filter((q) => q.subjectId !== subjectId), dropped };
+}
+
+/**
+ * Process-wide withdrawal cache shared by every gate (the bootstrap Sentry
+ * instance and the DI instance both register beforeSend). Overflow fails
+ * closed: every crash diagnostic is refused from then on.
+ */
+const crashConsent = { withdrawn: new Set<string>(), overflow: false };
+
+export type CrashCountOutcome = 'sent' | 'denied' | 'dropped';
+
+/**
+ * FR-010 / FR-011 / US-83.4: the stateful crash-collection gate behind the
+ * backend Sentry service. It owns the bounded pending queue and applies the
+ * CRASH inventory (never OPERATIONAL), the live kill-switch key, the denied
+ * data classes and consent withdrawal at capture, at beforeSend and on replay.
+ */
+export class CrashCaptureGate {
+  private pending: PendingCrash[] = [];
+
+  constructor(
+    private readonly inventories: readonly TelemetryInventory[],
+    private readonly count: (outcome: CrashCountOutcome, n: number) => void,
+    private readonly env: () => Readonly<
+      Record<string, string | undefined>
+    > = () => process.env,
+  ) {}
+
+  get pendingCount(): number {
+    return this.pending.length;
+  }
+
+  /** The CRASH inventory itself is approved and its kill-switch key is set. */
+  crashAdmitted(): boolean {
+    return telemetryAdmitted('CRASH', this.inventories, this.presentKeys())
+      .admitted;
+  }
+
+  isWithdrawn(subjectId: string | null): boolean {
+    return (
+      crashConsent.overflow ||
+      (subjectId !== null && crashConsent.withdrawn.has(subjectId))
+    );
+  }
+
+  /** Sentry beforeSend: the minimised event, or null when refused. */
+  filterEvent(
+    event: Readonly<Record<string, unknown>>,
+  ): Record<string, unknown> | null {
+    const minimised = minimiseSentryEvent(event as Record<string, unknown>);
+    const diagnostic = crashDiagnosticFromSentryEvent(minimised);
+    const verdict = crashCollectionAdmitted(
+      diagnostic,
+      sentryPayloadFieldNames(event),
+      this.inventories,
+      this.presentKeys(),
+      this.isWithdrawn(diagnostic.opaqueIds.userId ?? null),
+    );
+    this.count(verdict.collect ? 'sent' : 'denied', 1);
+    return verdict.collect ? minimised : null;
+  }
+
+  /** Builds a capture; values of extras never enter it (names only). */
+  toPending(
+    exception: unknown,
+    extras: Readonly<Record<string, unknown>> | undefined,
+    subjectId: string | undefined,
+  ): PendingCrash {
+    return {
+      exception,
+      payloadFieldNames: Object.keys(extras ?? {}),
+      subjectId: opaqueId(subjectId),
+      requestId: opaqueId(extras?.requestId),
+    };
+  }
+
+  hold(item: PendingCrash): void {
+    this.pending = [...this.pending, item].slice(-MAX_PENDING_CRASHES);
+  }
+
+  /** Decision for one capture before it reaches the SDK. */
+  sendAdmitted(item: PendingCrash): boolean {
+    const verdict = crashCollectionAdmitted(
+      redactDiagnostic({ error: item.exception }),
+      item.payloadFieldNames,
+      this.inventories,
+      this.presentKeys(),
+      this.isWithdrawn(item.subjectId),
+    );
+    if (!verdict.collect) this.count('denied', 1);
+    return verdict.collect;
+  }
+
+  /** Empties the queue, returning only captures replay may still send. */
+  takeReplay(): PendingCrash[] {
+    const queue = this.pending;
+    this.pending = [];
+    const { send, dropped } = replayQueuedCrashes(
+      queue,
+      crashConsent.overflow,
+      (q) => !this.isWithdrawn(q.subjectId),
+    );
+    if (dropped > 0) this.count('dropped', dropped);
+    return send;
+  }
+
+  /**
+   * Consent-withdrawal hook: future crashes of the subject are refused and
+   * its queued crashes drop immediately. An id that is not an opaque UUID
+   * cannot be matched, so the whole queue drops (fail closed).
+   */
+  withdraw(subjectId: string): number {
+    const id = opaqueId(subjectId);
+    if (id !== null && !crashConsent.withdrawn.has(id)) {
+      if (crashConsent.withdrawn.size >= MAX_WITHDRAWN_SUBJECTS) {
+        crashConsent.overflow = true;
+      } else {
+        crashConsent.withdrawn.add(id);
+      }
+    }
+    let dropped: number;
+    if (id === null || crashConsent.overflow) {
+      dropped = replayQueuedCrashes(this.pending, true, () => true).dropped;
+      this.pending = [];
+    } else {
+      const result = dropWithdrawnSubjectCrashes(this.pending, id);
+      this.pending = result.kept;
+      dropped = result.dropped;
+    }
+    if (dropped > 0) this.count('dropped', dropped);
+    return dropped;
+  }
+
+  private presentKeys(): ReadonlySet<string> {
+    const env = this.env();
+    const keys = new Set<string>();
+    for (const inv of this.inventories) {
+      const v = env[inv.killSwitchKey];
+      if (typeof v === 'string' && v.length > 0) keys.add(inv.killSwitchKey);
+    }
+    return keys;
+  }
+}

@@ -8,6 +8,16 @@ import { StatsService } from './stats.service';
 import { AttendanceSummaryService } from './attendance-summary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import {
+  admitAnalyticsEvent,
+  assertAnalyticsCollectionAdmitted,
+  replayAnalyticsQueue,
+} from '../privacy-rights/analytics-collection-gate.helper';
+import type {
+  AnalyticsEventInventoryEntry,
+  AnalyticsSubjectState,
+} from '../privacy-rights/analytics-event-policy.helper';
+import type { TelemetryInventory } from '../privacy-rights/telemetry-inventory.helper';
 
 describe('AnalyticsMetricsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -355,5 +365,308 @@ describe('AnalyticsMetricsController', () => {
       'user-1',
       analyticsContext,
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 83 FR-005 / FR-006 / US-83.3 (BP-ANALYTICS-EVENT-001).
+// ---------------------------------------------------------------------------
+
+const analyticsInventory = (
+  kind: TelemetryInventory['kind'] = 'ANALYTICS',
+): TelemetryInventory => ({
+  kind,
+  version: 1,
+  status: 'APPROVED',
+  approvalReceiptRef: `receipt:${kind}:1`,
+  purpose: 'test',
+  lawfulBasis: 'consent',
+  approvedFields: ['step'],
+  retentionPolicyRef: 'policy:analytics:v1',
+  provider: 'first-party',
+  residency: 'test',
+  killSwitchKey: 'ANALYTICS_KEY',
+  owner: 'OWNER-OPS-001',
+});
+
+const stepEvent: AnalyticsEventInventoryEntry = {
+  eventName: 'onboarding_step_completed',
+  version: 1,
+  category: 'PRODUCT',
+  purpose: 'measure onboarding completion',
+  lawfulBasis: { kind: 'CONSENT' },
+  minimumFields: ['step'],
+  subjectAudience: 'school administrators',
+  retentionPolicyRef: 'policy:analytics:v1',
+  offlineBehaviour: 'DROP',
+  aggregationThreshold: 10,
+  killSwitchActive: false,
+};
+
+const adult: AnalyticsSubjectState = {
+  consent: 'GRANTED',
+  isMinor: false,
+  deleted: false,
+};
+const ENV = { ANALYTICS_KEY: 'k' };
+const SOURCES = {
+  env: ENV,
+  inventories: [analyticsInventory()],
+  events: [stepEvent],
+};
+const CANARY = 'canary-7f3a';
+const event = (fields: Record<string, unknown> = {}) => ({
+  eventName: 'onboarding_step_completed',
+  fields: { step: 'school_profile', userEmail: CANARY, ...fields },
+});
+
+describe('FR-005 disabled, withdrawn, minor, deleted, offline and outage cases emit nothing and never throw', () => {
+  it('admits the inventoried event with only its minimum fields', () => {
+    const v = admitAnalyticsEvent(
+      event(),
+      { subject: adult, providerAvailable: true },
+      SOURCES,
+    );
+    expect(v).toEqual(
+      expect.objectContaining({
+        allowed: true,
+        fields: { step: 'school_profile' },
+      }),
+    );
+    expect(JSON.stringify(v)).not.toContain(CANARY);
+  });
+
+  it.each([
+    [
+      'disabled (release manifest)',
+      { subject: adult, providerAvailable: true },
+      { env: ENV },
+      'ANALYTICS.INVENTORY.MISSING',
+    ],
+    [
+      'kill switch key removed',
+      { subject: adult, providerAvailable: true },
+      { ...SOURCES, env: {} },
+      'ANALYTICS.INVENTORY.KILLED',
+    ],
+    [
+      'event kill switch',
+      { subject: adult, providerAvailable: true },
+      { ...SOURCES, events: [{ ...stepEvent, killSwitchActive: true }] },
+      'ANALYTICS.EVENT.KILLED',
+    ],
+    [
+      'consent withdrawn',
+      {
+        subject: { ...adult, consent: 'WITHDRAWN' as const },
+        providerAvailable: true,
+      },
+      SOURCES,
+      'ANALYTICS.CONSENT.WITHDRAWN',
+    ],
+    [
+      'consent absent',
+      {
+        subject: { ...adult, consent: 'ABSENT' as const },
+        providerAvailable: true,
+      },
+      SOURCES,
+      'ANALYTICS.CONSENT.ABSENT',
+    ],
+    [
+      'minor',
+      { subject: { ...adult, isMinor: true }, providerAvailable: true },
+      SOURCES,
+      'ANALYTICS.SUBJECT.MINOR',
+    ],
+    [
+      'age unknown',
+      { subject: { ...adult, isMinor: null }, providerAvailable: true },
+      SOURCES,
+      'ANALYTICS.SUBJECT.MINOR',
+    ],
+    [
+      'subject deleted',
+      { subject: { ...adult, deleted: true }, providerAvailable: true },
+      SOURCES,
+      'ANALYTICS.SUBJECT.DELETED',
+    ],
+    [
+      'offline (drop)',
+      { subject: adult, offline: true },
+      SOURCES,
+      'ANALYTICS.OFFLINE.DROPPED',
+    ],
+    [
+      'provider outage',
+      { subject: adult, providerAvailable: false },
+      SOURCES,
+      'ANALYTICS.PROVIDER.UNAVAILABLE',
+    ],
+    [
+      'provider state unknown',
+      { subject: adult },
+      SOURCES,
+      'ANALYTICS.PROVIDER.UNAVAILABLE',
+    ],
+  ] as const)('%s is refused as a verdict', (_label, ctx, src, code) => {
+    let verdict: unknown;
+    expect(() => {
+      verdict = admitAnalyticsEvent(event(), ctx as never, src as never);
+    }).not.toThrow();
+    expect(verdict).toEqual({ allowed: false, code });
+    expect(JSON.stringify(verdict)).not.toContain(CANARY);
+  });
+});
+
+describe('FR-006 sensitive data classes and LMS activity are denied by default', () => {
+  it.each([
+    'grade',
+    'healthNote',
+    'safeguardingFlag',
+    'paymentAmount',
+    'deviceFingerprint',
+    'isRooted',
+    'sourceMap',
+  ])('denies a %s field', (field) => {
+    expect(
+      admitAnalyticsEvent(
+        event({ [field]: 'x' }),
+        { subject: adult, providerAvailable: true },
+        SOURCES,
+      ),
+    ).toEqual({ allowed: false, code: 'ANALYTICS.DATA_CLASS.DENIED' });
+  });
+
+  it('a producer tag can only add a denial', () => {
+    expect(
+      admitAnalyticsEvent(
+        { ...event(), dataClasses: ['HEALTH'] },
+        { subject: adult, providerAvailable: true },
+        SOURCES,
+      ),
+    ).toEqual({ allowed: false, code: 'ANALYTICS.DATA_CLASS.DENIED' });
+  });
+});
+
+describe('BPB-SECURITY-PRIVACY-TELEMETRY surface', () => {
+  it('BP-ANALYTICS-EVENT-AC-001 Disabled, withdrawn, minor, sensitive, offline, retry, outage and deleted cases emit no disallowed event', () => {
+    const ctx = { subject: adult, providerAvailable: true };
+    // Disabled: the release manifest has no ANALYTICS inventory, and the route refuses.
+    expect(admitAnalyticsEvent(event(), ctx).allowed).toBe(false);
+    expect(() => assertAnalyticsCollectionAdmitted(ENV)).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({
+          code: 'RELEASE.OPERATION.DISABLED',
+        }),
+      }),
+    );
+    expect(() =>
+      assertAnalyticsCollectionAdmitted(ENV, event(), ctx),
+    ).toThrow();
+    // Retry: a queued event is re-evaluated against the current state.
+    const queued = [{ event: event({ grade: 'A' }), enqueuedAt: new Date() }];
+    expect(replayAnalyticsQueue(queued, ctx, SOURCES)).toEqual({
+      send: [],
+      dropped: 1,
+    });
+  });
+
+  it('BP-BLUEPRINT-0433-R02-AC-001 Operational counters approval does not enable analytics collection', () => {
+    const v = admitAnalyticsEvent(
+      event(),
+      { subject: adult, providerAvailable: true },
+      {
+        ...SOURCES,
+        inventories: [analyticsInventory('OPERATIONAL')],
+      },
+    );
+    expect(v).toEqual({ allowed: false, code: 'ANALYTICS.INVENTORY.MISSING' });
+  });
+
+  it('BP-BLUEPRINT-0455-R01-AC-001 Consent withdrawal with queued analytics events follows the distinct inventory and kill switch', () => {
+    const queue = [
+      { event: event(), enqueuedAt: new Date() },
+      { event: event(), enqueuedAt: new Date() },
+    ];
+    const live = { subject: adult, providerAvailable: true };
+    expect(replayAnalyticsQueue(queue, live, SOURCES).send).toHaveLength(2);
+    expect(
+      replayAnalyticsQueue(
+        queue,
+        { ...live, subject: { ...adult, consent: 'WITHDRAWN' } },
+        SOURCES,
+      ),
+    ).toEqual({ send: [], dropped: 2 });
+    expect(replayAnalyticsQueue(queue, live, { ...SOURCES, env: {} })).toEqual({
+      send: [],
+      dropped: 2,
+    });
+    expect(
+      replayAnalyticsQueue(queue, live, {
+        ...SOURCES,
+        events: [{ ...stepEvent, killSwitchActive: true }],
+      }),
+    ).toEqual({ send: [], dropped: 2 });
+  });
+
+  it('BP-BLUEPRINT-0456-R01-AC-001 Grade, health, device-fingerprint and source-map canaries are denied at collection', () => {
+    const ctx = { subject: adult, providerAvailable: true };
+    for (const field of [
+      'studentGrade',
+      'medicalNote',
+      'deviceId',
+      'source_map',
+    ]) {
+      expect(
+        admitAnalyticsEvent(event({ [field]: CANARY }), ctx, SOURCES),
+      ).toEqual({
+        allowed: false,
+        code: 'ANALYTICS.DATA_CLASS.DENIED',
+      });
+    }
+    const queue = [{ event: event(), enqueuedAt: new Date() }];
+    expect(
+      replayAnalyticsQueue(
+        queue,
+        { ...ctx, subject: { ...adult, consent: 'WITHDRAWN' } },
+        SOURCES,
+      ).send,
+    ).toEqual([]);
+  });
+
+  it('BP-BLUEPRINT-0668-AC-001 LMS activity is denied without an exact event inventory and lawful purpose', () => {
+    const ctx = { subject: adult, providerAvailable: true };
+    const lms = {
+      eventName: 'lms_lesson_viewed',
+      fields: { lessonRef: 'l1', durationS: 30 },
+    };
+    // Only core content enabled: no inventory entry, so collection is denied.
+    expect(admitAnalyticsEvent(lms, ctx, SOURCES)).toEqual({
+      allowed: false,
+      code: 'ANALYTICS.EVENT.NOT_INVENTORIED',
+    });
+    const lmsEntry: AnalyticsEventInventoryEntry = {
+      ...stepEvent,
+      eventName: 'lms_lesson_viewed',
+      category: 'LMS',
+      minimumFields: ['lessonRef'],
+    };
+    const withLms = { ...SOURCES, events: [lmsEntry] };
+    expect(admitAnalyticsEvent(lms, ctx, withLms)).toEqual(
+      expect.objectContaining({ allowed: true, fields: { lessonRef: 'l1' } }),
+    );
+    // Purpose withdrawn or kill switch: collection and queued replay stop.
+    const withdrawn = {
+      ...ctx,
+      subject: { ...adult, consent: 'WITHDRAWN' as const },
+    };
+    expect(admitAnalyticsEvent(lms, withdrawn, withLms).allowed).toBe(false);
+    expect(
+      replayAnalyticsQueue([{ event: lms, enqueuedAt: new Date() }], ctx, {
+        ...withLms,
+        events: [{ ...lmsEntry, killSwitchActive: true }],
+      }).send,
+    ).toEqual([]);
   });
 });

@@ -197,6 +197,7 @@ model academic_departments {
   @@index([deputy_chair_id], map: "idx_academic_departments_deputy_chair_id_fk")
   @@index([faculty_id], map: "idx_academic_departments_faculty")
   @@index([tenant_id], map: "idx_academic_departments_tenant")
+  @@unique([tenant_id, id], map: "idx_academic_departments_tenant_identity")
   @@schema("public")
 }
 
@@ -2245,6 +2246,7 @@ model faculties {
   @@index([dean_id], map: "idx_faculties_dean")
   @@index([organization_id], map: "idx_faculties_org")
   @@index([tenant_id], map: "idx_faculties_tenant")
+  @@unique([tenant_id, organization_id, id], map: "idx_faculties_tenant_org_identity")
   @@schema("public")
 }
 
@@ -4449,6 +4451,7 @@ model staff {
   @@index([tenant_id, employment_status], map: "idx_staff_status")
   @@index([organization_id, employee_type], map: "idx_staff_type")
   @@index([user_id], map: "idx_staff_user")
+  @@unique([tenant_id, organization_id, id], map: "idx_staff_tenant_org_identity")
   @@schema("public")
 }
 
@@ -8678,5 +8681,174 @@ model curriculum_rule_versions {
   @@unique([tenant_id, organization_id, id], map: "curriculum_rule_versions_scope_key")
   @@unique([tenant_id, organization_id, programme_id, version_no], map: "curriculum_rule_versions_version_key")
   @@unique([tenant_id, organization_id, intent_id], map: "curriculum_rule_versions_intent_key")
+  @@schema("public")
+}
+
+// Feature 62, group g4-tertiary-structure-appointments.
+// Append these models to backend/prisma/schema.prisma (schema "public").
+// Source of truth for the DDL: supabase/migrations/20261112072212_62_institution_model_records.sql
+//
+// The composite same-scope foreign keys live in the migration. These models are
+// deliberately scalar-only (no relation fields) so that no existing model
+// (tenants, organizations, faculties, academic_departments, staff, students)
+// has to gain a back-relation. If the integrator prefers relation fields, add
+// them on BOTH sides with the composite references named in the migration.
+
+model faculty_versions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  stable_id         String    @db.Uuid
+  version_no        Int
+  supersedes_id     String?   @unique(map: "faculty_versions_successor_key") @db.Uuid
+  faculty_name      String    @db.VarChar(255)
+  faculty_code      String    @db.VarChar(50)
+  description       String?
+  publication_state String    @default("draft")
+  published_at      DateTime? @db.Timestamptz(6)
+  published_by      String?   @db.Uuid
+  intent_id         String    @db.Uuid
+  intent_digest     String
+  created_by        String    @db.Uuid
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "faculty_versions_scope_identity_key")
+  @@unique([organization_id, stable_id, version_no], map: "faculty_versions_identity_key")
+  @@unique([tenant_id, intent_id], map: "faculty_versions_intent_key")
+  @@index([tenant_id, organization_id, stable_id, version_no(sort: Desc)], map: "faculty_versions_history_idx")
+  @@schema("public")
+}
+
+model department_versions {
+  id                           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String    @db.Uuid
+  organization_id              String    @db.Uuid
+  stable_id                    String    @db.Uuid
+  version_no                   Int
+  supersedes_id                String?   @unique(map: "department_versions_successor_key") @db.Uuid
+  department_name              String    @db.VarChar(255)
+  department_code              String    @db.VarChar(50)
+  description                  String?
+  structure_model              String
+  structure_rule_ref           String
+  faculty_version_id           String?   @db.Uuid
+  parent_department_version_id String?   @db.Uuid
+  publication_state            String    @default("draft")
+  published_at                 DateTime? @db.Timestamptz(6)
+  published_by                 String?   @db.Uuid
+  intent_id                    String    @db.Uuid
+  intent_digest                String
+  created_by                   String    @db.Uuid
+  created_at                   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "department_versions_scope_identity_key")
+  @@unique([organization_id, stable_id, version_no], map: "department_versions_identity_key")
+  @@unique([tenant_id, intent_id], map: "department_versions_intent_key")
+  @@index([tenant_id, organization_id, stable_id, version_no(sort: Desc)], map: "department_versions_history_idx")
+  @@index([tenant_id, organization_id, parent_department_version_id], map: "department_versions_parent_idx")
+  @@schema("public")
+}
+
+/// An office FACT. There is intentionally no grant, role or permission column.
+model academic_office_appointments {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  stable_id             String    @db.Uuid
+  version_no            Int
+  supersedes_id         String?   @unique(map: "academic_office_appointments_successor_key") @db.Uuid
+  office_code           String
+  unit_kind             String
+  unit_stable_id        String    @db.Uuid
+  faculty_version_id    String?   @db.Uuid
+  department_version_id String?   @db.Uuid
+  staff_id              String    @db.Uuid
+  staff_assignment_id   String    @db.Uuid
+  policy_ref            String
+  effective_from        DateTime  @db.Timestamptz(6)
+  effective_to          DateTime? @db.Timestamptz(6)
+  ended_at              DateTime? @db.Timestamptz(6)
+  ended_by              String?   @db.Uuid
+  end_reason            String?
+  intent_id             String    @db.Uuid
+  intent_digest         String
+  created_by            String    @db.Uuid
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "academic_office_appointments_scope_identity_key")
+  @@unique([organization_id, stable_id, version_no], map: "academic_office_appointments_identity_key")
+  @@unique([tenant_id, intent_id], map: "academic_office_appointments_intent_key")
+  @@index([tenant_id, organization_id, unit_stable_id, office_code, effective_from(sort: Desc)], map: "academic_office_appointments_office_idx")
+  @@index([tenant_id, organization_id, staff_id], map: "academic_office_appointments_staff_idx")
+  @@schema("public")
+}
+
+model registration_preparation_cases {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  stable_id             String    @db.Uuid
+  version_no            Int
+  supersedes_id         String?   @unique(map: "registration_preparation_cases_successor_key") @db.Uuid
+  learner_student_id    String    @db.Uuid
+  prepared_by           String    @db.Uuid
+  preparer_kind         String
+  delegation_ref        String?
+  regulator_ref         String
+  jurisdiction_code     String
+  route_ref             String
+  checklist_version_ref String
+  state                 String    @default("open")
+  stale_reason          String?
+  stale_at              DateTime? @db.Timestamptz(6)
+  intent_id             String    @db.Uuid
+  intent_digest         String
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "registration_preparation_cases_scope_identity_key")
+  @@unique([organization_id, stable_id, version_no], map: "registration_preparation_cases_identity_key")
+  @@unique([tenant_id, intent_id], map: "registration_preparation_cases_intent_key")
+  @@index([tenant_id, organization_id, learner_student_id], map: "registration_preparation_cases_learner_idx")
+  @@schema("public")
+}
+
+model registration_checklist_items {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  case_id           String   @db.Uuid
+  item_key          String
+  item_label        String
+  evidence_kind     String
+  requires_verified Boolean  @default(true)
+  sort_order        Int
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "registration_checklist_items_scope_identity_key")
+  @@unique([case_id, item_key], map: "registration_checklist_items_item_key")
+  @@schema("public")
+}
+
+model registration_evidence_bindings {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String    @db.Uuid
+  organization_id         String    @db.Uuid
+  case_id                 String    @db.Uuid
+  checklist_item_id       String    @db.Uuid
+  evidence_source         String
+  evidence_ref            String
+  verification_state      String
+  verification_source_ref String?
+  verified_at             DateTime? @db.Timestamptz(6)
+  expires_at              DateTime? @db.Timestamptz(6)
+  supersedes_id           String?   @unique(map: "registration_evidence_bindings_successor_key") @db.Uuid
+  intent_id               String    @db.Uuid
+  intent_digest           String
+  created_by              String    @db.Uuid
+  created_at              DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "registration_evidence_bindings_scope_identity_key")
+  @@unique([tenant_id, intent_id], map: "registration_evidence_bindings_intent_key")
+  @@index([tenant_id, organization_id, case_id, checklist_item_id, created_at(sort: Desc)], map: "registration_evidence_bindings_item_idx")
   @@schema("public")
 }

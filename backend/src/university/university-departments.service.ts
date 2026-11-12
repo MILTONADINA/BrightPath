@@ -11,10 +11,8 @@ import {
   chairCoursesPage,
   chairStaffPage,
 } from './university-chair-page.helper';
-import {
-  type UniversityAuthorizationContext,
-  universityOrganizationWhere,
-} from './university-authorization-context.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { tertiaryOrganizationWhere } from './university-tertiary-scope.helper';
 
 @Injectable()
 export class UniversityDepartmentsService {
@@ -28,7 +26,7 @@ export class UniversityDepartmentsService {
         is_active: true,
         faculties: {
           tenant_id: tenantId,
-          ...universityOrganizationWhere(context),
+          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.read')),
         },
       },
       include: {
@@ -70,7 +68,7 @@ export class UniversityDepartmentsService {
         tenant_id: tenantId,
         faculties: {
           tenant_id: tenantId,
-          ...universityOrganizationWhere(context),
+          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.read')),
         },
       },
       include: {
@@ -122,7 +120,7 @@ export class UniversityDepartmentsService {
         tenant_id: tenantId,
         faculties: {
           tenant_id: tenantId,
-          ...universityOrganizationWhere(context),
+          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
         },
       },
       select: { id: true },

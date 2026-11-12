@@ -791,4 +791,575 @@ GRANT SELECT, INSERT ON TABLE public.certification_rule_versions TO service_role
 GRANT SELECT, INSERT ON TABLE public.curriculum_rule_versions TO service_role;
 
 
+-- =====================================================================
+-- Section: g4 FR-015..019 tertiary structure versions and office facts
+-- =====================================================================
+-- BPB-INSTITUTION-MODEL (feature 62) FR-016, FR-017, FR-018, FR-019.
+-- Group g4-tertiary-structure-appointments.
+--
+-- Expand-only. Every table is tenant- AND school-leaf-scoped (tenant_id plus the
+-- ADR-006 leaf organization_id) with composite same-scope foreign keys, so a
+-- version, an appointment or a preparation case can never reference a row of
+-- another tenant or another school leaf.
+--
+--  * faculty_versions / department_versions: immutable drafts with a stable
+--    identity (the legacy faculties.id / academic_departments.id) and an ordered
+--    version_no. A superseding draft links its base through supersedes_id; one
+--    base has at most one successor, so two concurrent supersessions of the same
+--    base produce one ordered version and one unique-violation (the service maps
+--    it to 409 TERTIARY.VERSION.CONFLICT). Publication is a separate transition
+--    (draft -> published) and is the ONLY update the immutability trigger allows.
+--    A department parent must be a same-leaf version (composite FK) and the
+--    cycle-check trigger refuses a parent chain that reaches the new row's own
+--    stable identity. Legacy faculties/departments rows are never rewritten.
+--  * academic_office_appointments: an effective-dated, versioned office FACT. It
+--    has no grant, role or permission column: recording or ending it changes no
+--    authority. The only update allowed is ending it once.
+--  * registration_preparation_cases / registration_checklist_items /
+--    registration_evidence_bindings: preparation records only. Nothing here is a
+--    registration, eligibility decision or licence. The profile row stays
+--    disabled (decision O-62-5) until a named regulator checklist exists.
+--
+-- RLS is enabled on every table with a static RESTRICTIVE deny-direct policy for
+-- anon and authenticated and every grant to those roles revoked. The backend
+-- (service_role, which bypasses RLS) is the only reader/writer and predicates
+-- tenant + school leaf + resource explicitly (FR-015, FR-020).
+--
+-- Reversible until contract: a rollback drops the six tables, their trigger
+-- functions and the identity indexes added below; no existing column changes.
+--
+-- Not done here (depends on group g2): staff_leaf_assignments is created by the
+-- staff-assignment migration. academic_office_appointments.staff_assignment_id
+-- therefore carries no FK in this file; the integrator adds
+-- academic_office_appointments_assignment_fkey after both migrations land
+-- (see .git/p5-stage/g4-tertiary-structure-appointments/wiring.md).
+
+
+-- Composite identity targets for same-scope foreign keys.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_organizations_tenant_org_identity
+  ON public.organizations (tenant_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_faculties_tenant_org_identity
+  ON public.faculties (tenant_id, organization_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_academic_departments_tenant_identity
+  ON public.academic_departments (tenant_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_tenant_org_identity
+  ON public.staff (tenant_id, organization_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_students_tenant_org_identity
+  ON public.students (tenant_id, organization_id, id);
+
+-- ---------------------------------------------------------------------------
+-- FR-016: faculty (school-unit) versions.
+-- ---------------------------------------------------------------------------
+CREATE TABLE public.faculty_versions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  stable_id UUID NOT NULL,
+  version_no INTEGER NOT NULL,
+  supersedes_id UUID,
+  faculty_name VARCHAR(255) NOT NULL,
+  faculty_code VARCHAR(50) NOT NULL,
+  description TEXT,
+  publication_state TEXT NOT NULL DEFAULT 'draft',
+  published_at TIMESTAMPTZ,
+  published_by UUID,
+  intent_id UUID NOT NULL,
+  intent_digest TEXT NOT NULL,
+  created_by UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT faculty_versions_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT faculty_versions_org_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT faculty_versions_stable_fkey
+    FOREIGN KEY (tenant_id, organization_id, stable_id)
+    REFERENCES public.faculties(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT faculty_versions_scope_identity_key
+    UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT faculty_versions_identity_key
+    UNIQUE (organization_id, stable_id, version_no),
+  CONSTRAINT faculty_versions_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT faculty_versions_successor_key UNIQUE (supersedes_id),
+  CONSTRAINT faculty_versions_supersedes_fkey
+    FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.faculty_versions(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT faculty_versions_version_no_check CHECK (version_no >= 1),
+  CONSTRAINT faculty_versions_chain_check
+    CHECK ((version_no = 1) = (supersedes_id IS NULL)),
+  CONSTRAINT faculty_versions_state_check
+    CHECK (publication_state IN ('draft', 'published')),
+  CONSTRAINT faculty_versions_publication_check
+    CHECK ((publication_state = 'published')
+      = (published_at IS NOT NULL AND published_by IS NOT NULL))
+);
+CREATE INDEX faculty_versions_history_idx
+  ON public.faculty_versions (tenant_id, organization_id, stable_id, version_no DESC);
+
+-- ---------------------------------------------------------------------------
+-- FR-017: department / trade versions.
+-- ---------------------------------------------------------------------------
+CREATE TABLE public.department_versions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  stable_id UUID NOT NULL,
+  version_no INTEGER NOT NULL,
+  supersedes_id UUID,
+  department_name VARCHAR(255) NOT NULL,
+  department_code VARCHAR(50) NOT NULL,
+  description TEXT,
+  structure_model TEXT NOT NULL,
+  structure_rule_ref TEXT NOT NULL,
+  faculty_version_id UUID,
+  parent_department_version_id UUID,
+  publication_state TEXT NOT NULL DEFAULT 'draft',
+  published_at TIMESTAMPTZ,
+  published_by UUID,
+  intent_id UUID NOT NULL,
+  intent_digest TEXT NOT NULL,
+  created_by UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT department_versions_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT department_versions_org_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT department_versions_stable_fkey
+    FOREIGN KEY (tenant_id, stable_id)
+    REFERENCES public.academic_departments(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT department_versions_scope_identity_key
+    UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT department_versions_identity_key
+    UNIQUE (organization_id, stable_id, version_no),
+  CONSTRAINT department_versions_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT department_versions_successor_key UNIQUE (supersedes_id),
+  CONSTRAINT department_versions_supersedes_fkey
+    FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.department_versions(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  -- Same-leaf parents only: the composite keys carry organization_id.
+  CONSTRAINT department_versions_faculty_fkey
+    FOREIGN KEY (tenant_id, organization_id, faculty_version_id)
+    REFERENCES public.faculty_versions(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT department_versions_parent_fkey
+    FOREIGN KEY (tenant_id, organization_id, parent_department_version_id)
+    REFERENCES public.department_versions(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT department_versions_version_no_check CHECK (version_no >= 1),
+  CONSTRAINT department_versions_chain_check
+    CHECK ((version_no = 1) = (supersedes_id IS NULL)),
+  CONSTRAINT department_versions_model_check
+    CHECK (structure_model IN ('flat', 'parented')),
+  CONSTRAINT department_versions_parented_faculty_check
+    CHECK (structure_model <> 'parented' OR faculty_version_id IS NOT NULL),
+  CONSTRAINT department_versions_self_parent_check
+    CHECK (parent_department_version_id IS DISTINCT FROM id),
+  CONSTRAINT department_versions_state_check
+    CHECK (publication_state IN ('draft', 'published')),
+  CONSTRAINT department_versions_publication_check
+    CHECK ((publication_state = 'published')
+      = (published_at IS NOT NULL AND published_by IS NOT NULL))
+);
+CREATE INDEX department_versions_history_idx
+  ON public.department_versions (tenant_id, organization_id, stable_id, version_no DESC);
+CREATE INDEX department_versions_parent_idx
+  ON public.department_versions (tenant_id, organization_id, parent_department_version_id);
+
+-- ---------------------------------------------------------------------------
+-- FR-018: academic-office appointments (facts; no grant columns).
+-- ---------------------------------------------------------------------------
+CREATE TABLE public.academic_office_appointments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  stable_id UUID NOT NULL,
+  version_no INTEGER NOT NULL,
+  supersedes_id UUID,
+  office_code TEXT NOT NULL,
+  unit_kind TEXT NOT NULL,
+  unit_stable_id UUID NOT NULL,
+  faculty_version_id UUID,
+  department_version_id UUID,
+  staff_id UUID NOT NULL,
+  staff_assignment_id UUID NOT NULL,
+  policy_ref TEXT NOT NULL,
+  effective_from TIMESTAMPTZ NOT NULL,
+  effective_to TIMESTAMPTZ,
+  ended_at TIMESTAMPTZ,
+  ended_by UUID,
+  end_reason TEXT,
+  intent_id UUID NOT NULL,
+  intent_digest TEXT NOT NULL,
+  created_by UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT academic_office_appointments_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT academic_office_appointments_org_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT academic_office_appointments_staff_fkey
+    FOREIGN KEY (tenant_id, organization_id, staff_id)
+    REFERENCES public.staff(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT academic_office_appointments_faculty_fkey
+    FOREIGN KEY (tenant_id, organization_id, faculty_version_id)
+    REFERENCES public.faculty_versions(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT academic_office_appointments_department_fkey
+    FOREIGN KEY (tenant_id, organization_id, department_version_id)
+    REFERENCES public.department_versions(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT academic_office_appointments_scope_identity_key
+    UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT academic_office_appointments_identity_key
+    UNIQUE (organization_id, stable_id, version_no),
+  CONSTRAINT academic_office_appointments_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT academic_office_appointments_successor_key UNIQUE (supersedes_id),
+  CONSTRAINT academic_office_appointments_supersedes_fkey
+    FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.academic_office_appointments(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT academic_office_appointments_version_no_check CHECK (version_no >= 1),
+  CONSTRAINT academic_office_appointments_chain_check
+    CHECK ((version_no = 1) = (supersedes_id IS NULL)),
+  CONSTRAINT academic_office_appointments_office_check
+    CHECK (office_code IN ('DEAN', 'ASSOCIATE_DEAN', 'DEPARTMENT_CHAIR', 'DEPUTY_DEPARTMENT_CHAIR')),
+  CONSTRAINT academic_office_appointments_unit_check
+    CHECK (
+      (unit_kind = 'faculty' AND faculty_version_id IS NOT NULL AND department_version_id IS NULL)
+      OR (unit_kind = 'department' AND department_version_id IS NOT NULL AND faculty_version_id IS NULL)
+    ),
+  CONSTRAINT academic_office_appointments_interval_check
+    CHECK (effective_to IS NULL OR effective_to > effective_from),
+  CONSTRAINT academic_office_appointments_end_check
+    CHECK ((ended_at IS NULL) = (ended_by IS NULL))
+);
+CREATE INDEX academic_office_appointments_office_idx
+  ON public.academic_office_appointments
+    (tenant_id, organization_id, unit_stable_id, office_code, effective_from DESC);
+CREATE INDEX academic_office_appointments_staff_idx
+  ON public.academic_office_appointments (tenant_id, organization_id, staff_id);
+
+-- ---------------------------------------------------------------------------
+-- FR-019: professional-registration PREPARATION (disabled by profile, O-62-5).
+-- ---------------------------------------------------------------------------
+CREATE TABLE public.registration_preparation_cases (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  stable_id UUID NOT NULL,
+  version_no INTEGER NOT NULL,
+  supersedes_id UUID,
+  learner_student_id UUID NOT NULL,
+  prepared_by UUID NOT NULL,
+  preparer_kind TEXT NOT NULL,
+  delegation_ref TEXT,
+  regulator_ref TEXT NOT NULL,
+  jurisdiction_code TEXT NOT NULL,
+  route_ref TEXT NOT NULL,
+  checklist_version_ref TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'open',
+  stale_reason TEXT,
+  stale_at TIMESTAMPTZ,
+  intent_id UUID NOT NULL,
+  intent_digest TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT registration_preparation_cases_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT registration_preparation_cases_org_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT registration_preparation_cases_learner_fkey
+    FOREIGN KEY (tenant_id, organization_id, learner_student_id)
+    REFERENCES public.students(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT registration_preparation_cases_scope_identity_key
+    UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT registration_preparation_cases_identity_key
+    UNIQUE (organization_id, stable_id, version_no),
+  CONSTRAINT registration_preparation_cases_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT registration_preparation_cases_successor_key UNIQUE (supersedes_id),
+  CONSTRAINT registration_preparation_cases_supersedes_fkey
+    FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.registration_preparation_cases(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT registration_preparation_cases_version_no_check CHECK (version_no >= 1),
+  CONSTRAINT registration_preparation_cases_chain_check
+    CHECK ((version_no = 1) = (supersedes_id IS NULL)),
+  CONSTRAINT registration_preparation_cases_preparer_check
+    CHECK (preparer_kind IN ('learner', 'delegated_advisor')),
+  CONSTRAINT registration_preparation_cases_delegation_check
+    CHECK (preparer_kind <> 'delegated_advisor' OR delegation_ref IS NOT NULL),
+  CONSTRAINT registration_preparation_cases_state_check
+    CHECK (state IN ('open', 'stale')),
+  CONSTRAINT registration_preparation_cases_stale_check
+    CHECK ((state = 'stale') = (stale_at IS NOT NULL AND stale_reason IS NOT NULL))
+);
+CREATE INDEX registration_preparation_cases_learner_idx
+  ON public.registration_preparation_cases (tenant_id, organization_id, learner_student_id);
+
+CREATE TABLE public.registration_checklist_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  case_id UUID NOT NULL,
+  item_key TEXT NOT NULL,
+  item_label TEXT NOT NULL,
+  evidence_kind TEXT NOT NULL,
+  requires_verified BOOLEAN NOT NULL DEFAULT true,
+  sort_order INTEGER NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT registration_checklist_items_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT registration_checklist_items_org_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT registration_checklist_items_case_fkey
+    FOREIGN KEY (tenant_id, organization_id, case_id)
+    REFERENCES public.registration_preparation_cases(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT registration_checklist_items_scope_identity_key
+    UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT registration_checklist_items_item_key UNIQUE (case_id, item_key),
+  CONSTRAINT registration_checklist_items_kind_check
+    CHECK (evidence_kind IN ('qualification', 'placement', 'identity', 'other'))
+);
+
+CREATE TABLE public.registration_evidence_bindings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  case_id UUID NOT NULL,
+  checklist_item_id UUID NOT NULL,
+  evidence_source TEXT NOT NULL,
+  evidence_ref TEXT NOT NULL,
+  verification_state TEXT NOT NULL,
+  verification_source_ref TEXT,
+  verified_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
+  supersedes_id UUID,
+  intent_id UUID NOT NULL,
+  intent_digest TEXT NOT NULL,
+  created_by UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT registration_evidence_bindings_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT registration_evidence_bindings_org_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT registration_evidence_bindings_case_fkey
+    FOREIGN KEY (tenant_id, organization_id, case_id)
+    REFERENCES public.registration_preparation_cases(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT registration_evidence_bindings_item_fkey
+    FOREIGN KEY (tenant_id, organization_id, checklist_item_id)
+    REFERENCES public.registration_checklist_items(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT registration_evidence_bindings_scope_identity_key
+    UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT registration_evidence_bindings_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT registration_evidence_bindings_successor_key UNIQUE (supersedes_id),
+  CONSTRAINT registration_evidence_bindings_supersedes_fkey
+    FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.registration_evidence_bindings(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT registration_evidence_bindings_source_check
+    CHECK (evidence_source IN ('institution_record', 'uploaded_document', 'placement_dates')),
+  CONSTRAINT registration_evidence_bindings_state_check
+    CHECK (verification_state IN ('verified', 'pending', 'expired', 'disputed', 'unverified')),
+  -- An uploaded certificate or elapsed placement dates never verify an item.
+  CONSTRAINT registration_evidence_bindings_self_asserted_check
+    CHECK (evidence_source = 'institution_record' OR verification_state <> 'verified'),
+  CONSTRAINT registration_evidence_bindings_verified_check
+    CHECK (verification_state <> 'verified'
+      OR (verified_at IS NOT NULL AND verification_source_ref IS NOT NULL))
+);
+CREATE INDEX registration_evidence_bindings_item_idx
+  ON public.registration_evidence_bindings (tenant_id, organization_id, case_id, checklist_item_id, created_at DESC);
+
+-- ---------------------------------------------------------------------------
+-- Immutability: only the named transition columns may change, and only once.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.tertiary_versions_publish_only()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'tertiary structure versions are immutable'
+      USING ERRCODE = '23514';
+  END IF;
+  IF (to_jsonb(NEW) - 'publication_state' - 'published_at' - 'published_by')
+     IS DISTINCT FROM
+     (to_jsonb(OLD) - 'publication_state' - 'published_at' - 'published_by')
+     OR OLD.publication_state <> 'draft'
+     OR NEW.publication_state <> 'published' THEN
+    RAISE EXCEPTION 'only draft -> published is allowed on a structure version'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER faculty_versions_immutable
+  BEFORE UPDATE OR DELETE ON public.faculty_versions
+  FOR EACH ROW EXECUTE FUNCTION public.tertiary_versions_publish_only();
+CREATE TRIGGER department_versions_immutable
+  BEFORE UPDATE OR DELETE ON public.department_versions
+  FOR EACH ROW EXECUTE FUNCTION public.tertiary_versions_publish_only();
+
+-- FR-017: a parent chain that reaches the new row's own stable identity is a
+-- cycle. Parent versions are immutable, so checking at insert is sufficient.
+CREATE OR REPLACE FUNCTION public.department_versions_cycle_check()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  cycle_found BOOLEAN;
+BEGIN
+  IF NEW.parent_department_version_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  WITH RECURSIVE chain(version_id, stable_id, depth) AS (
+    SELECT d.id, d.stable_id, 1
+      FROM public.department_versions d
+     WHERE d.id = NEW.parent_department_version_id
+       AND d.tenant_id = NEW.tenant_id
+       AND d.organization_id = NEW.organization_id
+    UNION ALL
+    SELECT p.id, p.stable_id, c.depth + 1
+      FROM chain c
+      JOIN public.department_versions child ON child.id = c.version_id
+      JOIN public.department_versions p
+        ON p.id = child.parent_department_version_id
+       AND p.tenant_id = NEW.tenant_id
+       AND p.organization_id = NEW.organization_id
+     WHERE c.depth < 64
+  )
+  SELECT EXISTS (SELECT 1 FROM chain WHERE chain.stable_id = NEW.stable_id)
+    INTO cycle_found;
+  IF cycle_found THEN
+    RAISE EXCEPTION 'department version parent chain forms a cycle'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER department_versions_no_cycle
+  BEFORE INSERT ON public.department_versions
+  FOR EACH ROW EXECUTE FUNCTION public.department_versions_cycle_check();
+
+CREATE OR REPLACE FUNCTION public.academic_office_appointments_end_only()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'office appointments are retained facts'
+      USING ERRCODE = '23514';
+  END IF;
+  IF (to_jsonb(NEW) - 'ended_at' - 'ended_by' - 'end_reason')
+     IS DISTINCT FROM (to_jsonb(OLD) - 'ended_at' - 'ended_by' - 'end_reason')
+     OR OLD.ended_at IS NOT NULL
+     OR NEW.ended_at IS NULL THEN
+    RAISE EXCEPTION 'an office appointment may only be ended, once'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER academic_office_appointments_immutable
+  BEFORE UPDATE OR DELETE ON public.academic_office_appointments
+  FOR EACH ROW EXECUTE FUNCTION public.academic_office_appointments_end_only();
+
+CREATE OR REPLACE FUNCTION public.registration_cases_stale_only()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'registration preparation cases keep provenance'
+      USING ERRCODE = '23514';
+  END IF;
+  IF (to_jsonb(NEW) - 'state' - 'stale_reason' - 'stale_at')
+     IS DISTINCT FROM (to_jsonb(OLD) - 'state' - 'stale_reason' - 'stale_at')
+     OR OLD.state <> 'open'
+     OR NEW.state <> 'stale' THEN
+    RAISE EXCEPTION 'a preparation case may only be marked stale, once'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER registration_preparation_cases_immutable
+  BEFORE UPDATE OR DELETE ON public.registration_preparation_cases
+  FOR EACH ROW EXECUTE FUNCTION public.registration_cases_stale_only();
+
+CREATE OR REPLACE FUNCTION public.registration_rows_append_only()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  RAISE EXCEPTION 'registration checklist items and evidence bindings are append-only'
+    USING ERRCODE = '23514';
+END;
+$$;
+
+CREATE TRIGGER registration_checklist_items_append_only
+  BEFORE UPDATE OR DELETE ON public.registration_checklist_items
+  FOR EACH ROW EXECUTE FUNCTION public.registration_rows_append_only();
+CREATE TRIGGER registration_evidence_bindings_append_only
+  BEFORE UPDATE OR DELETE ON public.registration_evidence_bindings
+  FOR EACH ROW EXECUTE FUNCTION public.registration_rows_append_only();
+
+REVOKE ALL ON FUNCTION public.tertiary_versions_publish_only() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.department_versions_cycle_check() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.academic_office_appointments_end_only() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.registration_cases_stale_only() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.registration_rows_append_only() FROM PUBLIC, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- RLS: static, per table. No direct client access of any kind.
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.faculty_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.department_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academic_office_appointments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.registration_preparation_cases ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.registration_checklist_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.registration_evidence_bindings ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY faculty_versions_deny_direct ON public.faculty_versions
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY department_versions_deny_direct ON public.department_versions
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY academic_office_appointments_deny_direct ON public.academic_office_appointments
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY registration_preparation_cases_deny_direct ON public.registration_preparation_cases
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY registration_checklist_items_deny_direct ON public.registration_checklist_items
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE POLICY registration_evidence_bindings_deny_direct ON public.registration_evidence_bindings
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+REVOKE ALL ON TABLE public.faculty_versions FROM anon, authenticated;
+REVOKE ALL ON TABLE public.department_versions FROM anon, authenticated;
+REVOKE ALL ON TABLE public.academic_office_appointments FROM anon, authenticated;
+REVOKE ALL ON TABLE public.registration_preparation_cases FROM anon, authenticated;
+REVOKE ALL ON TABLE public.registration_checklist_items FROM anon, authenticated;
+REVOKE ALL ON TABLE public.registration_evidence_bindings FROM anon, authenticated;
+
+GRANT SELECT, INSERT, UPDATE ON TABLE public.faculty_versions TO service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.department_versions TO service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.academic_office_appointments TO service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.registration_preparation_cases TO service_role;
+GRANT SELECT, INSERT ON TABLE public.registration_checklist_items TO service_role;
+GRANT SELECT, INSERT ON TABLE public.registration_evidence_bindings TO service_role;
+
+
+-- =====================================================================
+-- Section: integrator. Office facts reference an existing staff-to-leaf
+-- assignment (g2 table above). Assignments are revoked, never deleted.
+-- =====================================================================
+ALTER TABLE public.academic_office_appointments
+  ADD CONSTRAINT academic_office_appointments_assignment_fkey
+  FOREIGN KEY (staff_assignment_id)
+  REFERENCES public.staff_leaf_assignments(id) ON DELETE NO ACTION;
+
 COMMIT;

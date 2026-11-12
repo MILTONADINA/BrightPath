@@ -4,10 +4,8 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  type UniversityAuthorizationContext,
-  universityOrganizationWhere,
-} from './university-authorization-context.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { tertiaryOrganizationWhere } from './university-tertiary-scope.helper';
 import { assertDepartmentChairInOrganization } from './university-department-fk.helper';
 
 @Injectable()
@@ -29,7 +27,7 @@ export class UniversityDepartmentsMutationsService {
       where: {
         id: data.faculty_id,
         tenant_id: tenantId,
-        ...universityOrganizationWhere(context),
+        ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
       },
       select: { id: true, organization_id: true },
     });
@@ -98,7 +96,7 @@ export class UniversityDepartmentsMutationsService {
         tenant_id: tenantId,
         faculties: {
           tenant_id: tenantId,
-          ...universityOrganizationWhere(context),
+          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
         },
       },
       include: { faculties: { select: { organization_id: true } } },
@@ -111,7 +109,7 @@ export class UniversityDepartmentsMutationsService {
         where: {
           id: data.faculty_id,
           tenant_id: tenantId,
-          ...universityOrganizationWhere(context),
+          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
         },
         select: { id: true, organization_id: true },
       });
@@ -141,8 +139,13 @@ export class UniversityDepartmentsMutationsService {
           `Department with code ${data.code} already exists`,
         );
     }
+    // FR-015: the write repeats the tenant and the source leaf predicate.
     const updated = await this.prisma.academic_departments.update({
-      where: { id },
+      where: {
+        id,
+        tenant_id: tenantId,
+        faculties: { tenant_id: tenantId, organization_id: existing.faculties.organization_id },
+      },
       data: {
         ...(data.name && { name: data.name.trim() }),
         ...(data.code && { code: data.code.toUpperCase().trim() }),

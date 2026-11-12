@@ -123,13 +123,25 @@ export class LegacyCredentialInventoryService {
   }
 
   /** Static per-column count; only reached when the column is present. */
-  private async count(column: LegacyCredentialColumn): Promise<number> {
-    const rows =
-      column === 'password_hash'
-        ? await this.prisma.$queryRaw<Array<{ n: bigint }>>`
-            SELECT count(*) AS n FROM public.users WHERE password_hash IS NOT NULL`
-        : await this.prisma.$queryRaw<Array<{ n: bigint }>>`
-            SELECT count(*) AS n FROM public.users WHERE two_factor_secret IS NOT NULL`;
-    return Number(rows[0]?.n ?? 0);
+  private count(column: LegacyCredentialColumn): Promise<number> {
+    return countLegacyCredentialColumn(this.prisma, column);
   }
+}
+
+/**
+ * FR-007/FR-009: the only static non-null count over a retired column. Other
+ * inventories (feature 05 credential-material) delegate here instead of naming
+ * the retired fields themselves. Never selects a value.
+ */
+export async function countLegacyCredentialColumn(
+  db: Pick<PrismaService, '$queryRaw'>,
+  column: LegacyCredentialColumn,
+): Promise<number> {
+  const rows =
+    column === 'password_hash'
+      ? await db.$queryRaw<Array<{ n: bigint | number }>>`
+          SELECT count(*)::int AS n FROM public.users WHERE password_hash IS NOT NULL`
+      : await db.$queryRaw<Array<{ n: bigint | number }>>`
+          SELECT count(*)::int AS n FROM public.users WHERE two_factor_secret IS NOT NULL`;
+  return Number(rows[0]?.n ?? 0);
 }

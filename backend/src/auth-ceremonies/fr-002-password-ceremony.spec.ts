@@ -165,8 +165,12 @@ describe('FR-002 password ceremony', () => {
 
     it('lists every quarantined legacy column and reports counts only', async () => {
       const db = {
-        $queryRaw: jest.fn(async (sql: { sql?: string; strings?: string[] }) => {
-          const text = sql.sql ?? (sql.strings ?? []).join('?');
+        // Prisma.Sql objects, or a tagged-template call (the retired users
+        // columns are counted by the feature 34 inventory, FR-009).
+        $queryRaw: jest.fn(async (sql: { sql?: string; strings?: string[] } | readonly string[]) => {
+          const text = Array.isArray(sql)
+            ? sql.join('?')
+            : ((sql as { sql?: string }).sql ?? ((sql as { strings?: string[] }).strings ?? []).join('?'));
           if (text.includes('information_schema')) {
             return QUARANTINED_CREDENTIAL_COLUMNS.map((c) => ({ table_name: c.table, column_name: c.column }));
           }

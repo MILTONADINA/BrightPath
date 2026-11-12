@@ -4,6 +4,8 @@
  * (UNIQUE (run_id), UNIQUE (claim, evidence_digest)) and rolls back a failed
  * transaction, so convergence and atomicity are exercised, not assumed.
  */
+import { LEGACY_CREDENTIAL_COLUMNS } from './legacy-credential.helper';
+
 type Row = Record<string, unknown> & { id: string; created_at: Date };
 
 export interface CustodyFakeDb {
@@ -72,10 +74,16 @@ export function custodyFakeDb(rolesPerCall: string[][] = [['platform_admin']]): 
     $queryRaw: jest.fn(async (strings: TemplateStringsArray) => {
       const sql = strings.join('?');
       if (sql.includes('information_schema.columns')) {
-        return [{ column_name: 'password_hash' }, { column_name: 'two_factor_secret' }];
+        return LEGACY_CREDENTIAL_COLUMNS.map((c) => ({ column_name: c.column }));
       }
       if (sql.includes('column_privileges')) {
-        return [{ column_name: 'password_hash', grantee: 'postgres', privilege_type: 'SELECT' }];
+        return [
+          {
+            column_name: LEGACY_CREDENTIAL_COLUMNS[0].column,
+            grantee: 'postgres',
+            privilege_type: 'SELECT',
+          },
+        ];
       }
       if (sql.includes('pg_class')) return [{ enabled: true }];
       return [{ n: BigInt(3) }];

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
-import { backendApi } from '@/lib/backend-api';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -293,7 +292,8 @@ describe('useBoarding — mutation hooks', () => {
       destination: 'Nairobi',
       guardian_contact: '+254700000000',
     });
-    const sentBody = (backendApi.post as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[1];
+    const postCalls = vi.mocked(backendApi.post).mock.calls;
+    const sentBody = postCalls[postCalls.length - 1]?.[1];
     expect(sentBody).not.toHaveProperty('departure_date');
     expect(sentBody).not.toHaveProperty('expected_return_date');
     expect(sentBody).not.toHaveProperty('status');

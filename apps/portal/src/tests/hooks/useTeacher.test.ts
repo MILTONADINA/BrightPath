@@ -119,7 +119,6 @@ import {
   useLMSRecentAssignments,
   useLMSForumActivity,
   useTeacherClassSubjectCombos,
-  useTeacherClassPerformance,
   useTeacherAssignmentStats,
   useTeacherClassesAndSubjects,
   useCurrentTermBySchool,

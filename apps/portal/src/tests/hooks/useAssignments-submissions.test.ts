@@ -66,6 +66,7 @@ describe('assignment submission mutations', () => {
     await act(async () => {
       await result.current.mutateAsync({
         submissionId: 'sub-1',
+        score: 70,
         feedback: 'Redo section 3',
       });
     });
@@ -73,7 +74,7 @@ describe('assignment submission mutations', () => {
     await waitFor(() =>
       expect(api.returnSubmissionWithFeedback).toHaveBeenCalledWith(
         'sub-1',
-        'Redo section 3',
+        expect.objectContaining({ score: 70, feedback: 'Redo section 3' }),
       ),
     );
     // The id must be first: it is interpolated into the URL path.
@@ -83,7 +84,7 @@ describe('assignment submission mutations', () => {
   it('returning without feedback still targets the submission', async () => {
     const { result } = renderHook(() => useReturnSubmission(), { wrapper });
     await act(async () => {
-      await result.current.mutateAsync({ submissionId: 'sub-2' });
+      await result.current.mutateAsync({ submissionId: 'sub-2', score: 0 });
     });
     expect(api.returnSubmissionWithFeedback.mock.calls[0][0]).toBe('sub-2');
   });

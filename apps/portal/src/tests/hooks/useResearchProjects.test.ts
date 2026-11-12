@@ -32,10 +32,10 @@ const {
     { id: 'rp1', title: 'Climate Study', tenant_id: 'tenant-abc' },
   ]),
   mockFetchStaffSupervisors: vi.fn().mockResolvedValue([
-    { id: 'sup1', name: 'Dr. Smith' },
+    { id: 'sup1', profiles: { full_name: 'Dr. Smith' } },
   ]),
   mockFetchProgramEnrollments: vi.fn().mockResolvedValue([
-    { id: 'pe1', program_name: 'BSc Computer Science' },
+    { id: 'pe1', registration_number: 'REG-1', programs: { program_name: 'BSc Computer Science' } },
   ]),
   mockSaveResearchProject: vi.fn().mockResolvedValue({ id: 'rp2', title: 'New Project' }),
   mockDeleteResearchProject: vi.fn().mockResolvedValue({ deleted: true }),
@@ -75,9 +75,9 @@ describe('useResearchProjects hooks', () => {
     mockFetchResearchProjects.mockResolvedValue([
       { id: 'rp1', title: 'Climate Study', tenant_id: 'tenant-abc' },
     ]);
-    mockFetchStaffSupervisors.mockResolvedValue([{ id: 'sup1', name: 'Dr. Smith' }]);
+    mockFetchStaffSupervisors.mockResolvedValue([{ id: 'sup1', profiles: { full_name: 'Dr. Smith' } }]);
     mockFetchProgramEnrollments.mockResolvedValue([
-      { id: 'pe1', program_name: 'BSc Computer Science' },
+      { id: 'pe1', registration_number: 'REG-1', programs: { program_name: 'BSc Computer Science' } },
     ]);
     mockSaveResearchProject.mockResolvedValue({ id: 'rp2', title: 'New Project' });
     mockDeleteResearchProject.mockResolvedValue({ deleted: true });
@@ -125,7 +125,7 @@ describe('useResearchProjects hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data?.[0].name).toBe('Dr. Smith');
+      expect(result.current.data?.[0].profiles?.full_name).toBe('Dr. Smith');
     });
 
     it('is disabled when no tenant_id', () => {
@@ -149,7 +149,7 @@ describe('useResearchProjects hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data?.[0].program_name).toBe('BSc Computer Science');
+      expect(result.current.data?.[0].programs?.program_name).toBe('BSc Computer Science');
     });
   });
 

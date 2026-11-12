@@ -379,14 +379,15 @@ describe('communication current canonical coverage closure', () => {
       expect(isTransientEmailError({ message: 'socket hang up' })).toBe(true);
     });
 
-    it('backs off once and returns the provider acknowledgement', async () => {
+    it('backs off once after a pre-send failure and returns the provider acknowledgement', async () => {
       jest.useFakeTimers();
       const send = jest
         .fn()
-        .mockResolvedValueOnce({
-          data: null,
-          error: { statusCode: 503, message: 'temporary' },
-        })
+        .mockRejectedValueOnce(
+          Object.assign(new TypeError('fetch failed'), {
+            cause: { code: 'ECONNREFUSED' },
+          }),
+        )
         .mockResolvedValueOnce({ data: { id: ' accepted-a ' }, error: null });
       const logger = {
         warn: jest.fn(),

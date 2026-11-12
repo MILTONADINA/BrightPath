@@ -1,7 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { BackupRestoreService } from './backup-restore.service';
 import { BackupExportService } from './backup-export.service';
+import { describeRestoreNotUndone } from './backup-restore-hardening.helper';
+import { RESTORE_COLUMN_ALLOWLIST } from './backup-restore-allowlist';
+import type { ProviderEffectLookup } from './backup-effect-reconciliation.helper';
+import {
+  PROVIDER_EFFECT_LOOKUP,
+  reconcileRestoredEffects,
+  UnconfiguredProviderEffectLookup,
+} from './backup-restore-reconcile.helper';
 
 export interface BackupStatus {
   lastBackupAt: string | null;
@@ -35,6 +43,9 @@ export class BackupService {
     private readonly prisma: PrismaService,
     private readonly restoreService: BackupRestoreService,
     private readonly exportSvc: BackupExportService,
+    @Optional()
+    @Inject(PROVIDER_EFFECT_LOOKUP)
+    private readonly effectLookup: ProviderEffectLookup = new UnconfiguredProviderEffectLookup(),
   ) {}
 
   /**
@@ -72,8 +83,27 @@ export class BackupService {
   }
 
   /** Delegate restore to BackupRestoreService */
-  restoreData(tenantId: string, backup: BackupExportResult) {
-    return this.restoreService.restoreData(tenantId, backup);
+  async restoreData(tenantId: string, backup: BackupExportResult) {
+    const result = await this.restoreService.restoreData(tenantId, backup);
+    // Feature 81 FR-001 / US-81.1: the restore has committed; reconcile every
+    // effect committed after the snapshot instant by its original idempotency
+    // identity. Matched or INDETERMINATE, never re-issued.
+    const reconciliation = await reconcileRestoredEffects(
+      this.prisma,
+      this.effectLookup,
+      tenantId,
+      backup.exportedAt,
+    );
+    // Feature 81 FR-003: state the committed effects this restore did not
+    // and could not undo (structural classes and table names only).
+    return {
+      ...result,
+      notUndone: describeRestoreNotUndone(
+        Object.keys(RESTORE_COLUMN_ALLOWLIST),
+        this.getExportableTables(),
+      ),
+      reconciliation,
+    };
   }
 
   getExportableTables(): string[] {

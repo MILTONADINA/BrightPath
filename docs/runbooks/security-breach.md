@@ -233,8 +233,9 @@ WHERE timestamp > NOW() - INTERVAL '24 hours'
 GROUP BY user_id, table_name
 HAVING COUNT(*) > 100;
 
-# 2. Notify affected users (GDPR/legal requirement)
-# 3. File breach report with data protection authority (72 hours)
+# 2. Route the notification decision to the competent authority (feature 81 FR-011)
+# 3. File any regulator report within the deadline named by the approved
+#    jurisdiction profile (counsel-owned field; no default deadline applies)
 ```
 
 ---
@@ -243,15 +244,20 @@ HAVING COUNT(*) > 100;
 
 ### Data Breach Notification Requirements
 
+> Feature 81 (FR-011): notification deadlines, thresholds and recipients are
+> counsel-owned fields of an approved jurisdiction profile. Until counsel
+> approves one, no deadline below is a default, and the decision is routed to
+> the competent authority rather than computed by BrightPath.
+
 **GDPR (EU)**:
 
-- Notify supervisory authority within 72 hours
+- Notify supervisory authority within: `<counsel-owned: approved jurisdiction profile>`
 - Notify affected individuals if high risk
 - Document breach in records
 
 **Kenya Data Protection Act**:
 
-- Notify Data Commissioner within 72 hours
+- Notify Data Commissioner within: `<counsel-owned: approved jurisdiction profile>`
 - Notify affected data subjects
 
 **FERPA (US Schools)**:

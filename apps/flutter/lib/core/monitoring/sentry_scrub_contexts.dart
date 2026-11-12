@@ -3,6 +3,10 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'sentry_scrub.dart';
 
 /// Context scrubbing (INV-SEC-045): contexts are rebuilt field by field.
+///
+/// Feature 81 FR-006: no root, debug or device-status field (`os.rooted`,
+/// `device.simulator`, `app.build_type`) is forwarded until feature 83
+/// approves an exact field inventory; the rebuilt contexts omit them.
 
 /// Context keys kept after being rebuilt field by field (SDK-generated,
 /// non-personal). `device` drops the user-set name, `app` the view names and
@@ -52,8 +56,6 @@ String? _runtimeVer(String? v) =>
 Object? Function(Object?) _str(String? Function(String?) f) =>
     (v) => v is String ? f(v) : null;
 
-Object? _flag(Object? v) => v is bool ? v : null;
-
 final Map<String, Map<String, Object? Function(Object?)>> _mapRules = {
   'device': {
     'family': _str(_lbl),
@@ -67,7 +69,6 @@ final Map<String, Map<String, Object? Function(Object?)>> _mapRules = {
     'version': _str(_ver),
     'build': _str(_lbl),
     'kernel_version': _str(_lbl),
-    'rooted': _flag,
     'theme': _str(_theme),
   },
   'app': {
@@ -101,7 +102,6 @@ Object? _scrubContext(String key, Object? v) {
       arch: _lbl(v.arch),
       brand: _lbl(v.brand),
       manufacturer: _lbl(v.manufacturer),
-      simulator: v.simulator,
       memorySize: v.memorySize,
       orientation: v.orientation,
     );
@@ -112,7 +112,6 @@ Object? _scrubContext(String key, Object? v) {
       version: _ver(v.version),
       build: _lbl(v.build),
       kernelVersion: _lbl(v.kernelVersion),
-      rooted: v.rooted,
       theme: _theme(v.theme),
     );
   }
@@ -122,7 +121,6 @@ Object? _scrubContext(String key, Object? v) {
       version: _ver(v.version),
       identifier: _lbl(v.identifier),
       build: _lbl(v.build),
-      buildType: _ok(_opLike, v.buildType),
       inForeground: v.inForeground,
     );
   }

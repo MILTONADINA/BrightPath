@@ -63,9 +63,11 @@ export class EmailSenderService {
   }
 
   /**
-   * Resend send wrapped in a bounded retry (up to 3 attempts) for TRANSIENT
-   * failures only (timeouts, 429, 5xx). Permanent failures (invalid recipient,
-   * validation) return on the first attempt without burning retries.
+   * Resend send whose retries are decided by the feature 81 FR-001 operation
+   * retry catalogue through classifyRetry: only a send that provably never
+   * reached the provider is retried (same idempotency key); a timeout is
+   * reported INDETERMINATE and never re-sent; provider error answers and
+   * permanent failures return on the first attempt.
    *
    * envelope: a failed EmailResult is intentional per-message provider data
    * (consumed by bulk loops / notification dispatch), not an HTTP error.

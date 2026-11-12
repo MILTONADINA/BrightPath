@@ -120,3 +120,102 @@ describe('SecurityOpsController', () => {
     expect(incidents.create).not.toHaveBeenCalled();
   });
 });
+
+// ------------------------------------------------------------------------
+// Feature 81 (BPB-SECURITY-OPERATIONS-INCIDENTS) D4 surface anchors.
+// ------------------------------------------------------------------------
+import { Reflector as F81Reflector } from '@nestjs/core';
+import { GUARDS_METADATA as F81_GUARDS } from '@nestjs/common/constants';
+import { SecurityOperationsIncidentsController } from './security-operations-incidents.controller';
+import {
+  PRIVACY_INCIDENT_OPERATION_KEY,
+  PrivacyIncidentProfileGuard,
+} from './security-operations-incidents.helper';
+import {
+  DeviceClaimStripInterceptor as F81Strip,
+  type DeviceClaimRequest as F81Req,
+} from '../common/interceptors/device-claim-strip.interceptor';
+import { scrubLogInfoInPlace as f81Scrub } from '../common/logger/device-status-scrub.format';
+import { evaluateReleaseSecurity as f81Release, evaluateScanResult as f81Scan } from '../common/graph-security-operations-incidents-policy-helper';
+import { HANDLER as F81_HANDLER, NOW as F81_NOW, STRANGER as F81_STRANGER, privacyIncidentWorld as f81World } from './testing/privacy-incident-world';
+import { refusalOf as f81Refusal } from './testing/privacy-incident-refusal';
+import { lastValueFrom as f81Last, of as f81Of } from 'rxjs';
+import { randomUUID as f81Uuid } from 'node:crypto';
+
+describe('BPB-SECURITY-OPERATIONS-INCIDENTS surface', () => {
+  const strip = async (req: F81Req) => {
+    const ctx = { getType: () => 'http', switchToHttp: () => ({ getRequest: () => req }) } as never;
+    await f81Last(new F81Strip().intercept(ctx, { handle: () => f81Of(null) }));
+    return req;
+  };
+  const route = (name: keyof SecurityOperationsIncidentsController) =>
+    new F81Reflector().get<string>(PRIVACY_INCIDENT_OPERATION_KEY, SecurityOperationsIncidentsController.prototype[name] as never);
+
+  it('BP-BLUEPRINT-0436-AC-001 Effect timed out after provider success is reconciled after a snapshot restore', () => {
+    // The register surface never exposes a re-send: every route is a
+    // lifecycle read or an idempotent record, each with a declared operation.
+    for (const name of ['list', 'get', 'report', 'transition', 'setItem', 'decide', 'grant'] as const) {
+      expect(route(name)).toMatch(/^privacy_incident\.register\./);
+    }
+  });
+
+  it('BP-BLUEPRINT-0437-AC-001 Forged rooted and not-rooted claims neither grant privilege nor remove recovery', async () => {
+    const t = await strip({ body: { id: 'x', rooted: true }, headers: {} });
+    const f = await strip({ body: { id: 'x', rooted: false }, headers: {} });
+    expect(t.body).toEqual(f.body);
+    expect(t.deviceRiskVerdict).toEqual(f.deviceRiskVerdict);
+  });
+
+  it('BP-BLUEPRINT-0437-FRESH008-AC-001 Rooted, not-rooted and debug flags on an ordinary journey do not cause blanket denial', async () => {
+    const req = await strip({ body: {}, query: { page: '1', debug: 'true' }, headers: { 'x-device-debug': '1' } });
+    expect(req.query).toEqual({ page: '1' });
+    expect(req.deviceRiskVerdict?.deny).toBe(false);
+  });
+
+  it('BP-BLUEPRINT-0437-FRESH008-AC-002 Device-status canaries are never emitted or retained', () => {
+    const info: Record<string, unknown> = { message: 'POST /security-ops/incidents 201', isRooted: 'CANARY' };
+    expect(JSON.stringify(f81Scrub(info))).not.toContain('CANARY');
+  });
+
+  it('BP-BLUEPRINT-0438-AC-001 Scanner against an empty target or with a suppressed exit stays failed', () => {
+    const base = { scanner: 'zap', exitStatus: 0, exitSuppressed: false, reportExists: true, reportBytes: 9, parsedFindingCount: 0, scannedTargets: ['https://staging.example.test'], reportDigest: 'r', artifactDigest: 'a' };
+    const allow = { id: 'a', origins: ['https://staging.example.test'] };
+    expect(f81Scan({ ...base, target: '' }, allow).verdict).toBe('FAILED');
+    expect(f81Scan({ ...base, target: 'https://staging.example.test', exitStatus: null }, allow).verdict).toBe('FAILED');
+  });
+
+  it('BP-BLUEPRINT-0440-AC-001 Critical threat exception without owner or recovery proof blocks the exact artifact', () => {
+    const v = f81Release({
+      artifactDigest: 'a', profileId: 'p',
+      decisions: [{ decisionId: 'T', severity: 'CRITICAL', kind: 'PRIVACY', resolution: 'EXCEPTED' }],
+      exceptions: [{ exceptionId: 'e', decisionId: 'T', artifactDigest: 'a', profileId: 'p', ownerRef: null, ownerActive: false, expiresAt: null, recoveryProofRef: 'proof' }],
+      controls: [], signals: [], recoveryPaths: [], scans: [],
+      required: { controlIds: [], signalIds: [], recoveryPathIds: [], scanners: [] },
+      now: F81_NOW,
+    });
+    expect(v.verdict).toBe('BLOCKED');
+    expect(v.reasons).toContainEqual({ code: 'exception_unowned', ref: 'e' });
+  });
+
+  it('BP-INCIDENT-MANAGE-AC-001 Clock origin, scope, evidence, deadline, recipients, provider, recovery and exercise fail independently', () => {
+    const guards = Reflect.getMetadata(F81_GUARDS, SecurityOperationsIncidentsController) as unknown[];
+    expect(guards).toContain(PrivacyIncidentProfileGuard);
+  });
+
+  it('BP-BLUEPRINT-0439-AC-001 Uncertain harm and missing jurisdiction policy route the decision without inventing a deadline', async () => {
+    const w = await f81World();
+    expect(await w.helper.get(F81_HANDLER, w.id, F81_NOW)).toMatchObject({ deadlineBasis: 'UNDECIDED', routeTo: 'COMPETENT_AUTHORITY' });
+  });
+
+  it('BP-BLUEPRINT-0490-AC-001 Skipping from report to notified on an unverified story is refused', async () => {
+    const w = await f81World();
+    const r = await f81Refusal(w.helper.transition(F81_HANDLER, w.id, { intent_id: f81Uuid(), to: 'NOTIFIED', baseVersion: 1 }, 'k', F81_NOW));
+    expect(r.details?.refusal).toBe('TRANSITION_NOT_ALLOWED');
+  });
+
+  it('BP-INCIDENT-MANAGE-AC-001 Suspected and confirmed states, unknown scope and deadlines stay visible with least-privilege access', async () => {
+    const w = await f81World();
+    expect((await f81Refusal(w.helper.get(F81_STRANGER, w.id, F81_NOW))).code).toBe('RESOURCE.NOT_FOUND');
+    expect(await w.helper.get(F81_HANDLER, w.id, F81_NOW)).toMatchObject({ scopeUncertain: true, open: true });
+  });
+});

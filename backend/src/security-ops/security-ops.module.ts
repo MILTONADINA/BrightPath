@@ -14,6 +14,12 @@ import { SecurityIncidentEvidenceService } from './security-incident-evidence.se
 import { SecurityIncidentActorsService } from './security-incident-actors.service';
 import { FacilityWorkOrdersService } from './facility-work-orders.service';
 import { SecurityOperationsCapabilityGuard } from './security-operations-capability.guard';
+import { SecurityOperationsIncidentsController } from './security-operations-incidents.controller';
+import {
+  PrivacyIncidentCapabilitySource,
+  PrivacyIncidentProfileGuard,
+  SecurityOperationsIncidentsHelper,
+} from './security-operations-incidents.helper';
 
 /**
  * SecurityOpsController is registered FIRST so its static `rounds/today` route
@@ -23,12 +29,15 @@ import { SecurityOperationsCapabilityGuard } from './security-operations-capabil
  */
 @Module({
   imports: [PrismaModule],
+  // Feature 81: the privacy-incident register is a separate record family
+  // (privacy_incidents*) from the patrol/campus-incident log above.
   controllers: [
     SecurityOpsController,
     SecurityOperationsController,
     SecurityRoundObservationsController,
     SecurityIncidentRecordsController,
     FacilityWorkOrdersController,
+    SecurityOperationsIncidentsController,
   ],
   providers: [
     SecurityRoundsService,
@@ -40,6 +49,9 @@ import { SecurityOperationsCapabilityGuard } from './security-operations-capabil
     SecurityIncidentActorsService,
     FacilityWorkOrdersService,
     SecurityOperationsCapabilityGuard,
+    SecurityOperationsIncidentsHelper,
+    PrivacyIncidentCapabilitySource,
+    PrivacyIncidentProfileGuard,
   ],
   exports: [SecurityRoundsService, SecurityIncidentsService],
 })

@@ -243,48 +243,62 @@ describe('EmailSenderService', () => {
         return promise;
       };
 
-      it('retries a transient returned error (rate_limit_exceeded) then succeeds', async () => {
+      // Feature 81 FR-001: retries are decided by the catalogued policy for
+      // communication.email.send (NON_IDEMPOTENT_EXTERNAL).
+      it('does NOT repeat a send the provider answered with rate_limit_exceeded', async () => {
+        resendSendMock.mockResolvedValue({
+          data: null,
+          error: { name: 'rate_limit_exceeded', message: 'slow down' },
+        });
+        const result = await runWithTimers();
+        expect(resendSendMock).toHaveBeenCalledTimes(1);
+        expect(result).toEqual({
+          success: false,
+          error: 'EMAIL_DELIVERY_FAILED',
+        });
+      });
+
+      it('does NOT repeat a send the provider answered with a 5xx', async () => {
+        resendSendMock.mockResolvedValue({
+          data: null,
+          error: { name: 'internal_server_error', message: 'boom' },
+        });
+        const result = await runWithTimers();
+        expect(resendSendMock).toHaveBeenCalledTimes(1);
+        expect(result.success).toBe(false);
+      });
+
+      it('reports a thrown timeout as INDETERMINATE and never re-sends it', async () => {
         resendSendMock
-          .mockResolvedValueOnce({
-            data: null,
-            error: { name: 'rate_limit_exceeded', message: 'slow down' },
-          })
-          .mockResolvedValueOnce({ data: { id: 'retried-1' }, error: null });
+          .mockRejectedValueOnce(new Error('Connection timeout'))
+          .mockResolvedValueOnce({ data: { id: 'must-not-send' }, error: null });
+        const result = await runWithTimers();
+        expect(resendSendMock).toHaveBeenCalledTimes(1);
+        expect(result).toEqual({
+          success: false,
+          error: 'EMAIL_DELIVERY_INDETERMINATE',
+        });
+      });
+
+      it('retries a send that never reached the provider with the same key', async () => {
+        resendSendMock
+          .mockRejectedValueOnce(
+            Object.assign(new Error('connect refused'), { code: 'ECONNREFUSED' }),
+          )
+          .mockResolvedValueOnce({ data: { id: 'ok-3' }, error: null });
         const result = await runWithTimers();
         expect(resendSendMock).toHaveBeenCalledTimes(2);
         const keys = resendSendMock.mock.calls.map(
           (call) => call[1].idempotencyKey,
         );
         expect(new Set(keys).size).toBe(1);
-        expect(result).toEqual({ success: true, messageId: 'retried-1' });
+        expect(result).toEqual({ success: true, messageId: 'ok-3' });
       });
 
-      it('retries a transient 5xx returned error then succeeds', async () => {
-        resendSendMock
-          .mockResolvedValueOnce({
-            data: null,
-            error: { name: 'internal_server_error', message: 'boom' },
-          })
-          .mockResolvedValueOnce({ data: { id: 'ok-2' }, error: null });
-        const result = await runWithTimers();
-        expect(resendSendMock).toHaveBeenCalledTimes(2);
-        expect(result.success).toBe(true);
-      });
-
-      it('retries a transient thrown error (timeout) then succeeds', async () => {
-        resendSendMock
-          .mockRejectedValueOnce(new Error('Connection timeout'))
-          .mockResolvedValueOnce({ data: { id: 'ok-3' }, error: null });
-        const result = await runWithTimers();
-        expect(resendSendMock).toHaveBeenCalledTimes(2);
-        expect(result.success).toBe(true);
-      });
-
-      it('gives up after 3 attempts on a persistent transient error', async () => {
-        resendSendMock.mockResolvedValue({
-          data: null,
-          error: { name: 'rate_limit_exceeded', message: 'still slow' },
-        });
+      it('gives up after the declared 3 attempts when the send never leaves', async () => {
+        resendSendMock.mockRejectedValue(
+          Object.assign(new Error('dns'), { code: 'ENOTFOUND' }),
+        );
         const result = await runWithTimers();
         expect(resendSendMock).toHaveBeenCalledTimes(3);
         expect(result).toEqual({

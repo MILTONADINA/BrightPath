@@ -6117,6 +6117,9 @@ model student_course_enrollments {
   credits_earned  Decimal?   @db.Decimal(4, 1)
   created_at      DateTime?  @default(now()) @db.Timestamptz(6)
   updated_at      DateTime?  @default(now()) @db.Timestamptz(6)
+  published_at    DateTime?  @db.Timestamptz(6)
+  published_by    String?    @db.Uuid
+  publish_intent_id String?  @db.Uuid
   courses         courses    @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   semesters       semesters? @relation(fields: [semester_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students        students   @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -7010,6 +7013,7 @@ model trade_departments {
 model transcript_requests {
   id                                            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                                     String      @db.Uuid
+  organization_id                               String      @db.Uuid
   student_id                                    String      @db.Uuid
   requested_by                                  String      @db.Uuid
   request_type                                  String?     @default("official")
@@ -7027,6 +7031,7 @@ model transcript_requests {
   tenants                                       tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([tenant_id], map: "idx_transcript_requests_tenant")
+  @@index([tenant_id, organization_id], map: "idx_transcript_requests_tenant_school")
   @@schema("public")
 }
 
@@ -17403,5 +17408,525 @@ model timetable_deliveries {
   updated_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([version_id, recipient_id], map: "timetable_deliveries_recipient_key")
+  @@schema("public")
+}
+
+/// FR-020 (BP-BLUEPRINT-0588-001): append-only exact-money transcript fee obligations.
+/// amount is an exact decimal string (never a Boolean or float). A later row supersedes
+/// an earlier one only with a higher schedule_version. Migration:
+/// 20261110105757_transcript_fee_obligations.sql. Backend-only; RLS deny-all.
+model transcript_fee_obligations {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  request_id          String   @db.Uuid
+  intent_id           String   @db.Uuid
+  amount              String
+  currency            String   @db.Char(3)
+  minor_unit_exponent Int      @db.SmallInt
+  schedule_version    Int
+  recorded_by         String   @db.Uuid
+  recorded_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, request_id, schedule_version], map: "transcript_fee_version_unique")
+  @@unique([tenant_id, intent_id], map: "transcript_fee_intent_unique")
+  @@index([recorded_by], map: "transcript_fee_obligations_recorded_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-011 (BP-BLUEPRINT-0584-001): append-only approved issuer schemas. allowed_fields
+/// is the only authority on transcript document fields. Migration:
+/// 20261110104904_transcript_issuer_schemas.sql. Backend-only; RLS deny-all.
+model transcript_issuer_schemas {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  issuer_id       String
+  schema_version  Int
+  intent_id       String   @db.Uuid
+  allowed_fields  String[]
+  approved_by     String   @db.Uuid
+  approved_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, issuer_id, schema_version], map: "transcript_issuer_schemas_version_unique")
+  @@unique([tenant_id, intent_id], map: "transcript_issuer_schemas_intent_unique")
+  @@index([approved_by], map: "transcript_issuer_schemas_approved_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-025 / US-90.13 (BP-BLUEPRINT-0591-001): append-only award decisions. The row with
+/// the highest recorded_seq per (student_id, award_code) is the decision in force.
+/// Migration: 20261110110944_transcript_recognition_disclosure.sql. Backend-only; RLS deny-all.
+model transcript_award_decisions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  student_id   String   @db.Uuid
+  award_code   String
+  status       String
+  consent      String
+  intent_id    String   @db.Uuid
+  recorded_seq BigInt   @default(autoincrement())
+  recorded_by  String   @db.Uuid
+  recorded_at  DateTime @default(now()) @db.Timestamptz(6)
+  /// FR-022: the decision this row corrects (migration 20261110135305_transcript_award_correction_link.sql).
+  corrects_decision_id String? @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "transcript_award_decisions_intent_unique")
+  @@index([recorded_by], map: "transcript_award_decisions_recorded_by_fk_idx")
+  @@index([corrects_decision_id], map: "transcript_award_decisions_corrects_fk_idx")
+  @@schema("public")
+}
+
+/// FR-025 / US-90.13 (BP-BLUEPRINT-0591-001): append-only issuer disclosure policies.
+/// disclosed_recognition_fields names the only recognition fields the issuer permits.
+/// Migration: 20261110110944_transcript_recognition_disclosure.sql. Backend-only; RLS deny-all.
+model transcript_disclosure_policies {
+  id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String   @db.Uuid
+  issuer_id                    String
+  schema_version               Int
+  intent_id                    String   @db.Uuid
+  disclosed_recognition_fields String[]
+  approved_by                  String   @db.Uuid
+  approved_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, issuer_id, schema_version], map: "transcript_disclosure_policies_version_unique")
+  @@unique([tenant_id, intent_id], map: "transcript_disclosure_policies_intent_unique")
+  @@index([approved_by], map: "transcript_disclosure_policies_approved_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-021 / US-90.11 (BP-BLUEPRINT-0589-001): append-only award rules. Every element is
+/// a closed value; a rule missing an element cannot be stored.
+/// Migration: 20261110162201_transcript_award_rules.sql. Backend-only; RLS deny-all.
+model transcript_award_rules {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  award_code      String
+  rule_version_no Int
+  intent_id       String   @db.Uuid
+  eligibility     String
+  exclusions      String
+  ties            String
+  correction      String
+  consent         String
+  audience        String
+  publication     String
+  approved_by     String   @db.Uuid
+  approved_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_award_rules_intent_unique")
+  @@unique([tenant_id, award_code, rule_version_no], map: "transcript_award_rules_version_unique")
+  @@index([approved_by], map: "transcript_award_rules_approved_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-021 / US-90.11 (BP-BLUEPRINT-0589-001): append-only award projections derived from an
+/// award decision under a rule version. A GPA value is never an input.
+/// Migration: 20261110162201_transcript_award_rules.sql. Backend-only; RLS deny-all.
+model transcript_award_projections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  student_id      String   @db.Uuid
+  award_code      String
+  projection_no   Int
+  intent_id       String   @db.Uuid
+  rule_version_no Int
+  decision_id     String   @db.Uuid
+  outcome         String
+  withheld_reason String?
+  audience        String
+  published       Boolean
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_award_projections_intent_unique")
+  @@unique([tenant_id, student_id, award_code, projection_no], map: "transcript_award_projections_version_unique")
+  @@index([student_id], map: "transcript_award_projections_student_fk_idx")
+  @@index([decision_id], map: "transcript_award_projections_decision_fk_idx")
+  @@index([created_by], map: "transcript_award_projections_created_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-028 (BP-BLUEPRINT-0594-001): append-only academic standing appeal events. A filing is
+/// one per decision; an outcome is one per filing, reasoned and immutable.
+/// Migration: 20261110164611_academic_standing_appeals.sql. Backend-only; RLS deny-all.
+model academic_standing_appeals {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  student_id                String    @db.Uuid
+  decision_id               String    @db.Uuid
+  intent_id                 String    @db.Uuid
+  kind                      String
+  appeal_id                 String?   @db.Uuid
+  filed_after_deadline      Boolean   @default(false)
+  deadline_exception_reason String?
+  outcome                   String?
+  reason                    String?
+  actor_id                  String    @db.Uuid
+  recorded_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "academic_standing_appeals_intent_unique")
+  @@index([student_id], map: "academic_standing_appeals_student_fk_idx")
+  @@index([appeal_id], map: "academic_standing_appeals_appeal_fk_idx")
+  @@index([actor_id], map: "academic_standing_appeals_actor_fk_idx")
+  @@schema("public")
+}
+
+/// FR-008 (BP-BLUEPRINT-0582-001): append-only GPA rule versions. Each row states
+/// every treatment element; incomplete rules are refused before insert. Migration:
+/// 20261110103236_gpa_rule_versions.sql. Backend-only; RLS deny-all.
+model gpa_rule_versions {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  version_no  Int
+  intent_id   String   @db.Uuid
+  treatments  Json
+  created_by  String   @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, version_no], map: "gpa_rule_versions_version_unique")
+  @@unique([tenant_id, intent_id], map: "gpa_rule_versions_intent_unique")
+  @@index([created_by], map: "gpa_rule_versions_created_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-009 / US-90.5 (BP-BLUEPRINT-0583-001): append-only content-addressed GPA projections.
+/// Each version supersedes the previous one (lineage). Migration:
+/// 20261110141114_gpa_projections.sql. Backend-only; RLS deny-all.
+model gpa_projections {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  student_id          String   @db.Uuid
+  version_no          Int
+  intent_id           String   @db.Uuid
+  rule_version_no     Int
+  content_address     String
+  source_count        Int
+  gpa                 Decimal  @db.Decimal(5, 2)
+  total_credits       Decimal  @db.Decimal(10, 2)
+  total_grade_points  Decimal  @db.Decimal(12, 2)
+  supersedes          String?  @db.Uuid
+  created_by          String   @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, student_id, version_no], map: "gpa_projections_version_unique")
+  @@unique([tenant_id, intent_id], map: "gpa_projections_intent_unique")
+  @@index([student_id], map: "gpa_projections_student_fk_idx")
+  @@index([supersedes], map: "gpa_projections_supersedes_fk_idx")
+  @@index([created_by], map: "gpa_projections_created_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-013 (BP-BLUEPRINT-0585-001): append-only issuer signing key versions. Holds public
+/// key material and an opaque custody reference only; no private key is stored here.
+/// Migration: 20261110143506_transcript_issuer_keys.sql. Backend-only; RLS deny-all.
+model transcript_issuer_keys {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  issuer_id      String
+  key_version    Int
+  algorithm      String
+  public_key_pem String
+  custody_ref    String
+  intent_id      String   @db.Uuid
+  registered_by  String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, issuer_id, key_version], map: "transcript_issuer_keys_version_unique")
+  @@unique([tenant_id, intent_id], map: "transcript_issuer_keys_intent_unique")
+  @@index([registered_by], map: "transcript_issuer_keys_registered_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-013 (BP-BLUEPRINT-0585-001): append-only key lifecycle events (superseded by a later
+/// version, or revoked). The latest event per key version is the state in force.
+/// Migration: 20261110143506_transcript_issuer_keys.sql. Backend-only; RLS deny-all.
+model transcript_issuer_key_events {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  issuer_id              String
+  key_version            Int
+  event_kind             String
+  superseded_by_version  Int?
+  reason                 String
+  intent_id              String   @db.Uuid
+  actor_id               String   @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_issuer_key_events_intent_unique")
+  @@index([actor_id], map: "transcript_issuer_key_events_actor_fk_idx")
+  @@index([tenant_id, issuer_id, key_version], map: "transcript_issuer_key_events_key_idx")
+  @@schema("public")
+}
+
+/// FR-018 (BP-BLUEPRINT-0588-001): append-only official transcript issuances. The artifact
+/// bytes are content-addressed (artifact_digest) and signed by the issuer key version.
+/// Migration: 20261110145455_transcript_issuances.sql. Backend-only; RLS deny-all.
+model transcript_issuances {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  request_id             String   @db.Uuid
+  issuance_no            Int
+  intent_id              String   @db.Uuid
+  issuer_id              String
+  schema_version         Int
+  source_projection_id   String   @db.Uuid
+  source_content_address String
+  artifact_digest        String
+  artifact_bytes         Bytes
+  algorithm              String
+  key_version            Int
+  signature              String
+  transitions            Json
+  supersedes             String?  @db.Uuid
+  issued_by              String   @db.Uuid
+  issued_at              DateTime @db.Timestamptz(6)
+  retrieval_expires_at   DateTime @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_issuances_intent_unique")
+  @@unique([tenant_id, request_id, issuance_no], map: "transcript_issuances_request_no_unique")
+  @@index([request_id], map: "transcript_issuances_request_fk_idx")
+  @@index([source_projection_id], map: "transcript_issuances_source_fk_idx")
+  @@index([supersedes], map: "transcript_issuances_supersedes_fk_idx")
+  @@index([issued_by], map: "transcript_issuances_issued_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-019 (BP-BLUEPRINT-0588-001): append-only short-lived download capabilities. Only the
+/// SHA-256 of the token is stored; the token is bound to the minting user and one issuance.
+/// Migration: 20261110150019_transcript_retrieval_custody.sql. Backend-only; RLS deny-all.
+model transcript_download_capabilities {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  issuance_id  String   @db.Uuid
+  intent_id    String   @db.Uuid
+  token_sha256 String   @unique(map: "transcript_download_capabilities_token_unique")
+  purpose      String
+  issued_to    String   @db.Uuid
+  expires_at   DateTime @db.Timestamptz(6)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_download_capabilities_intent_unique")
+  @@index([issuance_id], map: "transcript_download_capabilities_issuance_fk_idx")
+  @@index([issued_to], map: "transcript_download_capabilities_issued_to_fk_idx")
+  @@schema("public")
+}
+
+/// FR-019 (BP-BLUEPRINT-0588-001): append-only physical-issue custody and receipt records.
+/// Migration: 20261110150019_transcript_retrieval_custody.sql. Backend-only; RLS deny-all.
+model transcript_custody_records {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  issuance_id   String   @db.Uuid
+  intent_id     String   @db.Uuid
+  custody_kind  String
+  recipient_ref String
+  receipt_at    DateTime @db.Timestamptz(6)
+  recorded_by   String   @db.Uuid
+  recorded_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_custody_records_intent_unique")
+  @@index([issuance_id], map: "transcript_custody_records_issuance_fk_idx")
+  @@index([recorded_by], map: "transcript_custody_records_recorded_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-003 (BP-BLUEPRINT-0580-001): append-only grading scale versions. Written only
+/// after assertScaleActivatable accepts the scale (no gap, no overlap). Migration:
+/// 20261110122208_grading_scale_versions.sql. Backend-only; RLS deny-all.
+model grading_scale_versions {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  version_no  Int
+  intent_id   String   @db.Uuid
+  spec        Json
+  created_by  String   @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, version_no], map: "grading_scale_versions_version_unique")
+  @@unique([tenant_id, intent_id], map: "grading_scale_versions_intent_unique")
+  @@index([created_by], map: "grading_scale_versions_created_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-005 / FR-006 (BP-BLUEPRINT-0581-001): append-only result mappings. One row per
+/// version of a grade result's label and points under the scale version in force.
+/// Migration: 20261110124739_result_mappings.sql. Backend-only; RLS deny-all.
+model result_mappings {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  grade_id          String    @db.Uuid
+  version_no        Int
+  intent_id         String    @db.Uuid
+  scale_version_id  String    @db.Uuid
+  source_marks      Decimal   @db.Decimal(6, 2)
+  source_max_marks  Int
+  source_percent    Decimal   @db.Decimal
+  unit              String
+  label             String
+  points            Decimal   @db.Decimal(10, 4)
+  rounding_applied  Json?
+  supersedes        String?   @db.Uuid
+  created_by        String    @db.Uuid
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, grade_id, version_no], map: "result_mappings_version_unique")
+  @@unique([tenant_id, intent_id], map: "result_mappings_intent_unique")
+  @@index([grade_id], map: "result_mappings_grade_fk_idx")
+  @@index([scale_version_id], map: "result_mappings_scale_fk_idx")
+  @@index([supersedes], map: "result_mappings_supersedes_fk_idx")
+  @@index([created_by], map: "result_mappings_created_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-016 / FR-022 (BP-BLUEPRINT-0587-001, BP-BLUEPRINT-0589-001): append-only disclosure
+/// grants per exact purpose and recipient; the latest row is the current state.
+/// Migration: 20261110134410_transcript_disclosure_grants.sql. Backend-only; RLS deny-all.
+model transcript_disclosure_grants {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  intent_id    String   @db.Uuid
+  purpose_code String
+  recipient_id String
+  status       String
+  granted_by   String   @db.Uuid
+  recorded_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_disclosure_grants_intent_unique")
+  @@index([tenant_id, purpose_code, recipient_id, recorded_at], map: "transcript_disclosure_grants_pair_idx")
+  @@index([granted_by], map: "transcript_disclosure_grants_granted_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-016 (BP-BLUEPRINT-0587-001): append-only purpose/recipient/type selections per request.
+/// Migration: 20261110134410_transcript_disclosure_grants.sql. Backend-only; RLS deny-all.
+model transcript_request_selections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  request_id      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  purpose_code    String
+  recipient_id    String
+  transcript_type String
+  selected_by     String   @db.Uuid
+  selected_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_request_selections_intent_unique")
+  @@index([tenant_id, request_id, selected_at], map: "transcript_request_selections_request_idx")
+  @@index([request_id], map: "transcript_request_selections_request_id_fk_idx")
+  @@index([selected_by], map: "transcript_request_selections_selected_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-014 (BP-BLUEPRINT-0586-001): append-only scope/authenticity labels per transcript
+/// request. Migration: 20261110132350_transcript_label_records.sql. Backend-only; RLS deny-all.
+model transcript_label_records {
+  id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String    @db.Uuid
+  request_id                  String    @db.Uuid
+  intent_id                   String    @db.Uuid
+  scope                       String
+  authenticity                String
+  as_of                       DateTime? @db.Timestamptz(6)
+  completeness_rule_satisfied Boolean
+  pending_results             String[]  @default([])
+  appealed_results            String[]  @default([])
+  omitted_results             String[]  @default([])
+  recorded_by                 String    @db.Uuid
+  recorded_at                 DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_label_intent_unique")
+  @@index([tenant_id, request_id], map: "transcript_label_records_request_idx")
+  @@index([request_id], map: "transcript_label_records_request_id_fk_idx")
+  @@index([recorded_by], map: "transcript_label_records_recorded_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-017 (BP-BLUEPRINT-0587-001): append-only delivery records for a transcript
+/// request. Delivery never implies acceptance; outcome_status stays not_evidenced
+/// unless an authenticated outcome source writes it. Migration:
+/// 20261110101205_transcript_delivery_records.sql. Backend-only; RLS deny-all.
+model transcript_delivery_records {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  request_id          String    @db.Uuid
+  intent_id           String    @db.Uuid
+  purpose_code        String
+  recipient_id        String
+  delivered_at        DateTime  @db.Timestamptz(6)
+  claim               String    @default("delivery_only")
+  outcome_status      String    @default("not_evidenced")
+  outcome_evidence_id String?
+  outcome_observed_at DateTime? @db.Timestamptz(6)
+  recorded_by         String    @db.Uuid
+  recorded_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_delivery_intent_unique")
+  @@index([tenant_id, request_id], map: "transcript_delivery_records_request_idx")
+  @@index([request_id], map: "transcript_delivery_records_request_id_fk_idx")
+  @@index([recorded_by], map: "transcript_delivery_records_recorded_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-024 (BP-BLUEPRINT-0590-001): support-plan access grant. Bound to one learner,
+/// one grantee and purpose support_plan_delivery, with an expiry. Only revoked_at may
+/// change, one-way. Migration: 20261110120235_support_grants_and_plans.sql. Backend-only; RLS deny-all.
+model support_grants {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String    @db.Uuid
+  student_id String    @db.Uuid
+  grantee_id String    @db.Uuid
+  purpose    String
+  intent_id  String    @db.Uuid
+  expires_at DateTime  @db.Timestamptz(6)
+  revoked_at DateTime? @db.Timestamptz(6)
+  granted_by String    @db.Uuid
+  granted_at DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "support_grants_intent_unique")
+  @@index([tenant_id, student_id], map: "support_grants_student_idx")
+  @@index([grantee_id], map: "support_grants_grantee_id_fk_idx")
+  @@index([granted_by], map: "support_grants_granted_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-024 (BP-BLUEPRINT-0590-001): append-only support plan entries, kept apart from
+/// the standing projection. Migration: 20261110120235_support_grants_and_plans.sql. Backend-only; RLS deny-all.
+model support_plans {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  student_id  String   @db.Uuid
+  intent_id   String   @db.Uuid
+  plan_body   String
+  recorded_by String   @db.Uuid
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "support_plans_intent_unique")
+  @@index([tenant_id, student_id, recorded_at], map: "support_plans_student_idx")
+  @@index([recorded_by], map: "support_plans_recorded_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-023 (BP-BLUEPRINT-0590-001): append-only academic standing decisions. Each row is a
+/// reasoned, versioned decision by an authorized actor with notice and appeal deadline; it
+/// is never derived from a cached GPA. Migration: 20261110130135_academic_standing_decisions.sql.
+/// Backend-only; RLS deny-all.
+model academic_standing_decisions {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  student_id         String   @db.Uuid
+  intent_id          String   @db.Uuid
+  decision_no        Int
+  standing_code      String
+  programme_rule_ref String
+  evidence_ref       String
+  reason             String
+  notice_issued_at   DateTime @db.Timestamptz(6)
+  appeal_deadline    DateTime @db.Timestamptz(6)
+  decided_by         String   @db.Uuid
+  decided_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "academic_standing_decisions_intent_unique")
+  @@unique([tenant_id, student_id, decision_no], map: "academic_standing_decisions_version_unique")
+  @@index([decided_by], map: "academic_standing_decisions_decided_by_fk_idx")
   @@schema("public")
 }

@@ -10,7 +10,8 @@ import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { insertEnrollmentIdempotent } from '../academic/student-course-enrollment-race.util';
 import {
   ENROLLMENT_SELECT,
-  mapEnrollmentRow,
+  mapEnrollmentRowFor,
+  mapRowsFor,
 } from './grades-enrollments-mapping.helper';
 import type { StudentEnrollmentRow } from './grades-enrollments-mapping.helper';
 import {
@@ -80,7 +81,7 @@ export class GradesEnrollmentsService {
       this.prisma.student_course_enrollments.count({ where }),
     ]);
     const { data, meta } = toCursorPage(rows, limit, total);
-    return { data: data.map(mapEnrollmentRow), meta };
+    return { data: await mapRowsFor(this.prisma, tenantId, data), meta };
   }
 
   /** Enrol a student in a course (staff only). */
@@ -138,13 +139,13 @@ export class GradesEnrollmentsService {
     });
     if (existing) {
       if (ENROLLED_STATUSES.includes(existing.status ?? ''))
-        return mapEnrollmentRow(existing);
+        return mapEnrollmentRowFor(this.prisma, tenantId, existing);
       const reactivated = await this.prisma.student_course_enrollments.update({
         where: { id: existing.id },
         data: { status: 'enrolled', updated_at: new Date() },
         select: ENROLLMENT_SELECT,
       });
-      return mapEnrollmentRow(reactivated);
+      return mapEnrollmentRowFor(this.prisma, tenantId, reactivated);
     }
     // Non-atomic findFirst→create races duplicate the enrolment (double-counted
     // GPA credit hours); resolve against the active-unique index — P2002 returns
@@ -157,7 +158,7 @@ export class GradesEnrollmentsService {
       },
       naturalKey,
     );
-    return mapEnrollmentRow(created);
+    return mapEnrollmentRowFor(this.prisma, tenantId, created);
   }
 
   /** Update an enrollment's letter grade (staff only, tenant-scoped). */
@@ -194,6 +195,6 @@ export class GradesEnrollmentsService {
       },
       select: ENROLLMENT_SELECT,
     });
-    return mapEnrollmentRow(updated);
+    return mapEnrollmentRowFor(this.prisma, tenantId, updated);
   }
 }

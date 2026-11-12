@@ -129,4 +129,53 @@ describe('graph department policy policy helper', () => {
       }),
     ).toEqual({ allowed: false, reason: 'INVALID_CATALOGUE' });
   });
+
+  it('US-13.1: an HOD label, job title, department name or plan string never changes the decision', () => {
+    const labelSets: string[][] = [
+      [],
+      ['HOD', 'ADMIN', 'PRINCIPAL'],
+      ['Head of Counselling', 'Health', 'Security', 'Counselling'],
+      ['plan:premium-with-counseling-health-library'],
+    ];
+    for (const entry of DEPARTMENT_FAMILY_CATALOGUE_INPUT) {
+      const decisions = labelSets.map((labels) =>
+        decideFamilyInvocation(DEPARTMENT_FAMILY_CATALOGUE_INPUT, {
+          catalogueOperationId: entry.catalogueOperationId,
+          grantedCapabilities: [],
+          labels,
+        }),
+      );
+      for (const decision of decisions) {
+        expect(decision).toEqual({ allowed: false, reason: 'NOT_LISTED' });
+      }
+    }
+    // Even for an admitted operation a label is not its mapped capability.
+    expect(
+      decideFamilyInvocation([admitted], {
+        catalogueOperationId: 'counseling.case.open',
+        grantedCapabilities: [],
+        labels: ['counseling.case.open', 'HOD'],
+      }),
+    ).toEqual({ allowed: false, reason: 'CAPABILITY_MISSING' });
+  });
+
+  it('FR-004: department module capabilities grant no family operation', () => {
+    for (const entry of DEPARTMENT_FAMILY_CATALOGUE_INPUT) {
+      expect(
+        decideFamilyInvocation(DEPARTMENT_FAMILY_CATALOGUE_INPUT, {
+          catalogueOperationId: entry.catalogueOperationId,
+          grantedCapabilities: [
+            'department.read',
+            'department.manage',
+            'hod_assignments',
+            'staff_departments',
+            'department_delegations',
+          ],
+        }).allowed,
+      ).toBe(false);
+    }
+    expect(noFamilyOperationAdmitted(DEPARTMENT_FAMILY_CATALOGUE_INPUT)).toBe(
+      true,
+    );
+  });
 });

@@ -98,6 +98,38 @@ export const RELEASE_OPERATION_CATALOGUE: readonly ReleaseOperationBinding[] = [
     '/platform/subscriptions/:id/past-due/clear',
   ),
   saas(
+    'saas.subscription.read',
+    'BP-SAAS-PAST-DUE-001',
+    'GET',
+    '/subscription/standing',
+  ),
+  saas(
+    'saas.subscription.renewals_due.list',
+    'BP-SAAS-RENEW-001',
+    'GET',
+    '/platform/subscriptions/renewals-due',
+  ),
+  saas(
+    'saas.collection_intent.list',
+    'BP-SAAS-RENEW-001',
+    'GET',
+    '/platform/subscriptions/collection-intents',
+  ),
+  saas(
+    'saas.subscription.reactivation_eligibility.read',
+    'BP-SAAS-REACTIVATE-001',
+    'GET',
+    '/platform/subscriptions/:id/reactivation-eligibility',
+  ),
+  // US-93.2 / FR-003: the existing cron trigger is a job bound to its own
+  // operation; it is denied wherever the SaaS lifecycle rows are disabled.
+  saas(
+    'saas.subscription.lifecycle_cron',
+    'BP-SAAS-PAST-DUE-001',
+    'GET',
+    '/internal/cron/subscription-lifecycle',
+  ),
+  saas(
     'saas.subscription.reactivate',
     'BP-SAAS-REACTIVATE-001',
     'POST',

@@ -24,6 +24,14 @@ import { SaasPastDueService } from './saas-past-due.service';
 import { SaasReactivationService } from './saas-reactivation.service';
 
 /**
+ * Per-operator bucket (the global AppThrottlerGuard keys on the verified
+ * principal) on the shared `long` tier: provisional, calibrated by LB-34.
+ */
+export const OPERATOR_MUTATION_THROTTLE = {
+  long: { ttl: 60000, limit: 10 },
+} as const;
+
+/**
  * Feature 93 operator standing routes: past-due entry/exit (US-93.5) and
  * reactivation (US-93.7). Disabled until the exact operation is admitted.
  */
@@ -39,6 +47,7 @@ export class SaasStandingPlatformController {
   ) {}
 
   @Post(':id/past-due')
+  @Throttle(OPERATOR_MUTATION_THROTTLE)
   @CatalogueOperation('saas.subscription.past_due.enter')
   @ApiOperation({
     summary: 'Enter past-due under a signed policy with evidence',
@@ -52,6 +61,7 @@ export class SaasStandingPlatformController {
   }
 
   @Post(':id/past-due/clear')
+  @Throttle(OPERATOR_MUTATION_THROTTLE)
   @CatalogueOperation('saas.subscription.past_due.clear')
   @ApiOperation({ summary: 'Clear past-due on recorded settlement evidence' })
   clearPastDue(
@@ -63,7 +73,7 @@ export class SaasStandingPlatformController {
   }
 
   @Post(':id/reactivation')
-  @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @Throttle(OPERATOR_MUTATION_THROTTLE)
   @CatalogueOperation('saas.subscription.reactivate')
   @ApiOperation({
     summary: 'Reactivate under new terms, or refuse with blockers',

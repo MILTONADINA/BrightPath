@@ -66,10 +66,13 @@ export interface StandingNotice {
   code: string;
   message: string;
   effective_at: string | null;
+  /** FR-010: operations a restricted tenant keeps (minimum-rights notice only). */
+  retained_operations?: string[];
 }
 
 export interface StandingPayment {
   status: CollectionIntentStatus;
+  indeterminate?: boolean;
   /** When the server will next try to confirm an indeterminate payment. */
   next_check_at: string | null;
 }
@@ -100,6 +103,8 @@ export interface SubscriptionStanding {
   version: number;
   /** IANA timezone of the school profile; dates render in it with offset. */
   timezone: string;
+  current_period_start?: string | null;
+  current_period_end?: string | null;
   current_term: SubscriptionTermView | null;
   policy_version: string | null;
   notices: StandingNotice[];
@@ -165,6 +170,9 @@ export interface CollectionIntentRow {
   method: 'manual' | 'provider';
   status: CollectionIntentStatus;
   indeterminate: boolean;
+  disputed?: boolean;
+  /** Provider/manual effect id; a duplicate callback converges on it (FR-012). */
+  effect_id?: string;
   next_check_at: string | null;
   created_at: string | null;
 }
@@ -173,6 +181,8 @@ export interface ReactivationEligibility {
   subscription_id: string;
   status: SubscriptionStatus;
   version: number;
+  /** False when the current state cannot be reactivated at all. */
+  state_reactivatable?: boolean;
   eligible: boolean;
   blockers: ReactivationBlocker[];
   evaluated_at: string | null;

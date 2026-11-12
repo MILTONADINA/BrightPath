@@ -9,6 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -25,6 +26,7 @@ import { lifecycleActor } from './saas-lifecycle-actor.helper';
 import { SaasCollectionService } from './saas-collection.service';
 import { SaasRenewalService } from './saas-renewal.service';
 import { SaasTermQueryService } from './saas-term-query.service';
+import { OPERATOR_MUTATION_THROTTLE } from './saas-standing-platform.controller';
 
 /**
  * Feature 93 operator renewal routes (US-93.4, FR-007, FR-008, FR-012).
@@ -45,6 +47,7 @@ export class SaasRenewalPlatformController {
   ) {}
 
   @Post(':id/renewals')
+  @Throttle(OPERATOR_MUTATION_THROTTLE)
   @CatalogueOperation('saas.subscription.renew')
   @ApiOperation({
     summary:
@@ -69,6 +72,7 @@ export class SaasRenewalPlatformController {
   }
 
   @Post(':id/collection-intents/:intentId/reconciliation')
+  @Throttle(OPERATOR_MUTATION_THROTTLE)
   @CatalogueOperation('saas.collection_intent.reconcile')
   @ApiOperation({
     summary: 'Reconcile a collection intent to its recorded outcome',

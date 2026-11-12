@@ -6,16 +6,19 @@ import { AuditService } from '../../audit/audit.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
-  evaluateReactivationEligibility,
   semanticDigest,
   type ReactivationBlocker,
 } from '../../common/graph-workflow-account-release-recovery-policy-helper';
 import type { SaasLifecycleReactivationDto } from './dto/saas-lifecycle.dto';
 import { SaasReactivationDependencyAdapter } from './saas-reactivation-dependency.adapter';
 import {
+  evaluateReactivationAt,
+  isReactivatable,
+  readReactivationEligibility,
+} from './saas-reactivation-eligibility.helper';
+import {
   advanceSubscription,
   auditRefusal,
-  dbNow,
   loadSubscriptionById,
   recordTransition,
   SERIALIZABLE,
@@ -28,11 +31,7 @@ import {
   transitionRefused,
 } from './saas-lifecycle-view.helper';
 
-export const REACTIVATABLE_STATUSES: readonly string[] = [
-  'cancelled',
-  'expired',
-  'suspended',
-];
+export { REACTIVATABLE_STATUSES } from './saas-reactivation-eligibility.helper';
 
 /**
  * Feature 93 reactivation (US-93.7, FR-013, FR-014).
@@ -51,6 +50,18 @@ export class SaasReactivationService {
     private readonly audit: AuditService,
     private readonly dependencies: SaasReactivationDependencyAdapter,
   ) {}
+
+  /** FR-013 read-only evaluation: same path as reactivate(), no state change. */
+  eligibility(subscriptionId: string, newTermsRef: string | null) {
+    return this.prisma.$transaction((tx) =>
+      readReactivationEligibility(
+        tx,
+        this.dependencies,
+        subscriptionId,
+        newTermsRef,
+      ),
+    );
+  }
 
   async reactivate(
     subscriptionId: string,
@@ -76,26 +87,15 @@ export class SaasReactivationService {
           replayed: true,
         };
       }
-      if (!REACTIVATABLE_STATUSES.includes(sub.status)) {
+      if (!isReactivatable(sub.status)) {
         throw transitionRefused(['STATE_NOT_REACTIVATABLE']);
       }
-      const now = await dbNow(tx);
-      const deps = await this.dependencies.resolve(
-        sub.tenant_id,
+      const { now, blockers } = await evaluateReactivationAt(
+        tx,
+        this.dependencies,
+        sub,
         dto.new_terms_ref,
       );
-      const indeterminateEffects = await tx.collection_intents.count({
-        where: {
-          tenant_id: sub.tenant_id,
-          subscription_id: sub.id,
-          status: 'indeterminate',
-        },
-      });
-      const blockers = evaluateReactivationEligibility({
-        ...deps,
-        indeterminateEffects,
-        dbNow: now,
-      });
       if (blockers.length)
         return { sub, blockers, term: null, replayed: false };
       const term = await this.appendTerm(tx, sub, dto, digest, actor, now);

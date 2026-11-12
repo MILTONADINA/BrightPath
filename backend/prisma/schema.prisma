@@ -2325,6 +2325,7 @@ model counseling_safeguarding_holds {
   released_by             String?   @db.Uuid
   release_authority_ref   String?   @db.VarChar(120)
   released_at             DateTime? @db.Timestamptz(6)
+  expires_at              DateTime? @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, case_id, id], map: "counseling_safeguarding_holds_scope_key")
   @@unique([tenant_id, intent_id], map: "counseling_safeguarding_holds_intent_key")

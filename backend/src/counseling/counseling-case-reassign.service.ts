@@ -20,6 +20,7 @@ import {
 } from './counseling-case-notes.helper';
 import { CaseAssignmentDto, ReassignCaseDto } from './dto/case-open.dto';
 import { withdrawSupportShares } from './counseling-support-plan.helper';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 const RESOURCE = 'CounselingCase';
 
@@ -137,11 +138,15 @@ export class CounselingCaseReassignService {
           userId: actor.actorId,
           action: 'UPDATE',
           resourceType: RESOURCE,
-          changes: {
+          changes: counselingAuditFact({
+            category: 'case',
             scope: 'case.reassigned',
-            reason_code: dto.reason_code,
-            shares_withdrawn: withdrawn,
-          },
+            purpose: COUNSELING_CAPABILITY.CASE_REASSIGN,
+            extra: {
+              reason_code: dto.reason_code,
+              shares_withdrawn: withdrawn,
+            },
+          }),
         },
         { tx },
       );

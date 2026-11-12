@@ -10,6 +10,7 @@ import {
   assertCounselingStudentInScope,
   counselingSessionScopeWhere,
 } from './counseling-organization-scope.helper';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 /**
  * The assignment predicate of the legacy session and welfare routes (FR-007).
@@ -25,7 +26,7 @@ export class CounselingLegacyAccessService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Denial audit fact (FR-008): the scope class only, never an id or content. */
+  /** Denial audit fact (FR-008): category, scope class and purpose; no id or content. */
   private denied(
     tenantId: string,
     actorId: string,
@@ -37,7 +38,14 @@ export class CounselingLegacyAccessService {
       userId: actorId,
       action: 'READ',
       resourceType,
-      changes: { scope },
+      changes: counselingAuditFact({
+        category: scope === 'session_denied' ? 'session' : 'welfare',
+        scope,
+        purpose:
+          scope === 'session_denied'
+            ? 'session.counselor_assignment'
+            : 'welfare.school_scope',
+      }),
     });
   }
 

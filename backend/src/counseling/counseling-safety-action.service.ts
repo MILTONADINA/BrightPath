@@ -13,6 +13,7 @@ import {
 } from './counseling-case-notes.helper';
 import { safetyDigest, toSafetyDto } from './counseling-support-plan.helper';
 import { SafetyActionDto, SafetyActionRecordDto } from './dto/support-plan.dto';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 const RESOURCE = 'CounselingSafetyAction';
 
@@ -90,7 +91,11 @@ export class CounselingSafetyActionService {
           userId: actor.actorId,
           action: 'CREATE',
           resourceType: RESOURCE,
-          changes: { scope: 'safety_action.recorded' },
+          changes: counselingAuditFact({
+            category: 'safety_action',
+            scope: 'safety_action.recorded',
+            purpose: COUNSELING_CAPABILITY.SAFETY_ACT,
+          }),
         },
         { tx },
       );

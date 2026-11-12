@@ -8,6 +8,8 @@ import {
   OpenCaseDto,
   ReassignCaseDto,
 } from './dto/case-open.dto';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
+import { COUNSELING_CAPABILITY } from './counseling-capability.service';
 
 export type CaseOpenDb = Pick<Prisma.TransactionClient, 'staff'>;
 
@@ -60,7 +62,12 @@ export function caseOpenDenied(
     userId: actor.actorId,
     action: 'READ' as const,
     resourceType: 'CounselingCase',
-    changes: { scope: 'case_open_denied', operation },
+    changes: counselingAuditFact({
+      category: 'case',
+      scope: 'case_open_denied',
+      purpose: COUNSELING_CAPABILITY.CASE_OPEN,
+      operation: operation,
+    }),
   };
 }
 

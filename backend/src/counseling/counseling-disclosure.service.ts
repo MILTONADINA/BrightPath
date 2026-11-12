@@ -29,6 +29,7 @@ import {
   RequestDisclosureDto,
 } from './dto/disclosure.dto';
 import { listReceivedDisclosures } from './counseling-disclosure-received.helper';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 const RESOURCE = 'CounselingDisclosure';
 
@@ -123,7 +124,12 @@ export class CounselingDisclosureService {
           userId: actor.actorId,
           action: 'CREATE',
           resourceType: RESOURCE,
-          changes: { scope: 'disclosure.requested', state: row.state },
+          changes: counselingAuditFact({
+            category: 'disclosure',
+            scope: 'disclosure.requested',
+            purpose: COUNSELING_CAPABILITY.DISCLOSE_REQUEST,
+            extra: { state: row.state },
+          }),
         },
         { tx },
       );

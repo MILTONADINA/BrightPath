@@ -20,6 +20,7 @@ import {
 } from './counseling-case-notes.helper';
 import { referralNotFound } from './counseling-referral.helper';
 import { CaseSummaryDto, OpenCaseDto } from './dto/case-open.dto';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 const RESOURCE = 'CounselingCase';
 
@@ -121,7 +122,11 @@ export class CounselingCaseOpenService {
           userId: actor.actorId,
           action: 'CREATE',
           resourceType: RESOURCE,
-          changes: { scope: 'case.opened' },
+          changes: counselingAuditFact({
+            category: 'case',
+            scope: 'case.opened',
+            purpose: COUNSELING_CAPABILITY.CASE_OPEN,
+          }),
         },
         { tx },
       );

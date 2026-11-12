@@ -15,6 +15,7 @@ import {
 } from './counseling-case-notes.helper';
 import { planDigest, toPlanDto } from './counseling-support-plan.helper';
 import { SupportPlanDto, UpsertSupportPlanDto } from './dto/support-plan.dto';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 const RESOURCE = 'CounselingSupportPlan';
 
@@ -104,10 +105,12 @@ export class CounselingSupportPlanService {
           userId: actor.actorId,
           action: 'CREATE',
           resourceType: RESOURCE,
-          changes: {
+          changes: counselingAuditFact({
+            category: 'support_plan',
             scope: 'support_plan.version.saved',
-            version: row.version,
-          },
+            purpose: COUNSELING_CAPABILITY.PLAN_WRITE,
+            extra: { version: row.version },
+          }),
         },
         { tx },
       );

@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
+import type { AuditLogParams } from '../audit/audit-log.types';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 import {
   SafetyActionDto,
   SafetyActionRecordDto,
@@ -55,10 +57,19 @@ export function supportActionNotFound(): DomainException {
   );
 }
 
+/** Narrows a withdrawal to named shares in one school (the FR-006 re-check). */
+export interface ShareWithdrawalFilter {
+  organizationId: string;
+  ids: readonly string[];
+}
+
 /**
  * Withdraws every live share the given professional made on the case (FR-006):
  * used by a case reassignment, so the outgoing assignee's shares end in the same
- * transaction. Returns the number withdrawn; withdrawn rows are never touched again.
+ * transaction, and by the assignment re-check, which narrows it to the shares
+ * whose recipient lost the relationship. Returns the number withdrawn; withdrawn
+ * rows are never touched again. Only counseling_support_actions is reachable:
+ * a safety action is never suppressed by a share withdrawal.
  */
 export async function withdrawSupportShares(
   db: SupportActionDb,
@@ -66,17 +77,55 @@ export async function withdrawSupportShares(
   caseId: string,
   sharedBy: string,
   at: Date,
+  only?: ShareWithdrawalFilter,
 ): Promise<number> {
+  if (only && only.ids.length === 0) return 0;
   const result = await db.counseling_support_actions.updateMany({
     where: {
       tenant_id: tenantId,
       case_id: caseId,
       shared_by: sharedBy,
       revoked_at: null,
+      ...(only
+        ? { organization_id: only.organizationId, id: { in: [...only.ids] } }
+        : {}),
     },
     data: { revoked_at: at },
   });
   return result.count;
+}
+
+/**
+ * The audit row of a support-action write or denial (FR-008): category
+ * support_plan, scope class and purpose. Never the action text or a recipient.
+ */
+export function supportActionAudit(
+  tenantId: string,
+  userId: string | null,
+  action: AuditLogParams['action'],
+  fact: {
+    scope: string;
+    purpose: string;
+    operation?: string;
+    withdrawn?: number;
+  },
+): AuditLogParams {
+  return {
+    tenantId,
+    userId,
+    action,
+    resourceType: 'CounselingSupportAction',
+    changes: counselingAuditFact({
+      category: 'support_plan',
+      scope: fact.scope,
+      purpose: fact.purpose,
+      operation: fact.operation,
+      extra:
+        fact.withdrawn === undefined
+          ? undefined
+          : { withdrawn: fact.withdrawn },
+    }),
+  };
 }
 
 export function toPlanDto(

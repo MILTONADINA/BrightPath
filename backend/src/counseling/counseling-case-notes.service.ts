@@ -22,6 +22,7 @@ import {
   CaseNoteVersionDto,
   CreateCaseNoteDto,
 } from './dto/case-note.dto';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
 
 const RESOURCE = 'CounselingCaseNote';
 
@@ -119,7 +120,12 @@ export class CounselingCaseNotesService {
           userId: actor.actorId,
           action: 'CREATE',
           resourceType: RESOURCE,
-          changes: { scope: 'note.version.appended', version: row.version },
+          changes: counselingAuditFact({
+            category: 'note',
+            scope: 'note.version.appended',
+            purpose: COUNSELING_CAPABILITY.NOTE_WRITE,
+            extra: { version: row.version },
+          }),
         },
         { tx },
       );
@@ -159,7 +165,11 @@ export class CounselingCaseNotesService {
       userId: actor.actorId,
       action: 'READ',
       resourceType: RESOURCE,
-      changes: { scope: 'note.list' },
+      changes: counselingAuditFact({
+        category: 'note',
+        scope: 'note.list',
+        purpose: COUNSELING_CAPABILITY.NOTE_READ,
+      }),
     });
     const page = rows.slice(0, query.limit);
     return {

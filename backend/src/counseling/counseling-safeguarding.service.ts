@@ -13,6 +13,12 @@ import {
 } from './counseling-case-notes.helper';
 import { listHoldPage } from './counseling-safeguarding-list.helper';
 import {
+  expireHoldUnderPolicy,
+  HoldExpiryResult,
+  HoldExpiryScope,
+} from './counseling-safeguarding-expiry.helper';
+import {
+  holdAudit,
   holdNotFound,
   holdRequestDigest,
   holdStateChanged,
@@ -27,14 +33,13 @@ import {
   ReleaseHoldDto,
 } from './dto/safeguarding.dto';
 
-const RESOURCE = 'CounselingSafeguardingHold';
-
 /**
  * Safeguarding evidence holds (FR-005). A hold is its own partition with its own
  * capabilities: holding a note never implies a hold, and ordinary note editing
  * cannot reach a held row (note versions are append-only). Referrers and
  * administrators without the read capability and an assignment get the same 404
  * as an absent case. Release needs its own capability and no legal hold.
+ * Expiry is internal and disabled until an approved retention exists.
  */
 @Injectable()
 export class CounselingSafeguardingService {
@@ -110,13 +115,13 @@ export class CounselingSafeguardingService {
         },
       });
       await this.audit.logAwait(
-        {
-          tenantId: actor.tenantId,
-          userId: actor.actorId,
-          action: 'CREATE',
-          resourceType: RESOURCE,
-          changes: { scope: 'hold.placed' },
-        },
+        holdAudit(
+          actor.tenantId,
+          actor.actorId,
+          'CREATE',
+          'hold.placed',
+          COUNSELING_CAPABILITY.SAFEGUARDING_HOLD,
+        ),
         { tx },
       );
       return toHoldDto(row);
@@ -169,13 +174,13 @@ export class CounselingSafeguardingService {
       });
       if (released.count !== 1) throw holdStateChanged();
       await this.audit.logAwait(
-        {
-          tenantId: actor.tenantId,
-          userId: actor.actorId,
-          action: 'UPDATE',
-          resourceType: RESOURCE,
-          changes: { scope: 'hold.released' },
-        },
+        holdAudit(
+          actor.tenantId,
+          actor.actorId,
+          'UPDATE',
+          'hold.released',
+          COUNSELING_CAPABILITY.SAFEGUARDING_RELEASE,
+        ),
         { tx },
       );
       const after = await tx.counseling_safeguarding_holds.findFirst({
@@ -184,5 +189,10 @@ export class CounselingSafeguardingService {
       if (!after) throw holdNotFound();
       return toHoldDto(after);
     });
+  }
+
+  /** Internal FR-005 expiry: no route, no schedule, disabled without policy. */
+  expireHold(scope: HoldExpiryScope): Promise<HoldExpiryResult> {
+    return expireHoldUnderPolicy(this.prisma, this.audit, scope);
   }
 }

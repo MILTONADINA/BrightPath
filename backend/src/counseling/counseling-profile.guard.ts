@@ -9,6 +9,11 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AuditService } from '../audit/audit.service';
+import {
+  categoryOfOperation,
+  counselingAuditFact,
+  COUNSELING_AUDIT_PURPOSE,
+} from './counseling-audit-fact.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -64,7 +69,12 @@ export class CounselingProfileGuard implements CanActivate {
       userId: requireActorId(req.user?.sub),
       action: 'READ',
       resourceType: 'CounselingOperation',
-      changes: { scope: 'profile_denied', operation },
+      changes: counselingAuditFact({
+        category: categoryOfOperation(operation),
+        scope: 'profile_denied',
+        purpose: COUNSELING_AUDIT_PURPOSE.RELEASE_PROFILE,
+        operation,
+      }),
     });
     this.logger.warn(
       `Counseling operation not admitted by release profile: ${operation}`,

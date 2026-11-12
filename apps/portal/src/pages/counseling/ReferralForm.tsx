@@ -5,6 +5,7 @@
  */
 import { useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link as RouterLink } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import FormControl from '@mui/material/FormControl';
@@ -40,6 +41,9 @@ import {
  * the backend DTO documents is offered.
  */
 export const REFERRAL_CATEGORIES = [{ code: 'wellbeing', label: 'Wellbeing' }] as const;
+
+/** In-feature link only; no navigation menu entry exists (FR-009). */
+export const MY_REFERRALS_PATH = '/portal/counseling/referrals/mine';
 
 export const REASON_HELP =
   'Optional. Say briefly why you are referring. Do not enter clinical detail, diagnoses, health, grades or family information.';
@@ -174,9 +178,14 @@ export default function ReferralForm() {
           slotProps={{ htmlInput: { maxLength: REFERRAL_REASON_MAX } }}
           helperText={`${REASON_HELP} ${reason.length}/${REFERRAL_REASON_MAX}`}
         />
-        <Button type="submit" variant="contained" disabled={!canSubmit} sx={TOUCH_TARGET}>
-          {create.isPending ? 'Sending…' : 'Send referral'}
-        </Button>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+          <Button type="submit" variant="contained" disabled={!canSubmit} sx={TOUCH_TARGET}>
+            {create.isPending ? 'Sending…' : 'Send referral'}
+          </Button>
+          <Button component={RouterLink} to={MY_REFERRALS_PATH} sx={TOUCH_TARGET}>
+            My referrals
+          </Button>
+        </Stack>
       </Stack>
     </Paper>
   );

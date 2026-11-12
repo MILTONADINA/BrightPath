@@ -65,7 +65,7 @@ export class HoldDto {
   @ApiProperty()
   legal_hold!: boolean;
 
-  @ApiProperty({ enum: ['ACTIVE', 'RELEASED'] })
+  @ApiProperty({ enum: ['ACTIVE', 'RELEASED', 'EXPIRED'] })
   state!: string;
 
   @ApiProperty({ format: 'date-time' })
@@ -73,6 +73,15 @@ export class HoldDto {
 
   @ApiProperty({ format: 'date-time', nullable: true })
   released_at!: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'Expiry from an approved retention value. Null while no published counseling policy version supplies retention (FR-005); a legal hold blocks expiry.',
+  })
+  expires_at!: string | null;
 }
 
 export class HoldPageDto {

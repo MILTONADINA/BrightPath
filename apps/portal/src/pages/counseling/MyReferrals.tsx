@@ -3,7 +3,10 @@
  * a reference, the status chip and the status time. There is no notes column,
  * no risk icon and no learner detail, because the backend returns none.
  */
+import { Link as RouterLink } from 'react-router-dom';
+import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -17,9 +20,13 @@ import {
   CounselingQueryState,
   CounselingStatusChip,
   CursorPagerControls,
+  TOUCH_TARGET,
   useCursorPager,
   useOnlineStatus,
 } from './CounselingStates';
+
+/** In-feature link only; no navigation menu entry exists (FR-009). */
+export const REFERRAL_FORM_PATH = '/portal/counseling/referrals/new';
 
 function formatWhen(iso: string): string {
   const date = new Date(iso);
@@ -34,9 +41,14 @@ export default function MyReferrals() {
 
   return (
     <Paper sx={{ p: 3 }}>
-      <Typography variant="h5" component="h1" sx={{ mb: 2 }}>
-        My referrals
-      </Typography>
+      <Stack direction="row" spacing={2} sx={{ mb: 2, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <Typography variant="h5" component="h1">
+          My referrals
+        </Typography>
+        <Button component={RouterLink} to={REFERRAL_FORM_PATH} variant="outlined" sx={TOUCH_TARGET}>
+          Refer a learner
+        </Button>
+      </Stack>
       <CounselingQueryState query={query} area="My referrals" online={online}>
         {items.length === 0 ? (
           <CounselingEmpty message="You have not made any referrals yet." />

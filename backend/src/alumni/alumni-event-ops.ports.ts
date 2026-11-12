@@ -49,6 +49,14 @@ export interface AlumniEventOpsPorts {
   }): Promise<'SENT' | 'FAILED'>;
 }
 
+/**
+ * Injection token for the event-operation ports. The only value registered in
+ * this build is `UNCONFIGURED_EVENT_OPS_PORTS` (alumni-oec.providers.ts), so
+ * every operation that needs these facts refuses until an owner-approved
+ * adapter is admitted.
+ */
+export const ALUMNI_EVENT_OPS_PORTS = Symbol('ALUMNI_EVENT_OPS_PORTS');
+
 /** Nothing is configured: every event operation that needs these facts refuses. */
 export const UNCONFIGURED_EVENT_OPS_PORTS: AlumniEventOpsPorts = {
   eventVersion: async () => null,

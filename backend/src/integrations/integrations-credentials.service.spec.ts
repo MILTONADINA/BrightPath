@@ -6,6 +6,96 @@ import { EncryptionService } from '../common/encryption.service';
 import { IntegrationsCredentialsService } from './integrations-credentials.service';
 import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
 import { SettingsIntegrationsExtService } from '../settings/settings-integrations-ext.service';
+import { ProviderDecisionsService } from './provider-decisions.service';
+import { bestStatus } from './provider-decisions.helper';
+import {
+  decideProviderOperation,
+  decisionsInvalidatedBy,
+  type ProviderEvidenceKind,
+  type ProviderOperationDecision,
+} from '../common/graph-provider-custody-policy-helper';
+import { ProviderCustodyOAuthService } from './provider-custody-oauth.service';
+import type { ProviderOAuthAdapter } from './provider-custody.helper';
+import { ceremonyHash } from './provider-custody-oauth-policy.helper';
+import { ErrorCode } from '../common/errors/error-codes';
+
+const NOW = new Date('2026-11-10T12:00:00Z');
+
+/** Evidence set for one decision; `over` patches individual kinds. */
+function evidence(
+  env: 'sandbox' | 'live',
+  kinds: ProviderEvidenceKind[],
+  over: Partial<Record<ProviderEvidenceKind, object>> = {},
+) {
+  return kinds.map((kind) => ({
+    kind,
+    digest: `sha256:${kind}`,
+    environment: env,
+    valid_to: null,
+    revoked: false,
+    ...(over[kind] ?? {}),
+  }));
+}
+
+const COLLECTION_EVIDENCE: ProviderEvidenceKind[] = [
+  'account_contract',
+  'callback_contract',
+  'reconciliation_runbook',
+];
+
+/** One exact M-Pesa KES sandbox collection decision for account 174379. */
+function mpesaDecision(
+  over: Partial<ProviderOperationDecision> = {},
+): ProviderOperationDecision {
+  return {
+    id: 'd-mpesa-collect',
+    catalogue_operation_id: 'finance.collection.mobile_money',
+    provider: 'mpesa',
+    product_version: 'daraja-v1',
+    country: 'KE',
+    currency: 'KES',
+    account_ref: '174379',
+    signing_key_ref: null,
+    environment: 'sandbox',
+    status: 'SANDBOX_VERIFIED',
+    valid_from: new Date('2026-01-01T00:00:00Z'),
+    valid_to: null,
+    evidence: evidence('sandbox', COLLECTION_EVIDENCE),
+    required_evidence: COLLECTION_EVIDENCE,
+    ...over,
+  };
+}
+
+/**
+ * In-memory ProviderDecisionsService over the real D2 policy helper, so the
+ * verdicts, status projection and invalidation are the production rules.
+ */
+function fakeDecisions(rows: ProviderOperationDecision[]) {
+  const of = (provider: string) => rows.filter((d) => d.provider === provider);
+  return {
+    rows,
+    evaluate: jest.fn(async (_tenant: string, req: any) =>
+      decideProviderOperation(req, of(req.provider), NOW),
+    ),
+    status: jest.fn(async (_tenant: string, provider: string) =>
+      bestStatus(of(provider), NOW),
+    ),
+    invalidateOnChange: jest.fn(async (_tenant: string, change: any) => {
+      const ids = decisionsInvalidatedBy(change, rows);
+      rows
+        .filter((d) => ids.includes(d.id))
+        .forEach((d) => (d.status = 'INVALIDATED'));
+      return ids.length;
+    }),
+    invalidateAllForProvider: jest.fn(
+      async (_tenant: string, provider: string) => {
+        const live = of(provider).filter((d) => d.status !== 'INVALIDATED');
+        live.forEach((d) => (d.status = 'INVALIDATED'));
+        return live.length;
+      },
+    ),
+  };
+}
 
 describe('IntegrationsCredentialsService canonical persistence', () => {
   const rawKey = 'abcdefghijklmnopqrstuvwxyz012345';
@@ -46,6 +136,9 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       mpesa_settings: { findFirst: jest.fn().mockResolvedValue(null) },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+      },
     };
     encryption = {
       encrypt: jest.fn((plain: string) => `canonical:${plain}`),
@@ -59,6 +152,7 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
         IntegrationsCredentialsService,
         { provide: PrismaService, useValue: prisma },
         { provide: EncryptionService, useValue: encryption },
+        { provide: ProviderDecisionsService, useValue: fakeDecisions([]) },
         {
           provide: ConfigService,
           useValue: {
@@ -95,10 +189,12 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
     expect(prisma.integration_settings.upsert).not.toHaveBeenCalled();
     expect(prisma.payment_gateway_settings.create).toHaveBeenCalledTimes(1);
     const create = prisma.payment_gateway_settings.create.mock.calls[0][0].data;
+    // FR-021: a live binding with no admitting decision (and ADR-007 still
+    // Proposed) is stored but never enabled.
     expect(create).toMatchObject({
       tenant_id: 'tenant-tag',
       gateway: 'mpesa',
-      is_active: true,
+      is_active: false,
       test_mode: false,
     });
     const stored = JSON.parse(encryption.decrypt(create.settings._enc));
@@ -132,7 +228,7 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
     ).resolves.toMatchObject({
       consumer_key: 'consumer-key-tag',
       consumer_secret: 'consumer-secret-tag',
-      is_enabled: true,
+      is_enabled: false,
     });
   });
 
@@ -258,5 +354,331 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
       }),
     });
     expect(prisma.payment_gateway_settings.create).not.toHaveBeenCalled();
+  });
+});
+
+// ===========================================================================
+// Feature 73 D3 anchors (FR-018, FR-020, BP-BLUEPRINT-0444-AC-001)
+// ===========================================================================
+
+const canonicalEncryption = {
+  encrypt: (plain: string) => `canonical:${plain}`,
+  decrypt: (cipher: string) => cipher.slice('canonical:'.length),
+};
+
+/** Tenant-scoped prisma double holding one canonical M-Pesa gateway row. */
+function custodyPrisma(stored?: Record<string, unknown>) {
+  let row: any = stored
+    ? {
+        id: 'gw-1',
+        tenant_id: 't1',
+        gateway: 'mpesa',
+        settings: { _enc: canonicalEncryption.encrypt(JSON.stringify(stored)) },
+        is_active: true,
+        test_mode: true,
+        created_at: NOW,
+        updated_at: NOW,
+      }
+    : null;
+  return {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+    },
+    mpesa_settings: { findFirst: jest.fn().mockResolvedValue(null) },
+    payment_gateways: { findFirst: jest.fn().mockResolvedValue(null) },
+    payment_gateway_settings: {
+      findFirst: jest.fn(async () => row),
+      create: jest.fn(async ({ data }: any) => {
+        row = { id: 'gw-1', created_at: NOW, updated_at: NOW, ...data };
+        return row;
+      }),
+      updateMany: jest.fn(async ({ data }: any) => {
+        row = { ...row, ...data };
+        return { count: 1 };
+      }),
+    },
+    integration_settings: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn(async ({ data }: any) => ({ id: 'is-1', ...data })),
+      update: jest.fn(async ({ data }: any) => ({ id: 'is-1', ...data })),
+    },
+  };
+}
+
+function custodyService(
+  prisma: ReturnType<typeof custodyPrisma>,
+  decisions: ReturnType<typeof fakeDecisions>,
+) {
+  const service = new IntegrationsCredentialsService(
+    prisma as any,
+    { get: () => null } as any,
+    canonicalEncryption as any,
+    decisions as any,
+  );
+  return (type: string, provider: string, creds: Record<string, unknown>) =>
+    service.saveCredentials('t1', type, provider, creds) as Promise<any>;
+}
+
+const MPESA_SANDBOX_KES = {
+  consumer_key: 'ck-tag',
+  consumer_secret: 'cs-tag',
+  passkey: 'pk-tag',
+  shortcode: '174379',
+  environment: 'sandbox',
+  currency: 'KES',
+};
+
+describe('IntegrationsCredentialsService', () => {
+  it('M-Pesa sandbox success does not enable MTN MoMo or a different currency', async () => {
+    const prisma = custodyPrisma();
+    const decisions = fakeDecisions([mpesaDecision()]);
+    const save = custodyService(prisma, decisions);
+
+    // The exact sandbox binding is admitted, and only as SANDBOX.
+    const sandbox = await save('mpesa', 'mpesa', MPESA_SANDBOX_KES);
+    expect(sandbox.is_enabled).toBe(true);
+    expect(sandbox.provider_custody.provider_status).toBe('SANDBOX');
+    expect(sandbox.provider_custody.operations).toEqual([
+      {
+        catalogue_operation_id: 'finance.collection.mobile_money',
+        admitted: true,
+        reason: null,
+      },
+      // A refund needs its own decision; collection proof is not refund proof.
+      {
+        catalogue_operation_id: 'finance.refund.mobile_money',
+        admitted: false,
+        reason: 'no_decision',
+      },
+    ]);
+
+    // MTN MoMo: the M-Pesa decision never substitutes for MTN proof.
+    const mtn = await save('mtn', 'mtn_momo', {
+      api_key: 'mtn-key',
+      subscription_key: 'mtn-sub',
+      currency: 'KES',
+      environment: 'production',
+    });
+    expect(mtn.is_active).toBe(false);
+    expect(mtn.provider_custody.provider).toBe('mtn_momo');
+    expect(mtn.provider_custody.provider_status).toBe('CANDIDATE');
+    expect(
+      mtn.provider_custody.operations.every((o: any) => o.admitted === false),
+    ).toBe(true);
+    expect(decisions.invalidateAllForProvider).toHaveBeenCalledWith(
+      't1',
+      'mtn_momo',
+      'binding_undefined',
+      expect.any(Date),
+    );
+    // The M-Pesa decision is untouched by an MTN save.
+    expect(decisions.rows[0].status).toBe('SANDBOX_VERIFIED');
+
+    // Live M-Pesa on the same account: a sandbox pass is not live proof.
+    const live = await save('mpesa', 'mpesa', {
+      ...MPESA_SANDBOX_KES,
+      environment: 'production',
+    });
+    expect(live.is_enabled).toBe(false);
+    expect(live.provider_custody.operations[0]).toMatchObject({
+      admitted: false,
+      reason: 'environment_mismatch',
+    });
+
+    // Another currency: denied, and the KES decision is invalidated (FR-020).
+    const ugx = await save('mpesa', 'mpesa', {
+      ...MPESA_SANDBOX_KES,
+      currency: 'UGX',
+    });
+    expect(ugx.is_enabled).toBe(false);
+    expect(ugx.provider_custody.operations[0].admitted).toBe(false);
+    expect(ugx.provider_custody.provider_status).not.toBe('ENABLED');
+    expect(decisions.rows[0].status).toBe('INVALIDATED');
+  });
+
+  const STORED = {
+    consumer_key: 'ck-tag',
+    consumer_secret: 'cs-tag',
+    passkey: 'pk-tag',
+    business_shortcode: '174379',
+  };
+
+  it.each([
+    ['account', { shortcode: '600000' }, {}, 'account'],
+    ['currency', { currency: 'UGX' }, {}, null],
+    ['signing key', { passkey: 'pk-rotated' }, {}, 'signing_key'],
+    ['API version', {}, { product_version: 'daraja-v0' }, null],
+  ])(
+    'invalidates the operation decision when account, currency, signing key or API version changes (%s)',
+    async (_label, nextOver, decisionOver, changedField) => {
+      const prisma = custodyPrisma(STORED);
+      const decisions = fakeDecisions([mpesaDecision(decisionOver)]);
+      const save = custodyService(prisma, decisions);
+
+      const result = await save('mpesa', 'mpesa', {
+        ...MPESA_SANDBOX_KES,
+        ...nextOver,
+      });
+
+      expect(decisions.invalidateOnChange).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ provider: 'mpesa' }),
+        expect.stringMatching(/^binding_changed:/),
+        expect.any(Date),
+      );
+      expect(decisions.rows[0].status).toBe('INVALIDATED');
+      expect(result.provider_custody).toMatchObject({
+        revalidation_required: true,
+        decisions_invalidated: 1,
+        provider_status: 'NEEDS_REVALIDATION',
+      });
+      if (changedField) {
+        expect(result.provider_custody.binding_changed).toContain(changedField);
+      }
+      // New effects stay refused until the exact matrix is revalidated.
+      expect(result.provider_custody.operations[0].admitted).toBe(false);
+      expect(result.is_enabled).toBe(false);
+      // Never the signing secret itself in the change or the report.
+      expect(
+        JSON.stringify(decisions.invalidateOnChange.mock.calls),
+      ).not.toContain('pk-rotated');
+      expect(JSON.stringify(result.provider_custody)).not.toContain('pk-');
+    },
+  );
+
+  it('invalidates the operation decision when account, currency, signing key or API version changes (control: unchanged binding keeps the decision)', async () => {
+    const prisma = custodyPrisma(STORED);
+    const decisions = fakeDecisions([mpesaDecision()]);
+    const save = custodyService(prisma, decisions);
+
+    const result = await save('mpesa', 'mpesa', MPESA_SANDBOX_KES);
+
+    expect(decisions.rows[0].status).toBe('SANDBOX_VERIFIED');
+    expect(result.provider_custody).toMatchObject({
+      revalidation_required: false,
+      decisions_invalidated: 0,
+      binding_changed: [],
+    });
+    expect(result.is_enabled).toBe(true);
+  });
+
+  it('OAuth callback refuses a state replayed under another principal, browser or redirect', async () => {
+    const REDIRECT =
+      'https://api.example.test/api/v1/integrations/oauth/callback';
+    const starts: any[] = [];
+    const exchangeCode = jest.fn().mockResolvedValue({
+      access_token: 'ya29.SECRET-ACCESS',
+      refresh_token: '1//SECRET-REFRESH',
+      expires_at: null,
+      account_ref: 'acct-1',
+      scopes: ['classroom.courses.readonly'],
+    });
+    const adapter: ProviderOAuthAdapter = {
+      provider: 'google_classroom',
+      integration_type: 'lms',
+      environment: 'sandbox',
+      product_version: 'classroom-v1',
+      scopes: ['classroom.courses.readonly'],
+      authorizationUrl: (p) =>
+        `https://sandbox.provider.test/auth?state=${p.state}&code_challenge=${p.pkce_challenge}`,
+      exchangeCode,
+    };
+    const prisma: any = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+      },
+      integration_oauth_starts: {
+        create: jest.fn(async ({ data }: any) => {
+          const row = { id: `s${starts.length + 1}`, ...data };
+          starts.push(row);
+          return row;
+        }),
+        findFirst: jest.fn(
+          async ({ where }: any) =>
+            starts.find(
+              (s) =>
+                s.tenant_id === where.tenant_id &&
+                s.state_hash === where.state_hash,
+            ) ?? null,
+        ),
+        updateMany: jest.fn(async ({ where, data }: any) => {
+          const row = starts.find(
+            (s) =>
+              s.id === where.id &&
+              s.tenant_id === where.tenant_id &&
+              !s.consumed_at &&
+              s.expires_at > where.expires_at.gt,
+          );
+          if (!row) return { count: 0 };
+          Object.assign(row, data);
+          return { count: 1 };
+        }),
+      },
+      integration_settings: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    const encryption: any = {
+      encrypt: (v: string) => `enc(${Buffer.from(v).toString('base64')})`,
+      decrypt: (v: string) => Buffer.from(v.slice(4, -1), 'base64').toString(),
+    };
+    let redirect = REDIRECT;
+    const oauth = new ProviderCustodyOAuthService(
+      prisma,
+      encryption,
+      { get: () => redirect } as any,
+      { assertAdmitted: jest.fn().mockResolvedValue('dec-1') } as any,
+      new Map([['google_classroom', adapter]]),
+    );
+    const alice = { tenantId: 't1', principalId: 'u1' };
+    const started = await oauth.start(
+      alice,
+      'google_classroom',
+      'acct-1',
+      'browser-A',
+      NOW,
+    );
+    const state = new URL(started.redirect_url).searchParams.get(
+      'state',
+    ) as string;
+    expect(starts[0].state_hash).toBe(ceremonyHash(state));
+
+    const refused = { code: ErrorCode.INTEGRATION_OAUTH_STATE_INVALID };
+    // Another principal in the same tenant.
+    await expect(
+      oauth.callback(
+        { tenantId: 't1', principalId: 'u2' },
+        state,
+        'code',
+        'browser-A',
+        NOW,
+      ),
+    ).rejects.toMatchObject(refused);
+    // Another browser.
+    await expect(
+      oauth.callback(alice, state, 'code', 'browser-B', NOW),
+    ).rejects.toMatchObject(refused);
+    // Another redirect.
+    redirect = 'https://evil.example.test/cb';
+    await expect(
+      oauth.callback(alice, state, 'code', 'browser-A', NOW),
+    ).rejects.toMatchObject(refused);
+    // None of the replays reached the provider.
+    expect(exchangeCode).not.toHaveBeenCalled();
+
+    // The genuine callback wins once; its replay is refused without a call.
+    redirect = REDIRECT;
+    await expect(
+      oauth.callback(alice, state, 'code', 'browser-A', NOW),
+    ).resolves.toEqual({
+      provider: 'google_classroom',
+      oauth_status: 'CONNECTED',
+    });
+    await expect(
+      oauth.callback(alice, state, 'code', 'browser-A', NOW),
+    ).rejects.toMatchObject(refused);
+    expect(exchangeCode).toHaveBeenCalledTimes(1);
   });
 });

@@ -3,7 +3,7 @@
  * Logs security-related events for audit trails and compliance
  */
 
-import { supabase } from '@/lib/auth/supabase-client'; // auth only
+import { getAuthenticatedUserId } from '@/lib/api/authenticated-user';
 import { backendApi } from '@/lib/api/backendApi';
 import { prodConsole } from '@/lib/production-logger';
 import {
@@ -53,11 +53,9 @@ export interface SecurityEvent {
 export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
   // Get current user context if available. This ID only binds a durable retry to
   // the same browser actor; the backend always derives audit attribution from JWT.
-  const { data, error: authError } = await supabase.auth.getUser();
-  if (authError) {
-    prodConsole.warn('Could not resolve security-audit retry owner:', authError);
-  }
-  const userId = data.user?.id || event.user_id;
+  // The id comes from the BFF principal (FR-011); null when there is no session.
+  const sessionUserId = await getAuthenticatedUserId();
+  const userId = sessionUserId || event.user_id;
 
   // Get client IP and user agent (best effort - may not always be available)
   const metadata: Record<string, unknown> = {
@@ -78,15 +76,15 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
   };
   const deliver = (queued: SecurityAuditPayload) => backendApi.post('/security/events', queued);
 
-  if (data.user?.id) await flushSecurityAuditQueue(data.user.id, deliver);
+  if (sessionUserId) await flushSecurityAuditQueue(sessionUserId, deliver);
   try {
     await deliver(payload);
   } catch (deliveryError) {
     // A legitimate authenticated producer must never turn a rejected/unavailable
     // endpoint into silent loss. Queue it durably for this exact actor; if durable
     // storage is also unavailable, surface the failure to the calling workflow.
-    if (!data.user?.id) throw deliveryError;
-    enqueueSecurityAudit(data.user.id, payload);
+    if (!sessionUserId) throw deliveryError;
+    enqueueSecurityAudit(sessionUserId, payload);
     prodConsole.error('Security audit event queued for retry:', deliveryError);
   }
 

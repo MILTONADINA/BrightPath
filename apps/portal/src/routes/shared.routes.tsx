@@ -29,7 +29,7 @@ import {
   CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
   SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
   PrivacySettingsPage,
-  SessionManagementDashboard, ImpersonationAuditDashboard, MFASettingsPage, Profile, SubscriptionRequired,
+  SessionManagementDashboard, MFASettingsPage, Profile, SubscriptionRequired,
   ActivitiesDashboard, UsageTrackingPage, ActivityFeed,
   CalendarEventsManager,
   TransportDashboard, TransportFleet, TransportRouteManagement,
@@ -243,7 +243,8 @@ export const sharedRoutes: RouteObject[] = [
 
   // Security
   rbacRoute("/security/sessions", SessionManagementDashboard),
-  rbacRoute("/security/impersonation-audit", ImpersonationAuditDashboard),
+  // FR-016 / O-05-2: support impersonation is absent from release 1, so
+  // /security/impersonation-audit has no route entry (not merely denied).
   universalRoute("/security/mfa", MFASettingsPage),
   universalRoute("/profile", Profile),
   universalRoute("/subscription-required", SubscriptionRequired),

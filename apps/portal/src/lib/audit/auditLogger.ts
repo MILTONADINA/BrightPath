@@ -3,7 +3,7 @@
  * Centralized utility for logging business operations to audit_logs table
  */
 
-import { supabase } from "@/lib/auth/supabase-client"; // auth only
+import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 
@@ -42,13 +42,9 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
       metadata: entry.metadata || entry.details,
     };
 
-    // Get current user context if not provided (auth call - allowed)
-    const authResult = await supabase.auth.getUser();
-    if (authResult.error) {
-      prodConsole.warn("Audit user lookup failed; persisting without a client user id:", authResult.error);
-    }
-    const user = authResult.error ? null : authResult.data.user;
-    const userId = normalizedEntry.user_id || user?.id;
+    // Current user from the BFF principal if not provided (FR-011). The
+    // backend derives attribution from the session either way.
+    const userId = normalizedEntry.user_id || (await getAuthenticatedUserId()) || undefined;
 
     // Persist via the security events endpoint (POST /security/events,
     // LogSecurityEventDto). Was POST /security/audit-log — no such route, so

@@ -11,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { supabase } from "@/lib/auth/supabase-client";
+import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
 import { PlanStepAdapter } from "@/components/onboarding/PlanStepAdapter";
@@ -154,14 +154,11 @@ export default function OwnerOnboarding() {
       const start = performance.now();
       prodConsole.log('[OwnerOnboarding] Checking onboarding completion...');
       try {
-        const {
-          data: { user },
-          error: authError,
-        } = await supabase.auth.getUser();
-        if (authError) throw authError;
+        // FR-011: identity from the BFF principal, never the provider.
+        const userId = await getAuthenticatedUserId();
         prodConsole.log(`[OwnerOnboarding] Got user in ${performance.now() - start}ms`);
 
-        if (!user) {
+        if (!userId) {
           prodConsole.log('[OwnerOnboarding] No user, redirecting to auth');
           void navigate("/auth"); // navigate never rejects
           return;

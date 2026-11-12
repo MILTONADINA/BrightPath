@@ -1,17 +1,18 @@
 /**
  * Application Header
- * Global header with notifications, language switcher, accessibility, and profile menu
- * Includes impersonation banner for platform admins
+ * Global header with notifications, language switcher, accessibility, and profile menu.
+ *
+ * FR-016 / O-05-2: support impersonation is absent from release 1, so no
+ * impersonation banner or exit control renders. On mount any stale
+ * impersonation token from an earlier build is purged so it is never sent.
  */
 
 import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
-import CloseIcon from "@mui/icons-material/Close";
 import LogoutIcon from "@mui/icons-material/Logout";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import PersonIcon from "@mui/icons-material/Person";
 import SettingsIcon from "@mui/icons-material/Settings";
-import WarningIcon from "@mui/icons-material/Warning";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,66 +37,20 @@ import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { useQuery } from "@tanstack/react-query";
 import { fetchUnreadCount } from "@/lib/api/notifications";
-import { useState, useEffect, useCallback } from "react";
-import {
-  isImpersonating,
-  getImpersonationSessionId,
-  endImpersonation,
-} from "@/lib/auth/impersonation";
+import { useState, useEffect } from "react";
+import { purgeImpersonationState } from "@/lib/auth/impersonation";
 
 import { toast } from "sonner";
-import { prodConsole } from "@/lib/production-logger";
 
 export function AppHeader() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [impersonationActive, setImpersonationActive] = useState(false);
-  const [impersonationTarget, setImpersonationTarget] = useState<string | null>(
-    null
-  );
-  const [exitingImpersonation, setExitingImpersonation] = useState(false);
 
-  // Check impersonation status on mount and periodically
+  // O-05-2: impersonation is absent; drop any state an earlier build left.
   useEffect(() => {
-    const checkImpersonation = () => {
-      const isActive = isImpersonating();
-      setImpersonationActive(isActive);
-      if (isActive) {
-        // Get target user info from session storage
-        const targetName = sessionStorage.getItem("impersonation_target_name");
-        setImpersonationTarget(targetName || "Unknown User");
-      }
-    };
-
-    checkImpersonation();
-    // Check every second in case impersonation state changes
-    const interval = setInterval(checkImpersonation, 1000);
-    return () => clearInterval(interval);
+    purgeImpersonationState();
   }, []);
-
-  // Handle exiting impersonation
-  const handleExitImpersonation = useCallback(async () => {
-    const sessionId = getImpersonationSessionId();
-    if (!sessionId) return;
-
-    setExitingImpersonation(true);
-    try {
-      await endImpersonation(sessionId);
-      setImpersonationActive(false);
-      setImpersonationTarget(null);
-      toast.success("Exited impersonation mode");
-      // Redirect to platform admin dashboard
-      void navigate("/platform-admin/dashboard"); // void: navigate does not reject
-      // Force page reload to restore admin context
-      window.location.reload();
-    } catch (error) {
-      toast.error("Failed to exit impersonation");
-      prodConsole.error("Exit impersonation error:", error);
-    } finally {
-      setExitingImpersonation(false);
-    }
-  }, [navigate]);
 
   const handleSignOut = async () => {
     try {
@@ -130,40 +85,7 @@ export function AppHeader() {
 
   return (
     <>
-      {/* Impersonation Warning Banner */}
-      {impersonationActive && (
-        <Box sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, bgcolor: 'warning.main', color: 'warning.contrastText', px: 2, py: 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: '80rem', mx: 'auto' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <WarningIcon sx={{ height: 20, width: 20 }} />
-              <Box component="span" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-                Impersonating: <Box component="strong">{impersonationTarget || profile?.full_name}</Box>
-              </Box>
-              <Box component="span" sx={{ color: 'warning.dark', fontSize: { xs: '0.75rem', sm: '0.875rem' }, display: { xs: 'none', sm: 'inline' } }}>
-                • All actions are logged
-              </Box>
-            </Box>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => { void handleExitImpersonation(); }}
-              disabled={exitingImpersonation}
-              sx={{ color: 'warning.dark', bgcolor: 'warning.light', borderColor: 'warning.dark', '&:hover': { bgcolor: 'warning.200' } }}
-            >
-              {exitingImpersonation ? (
-                "Exiting..."
-              ) : (
-                <>
-                  <CloseIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                  Exit Impersonation
-                </>
-              )}
-            </Button>
-          </Box>
-        </Box>
-      )}
-
-      <Box component="header" sx={{ position: 'sticky', top: impersonationActive ? 40 : 0, zIndex: 40, width: '100%', borderBottom: 1, borderColor: 'divider', bgcolor: 'background.default', backdropFilter: 'blur(8px)' }}>
+      <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 40, width: '100%', borderBottom: 1, borderColor: 'divider', bgcolor: 'background.default', backdropFilter: 'blur(8px)' }}>
         <Box sx={{ display: 'flex', height: { xs: 80, sm: 64 }, alignItems: 'center', justifyContent: 'space-between', px: { xs: 2.5, sm: 2, lg: 3 } }}>
           {/* Left side - spacing for mobile menu */}
           <Box sx={{ display: { xs: 'flex', lg: 'none' }, alignItems: 'center', gap: { xs: 2.5, sm: 2 } }}>

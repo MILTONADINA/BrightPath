@@ -3,7 +3,7 @@
  * Provides client-side rate limiting for various operations
  */
 
-import { supabase } from "@/lib/auth/supabase-client"; // For auth only
+import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { backendApi } from "@/lib/api/backendApi";
 
 export interface RateLimitCheck {
@@ -16,10 +16,10 @@ export interface RateLimitCheck {
   degraded?: boolean;
 }
 
-async function getAuthenticatedUser() {
-  const { data, error } = await supabase.auth.getUser();
-  if (error) throw error;
-  return data.user;
+/** FR-011: the signed-in user from the BFF principal; null when signed out. */
+async function getAuthenticatedUser(): Promise<{ id: string } | null> {
+  const id = await getAuthenticatedUserId();
+  return id ? { id } : null;
 }
 
 /**

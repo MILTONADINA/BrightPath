@@ -9,56 +9,53 @@ import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
-import { useToast } from "@/hooks/useToast";
-import { supabase } from "@/lib/auth/supabase-client";
+import Alert from "@mui/material/Alert";
+import { requestRecovery, WebSessionError } from "@/lib/api/auth/web-session";
 
 /**
- * Resume Signup — simple recovery page for users who started signing up
- * but didn't finish. Lets them look up by email and either sign in
- * (if account exists) or start fresh.
+ * Resume Signup — recovery entry for users who started but did not finish.
+ *
+ * FR-003 / US-05.3: the request goes through the NestJS BFF
+ * (`POST /auth/recovery/request`); the browser never calls the provider and
+ * never chooses the link target. The confirmation is identical whether or not
+ * the mailbox has an account. Self-service sign-up is off in release 1
+ * (OWNER-IDENTITY-001), so no "start a new registration" control renders.
  */
+export const RECOVERY_CONFIRMATION =
+  "If an account uses this address, a sign-in link is on its way. Check your email.";
+const RECOVERY_UNAVAILABLE = "This request could not be completed. Please try again shortly.";
 export default function ResumeSignup() {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const prefillEmail = searchParams.get("email") || "";
 
   const [email, setEmail] = useState(prefillEmail);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
 
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    const trimmed = email.trim().toLowerCase();
+    const trimmed = email.trim();
     if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
       setError("Please enter a valid email address");
       return;
     }
 
     setIsLoading(true);
-
     try {
-      // Try to send a password reset — this works whether the account
-      // exists or not (Supabase doesn't leak account existence)
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(trimmed, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-
-      if (resetError) throw resetError;
-
-      toast({
-        title: "Check Your Email",
-        description: "If an account exists for this email, you'll receive a sign-in link.",
-      });
-
-      // After sending, redirect to auth page
-      setTimeout(() => {
-        void navigate("/auth", { state: { email: trimmed } }); // navigate result is handled by the router
-      }, 2000);
+      await requestRecovery(trimmed);
+      setConfirmed(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      // Identity-opaque: a throttled or refused answer shows the same
+      // confirmation as success; only a real outage shows "try again".
+      if (err instanceof WebSessionError && err.failure === "unavailable") {
+        setError(RECOVERY_UNAVAILABLE);
+      } else {
+        setConfirmed(true);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -109,7 +106,14 @@ export default function ResumeSignup() {
           </Box>
         )}
 
+        {confirmed && (
+          <Alert severity="info" role="status" aria-live="polite" sx={{ mb: 2 }}>
+            {RECOVERY_CONFIRMATION}
+          </Alert>
+        )}
+
         {/* Form */}
+        {!confirmed && (
         <Box
           component="form"
           onSubmit={(e) => { void handleLookup(e); /* handleLookup catches its own errors */ }}
@@ -142,6 +146,7 @@ export default function ResumeSignup() {
             Send Sign-In Link
           </Button>
         </Box>
+        )}
 
         <Divider sx={{ my: 2.5 }}>
           <Typography variant="caption" color="text.secondary">
@@ -157,14 +162,6 @@ export default function ResumeSignup() {
             sx={{ height: 44, textTransform: "none" }}
           >
             Sign In
-          </Button>
-          <Button
-            variant="text"
-            fullWidth
-            onClick={() => { void navigate("/school-admin/signup"); /* navigate result is handled by the router */ }}
-            sx={{ textTransform: "none" }}
-          >
-            Start a New Registration
           </Button>
         </Box>
       </Paper>

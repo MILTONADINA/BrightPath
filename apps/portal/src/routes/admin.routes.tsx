@@ -31,7 +31,6 @@ const Integrations = lazyWithRetry(() => import("@/pages/admin/Integrations"), "
 const CommunicationsPolicies = lazyWithRetry(() => import("@/pages/admin/CommunicationsPolicies"), "CommunicationsPolicies");
 const DataTools = lazyWithRetry(() => import("@/pages/admin/DataTools"), "DataTools");
 const SecurityEvents = lazyWithRetry(() => import("@/pages/security/SecurityEvents"), "SecurityEvents");
-const ImpersonationAudit = lazyWithRetry(() => import("@/pages/admin/ImpersonationAudit"), "ImpersonationAudit");
 const TransportManagement = lazyWithRetry(() => import("@/pages/admin/TransportManagement"), "TransportManagement");
 const DisciplinaryManagement = lazyWithRetry(() => import("@/pages/admin/DisciplinaryManagement"), "DisciplinaryManagement");
 const ActivitiesManagement = lazyWithRetry(() => import("@/pages/admin/ActivitiesManagement"), "ActivitiesManagement");
@@ -122,7 +121,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/payment-gateways", PaymentGatewaySettings),
   rbacRoute("/admin/broadcast-logs", BroadcastLogs),
   rbacRoute("/admin/usage", UsageDashboard),
-  rbacRoute("/admin/impersonation-audit", ImpersonationAudit),
+  // FR-016 / O-05-2: /admin/impersonation-audit is absent from release 1.
   rbacRoute("/admin/transport", TransportManagement),
   rbacRoute("/admin/disciplinary", DisciplinaryManagement),
   rbacRoute("/admin/activities", ActivitiesManagement),

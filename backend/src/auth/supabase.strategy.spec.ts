@@ -4,6 +4,11 @@ import { generateKeyPairSync } from 'node:crypto';
 import { SupabaseStrategy } from './supabase.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import { atTimestampVersion } from '../common/timestamp-version';
+import {
+  admittedLegacyHs256Secret,
+  jwksValidationMode,
+} from './jwks-validation-flag.helper';
+import { JWKS_REFRESH_INTERVAL_MS } from './supabase-jwks.helper';
 
 describe('SupabaseStrategy', () => {
   let strategy: SupabaseStrategy;
@@ -595,5 +600,97 @@ describe('SupabaseStrategy', () => {
         }),
       ).rejects.toThrow('locked');
     });
+  });
+
+  // Feature 80 US-80.2 / BP-BLUEPRINT-0428-AC-001 (D3 anchor), FR-009 enforce mode.
+  it('validates tokens through provider signing keys, holds no invented JWT secret and recovers after provider key rotation', async () => {
+    const INVENTED_SECRET = 'invented-shared-secret-canary-0428';
+    const ISSUER_ORIGIN = 'https://rotation-0428.supabase.co';
+    const issuer = `${ISSUER_ORIGIN}/auth/v1`;
+    const saved = {
+      mode: process.env.AUTH_JWKS_VALIDATION,
+      secret: process.env.SUPABASE_JWT_SECRET,
+      url: process.env.SUPABASE_URL,
+    };
+    process.env.AUTH_JWKS_VALIDATION = 'enforce';
+    process.env.SUPABASE_JWT_SECRET = INVENTED_SECRET;
+    // A dedicated issuer gets its own JWKS cache, isolated from other cases.
+    process.env.SUPABASE_URL = ISSUER_ORIGIN;
+
+    const before = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const after = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const jwk = (pair: typeof before, kid: string) => ({
+      ...pair.publicKey.export({ format: 'jwk' }),
+      kid,
+      alg: 'ES256',
+      use: 'sig',
+    });
+    let published = [jwk(before, 'key-2026-a')];
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(JSON.stringify({ keys: published })));
+    let clock = Date.UTC(2026, 10, 12, 9, 0, 0);
+    const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => clock);
+    const sign = (key: unknown, kid: string | undefined, algorithm: 'ES256' | 'HS256') =>
+      jwt.sign(
+        { sub: 'user-0428', role: 'authenticated', session_id: 'sess-0428' },
+        key as string,
+        {
+          algorithm,
+          ...(kid ? { keyid: kid } : {}),
+          audience: 'authenticated',
+          issuer,
+          expiresIn: 300,
+        },
+      );
+
+    try {
+      expect(jwksValidationMode()).toBe('enforce');
+      // Enforce mode holds no shared secret, even when one is configured.
+      expect(admittedLegacyHs256Secret(INVENTED_SECRET)).toBeUndefined();
+      const enforced = new SupabaseStrategy(mockPrisma as unknown as PrismaService);
+
+      // An HS256 token minted with the invented secret is refused, and the
+      // refusal never echoes the secret.
+      const forged = sign(INVENTED_SECRET, undefined, 'HS256');
+      const refusal = await enforced
+        .validateProviderAccessToken(forged)
+        .catch((e: Error) => e);
+      expect(refusal).toBeInstanceOf(Error);
+      expect(String((refusal as Error).message)).not.toContain(INVENTED_SECRET);
+      expect(JSON.stringify(refusal)).not.toContain(INVENTED_SECRET);
+
+      // A token signed by the provider's current signing key validates
+      // through the published JWKS.
+      await expect(
+        enforced.validateProviderAccessToken(sign(before.privateKey, 'key-2026-a', 'ES256')),
+      ).resolves.toMatchObject({ sub: 'user-0428', tenant_id: 'tenant-1' });
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${issuer}/.well-known/jwks.json`,
+        expect.objectContaining({ redirect: 'error' }),
+      );
+
+      // Provider rotation: the old key is withdrawn, a new kid is published.
+      published = [jwk(after, 'key-2026-b')];
+      clock += JWKS_REFRESH_INTERVAL_MS + 1_000;
+      await expect(
+        enforced.validateProviderAccessToken(sign(after.privateKey, 'key-2026-b', 'ES256')),
+      ).resolves.toMatchObject({ sub: 'user-0428' });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      // The withdrawn key no longer validates once the provider retired it.
+      await expect(
+        enforced.validateProviderAccessToken(sign(before.privateKey, 'key-2026-a', 'ES256')),
+      ).rejects.toThrow();
+    } finally {
+      fetchMock.mockRestore();
+      nowSpy.mockRestore();
+      if (saved.mode === undefined) delete process.env.AUTH_JWKS_VALIDATION;
+      else process.env.AUTH_JWKS_VALIDATION = saved.mode;
+      if (saved.secret === undefined) delete process.env.SUPABASE_JWT_SECRET;
+      else process.env.SUPABASE_JWT_SECRET = saved.secret;
+      if (saved.url === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = saved.url;
+    }
   });
 });

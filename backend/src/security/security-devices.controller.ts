@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { SecurityDevicesService } from './security-devices.service';
@@ -26,9 +28,15 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertMfaSelfOrAdmin } from './security-mfa-self-scope';
 import {
-  AddTrustedDeviceDto,
-  CheckTrustedDeviceDto,
-} from './dto/security-extras.dto';
+  SecurityKeysTrustedDeviceCheckDto,
+  SecurityKeysTrustedDeviceCheckResultDto,
+  SecurityKeysTrustedDeviceDto,
+  SecurityKeysTrustedDeviceRegisterDto,
+} from './security-devices-claims.helper';
+
+/** Tenant from the verified JWT (SupabaseGuard); never from the body. */
+const jwtTenantOf = (req: Request): string | null =>
+  (req.user as { tenant_id?: string } | undefined)?.tenant_id ?? null;
 
 // Trusted-device reads + registration/lookup — extracted from
 // SecurityMfaController (Q-10 god-file limit). Devices are a distinct concern
@@ -56,6 +64,7 @@ export class SecurityDevicesController {
   @Get('devices/:userId/trusted')
   @ApiOperation({ summary: 'Get trusted devices for a user' })
   @ApiParam({ name: 'userId', format: 'uuid' })
+  @ApiOkResponse({ type: [SecurityKeysTrustedDeviceDto] })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getTrustedDevices(@Param('userId', ParseUUIDPipe) userId: string) {
     return this.securityService.fetchTrustedDevices(userId);
@@ -63,29 +72,39 @@ export class SecurityDevicesController {
 
   @Post('devices/:userId/trusted')
   @HttpCode(201)
-  @ApiOperation({ summary: 'Register a trusted device for a user' })
+  @ApiOperation({
+    summary: 'Register a trusted device for a user',
+    description:
+      'Device-integrity, root/jailbreak, presence, distribution and signature claims are telemetry only (FR-019).',
+  })
   @ApiParam({ name: 'userId', format: 'uuid' })
+  @ApiCreatedResponse({ type: SecurityKeysTrustedDeviceDto })
   @Roles(...SELF_OR_ADMIN)
   async addTrustedDevice(
     @Param('userId', ParseUUIDPipe) userId: string,
-    @Body() dto: AddTrustedDeviceDto,
+    @Body() dto: SecurityKeysTrustedDeviceRegisterDto,
     @Req() req: Request,
   ) {
     await assertMfaSelfOrAdmin(this.prisma, req, userId);
-    return this.devices.register(userId, dto);
+    return this.devices.register(userId, dto, jwtTenantOf(req));
   }
 
   @Post('devices/:userId/check')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Check whether a device fingerprint is trusted' })
+  @ApiOperation({
+    summary: 'Check whether a device fingerprint is trusted',
+    description:
+      'Decided from trusted_devices only; any client claim is telemetry and never trust (FR-019).',
+  })
   @ApiParam({ name: 'userId', format: 'uuid' })
+  @ApiOkResponse({ type: SecurityKeysTrustedDeviceCheckResultDto })
   @Roles(...SELF_OR_ADMIN)
   async checkTrustedDevice(
     @Param('userId', ParseUUIDPipe) userId: string,
-    @Body() dto: CheckTrustedDeviceDto,
+    @Body() dto: SecurityKeysTrustedDeviceCheckDto,
     @Req() req: Request,
   ) {
     await assertMfaSelfOrAdmin(this.prisma, req, userId);
-    return this.devices.check(userId, dto.fingerprint);
+    return this.devices.check(userId, dto.fingerprint, jwtTenantOf(req), dto);
   }
 }

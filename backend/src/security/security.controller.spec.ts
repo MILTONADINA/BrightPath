@@ -764,3 +764,118 @@ describe('SecurityController', () => {
     } catch (_) {}
   });
 });
+
+// ---------------------------------------------------------------------------
+// Feature 80 FR-014 / US-80.4 (BP-BLUEPRINT-0430-AC-001, D4 anchor): the
+// operator release-evidence handler reports a verified artifact digest only
+// after a passing post-activation DEPLOYMENT verification of that artifact.
+// OWNER-GRANT-001 is undecided, so the grant table is empty; the test grants
+// the read capability to one principal through the capability module only.
+jest.mock('../common/capabilities/security-keys-supply-chain.capabilities', () => {
+  const actual = jest.requireActual(
+    '../common/capabilities/security-keys-supply-chain.capabilities',
+  );
+  return {
+    ...actual,
+    holdsSecurityKeysCapability: (principal: string | undefined, capability: string) =>
+      principal === 'operator-1' && capability === 'security.release_evidence.read',
+  };
+});
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const {
+  SecurityKeysSupplyChainController,
+} = require('../auth/security-keys-supply-chain.controller');
+const {
+  SecurityReleaseEvidenceService,
+} = require('../auth/security-release-evidence.service');
+const { DomainException } = require('../common/errors/domain.exception');
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+describe('SecurityController', () => {
+  const TESTED = 'a'.repeat(64);
+  const REBUILT = 'b'.repeat(64);
+  const evidenceRow = (
+    kind: string,
+    result: string,
+    minutesAgo: number,
+    artifact_digest = TESTED,
+  ) => ({
+    artifact_digest,
+    tree_hash: 'c'.repeat(40),
+    catalogue_digest: 'd'.repeat(64),
+    kind,
+    result,
+    population_count: 3,
+    captured_at: new Date(Date.UTC(2026, 10, 12, 12, 0) - minutesAgo * 60_000),
+  });
+  const operator = { user: { sub: 'operator-1', tenant_id: 'platform-1' } } as any;
+
+  async function handlerOver(rows: unknown[]) {
+    const findMany = jest.fn().mockResolvedValue(rows);
+    const evidence = new SecurityReleaseEvidenceService({
+      release_evidence: { findMany },
+    });
+    const controller = new SecurityKeysSupplyChainController(
+      {} as never,
+      {} as never,
+      evidence,
+    );
+    return { controller, findMany };
+  }
+
+  it('release evidence reports the verified artifact digest only after post-activation deployment verification', async () => {
+    const preDeploy = [
+      evidenceRow('SBOM', 'PASS', 3),
+      evidenceRow('PROVENANCE', 'PASS', 4),
+      evidenceRow('SCAN', 'PASS', 5),
+    ];
+
+    // Scanned, provenanced, SBOM'd, but never verified after activation:
+    // the running artifact is unproven -> EVIDENCE_MISSING (503), no digest.
+    let { controller, findMany } = await handlerOver(preDeploy);
+    const missing = await controller
+      .releaseEvidence(operator, { surface: 'backend' })
+      .catch((e: unknown) => e);
+    expect(missing).toBeInstanceOf(DomainException);
+    expect((missing as { code: string }).code).toBe('SECURITY.EVIDENCE.MISSING');
+    expect((missing as { getStatus(): number }).getStatus()).toBe(503);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { surface: 'backend' }, take: 100 }),
+    );
+
+    // Post-activation verification rejected the served artifact (a rebuilt or
+    // wrong-branch artifact): reported, but with no verified digest.
+    ({ controller } = await handlerOver([evidenceRow('DEPLOYMENT', 'FAIL', 1), ...preDeploy]));
+    const rejected = await controller.releaseEvidence(operator, { surface: 'backend' });
+    expect(rejected.verified_artifact_digest).toBeNull();
+    expect(rejected.complete).toBe(false);
+
+    // A passing DEPLOYMENT row for a DIFFERENT (rebuilt) artifact never
+    // verifies the newest tested artifact.
+    ({ controller } = await handlerOver([
+      ...preDeploy,
+      evidenceRow('DEPLOYMENT', 'PASS', 10, REBUILT),
+    ]));
+    await expect(
+      controller.releaseEvidence(operator, { surface: 'backend' }),
+    ).rejects.toBeInstanceOf(DomainException);
+
+    // The exact tested artifact, verified after activation: digest reported.
+    ({ controller } = await handlerOver([evidenceRow('DEPLOYMENT', 'PASS', 1), ...preDeploy]));
+    const verified = await controller.releaseEvidence(operator, { surface: 'backend' });
+    expect(verified.verified_artifact_digest).toBe(TESTED);
+    expect(verified.complete).toBe(true);
+    expect(verified.evidence.map((e: { kind: string }) => e.kind)).toContain('DEPLOYMENT');
+
+    // Deny by default: a principal without the catalogue grant reads nothing.
+    ({ controller, findMany } = await handlerOver([evidenceRow('DEPLOYMENT', 'PASS', 1)]));
+    await expect(
+      controller.releaseEvidence(
+        { user: { sub: 'tenant-admin', tenant_id: 't-1' } } as any,
+        { surface: 'backend' },
+      ),
+    ).rejects.toBeInstanceOf(DomainException);
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});

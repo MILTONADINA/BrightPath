@@ -1,6 +1,7 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
+import { unexpiredSignalWhere } from './ops-signal-retention.helper';
 import { signalState } from './ops-signal-state.helper';
 
 /** Signals per journey read in one request (bounded read). */
@@ -40,7 +41,11 @@ export async function readJourneySignals(
   const signals = await Promise.all(
     inventories.map(async (inv) => {
       const last = await prisma.operational_signal_events.findFirst({
-        where: { journey, signal_name: inv.signal_name },
+        where: {
+          journey,
+          signal_name: inv.signal_name,
+          ...unexpiredSignalWhere(now),
+        },
         select: { observed_at: true },
         orderBy: { observed_at: 'desc' },
       });
@@ -50,6 +55,7 @@ export async function readJourneySignals(
           journey,
           signal_name: inv.signal_name,
           observed_at: { gte: since },
+          ...unexpiredSignalWhere(now),
         },
         _count: { _all: true },
         orderBy: { outcome: 'asc' },

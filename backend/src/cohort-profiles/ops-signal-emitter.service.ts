@@ -7,6 +7,7 @@ import {
   type ApprovedSignalInventory,
   type SignalEmission,
 } from './ops-signal-redaction.helper';
+import { signalExpiresAt } from './ops-signal-retention.helper';
 
 export type SignalEmitResult =
   { accepted: true } | { accepted: false; reason: string };
@@ -36,7 +37,13 @@ export class OpsSignalEmitterService {
           signal_name: signalName,
           status: 'APPROVED',
         },
-        select: { id: true, outcome_values: true, fields: true, labels: true },
+        select: {
+          id: true,
+          outcome_values: true,
+          fields: true,
+          labels: true,
+          retention_days: true,
+        },
       });
       if (!inventory)
         return this.drop(journey, signalName, 'INVENTORY_UNAPPROVED');
@@ -47,6 +54,10 @@ export class OpsSignalEmitterService {
       );
       if (!admitted.accepted)
         return this.drop(journey, signalName, admitted.reason);
+      const observedAt = new Date();
+      const expiresAt = signalExpiresAt(observedAt, inventory.retention_days);
+      if (!expiresAt)
+        return this.drop(journey, signalName, 'RETENTION_INVALID');
       await this.prisma.operational_signal_events.create({
         data: {
           inventory_id: inventory.id,
@@ -58,6 +69,8 @@ export class OpsSignalEmitterService {
           labels: admitted.labels as Prisma.InputJsonObject,
           fields: admitted.fields as Prisma.InputJsonObject,
           artifact_sha: emission.artifact_sha,
+          observed_at: observedAt,
+          expires_at: expiresAt,
         },
         select: { id: true },
       });

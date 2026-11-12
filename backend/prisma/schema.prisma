@@ -8960,9 +8960,11 @@ model operational_signal_events {
   fields             Json
   artifact_sha       String             @db.VarChar(64)
   observed_at        DateTime           @default(now()) @db.Timestamptz(6)
+  expires_at         DateTime           @db.Timestamptz(6)
   signal_inventories signal_inventories @relation(fields: [inventory_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@index([journey, signal_name, observed_at(sort: Desc)], map: "idx_operational_signal_events_journey_signal_observed")
+  @@index([expires_at], map: "idx_operational_signal_events_expires")
   @@schema("public")
 }
 

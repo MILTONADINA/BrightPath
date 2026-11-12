@@ -102,8 +102,12 @@ describe('FR-002 completeness labels and claim withdrawal', () => {
     };
     const stats = new AlumniStatsService(prisma as never);
     const res = await stats.getStatistics('t-1', { tenantWide: true, organizationIds: [] });
-    expect(res).not.toHaveProperty('mentors');
-    expect(res).not.toHaveProperty('publicProfiles');
+    // F49 FR-002 forbids a zero placeholder presented as a measurement. The
+    // merged contract (F45 FR-007 / US-45.5) keeps the keys as explicit nulls
+    // that are listed as not measured / not collected - never 0.
+    expect(res.mentors).toBeNull();
+    expect(res.publicProfiles).toBeNull();
+    expect(res.notCollected).toEqual(['mentors', 'publicProfiles']);
     expect(res).toMatchObject({
       label: 'RECORDS',
       notMeasured: ['mentors', 'publicProfiles'],

@@ -110,6 +110,10 @@ export async function setDefaultPaymentMethod(id: string): Promise<void> {
 // ============================================
 // Plan Changes
 // ============================================
+// Feature 36 FR-006 / US-36.2: the backend refuses every tenant-initiated
+// upgrade/downgrade with SAAS.OFFER.UNAVAILABLE ("No approved offer is
+// available for this tenant."). No portal surface offers these calls; they
+// remain only as typed wrappers for the refused routes.
 
 export async function upgradePlan(
   newPlanId: string,

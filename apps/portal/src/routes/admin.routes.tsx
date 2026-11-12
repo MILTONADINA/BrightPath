@@ -40,6 +40,9 @@ const RubricsManagement = lazyWithRetry(() => import("@/pages/admin/RubricsManag
 const ExamManagement = lazyWithRetry(() => import("@/pages/admin/ExamManagement"), "ExamManagement");
 const AssetManagement = lazyWithRetry(() => import("@/pages/admin/AssetManagement"), "AssetManagement");
 const InventoryManagement = lazyWithRetry(() => import("@/pages/inventory/InventoryManagement"), "InventoryManagement");
+const AssetRegisterPage = lazyWithRetry(() => import("@/pages/inventory/asset-stock/AssetRegisterPage"), "AssetRegisterPage");
+const AssetDetailPage = lazyWithRetry(() => import("@/pages/inventory/asset-stock/AssetDetailPage"), "AssetDetailPage");
+const StockItemDetailPage = lazyWithRetry(() => import("@/pages/inventory/asset-stock/StockItemDetailPage"), "StockItemDetailPage");
 const SubjectCatalog = lazyWithRetry(() => import("@/pages/admin/SubjectCatalog"), "SubjectCatalog");
 const AutomationWorkflows = lazyWithRetry(() => import("@/pages/admin/AutomationWorkflows"), "AutomationWorkflows");
 const PredictiveAnalytics = lazyWithRetry(() => import("@/pages/analytics/PredictiveAnalytics"), "PredictiveAnalytics");
@@ -130,6 +133,9 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/exams", ExamManagement),
   rbacRoute("/admin/assets", AssetManagement),
   rbacRoute("/admin/inventory", InventoryManagement),
+  rbacRoute("/admin/inventory/assets", AssetRegisterPage),
+  rbacRoute("/admin/inventory/assets/:assetId", AssetDetailPage),
+  rbacRoute("/admin/inventory/stock/:itemId", StockItemDetailPage),
   rbacRoute("/admin/courses", CoursesManagement),
   rbacRoute("/admin/subjects", SubjectCatalog),
   rbacRoute("/admin/activity-feed", ActivityFeed),

@@ -149,6 +149,8 @@ export class LmsForumReplyStateDto {
 
 export class LmsForumReplyReadDto extends LmsForumReplyStateDto {
   @ApiProperty({ format: 'uuid' }) author_id!: string;
+  @ApiProperty({ ...RICH_TEXT_DOC, description: 'Validated allowlist document' })
+  body!: Record<string, unknown>;
   @ApiProperty({ description: 'Inert HTML from the safe renderer' }) body_html!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
 }
@@ -166,6 +168,8 @@ export class LmsForumTopicCapabilitiesDto {
 
 export class LmsForumTopicReadDto extends LmsForumTopicStateDto {
   @ApiProperty() title!: string;
+  @ApiProperty({ ...RICH_TEXT_DOC, description: 'Validated allowlist document' })
+  body!: Record<string, unknown>;
   @ApiProperty({ description: 'Inert HTML from the safe renderer' }) body_html!: string;
   @ApiProperty({ format: 'uuid' }) author_id!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: string;

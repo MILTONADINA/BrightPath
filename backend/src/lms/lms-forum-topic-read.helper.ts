@@ -4,6 +4,10 @@ import {
   roleHoldsForumCapability,
   type LmsForumCapabilityGrants,
 } from '../common/capabilities/lms-forum.capabilities';
+import {
+  clampForumCounter,
+  isContributionVisible,
+} from '../common/graph-lms-forum-model-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LmsForumTopicReadQueryDto } from './dto/lms-forum-topic.dto';
 import {
@@ -16,7 +20,7 @@ import {
 import type { LmsForumActor } from './lms-forum-lifecycle.rows';
 import { topicStateView } from './lms-forum-topic-create.helper';
 import { replyStateView } from './lms-forum-reply-create.helper';
-import { renderRichText } from './lms-rich-text.helper';
+import { parseRichText, renderRichText } from './lms-rich-text.helper';
 
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
@@ -75,7 +79,7 @@ export async function readForumTopic(
   const topic = await prisma.lms_topics.findFirst({
     where: { id: topicId, tenant_id: actor.tenantId, organization_id: schoolWhere(actor) },
   });
-  if (!topic || topic.moderation_state !== 'visible') return topicNotFound();
+  if (!topic || !isContributionVisible(topic.moderation_state)) return topicNotFound();
   const { organizationId, roles } = await loadActiveForum(prisma, actor, topic.forum_id);
   const scope = { tenant_id: actor.tenantId, organization_id: organizationId };
   const version = await prisma.lms_topic_versions.findFirst({
@@ -115,12 +119,13 @@ export async function readForumTopic(
   return {
     ...topicStateView(topic),
     title: version.title,
+    body: parseRichText(version.body),
     body_html: renderRichText(version.body),
     author_id: version.author_id,
     created_at: topic.created_at.toISOString(),
     counters: {
-      views: Math.min(counters?.view_count ?? 0, COUNTER_BOUND),
-      replies: Math.min(counters?.reply_count ?? 0, COUNTER_BOUND),
+      views: clampForumCounter(counters?.view_count),
+      replies: clampForumCounter(counters?.reply_count),
     },
     capabilities: {
       can_pin: holds(LMS_FORUM_CAPABILITY.TOPIC_PIN),
@@ -134,6 +139,7 @@ export async function readForumTopic(
         {
           ...replyStateView(reply),
           author_id: v.author_id,
+          body: parseRichText(v.body),
           body_html: renderRichText(v.body),
           created_at: reply.created_at.toISOString(),
         },

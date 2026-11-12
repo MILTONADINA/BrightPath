@@ -4,6 +4,12 @@ import {
 } from '../common/capabilities/lms-forum.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  decideEndorsementState,
+  decideSafeguardingReveal,
+  isContributionVisible,
+  type EndorseTransition,
+} from '../common/graph-lms-forum-model-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LmsForumEndorseDto } from './dto/lms-forum-topic.dto';
 import {
@@ -18,7 +24,7 @@ import { forumEffectDigest } from './lms-forum-lifecycle.helper';
 import type { LmsForumActor } from './lms-forum-lifecycle.rows';
 import { replyStateView } from './lms-forum-reply-create.helper';
 
-export type EndorseTransition = 'endorse' | 'revoke_endorsement';
+export type { EndorseTransition };
 
 /**
  * Endorse or revoke the endorsement of one exact reply version (FR-003).
@@ -36,12 +42,12 @@ export async function applyEndorsement(
   const reply = await prisma.lms_replies.findFirst({
     where: { id: replyId, tenant_id: actor.tenantId, organization_id: schoolWhere(actor) },
   });
-  if (!reply || reply.moderation_state !== 'visible') return topicNotFound();
+  if (!reply || !isContributionVisible(reply.moderation_state)) return topicNotFound();
   const topic = await prisma.lms_topics.findFirst({
     where: { id: reply.topic_id, tenant_id: actor.tenantId, organization_id: reply.organization_id },
     select: { forum_id: true, moderation_state: true },
   });
-  if (!topic || topic.moderation_state !== 'visible') return topicNotFound();
+  if (!topic || !isContributionVisible(topic.moderation_state)) return topicNotFound();
   const { organizationId, roles } = await loadActiveForum(prisma, actor, topic.forum_id);
   requireCapability(grants, LMS_FORUM_CAPABILITY.REPLY_ENDORSE, roles);
   const digest = forumEffectDigest({
@@ -60,24 +66,27 @@ export async function applyEndorsement(
     if (prior.effect_digest !== digest) intentReused();
     return replyStateView(reply);
   }
-  const endorse = transition === 'endorse';
-  const from = endorse ? 'none' : 'endorsed';
-  const exactVersion = endorse
-    ? dto.reply_version === reply.current_version
-    : dto.reply_version === reply.endorsed_version;
-  if (reply.endorsement_state !== from || !exactVersion) {
+  const state = decideEndorsementState({
+    transition,
+    endorsement_state: reply.endorsement_state,
+    current_version: reply.current_version,
+    endorsed_version: reply.endorsed_version,
+    requested_reply_version: dto.reply_version,
+  });
+  if (!state.ok) {
     throw new DomainException(
       ErrorCode.REPLY_TRANSITION_INVALID,
       `Cannot ${transition.replace('_', ' ')} this reply version`,
     );
   }
+  const { from, to } = state.value;
   if (reply.state_version !== dto.base_version) versionConflict();
   const updated = await prisma.$transaction(async (tx) => {
     const res = await tx.lms_replies.updateMany({
       where: { ...scope, id: replyId, state_version: dto.base_version, endorsement_state: from },
       data: {
-        endorsement_state: endorse ? 'endorsed' : 'none',
-        endorsed_version: endorse ? dto.reply_version : null,
+        endorsement_state: to,
+        endorsed_version: to === 'endorsed' ? dto.reply_version : null,
         state_version: { increment: 1 },
         updated_at: new Date(),
       },
@@ -91,7 +100,7 @@ export async function applyEndorsement(
         reply_version: dto.reply_version,
         transition,
         from_state: from,
-        to_state: endorse ? 'endorsed' : 'none',
+        to_state: to,
         base_version: dto.base_version,
         new_version: dto.base_version + 1,
         reason: dto.reason,
@@ -118,7 +127,10 @@ export function refuseSafeguardingReveal(
   grants: LmsForumCapabilityGrants,
   roles: readonly string[],
 ): never {
-  requireCapability(grants, LMS_FORUM_CAPABILITY.SAFEGUARDING_READ, roles);
+  const verdict = decideSafeguardingReveal(grants, roles);
+  if (!verdict.ok && verdict.refusal === 'CAPABILITY_REQUIRED') {
+    requireCapability(grants, LMS_FORUM_CAPABILITY.SAFEGUARDING_READ, roles);
+  }
   throw new DomainException(
     ErrorCode.CAPABILITY_REQUIRED,
     'Safeguarding report reveal is not enabled',

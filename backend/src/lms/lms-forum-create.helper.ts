@@ -1,4 +1,5 @@
 import { DomainException } from '../common/errors/domain.exception';
+import { evaluateForumAnchor } from '../common/graph-lms-forum-model-policy-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LmsForumCreateDto } from './dto/lms-forum-lifecycle.dto';
@@ -12,36 +13,30 @@ import {
   type LmsForumRow,
 } from './lms-forum-lifecycle.rows';
 
-/** Exactly one anchor; structural failure is 400 (INV-AUTHZ-025). */
-function assertOneAnchor(dto: LmsForumCreateDto): void {
-  const anchors = [dto.course_offering_id, dto.class_id].filter(Boolean);
-  if (anchors.length !== 1) {
-    throw new DomainException(
-      ErrorCode.FORUM_ANCHOR_INVALID,
-      'A forum needs exactly one anchor: a course offering or a class',
-    );
-  }
-}
+const ANCHOR_MESSAGE: Record<string, string> = {
+  ANCHOR_MISSING: 'A forum needs exactly one anchor: a course offering or a class',
+  ANCHOR_AMBIGUOUS: 'A forum needs exactly one anchor: a course offering or a class',
+  ANCHOR_NOT_ENABLED: 'Course-offering anchors are not enabled; anchor the forum to a class',
+};
 
 /**
- * The leaf school is re-derived from the anchor, never from the caller (ADR-006).
- * A class carries its school. A course offering carries no school link in the
- * schema, so offering-anchored creation stays DISABLED (refused before any
- * write) until offerings gain a leaf school (open question O-68-OFFERING-SCHOOL).
+ * Exactly one anchor (structural failure is 400, INV-AUTHZ-025), decided by
+ * the D2 policy helper. The leaf school is then re-derived from the class,
+ * never from the caller (ADR-006). A course offering carries no school link
+ * in the schema, so offering-anchored creation stays DISABLED (refused before
+ * any read) until offerings gain a leaf school (O-68-OFFERING-SCHOOL).
  */
 async function anchorSchool(
   prisma: PrismaService,
   actor: LmsForumActor,
   dto: LmsForumCreateDto,
 ): Promise<string> {
-  if (!dto.class_id) {
-    throw new DomainException(
-      ErrorCode.FORUM_ANCHOR_INVALID,
-      'Course-offering anchors are not enabled; anchor the forum to a class',
-    );
+  const anchor = evaluateForumAnchor(dto);
+  if (!anchor.ok) {
+    throw new DomainException(ErrorCode.FORUM_ANCHOR_INVALID, ANCHOR_MESSAGE[anchor.refusal]);
   }
   const klass = await prisma.classes.findFirst({
-    where: { id: dto.class_id, tenant_id: actor.tenantId },
+    where: { id: anchor.value.id, tenant_id: actor.tenantId },
     select: { organization_id: true },
   });
   return klass?.organization_id ?? forumNotFound();
@@ -63,7 +58,6 @@ export async function createDraftForum(
   actor: LmsForumActor,
   dto: LmsForumCreateDto,
 ) {
-  assertOneAnchor(dto);
   const organizationId = await anchorSchool(prisma, actor, dto);
   const roles = requireForumSchool(actor, organizationId);
   const digest = forumEffectDigest({

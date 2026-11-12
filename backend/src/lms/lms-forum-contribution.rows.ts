@@ -1,13 +1,17 @@
-import { createHash } from 'crypto';
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import {
-  roleHoldsForumCapability,
-  type LmsForumCapability,
-  type LmsForumCapabilityGrants,
+import type {
+  LmsForumCapability,
+  LmsForumCapabilityGrants,
 } from '../common/capabilities/lms-forum.capabilities';
+import {
+  FORUM_COUNTER_BOUND,
+  audienceRelationshipVersion as policyAudienceVersion,
+  decideForumCapability,
+  forumContributionGate,
+} from '../common/graph-lms-forum-model-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   FORUM_COLUMNS,
@@ -17,8 +21,8 @@ import {
   type LmsForumRow,
 } from './lms-forum-lifecycle.rows';
 
-/** Declared bound of the derived telemetry counters (US-68.2). */
-export const COUNTER_BOUND = 1_000_000;
+/** Declared bound of the derived telemetry counters (US-68.2; D2 policy). */
+export const COUNTER_BOUND = FORUM_COUNTER_BOUND;
 /** One counted view per principal and topic per window (spec 68). */
 export const VIEW_DEDUPE_MINUTES = 10;
 
@@ -57,9 +61,13 @@ export async function loadActiveForum(
     LIMIT 1`;
   if (!forum) return forumNotFound();
   const roles = requireForumSchool(actor, forum.organization_id);
-  const preActive = forum.lifecycle_state === 'draft' || forum.lifecycle_state === 'reviewed';
-  if (preActive && forum.created_by !== actor.actorId) return forumNotFound();
-  if (forum.lifecycle_state !== 'active') {
+  const gate = forumContributionGate({
+    lifecycle_state: forum.lifecycle_state,
+    isAuthor: forum.created_by === actor.actorId,
+    holdsDraftRead: false,
+  });
+  if (!gate.ok) {
+    if (gate.refusal !== 'FORUM_NOT_ACTIVE') return forumNotFound();
     throw new DomainException(ErrorCode.FORUM_NOT_ACTIVE, 'The forum is not active');
   }
   return { forum, organizationId: forum.organization_id as string, roles };
@@ -71,7 +79,7 @@ export function requireCapability(
   capability: LmsForumCapability,
   roles: readonly string[],
 ): void {
-  if (!roleHoldsForumCapability(grants, capability, roles)) {
+  if (!decideForumCapability(grants, capability, roles).ok) {
     throw new DomainException(
       ErrorCode.CAPABILITY_REQUIRED,
       'This action needs a capability the caller does not hold',
@@ -81,7 +89,7 @@ export function requireCapability(
 }
 
 /**
- * Server-derived audience relationship version bound at creation: a digest of
+ * Server-derived audience relationship version bound at creation (D2 policy):
  * the caller's school-effective roles and the forum anchor as observed now.
  * Provenance only; every later read recomputes the current relationship.
  */
@@ -89,13 +97,7 @@ export function audienceRelationshipVersion(
   roles: readonly string[],
   forum: LmsForumRow,
 ): string {
-  const basis = JSON.stringify({
-    roles: [...roles].sort(),
-    organization_id: forum.organization_id,
-    class_id: forum.class_id,
-    course_offering_id: forum.course_offering_id,
-  });
-  return `rel-sha256:${createHash('sha256').update(basis).digest('hex')}`;
+  return policyAudienceVersion({ effectiveRoles: roles, forum });
 }
 
 export function intentReused(): never {

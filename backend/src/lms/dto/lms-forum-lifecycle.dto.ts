@@ -96,8 +96,20 @@ export class LmsForumLifecycleViewDto {
   @ApiProperty({ format: 'date-time' }) created_at!: string;
 }
 
+/** Server-derived lifecycle affordances for the caller (never a role title). */
+export class LmsForumItemCapabilitiesDto {
+  @ApiProperty() can_review!: boolean;
+  @ApiProperty() can_publish!: boolean;
+  @ApiProperty() can_manage!: boolean;
+}
+
+export class LmsForumListItemDto extends LmsForumLifecycleViewDto {
+  @ApiProperty({ type: LmsForumItemCapabilitiesDto })
+  capabilities!: LmsForumItemCapabilitiesDto;
+}
+
 export class LmsForumListPageDto {
-  @ApiProperty({ type: [LmsForumLifecycleViewDto] })
-  items!: LmsForumLifecycleViewDto[];
+  @ApiProperty({ type: [LmsForumListItemDto] })
+  items!: LmsForumListItemDto[];
   @ApiProperty({ nullable: true }) next_cursor!: string | null;
 }

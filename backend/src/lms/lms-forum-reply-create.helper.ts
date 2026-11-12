@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { isContributionVisible } from '../common/graph-lms-forum-model-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LmsForumReplyCreateDto } from './dto/lms-forum-topic.dto';
 import {
@@ -54,7 +55,7 @@ export async function createTopicReply(
   const topic = await prisma.lms_topics.findFirst({
     where: { id: topicId, tenant_id: actor.tenantId, organization_id: schoolWhere(actor) },
   });
-  if (!topic || topic.moderation_state !== 'visible') return topicNotFound();
+  if (!topic || !isContributionVisible(topic.moderation_state)) return topicNotFound();
   const { forum, organizationId, roles } = await loadActiveForum(prisma, actor, topic.forum_id);
   if (topic.lock_state === 'locked') {
     throw new DomainException(ErrorCode.TOPIC_LOCKED, 'The topic is locked');

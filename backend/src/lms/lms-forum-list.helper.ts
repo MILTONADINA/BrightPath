@@ -1,9 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
+import type { LmsForumCapabilityGrants } from '../common/capabilities/lms-forum.capabilities';
 import {
-  LMS_FORUM_CAPABILITY,
-  roleHoldsForumCapability,
-  type LmsForumCapabilityGrants,
-} from '../common/capabilities/lms-forum.capabilities';
+  forumCapabilityFlags,
+  holdsForumDraftRead,
+} from '../common/graph-lms-forum-model-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LmsForumListQueryDto } from './dto/lms-forum-lifecycle.dto';
 import {
@@ -16,16 +16,6 @@ import {
 
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
-
-function holdsDraftRead(
-  grants: LmsForumCapabilityGrants,
-  roles: readonly string[],
-): boolean {
-  return (
-    roleHoldsForumCapability(grants, LMS_FORUM_CAPABILITY.READ_DRAFTS, roles) ||
-    roleHoldsForumCapability(grants, LMS_FORUM_CAPABILITY.REVIEW, roles)
-  );
-}
 
 function decodeCursor(cursor?: string): { t: string; i: string } | null {
   if (!cursor) return null;
@@ -43,7 +33,9 @@ function decodeCursor(cursor?: string): { t: string; i: string } | null {
 /**
  * GET /lms/forums: only active forums are discoverable. Pre-active forums are
  * visible to their author and to holders of the review/draft-read capability in
- * that school. Every query carries tenant and school predicates.
+ * that school (D2 policy: holdsForumDraftRead). Every query carries tenant and
+ * school predicates. Each item carries server-derived lifecycle affordances
+ * (never inferred by the client from a role title).
  */
 export async function listLmsForums(
   prisma: PrismaService,
@@ -55,10 +47,10 @@ export async function listLmsForums(
   const cursor = decodeCursor(query.cursor);
   const { tenantWide, organizationIds } = actor.roleScope;
   const draftSchools = organizationIds.filter((org) =>
-    holdsDraftRead(grants, forumEffectiveRoles(actor, org)),
+    holdsForumDraftRead(grants, forumEffectiveRoles(actor, org)),
   );
   const tenantDrafts =
-    tenantWide && holdsDraftRead(grants, forumEffectiveRoles(actor, null));
+    tenantWide && holdsForumDraftRead(grants, forumEffectiveRoles(actor, null));
   const rows = await prisma.$queryRaw<LmsForumRow[]>`
     SELECT ${FORUM_COLUMNS} FROM discussion_forums
     WHERE tenant_id = ${actor.tenantId}::uuid
@@ -83,5 +75,12 @@ export async function listLmsForums(
           JSON.stringify({ t: last.created_at.toISOString(), i: last.id }),
         ).toString('base64url')
       : null;
-  return { items: page.map(forumLifecycleView), next_cursor: next };
+  const items = page.map((row) => ({
+    ...forumLifecycleView(row),
+    capabilities: forumCapabilityFlags(
+      grants,
+      forumEffectiveRoles(actor, row.organization_id),
+    ),
+  }));
+  return { items, next_cursor: next };
 }

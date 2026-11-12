@@ -5,6 +5,7 @@ import {
   roleHoldsForumCapability,
   type LmsForumCapabilityGrants,
 } from '../common/capabilities/lms-forum.capabilities';
+import { forumRecordVisibility } from '../common/graph-lms-forum-model-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LmsForumTransitionDto } from './dto/lms-forum-lifecycle.dto';
 import {
@@ -21,8 +22,6 @@ import {
   type LmsForumActor,
   type LmsForumRow,
 } from './lms-forum-lifecycle.rows';
-
-const PRE_ACTIVE = ['draft', 'reviewed'];
 
 /**
  * Apply one attributable lifecycle transition. Order: scope (404) -> draft
@@ -46,13 +45,14 @@ export async function applyForumTransition(
   const roles = requireForumSchool(actor, forum.organization_id);
   const capability = TRANSITION_CAPABILITY[transition];
   const holds = roleHoldsForumCapability(grants, capability, roles);
-  const mayReadDraft =
-    forum.created_by === actor.actorId ||
-    holds ||
-    roleHoldsForumCapability(grants, LMS_FORUM_CAPABILITY.READ_DRAFTS, roles);
-  if (PRE_ACTIVE.includes(forum.lifecycle_state) && !mayReadDraft) {
-    return forumNotFound();
-  }
+  const visible = forumRecordVisibility({
+    lifecycle_state: forum.lifecycle_state,
+    isAuthor: forum.created_by === actor.actorId,
+    holdsDraftRead:
+      holds ||
+      roleHoldsForumCapability(grants, LMS_FORUM_CAPABILITY.READ_DRAFTS, roles),
+  });
+  if (!visible.ok) return forumNotFound();
   if (!holds) {
     throw new DomainException(
       ErrorCode.CAPABILITY_REQUIRED,

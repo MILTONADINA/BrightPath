@@ -159,7 +159,10 @@ export default function TimeDayViewPage() {
         correcting={target?.correcting ?? null}
         dayObservations={target?.day.observations ?? []}
         online={online}
-        onClose={() => setTarget(null)}
+        onClose={(unconfirmed) => {
+          setTarget(null);
+          if (unconfirmed) void days.reload();
+        }}
         onSaved={saved}
         onConflict={() => {
           setTarget(null);

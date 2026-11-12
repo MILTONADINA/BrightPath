@@ -84,9 +84,11 @@ describe('US-43.3 missing time evidence is not absence or misconduct', () => {
     expect(post.mock.calls[0][1]).toMatchObject({ uncertainty_seconds: 1800, entry_reason: 'Paper register' });
     expect(post.mock.calls[0][1]).not.toHaveProperty('corrects_id');
 
-    const card = await screen.findByTestId('time-day-2026-03-02');
-    await within(card).findByText(/within 30 minutes/i);
-    fireEvent.click(within(card).getByRole('button', { name: /correct this entry/i }));
+    // The day reloads after each save, so the card is re-queried, never held.
+    await waitFor(() =>
+      expect(within(screen.getByTestId('time-day-2026-03-02')).getByText(/within 30 minutes/i)).toBeInTheDocument(),
+    );
+    fireEvent.click(within(screen.getByTestId('time-day-2026-03-02')).getByRole('button', { name: /correct this entry/i }));
     fillEntry('Supervisor confirmed');
     fireEvent.click(screen.getByRole('button', { name: /save correction/i }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));

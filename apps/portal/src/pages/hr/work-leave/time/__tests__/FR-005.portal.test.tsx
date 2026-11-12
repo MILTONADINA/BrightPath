@@ -98,7 +98,7 @@ describe('FR-005 manual time entry', () => {
     chooseDays();
     const card = await screen.findByTestId('time-day-2026-03-02');
     expect(within(card).getByText(/corrected, kept for history/i)).toBeInTheDocument();
-    expect(within(card).getByLabelText(/correction history/i)).toBeInTheDocument();
+    expect(within(card).getByLabelText('Correction history')).toBeInTheDocument();
     expect(within(card).getByTestId('time-day-status')).toHaveTextContent('Observation disputed');
     expect(card.textContent).not.toMatch(/\babsent\b/i);
     fireEvent.click(within(card).getByRole('button', { name: /correct this entry/i }));

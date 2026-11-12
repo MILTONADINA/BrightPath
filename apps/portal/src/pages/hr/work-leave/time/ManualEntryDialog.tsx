@@ -40,7 +40,8 @@ interface ManualEntryDialogProps {
   /** The day's observations, shown as correction history. */
   dayObservations: readonly WorkLeaveObservation[];
   online: boolean;
-  onClose: () => void;
+  /** `unconfirmed` is true when a save got no answer, so the page reloads to check. */
+  onClose: (unconfirmed: boolean) => void;
   onSaved: () => void;
   /** Called on a stale correction so the page reloads the day. */
   onConflict: () => void;
@@ -122,7 +123,7 @@ export default function ManualEntryDialog(props: ManualEntryDialogProps) {
 
   const title = correcting ? 'Correct time entry' : 'Add manual entry';
   return (
-    <Dialog open={open} onClose={busy ? undefined : onClose} aria-labelledby="work-leave-manual-title" fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={busy ? undefined : () => onClose(!!pending)} aria-labelledby="work-leave-manual-title" fullWidth maxWidth="sm">
       <form onSubmit={submit} noValidate>
         <DialogTitle id="work-leave-manual-title">{title}</DialogTitle>
         <DialogContent>
@@ -165,7 +166,7 @@ export default function ManualEntryDialog(props: ManualEntryDialogProps) {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose} disabled={busy} sx={TARGET_SX}>Cancel</Button>
+          <Button onClick={() => onClose(!!pending)} disabled={busy} sx={TARGET_SX}>Cancel</Button>
           <Button type="submit" variant="contained" disabled={!valid || busy || !online} sx={TARGET_SX}>
             {pending ? 'Try again' : correcting ? 'Save correction' : 'Save entry'}
           </Button>

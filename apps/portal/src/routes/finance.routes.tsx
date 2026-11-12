@@ -38,6 +38,8 @@ const InvoiceDetail = lazyWithRetry(() => import("@/pages/InvoiceDetail"), "Invo
 const PaymentHistoryPage = lazyWithRetry(() => import("@/pages/PaymentHistory"), "PaymentHistoryPage");
 const RefundsPage = lazyWithRetry(() => import("@/pages/finance/RefundsPage"), "RefundsPage");
 const BankTransfersPage = lazyWithRetry(() => import("@/pages/BankTransfers"), "BankTransfersPage");
+// Feature 75: read-only provider payment operations (all operations disabled in release 1).
+const PaymentOperationsPage = lazyWithRetry(() => import("@/pages/finance/payment-operations/PaymentOperationsPage"), "PaymentOperationsPage");
 
 export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/dashboard", FinanceDashboard),
@@ -70,5 +72,6 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/payment-history", PaymentHistoryPage),
   rbacRoute("/finance/refunds", RefundsPage),
   rbacRoute("/finance/bank-transfers", BankTransfersPage),
+  rbacRoute("/finance/payment-operations", PaymentOperationsPage),
   rbacRoute("/invoice/:id", InvoiceDetail),
 ];

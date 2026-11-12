@@ -84,6 +84,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/finance/reconciliation',
       '/finance/bank-transfers',
       '/finance/reports',
+      '/finance/payment-operations',
     ],
     features: ['manage_finance', 'create_invoices', 'record_payments', 'reconcile_payments', 'view_finance_reports'],
     actions: ['create_invoice', 'bulk_create_invoices', 'record_payment', 'generate_receipt', 'reconcile_mpesa', 'export_statements'],

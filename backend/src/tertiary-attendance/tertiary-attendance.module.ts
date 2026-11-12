@@ -7,6 +7,7 @@ import {
 import { TertiaryAttendanceCaptureController } from './tertiary-attendance-capture.controller';
 import { TertiaryAttendanceCaptureService } from './tertiary-attendance-capture.service';
 import { TertiaryAttendanceEvidenceController } from './tertiary-attendance-evidence.controller';
+import { TERTIARY_ATTENDANCE_EVIDENCE_STORE_PROVIDER } from './tertiary-attendance-evidence-flow.helper';
 import { TertiaryAttendanceEvidenceService } from './tertiary-attendance-evidence.service';
 import { TertiaryAttendanceSessionsController } from './tertiary-attendance-sessions.controller';
 import { TertiaryAttendanceSessionsService } from './tertiary-attendance-sessions.service';
@@ -32,6 +33,7 @@ import {
     TertiaryAttendanceAdmissionService,
     TertiaryAttendanceAdmissionGuard,
     TERTIARY_ATTENDANCE_STORE_PROVIDER,
+    TERTIARY_ATTENDANCE_EVIDENCE_STORE_PROVIDER,
     TertiaryAttendanceSessionsService,
     TertiaryAttendanceCaptureService,
     TertiaryAttendanceEvidenceService,

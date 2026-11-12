@@ -12,6 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast } from '@/hooks/useToast';
 import { useMFA } from '@/hooks/useMFA';
 import { supabase } from '@/lib/auth/supabase-client';
+import { assertBrowserAuthCeremonyAllowed } from '@/lib/bff/bff-ceremony-guard';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,6 +54,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
     setIsSaving(true);
     try {
       // Rotate the (possibly temporary) password to the user's chosen one.
+      assertBrowserAuthCeremonyAllowed('password-update'); // FR-004
       const { error } = await supabase.auth.updateUser({ password: data.password });
       if (error) throw error;
       // Enroll real MFA now instead of pretending it happens "later".

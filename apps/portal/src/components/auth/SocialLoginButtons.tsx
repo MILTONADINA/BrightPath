@@ -21,6 +21,10 @@ import {
   OAUTH_PROVIDER_META,
   type OAuthProvider,
 } from "@/lib/auth/oauthProviders";
+import {
+  assertBrowserAuthCeremonyAllowed,
+  isBrowserAuthCeremonyAllowed,
+} from "@/lib/bff/bff-ceremony-guard";
 
 interface SocialLoginButtonsProps {
   user: User | null;
@@ -39,11 +43,13 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
   const providers = getEnabledOAuthProviders();
 
   // Honest UI: no configured providers → render nothing (email auth only).
-  if (providers.length === 0) return null;
+  // FR-004: provider OAuth has no BFF ceremony yet, so BFF mode shows none.
+  if (providers.length === 0 || !isBrowserAuthCeremonyAllowed()) return null;
 
   const handleSocialSignup = async (provider: OAuthProvider) => {
     setSocialLoginLoading(provider);
     try {
+      assertBrowserAuthCeremonyAllowed('social-oauth');
       if (user) {
         toast({
           title: "Already Logged In",

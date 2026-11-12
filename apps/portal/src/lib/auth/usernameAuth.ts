@@ -6,6 +6,10 @@
 import { supabase } from "@/lib/auth/supabase-client"; // Only for auth operations
 import { backendApi } from "@/lib/api/backendApi";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
+import {
+  assertBrowserAuthCeremonyAllowed,
+  isBffCeremonyUnavailable,
+} from "@/lib/bff/bff-ceremony-guard";
 
 export { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 
@@ -195,6 +199,8 @@ export async function loginWithUsernameOrEmail(
       return { success: false, error: "Please sign in with your email address" };
     }
 
+    // FR-004: in BFF mode sign-in goes through the BFF, never Supabase Auth.
+    assertBrowserAuthCeremonyAllowed('username-sign-in');
     // Attempt login with email (Supabase Auth - appropriate use)
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
@@ -226,7 +232,10 @@ export async function loginWithUsernameOrEmail(
     }
 
     return { success: true };
-  } catch {
+  } catch (caught) {
+    if (isBffCeremonyUnavailable(caught)) {
+      return { success: false, error: caught.message };
+    }
     return {
       success: false,
       // Thrown SDK/Auth errors can carry the same identity-sensitive detail as

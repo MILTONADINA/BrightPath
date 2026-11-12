@@ -6,12 +6,15 @@
 import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backend-api-client";
+// FR-004: every ceremony here is denied in BFF mode before supabase.auth.
+import { assertBrowserAuthCeremonyAllowed } from "@/lib/bff/bff-ceremony-guard";
 
 /**
  * Get the current authenticated user
  * @returns User object or null if not authenticated
  */
 export async function getCurrentUser() {
+  assertBrowserAuthCeremonyAllowed("user-read");
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error) {
     prodConsole.error("Error getting current user:", error);
@@ -36,6 +39,7 @@ export async function requireCurrentUser() {
  * Get the current session
  */
 export async function getCurrentSession() {
+  assertBrowserAuthCeremonyAllowed("session-read");
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) {
     prodConsole.error("Error getting session:", error);
@@ -55,6 +59,7 @@ export async function signUp(params: {
     emailRedirectTo?: string;
   };
 }) {
+  assertBrowserAuthCeremonyAllowed("sign-up");
   const { data, error } = await supabase.auth.signUp({
     email: params.email,
     password: params.password,
@@ -77,6 +82,7 @@ export async function signUpWithPhone(params: {
   phone: string;
   phoneVerified?: boolean;
 }) {
+  assertBrowserAuthCeremonyAllowed("sign-up");
   const { data, error } = await supabase.auth.signUp({
     email: params.email,
     password: params.password,
@@ -98,6 +104,7 @@ export async function signUpWithPhone(params: {
  * Update user password
  */
 export async function updatePassword(newPassword: string) {
+  assertBrowserAuthCeremonyAllowed("password-update");
   const { data, error } = await supabase.auth.updateUser({
     password: newPassword,
   });
@@ -121,6 +128,7 @@ export async function changePassword(
     throw new Error("Password changes require an email account");
   }
 
+  assertBrowserAuthCeremonyAllowed("password-sign-in");
   const { data, error } = await supabase.auth.signInWithPassword({
     email: user.email,
     password: currentPassword,
@@ -149,6 +157,7 @@ export async function signInWithOAuth(
   provider: "google" | "azure",
   options?: { redirectTo?: string }
 ) {
+  assertBrowserAuthCeremonyAllowed("social-oauth");
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
     options: {
@@ -166,6 +175,7 @@ export async function signInWithOAuth(
  * Refresh the current session
  */
 export async function refreshSession() {
+  assertBrowserAuthCeremonyAllowed("session-refresh");
   const { data, error } = await supabase.auth.refreshSession();
   if (error) {
     throw error;

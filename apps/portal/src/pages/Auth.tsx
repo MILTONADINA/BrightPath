@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 import { supabase } from "@/lib/auth/supabase-client";
+import { assertBrowserAuthCeremonyAllowed } from "@/lib/bff/bff-ceremony-guard";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
@@ -94,6 +95,7 @@ function Auth() {
         return;
       }
 
+      assertBrowserAuthCeremonyAllowed("password-reset-request"); // FR-004
       const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
         redirectTo: `${window.location.origin}/reset-password`,
       });

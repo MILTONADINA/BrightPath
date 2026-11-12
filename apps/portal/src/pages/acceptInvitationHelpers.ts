@@ -6,6 +6,7 @@ import {
 } from "@/lib/invitations/invitationEmail";
 import { setupSchema } from "./acceptInvitationSchema";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
+import { assertBrowserAuthCeremonyAllowed } from "@/lib/bff/bff-ceremony-guard";
 
 export type ValidationErrors = Record<string, string>;
 
@@ -50,6 +51,9 @@ const DIFFERENT_ACCOUNT_MESSAGE =
 async function findAuthenticatedInvitee(
   invitationEmail: string,
 ): Promise<InvitedAuthResult | null> {
+  // FR-004: invitation acceptance has no BFF ceremony yet. Both sign-up and
+  // sign-in pass through here first, so BFF mode denies before supabase.auth.
+  assertBrowserAuthCeremonyAllowed("invitation-accept");
   const { data, error } = await supabase.auth.getSession();
   if (error) return { userId: null, error: error.message };
 
@@ -81,6 +85,7 @@ export async function signUpInvitedUser(
   const authenticatedInvitee = await findAuthenticatedInvitee(normalizedEmail);
   if (authenticatedInvitee) return authenticatedInvitee;
 
+  assertBrowserAuthCeremonyAllowed("sign-up");
   const { data: authData, error: signUpError } = await supabase.auth.signUp({
     email: normalizedEmail,
     password: password,

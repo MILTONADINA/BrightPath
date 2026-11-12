@@ -15,6 +15,7 @@ import { backendApi } from "@/lib/api/backendApi";
 import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import { isBffWebSessionMode } from "@/lib/bff/bff-mode";
+import { assertBrowserAuthCeremonyAllowed } from "@/lib/bff/bff-ceremony-guard";
 import { bffSession, BffSessionError } from "@/lib/bff/bff-session-client";
 import type { TenantSetupData } from "./auth-types";
 import { recordSuccessfulLogin } from "./auth-login-recording";
@@ -26,7 +27,7 @@ export async function signUpUser(
   tenantData: TenantSetupData
 ): Promise<{ error: Error | null }> {
   try {
-    // Sign up user
+    assertBrowserAuthCeremonyAllowed("sign-up"); // FR-004: no BFF sign-up yet
     const { data: _authData, error: authError } = await supabase.auth.signUp({
       email,
       password,

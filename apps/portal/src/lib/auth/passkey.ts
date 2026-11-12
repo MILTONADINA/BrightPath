@@ -11,6 +11,7 @@ import {
   passkeyError,
   retryPasskeyRegistrationVerification,
 } from './passkey-browser.helper';
+import { assertBrowserAuthCeremonyAllowed } from '@/lib/bff/bff-ceremony-guard';
 
 /**
  * Check if WebAuthn is supported in the browser
@@ -159,6 +160,9 @@ export async function authenticateWithPasskey(
   }
 
   try {
+    // FR-004: the ceremony ends in a provider verifyOtp; deny it in BFF mode
+    // before the WebAuthn prompt or any exchange-token request.
+    assertBrowserAuthCeremonyAllowed('passkey-otp');
     // Get authentication options from server
     const optionsData = (
       await backendApi.post(

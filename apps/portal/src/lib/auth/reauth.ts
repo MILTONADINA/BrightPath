@@ -6,6 +6,7 @@
 import { supabase } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
+import { assertBrowserAuthCeremonyAllowed } from "@/lib/bff/bff-ceremony-guard";
 
 export interface ReauthResult {
   required: boolean;
@@ -45,6 +46,8 @@ export async function performReauth(
   password: string
 ): Promise<ReauthResult> {
   try {
+    // FR-004: in BFF mode the browser never reaches Supabase Auth.
+    assertBrowserAuthCeremonyAllowed('reauth');
     const { data: { user }, error } = await supabase.auth.getUser();
 
     if (error || !user) {

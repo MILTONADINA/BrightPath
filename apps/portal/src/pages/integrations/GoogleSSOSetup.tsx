@@ -5,6 +5,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/lib/auth/supabase-client";
+import { assertBrowserAuthCeremonyAllowed } from "@/lib/bff/bff-ceremony-guard";
 import { useToast } from "@/hooks/useToast";
 import Box from "@mui/material/Box";
 
@@ -13,6 +14,7 @@ export default function GoogleSSOSetup() {
 
   const handleGoogleSignIn = async () => {
     try {
+      assertBrowserAuthCeremonyAllowed("sso-oauth"); // FR-004
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {

@@ -3,6 +3,11 @@ import CircularProgress from "@mui/material/CircularProgress";
 import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/auth/supabase-client";
+import {
+  assertBrowserAuthCeremonyAllowed,
+  BFF_CEREMONY_NEUTRAL_MESSAGE,
+  isBrowserAuthCeremonyAllowed,
+} from "@/lib/bff/bff-ceremony-guard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,6 +45,13 @@ export default function ResetPassword() {
         void navigate("/auth"); // void: navigate does not reject
       }, 0);
     };
+    // FR-004: in BFF mode the recovery listener is never attached, so no
+    // provider recovery session is minted in the browser.
+    if (!isBrowserAuthCeremonyAllowed()) {
+      toast({ title: "Unavailable", description: BFF_CEREMONY_NEUTRAL_MESSAGE, variant: "destructive" });
+      void navigate("/auth"); // void: navigate does not reject
+      return undefined;
+    }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY" && session) {
         recoveryAuthorized = true;
@@ -83,6 +95,7 @@ export default function ResetPassword() {
       }
 
       // Update password
+      assertBrowserAuthCeremonyAllowed("password-update"); // FR-004
       const { error } = await supabase.auth.updateUser({
         password: newPassword
       });

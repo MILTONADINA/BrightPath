@@ -49,9 +49,10 @@ export interface RemoveMaterialObjectArgs {
  * course_materials has NO file_path column (verify against schema.prisma —
  * `file_url String?` is the only pointer), so the key has to be recovered from
  * the stored value. Two shapes occur in the wild:
- *   - the `getPublicUrl` link LmsMaterialsCreateService.uploadFile hands back;
- *   - a bare `${tenantId}/lms-materials/...` key (what the signed-download
- *     route in lms-materials-write.controller.ts already assumes).
+ *   - a legacy `getPublicUrl` link the former upload route handed back (files
+ *     are off in release 1; no new public URL is ever issued);
+ *   - a bare `${tenantId}/lms-materials/...` key (the shape the former
+ *     signed-download route assumed).
  * Both must resolve, or one of them leaks its bytes forever.
  *
  * null means "not an object in our bucket" — e.g. a YouTube/CDN link stored on
@@ -117,7 +118,7 @@ export function isServerMintedMaterialKey(
  * Destroy the storage object behind a course material BEFORE its row (or its
  * file_url pointer) is dropped.
  *
- * Why this exists (twin of F0619): LmsMaterialsCreateService.uploadFile writes
+ * Why this exists (twin of F0619): the former upload route (now files-off) wrote
  * `${tenantId}/lms-materials/${uuid}-${name}` into the PUBLIC `uploads` bucket
  * and persists its getPublicUrl link, while DELETE /lms/materials/:id and
  * DELETE /lms/materials/:id/file dropped only the Prisma row. The bytes stayed

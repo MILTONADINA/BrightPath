@@ -8,6 +8,9 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { LmsMaterialsWriteController } from './lms-materials-write.controller';
 import { LmsMaterialsController } from './lms-materials.controller';
 import { MaterialProgressController } from './material-progress.controller';
+import { LmsContentConfigController } from './lms-content-config.controller';
+import { LmsMaterialContentController } from './lms-material-content.controller';
+import { LmsMaterialPublicationController } from './lms-material-publication.controller';
 
 /**
  * Fail-closed request identity for the lms controllers: a request without a
@@ -61,7 +64,14 @@ const label = ([ctrl, handler]: Case) => `${ctrl.name}.${handler}`;
 
 /** Handlers that read the tenant: refuse with 403 when absent. */
 const TENANT_CASES: Case[] = [
-  [LmsMaterialsWriteController, 'setPublishStatus'],
+  [LmsMaterialPublicationController, 'review'],
+  [LmsMaterialPublicationController, 'publish'],
+  [LmsMaterialPublicationController, 'withdraw'],
+  [LmsMaterialContentController, 'read'],
+  [LmsMaterialContentController, 'versions'],
+  [LmsContentConfigController, 'capabilities'],
+  [LmsContentConfigController, 'validateExternalResource'],
+  [LmsMaterialsWriteController, 'editDraft'],
   [LmsMaterialsWriteController, 'getDownloadUrl'],
   [LmsMaterialsController, 'deleteMaterial'],
   [LmsMaterialsController, 'deleteMaterialFile'],
@@ -69,7 +79,12 @@ const TENANT_CASES: Case[] = [
 
 /** Handlers that read the actor: refuse with 401 when absent. */
 const ACTOR_CASES: Case[] = [
-  [LmsMaterialsWriteController, 'setPublishStatus'],
+  [LmsMaterialPublicationController, 'review'],
+  [LmsMaterialPublicationController, 'publish'],
+  [LmsMaterialPublicationController, 'withdraw'],
+  [LmsMaterialContentController, 'read'],
+  [LmsMaterialContentController, 'versions'],
+  [LmsMaterialsWriteController, 'editDraft'],
   [LmsMaterialsWriteController, 'getDownloadUrl'],
   [LmsMaterialsController, 'deleteMaterial'],
   [LmsMaterialsController, 'deleteMaterialFile'],

@@ -6,6 +6,10 @@ import {
   ApiOkResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -20,7 +24,8 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('materials')
 export class LmsController {
   private readonly logger = new Logger(LmsController.name);
 

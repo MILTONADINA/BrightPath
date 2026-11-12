@@ -31,8 +31,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Box } from "@mui/material";
+import { LmsCapabilityGate } from "@/components/lms/LmsCapabilityGate";
 
+/** FR-001 / US-66.1: offered only when the profile enables LMS materials. */
 export function CourseMaterialsTab() {
+  return <LmsCapabilityGate capability="materials"><CourseMaterialsTabContent /></LmsCapabilityGate>;
+}
+
+function CourseMaterialsTabContent() {
   const { hasRole } = useAuth();
   const { data: materials, isLoading, isError } = useCourseMaterials();
   const publishMutation = usePublishCourseMaterial();

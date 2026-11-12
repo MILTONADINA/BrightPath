@@ -16,6 +16,10 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from '../lms/lms-capability.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -47,7 +51,8 @@ const UUID_RE =
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic/materials')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('materials')
 export class CourseMaterialsController {
   constructor(private readonly materialsQuery: LmsMaterialsQueryService) {}
 

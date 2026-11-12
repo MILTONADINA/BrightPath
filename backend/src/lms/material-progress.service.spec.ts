@@ -51,7 +51,7 @@ describe('MaterialProgressService', () => {
         id: 'm1',
         tenant_id: 't1',
         OR: [{ class_id: { in: ['class-a'] } }],
-        visibility: { in: ['students_only', 'public'] },
+        publication_state: 'published',
       },
       select: { id: true },
     });
@@ -99,7 +99,7 @@ describe('MaterialProgressService', () => {
       id: 'foreign-material',
       tenant_id: 't1',
       OR: [{ class_id: { in: ['class-a'] } }],
-      visibility: { in: ['students_only', 'public'] },
+      publication_state: 'published',
     });
     expect(prisma.material_progress.upsert).toHaveBeenCalledTimes(0);
   });

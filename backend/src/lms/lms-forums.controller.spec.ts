@@ -3,6 +3,7 @@ import { LmsForumsController } from './lms-forums.controller';
 import { LmsForumsService } from './lms-forums.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LmsCapabilityGuard } from './lms-capability.guard';
 
 describe('LmsForumsController', () => {
   let controller: LmsForumsController;
@@ -19,6 +20,8 @@ describe('LmsForumsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LmsCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(LmsForumsController);

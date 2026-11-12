@@ -1,24 +1,16 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
-import { authorizeLmsRefs } from './lms-refs-guard';
-// Shared with the delete path — the object removed there MUST be this object.
-import {
-  LMS_MATERIAL_STORAGE_BUCKET as STORAGE_BUCKET,
-  materialStorageKey,
-} from './lms-material-object-delete.helper';
-import {
-  assertMaterialUploadFile,
-  storeMaterialObject,
-  type MaterialUploadFile,
-} from './lms-material-upload.helper';
+import { materialStorageKey } from './lms-material-object-delete.helper';
+import type { MaterialUploadFile } from './lms-material-upload.helper';
+import { lmsFilesDisabledError } from './lms-files-off.guard';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
-import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
-import {
-  mapCreatedCourseMaterial,
-  resolveMaterialOrganizationId,
-} from './lms-material-create.helper';
+import { mapCreatedCourseMaterial } from './lms-material-create.helper';
+import { validateMaterialForCreate } from './lms-material-create-validate.helper';
+import { persistDraftMaterial } from './lms-material-create-persist.helper';
+import { currentStaffAuthorityVersion } from './lms-staff-authority.helper';
+import { lmsRefusalToException } from './lms-content-refusal.helper';
+import { classifyMaterialSource } from './lms-content.helper';
 
 /** Minimal multipart-file shape (see lms-material-upload.helper). */
 export type UploadedFileLike = MaterialUploadFile;
@@ -40,25 +32,26 @@ export interface CourseMaterialView {
   duration_seconds: number | null;
   uploaded_by: string;
   visibility: string;
+  category: string | null;
+  description_locale: string | null;
+  source_kind: string | null;
+  publication_state: string;
+  publication_version_no: number;
   display_order: number | null;
   created_at: string;
   updated_at: string;
 }
 
 /**
- * LmsMaterialsCreateService — create a course-material metadata row and stream
- * raw multipart bytes into the tenant-scoped `uploads` bucket. Tenant and
+ * LmsMaterialsCreateService — create a course-material metadata row. Tenant and
  * organization are ALWAYS resolved from the JWT subject, never the client.
  * course_materials does not soft-delete, so there is no deleted_at filter.
+ * Material files are off in release 1 (FR-008/FR-009/US-66.5): no bytes are
+ * stored and no persisted public URL is ever returned.
  */
 @Injectable()
 export class LmsMaterialsCreateService {
-  private readonly logger = new Logger(LmsMaterialsCreateService.name);
-
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly supabase: SupabaseService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -68,28 +61,15 @@ export class LmsMaterialsCreateService {
     return u?.tenant_id ?? null;
   }
 
-  /** POST /lms/materials/upload — store bytes, return the storage URL. */
-  async uploadFile(
-    userId: string,
-    file?: UploadedFileLike,
-  ): Promise<{ url: string }> {
-    assertMaterialUploadFile(file);
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) {
-      throw new BadRequestException('User is not associated with a tenant');
-    }
-    const client = this.supabase.getClient();
-    const path = await storeMaterialObject({
-      client,
-      logger: this.logger,
-      tenantId,
-      file,
-    });
-    const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-    return { url: data.publicUrl };
+  /**
+   * POST /lms/materials/upload — files off in release 1. Unreachable behind
+   * LmsFilesOffGuard; denies again here before any read or storage call.
+   */
+  uploadFile(_userId: string, _file?: UploadedFileLike): Promise<never> {
+    return Promise.reject(lmsFilesDisabledError());
   }
 
-  /** POST /lms/materials — persist a course-material metadata row. */
+  /** POST /lms/materials — validate, then persist a DRAFT material with its first version. */
   async create(
     userId: string,
     dto: CreateCourseMaterialDto,
@@ -97,61 +77,42 @@ export class LmsMaterialsCreateService {
   ): Promise<CourseMaterialView | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
-    const visibility = dto.visibility ?? 'students_only';
-    // INV-STORAGE-003: file_url may name an external link only. A Storage key
-    // (bare key or uploads-bucket URL) is server-minted; accepting a client one
-    // lets the LMS delete path purge that object later.
+    // FR-008: never neither source, never both, never the wrong kind for the type.
+    const source = classifyMaterialSource({
+      material_type: dto.material_type,
+      has_object: Boolean(dto.file_url?.trim()),
+      has_external: Boolean(dto.external_url?.trim()),
+    });
+    if (!source.ok) throw lmsRefusalToException(source.refusal);
+    // INV-STORAGE-003: file_url may never name a Storage key (bare key or
+    // uploads-bucket URL): keys are server-minted, and accepting a client one lets
+    // the LMS delete path purge that object later.
     if (dto.file_url && materialStorageKey(dto.file_url) !== null) {
       throw new BadRequestException(
         'file_url may not reference a stored file; Storage keys are server-minted. Use external_url for a link.',
       );
     }
-    const audienceCount =
-      Number(Boolean(dto.class_id)) + Number(Boolean(dto.course_id));
-    if (visibility !== 'draft' && audienceCount !== 1) {
-      throw new BadRequestException(
-        'Published material must target exactly one class or course',
-      );
-    }
-    // R67: FK-validate course/subject/class against the caller's tenant before
-    // the write. Service role bypasses RLS, so an unvalidated client FK could
-    // reference another tenant's row (tenant-isolation break); mirrors the
-    // sibling academic/course-materials.service.ts findFirst-in-tenant checks.
-    const authorization = await authorizeLmsRefs(
+    // R67 + FR-005..FR-008: every refusal happens before a row exists.
+    const validated = await validateMaterialForCreate(
       this.prisma,
       tenantId,
-      {
-        course_id: dto.course_id,
-        subject_id: dto.subject_id,
-        class_id: dto.class_id,
-      },
+      dto,
       authorizedRoleRows,
-      LMS_MATERIAL_AUTHOR_ROLES,
     );
-    const organizationId = await resolveMaterialOrganizationId(
+    const authorityVersion = await currentStaffAuthorityVersion(
       this.prisma,
       tenantId,
-      authorization.organizationId,
+      userId,
+      validated.organizationId,
     );
-    const created = await this.prisma.course_materials.create({
-      data: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        uploaded_by: userId,
-        title: dto.title,
-        description: dto.description ?? null,
-        material_type: dto.material_type,
-        file_url: dto.file_url ?? null,
-        external_url: dto.external_url ?? null,
-        course_id: dto.course_id ?? null,
-        subject_id: dto.subject_id ?? null,
-        class_id: dto.class_id ?? null,
-        visibility,
-        file_size_bytes:
-          dto.file_size_bytes == null ? null : BigInt(dto.file_size_bytes),
-        duration_seconds: dto.duration_seconds ?? null,
-        display_order: dto.display_order ?? null,
-      },
+    if (!authorityVersion)
+      throw lmsRefusalToException('PUBLICATION_STAFF_AUTHORITY_STALE');
+    const created = await persistDraftMaterial(this.prisma, {
+      tenantId,
+      userId,
+      dto,
+      validated,
+      authorityVersion,
     });
     return mapCreatedCourseMaterial(created);
   }

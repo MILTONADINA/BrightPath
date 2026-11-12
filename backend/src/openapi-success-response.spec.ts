@@ -36,7 +36,14 @@ const BASE_NO_2XX = [
  * so the committed contract documents 410 and no 2xx. Kept apart from
  * BASE_NO_2XX so that list does not grow.
  */
-const PAUSED_NO_2XX = ['post /api/v1/contact'];
+const PAUSED_NO_2XX = [
+  'post /api/v1/contact',
+  // Feature 66 (FR-008/FR-009/US-66.5): material files are off in release 1;
+  // LmsFilesOffGuard answers 404 RELEASE.OPERATION.DISABLED and nothing succeeds.
+  'post /api/v1/lms/materials/upload',
+  'get /api/v1/lms/materials/{id}/download',
+  'delete /api/v1/lms/materials/{id}/file',
+];
 
 describe('read routes behind the assessment migration gate', () => {
   it.each<[string, Handler]>([
@@ -114,7 +121,7 @@ describe('committed openapi.json success responses', () => {
   it('documents the paused contact route as 410 with no 2xx', () => {
     const contact = document.paths['/api/v1/contact'].post;
     expect(Object.keys(contact?.responses ?? {})).toContain('410');
-    expect(without2xx).toEqual(expect.arrayContaining(PAUSED_NO_2XX));
+    expect(without2xx).toEqual(expect.arrayContaining(['post /api/v1/contact']));
   });
 
   it('documents the reachable 404 but no write-only 409 on GET grade detail', () => {

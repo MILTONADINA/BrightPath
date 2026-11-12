@@ -15,6 +15,15 @@ import { LmsSubmissionsController } from './lms-submissions.controller';
 import { LmsSubmissionsService } from './lms-submissions.service';
 import { LmsForumsController } from './lms-forums.controller';
 import { LmsForumsService } from './lms-forums.service';
+import { LmsContentConfigController } from './lms-content-config.controller';
+import { LmsContentConfigService } from './lms-content-config.service';
+import { LmsMaterialContentController } from './lms-material-content.controller';
+import { LmsMaterialContentService } from './lms-material-content.service';
+import { LmsMaterialPublicationController } from './lms-material-publication.controller';
+import { LmsMaterialPublicationService } from './lms-material-publication.service';
+import { LmsMaterialDraftService } from './lms-material-draft.service';
+import { LmsContentController } from './lms-content.controller';
+import { LmsContentPolicyService } from './lms-content-policy.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { FilesStorageService } from '../files/files-storage.service';
 
@@ -30,6 +39,10 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsMaterialsCreateController,
     LmsSubmissionsController,
     LmsForumsController,
+    LmsContentConfigController,
+    LmsMaterialPublicationController,
+    LmsMaterialContentController,
+    LmsContentController,
   ],
   providers: [
     MaterialProgressService,
@@ -39,6 +52,11 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsMaterialsCreateService,
     LmsSubmissionsService,
     LmsForumsService,
+    LmsContentConfigService,
+    LmsMaterialPublicationService,
+    LmsMaterialDraftService,
+    LmsMaterialContentService,
+    LmsContentPolicyService,
     FilesStorageService,
   ],
   exports: [],

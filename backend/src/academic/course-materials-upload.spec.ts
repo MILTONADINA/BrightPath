@@ -20,6 +20,7 @@ const ATTACKER = 'user-teacher';
 const MINTED_KEY_RE = new RegExp(
   `^${TENANT}/lms-materials/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-[A-Za-z0-9._-]+$`,
 );
+const COURSE_ID = '11111111-1111-1111-1111-111111111111';
 const VICTIM_KEY = `${TENANT}/lms-materials/victim-uuid-syllabus.pdf`;
 
 const uploadMock = jest.fn();
@@ -51,6 +52,10 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
       findFirst: jest.fn(),
       deleteMany: jest.fn(),
     },
+    lms_material_publication_versions: { findFirst: jest.fn() },
+    lms_external_resource_registry: { findMany: jest.fn() },
+    audit_logs: { create: jest.fn() },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -59,6 +64,24 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
       { role: 'teacher', organization_id: 'org-1' },
     ]);
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+    mockPrisma.courses.findFirst.mockResolvedValue({ id: 'course-1' });
+    mockPrisma.lms_material_publication_versions.findFirst.mockResolvedValue(
+      null,
+    );
+    mockPrisma.lms_external_resource_registry.findMany.mockResolvedValue([
+      {
+        host: 'example.org',
+        allow_subdomains: false,
+        path_prefix: '/',
+        redirect_policy: 'none',
+        tracking_params_allowed: false,
+        age_safety_status: 'approved',
+        accessibility_status: 'approved',
+        link_status: 'available',
+        alternative_url: null,
+      },
+    ]);
+    mockPrisma.$transaction.mockImplementation((fn: any) => fn(mockPrisma));
     mockPrisma.course_materials.create.mockImplementation(
       ({ data }: { data: Record<string, unknown> }) =>
         Promise.resolve({ id: 'mat-1', ...data }),
@@ -78,7 +101,7 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
 
   it('stores the bytes under a server-minted tenant key and persists that key and the measured size', async () => {
     await service.create(
-      { title: 'Notes', file_size: 999 },
+      { title: 'Notes', course_id: COURSE_ID, file_size: 999 },
       TENANT,
       ATTACKER,
       pdf(),
@@ -101,7 +124,7 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
 
   it('ignores a client-chosen filename for the key (no traversal, no caller-picked prefix)', async () => {
     await service.create(
-      { title: 'Notes' },
+      { title: 'Notes', course_id: COURSE_ID },
       TENANT,
       ATTACKER,
       pdf({ originalname: '../../victim-uuid-syllabus.pdf' }),
@@ -116,7 +139,7 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
 
   it('downgrades a script-capable Content-Type before storage', async () => {
     await service.create(
-      { title: 'Page' },
+      { title: 'Page', course_id: COURSE_ID },
       TENANT,
       ATTACKER,
       pdf({ originalname: 'page.html', mimetype: 'text/html' }),
@@ -152,7 +175,7 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
   it('rejects a file over the 50MB ceiling before any upload or row', async () => {
     await expect(
       service.create(
-        { title: 'Big' },
+        { title: 'Big', course_id: COURSE_ID },
         TENANT,
         ATTACKER,
         pdf({ size: 50 * 1024 * 1024 + 1 }),
@@ -169,7 +192,12 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
     });
 
     await expect(
-      service.create({ title: 'Notes' }, TENANT, ATTACKER, pdf()),
+      service.create(
+        { title: 'Notes', course_id: COURSE_ID },
+        TENANT,
+        ATTACKER,
+        pdf(),
+      ),
     ).rejects.toBeInstanceOf(InternalServerErrorException);
     expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
   });
@@ -180,7 +208,12 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
     );
 
     await expect(
-      service.create({ title: 'Notes' }, TENANT, ATTACKER, pdf()),
+      service.create(
+        { title: 'Notes', course_id: COURSE_ID },
+        TENANT,
+        ATTACKER,
+        pdf(),
+      ),
     ).rejects.toThrow('db write failed');
 
     const [storedPath] = uploadMock.mock.calls[0];
@@ -189,7 +222,12 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
   });
 
   it('round trip: remove() purges the key that the upload created', async () => {
-    await service.create({ title: 'Notes' }, TENANT, ATTACKER, pdf());
+    await service.create(
+      { title: 'Notes', course_id: COURSE_ID },
+      TENANT,
+      ATTACKER,
+      pdf(),
+    );
     const [storedPath] = uploadMock.mock.calls[0];
     const row = mockPrisma.course_materials.create.mock.results[0];
     const created = (await row.value) as { id: string; file_url: string };
@@ -199,6 +237,7 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
       organization_id: 'org-1',
       uploaded_by: ATTACKER,
       file_url: created.file_url,
+      publication_state: 'draft',
     });
     mockPrisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
 
@@ -210,7 +249,11 @@ describe('CourseMaterialsService multipart attach (INV-STORAGE-003)', () => {
 
   it('without a file, still accepts an external link and never touches Storage', async () => {
     await service.create(
-      { title: 'Link', external_url: 'https://example.org/lesson' },
+      {
+        title: 'Link',
+        course_id: COURSE_ID,
+        external_url: 'https://example.org/lesson',
+      },
       TENANT,
       ATTACKER,
     );

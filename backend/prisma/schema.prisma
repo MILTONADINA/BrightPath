@@ -2392,31 +2392,41 @@ model course_enrollments {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model course_materials {
-  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id        String        @db.Uuid
-  organization_id  String        @db.Uuid
-  course_id        String?       @db.Uuid
-  subject_id       String?       @db.Uuid
-  class_id         String?       @db.Uuid
-  material_type    String        @db.VarChar(50)
-  title            String        @db.VarChar(500)
-  description      String?
-  file_url         String?
-  external_url     String?
-  file_size_bytes  BigInt?
-  duration_seconds Int?
-  uploaded_by      String        @db.Uuid
-  visibility       String?       @default("students_only") @db.VarChar(50)
-  display_order    Int?
-  created_at       DateTime      @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime      @default(now()) @db.Timestamptz(6)
-  classes          classes?      @relation(fields: [class_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  courses          courses?      @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  organizations    organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  subjects         subjects?     @relation(fields: [subject_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants          tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users            public_users  @relation(fields: [uploaded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id                          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String        @db.Uuid
+  organization_id             String        @db.Uuid
+  course_id                   String?       @db.Uuid
+  subject_id                  String?       @db.Uuid
+  class_id                    String?       @db.Uuid
+  material_type               String        @db.VarChar(50)
+  title                       String        @db.VarChar(500)
+  description                 String?
+  file_url                    String?
+  external_url                String?
+  file_size_bytes             BigInt?
+  duration_seconds            Int?
+  uploaded_by                 String        @db.Uuid
+  visibility                  String?       @default("students_only") @db.VarChar(50)
+  display_order               Int?
+  created_at                  DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at                  DateTime      @default(now()) @db.Timestamptz(6)
+  // BPB-LMS-CONTENT: mirrors supabase/migrations/20261110171436_lms_content_publication_capability.sql.
+  // source_kind NULL marks a legacy row (never auto-repaired); publication_state is the
+  // current immutable-version head, replacing the coarse visibility switch on the enabled path.
+  source_kind                 String?
+  category                    String?
+  description_locale          String?
+  uploader_assignment_version String?
+  publication_state           String        @default("draft")
+  publication_version_no      Int           @default(0)
+  classes                     classes?      @relation(fields: [class_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  courses                     courses?      @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations               organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  subjects                    subjects?     @relation(fields: [subject_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants                     tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users                       public_users  @relation(fields: [uploaded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@unique([tenant_id, organization_id, id], map: "course_materials_scope_key")
   @@index([class_id], map: "idx_course_materials_class_id_fk")
   @@index([course_id], map: "idx_course_materials_course")
   @@index([created_at(sort: Desc)], map: "idx_course_materials_created_at")
@@ -14850,5 +14860,165 @@ model conduct_investigations {
 
   @@unique([tenant_id, intent_id], map: "conduct_investigations_intent_key")
   @@index([tenant_id, behavior_incident_id, assigned_at(sort: Desc)], map: "idx_conduct_investigations_case")
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
+// BPB-LMS-CONTENT (feature 66): capability profile, content policy, external
+// resource registry, immutable publication versions, guardian grants and the
+// four protected partitions. Mirrors
+// supabase/migrations/20261110171436_lms_content_publication_capability.sql.
+// ---------------------------------------------------------------------------
+
+model lms_content_policies {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  organization_id            String   @db.Uuid
+  version_no                 Int
+  categories                 String[]
+  locales                    String[]
+  description_min_chars      Int
+  description_max_chars      Int
+  review_separation_required Boolean
+  signed_by                  String   @db.Uuid
+  intent_id                  String   @db.Uuid
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version_no], map: "lms_content_policies_version_key")
+  @@unique([tenant_id, intent_id], map: "lms_content_policies_intent_key")
+  @@schema("public")
+}
+
+model lms_capability_profile {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  organization_id         String   @db.Uuid
+  capability              String
+  outcome_id              String
+  release_profile_version String
+  enabled                 Boolean
+  guardian_reads_enabled  Boolean  @default(false)
+  recorded_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, capability], map: "lms_capability_profile_key")
+  @@schema("public")
+}
+
+model lms_external_resource_registry {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String    @db.Uuid
+  organization_id         String    @db.Uuid
+  host                    String
+  allow_subdomains        Boolean   @default(false)
+  path_prefix             String    @default("/")
+  redirect_policy         String
+  tracking_params_allowed Boolean   @default(false)
+  age_safety_status       String
+  accessibility_status    String
+  link_status             String
+  link_checked_at         DateTime? @db.Timestamptz(6)
+  alternative_url         String?
+  release_profile_version String
+
+  @@unique([tenant_id, organization_id, host, path_prefix], map: "lms_external_resource_registry_key")
+  @@schema("public")
+}
+
+model lms_material_publication_versions {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  organization_id         String   @db.Uuid
+  material_id             String   @db.Uuid
+  version_no              Int
+  base_version_no         Int
+  state                   String
+  actor_id                String   @db.Uuid
+  actor_authority_version String
+  audience_rule_version   Int
+  audience_anchor         Json
+  reason                  String
+  intent_id               String   @db.Uuid
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([material_id, version_no], map: "lms_material_publication_versions_version_key")
+  @@unique([tenant_id, intent_id], map: "lms_material_publication_versions_intent_key")
+  @@schema("public")
+}
+
+model lms_material_guardian_grants {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  material_id      String    @db.Uuid
+  student_id       String    @db.Uuid
+  guardian_user_id String    @db.Uuid
+  purpose          String
+  projection       String
+  release_profile_version String
+  granted_by       String    @db.Uuid
+  granted_at       DateTime  @default(now()) @db.Timestamptz(6)
+  revoked_at       DateTime? @db.Timestamptz(6)
+  revoked_by       String?   @db.Uuid
+
+  @@schema("public")
+}
+
+model lms_answer_key_partitions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  owner_ref       String   @db.Uuid
+  operation_id    String
+  version_no      Int
+  payload         Json
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, owner_ref, version_no], map: "lms_answer_key_partitions_version_key")
+  @@schema("public")
+}
+
+model lms_accommodation_partitions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  owner_ref       String   @db.Uuid
+  operation_id    String
+  version_no      Int
+  payload         Json
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, owner_ref, version_no], map: "lms_accommodation_partitions_version_key")
+  @@schema("public")
+}
+
+model lms_research_partitions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  owner_ref       String   @db.Uuid
+  operation_id    String
+  version_no      Int
+  payload         Json
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, owner_ref, version_no], map: "lms_research_partitions_version_key")
+  @@schema("public")
+}
+
+model lms_moderation_partitions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  owner_ref       String   @db.Uuid
+  operation_id    String
+  version_no      Int
+  payload         Json
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, owner_ref, version_no], map: "lms_moderation_partitions_version_key")
   @@schema("public")
 }

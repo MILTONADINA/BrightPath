@@ -31,6 +31,7 @@ type Row = {
   organization_id: string;
   uploaded_by: string;
   file_url: string | null;
+  publication_state: string;
 };
 
 describe('CourseMaterialsService storage key (INV-STORAGE-003)', () => {
@@ -53,6 +54,10 @@ describe('CourseMaterialsService storage key (INV-STORAGE-003)', () => {
       findFirst: jest.fn(),
       deleteMany: jest.fn(),
     },
+    lms_material_publication_versions: { findFirst: jest.fn() },
+    lms_external_resource_registry: { findMany: jest.fn() },
+    audit_logs: { create: jest.fn() },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -63,6 +68,7 @@ describe('CourseMaterialsService storage key (INV-STORAGE-003)', () => {
         organization_id: 'org-1',
         uploaded_by: VICTIM_UPLOADER,
         file_url: VICTIM_KEY,
+        publication_state: 'draft',
       },
     ];
 
@@ -78,6 +84,7 @@ describe('CourseMaterialsService storage key (INV-STORAGE-003)', () => {
           organization_id: data.organization_id as string,
           uploaded_by: data.uploaded_by as string,
           file_url: data.file_url as string | null,
+          publication_state: 'draft',
         };
         rows.push(row);
         return Promise.resolve(row);
@@ -94,6 +101,24 @@ describe('CourseMaterialsService storage key (INV-STORAGE-003)', () => {
       { role: 'teacher', organization_id: 'org-1' },
     ]);
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+    mockPrisma.courses.findFirst.mockResolvedValue({ id: 'course-1' });
+    mockPrisma.lms_material_publication_versions.findFirst.mockResolvedValue(
+      null,
+    );
+    mockPrisma.lms_external_resource_registry.findMany.mockResolvedValue([
+      {
+        host: 'example.org',
+        allow_subdomains: false,
+        path_prefix: '/',
+        redirect_policy: 'none',
+        tracking_params_allowed: false,
+        age_safety_status: 'approved',
+        accessibility_status: 'approved',
+        link_status: 'available',
+        alternative_url: null,
+      },
+    ]);
+    mockPrisma.$transaction.mockImplementation((fn: any) => fn(mockPrisma));
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -121,7 +146,11 @@ describe('CourseMaterialsService storage key (INV-STORAGE-003)', () => {
 
   it('still accepts an external link (external_url is not a Storage key)', async () => {
     await service.create(
-      { title: 'Link', external_url: 'https://example.org/lesson' },
+      {
+        title: 'Link',
+        external_url: 'https://example.org/lesson',
+        course_id: '11111111-1111-1111-1111-111111111111',
+      },
       TENANT,
       ATTACKER,
     );
@@ -143,6 +172,7 @@ describe('CourseMaterialsService storage key (INV-STORAGE-003)', () => {
       organization_id: 'org-1',
       uploaded_by: ATTACKER,
       file_url: VICTIM_KEY,
+      publication_state: 'draft',
     });
 
     await service.remove('mat-attacker', TENANT, ATTACKER, ['teacher']);
@@ -159,6 +189,7 @@ describe('CourseMaterialsService storage key (INV-STORAGE-003)', () => {
       organization_id: 'org-1',
       uploaded_by: ATTACKER,
       file_url: MINTED_KEY,
+      publication_state: 'draft',
     });
 
     await service.remove('mat-attacker', TENANT, ATTACKER, ['teacher']);

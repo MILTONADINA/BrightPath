@@ -16,6 +16,10 @@ import {
 } from '@nestjs/swagger';
 import { LmsReadsService } from './lms-reads.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -28,7 +32,8 @@ import { LMS_MATERIAL_READ_ROLES } from './lms-access-roles';
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('materials')
 export class LmsReadsController {
   constructor(private readonly service: LmsReadsService) {}
 

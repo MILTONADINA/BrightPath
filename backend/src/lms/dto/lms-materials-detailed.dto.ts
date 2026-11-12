@@ -48,6 +48,22 @@ export class LmsMaterialDetailedRowDto extends CourseMaterialRowDto {
   @ApiProperty({ type: () => LmsMaterialCourseRefDto, nullable: true })
   @Type(() => LmsMaterialCourseRefDto)
   courses!: LmsMaterialCourseRefDto | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  category!: string | null;
+
+  @ApiProperty({ enum: ['draft', 'reviewed', 'published', 'withdrawn'] })
+  publication_state!: string;
+
+  @ApiProperty({
+    enum: ['available', 'unavailable', 'none'],
+    description:
+      'unavailable: the approved destination failed its check; the approved alternative is offered.',
+  })
+  external_resource_state!: string;
+
+  @ApiProperty({ nullable: true, type: String })
+  alternative_url!: string | null;
 }
 
 export class LmsMaterialsDetailedPageDto {

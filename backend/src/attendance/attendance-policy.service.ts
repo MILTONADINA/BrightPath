@@ -22,10 +22,9 @@ import {
   findPolicyVersion,
   listPolicies,
 } from './attendance-policy-read.helper';
-import {
-  policyDraftByIntent,
-  publishReplayOrRefuse,
-} from './attendance-policy-replay.helper';
+import { policyDraftByIntent } from './attendance-policy-replay.helper';
+import { publishPolicyTransition } from './attendance-policy-transition.helper';
+import { WorkflowTransitionService } from '../common/workflow-contract/workflow-transition.service';
 import {
   CreatePolicyDraftDto,
   PoliciesQueryDto,
@@ -39,7 +38,10 @@ import {
  */
 @Injectable()
 export class AttendancePolicyService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly transitions: WorkflowTransitionService,
+  ) {}
 
   createDraft(
     actorId: string,
@@ -132,27 +134,13 @@ export class AttendancePolicyService {
         }
         // Same intent: the version this intent published, unchanged.
         if (row.publish_intent_id === dto.intent_id) return toPolicyView(row);
-        if (row.status !== 'draft') {
-          throw new DomainException(
-            ErrorCode.ATTENDANCE_POLICY_NOT_DRAFT,
-            'Only a draft attendance policy can be published',
-          );
-        }
-        try {
-          // The database function validates the configuration and supersedes the
-          // previous published version in the same transaction.
-          await this.prisma
-            .$executeRaw`SELECT public.attendance_policy_publish(${tenantId}::uuid, ${organizationId}::uuid, ${versionId}::uuid, ${actorId}::uuid, ${dto.intent_id}::uuid)`;
-        } catch (error) {
-          return publishReplayOrRefuse(
-            this.prisma,
-            error,
-            tenantId,
-            organizationId,
-            versionId,
-            dto,
-          );
-        }
+        // FR-007 admission, publish and TransitionRecord in one transaction.
+        const replayed = await publishPolicyTransition(
+          this.prisma,
+          this.transitions,
+          { actorId, tenantId, organizationId, row, dto },
+        );
+        if (replayed) return replayed;
         const published = await findPolicyVersion(
           this.prisma,
           tenantId,

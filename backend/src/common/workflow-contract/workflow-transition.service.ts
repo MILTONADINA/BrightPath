@@ -11,17 +11,7 @@ import {
   WORKFLOW_PUBLISHED_CONTRACT_VERSIONS,
 } from './workflow-contract.registry';
 import type { WorkflowTransitionEntry } from './workflow-contract.types';
-
-const GENERIC_MESSAGES: Partial<Record<ErrorCode, string>> = {
-  [ErrorCode.WORKFLOW_TRANSITION_UNKNOWN]:
-    'This action is no longer available.',
-  [ErrorCode.WORKFLOW_STATE_UNKNOWN]: 'This action is no longer available.',
-  [ErrorCode.WORKFLOW_VERSION_UNKNOWN]: 'This action is no longer available.',
-  [ErrorCode.WORKFLOW_VERSION_STALE]:
-    'This record changed. Reload and try again.',
-  [ErrorCode.WORKFLOW_TRANSITION_NOT_ALLOWED]:
-    'This action is not permitted for the record right now.',
-};
+import { WORKFLOW_REFUSAL_MESSAGES } from './workflow-transition-enforcement.helper';
 
 /** Unknown values always fail closed; only state/version checks can be report-only. */
 const ALWAYS_ENFORCED = new Set<ErrorCode>([
@@ -83,7 +73,7 @@ export class WorkflowTransitionService {
     );
     return new DomainException(
       code,
-      GENERIC_MESSAGES[code] ?? 'This action is no longer available.',
+      WORKFLOW_REFUSAL_MESSAGES[code] ?? 'This action is no longer available.',
     );
   }
 }
